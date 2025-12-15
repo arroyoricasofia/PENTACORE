@@ -1,0 +1,86 @@
+layer: 'application'
+language: 'typescript'
+stack: 'backend'
+
+project:
+  name: 'api'
+  description: 'backend APIs and services'
+
+dependsOn:
+  - 'models'
+  - 'utils'
+  - 'validators'
+
+tasks:
+  start:
+    command: 'node build/bin/server.js'
+    options:
+      envFile: true
+      runInCI: false
+    deps:
+      - 'build'
+      - 'install'
+
+# 'pnpm -i  --prod' inside build folder
+
+  build-ci:
+    command: 'node ace build'
+    options:
+      envFile: '.env.ci'
+    outputs:
+      - 'bin/**/*'
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'validators:build'
+
+  build:
+    command: 'node ace build'
+    options:
+      envFile: true
+      runInCI: false
+    outputs:
+      - 'bin/**/*'
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'validators:build'
+
+  install:
+    command: 'cd build && pnpm  i --prod'
+    options:
+      runInCI: false
+    env:
+      CI: 'true'
+
+  lint:
+    command: 'eslint .'
+
+  dev:
+    command: 'node ace serve --hmr'
+    options:
+      envFile: true
+      runInCI: false
+
+  test:
+    command: 'node ace test'
+    options:
+      runInCI: false
+
+  test-ci:
+    command: 'node ace test'
+    options:
+      envFile: '.env.ci'
+
+
+  format:
+    command: 'prettier --write .'
+    options:
+      runInCI: false
+    env:
+      CI: 'true'
+
+tags:
+  - 'adonis'
+  - 'api'
+  - 'backend'

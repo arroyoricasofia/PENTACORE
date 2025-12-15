@@ -1,0 +1,25 @@
+# https://moonrepo.dev/docs/config/workspace
+$schema: './cache/schemas/workspace.json'
+
+# extends: './shared/workspace.yml'
+
+vcs:
+  manager: 'git'
+  defaultBranch: 'main'
+
+projects:
+  api: 'apps/api'
+  internal: 'apps/internal'
+  portal: 'apps/portal'
+  store: 'apps/store'
+  system: 'apps/system'
+  ui: 'packages/angular/ui'
+  models: 'packages/models'
+  styles: 'packages/styles'
+  utils: 'packages/utils'
+  validators: 'packages/validators'
+  tests: 'apps/tests'
+  model: 'apps/model'
+  docs: 'docs'
+
+

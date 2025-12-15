@@ -1,0 +1,66 @@
+layer: 'application'
+language: 'python'
+stack: 'backend'
+
+project:
+  name: 'model'
+  description: 'LightBGM AI model API service'
+
+tasks:
+  init:
+    command: 'noop'
+    deps:
+      - venv
+      - install
+    options:
+      runInCI: false
+      cache: false
+
+  install:
+    command: '.venv/Scripts/pip install -r requirements.txt'
+    options:
+      runInCI: false
+      cache: false
+
+  venv:
+    command: 'python -m venv .venv'
+    outputs:
+      - ".venv/**"
+    options:
+      runInCI: false
+      cache: false
+
+  add:
+    command: 'pip install'
+    args: ''
+    local: true
+    options:
+      cache: false
+      runInCI: false
+
+  dev:
+    command: 'fastapi dev main.py'
+    options:
+      runInCI: false
+
+  typecheck:
+    command:
+      - node
+      - -e
+      - "process.exit(0)"
+    options:
+      runInCI: false
+
+  lint:
+    command:
+      - node
+      - -e
+      - "process.exit(0)"
+    options:
+      runInCI: false
+
+tags:
+  - 'ai-model'
+  - 'light-bgm'
+  - 'fast-api'
+  - 'python'

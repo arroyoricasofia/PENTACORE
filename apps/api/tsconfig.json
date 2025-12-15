@@ -1,0 +1,63 @@
+{
+  "extends": "@adonisjs/tsconfig/tsconfig.app.json",
+  "compilerOptions": {
+    "rootDir": "./",
+    "outDir": "./build",
+    //    "composite": true,
+    //    "declaration": true,
+    //    "declarationMap": true,
+    "lib": ["ES2022"],
+    "paths": {
+      "@pentacore/models": ["../../packages/models/dist"],
+      "@pentacore/models/*": ["../../packages/models/dist/*"],
+      "@pentacore/utils": ["../../packages/utils/dist"],
+      "@pentacore/utils/*": ["../../packages/utils/dist/*"],
+      "@pentacore/validators": ["../../packages/validators/dist"],
+      "@pentacore/validators/*": ["../../packages/validators/dist/*"]
+    }
+  },
+  "references": [
+    {
+      "path": "../../apps/internal"
+    },
+    {
+      "path": "../../apps/portal"
+    },
+    {
+      "path": "../../apps/store"
+    },
+    {
+      "path": "../../apps/system"
+    },
+    {
+      "path": "../../packages/angular"
+    },
+    {
+      "path": "../../packages/models"
+    },
+    {
+      "path": "../../packages/utils"
+    },
+    {
+      "path": "../../apps/internal"
+    },
+    {
+      "path": "../../apps/portal"
+    },
+    {
+      "path": "../../apps/store"
+    },
+    {
+      "path": "../../apps/system"
+    },
+    {
+      "path": "../../packages/models"
+    },
+    {
+      "path": "../../packages/utils"
+    },
+    {
+      "path": "../../packages/validators"
+    }
+  ]
+}

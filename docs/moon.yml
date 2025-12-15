@@ -1,0 +1,44 @@
+layer: 'application'
+language: 'markdown'
+stack: 'frontend'
+
+project:
+  name: 'docs'
+  description: 'Pentacore system documentation'
+
+tasks:
+  dev:
+      command: "pnpm run docs:dev"
+      options:
+        runInCI: false
+
+  build:
+    command: "pnpm run docs:build"
+    options:
+      runInCI: false
+
+  preview:
+    command: "pnpm run docs:preview"
+    options:
+      runInCI: false
+
+  typecheck:
+    command:
+      - node
+      - -e
+      - "process.exit(0)"
+    options:
+      runInCI: false
+
+  lint:
+    command:
+      - node
+      - -e
+      - "process.exit(0)"
+    options:
+      runInCI: false
+
+tags:
+  - 'documentation'
+  - 'vite'
+  - 'docs'

@@ -1,0 +1,15 @@
+{
+  "name": "@pentacore/styles",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "./src/index.scss",
+  "exports": {
+    ".": "./src/index.scss",
+    "./variables": "./src/variables.scss",
+    "./mixins": "./src/mixins.scss"
+  },
+  "files": [
+    "*.scss",
+    "**/*.scss"
+  ]
+}

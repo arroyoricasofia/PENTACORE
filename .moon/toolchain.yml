@@ -1,0 +1,11 @@
+﻿# Enable Node.js and override default settings
+node:
+  version: '22.14.0'
+  packageManager: 'pnpm'
+
+typescript:
+  includeSharedTypes: true
+
+python:
+  version: '3.14.0'
+

@@ -1,0 +1,13 @@
+{
+  "name": "@pentacore/docs",
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.24.0",
+  "devDependencies": {
+    "vitepress": "2.0.0-alpha.15"
+  },
+  "scripts": {
+    "docs:dev": "vitepress dev",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview"
+  }
+}

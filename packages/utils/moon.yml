@@ -1,0 +1,23 @@
+layer: 'library'
+language: 'typescript'
+stack: 'backend'
+
+project:
+  name: 'utils'
+  description: 'shared utility functions, framework agnostic'
+
+tasks:
+  build:
+    command: 'pnpm run build'
+
+  dev:
+    command: 'pnpm run dev'
+    options:
+      runInCI: false
+
+tags:
+  - 'typescript'
+  - 'utils'
+  - 'library'
+  - 'shared'
+  - 'functions'

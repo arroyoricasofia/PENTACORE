@@ -1,0 +1,8 @@
+﻿# .moon/tasks/node.yml
+tasks:
+  typecheck:
+    command: 'tsc --noEmit --pretty'
+    inputs:
+      - 'src/**/*.ts'
+      - 'tsconfig.json'
+      - 'tsconfig.*.json'

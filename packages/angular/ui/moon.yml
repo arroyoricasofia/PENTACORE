@@ -1,0 +1,28 @@
+layer: 'library'
+language: 'typescript'
+stack: 'frontend'
+
+project:
+  name: 'ui'
+  description: 'shared Angular UI components and utilities'
+
+dependsOn:
+  - id: 'styles'
+    scope: 'production'
+  - id: 'models'
+    scope: 'peer'
+
+tasks:
+  build:
+    command: 'ng build ui'
+    deps:
+      - 'models:build'
+
+
+tags:
+  - 'angular'
+  - 'ui'
+  - 'components'
+  - 'shared'
+  - 'tailwind'
+  - 'scss'

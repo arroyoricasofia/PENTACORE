@@ -1,0 +1,48 @@
+layer: 'application'
+language: 'typescript'
+stack: 'systems'
+
+project:
+  name: 'system administration'
+  description: 'system administration application including user management, roles, permissions, and system settings'
+
+dependsOn:
+  - 'models'
+  - 'utils'
+  - 'validators'
+  - 'ui'
+  - 'styles'
+
+tasks:
+  ng:
+    command: "ng"
+
+  build:
+    command: "ng build"
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'ui:build'
+      - 'validators:build'
+
+  start:
+    command: 'ng serve'
+    options:
+      runInCI: false
+
+  watch:
+    command: "ng build --watch --configuration development"
+    options:
+      runInCI: false
+
+  test:
+    command: "ng test"
+
+  lint:
+    command: "ng lint"
+
+tags:
+  - 'angular'
+  - 'systems'
+  - 'tailwind'
+  - 'scss'

@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - packages/angular/**
+  - apps/**
+  - docs/
+  - '!**/test/**'
+  - '!**/tests/**'
+
+overrides:

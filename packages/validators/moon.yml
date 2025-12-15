@@ -1,0 +1,23 @@
+layer: 'library'
+language: 'typescript'
+stack: 'frontend'
+
+project:
+  name: 'validators'
+  description: 'shared Zod validators'
+
+tasks:
+  build:
+    command: 'pnpm run build'
+
+  dev:
+    command: 'pnpm run dev'
+    options:
+      runInCI: false
+
+tags:
+  - 'typescript'
+  - 'zod'
+  - 'validators'
+  - 'library'
+  - 'shared'

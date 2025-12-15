@@ -1,0 +1,13 @@
+layer: 'library'
+language: 'scss'
+stack: 'frontend'
+
+project:
+  name: 'styles'
+  description: 'shared scss styles'
+
+tags:
+  - 'scss'
+  - 'styles'
+  - 'library'
+  - 'shared'
