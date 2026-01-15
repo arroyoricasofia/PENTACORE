@@ -5,6 +5,7 @@ on:
     branches:
       - 'main'
       - 'dev'
+      - 'ci-test'
       - '0.0.0'
   pull_request:
     types: [opened, synchronize, reopened]
