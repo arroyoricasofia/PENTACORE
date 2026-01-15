@@ -1,10 +1,16 @@
 ﻿name: 'Pipeline'
 
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
 on:
   push:
     branches:
       - 'main'
       - 'dev'
+      - 'ci-test'
       - '0.0.0'
   pull_request:
     types: [opened, synchronize, reopened]
@@ -45,8 +51,6 @@ jobs:
           path: |
             ~/.pnpm-store
             ~/.cache/pip
-            node_modules
-            **/node_modules
           key: ${{ runner.os }}-deps-${{ hashFiles('**/pnpm-lock.yaml', '**/requirements.txt') }}
           restore-keys: |
             ${{ runner.os }}-deps-
