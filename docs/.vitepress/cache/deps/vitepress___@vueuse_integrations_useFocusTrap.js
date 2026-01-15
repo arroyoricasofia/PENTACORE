@@ -1085,7 +1085,7 @@ var createFocusTrap = function createFocusTrap2(elements, userOptions) {
   return trap;
 };
 
-// ../node_modules/.pnpm/@vueuse+integrations@14.1.0_0191258fdaac2eacf85269208d8e4366/node_modules/@vueuse/integrations/dist/useFocusTrap-lXZ_YG-8.js
+// ../node_modules/.pnpm/@vueuse+integrations@14.1.0_a0482bad5cb838bcbc9ae7a3efe7752b/node_modules/@vueuse/integrations/dist/useFocusTrap-lXZ_YG-8.js
 function useFocusTrap(target, options = {}) {
   let trap;
   const { immediate, ...focusTrapOptions } = options;

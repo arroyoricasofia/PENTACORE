@@ -1,0 +1,46 @@
+layer: 'application'
+language: 'typescript'
+stack: 'frontend'
+
+project:
+  name: 'store'
+  description: 'public-facing e-commerce store application'
+
+dependsOn:
+  - 'models'
+  - 'utils'
+  - 'validators'
+  - 'styles'
+
+tasks:
+  ng:
+    command: "ng"
+
+  build:
+    command: "ng build"
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'validators:build'
+
+  start:
+    command: 'ng serve'
+    options:
+      runInCI: false
+
+  watch:
+    command: "ng build --watch --configuration development"
+    options:
+      runInCI: false
+
+  test:
+    command: "ng test"
+
+  lint:
+    command: "ng lint"
+
+tags:
+  - 'angular'
+  - 'store'
+  - 'tailwind'
+  - 'scss'

@@ -12,20 +12,20 @@ const Start = [
 const Applications = [
   { text: 'Store', link: '/files/applications/store' },
   { text: 'Portal', link: '/files/applications/portal' },
-  { text: 'Model', link: '/files/applications/model' },
-  { text: 'System', link: '/files/applications/system' },
-  { text: 'Internal', link: '/files/applications/internal' },
   { text: 'API', link: '/files/applications/api' },
-  { text: 'Packages', link: '/files/applications/packages' },
-  { text: 'Tests', link: '/files/applications/tests' },
+  { text: 'Model', link: '/files/applications/model' },
+  { text: 'Internal', link: '/files/applications/internal' },
+  { text: 'Packages', link: '/files/applications/packages' }
 ]
 
 const Guides = [
   { text: 'Development Flow', link: '/files/guides/development-flow.md' },
+  { text: 'Frontend', link: '/files/guides/frontend.md' },
+  { text: 'Backend', link: '/files/guides/backend.md' },
 ]
 
 const Testing = [
-
+  { text: 'Testing Overview', link: '/files/testing/testing-overview' }
 ]
 
 export default defineConfig({

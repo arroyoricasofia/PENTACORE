@@ -31,14 +31,10 @@ This section provides an overview of the key concepts and features to help you g
  
 [**Portal**](../applications/portal): Employee dashboard and management interface
  
-[**System**](../applications/system): System administrative tools and settings management
- 
 [**Internal**](../applications/internal): Root-level internal tools and utilities
  
 [**API**](../applications/api): Centralized API services for frontend applications
  
 [**Model**](../applications/model): AI model training and inference services
- 
-[**Tests**](../applications/tests): End-to-end and load testing suites
  
 [**Packages**](../applications/packages): Shared testing utilities and configurations

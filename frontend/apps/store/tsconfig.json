@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": [
+    "**/*"
+  ],
+  "references": [
+    {
+      "path": "../../../packages/models"
+    },
+    {
+      "path": "../../../packages/utils"
+    },
+    {
+      "path": "../../../packages/validators"
+    },
+    {
+      "path": "../../libs/ui"
+    }
+  ]
+}

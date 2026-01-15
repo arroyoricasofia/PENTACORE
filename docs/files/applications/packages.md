@@ -6,24 +6,6 @@ shared libraries and utilities used across multiple applications.
 
 **typecheck:**                                                                                                                                                                        
 › `tsc --noEmit --pretty`
-## UI
-Angular components.
-```bash
-moon project ui 
-```
-**Alias**: `@pentacore/ui`
-
-
-## Styles
-shared SCSS variables, styles, and mixins.
-```bash
-moon project styles 
-```
-❌ build
-❌ typecheck
-
-**Alias**: `@pentacore/styles`
- 
 
 ## Models 
 Data models for both frontend and backend applications.

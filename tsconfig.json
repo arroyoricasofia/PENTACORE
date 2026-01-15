@@ -5,55 +5,22 @@
   "files": [],
   "references": [
     {
-      "path": "./apps/api"
+      "path": "backend/api"
     },
     {
-      "path": "./apps/internal"
+      "path": "frontend"
     },
     {
-      "path": "./apps/portal"
+      "path": "frontend/apps/internal"
     },
     {
-      "path": "./apps/store"
+      "path": "frontend/apps/portal"
     },
     {
-      "path": "./apps/system"
+      "path": "frontend/apps/store"
     },
     {
-      "path": "./packages/angular"
-    },
-    {
-      "path": "./packages/angular/ui"
-    },
-    {
-      "path": "./packages/models"
-    },
-    {
-      "path": "./packages/styles"
-    },
-    {
-      "path": "./packages/utils"
-    },
-    {
-      "path": "apps/api"
-    },
-    {
-      "path": "apps/internal"
-    },
-    {
-      "path": "apps/portal"
-    },
-    {
-      "path": "apps/store"
-    },
-    {
-      "path": "apps/system"
-    },
-    {
-      "path": "apps/tests"
-    },
-    {
-      "path": "packages/angular/ui"
+      "path": "frontend/libs/ui"
     },
     {
       "path": "packages/models"
@@ -76,12 +43,6 @@
     "strict": true,
     "target": "esnext",
     "paths": {
-      "@pentacore/ui": [
-        "./packages/angular/dist/ui"
-      ],
-      "@pentacore/ui/*": [
-        "./packages/angular/dist/ui/*"
-      ],
       "@pentacore/models": [
         "./packages/models/dist"
       ],

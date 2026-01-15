@@ -1,9 +1,9 @@
 packages:
-  - packages/*
-  - packages/angular/**
-  - apps/**
+  - packages/**
+  - frontend/**
+  - backend/**
   - docs/
   - '!**/test/**'
   - '!**/tests/**'
 
-overrides:
+

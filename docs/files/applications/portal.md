@@ -9,8 +9,6 @@ moon project portal
 - [validators](./packages#validators)
 - [utils](./packages#utils)
 - [models](./packages#models)
-- [ui](./packages#ui)
-- [styles](./packages#styles)
 
 ## Tags                                                                                                                                                                             
 - angular                                                                                                                                                                       

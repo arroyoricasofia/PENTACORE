@@ -3,5 +3,6 @@
   "compilerOptions": {
     "emitDeclarationOnly": false
   },
-  "include": ["apps/**/*", "packages/**/*"]
+  "include": [
+    "backend/**/*", "packages/**/*"]
 }
