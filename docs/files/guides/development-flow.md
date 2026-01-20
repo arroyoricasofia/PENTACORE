@@ -33,3 +33,5 @@ Ensuring a smooth and efficient development process. Outlines the  development f
 - **Automated Testing**: All code changes must pass automated tests before being merged.
 - **Build Process**: Ensure that the build process is automated and runs on every commit to
 - applied to `main` and `development` branches.
+
+> Make sure to use `moon ci` before any commits to ensure all tests pass and the code is in good shape.

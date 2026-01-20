@@ -279,6 +279,11 @@
     },
     "ui": {
       "projectType": "library",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
+        }
+      },
       "root": "libs/ui",
       "sourceRoot": "libs/ui/src",
       "prefix": "lib",
@@ -293,6 +298,7 @@
               "tsConfig": "libs/ui/tsconfig.lib.json"
             }
           },
+
           "defaultConfiguration": "production"
         },
         "test": {

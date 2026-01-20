@@ -12,6 +12,17 @@ dependsOn:
   - id: 'models'
     scope: 'peer'
 
+
+tasks:
+  ng:
+    command: "ng"
+
+  build:
+    command: "ng build"
+
+  lint:
+    command: "ng lint"
+
 tags:
   - 'angular'
   - 'ui'

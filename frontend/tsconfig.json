@@ -356,6 +356,12 @@
       ],
       "@spartan/utils": [
         "./libs/ui/src/spartan/utils/src/index.ts"
+      ],
+      "@pentacore/ui": [
+        "./dist/ui"
+      ],
+      "@pentacore/ui/*": [
+        "./dist/ui/*"
       ]
     }
   },

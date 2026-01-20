@@ -6,22 +6,44 @@ project:
   name: 'internal'
   description: 'root admin controls'
 
+dependsOn:
+  - 'models'
+  - 'utils'
+  - 'validators'
+  - 'styles'
+  - 'ui'
+
 tasks:
   ng:
     command: "ng"
 
   build:
     command: "ng build"
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'validators:build'
+      - 'ui:build'
 
   start:
     command: 'ng serve'
     options:
       runInCI: false
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'validators:build'
+      - 'ui:build'
 
   watch:
     command: "ng build --watch --configuration development"
     options:
       runInCI: false
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'validators:build'
+      - 'ui:build'
 
   test:
     command: "ng test"
