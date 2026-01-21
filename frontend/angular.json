@@ -39,7 +39,7 @@
           "options": {
             "stylePreprocessorOptions": {
               "includePaths": [
-                "libs/ui/src/styles"
+                "libs/styles"
               ]
             },
             "browser": "apps/portal/src/main.ts",
@@ -125,7 +125,7 @@
           "options": {
             "stylePreprocessorOptions": {
               "includePaths": [
-                "libs/ui/src/styles"
+                "libs/styles"
               ]
             },
             "browser": "apps/store/src/main.ts",
@@ -216,7 +216,7 @@
           "options": {
             "stylePreprocessorOptions": {
               "includePaths": [
-                "libs/ui/src/styles"
+                "libs/styles"
               ]
             },
             "browser": "apps/internal/src/main.ts",

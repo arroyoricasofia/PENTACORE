@@ -20,6 +20,11 @@ tasks:
   build:
     command: "ng build"
 
+  dev:
+    command: "ng build --watch"
+    options:
+      runInCI: false
+
   lint:
     command: "ng lint"
 

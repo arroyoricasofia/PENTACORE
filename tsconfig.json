@@ -60,7 +60,7 @@
       ],
       "@pentacore/validators/*": [
         "./packages/validators/dist/*"
-      ],
+      ]
     }
   }
 }
