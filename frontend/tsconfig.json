@@ -1,5 +1,8 @@
 {
   "compileOnSave": false,
+  "include": [
+    "./libs/styles/theme.ts"
+  ],
   "compilerOptions": {
     "strict": true,
     "composite": true,
@@ -20,6 +23,9 @@
       ],
       "@pentacore/ui/*": [
         "./dist/ui/*"
+      ],
+      "@pentacore/theme": [
+        "./libs/styles/theme.ts"
       ],
     }
   },

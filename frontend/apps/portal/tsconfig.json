@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.json",
   "include": [
     "**/*",
+    "../../libs/styles/theme.ts"
   ],
   "references": [
     {
