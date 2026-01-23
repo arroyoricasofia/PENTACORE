@@ -1,8 +1,6 @@
 {
   "compileOnSave": false,
-  "include": [
-    "./libs/styles/theme.ts"
-  ],
+  "include": ["./libs/styles/theme.ts"],
   "compilerOptions": {
     "strict": true,
     "composite": true,
@@ -18,15 +16,9 @@
     "target": "ES2022",
     "module": "preserve",
     "paths": {
-      "@pentacore/ui": [
-        "./dist/ui"
-      ],
-      "@pentacore/ui/*": [
-        "./dist/ui/*"
-      ],
-      "@pentacore/theme": [
-        "./libs/styles/theme.ts"
-      ],
+      "@pentacore/ui": ["./dist/ui"],
+      "@pentacore/ui/*": ["./dist/ui/*"],
+      "@pentacore/theme": ["./libs/styles/theme.ts"]
     }
   },
   "angularCompilerOptions": {
@@ -37,12 +29,6 @@
   },
   "files": [],
   "references": [
-    {
-      "path": "./apps/tsconfig.app.json"
-    },
-    {
-      "path": "./apps/tsconfig.spec.json"
-    },
     {
       "path": "./apps/portal/tsconfig.app.json"
     },
@@ -60,18 +46,6 @@
     },
     {
       "path": "./apps/internal/tsconfig.spec.json"
-    },
-    {
-      "path": "./libs/tsconfig.lib.json"
-    },
-    {
-      "path": "./libs/tsconfig.spec.json"
-    },
-    {
-      "path": "./libs/ui/src/spartan/tsconfig.lib.json"
-    },
-    {
-      "path": "./libs/ui/src/spartan/tsconfig.spec.json"
     }
   ]
 }
