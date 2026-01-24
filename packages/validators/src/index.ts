@@ -1,2 +1,1 @@
-// export * from ./object.model
-export * from './user.validator';
+// export * from ./object.model.js

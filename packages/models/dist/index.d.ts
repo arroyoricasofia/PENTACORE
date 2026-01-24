@@ -1,2 +1,2 @@
-export * from './user.model';
+export * from './enums/user_type.js';
 //# sourceMappingURL=index.d.ts.map

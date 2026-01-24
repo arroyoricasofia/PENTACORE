@@ -7,6 +7,7 @@
 |
 */
 
+const AuthController = () => import('#controllers/auth_controller')
 import router from '@adonisjs/core/services/router'
 
 router.get('/', async () => {
@@ -14,3 +15,6 @@ router.get('/', async () => {
     hello: 'world',
   }
 })
+router.post('/register', [AuthController, 'register'])
+router.post('/login', [AuthController, 'login'])
+router.post('/logout', [AuthController, 'logout'])

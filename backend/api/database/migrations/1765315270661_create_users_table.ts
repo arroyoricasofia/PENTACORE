@@ -1,17 +1,28 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
+import { UserType } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'users'
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.increments('id').notNullable()
-      table.string('full_name').nullable()
-      table.string('email', 254).notNullable().unique()
-      table.string('password').notNullable()
+      table.uuid('id').primary().defaultTo(this.raw('uuid_generate_v4()'))
+      table.string('email').notNullable().unique()
+      table.string('password').nullable()
+      table.boolean('is_email_verified').notNullable().defaultTo(false)
+      table.timestamp('email_verified_at', { useTz: true }).nullable()
+      table.enum('user_type', Object.values(UserType)).notNullable()
+      table.string('first_name').notNullable()
+      table.string('last_name').notNullable()
+      table.string('contact_no').nullable()
+      table.boolean('is_active').notNullable().defaultTo(true)
+      table.timestamp('last_login_at', { useTz: true }).nullable()
+      table.timestamp('created_at', { useTz: true }).notNullable()
+      table.timestamp('updated_at', { useTz: true }).notNullable()
 
-      table.timestamp('created_at').notNullable()
-      table.timestamp('updated_at').nullable()
+      table.check(
+        `(is_email_verified = false AND email_verified_at IS NULL) OR (is_email_verified = true AND email_verified_at IS NOT NULL)`
+      )
     })
   }
 

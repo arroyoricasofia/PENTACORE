@@ -1,2 +1,2 @@
 // export * from ./object.model
-export * from './user.model';
+export * from './enums/user_type.js';

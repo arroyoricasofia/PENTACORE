@@ -1,2 +1,2 @@
-// export func from './object'
-export * from './formatDate'
+// export * from './object.js'
+
