@@ -38,6 +38,20 @@ jobs:
 
     env:
       CI: 'true'
+      TZ: UTC
+      PORT: 3333
+      HOST: localhost
+      LOG_LEVEL: info
+      APP_KEY: sUuKEVAJrzTUYjYLl0e_0_m5N98QSTA6
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: password
+      DB_DATABASE: Pentacore
+      SESSION_DRIVER: cookie
+      LIMITER_STORE: memory
+
     steps:
       - name: 'Checkout'
         uses: actions/checkout@v4

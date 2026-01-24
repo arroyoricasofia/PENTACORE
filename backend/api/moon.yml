@@ -64,13 +64,6 @@ tasks:
 
   test:
     command: 'node ace test'
-    options:
-      runInCI: false
-
-  test-ci:
-    command: 'node ace test'
-    options:
-      envFile: '.env.ci'
 
 
   format:
