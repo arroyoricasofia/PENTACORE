@@ -12,6 +12,7 @@ on:
       - 'dev'
       - 'ci-test'
       - '0.0.0'
+      - 'staging'
   pull_request:
     types: [opened, synchronize, reopened]
 
