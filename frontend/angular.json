@@ -288,6 +288,16 @@
       "sourceRoot": "libs/ui/src",
       "prefix": "lib",
       "architect": {
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "libs/ui/**/*.ts",
+              "libs/ui/**/*.html"
+            ],
+            "eslintConfig": "libs/ui/eslint.config.js"
+          }
+        },
         "build": {
           "builder": "@angular/build:ng-packagr",
           "configurations": {

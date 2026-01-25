@@ -1,67 +1,68 @@
 import { Routes } from '@angular/router';
-import { MainLayout } from './layouts/main-layout/main-layout';
-import { TestPage } from './shared/components/test-page/test-page';
-import { TermsOfServicePage } from './features/policies/components/terms-of-service-page/terms-of-service-page';
-import { PrivacyPolicyPage } from './features/policies/components/privacy-policy-page/privacy-policy-page';
-import { RegisterPage } from './features/auth/components/register-page/register-page';
-import { LoginPage } from './features/auth/components/login-page/login-page';
+import { MainLayout } from './layouts/main/main-layout/main-layout';
 import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
+import { HomePage } from './features/shop/components/home-page/home-page';
+import { ShopPage } from './features/shop/components/shop-page/shop-page';
+import { ProductPage } from './features/product/components/product-page/product-page';
 
 export const routes: Routes = [
   {
     path: '',
     component: MainLayout,
-    // children: [
-    //   {
-    //     path: '',
-    //     //    loadChildren: () => import('./features/user/user.routes')
-    //     //       .then(m => m.USER_ROUTES)
-    //   }
-    // ]
-  },
-  {
-    path: '',
-    children: [
-    {
-      path: 'register',
-      component: RegisterPage
-    },
-    {
-      path: 'login',
-      component: LoginPage
-    }
-  ]},
-  {
-    path: 'terms',
-    component: TermsOfServicePage
-  },
-  {
-    path: 'policy',
-    component: PrivacyPolicyPage
-  },
-  {
-    path: 'error',
     children: [
       {
-        path: '404',
-        component: NotFound
+        path: '',
+        component: HomePage
       },
       {
-        path: '500',
-        component: ServerError
+        path: 'shop',
+        component: ShopPage
       },
       {
-        path: 'unauthorized',
-        component: Unauthorized
-      }
+        path: 'product/:slug-and-id',
+        component: ProductPage
+      },
+      {
+        path: 'account',
+        loadChildren: () => import('./layouts/account/account.routes')
+          .then(m => m.ACCOUNT_ROUTES)
+      },
+      {
+        path: 'auth',
+        loadChildren: () => import('./features/auth/auth.routes')
+          .then(m => m.AUTH_ROUTES)
+      },
+      {
+        path: 'terms',
+        loadChildren: () => import('./features/policies/terms.routes')
+          .then(m => m.TERMS_ROUTES)
+      },
+      {
+        path: 'privacy',
+        loadChildren: () => import('./features/policies/privacy.routes')
+          .then(m => m.PRIVACY_ROUTES)
+      },
+      {
+        path: 'error',
+        children: [
+          {
+            path: '404',
+            component: NotFound,
+          },
+          {
+            path: '500',
+            component: ServerError,
+          },
+          {
+            path: 'unauthorized',
+            component: Unauthorized,
+          },
+        ],
+      },
+      {
+        path: '**',
+        redirectTo: '/error/404',
+      },
     ]
   },
-  {
-    path: '**',
-    redirectTo: '/error/404'
-  },
-  {
-    path: 'test',
-    component: TestPage //remove in production
-  },
-]
+];

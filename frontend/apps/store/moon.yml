@@ -46,10 +46,10 @@ tasks:
       - 'ui:build'
 
   test:
-    command: "ng test"
+    command: "ng test store"
 
   lint:
-    command: "ng lint"
+    command: "ng lint store"
 
 tags:
   - 'angular'
