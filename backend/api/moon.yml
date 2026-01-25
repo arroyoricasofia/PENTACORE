@@ -23,22 +23,8 @@ tasks:
 
 # 'pnpm -i  --prod' inside build folder
 
-  build-ci:
-    command: 'node ace build'
-    options:
-      envFile: '.env.ci'
-    outputs:
-      - 'bin/**/*'
-    deps:
-      - 'models:build'
-      - 'utils:build'
-      - 'validators:build'
-
   build:
     command: 'node ace build'
-    options:
-      envFile: true
-      runInCI: false
     outputs:
       - 'bin/**/*'
     deps:
