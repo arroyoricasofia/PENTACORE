@@ -18,3 +18,7 @@ router.get('/', async () => {
 router.post('/register', [AuthController, 'register'])
 router.post('/login', [AuthController, 'login'])
 router.post('/logout', [AuthController, 'logout'])
+
+// social auth
+router.get('/:provider/redirect', [AuthController, 'redirect'])
+router.get('/:provider/callback', [AuthController, 'callback'])

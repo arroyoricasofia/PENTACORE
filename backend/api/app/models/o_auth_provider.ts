@@ -1,8 +1,9 @@
-import { DateTime } from 'luxon'
 import { BaseModel, beforeCreate, belongsTo, column } from '@adonisjs/lucid/orm'
+import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { ProviderName } from '@pentacore/models'
+import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
 import User from './user.js'
-import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 
 export default class OAuthProvider extends BaseModel {
   static selfAssignPrimaryKey = true
@@ -14,10 +15,10 @@ export default class OAuthProvider extends BaseModel {
   declare userId: string
 
   @column()
-  declare provider: string
+  declare userProviderId: string
 
   @column()
-  declare providerId: string
+  declare providerName: ProviderName
 
   @column()
   declare isEmailVerified: boolean
@@ -29,16 +30,10 @@ export default class OAuthProvider extends BaseModel {
   declare avatarUrl: string | null
 
   @column()
-  declare scopes: string | null
-
-  @column()
   declare accessToken: string
 
   @column()
   declare refreshToken: string | null
-
-  @column.dateTime()
-  declare lastUsedAt: DateTime | null
 
   @column.dateTime()
   declare revokedAt: DateTime | null

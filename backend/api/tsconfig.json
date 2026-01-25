@@ -1,6 +1,7 @@
 {
   "extends": "@adonisjs/tsconfig/tsconfig.app.json",
   "compilerOptions": {
+    "types": ["node"],
     "rootDir": "./",
     "outDir": "./build",
     //    "composite": true,

@@ -1,7 +1,7 @@
 import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
-import { DateTime } from 'luxon'
 import { UserType } from '@pentacore/models'
+import { DateTime } from 'luxon'
 
 export default class AuthController {
   async register({ request, response, auth }: HttpContext) {
@@ -42,6 +42,42 @@ export default class AuthController {
     await user.save()
 
     response.ok({ message: 'User logged in successfully', user })
+  }
+
+  async redirect({ ally, params }: HttpContext) {
+    return ally.use(params.provider).redirect()
+  }
+
+  async callback({ ally, params, response }: HttpContext) {
+    const provider = ally.use(params.provider)
+
+    if (provider.accessDenied()) {
+      return 'You have cancelled the login process'
+    }
+
+    if (provider.stateMisMatch()) {
+      return 'We are unable to verify the request. Please try again'
+    }
+
+    if (provider.hasError()) {
+      return provider.getError()
+    }
+
+    const providerUser = await provider.user()
+
+    response.ok({
+      message: 'Successfully retrieved user social information',
+      userSso: {
+        userProviderId: providerUser.id,
+        providerName: params.provider,
+        email: providerUser.email,
+        isEmailVerified: providerUser.emailVerificationState,
+        name: providerUser.name,
+        avatarUrl: providerUser.avatarUrl,
+        accessToken: providerUser.token.token,
+        expiresAt: providerUser.token.expiresAt,
+      },
+    })
   }
 
   async logout({ response, auth }: HttpContext) {
