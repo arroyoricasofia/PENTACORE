@@ -1,17 +1,16 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
+import { DeliveryMethod, PaymentMethod } from '@pentacore/models'
 
 export default class extends BaseSchema {
-  protected tableName = 'user_addresses'
+  protected tableName = 'customer_profiles'
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id')
       table.uuid('user_id').notNullable().references('users.id').onDelete('CASCADE')
-      table.boolean('is_active').defaultTo(true)
-      table.string('address').notNullable()
-      table.integer('country_id').references('countries.id').notNullable()
-      table.integer('city_id').references('cities.id').notNullable()
-      table.integer('province_id').references('provinces.id').notNullable()
+      table.string('company_name')
+      table.enum('default_delivery_method', Object.values(DeliveryMethod))
+      table.enum('default_payment_method', Object.values(PaymentMethod))
       table.timestamp('created_at', { useTz: true }).notNullable()
       table.timestamp('updated_at', { useTz: true }).notNullable()
     })

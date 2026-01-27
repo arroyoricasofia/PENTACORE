@@ -5,10 +5,13 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.increments('id')
-
+      table.uuid('id').primary().defaultTo(this.raw('uuid_generate_v4()'))
+      table.string('name').notNullable().unique()
+      table.integer('address_id').references('addresses.id').onDelete('CASCADE')
+      table.boolean('is_active').defaultTo(true)
       table.timestamp('created_at')
       table.timestamp('updated_at')
+      table.timestamp('deleted_at').nullable()
     })
   }
 

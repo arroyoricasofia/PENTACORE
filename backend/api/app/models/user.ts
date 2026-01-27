@@ -1,13 +1,26 @@
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
 import { compose } from '@adonisjs/core/helpers'
 import hash from '@adonisjs/core/services/hash'
-import { BaseModel, beforeCreate, column, hasMany } from '@adonisjs/lucid/orm'
-import type { HasMany } from '@adonisjs/lucid/types/relations'
+import {
+  BaseModel,
+  beforeCreate,
+  column,
+  hasMany,
+  hasOne,
+  manyToMany,
+  scope,
+} from '@adonisjs/lucid/orm'
+import type { HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
 import { UserType } from '@pentacore/models'
 import OAuthProvider from './o_auth_provider.js'
-
+import Role from '#models/role'
+import Warehouse from '#models/warehouse'
+import Address from '#models/address'
+import Adjustment from '#models/adjustment'
+import CustomerProfile from '#models/customer_profile'
+import WarehouseOrder from '#models/warehouse_order'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -58,6 +71,23 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 
+  @column.dateTime({ serializeAs: null })
+  public deletedAt?: DateTime | null
+
+  static ignoreDeleted = scope((query) => {
+    query.whereNull('deletedAt')
+  })
+
+  public async softDelete() {
+    this.deletedAt = DateTime.now()
+    await this.save()
+  }
+
+  public async restore() {
+    this.deletedAt = null
+    await this.save()
+  }
+
   @hasMany(() => OAuthProvider)
   declare oAuthProviders: HasMany<typeof OAuthProvider>
 
@@ -65,4 +95,65 @@ export default class User extends compose(BaseModel, AuthFinder) {
   static assignUuid(user: User) {
     user.id = randomUUID()
   }
+
+  @manyToMany(() => Role, {
+    pivotTable: 'user_roles',
+    localKey: 'id',
+    pivotForeignKey: 'user_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'role_id',
+    pivotTimestamps: {
+      createdAt: true,
+      updatedAt: false,
+    },
+  })
+  declare roles: ManyToMany<typeof Role>
+
+  @manyToMany(() => Warehouse, {
+    pivotTable: 'warehouse_scopes',
+    localKey: 'id',
+    pivotForeignKey: 'user_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'warehouse_id',
+    pivotTimestamps: {
+      createdAt: true,
+      updatedAt: false,
+    },
+  })
+  declare warehouses: ManyToMany<typeof Warehouse>
+
+  @manyToMany(() => Address, {
+    pivotTable: 'user_addresses',
+    localKey: 'id',
+    pivotForeignKey: 'user_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'address_id',
+    pivotColumns: ['address_type'],
+    pivotTimestamps: {
+      createdAt: true,
+      updatedAt: false,
+    },
+  })
+  declare addresses: ManyToMany<typeof Address>
+
+  @hasMany(() => Adjustment, {
+    foreignKey: 'warehouseSupervisor',
+  })
+  declare supervisedAdjustments: HasMany<typeof Adjustment>
+
+  @hasMany(() => Adjustment, {
+    foreignKey: 'authorId',
+  })
+  declare completedAdjustments: HasMany<typeof Adjustment>
+
+  @hasMany(() => Adjustment, {
+    foreignKey: 'createdBy',
+  })
+  declare createdAdjustments: HasMany<typeof Adjustment>
+
+  @hasOne(() => CustomerProfile)
+  declare customerProfile: HasOne<typeof CustomerProfile>
+
+  @hasMany(() => WarehouseOrder)
+  declare verifiedWarehouseOrders: HasMany<typeof WarehouseOrder>
 }

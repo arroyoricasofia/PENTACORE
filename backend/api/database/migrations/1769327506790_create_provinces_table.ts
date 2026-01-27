@@ -8,7 +8,7 @@ export default class extends BaseSchema {
       table.increments('id')
       table.integer('city_id').references('cities.id').onDelete('CASCADE').notNullable()
       table.string('province_name').notNullable()
-      table.string('postal_code')
+      table.string('postal_code').notNullable()
     })
   }
 

@@ -9,8 +9,8 @@ export default class extends BaseSchema {
       table.string('country_code', 2).notNullable().unique()
       table.string('name', 100).notNullable()
       table.string('official_name', 150)
-      table.string('phone-preifx', 5)
-      table.string('currency', 50)
+      table.string('phone-prefix', 5).notNullable()
+      table.string('currency', 50).notNullable()
     })
   }
 

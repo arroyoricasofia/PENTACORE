@@ -2,7 +2,7 @@ import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { UserType } from '@pentacore/models'
 import { DateTime } from 'luxon'
-import { normalizeUsername } from '@pentacore/utils/normalize-username.js'
+import { normalize } from '../../../../packages/utils/src/normalize.js'
 
 export default class AuthController {
   async register({ request, response, auth }: HttpContext) {
@@ -21,7 +21,7 @@ export default class AuthController {
         email: data.email,
         password: data.password,
         userType: UserType.CUSTOMER,
-        normalizedUsername: normalizeUsername(data.firstName, data.lastName),
+        normalizedUsername: normalize(data.firstName, data.lastName),
       })
       .save()
 
