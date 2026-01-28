@@ -6,7 +6,6 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.increments('id')
       table.uuid('adjustment_id').references('adjustments.id').notNullable().onDelete('CASCADE')
       table
         .integer('product_variation_id')
@@ -14,6 +13,8 @@ export default class extends BaseSchema {
         .references('product_variations.id')
         .notNullable()
       table.enum('supply', Object.values(SupplyType)).notNullable()
+      table.primary(['adjustment_id', 'product_variation_id', 'supply'])
+      table.integer('quantity').notNullable().defaultTo(0)
 
       table.timestamp('created_at')
       table.timestamp('updated_at')

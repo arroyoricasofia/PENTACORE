@@ -9,7 +9,6 @@ export default class extends BaseSchema {
       table.integer('product_id').notNullable().references('products.id').onDelete('CASCADE')
       table.string('sku').notNullable().unique()
       table.boolean('is_available').defaultTo(true)
-      table.boolean('is_default').defaultTo(false)
       table.timestamp('created_at')
       table.timestamp('updated_at')
       table.timestamp('deleted_at')

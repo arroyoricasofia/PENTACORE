@@ -60,7 +60,10 @@ export default class AttributeValue extends BaseModel {
     pivotForeignKey: 'attribute_value_id',
     relatedKey: 'id',
     pivotRelatedForeignKey: 'variation_id',
-    pivotTimestamps: true,
+    pivotTimestamps: {
+      createdAt: true,
+      updatedAt: false,
+    },
   })
   declare variations: ManyToMany<typeof ProductVariation>
 }

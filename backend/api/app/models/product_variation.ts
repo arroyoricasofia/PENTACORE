@@ -19,9 +19,6 @@ export default class ProductVariation extends BaseModel {
   @column()
   declare isAvailable: boolean
 
-  @column()
-  declare isDefault: boolean
-
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
@@ -65,7 +62,10 @@ export default class ProductVariation extends BaseModel {
     pivotForeignKey: 'variation_id',
     relatedKey: 'id',
     pivotRelatedForeignKey: 'attribute_value_id',
-    pivotTimestamps: true,
+    pivotTimestamps: {
+      createdAt: true,
+      updatedAt: false,
+    },
   })
   declare variations: ManyToMany<typeof AttributeValue>
 

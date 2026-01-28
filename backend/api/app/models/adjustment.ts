@@ -69,7 +69,7 @@ export default class Adjustment extends BaseModel {
     pivotForeignKey: 'adjustment_id',
     relatedKey: 'id',
     pivotRelatedForeignKey: 'product_variation_id',
-    pivotColumns: ['supply'],
+    pivotColumns: ['supply', 'quantity'],
     pivotTimestamps: true,
   })
   declare items: ManyToMany<typeof ProductVariation>
