@@ -2,6 +2,6 @@ export declare enum AdjustmentStatus {
     PENDING = "pending",
     APPROVED = "approved",
     REJECTED = "rejected",
-    CANCELLED = "canceled"
+    CANCELLED = "cancelled"
 }
 //# sourceMappingURL=adjustment_status.d.ts.map

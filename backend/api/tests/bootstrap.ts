@@ -27,7 +27,6 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
     () => {
       console.log('running before all the tests')
     },
-    () => testUtils.db().truncate(),
   ],
   teardown: [
     () => {

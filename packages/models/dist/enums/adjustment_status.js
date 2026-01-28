@@ -3,5 +3,5 @@ export var AdjustmentStatus;
     AdjustmentStatus["PENDING"] = "pending";
     AdjustmentStatus["APPROVED"] = "approved";
     AdjustmentStatus["REJECTED"] = "rejected";
-    AdjustmentStatus["CANCELLED"] = "canceled";
+    AdjustmentStatus["CANCELLED"] = "cancelled";
 })(AdjustmentStatus || (AdjustmentStatus = {}));

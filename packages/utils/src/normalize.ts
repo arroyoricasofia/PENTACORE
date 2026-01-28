@@ -1,3 +1,7 @@
-﻿export function normalizeUsername(firstName: string, lastName: string): string {
-    return `${firstName.trim()}_${lastName.trim()}`.toLowerCase().replace(/\s+/g, '_');
+﻿export function normalize(...names: string[]): string {
+    return names
+        .map(name => name.trim())
+        .join('_')
+        .toLowerCase()
+        .replace(/\s+/g, '_');
 }
