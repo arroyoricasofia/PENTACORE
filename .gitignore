@@ -33,6 +33,7 @@ yarn-error.log
 .settings/
 *.sublime-workspace
 
+# Packages
 packages/models/dist/
 packagesutils/dist/
 packages/validators/dist/
