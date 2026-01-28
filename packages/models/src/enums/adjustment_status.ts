@@ -2,5 +2,5 @@ export enum AdjustmentStatus {
     PENDING = 'pending',
     APPROVED = 'approved',
     REJECTED = 'rejected',
-    CANCELLED = 'canceled',
+    CANCELLED = 'cancelled',
 }
