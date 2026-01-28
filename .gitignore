@@ -15,7 +15,8 @@
 /tmp
 /out-tsc
 /bazel-out
-
+*/dist/
+ dist/
 # Node
 node_modules
 /node_modules
@@ -31,6 +32,10 @@ yarn-error.log
 *.launch
 .settings/
 *.sublime-workspace
+
+packages/models/dist/
+packagesutils/dist/
+packages/validators/dist/
 
 # Visual Studio Code
 .vscode/*
