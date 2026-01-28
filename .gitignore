@@ -38,6 +38,10 @@ packages/models/dist/
 packagesutils/dist/
 packages/validators/dist/
 
+packages/models/tsconfig.lib.tsbuildinfo
+packagesutils/tsconfig.lib.tsbuildinfo
+packages/validators/tsconfig.lib.tsbuildinfo
+
 # Visual Studio Code
 .vscode/*
 !.vscode/settings.json
