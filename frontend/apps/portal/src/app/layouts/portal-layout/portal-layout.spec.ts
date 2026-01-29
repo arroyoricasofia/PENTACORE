@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { provideRouter } from '@angular/router';
 import { PortalLayout } from './portal-layout';
 
 describe('PortalLayout', () => {
@@ -8,9 +8,9 @@ describe('PortalLayout', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PortalLayout]
-    })
-    .compileComponents();
+      imports: [PortalLayout],
+      providers: [provideRouter([])],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(PortalLayout);
     component = fixture.componentInstance;

@@ -4,6 +4,7 @@ import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
 import { HomePage } from './features/shop/components/home-page/home-page';
 import { ShopPage } from './features/shop/components/shop-page/shop-page';
 import { ProductPage } from './features/product/components/product-page/product-page';
+import { TestPage } from './shared/components/test-page/test-page';
 
 export const routes: Routes = [
   {
@@ -12,35 +13,62 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        component: HomePage
+        component: HomePage,
       },
       {
         path: 'shop',
-        component: ShopPage
+        component: ShopPage,
       },
       {
         path: 'product/:slug-and-id',
-        component: ProductPage
+        component: ProductPage,
       },
       {
         path: 'account',
-        loadChildren: () => import('./layouts/account/account.routes')
-          .then(m => m.ACCOUNT_ROUTES)
+        loadChildren: () =>
+          import('./layouts/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
       },
       {
         path: 'auth',
-        loadChildren: () => import('./features/auth/auth.routes')
-          .then(m => m.AUTH_ROUTES)
+        loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
       },
       {
         path: 'terms',
-        loadChildren: () => import('./features/policies/terms.routes')
-          .then(m => m.TERMS_ROUTES)
+        loadChildren: () => import('./features/policies/terms.routes').then((m) => m.TERMS_ROUTES),
       },
       {
         path: 'privacy',
-        loadChildren: () => import('./features/policies/privacy.routes')
-          .then(m => m.PRIVACY_ROUTES)
+        loadChildren: () =>
+          import('./features/policies/privacy.routes').then((m) => m.PRIVACY_ROUTES),
+      },
+      {
+        path: 'about-us',
+        component: TestPage,
+      },
+      {
+        path: 'contact-us',
+        component: TestPage,
+      },
+      {
+        path: 'my-orders',
+        component: TestPage,
+      },
+      {
+        path: 'rewards',
+        component: TestPage,
+      },
+      {
+        path: 'cart',
+        loadChildren: () => import('./features/cart/cart.routes').then((m) => m.CART_ROUTES),
+      },
+      {
+        path: 'wishlist',
+        loadChildren: () =>
+          import('./features/wishlist/wishlist.routes').then((m) => m.WISHLIST_ROUTES),
+      },
+      {
+        path: 'feedback',
+        component: TestPage,
       },
       {
         path: 'error',
@@ -63,6 +91,6 @@ export const routes: Routes = [
         path: '**',
         redirectTo: '/error/404',
       },
-    ]
+    ],
   },
 ];

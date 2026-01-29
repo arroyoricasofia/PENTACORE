@@ -1,1 +1,88 @@
-<p>sidebar works!</p>
+<div class="sidebar" [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }">
+  <div class="sidebar-header">
+    <a [routerLink]="" class="sidebar-logo">
+      <img src="/pentacore-icon-white-3x.png" alt="Pentacore Logo" class="sidebar-logo-img" />
+      <span class="sidebar-logo-text">{{ isSidebarCollapsed ? '' : 'PENTACORE' }}</span>
+    </a>
+  </div>
+  <div class="sidebar-menu">
+    <ul>
+      @for (item of menuItems; track item.label) {
+        <li class="sidebar-menu-item">
+          <a
+            [routerLink]="item.routerLink"
+            routerLinkActive="active-route"
+            [routerLinkActiveOptions]="{ exact: false }"
+            class="sidebar-item"
+            [ngClass]="{
+              'has-children': item.children,
+              'menu-item-active': item.isOpen,
+            }"
+            (click)="toggleMenuItem(item)"
+          >
+            <i [class]="item.icon"></i>
+            <span class="sidebar-item-text">{{ item.label }}</span>
+            @if (item.children && !isSidebarCollapsed) {
+              <i
+                class="pi pi-angle-down sidebar-item-arrow"
+                [ngClass]="{ rotated: item.isOpen }"
+              ></i>
+            }
+          </a>
+          <div class="sidebar-item static-item">
+            <i [class]="item.icon"></i>
+            <span class="sidebar-item-text">{{ item.label }}</span>
+          </div>
+
+          @if (item.children && !isSidebarCollapsed && item.isOpen) {
+            <ul class="sidebar-submenu">
+              @for (child of item.children; track child.label) {
+                <li>
+                  <a
+                    [routerLink]="child.routerLink"
+                    routerLinkActive="active-route"
+                    class="sidebar-item sidebar-subitem"
+                  >
+                    <i [class]="child.icon"></i>
+                    <span class="sidebar-item-text">{{ child.label }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+  <div class="sidebar-footer">
+    @if (!isSidebarCollapsed) {
+      <p>Account</p>
+    }
+    <ul>
+      <li>
+        <a
+          [routerLink]="['/settings']"
+          routerLinkActive="active-route"
+          [routerLinkActiveOptions]="{ exact: false }"
+        >
+          <i class="pi pi-fw pi-cog"></i>
+          @if (!isSidebarCollapsed) {
+            <p>Settings</p>
+          }
+        </a>
+      </li>
+      <li>
+        <a
+          [routerLink]="['/login']"
+          routerLinkActive="active-route"
+          [routerLinkActiveOptions]="{ exact: false }"
+        >
+          <i class="pi pi-fw pi-sign-out"></i>
+          @if (!isSidebarCollapsed) {
+            <p>Log out</p>
+          }
+        </a>
+      </li>
+    </ul>
+  </div>
+</div>

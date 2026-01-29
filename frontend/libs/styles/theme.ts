@@ -111,6 +111,10 @@ export const PentacoreTheme = definePreset(Aura, {
           background: '{red.200}',
           color: '{white.50}',
         },
+
+        input: {
+          borderColor: '{blue.600}',
+        },
       },
     },
   },
@@ -152,6 +156,16 @@ export const PentacoreTheme = definePreset(Aura, {
               background: '{semantic.danger.background}',
               color: '{semantic.danger.color}',
             },
+          },
+        },
+      },
+    },
+    inputtext: {
+      colorScheme: {
+        light: {
+          root: {
+            borderColor: '{semantic.input.borderColor}',
+            borderRadius: '{borderRadius.3xl}',
           },
         },
       },

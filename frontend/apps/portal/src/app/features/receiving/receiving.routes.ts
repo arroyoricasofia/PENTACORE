@@ -1,35 +1,19 @@
 import { Routes } from '@angular/router';
-import { TestPage } from '../../shared/components/test-page/test-page';
+import { ReceivingPage } from './components/receiving-page/receiving-page';
+import { CreateReceivingPage } from './components/create-receiving-page/create-receiving-page';
 
-export const routes: Routes = [
+export const RECEIVING_ROUTES: Routes = [
   {
-    path: 'receiving',
-    component: TestPage,
-    children: [
-      {
-        path: '',
-        //loadChildren
-      },
-      {
-        path: ':type/transfer-id/order-id',
-      },
-      {
-        path: 'create/:type',
-      },
-      {
-        path: 'suppliers',
-        children: [
-          {
-            path: '',
-          },
-          {
-            path: 'create',
-          },
-          {
-            path: 'edit/:supplierId',
-          },
-        ],
-      },
-    ],
+    path: '',
+    component: ReceivingPage,
+  },
+  {
+    path: 'create/:type',
+    component: CreateReceivingPage,
+  },
+  {
+    path: 'suppliers',
+    loadChildren: () =>
+      import('./components/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
   },
 ];

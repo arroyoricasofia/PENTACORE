@@ -1,2 +1,27 @@
-<p>portal-layout works!</p>
-<router-outlet></router-outlet>
+<div class="layout">
+  <div class="position-relative">
+    <app-sidebar
+      [isSidebarCollapsed]="isSidebarCollapsed"
+      (sidebarToggle)="onSidebarToggle()"
+    ></app-sidebar>
+    <div class="sidebar-header" [ngClass]="{ 'header-expanded': isSidebarCollapsed }">
+      <button
+        (click)="onSidebarToggle()"
+        [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }"
+        class="toggle-btn"
+      >
+        <i [class]="isSidebarCollapsed ? 'pi pi-angle-right' : 'pi pi-angle-left'"></i>
+      </button>
+
+      <div class="bell-and-user">
+        <button class="bell-btn"><i class="pi pi-bell"></i></button>
+        <button class="user-btn"><i class="pi pi-user"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="main-content" [ngClass]="{ 'main-content-expanded': isSidebarCollapsed }">
+    <div class="content-inner"><router-outlet></router-outlet></div>
+  </main>
+</div>

@@ -1,18 +1,21 @@
 import { Routes } from '@angular/router';
-import { TestPage } from '../../shared/components/test-page/test-page';
+import { BudgetingPage } from './components/budgeting-page/budgeting-page';
+import { BudgetingLayout } from './components/budgeting-layout/budgeting-layout';
 
-export const routes: Routes = [
+export const BUDGETING_ROUTES: Routes = [
   {
-    path: 'budgeting',
-    component: TestPage,
+    path: '',
+    component: BudgetingLayout, //for tabs
     children: [
       {
         path: 'expenses',
-        //loadChildren
+        component: BudgetingPage,
+        data: { type: 'expenses' },
       },
       {
         path: 'income',
-        //loadChildren
+        component: BudgetingPage,
+        data: { type: 'income' },
       },
     ],
   },

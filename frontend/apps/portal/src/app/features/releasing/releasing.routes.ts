@@ -1,20 +1,14 @@
 import { Routes } from '@angular/router';
-import { TestPage } from '../../shared/components/test-page/test-page';
+import { ReleasingPage } from './components/releasing-page/releasing-page';
+import { ReleasingDetailsPage } from './components/releasing-details-page/releasing-details-page';
 
-export const routes: Routes = [
+export const RELEASING_ROUTES: Routes = [
   {
-    path: 'releasing',
-    component: TestPage,
-    children: [
-      {
-        path: '',
-      },
-      {
-        path: ':orderId',
-      },
-    ],
+    path: '',
+    component: ReleasingPage,
   },
   {
-    path: 'release-queue',
+    path: ':order-id',
+    component: ReleasingDetailsPage,
   },
 ];

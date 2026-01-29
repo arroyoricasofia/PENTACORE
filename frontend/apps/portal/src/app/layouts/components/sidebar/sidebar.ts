@@ -1,11 +1,155 @@
-import { Component } from '@angular/core';
-
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+interface MenuItem {
+  icon: string;
+  label: string;
+  routerLink?: string;
+  children?: MenuItem[];
+  isOpen?: boolean;
+  isActive?: boolean;
+}
 @Component({
   selector: 'app-sidebar',
-  imports: [],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './sidebar.html',
-  styleUrl: './sidebar.scss'
+  styleUrl: './sidebar.scss',
 })
 export class Sidebar {
+  @Input() isSidebarCollapsed = false;
+  @Output() sidebarToggle = new EventEmitter<void>();
+  isCollapsed = false;
 
+  private router = inject(Router);
+  menuItems: MenuItem[] = [
+    {
+      label: 'Dashboard',
+      icon: 'pi pi-fw pi-home',
+      routerLink: '/dashboard', // Add your actual route
+    },
+    {
+      label: 'Products',
+      icon: 'pi pi-fw pi-box', // Add an icon for the parent
+      children: [
+        {
+          label: 'Inventory',
+          icon: 'pi pi-fw pi-warehouse',
+          routerLink: '/inventory',
+        },
+        {
+          label: 'Release Forms',
+          icon: 'pi pi-fw pi-clipboard',
+          routerLink: '/releasing',
+        },
+        /*{
+          label: 'Create Product',
+          icon: 'pi pi-fw pi-plus',
+          routerLink: '/inventory/create/product',
+        },
+        {
+          label: 'Create Category',
+          icon: 'pi pi-fw pi-tag',
+          routerLink: '/inventory/create/category',
+        },*/
+        {
+          label: 'Receiving',
+          icon: 'pi pi-fw pi-truck',
+          routerLink: '/receiving',
+        },
+        {
+          label: 'Warehouses',
+          icon: 'pi pi-fw pi-warehouse',
+          routerLink: '/warehouses',
+        },
+        {
+          label: 'Sales',
+          icon: 'pi pi-fw pi-chart-line',
+          routerLink: '/sales',
+        },
+      ],
+    },
+    {
+      label: 'Store',
+      icon: 'pi pi-fw pi-shopping-cart',
+      children: [
+        {
+          label: 'Customer Request',
+          icon: 'pi pi-fw pi-comments',
+          routerLink: '/requests',
+        },
+        {
+          label: 'Promotions',
+          icon: 'pi pi-fw pi-gift',
+          routerLink: '/promotions',
+        },
+        {
+          label: 'Orders',
+          icon: 'pi pi-fw pi-shopping-bag',
+          routerLink: '/orders',
+        },
+        {
+          label: 'Customers',
+          icon: 'pi pi-fw pi-users',
+          routerLink: '/customers',
+        },
+      ],
+    },
+    {
+      label: 'Communication',
+      icon: 'pi pi-fw pi-comment',
+      children: [
+        {
+          label: 'Calls',
+          icon: 'pi pi-fw pi-phone',
+          routerLink: '/calls',
+        },
+        {
+          label: 'Chat',
+          icon: 'pi pi-fw pi-comments',
+          routerLink: '/chat',
+        },
+      ],
+    },
+    {
+      label: 'Administration',
+      icon: 'pi pi-fw pi-user',
+      children: [
+        {
+          label: 'Accounts Management',
+          icon: 'pi pi-fw pi-user',
+          routerLink: '/accounts',
+        },
+        {
+          label: 'Budgeting',
+          icon: 'pi pi-fw pi-dollar',
+          routerLink: '/budgeting',
+        },
+        {
+          label: 'Content Management',
+          icon: 'pi pi-fw pi-file-edit',
+          routerLink: '/content-management',
+        },
+      ],
+    },
+  ];
+
+  activeItem: MenuItem | null = null;
+
+  toggleSidebar() {
+    this.sidebarToggle.emit();
+  }
+
+  toggleMenuItem(item: MenuItem) {
+    if (!this.isSidebarCollapsed && item.children) {
+      this.menuItems.forEach((menuItem) => {
+        menuItem.isActive = menuItem === item;
+      });
+
+      item.isOpen = !item.isOpen;
+    }
+  }
+
+  onLogout() {
+    this.router.navigate(['/login']);
+  }
 }

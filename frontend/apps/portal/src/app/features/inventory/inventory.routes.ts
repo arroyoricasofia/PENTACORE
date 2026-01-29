@@ -1,23 +1,13 @@
 import { Routes } from '@angular/router';
-import { TestPage } from '../../shared/components/test-page/test-page';
+import { InventoryPage } from './components/inventory-page/inventory-page';
 
-export const routes: Routes = [
+export const INVENTORY_ROUTES: Routes = [
   {
     path: '',
-    component: TestPage,
+    component: InventoryPage,
   },
   {
     path: 'create',
-    //loadChildren
-    children: [
-      {
-        path: 'product',
-        //loadChildren
-      },
-      {
-        path: 'category',
-        //loadChildren
-      },
-    ],
+    loadChildren: () => import('./components/create/create.routes').then((m) => m.CREATE_ROUTES),
   },
 ];

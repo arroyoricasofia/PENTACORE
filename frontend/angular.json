@@ -3,9 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "pnpm",
-    "schematicCollections": [
-      "angular-eslint"
-    ]
+    "schematicCollections": ["angular-eslint"]
   },
   "newProjectRoot": "apps",
   "schematics": {
@@ -28,19 +26,14 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "apps/portal/**/*.ts",
-              "apps/portal/**/*.html"
-            ]
+            "lintFilePatterns": ["apps/portal/**/*.ts", "apps/portal/**/*.html"]
           }
         },
         "build": {
           "builder": "@angular/build:application",
           "options": {
             "stylePreprocessorOptions": {
-              "includePaths": [
-                "libs/styles"
-              ]
+              "includePaths": ["libs/styles"]
             },
             "browser": "apps/portal/src/main.ts",
             "tsConfig": "apps/portal/tsconfig.app.json",
@@ -51,10 +44,7 @@
                 "input": "apps/portal/public"
               }
             ],
-            "styles": [
-              "libs/styles/global.scss",
-              "apps/portal/src/styles.scss"
-            ]
+            "styles": ["libs/styles/global.scss", "apps/portal/src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -114,19 +104,14 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "apps/store/**/*.ts",
-              "apps/store/**/*.html"
-            ]
+            "lintFilePatterns": ["apps/store/**/*.ts", "apps/store/**/*.html"]
           }
         },
         "build": {
           "builder": "@angular/build:application",
           "options": {
             "stylePreprocessorOptions": {
-              "includePaths": [
-                "libs/styles"
-              ]
+              "includePaths": ["libs/styles"]
             },
             "browser": "apps/store/src/main.ts",
             "tsConfig": "apps/store/tsconfig.app.json",
@@ -137,10 +122,7 @@
                 "input": "apps/store/public"
               }
             ],
-            "styles": [
-              "libs/styles/global.scss",
-              "apps/store/src/styles.scss"
-            ],
+            "styles": ["libs/styles/global.scss", "apps/store/src/styles.scss"],
             "server": "apps/store/src/main.server.ts",
             "outputMode": "server",
             "ssr": {
@@ -205,19 +187,14 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "apps/internal/**/*.ts",
-              "apps/internal/**/*.html"
-            ]
+            "lintFilePatterns": ["apps/internal/**/*.ts", "apps/internal/**/*.html"]
           }
         },
         "build": {
           "builder": "@angular/build:application",
           "options": {
             "stylePreprocessorOptions": {
-              "includePaths": [
-                "libs/styles"
-              ]
+              "includePaths": ["libs/styles"]
             },
             "browser": "apps/internal/src/main.ts",
             "tsConfig": "apps/internal/tsconfig.app.json",
@@ -228,10 +205,7 @@
                 "input": "apps/internal/public"
               }
             ],
-            "styles": [
-              "libs/styles/global.scss",
-              "apps/internal/src/styles.scss"
-            ]
+            "styles": ["libs/styles/global.scss", "apps/internal/src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -291,10 +265,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "libs/ui/**/*.ts",
-              "libs/ui/**/*.html"
-            ],
+            "lintFilePatterns": ["libs/ui/**/*.ts", "libs/ui/**/*.html"],
             "eslintConfig": "libs/ui/eslint.config.js"
           }
         },

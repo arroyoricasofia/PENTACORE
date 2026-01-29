@@ -35,7 +35,7 @@ yarn-error.log
 
 # Packages
 packages/models/dist/
-packagesutils/dist/
+packages/utils/dist/
 packages/validators/dist/
 
 packages/models/tsconfig.lib.tsbuildinfo
