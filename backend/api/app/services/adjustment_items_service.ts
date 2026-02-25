@@ -1,7 +1,7 @@
 ﻿import { AdjustmentUpdateItemRequest, InventoryOrderItemRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import Adjustment from '#models/adjustment'
-import { AdjustmentStatus } from '@pentacore/models/enums/adjustment_status.js'
+import { AdjustmentStatus } from '@pentacore/models'
 
 export default class AdjustmentItemsService {
   async createAdjustmentItem(adjustmentId: string, request: InventoryOrderItemRequest) {

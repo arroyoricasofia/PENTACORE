@@ -8,11 +8,6 @@
 */
 
 import router from '@adonisjs/core/services/router'
-router.get('/', async () => {
-  return {
-    hello: 'world',
-  }
-})
 
 const AuthController = () => import('#controllers/auth_controller')
 router.post('/register', [AuthController, 'register'])
@@ -64,6 +59,7 @@ router.patch('products/:product_id/images/:Id/default', [
   ProductImagesController,
   'setDefaultImage',
 ])
+router.post('products/images/upload', [ProductImagesController, 'upload'])
 
 const VariationsController = () => import('#controllers/variations_controller')
 router.resource('products.variations', VariationsController).apiOnly().except(['index'])

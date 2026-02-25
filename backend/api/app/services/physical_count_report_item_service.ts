@@ -1,7 +1,7 @@
 ﻿import { UpdatePhysicalCountReportItemRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import PhysicalCountReportItem from '#models/physical_count_report_item'
-import { InventoryReportTime } from '@pentacore/models/enums/inventory_report_time.js'
+import { InventoryReportTime } from '@pentacore/models'
 import db from '@adonisjs/lucid/services/db'
 
 export default class PhysicalCountReportItemService {

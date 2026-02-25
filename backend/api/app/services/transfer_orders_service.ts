@@ -1,16 +1,13 @@
 ﻿import StocksService from '#services/stocks_service'
 import { inject } from '@adonisjs/core'
 import InventoryOrdersService from '#services/inventory_orders_service'
-//import { InventoryOrderType } from '@pentacore/models/enums/inventory_order_type.js'
 import TransferOrder from '#models/transfer_order'
 import { ConfirmTransferOrderRequest, TransferOrderCreateRequest } from '@pentacore/validators'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
-//import { StockMovementTransaction } from '@pentacore/models/enums/stock_movement_transaction.js'
-//import { StockMovementReference } from '@pentacore/models/enums/stock_movement_reference.js'
 import InventoryOrder from '#models/inventory_order'
 import { normalizeConfirmItems } from '#helpers/normalize_confirm_inventory_order_items'
-//import { SupplyType } from '@pentacore/models/enums/supply_type.js'
+
 import {
   InventoryOrderType,
   StockMovementTransaction,

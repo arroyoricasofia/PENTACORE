@@ -96,14 +96,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-deps-
 
-      - name: 'Cache Moon'
-        uses: actions/cache@v4
-        with:
-          path: .moon/cache
-          key: ${{ runner.os }}-moon-${{ hashFiles('**/moon.yml') }}
-          restore-keys: |
-            ${{ runner.os }}-moon-
-
       - name: 'Install dependencies'
         run: pnpm install --frozen-lockfile
 

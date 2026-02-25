@@ -1,7 +1,7 @@
 import ReturnPolicy from '#models/return_policy'
 import logger from '@adonisjs/core/services/logger'
 import { ReturnPolicyCreateRequest, ReturnPolicyUpdateRequest } from '@pentacore/validators'
-import DOMPurify from 'dompurify'
+import * as DOMPurify from 'isomorphic-dompurify'
 
 export default class ReturnPoliciesService {
   async getPolicies() {
@@ -11,10 +11,7 @@ export default class ReturnPoliciesService {
 
   async getContent(id: number) {
     logger.info('fetching return policy content by id', { id })
-    const content = await ReturnPolicy.query()
-      .where('id', id)
-      .select('content', 'contentHtml')
-      .first()
+    const content = await ReturnPolicy.query().where('id', id).select('content').first()
     if (!content) {
       logger.error('return policy not found', { id })
       throw new Error('Return policy not found')

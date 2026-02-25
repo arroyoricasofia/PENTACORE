@@ -1,5 +1,5 @@
 import { PhysicalCountReportVarianceService } from '#services/physical_count_report_variance_service'
-import { InventoryReportTime } from '@pentacore/models/enums/inventory_report_time.js'
+import { InventoryReportTime } from '@pentacore/models'
 import InventorySnapshot from '#models/inventory_snapshot'
 import PhysicalCountReport from '#models/physical_count_report'
 import { PhysicalCountReportStatus } from '@pentacore/models'

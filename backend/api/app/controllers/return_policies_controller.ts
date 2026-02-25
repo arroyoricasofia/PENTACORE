@@ -28,7 +28,7 @@ export default class ReturnPoliciesController {
 
   async show({ params, response }: HttpContext) {
     logger.info('Fetching return policy with ID: %d', params.id)
-    const validateId = z.number().parse(params.id)
+    const validateId = z.coerce.number().parse(params.id)
 
     if (!validateId) {
       logger.error('Invalid ID provided for fetching return policy: %o', params.id)

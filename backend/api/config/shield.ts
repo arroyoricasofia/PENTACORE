@@ -1,4 +1,5 @@
 import { defineConfig } from '@adonisjs/shield'
+import Env from '#start/env'
 
 const shieldConfig = defineConfig({
   /**
@@ -17,7 +18,7 @@ const shieldConfig = defineConfig({
    */
 
   csrf: {
-    enabled: true,
+    enabled: Env.get('NODE_ENV') === 'production',
     exceptRoutes: [],
     enableXsrfCookie: true,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],

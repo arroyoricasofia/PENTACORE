@@ -74,4 +74,21 @@ export default class ProductImagesController {
     await this.products.setDefaultImage(validateProductId.data, validateImageId.data)
     return response.noContent()
   }
+
+  async upload({ request, response }: HttpContext) {
+    const image = request.file('image', {
+      size: '4mb',
+      extnames: ['jpg', 'png', 'jpeg'],
+    })
+
+    if (!image || !image.isValid) {
+      return response.badRequest({ errors: image ? image.errors : 'Image file is required' })
+    }
+
+    const fileName = `${cuid()}.${image.extname}`
+    await image.moveToDisk(`uploads/products/${fileName}`)
+
+    const imageUrl = `uploads/products/${fileName}`
+    return response.created({ data: { url: imageUrl } })
+  }
 }

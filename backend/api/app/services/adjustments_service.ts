@@ -8,9 +8,11 @@ import Adjustment from '#models/adjustment'
 import db from '@adonisjs/lucid/services/db'
 import StocksService from '#services/stocks_service'
 import { inject } from '@adonisjs/core'
-import { AdjustmentStatus } from '@pentacore/models/enums/adjustment_status.js'
-import { StockMovementTransaction } from '@pentacore/models/enums/stock_movement_transaction.js'
-import { StockMovementReference } from '@pentacore/models/enums/stock_movement_reference.js'
+import {
+  AdjustmentStatus,
+  StockMovementTransaction,
+  StockMovementReference,
+} from '@pentacore/models'
 
 @inject()
 export default class AdjustmentsService {

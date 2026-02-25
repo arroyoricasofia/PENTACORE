@@ -15,6 +15,7 @@ import Variation from '#models/variation'
 import { normalize } from '@pentacore/utils'
 import StocksService from '#services/stocks_service'
 import Warehouse from '#models/warehouse'
+import ProductImage from '#models/product_image'
 
 @inject()
 export default class ProductsService {
@@ -23,17 +24,16 @@ export default class ProductsService {
     protected stocks: StocksService
   ) {}
 
-  async createProduct(
-    request: ProductCreateRequest,
-    imagesRequest: { index: number; url: string }[]
-  ) {
+  async createProduct(request: ProductCreateRequest) {
     logger.info('creating product', request.name)
     const category = await Category.findOrFail(request.categoryId)
 
     const trx = await db.transaction()
 
+    const variations = request.variations ?? []
+
     logger.info('verifying variation attributes')
-    const allAttributePairs = request.variations.flatMap((variation) =>
+    const allAttributePairs = variations.flatMap((variation) =>
       variation.attributes.flatMap((record) =>
         Object.entries(record).map(([attrId, valueId]) => ({
           attributeId: Number(attrId),
@@ -41,6 +41,8 @@ export default class ProductsService {
         }))
       )
     )
+
+    const attributeValuesMap = new Map<number, AttributeValue>()
 
     if (allAttributePairs.length > 0) {
       const allAttributeValueIds = [...new Set(allAttributePairs.map((p) => p.attributeValueId))]
@@ -54,23 +56,24 @@ export default class ProductsService {
         const key = `${pair.attributeValueId}-${pair.attributeId}`
         if (!validValueMap.has(key)) {
           logger.error('Invalid attribute value for variation', { pair })
+          await trx.rollback()
           throw new Error(
             `Invalid attribute value: ${pair.attributeValueId} for attribute: ${pair.attributeId}`
           )
         }
       }
-    }
 
-    const attributeValuesMap = new Map<number, AttributeValue>()
-    if (allAttributePairs.length > 0) {
-      const allAttributeValueIds = [...new Set(allAttributePairs.map((p) => p.attributeValueId))]
-      const attributeValues = await AttributeValue.query({ client: trx })
-        .whereIn('id', allAttributeValueIds)
-        .preload('attribute')
-
-      for (const av of attributeValues) {
+      for (const av of validValues) {
         attributeValuesMap.set(av.id, av)
       }
+    }
+
+    if (
+      request.thumbnailIndex &&
+      (request.thumbnailIndex < 0 || request.thumbnailIndex >= request.images.length)
+    ) {
+      await trx.rollback()
+      throw new Error(`Invalid thumbnail index: ${request.thumbnailIndex}`)
     }
 
     const warehouseIds = await Warehouse.query({ client: trx })
@@ -89,28 +92,42 @@ export default class ProductsService {
       )
       logger.info('Product created successfully', { productId: product.id })
 
-      logger.info('assigning images to product')
-      const images = await Promise.all(
-        imagesRequest.map(async (image) => {
-          return await product.related('images').create(
+      logger.info('assigning images to product', { count: request.images.length })
+      const imageUrlToRecord = new Map<string, ProductImage>()
+
+      await Promise.all(
+        request.images.map(async (url, index) => {
+          const productImage = await product.related('images').create(
             {
-              order: image.index,
-              imageUrl: image.url,
+              order: index,
+              imageUrl: url,
             },
             { client: trx }
           )
+          imageUrlToRecord.set(url, productImage)
+          return productImage
         })
       )
 
-      product.merge({
-        thumbnailImageId:
-          imagesRequest[request.thumbnailIndex ?? 0]?.index !== undefined
-            ? images[imagesRequest[request.thumbnailIndex ?? 0].index].id
-            : null,
-      })
+      const thumbnailIndex = request.thumbnailIndex ?? 0
+      const thumbnailUrl = request.images[thumbnailIndex]
+      const thumbnailImage = thumbnailUrl ? imageUrlToRecord.get(thumbnailUrl) : null
 
-      const variationPromises = request.variations.map(async (variation) => {
-        const image = typeof variation.image === 'number' ? images[variation.image] : null
+      if (thumbnailImage) {
+        product.merge({ thumbnailImageId: thumbnailImage.id })
+        await product.useTransaction(trx).save()
+      }
+
+      // Create variations, resolving each variation's image URL to a ProductImage ID
+      const variationPromises = variations.map(async (variation) => {
+        if (variation.image && !imageUrlToRecord.has(variation.image)) {
+          await trx.rollback()
+          throw new Error(`Variation image URL not found in imageConfigs: ${variation.image}`)
+        }
+
+        const variationImage = variation.image
+          ? (imageUrlToRecord.get(variation.image) ?? null)
+          : null
 
         const attributePairs = variation.attributes.flatMap((record) =>
           Object.entries(record).map(([attrId, valueId]) => ({
@@ -128,7 +145,7 @@ export default class ProductsService {
         const newVariation = await product.related('variations').create(
           {
             price: variation.price,
-            imageId: image?.id ?? null,
+            imageId: variationImage?.id ?? null,
             srp: variation.srp,
             isAvailable: variation.isAvailable,
             sku,

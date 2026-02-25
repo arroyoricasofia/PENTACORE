@@ -4,12 +4,14 @@ import { ConfirmPurchaseOrderRequest, PurchaseOrderCreateRequest } from '@pentac
 import db from '@adonisjs/lucid/services/db'
 import BudgetingService from '#services/budgeting_service'
 import InventoryOrdersService from '#services/inventory_orders_service'
-import { InventoryOrderType } from '@pentacore/models/enums/inventory_order_type.js'
+import {
+  InventoryOrderType,
+  StockMovementTransaction,
+  StockMovementReference,
+} from '@pentacore/models'
 import PurchaseOrder from '#models/purchase_order'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
-import { StockMovementTransaction } from '@pentacore/models/enums/stock_movement_transaction.js'
-import { StockMovementReference } from '@pentacore/models/enums/stock_movement_reference.js'
 
 @inject()
 export default class PurchaseOrdersService {

@@ -1,7 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import ProductsService from '#services/products_service'
-import { cuid } from '@adonisjs/core/helpers'
 import logger from '@adonisjs/core/services/logger'
 import {
   ProductCreateRequestSchema,
@@ -36,36 +35,7 @@ export default class ProductsController {
       return response.badRequest(validateParams.error)
     }
 
-    const images = request.files('images', {
-      size: '4mb',
-      extnames: ['jpg', 'png', 'jpeg'],
-    })
-
-    const invalidImages = images.filter((image) => {
-      return !image.isValid
-    })
-
-    if (invalidImages.length) {
-      return response.badRequest({
-        errors: invalidImages.map((image) => ({
-          name: image.clientName,
-          errors: image.errors,
-        })),
-      })
-    }
-
-    const imagesList = await Promise.all(
-      images.map(async (image, index) => {
-        const fileName = `${cuid()}.${image.extname}`
-        await image.moveToDisk(`uploads/products/${fileName}`)
-        return {
-          index,
-          url: `uploads/products/${fileName}`,
-        }
-      })
-    )
-
-    const product = this.products.createProduct(validateParams.data, imagesList)
+    const product = this.products.createProduct(validateParams.data)
     return response.created({ data: product })
   }
 
