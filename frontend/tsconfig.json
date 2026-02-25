@@ -2,6 +2,7 @@
   "compileOnSave": false,
   "include": ["./libs/styles/theme.ts"],
   "compilerOptions": {
+    "types": ["jest"],
     "strict": true,
     "composite": true,
     "declaration": true,

@@ -29,11 +29,12 @@ export const PentacoreTheme = definePreset(Aura, {
     grey: {
       50: '#d8d9dc', //badge bg
       100: '#e5e7eb', //table border
-      200: '#b3b3b3', //select button unselected border
-      300: '#a9a9a9', //general color
-      400: '#757575', //general color
-      500: '#5a5a5a', //secondary font color
-      600: '#374151', //badge font color
+      200: '#E3E2E2',
+      300: '#b3b3b3', //select button unselected border
+      400: '#a9a9a9', //general color
+      500: '#757575', //general color
+      600: '#5a5a5a', //secondary font color
+      700: '#374151', //badge font color
     },
 
     purple: {
@@ -73,6 +74,28 @@ export const PentacoreTheme = definePreset(Aura, {
       '2xl': '1rem',
       '3xl': '2rem',
     },
+
+    padding: {
+      none: '0',
+      xs: '0.125rem',
+      sm: '0.25rem',
+      md: '0.375rem',
+      lg: '0.5rem',
+      xl: '0.75rem',
+      '2xl': '1rem',
+      '3xl': '2rem',
+    },
+
+    margin: {
+      none: '0',
+      xs: '0.125rem',
+      sm: '0.25rem',
+      md: '0.375rem',
+      lg: '0.5rem',
+      xl: '0.75rem',
+      '2xl': '1rem',
+      '3xl': '2rem',
+    },
   },
 
   semantic: {
@@ -88,6 +111,7 @@ export const PentacoreTheme = definePreset(Aura, {
           hoverBackground: '{yellow.100}',
           color: '{purple.200}',
           hoverColor: '{purple.200}',
+          fontWeight: '600',
         },
 
         secondary: {
@@ -110,6 +134,14 @@ export const PentacoreTheme = definePreset(Aura, {
         danger: {
           background: '{red.200}',
           color: '{white.50}',
+        },
+
+        outline: {
+          background: '{white.50}',
+          borderColor: '{grey.100}',
+          color: '{black.50}',
+          hoverBackground: '{blue.600}',
+          hoverColor: '{white.50}',
         },
 
         input: {
@@ -156,16 +188,36 @@ export const PentacoreTheme = definePreset(Aura, {
               background: '{semantic.danger.background}',
               color: '{semantic.danger.color}',
             },
+            contrast: {
+              background: '{semantic.outline.background}',
+              borderColor: '{semantic.outline.borderColor}',
+              color: '{semantic.outline.color}',
+              hoverBackground: '{semantic.outline.hoverBackground}',
+              hoverColor: '{semantic.outline.hoverColor}',
+            },
           },
         },
       },
     },
-    inputtext: {
+
+    tag: {
       colorScheme: {
         light: {
-          root: {
-            borderColor: '{semantic.input.borderColor}',
-            borderRadius: '{borderRadius.3xl}',
+          primary: {
+            background: '{green.50}',
+            color: '{green.100}',
+          },
+          danger: {
+            background: '{red.50}',
+            color: '{red.100} ',
+          },
+          warn: {
+            background: '{yellow.50}',
+            color: '{yellow.300} ',
+          },
+          secondary: {
+            background: '{grey.50}',
+            color: '{grey.700}',
           },
         },
       },

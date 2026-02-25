@@ -1,1 +1,83 @@
-<p>login-page works!</p>
+<div class="login-layout">
+  <div class="brand-section">
+    <div class="brand-content">
+      <img src="pentacore-icon-blue-3x.png" alt="PentaCore Logo" class="main-logo" />
+      <h1>
+        PENTACORE IS A DIRECT IMPORTER AND SUPPLIER OF PREMIUM LAMINATED PLYWOOD AND OTHER
+        INDUSTRIAL SUPPLIES.
+      </h1>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="login-card">
+      <div class="card-header">
+        <i class="pi pi-box" style="font-size: 1.3rem; color: #0d47a1; margin-right: 0.5rem"></i>
+        <span>Welcome to PentaCore</span>
+      </div>
+
+      <div class="social-stack">
+        <button pButton class="social-btn-full">
+          <i class="pi pi-facebook"></i>
+          <span>Continue with Facebook</span>
+        </button>
+
+        <button pButton class="social-btn-full">
+          <i class="pi pi-google"></i>
+          <span>Continue with Google</span>
+        </button>
+      </div>
+
+      <div class="form-stack">
+        <div class="input-wrapper">
+          <input
+            type="email"
+            pInputText
+            placeholder="Email"
+            [(ngModel)]="loginData.email"
+            #email="ngModel"
+            required
+            email
+            [ngClass]="{ 'ng-invalid ng-dirty': submitted && email.invalid }"
+          />
+          @if (submitted && email.errors?.['required']) {
+            <small class="p-error">Email is required.</small>
+          }
+          @if (submitted && email.errors?.['email']) {
+            <small class="p-error">Please enter a valid email address.</small>
+          }
+        </div>
+
+        <div class="input-wrapper">
+          <input
+            type="password"
+            pInputText
+            placeholder="Password"
+            [(ngModel)]="loginData.password"
+            #password="ngModel"
+            required
+            [ngClass]="{ 'ng-invalid ng-dirty': submitted && password.invalid }"
+          />
+          @if (submitted && password.errors?.['required']) {
+            <small class="p-error">Password is required.</small>
+          }
+        </div>
+      </div>
+
+      @if (errorMessage) {
+        <div class="global-error"><i class="pi pi-exclamation-circle"></i> {{ errorMessage }}</div>
+      }
+
+      <div class="terms">
+        <p-checkbox [binary]="true" [(ngModel)]="loginData.rememberMe"></p-checkbox>
+        <span class="remember-text">Remember me.</span>
+      </div>
+
+      <div class="create-btn">
+        <p-button label="Log in" (onClick)="onLogin()"></p-button>
+      </div>
+
+      <div class="login-link">Don't have an account? <a routerLink="../register">Register</a></div>
+    </div>
+  </div>
+</div>

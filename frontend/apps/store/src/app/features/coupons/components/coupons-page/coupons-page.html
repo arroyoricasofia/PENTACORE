@@ -1,1 +1,44 @@
-<p>coupons-page works!</p>
+<div class="coupons-page">
+  <h1 class="page-title">Coupons</h1>
+
+  <div class="container-card">
+    <h2 class="container-title">Active Coupons</h2>
+    <div class="coupon-grid">
+      @for (c of activeCoupons; track c.code) {
+        <div class="coupon-item active-style">
+          <div class="coupon-body">
+            <div class="row-header">
+              <span class="coupon-code">{{ c.code }}</span>
+              <span class="discount-text">{{ c.discount }}</span>
+            </div>
+            <p class="sub-detail">Min. Purchase: ₱ {{ c.min }}</p>
+            <p class="sub-detail">Valid Until: {{ c.date }}</p>
+          </div>
+          <button class="side-btn" (click)="onAction('Used successfully!')">USE<br />NOW</button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="container-card">
+    <h2 class="container-title">Available Coupons</h2>
+    <div class="coupon-grid">
+      @for (c of availableCoupons; track c.code) {
+        <div class="coupon-item available-style">
+          <div class="coupon-body">
+            <div class="row-header">
+              <span class="coupon-code">{{ c.code }}</span>
+              <span class="discount-text">{{ c.discount }}</span>
+            </div>
+            <p class="sub-detail">Min. Purchase: ₱ {{ c.min }}</p>
+            <p class="sub-detail">Valid Until: {{ c.date }}</p>
+          </div>
+          <div class="footer-bar">
+            <span class="points">Points Required: {{ c.points }} Points</span>
+            <button class="claim-btn" (click)="onAction('Coupon claimed!')">Claim</button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

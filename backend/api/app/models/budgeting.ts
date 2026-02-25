@@ -18,7 +18,7 @@ export default class Budgeting extends BaseModel {
   declare category: BudgetingCategory
 
   @column()
-  declare valueType: BudgetingValueType
+  declare value: BudgetingValueType
 
   @column()
   declare type: BudgetingType
@@ -28,6 +28,9 @@ export default class Budgeting extends BaseModel {
 
   @column()
   declare maxValue: number | null
+
+  @column()
+  declare description: string
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

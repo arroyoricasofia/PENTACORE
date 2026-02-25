@@ -1,0 +1,85 @@
+.account-container {
+  display: flex;
+  flex-direction: row; // Default for desktop
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+
+  // Responsive Breakpoint for Mobile/Tablets
+  @media (max-width: 768px) {
+    flex-direction: column; // Stacks sidebar on top of content
+    padding: 10px;
+    gap: 15px;
+  }
+}
+
+.sidebar {
+  /* Desktop Fixed Size */
+  width: 240px;
+  min-width: 240px;
+  flex-shrink: 0;
+
+  border: 1px solid #d1e1f0;
+  border-radius: 8px;
+  padding: 15px;
+  background-color: #fff;
+  box-sizing: border-box;
+
+  /* Mobile Adjustments */
+  @media (max-width: 768px) {
+    width: 100%; // Sidebar takes full width on mobile
+    min-width: 100%;
+    margin-bottom: 10px;
+  }
+
+  .menu-section {
+    margin-bottom: 25px;
+
+    @media (max-width: 768px) {
+      margin-bottom: 15px;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      color: #000;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+
+      li {
+        margin-bottom: 8px;
+
+        a {
+          text-decoration: none;
+          color: #333;
+          font-size: 0.95rem;
+          display: inline-block;
+          padding: 5px 0; // Larger touch target for mobile
+
+          &.active-link {
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            font-weight: 600;
+            color: #000;
+          }
+
+          &:hover {
+            color: #007bff;
+          }
+        }
+      }
+    }
+  }
+}
+
+.content {
+  flex-grow: 1;
+  width: 100%; // Ensures content expands to full width on mobile
+  min-width: 0;
+}

@@ -1,0 +1,65 @@
+/* Main Container */
+.static-page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100%;
+  background-color: var(--p-white-50); /* Theme: white.50 */
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Main Content Scroll Area */
+.page-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 40px 20px; /* Padding from screen edges */
+
+  /* THIS WRAPPER ALIGNS EVERYTHING */
+  .content-wrapper {
+    max-width: 900px; /* Restricts width for readability */
+    margin: 0 auto; /* Centers the block on screen */
+    width: 100%;
+  }
+
+  /* Title Styling */
+  h1 {
+    color: var(--p-blue-600); /* Theme: blue.600 */
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 30px;
+    text-align: left; /* Aligns with the text below */
+  }
+
+  /* Section Styling */
+  section {
+    margin-bottom: 30px;
+
+    h3 {
+      color: var(--p-blue-600); /* Theme: blue.600 */
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 15px;
+      border-bottom: 2px solid var(--p-grey-100); /* Theme: grey.100 */
+      padding-bottom: 10px;
+      text-align: left;
+    }
+
+    p {
+      font-size: 1rem;
+      line-height: 1.7;
+      color: var(--p-grey-600); /* Theme: grey.600 */
+      margin-bottom: 15px;
+      text-align: justify; /* Text body justified */
+    }
+  }
+}
+
+/* Footer Section */
+.page-footer {
+  background-color: var(--p-blue-50); /* Theme: blue.50 */
+  border-top: 1px solid var(--p-grey-100); /* Theme: grey.100 */
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+}

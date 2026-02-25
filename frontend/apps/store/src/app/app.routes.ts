@@ -1,33 +1,13 @@
 import { Routes } from '@angular/router';
-import { MainLayout } from './layouts/main/main-layout/main-layout';
 import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
-import { HomePage } from './features/shop/components/home-page/home-page';
-import { ShopPage } from './features/shop/components/shop-page/shop-page';
-import { ProductPage } from './features/product/components/product-page/product-page';
-import { TestPage } from './shared/components/test-page/test-page';
+import { AuthLayout } from './layouts/main/auth-layout/auth-layout';
+import { MainLayout } from './layouts/main/main-layout/main-layout';
 
 export const routes: Routes = [
   {
     path: '',
-    component: MainLayout,
+    component: AuthLayout,
     children: [
-      {
-        path: '',
-        component: HomePage,
-      },
-      {
-        path: 'shop',
-        component: ShopPage,
-      },
-      {
-        path: 'product/:slug-and-id',
-        component: ProductPage,
-      },
-      {
-        path: 'account',
-        loadChildren: () =>
-          import('./layouts/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
-      },
       {
         path: 'auth',
         loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
@@ -42,55 +22,77 @@ export const routes: Routes = [
           import('./features/policies/privacy.routes').then((m) => m.PRIVACY_ROUTES),
       },
       {
-        path: 'about-us',
-        component: TestPage,
-      },
-      {
-        path: 'contact-us',
-        component: TestPage,
-      },
-      {
-        path: 'my-orders',
-        component: TestPage,
-      },
-      {
-        path: 'rewards',
-        component: TestPage,
-      },
-      {
-        path: 'cart',
-        loadChildren: () => import('./features/cart/cart.routes').then((m) => m.CART_ROUTES),
-      },
-      {
-        path: 'wishlist',
-        loadChildren: () =>
-          import('./features/wishlist/wishlist.routes').then((m) => m.WISHLIST_ROUTES),
-      },
-      {
-        path: 'feedback',
-        component: TestPage,
-      },
-      {
-        path: 'error',
+        path: '',
+        component: MainLayout,
         children: [
           {
-            path: '404',
-            component: NotFound,
+            path: '',
+            loadChildren: () =>
+              import('./features/shop/shop.routes').then((m) => m.SHOP_ROUTES),
           },
           {
-            path: '500',
-            component: ServerError,
+            path: 'product/:slug-and-id',
+            loadChildren: () =>
+              import('./features/product/product.routes').then((m) => m.PRODUCT_ROUTES),
           },
           {
-            path: 'unauthorized',
-            component: Unauthorized,
+            path: 'account',
+            loadChildren: () =>
+              import('./layouts/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
+          },
+          {
+            path: 'about-us',
+            loadComponent: () =>
+              import('./shared/components/test-page/test-page').then((m) => m.TestPage),
+          },
+          {
+            path: 'contact-us',
+            loadComponent: () =>
+              import('./shared/components/test-page/test-page').then((m) => m.TestPage),
+          },
+          {
+            path: 'cart',
+            loadChildren: () => import('./features/cart/cart.routes').then((m) => m.CART_ROUTES),
+          },
+          {
+            path: 'wishlist',
+            loadChildren: () =>
+              import('./features/wishlist/wishlist.routes').then((m) => m.WISHLIST_ROUTES),
+          },
+          {
+            path: 'checkout',
+            loadChildren: () =>
+              import('./features/checkout/checkout.routes').then((m) => m.CHECKOUT_ROUTES),
+          },
+          {
+            path: 'feedback',
+            loadChildren: () =>
+              import('./features/feedback/feedback.routes').then((m) => m.FEEDBACK_ROUTES),
+          },
+          {
+            path: 'error',
+            children: [
+              {
+                path: '404',
+                component: NotFound,
+              },
+              {
+                path: '500',
+                component: ServerError,
+              },
+              {
+                path: 'unauthorized',
+                component: Unauthorized,
+              },
+            ],
+          },
+          {
+            path: '**',
+            redirectTo: '/error/404',
           },
         ],
-      },
-      {
-        path: '**',
-        redirectTo: '/error/404',
       },
     ],
   },
 ];
+

@@ -6,14 +6,14 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.uuid('id').primary().defaultTo(this.raw('uuid_generate_v4()'))
+      table.uuid('id').primary()
       table.uuid('user_id').references('users.id').onDelete('CASCADE').notNullable()
       table.string('user_provider_id').notNullable()
       table.enum('provider_name', Object.values(ProviderName)).notNullable()
       table.boolean('is_email_verified').notNullable()
       table.string('name').nullable()
       table.text('avatar_url').nullable()
-      table.text('acces_token').notNullable()
+      table.text('access_token').notNullable()
       table.text('refresh_token').nullable()
       table.timestamp('expires_at', { useTz: true }).notNullable()
       table.timestamp('revoked_at', { useTz: true }).nullable()

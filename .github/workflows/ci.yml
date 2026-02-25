@@ -11,7 +11,7 @@ on:
       - 'main'
       - 'dev'
       - 'ci-test'
-      - '0.0.0'
+      - '*.*.*'
       - 'staging'
   pull_request:
     types: [opened, synchronize, reopened]
@@ -56,6 +56,12 @@ jobs:
       FACEBOOK_CLIENT_SECRET: ${{ secrets.FACEBOOK_CLIENT_SECRET }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      APP_NAME: Pentacore
+      APP_VERSION: 0.0.0
+      APP_ENV: staging
+      DRIVE_DISK: fs
+
+
 
     steps:
       - name: 'Checkout'

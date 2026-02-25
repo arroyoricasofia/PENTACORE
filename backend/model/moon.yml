@@ -33,7 +33,6 @@ tasks:
   add:
     command: 'pip install'
     args: ''
-    local: true
     options:
       cache: false
       runInCI: false

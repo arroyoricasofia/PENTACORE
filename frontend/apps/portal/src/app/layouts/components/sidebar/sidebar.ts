@@ -28,8 +28,8 @@ export class Sidebar {
       routerLink: '/dashboard', // Add your actual route
     },
     {
-      label: 'Products',
-      icon: 'pi pi-fw pi-box', // Add an icon for the parent
+      label: 'Inventory',
+      icon: 'pi pi-fw pi-sitemap', // Add an icon for the parent
       children: [
         {
           label: 'Inventory',
@@ -41,16 +41,16 @@ export class Sidebar {
           icon: 'pi pi-fw pi-clipboard',
           routerLink: '/releasing',
         },
-        /*{
-          label: 'Create Product',
-          icon: 'pi pi-fw pi-plus',
-          routerLink: '/inventory/create/product',
+        {
+          label: 'Products',
+          icon: 'pi pi-fw pi-box',
+          routerLink: '/product',
         },
         {
-          label: 'Create Category',
+          label: 'Categories',
           icon: 'pi pi-fw pi-tag',
-          routerLink: '/inventory/create/category',
-        },*/
+          routerLink: '/category',
+        },
         {
           label: 'Receiving',
           icon: 'pi pi-fw pi-truck',

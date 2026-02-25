@@ -2,9 +2,10 @@ import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo, scope, hasMany } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Category from '#models/category'
-import ProductVariation from '#models/product_variation'
 import { Measurement } from '@pentacore/models'
 import ProductImage from '#models/product_image'
+import Variation from '#models/variation'
+import SubCategory from '#models/sub_category'
 
 export default class Product extends BaseModel {
   @column({ isPrimary: true })
@@ -14,16 +15,25 @@ export default class Product extends BaseModel {
   declare categoryId: number
 
   @column()
+  declare subCategoryId: number
+
+  @column()
   declare slug: string
 
   @column()
   declare name: string
 
   @column()
-  declare associatedVariationId: number
+  declare associatedVariationId: number | null
+
+  @column()
+  declare defaultVariationId: number
 
   @column()
   declare description: string | null
+
+  @column()
+  declare thumbnailImageId: number | null
 
   @column()
   declare measurement: Measurement
@@ -54,12 +64,21 @@ export default class Product extends BaseModel {
   @belongsTo(() => Category)
   declare category: BelongsTo<typeof Category>
 
-  @belongsTo(() => ProductVariation, { foreignKey: 'associatedVariationId' })
-  declare associatedVariation: BelongsTo<typeof ProductVariation>
+  @belongsTo(() => SubCategory)
+  declare subCategory: BelongsTo<typeof SubCategory>
+
+  @belongsTo(() => Variation, { foreignKey: 'defaultVariationId' })
+  declare defaultVariation: BelongsTo<typeof Variation>
+
+  @belongsTo(() => Variation, { foreignKey: 'associatedVariationId' })
+  declare associatedVariation: BelongsTo<typeof Variation>
+
+  @belongsTo(() => ProductImage, { foreignKey: 'thumbnailImageId' })
+  declare thumbnail: BelongsTo<typeof ProductImage>
 
   @hasMany(() => ProductImage)
   declare images: HasMany<typeof ProductImage>
 
-  @hasMany(() => ProductVariation)
-  declare variations: HasMany<typeof ProductVariation>
+  @hasMany(() => Variation)
+  declare variations: HasMany<typeof Variation>
 }

@@ -1,1 +1,37 @@
-<p>maintenance-page works!</p>
+<div class="page-content" data-testid="maintenance-page">
+  <h1 class="page-title">Maintenance</h1>
+
+  <div class="cards-wrapper">
+    @for (system of systems; track system.id) {
+    <div
+      class="system-card"
+      [attr.data-testid]="'card-' + system.id"
+    >
+      <div class="card-header">
+        <h2 class="system-name">{{ system.name }}</h2>
+        <div class="status-row">
+          <span class="status-label">Status:</span>
+
+          <span
+            class="status-badge"
+            [ngClass]="system.isUnderMaintenance ? 'badge-maintenance' : 'badge-online'"
+            [attr.data-testid]="'badge-status-' + system.id"
+          >
+            {{ system.isUnderMaintenance ? 'Under Maintenance' : 'Online' }}
+          </span>
+        </div>
+      </div>
+
+      <p-button
+        [label]="system.isUnderMaintenance ? 'Disable Maintenance' : 'Enable Maintenance'"
+        [styleClass]="
+          system.isUnderMaintenance ? 'btn-disable-maintenance' : 'btn-enable-maintenance'
+        "
+        (click)="toggleMaintenance(system)"
+        [attr.data-testid]="'btn-toggle-' + system.id"
+      >
+      </p-button>
+    </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,95 @@
+﻿import { inject } from '@adonisjs/core'
+import { StockMovementReference, StockMovementTransaction, SupplyType } from '@pentacore/models'
+import WarehouseStock from '#models/warehouse_stock'
+import StockMovement from '#models/stock_movement'
+import WarehouseStockBatchService, { BatchSource } from '#services/warehouse_stock_batch_service'
+import db from '@adonisjs/lucid/services/db'
+import logger from '@adonisjs/core/services/logger'
+import { TransactionClientContract } from '@adonisjs/lucid/types/database'
+
+@inject()
+export default class StocksService {
+  constructor(protected batches: WarehouseStockBatchService) {}
+
+  async updateStock(
+    warehouseId: string,
+    variationId: number,
+    quantity: number,
+    supply: SupplyType = SupplyType.GOOD,
+    transactionType: StockMovementTransaction,
+    referenceType: StockMovementReference,
+    referenceId: string,
+    transaction?: TransactionClientContract,
+    source?: BatchSource
+  ) {
+    const trx = transaction ?? (await db.transaction())
+
+    const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
+
+    const previousQuantity = stock.getQuantity(supply)
+    const newQuantity = previousQuantity + quantity
+
+    if (newQuantity < 0) {
+      throw new Error(
+        `Insufficient stock: warehouseId=${warehouseId} variationId=${variationId} ` +
+          `supply=${supply} available=${previousQuantity} requested=${Math.abs(quantity)}`
+      )
+    }
+
+    try {
+      await StockMovement.create(
+        {
+          warehouseId,
+          variationId,
+          supply,
+          transactionType,
+          quantity,
+          previousQuantity,
+          newQuantity,
+          referenceType,
+          referenceId,
+        },
+        { client: trx }
+      )
+
+      stock.useTransaction(trx).setQuantity(supply, newQuantity)
+      await stock.save()
+
+      if (quantity > 0 && source) {
+        await this.batches.createBatch(stock, supply, quantity, source, trx)
+      }
+
+      if (quantity < 0) {
+        await this.batches.consumeFromBatches(stock, supply, Math.abs(quantity), trx)
+      }
+
+      if (!transaction) {
+        await trx.commit()
+      }
+    } catch (error) {
+      logger.error('Error updating stock', { warehouseId, variationId, supply, quantity, error })
+      if (!transaction) {
+        await trx.rollback()
+      }
+      throw error
+    }
+  }
+
+  private async findOrCreateWarehouseStock(
+    warehouseId: string,
+    variationId: number,
+    trx: TransactionClientContract
+  ): Promise<WarehouseStock> {
+    let stock = await WarehouseStock.query({ client: trx })
+      .where('warehouse_id', warehouseId)
+      .where('variation_id', variationId)
+      .forUpdate()
+      .first()
+
+    if (!stock) {
+      stock = await WarehouseStock.create({ warehouseId, variationId }, { client: trx })
+    }
+
+    return stock
+  }
+}

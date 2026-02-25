@@ -1,1 +1,92 @@
-<p>orders-page works!</p>
+<div class="orders-container">
+  <div class="header-section">
+    <h1>Order Details</h1>
+    <div class="action-buttons">
+      <p-button
+        label="View Transaction History"
+        severity="secondary"
+        [rounded]="true"
+        (onClick)="onViewHistory()"
+      >
+      </p-button>
+      <p-button label="Buy Again" severity="primary" [rounded]="true" (onClick)="onBuyAgain()">
+      </p-button>
+    </div>
+  </div>
+
+  <div class="info-card product-card">
+    <div class="product-content">
+      <img [src]="mockOrder.product.image" alt="Product Image" class="product-img" />
+
+      <div class="product-details">
+        <div class="product-header">
+          <h2>{{ mockOrder.product.name }}</h2>
+          <span class="price">{{
+            mockOrder.product.price | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+          }}</span>
+        </div>
+
+        <div class="attributes-grid">
+          @for (attr of mockOrder.product.attributes; track attr.label) {
+            <div class="attr-col">
+              <span class="attr-label">{{ attr.label }}</span>
+              <span class="attr-value">{{ attr.value }}</span>
+            </div>
+          }
+          <div class="attr-col quantity-col">
+            <span class="attr-label">Quantity:</span>
+            <span class="attr-value">{{ mockOrder.product.quantity }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-card order-info-card">
+    <div class="info-group">
+      <h3>Order ID</h3>
+      <p>{{ mockOrder.id }}</p>
+    </div>
+
+    <div class="info-group">
+      <h3>Mode of Payment</h3>
+      <p>{{ mockOrder.paymentMode }}</p>
+    </div>
+
+    <div class="info-group">
+      <h3>Order Timeline</h3>
+      <ul class="timeline-list">
+        @for (time of mockOrder.timeline; track $index) {
+          <li>{{ time.label }} {{ time.value }}</li>
+        }
+      </ul>
+    </div>
+  </div>
+
+  <div class="bottom-section">
+    <div class="info-card customer-card">
+      <h3>Customer Information</h3>
+      <p class="customer-name">{{ mockOrder.customer.name }}</p>
+      <p>{{ mockOrder.customer.email }}</p>
+      <p>{{ mockOrder.customer.phone }}</p>
+    </div>
+
+    <div class="info-card summary-card">
+      <h3>Total Summary</h3>
+
+      <div class="summary-row">
+        <span>Subtotal ({{ mockOrder.product.quantity }} items)</span>
+        <span>{{ mockOrder.summary.subtotal | currency: 'PHP' : 'symbol-narrow' }}</span>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="summary-row total-row">
+        <span>Total(Vat Include)</span>
+        <span>{{ mockOrder.summary.total | currency: 'PHP' : 'symbol-narrow' }}</span>
+      </div>
+
+      <p class="paid-by">{{ mockOrder.summary.method }}</p>
+    </div>
+  </div>
+</div>

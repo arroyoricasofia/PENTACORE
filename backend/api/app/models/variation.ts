@@ -1,0 +1,167 @@
+import { DateTime } from 'luxon'
+import { BaseModel, column, belongsTo, scope, manyToMany, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
+import Product from '#models/product'
+import Adjustment from '#models/adjustment'
+import AttributeValue from '#models/attribute_value'
+import ProductImage from '#models/product_image'
+import InventoryOrder from '#models/inventory_order'
+import PhysicalCountReport from '#models/physical_count_report'
+import StockMovement from '#models/stock_movement'
+import Warehouse from '#models/warehouse'
+import WarehouseStock from '#models/warehouse_stock'
+import InventoryOrderItem from '#models/inventory_order_item'
+import PhysicalCountVariance from '#models/physical_count_variance'
+
+export default class Variation extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare productId: number
+
+  @column()
+  declare sku: string
+
+  @column()
+  declare isAvailable: boolean
+
+  @column()
+  declare price: number
+
+  @column()
+  declare srp: number
+
+  @column()
+  declare imageId: number | null
+
+  @column()
+  declare forReview: boolean
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+
+  @column.dateTime({ serializeAs: null })
+  public deletedAt?: DateTime | null
+
+  static ignoreDeleted = scope((query) => {
+    query.whereNull('deletedAt')
+  })
+
+  static ignoreForReview = scope((query) => {
+    query.where('for_review', false)
+  })
+
+  static ignoreUnavailable = scope((query) => {
+    query.where('isAvailable', true)
+  })
+
+  public async softDelete() {
+    this.deletedAt = DateTime.now()
+    await this.save()
+  }
+
+  public async restore() {
+    this.deletedAt = null
+    await this.save()
+  }
+
+  @belongsTo(() => Product)
+  declare product: BelongsTo<typeof Product>
+
+  @belongsTo(() => ProductImage, {
+    foreignKey: 'image_id',
+  })
+  declare image: BelongsTo<typeof ProductImage>
+
+  @manyToMany(() => Adjustment, {
+    pivotTable: 'adjustment_items',
+    localKey: 'id',
+    pivotForeignKey: 'variation_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'adjustment_id',
+    pivotColumns: ['supply'],
+    pivotTimestamps: true,
+  })
+  declare adjustments: ManyToMany<typeof Adjustment>
+
+  @manyToMany(() => AttributeValue, {
+    pivotTable: 'variation_attributes',
+    localKey: 'id',
+    pivotForeignKey: 'variation_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'attribute_value_id',
+    pivotTimestamps: {
+      createdAt: true,
+      updatedAt: false,
+    },
+  })
+  declare attributeValues: ManyToMany<typeof AttributeValue>
+
+  @manyToMany(() => InventoryOrder, {
+    pivotTable: 'inventory_order_items',
+    localKey: 'id',
+    pivotForeignKey: 'variation_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'inventory_order_id',
+    pivotColumns: [
+      'supply',
+      'expected_amount',
+      'received',
+      'received_damaged',
+      'received_semi_damaged',
+    ],
+    pivotTimestamps: true,
+  })
+  declare inventoryOrders: ManyToMany<typeof InventoryOrder>
+
+  @manyToMany(() => PhysicalCountReport, {
+    pivotTable: 'physical_count_report_items',
+    localKey: 'id',
+    pivotForeignKey: 'variation_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'report_id',
+    pivotColumns: ['supply', 'quantity'],
+    pivotTimestamps: true,
+  })
+  declare physicalReports: ManyToMany<typeof PhysicalCountReport>
+
+  @manyToMany(() => Warehouse, {
+    pivotTable: 'warehouse_stocks',
+    localKey: 'id',
+    pivotForeignKey: 'variation_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'warehouse_id',
+    pivotColumns: [
+      'is_active',
+      'critical_level',
+      'low_stock_level',
+      'reserved',
+      'good',
+      'semi_damaged',
+      'damaged',
+    ],
+    pivotTimestamps: true,
+  })
+  declare warehouseStocks: ManyToMany<typeof Warehouse>
+
+  @hasMany(() => WarehouseStock)
+  declare stocks: HasMany<typeof WarehouseStock>
+
+  @hasMany(() => Product, {
+    foreignKey: 'associatedVariationId',
+  })
+  declare associatedProduct: HasMany<typeof Product>
+
+  @hasMany(() => StockMovement)
+  declare movements: HasMany<typeof StockMovement>
+
+  @hasMany(() => InventoryOrderItem)
+  declare inventoryOrderItems: HasMany<typeof InventoryOrderItem>
+
+  @hasMany(() => PhysicalCountVariance)
+  declare variances: HasMany<typeof PhysicalCountVariance>
+}

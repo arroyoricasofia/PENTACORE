@@ -1,1 +1,48 @@
-<p>database-page works!</p>
+<div class="container">
+  <h1>Backup and Recover</h1>
+
+  <section class="section-card">
+    <div class="header">Create Backup</div>
+    <div class="content">
+      <button class="btn btn-primary" (click)="onCreateBackup()" [disabled]="isBackingUp">
+        {{ isBackingUp ? 'Creating Backup...' : 'Create Backup' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="section-card danger-zone">
+    <div class="header">Danger Zone</div>
+    <div class="content">
+      <button class="btn btn-danger" (click)="onClearData()" [disabled]="isClearing || isBackingUp">
+        {{ isClearing ? 'Clearing Data...' : 'Clear All Data' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="section-card">
+    <div class="header">Recent Backups</div>
+    <div class="content">
+      <div class="backup-list">
+        @if (backups.length === 0) {
+        <div  class="empty-state">No backups available.</div>
+          @for (backup of backups; track backup.filename) {
+
+        <div  class="backup-item">
+          <div class="info">
+            <p class="filename">{{ backup.filename }}</p>
+            <p class="meta">{{ backup.size }} • {{ backup.timestamp }}</p>
+          </div>
+          <button
+            class="btn btn-restore"
+            (click)="onRestore(backup.filename)"
+            [disabled]="isBackingUp || isClearing"
+          >
+            Restore
+          </button>
+        </div>
+          }
+        }
+      </div>
+    </div>
+  </section>
+</div>

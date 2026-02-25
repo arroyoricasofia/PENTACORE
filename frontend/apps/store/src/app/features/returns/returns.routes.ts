@@ -16,6 +16,6 @@ export const RETURNS_ROUTES: Routes = [
         path: ':return_id/timeline',
         component: ReturnsTimelinePage,
       },
-    ]
+    ],
   },
 ];

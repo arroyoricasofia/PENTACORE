@@ -11,6 +11,7 @@
   transition: all 0.3s ease-in-out;
   background-color: transparent;
   overflow-y: auto;
+  padding-right: 0.5rem;
 
   &-inner {
     padding: 2rem;
@@ -44,6 +45,14 @@
   &.sidebar-collapsed {
     left: 60px; // Position when sidebar is collapsed
   }
+}
+
+.toggle-icon {
+  transition: transform 0.3s ease;
+}
+
+.toggle-icon.rotated {
+  transform: rotate(180deg);
 }
 
 .bell-and-user {

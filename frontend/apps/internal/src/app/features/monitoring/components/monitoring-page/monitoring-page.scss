@@ -1,0 +1,78 @@
+// PentacoreTheme Variable Integration
+$bg-color: #f7fcff; // {blue.50}
+$border-color: #083d77; // {blue.700}
+$text-main: #000000; // {black.50}
+$text-secondary: #5a5a5a; // {grey.600}
+$card-bg: #ffffff; // {white.50}
+
+.monitoring-container {
+  background-color: $bg-color;
+  padding: 1rem; // Reduced from 2rem
+  min-height: 100vh;
+  font-family: sans-serif;
+  color: $text-main;
+
+  .monitoring-header h1 {
+    font-size: 1.25rem; // Reduced from 1.75rem
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+}
+
+.metrics-grid {
+  display: grid;
+  // Reduced minmax from 200px to 150px to fit more items per row
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  .metric-card {
+    background: $card-bg;
+    border: 1.5px solid $border-color; // Thinner border
+    border-radius: 6px;
+    padding: 0.75rem; // Much smaller padding
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+
+    .label {
+      font-weight: 600;
+      font-size: 0.75rem; // Smaller label
+      margin-bottom: 0.5rem;
+      white-space: nowrap;
+    }
+
+    .value {
+      font-size: 1.5rem; // Reduced from 2rem
+      font-weight: 800;
+      margin-bottom: 0.25rem;
+
+      &.uptime {
+        font-size: 1.15rem; // Specialized sizing for long text
+        line-height: 1;
+      }
+    }
+
+    .subtext {
+      font-size: 0.65rem; // Tiny subtext
+      color: $text-secondary;
+    }
+  }
+}
+
+.history-section {
+  .history-container {
+    background: $card-bg;
+    border: 1.5px solid $border-color;
+    border-radius: 6px;
+    padding: 0.75rem;
+    min-height: 300px; // Reduced height
+
+    .section-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+  }
+}

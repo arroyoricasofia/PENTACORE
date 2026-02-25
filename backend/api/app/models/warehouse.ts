@@ -1,13 +1,28 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo, scope, manyToMany, hasMany } from '@adonisjs/lucid/orm'
+import {
+  BaseModel,
+  column,
+  belongsTo,
+  scope,
+  manyToMany,
+  hasMany,
+  beforeCreate,
+} from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Address from '#models/address'
 import User from '#models/user'
 import Adjustment from '#models/adjustment'
-import Inventory from '#models/inventory'
 import TransferOrder from '#models/transfer_order'
+import { randomUUID } from 'node:crypto'
+import StockMovement from '#models/stock_movement'
+import PhysicalCountReport from '#models/physical_count_report'
+import InventoryOrder from '#models/inventory_order'
+import Variation from '#models/variation'
+import WarehouseStock from '#models/warehouse_stock'
 
 export default class Warehouse extends BaseModel {
+  static selfAssignPrimaryKey = true
+
   @column({ isPrimary: true })
   declare id: string
 
@@ -28,6 +43,11 @@ export default class Warehouse extends BaseModel {
 
   @column.dateTime({ serializeAs: null })
   public deletedAt?: DateTime | null
+
+  @beforeCreate()
+  static assignUuid(warehouse: Warehouse) {
+    warehouse.id = randomUUID()
+  }
 
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')
@@ -59,19 +79,45 @@ export default class Warehouse extends BaseModel {
   })
   declare users: ManyToMany<typeof User>
 
+  @manyToMany(() => Variation, {
+    pivotTable: 'warehouse_stocks',
+    localKey: 'id',
+    pivotForeignKey: 'warehouse_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'variation_id',
+    pivotColumns: [
+      'is_active',
+      'critical_level',
+      'low_stock_level',
+      'reserved',
+      'good',
+      'semi_damaged',
+      'damaged',
+    ],
+    pivotTimestamps: true,
+  })
+  declare variationStocks: ManyToMany<typeof Variation>
+
+  @hasMany(() => WarehouseStock)
+  declare stocks: HasMany<typeof WarehouseStock>
+
   @hasMany(() => Adjustment)
   declare adjustments: HasMany<typeof Adjustment>
 
-  @hasMany(() => Inventory)
-  declare inventories: HasMany<typeof Inventory>
+  @hasMany(() => WarehouseStock)
+  declare inventories: HasMany<typeof WarehouseStock>
 
   @hasMany(() => TransferOrder, {
     foreignKey: 'fromWarehouseId',
   })
   declare sentTransfers: HasMany<typeof TransferOrder>
 
-  @hasMany(() => TransferOrder, {
-    foreignKey: 'toWarehouseId',
-  })
-  declare receivedTransfers: HasMany<typeof TransferOrder>
+  @hasMany(() => StockMovement)
+  declare movements: HasMany<typeof StockMovement>
+
+  @hasMany(() => InventoryOrder)
+  declare inventoryOrders: HasMany<typeof InventoryOrder>
+
+  @hasMany(() => PhysicalCountReport)
+  declare physicalCountReports: HasMany<typeof PhysicalCountReport>
 }

@@ -21,7 +21,7 @@ tasks:
       - 'build'
       - 'install'
 
-# 'pnpm -i  --prod' inside build folder
+  # 'pnpm -i  --prod' inside build folder
 
   build:
     command: 'node ace build'
@@ -33,14 +33,14 @@ tasks:
       - 'validators:build'
 
   install:
-    command: 'cd build && pnpm  i --prod'
+    script: 'cd build && pnpm  i --prod'
     options:
       runInCI: false
     env:
       CI: 'true'
 
   lint:
-    command: 'eslint .'
+    command: 'pnpm exec eslint .'
 
   dev:
     command: 'node ace serve --hmr'
@@ -50,7 +50,6 @@ tasks:
 
   test:
     command: 'node ace test'
-
 
   format:
     command: 'prettier --write .'

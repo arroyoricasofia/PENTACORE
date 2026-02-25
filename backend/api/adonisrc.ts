@@ -29,6 +29,7 @@ export default defineConfig({
     () => import('@adonisjs/core/commands'),
     () => import('@adonisjs/lucid/commands'),
     () => import('@adonisjs/session/commands'),
+    () => import('@adonisjs/cache/commands'),
   ],
 
   /*
@@ -41,6 +42,8 @@ export default defineConfig({
   |
   */
   providers: [
+    () => import('#providers/scheduler_provider'),
+
     () => import('@adonisjs/core/providers/app_provider'),
     () => import('@adonisjs/core/providers/hash_provider'),
     {
@@ -54,6 +57,11 @@ export default defineConfig({
     () => import('@adonisjs/auth/auth_provider'),
     () => import('@adonisjs/limiter/limiter_provider'),
     () => import('@adonisjs/ally/ally_provider'),
+    () => import('@adonisjs/static/static_provider'),
+    () => import('@adonisjs/drive/drive_provider'),
+    () => import('@adonisjs/cache/cache_provider'),
+    () => import('@adonisjs/shield/shield_provider'),
+    () => import('@adonisjs/otel/otel_provider'),
   ],
 
   /*
@@ -100,4 +108,10 @@ export default defineConfig({
     ],
     forceExit: false,
   },
+  metaFiles: [
+    {
+      pattern: 'public/**',
+      reloadServer: false,
+    },
+  ],
 })

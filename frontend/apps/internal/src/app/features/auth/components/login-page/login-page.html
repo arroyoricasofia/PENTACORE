@@ -1,1 +1,28 @@
-<p>login-page works!</p>
+<div class="loginPage">
+  <div class="companyNameContainer">
+    <img src="/pentacore-icon-white-hq.png" alt="pentacore-logo-white" />
+    <div class="companyName">
+      <span><p>PENTACORE</p></span>
+      <p class="portalName">ROOT ACCESS</p>
+    </div>
+  </div>
+
+  <div class="loginContainer card">
+    <div class="card">
+      <label for="rootUsername">Root Username</label>
+      <input id="rootUsername" type="text" pInputText fluid />
+    </div>
+
+    <div class="card">
+      <label for="rootPassword">Root Password</label>
+      <p-password [feedback]="false" autocomplete="off" fluid />
+    </div>
+    <p-button
+      severity="primary"
+      class="googleButton"
+      [rounded]="true"
+      (click)="navigateToPortal()"
+      label="Login"
+    />
+  </div>
+</div>

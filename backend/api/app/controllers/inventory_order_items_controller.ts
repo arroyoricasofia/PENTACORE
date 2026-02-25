@@ -1,0 +1,111 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
+import InventoryOrderItemsService from '#services/inventory_order_items_service'
+import logger from '@adonisjs/core/services/logger'
+import { z } from 'zod'
+import {
+  InventoryOrderItemRequestSchema,
+  UpdateInventoryOrderItemRequestSchema,
+} from '@pentacore/validators'
+
+@inject()
+export default class InventoryOrderItemsController {
+  constructor(protected inventoryOrderItems: InventoryOrderItemsService) {}
+
+  async store({ params, request, response }: HttpContext) {
+    logger.info('Adding new item to inventory order with parameters and request data', {
+      params,
+      body: request.body(),
+    })
+    const { inventoryOrderId } = request.param('inventory_order_id')
+    const validateInventoryOrderId = z.uuid().safeParse(inventoryOrderId)
+    const validateRequest = InventoryOrderItemRequestSchema.safeParse(request.body())
+
+    if (!validateInventoryOrderId.success) {
+      logger.error(
+        'Invalid inventory order ID provided for adding item',
+        validateInventoryOrderId.error
+      )
+      return response.badRequest(validateInventoryOrderId.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.error('Invalid request data for adding item to inventory order', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    try {
+      const item = await this.inventoryOrderItems.addItem(inventoryOrderId, validateRequest.data)
+      logger.info('Inventory order item added successfully', item)
+      return response.ok({ data: item })
+    } catch (error) {
+      logger.error('Error adding item to inventory order', error)
+      return response.internalServerError({ message: 'Failed to add item to inventory order' })
+    }
+  }
+
+  async update({ params, request, response }: HttpContext) {
+    logger.info('Updating inventory order item with parameters and request data', {
+      params,
+      body: request.body(),
+    })
+    const { inventoryOrderId } = request.param('inventory_order_id')
+    const validateInventoryOrderId = z.uuid().safeParse(inventoryOrderId)
+    const validateRequest = UpdateInventoryOrderItemRequestSchema.safeParse(request.body())
+
+    if (!validateInventoryOrderId.success) {
+      logger.error(
+        'Invalid inventory order ID provided for updating item',
+        validateInventoryOrderId.error
+      )
+      return response.badRequest(validateInventoryOrderId.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.error('Invalid request data for updating inventory order item', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    try {
+      const item = await this.inventoryOrderItems.updateItem(inventoryOrderId, validateRequest.data)
+      logger.info('Inventory order item updated successfully', item)
+      return response.ok({ data: item })
+    } catch (error) {
+      logger.error('Error updating inventory order item', error)
+      return response.internalServerError({ message: 'Failed to update inventory order item' })
+    }
+  }
+
+  async destroy({ params, request, response }: HttpContext) {
+    logger.info('Deleting inventory order item with parameters', params)
+    const inventoryOrderId = request.param('inventory_order_id')
+    const itemId = request.param('id')
+    const validateInventoryOrderId = z.uuid().safeParse(inventoryOrderId)
+    const validateItemId = z.uuid().safeParse(itemId)
+
+    if (!validateInventoryOrderId.success) {
+      logger.error(
+        'Invalid inventory order ID provided for deleting item',
+        validateInventoryOrderId.error
+      )
+      return response.badRequest(validateInventoryOrderId.error)
+    }
+
+    if (!validateItemId.success) {
+      logger.error(
+        'Invalid item ID provided for deleting inventory order item',
+        validateItemId.error
+      )
+      return response.badRequest(validateItemId.error)
+    }
+
+    try {
+      await this.inventoryOrderItems.deleteItem(inventoryOrderId, itemId)
+      logger.info('Inventory order item deleted successfully')
+      return response.ok({ message: 'Inventory order item deleted successfully' })
+    } catch (error) {
+      logger.error('Error deleting inventory order item', error)
+      return response.internalServerError({ message: 'Failed to delete inventory order item' })
+    }
+  }
+}

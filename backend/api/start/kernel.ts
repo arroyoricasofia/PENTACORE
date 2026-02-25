@@ -26,6 +26,7 @@ server.use([
   () => import('#middleware/container_bindings_middleware'),
   () => import('#middleware/force_json_response_middleware'),
   () => import('@adonisjs/cors/cors_middleware'),
+  () => import('@adonisjs/static/static_middleware'),
 ])
 
 /**
@@ -33,9 +34,11 @@ server.use([
  * requests with a registered route.
  */
 router.use([
+  () => import('@adonisjs/otel/otel_middleware'),
   () => import('@adonisjs/core/bodyparser_middleware'),
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
+  () => import('@adonisjs/shield/shield_middleware'),
 ])
 
 /**
@@ -43,6 +46,8 @@ router.use([
  * the routes or the routes group.
  */
 export const middleware = router.named({
+  // validateParams: () => import('#middleware/validate_params_middleware'),
+  // validateBody: () => import('#middleware/validate_body_middleware'),
   guest: () => import('#middleware/guest_middleware'),
   auth: () => import('#middleware/auth_middleware'),
 })

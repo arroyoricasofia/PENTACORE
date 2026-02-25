@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { provideRouter } from '@angular/router';
 import { AccountLayout } from './account-layout';
 
 describe('AccountLayout', () => {
@@ -8,9 +8,9 @@ describe('AccountLayout', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AccountLayout]
-    })
-    .compileComponents();
+      imports: [AccountLayout],
+      providers: [provideRouter([])],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(AccountLayout);
     component = fixture.componentInstance;

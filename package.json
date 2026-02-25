@@ -4,12 +4,14 @@
     "@moonrepo/cli": "^1.41.7",
     "tsconfig-moon": "^1.4.1",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.53.0"
+    "typescript-eslint": "^8.53.0",
+    "@angular/cli": "^21.1.0"
   },
   "engines": {
     "node": "22.14.0"
   },
   "dependencies": {
+    "quill": "2.0.3",
     "zod": "^4.3.5"
   },
   "workspaces": [

@@ -15,10 +15,10 @@ dependsOn:
 
 tasks:
   ng:
-    command: "ng"
+    command: "pnpm exec ng"
 
   build:
-    command: "ng build"
+    command: "pnpm exec ng build internal"
     deps:
       - 'models:build'
       - 'utils:build'
@@ -26,7 +26,7 @@ tasks:
       - 'ui:build'
 
   start:
-    command: 'ng serve'
+    command: 'pnpm exec ng serve internal'
     options:
       runInCI: false
     deps:
@@ -36,7 +36,7 @@ tasks:
       - 'ui:build'
 
   watch:
-    command: "ng build --watch --configuration development"
+    command: "pnpm exec ng build internal --watch --configuration development"
     options:
       runInCI: false
     deps:
@@ -46,10 +46,10 @@ tasks:
       - 'ui:build'
 
   test:
-    command: "ng test internal"
+    command: "pnpm exec ng test internal"
 
   lint:
-    command: "ng lint internal"
+    command: "pnpm exec ng lint internal"
 
 tags:
   - 'root-admin'

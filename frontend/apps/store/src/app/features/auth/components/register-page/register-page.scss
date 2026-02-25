@@ -1,0 +1,288 @@
+/* =========================================
+   1. COMPONENT HOST
+   ========================================= */
+:host {
+  display: block;
+  /* Subtract navbar height */
+  height: calc(100vh - 70px);
+  overflow: hidden;
+}
+
+/* =========================================
+   2. MAIN LAYOUT
+   ========================================= */
+.login-layout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  /* Theme Variable: blue.50 */
+  background-color: var(--p-blue-50);
+  padding: 0;
+  /* REMOVED padding-bottom to move the layout down to the center */
+}
+
+/* =========================================
+   3. LEFT SIDE (BRAND)
+   ========================================= */
+.brand-section {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 4%;
+
+  /* REMOVED transform: translateY(-40px) to align it normally */
+
+  .brand-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    max-width: 650px;
+  }
+
+  img.main-logo {
+    width: 120px;
+    height: auto;
+    display: block;
+  }
+
+  h1 {
+    /* Theme Variable: blue.600 */
+    color: var(--p-blue-600);
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-transform: uppercase;
+    margin: 0;
+  }
+}
+
+/* =========================================
+   4. RIGHT SIDE (REGISTER CARD)
+   ========================================= */
+.form-section {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.login-card {
+  /* Theme Variable: white.50 */
+  background: var(--p-white-50);
+  width: 100%;
+  max-width: 380px;
+  padding: 1.5rem;
+  border-radius: 16px;
+  /* Theme Variable: blue.300 */
+  border: 1px solid var(--p-blue-300);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 0.8rem;
+  /* Theme Variable: blue.600 */
+  color: var(--p-blue-600);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+/* =========================================
+   5. FORM ELEMENTS
+   ========================================= */
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.input-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+:host ::ng-deep .p-inputtext {
+  width: 100%;
+  border-radius: 50px;
+  padding: 10px 15px;
+  font-size: 0.9rem;
+}
+
+.p-error {
+  /* Theme Variable: red.100 */
+  color: var(--p-red-100);
+  font-size: 0.75rem;
+  margin-top: 2px;
+  margin-left: 10px;
+}
+
+.terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  /* Theme Variable: grey.500 */
+  color: var(--p-grey-500);
+  a {
+    /* Theme Variable: black.50 */
+    color: var(--p-black-50);
+    font-weight: bold;
+    text-decoration: underline;
+  }
+}
+
+.create-btn {
+  width: 100%;
+  margin-bottom: 8px;
+  ::ng-deep .p-button {
+    /* Theme Variables */
+    color: var(--p-white-50);
+    background: var(--p-blue-600);
+    width: 100%;
+    border-radius: 50px;
+    border: none;
+    padding: 10px;
+    font-weight: bold;
+    font-size: 1rem;
+    &:hover {
+      background: var(--p-blue-700);
+    }
+  }
+}
+
+.login-link {
+  text-align: center;
+  font-size: 0.8rem;
+  margin-bottom: 5px;
+  a {
+    /* Theme Variable: black.50 */
+    font-weight: 800;
+    color: var(--p-black-50);
+    text-decoration: underline;
+    cursor: pointer;
+    &:hover {
+      color: var(--p-blue-600);
+    }
+  }
+}
+
+/* =========================================
+   6. SOCIAL BUTTONS
+   ========================================= */
+.social-section {
+  text-align: center;
+  position: relative;
+  margin-top: 5px;
+
+  .divider-line {
+    height: 1px;
+    /* Theme Variable: grey.100 */
+    background-color: var(--p-grey-100);
+    margin-bottom: 10px;
+    width: 100%;
+  }
+
+  .continue-text {
+    font-size: 0.75rem;
+    /* Theme Variable: grey.600 */
+    color: var(--p-grey-600);
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+}
+
+.social-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+
+  .social-btn-mini {
+    flex: 1;
+    /* Theme Variable: white.50 */
+    background: var(--p-white-50);
+    /* Theme Variable: grey.600 */
+    color: var(--p-grey-600);
+    /* Theme Variable: grey.200 */
+    border: 1px solid var(--p-grey-200);
+    border-radius: 50px;
+    padding: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    &:hover {
+      background-color: var(--p-blue-50);
+      border-color: var(--p-grey-400);
+    }
+
+    i {
+      font-size: 1.1rem;
+    }
+    i.pi-facebook {
+      color: #1877f2;
+    }
+    i.pi-google {
+      color: transparent;
+      background-image: url('data:image/png;base64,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');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+  }
+}
+
+/* =========================================
+   7. MOBILE STYLES
+   ========================================= */
+@media screen and (max-width: 768px) {
+  :host {
+    height: auto;
+    overflow: auto;
+  }
+  .login-layout {
+    flex-direction: column;
+    padding-top: 70px;
+    /* Removed padding-bottom */
+    padding-bottom: 0;
+    height: auto;
+    overflow: visible;
+  }
+  .brand-section {
+    transform: none;
+    margin-bottom: 5px;
+    .brand-content {
+      flex-direction: column;
+      gap: 10px;
+    }
+    img.main-logo {
+      width: 90px;
+    }
+    h1 {
+      font-size: 1.2rem;
+      line-height: 1.3;
+    }
+  }
+  .form-section {
+    padding: 0 1rem 2rem 1rem;
+    width: 100%;
+  }
+  .login-card {
+    max-width: 100%;
+    padding: 1.5rem;
+  }
+}

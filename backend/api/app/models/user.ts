@@ -13,14 +13,15 @@ import {
 import type { HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
-import { UserType } from '@pentacore/models'
+import { UserType, WarehouseScope } from '@pentacore/models'
 import OAuthProvider from './o_auth_provider.js'
 import Role from '#models/role'
 import Warehouse from '#models/warehouse'
 import Address from '#models/address'
 import Adjustment from '#models/adjustment'
 import CustomerProfile from '#models/customer_profile'
-import WarehouseOrder from '#models/warehouse_order'
+import PhysicalCountReport from '#models/physical_count_report'
+import InventoryOrder from '#models/inventory_order'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -58,6 +59,9 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   @column()
   declare contactNo: string | null
+
+  @column()
+  declare warehouseScope: WarehouseScope | null
 
   @column()
   declare isActive: boolean
@@ -136,6 +140,19 @@ export default class User extends compose(BaseModel, AuthFinder) {
   })
   declare addresses: ManyToMany<typeof Address>
 
+  @manyToMany(() => InventoryOrder, {
+    pivotTable: 'inventory_order_staff',
+    localKey: 'id',
+    pivotForeignKey: 'user_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'inventory_order_id',
+    pivotTimestamps: {
+      createdAt: true,
+      updatedAt: false,
+    },
+  })
+  declare inventoryOrders: ManyToMany<typeof InventoryOrder>
+
   @hasMany(() => Adjustment, {
     foreignKey: 'warehouseSupervisor',
   })
@@ -151,9 +168,26 @@ export default class User extends compose(BaseModel, AuthFinder) {
   })
   declare createdAdjustments: HasMany<typeof Adjustment>
 
+  @hasMany(() => PhysicalCountReport, {
+    foreignKey: 'createdBy',
+  })
+  declare createdPhysicalCountReports: HasMany<typeof PhysicalCountReport>
+
+  @hasMany(() => PhysicalCountReport, {
+    foreignKey: 'countedBy',
+  })
+  declare countedPhysicalCountReports: HasMany<typeof PhysicalCountReport>
+
   @hasOne(() => CustomerProfile)
   declare customerProfile: HasOne<typeof CustomerProfile>
 
-  @hasMany(() => WarehouseOrder)
-  declare verifiedWarehouseOrders: HasMany<typeof WarehouseOrder>
+  @hasMany(() => InventoryOrder, {
+    foreignKey: 'createdBy',
+  })
+  declare createdInventoryOrders: HasMany<typeof InventoryOrder>
+
+  @hasMany(() => InventoryOrder, {
+    foreignKey: 'verifiedBy',
+  })
+  declare verifiedInventoryOrders: HasMany<typeof InventoryOrder>
 }

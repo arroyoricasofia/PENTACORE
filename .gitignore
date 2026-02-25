@@ -39,8 +39,11 @@ packages/utils/dist/
 packages/validators/dist/
 
 packages/models/tsconfig.lib.tsbuildinfo
+packages/models/tsconfig.tsbuildinfo
 packagesutils/tsconfig.lib.tsbuildinfo
+packagesutils/tsconfig.tsbuildinfo
 packages/validators/tsconfig.lib.tsbuildinfo
+packages/validators/tsconfig.tsbuildinfo
 
 # Visual Studio Code
 .vscode/*
@@ -58,6 +61,7 @@ packages/validators/tsconfig.lib.tsbuildinfo
 /libpeerconnection.log
 testem.log
 /typings
+Writerside/*
 
 # System files
 .DS_Store

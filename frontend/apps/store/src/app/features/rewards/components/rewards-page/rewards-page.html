@@ -1,1 +1,60 @@
-<p>rewards-page works!</p>
+<div class="rewards-page-wrapper">
+  <h2 class="page-title">Rewards</h2>
+
+  <div class="dashboard-grid">
+    <div
+      class="card summary-card clickable"
+      (click)="navigateToHistory()"
+      (keydown.enter)="navigateToHistory()"
+      tabindex="0"
+      role="button"
+    >
+      <div class="card-header">
+        <div class="title-group">
+          <i class="pi pi-gift"></i>
+          <span class="title-text">Rewards</span>
+        </div>
+        <div class="action-text">Convert into E-Wallet <i class="pi pi-chevron-right"></i></div>
+      </div>
+      <div class="card-body">
+        <h1 class="points-display">5, 000 points</h1>
+        <p class="as-of-date">as of December 19, 2025</p>
+      </div>
+    </div>
+
+    <div class="card history-preview">
+      <div class="card-header">
+        <span class="title-text">History</span>
+        <div
+          class="view-all clickable"
+          (click)="navigateToHistory()"
+          (keydown.enter)="navigateToHistory()"
+          tabindex="0"
+          role="button"
+        >
+          View All <i class="pi pi-chevron-right"></i>
+        </div>
+      </div>
+      <div class="transaction-list">
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div class="transaction-row">
+            <div class="info-side">
+              <i class="pi pi-shopping-bag"></i>
+              <div class="text-stack">
+                <p class="label">Purchase</p>
+                <p class="subtext">150 points used on 19 Dec 22:00</p>
+              </div>
+            </div>
+            <div class="amount-side">
+              <div class="amount-group">
+                <span class="val">-700 Pts</span>
+                <i class="pi pi-chevron-right"></i>
+              </div>
+              <span class="status-badge">Successful</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

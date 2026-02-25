@@ -5,7 +5,7 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.uuid('id').primary().defaultTo(this.raw('uuid_generate_v4()'))
+      table.uuid('id').primary()
       table.string('name').notNullable().unique()
       table.integer('address_id').references('addresses.id').onDelete('CASCADE')
       table.boolean('is_active').defaultTo(true)

@@ -1,2 +1,32 @@
-<p>account-layout works!</p>
-<router-outlet></router-outlet>
+<div class="account-container">
+  <aside class="sidebar">
+    <div class="menu-section">
+      <h3>Manage My Account</h3>
+      <ul>
+        <li><a routerLink="/account/profile" routerLinkActive="active-link">My Profile</a></li>
+        <li><a routerLink="/account/payment" routerLinkActive="active-link">Payment Option</a></li>
+        <li>
+          <a routerLink="/account/e-wallet" routerLinkActive="active-link">PentaCore E-Wallet</a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="menu-section">
+      <h3>My Orders</h3>
+      <ul>
+        <li><a routerLink="/account/orders" routerLinkActive="active-link">Order History</a></li>
+        <li>
+          <a routerLink="/account/returns" routerLinkActive="active-link"
+            >Return and Exchange Requests</a
+          >
+        </li>
+        <li><a routerLink="/account/coupons" routerLinkActive="active-link">Coupons</a></li>
+        <li><a routerLink="/account/rewards" routerLinkActive="active-link">Rewards</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

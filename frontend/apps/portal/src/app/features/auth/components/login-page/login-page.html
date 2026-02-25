@@ -1,1 +1,28 @@
-<p>login-page works!</p>
+<div class="loginPage">
+  <div class="visitStoreContianer">
+    <a href="http://localhost:4200/">
+      <span><i class="pi pi-angle-left"></i></span>
+      <p>Visit the e-commerce page</p>
+    </a>
+  </div>
+  <div class="companyNameContainer">
+    <img src="/pentacore-icon-white-hq.png" alt="pentacore-logo-white" />
+    <div class="companyName">
+      <span><p>PENTACORE</p></span>
+      <p class="portalName">EMPLOYEE PORTAL</p>
+    </div>
+  </div>
+
+  <div class="loginContainer">
+    <button
+      pButton
+      variant="outlined"
+      class="googleButton"
+      [rounded]="true"
+      (click)="navigateToPortal()"
+    >
+      <span><img src="/Google__G__logo.svg.png" class="icon" alt="google-logo" /></span>
+      <p>Continue with Google</p>
+    </button>
+  </div>
+</div>

@@ -1,1 +1,168 @@
-<p>checkout-page works!</p>
+<div class="checkout-page-container">
+  <div class="content-wrapper">
+    <div class="page-header">
+      <i class="pi pi-chevron-left"></i>
+      <h1>Checkout</h1>
+    </div>
+
+    <div class="main-layout">
+      <div class="left-section">
+        <div class="card info-card">
+          <div class="card-header-row">
+            <span class="card-title">Information</span>
+            <button class="action-btn" (click)="onEditInfo()">Edit</button>
+          </div>
+          <div class="card-content">
+            <div class="user-name">{{ userInfo.name }}</div>
+            <div>{{ userInfo.company }}</div>
+            <div>{{ userInfo.address }}</div>
+            <div>{{ userInfo.email }}</div>
+            <div>{{ userInfo.phone }}</div>
+          </div>
+        </div>
+
+        @for (item of items; track item.id) {
+          <div class="card product-card">
+            <div class="product-layout">
+              <div class="product-img">
+                <img
+                  [src]="item.image"
+                  [alt]="item.name"
+                  onerror="this.src = 'https://placehold.co/100x100/png'"
+                />
+              </div>
+              <div class="product-details">
+                <div class="details-header">
+                  <span class="product-name">{{ item.name }}</span>
+                  <span class="product-price">Php {{ item.price | number: '1.2-2' }}</span>
+                </div>
+
+                <div class="specs-container">
+                  @for (spec of item.specs; track spec.label) {
+                    <div class="spec-item">
+                      <span class="spec-label">{{ spec.label }}</span>
+                      <span class="spec-value">{{ spec.val }}</span>
+                    </div>
+                  }
+                </div>
+
+                <div class="actions-row">
+                  <div class="stepper-control">
+                    <button (click)="updateQty(item, -1)">-</button>
+                    <span>{{ item.qty }}</span>
+                    <button (click)="updateQty(item, 1)">+</button>
+                  </div>
+                </div>
+
+                @if (item.warning) {
+                  <div class="alert-box"><i class="pi pi-info-circle"></i> {{ item.warning }}</div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="right-section">
+        <div class="card">
+          <div class="card-title mb-2">Fulfillment Method</div>
+          <div class="inner-box">
+            <div class="box-header">
+              <span class="box-label">{{ fulfillment.method }}</span>
+              <button class="action-btn" (click)="onChangeFulfillment()">Change</button>
+            </div>
+            <div class="box-subtext">
+              Delivery Charge: ₱ {{ fulfillment.charge | number: '1.2-2' }}
+            </div>
+            <div class="box-subtext">Delivery To: {{ userInfo.address }}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title mb-2">Payment Method</div>
+          <div class="inner-box">
+            <div class="box-header">
+              <span class="box-label">{{ payment.method }}</span>
+              <button class="action-btn" (click)="onChangePayment()">Change</button>
+            </div>
+
+            <div class="payment-logos mt-2">
+              <img
+                src="assets/mastercard.png"
+                alt="Mastercard"
+                onerror="
+                  this.src =
+                    'https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg'
+                "
+              />
+              <img
+                src="assets/visa.png"
+                alt="Visa"
+                onerror="
+                  this.src =
+                    'https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg'
+                "
+              />
+              <img
+                src="assets/jcb.png"
+                alt="JCB"
+                onerror="
+                  this.src = 'https://upload.wikimedia.org/wikipedia/commons/4/40/JCB_logo.svg'
+                "
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row mb-2">
+            <span class="card-title">Promo And Rewards</span>
+            <button class="action-btn" (click)="onSeeAllPromos()">See All</button>
+          </div>
+
+          <div class="inner-box points-box">
+            <div class="points-info">
+              <span class="label">Your Points Balance</span>
+              <span class="value">{{ points }} Points</span>
+            </div>
+            <button class="action-btn purple-btn" (click)="onRedeemPoints()">Redeem</button>
+          </div>
+
+          <div class="inner-box flex-center">
+            <div class="coupon-info">
+              <span class="code">{{ activePromo.code }}</span>
+              <span class="tag">{{ activePromo.label }}</span>
+              <div class="validity">Valid Until: Dec 31, 2025</div>
+            </div>
+            <button class="action-btn" (click)="onChangePromo()">Change</button>
+          </div>
+        </div>
+
+        <div class="card summary-card">
+          <h3 class="summary-title">Order Summary</h3>
+          <div class="summary-row">
+            <span>Subtotal ({{ items.length }} items)</span>
+            <span class="val">₱ {{ subtotal | number: '1.2-2' }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Discount</span>
+            <span class="val">-</span>
+          </div>
+          <div class="summary-row">
+            <span>Delivery Charge</span>
+            <span class="val">₱ {{ fulfillment.charge | number: '1.2-2' }}</span>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="total-row">
+            <span>Total</span>
+            <span>₱ {{ total | number: '1.2-2' }}</span>
+          </div>
+
+          <button class="proceed-btn" (click)="onProceed()">Proceed with Purchase</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

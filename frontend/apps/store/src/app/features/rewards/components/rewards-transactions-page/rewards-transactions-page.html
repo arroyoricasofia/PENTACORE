@@ -1,1 +1,26 @@
-<p>rewards-transactions-page works!</p>
+<div class="history-container">
+  <header class="header-section">
+    <button class="back-btn" (click)="goBack()">
+      <i class="pi pi-chevron-left"></i>
+    </button>
+    <h1>Rewards History</h1>
+  </header>
+
+  <main class="transaction-list">
+    @for (item of transactions; track $index) {
+      <div class="transaction-card">
+        <div class="left-content">
+          <i class="pi pi-shopping-bag icon"></i>
+          <div class="text-group">
+            <span class="type">{{ item.type }}</span>
+            <span class="detail">{{ item.detail }}</span>
+          </div>
+        </div>
+        <div class="right-content">
+          <span class="amount">{{ item.amount }}</span>
+          <span class="status-badge">{{ item.status }}</span>
+        </div>
+      </div>
+    }
+  </main>
+</div>

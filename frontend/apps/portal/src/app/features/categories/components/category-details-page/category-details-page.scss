@@ -1,0 +1,240 @@
+.pageHeader {
+  margin: var(--p-margin-lg);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  p {
+    font-size: 22px;
+    font-weight: 600;
+  }
+}
+
+.section {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sectionTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.editBtn {
+  :deep(.p-button) {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    color: #6b7280;
+    border-radius: 8px;
+
+    &:hover {
+      background: #f3f4f6;
+      color: #374151;
+    }
+  }
+}
+
+.addBtn {
+  :deep(.p-button) {
+    background-color: #facc15 !important;
+    border-color: #facc15 !important;
+    color: #1a1a1a !important;
+    font-weight: 600;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    padding: 0.45rem 1rem;
+
+    &:hover {
+      background-color: #eab308 !important;
+      border-color: #eab308 !important;
+    }
+  }
+}
+
+.sectionBody {
+  padding: 1.25rem 1.5rem;
+}
+
+.basicInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.infoField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.fieldLabel {
+  font-size: 0.78rem;
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.fieldValue {
+  font-size: 0.925rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.itemList {
+  display: flex;
+  flex-direction: column;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid #f3f4f6;
+  gap: 1rem;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background-color: #fafafa;
+  }
+}
+
+.listRowLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.listRowName {
+  font-size: 0.925rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.listRowMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.metaText {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.listRowActions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.actionBtn {
+  :deep(.p-button) {
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+    color: #374151;
+
+    &:hover {
+      background: #f9fafb;
+    }
+  }
+}
+
+.viewDetailsBtn {
+  :deep(.p-button) {
+    font-size: 0.85rem;
+    border-radius: 8px;
+    padding: 0.45rem 0.9rem;
+    border-color: #d1d5db;
+    color: #374151;
+    white-space: nowrap;
+
+    &:hover {
+      background: #f3f4f6;
+    }
+  }
+}
+
+.deleteBtn {
+  :deep(.p-button) {
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid #fecaca;
+    color: #ef4444 !important;
+
+    &:hover {
+      background: #fef2f2 !important;
+    }
+  }
+}
+
+.variationRow {
+  align-items: flex-start;
+}
+
+.variationUnit {
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+.chipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.chip {
+  font-size: 0.78rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  color: #374151;
+  background: #ffffff;
+}
+
+.emptyBody {
+  padding: 3rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emptyText {
+  font-size: 0.9rem;
+  color: #9ca3af;
+}
+
+.returnPolicyBody {
+  min-height: 80px;
+}
+
+.returnPolicyText {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0;
+  line-height: 1.6;
+}

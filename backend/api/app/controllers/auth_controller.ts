@@ -2,7 +2,7 @@ import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { UserType } from '@pentacore/models'
 import { DateTime } from 'luxon'
-import { normalize } from '../../../../packages/utils/src/normalize.js'
+import { normalize } from '@pentacore/utils'
 
 export default class AuthController {
   async register({ request, response, auth }: HttpContext) {

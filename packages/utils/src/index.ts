@@ -1,2 +1,2 @@
-// export * from './object.js'
-export * from './normalize.js'
+// export * from './object'
+export * from './normalize.js';

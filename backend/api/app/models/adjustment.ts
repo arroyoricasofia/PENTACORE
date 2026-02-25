@@ -1,17 +1,17 @@
 import { DateTime } from 'luxon'
-import { BaseModel, belongsTo, column, manyToMany, scope } from '@adonisjs/lucid/orm'
+import { BaseModel, beforeCreate, belongsTo, column, manyToMany, scope } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
 import { AdjustmentStatus } from '@pentacore/models'
 import User from '#models/user'
 import Warehouse from '#models/warehouse'
-import ProductVariation from '#models/product_variation'
+import Variation from '#models/variation'
+import { randomUUID } from 'node:crypto'
 
 export default class Adjustment extends BaseModel {
+  static selfAssignPrimaryKey = true
+
   @column({ isPrimary: true })
   declare id: string
-
-  @column()
-  declare reason: string
 
   @column()
   declare warehouseId: string
@@ -24,6 +24,9 @@ export default class Adjustment extends BaseModel {
 
   @column()
   declare warehouseSupervisor: string
+
+  @column()
+  declare reason: string
 
   @column()
   declare status: AdjustmentStatus
@@ -51,6 +54,11 @@ export default class Adjustment extends BaseModel {
     await this.save()
   }
 
+  @beforeCreate()
+  static assignUuid(adjustment: Adjustment) {
+    adjustment.id = randomUUID()
+  }
+
   @belongsTo(() => Warehouse, { foreignKey: 'warehouseId' })
   declare warehouse: BelongsTo<typeof Warehouse>
 
@@ -63,14 +71,14 @@ export default class Adjustment extends BaseModel {
   @belongsTo(() => User, { foreignKey: 'warehouseSupervisor' })
   declare supervisor: BelongsTo<typeof User>
 
-  @manyToMany(() => ProductVariation, {
+  @manyToMany(() => Variation, {
     pivotTable: 'adjustment_items',
     localKey: 'id',
     pivotForeignKey: 'adjustment_id',
     relatedKey: 'id',
-    pivotRelatedForeignKey: 'product_variation_id',
+    pivotRelatedForeignKey: 'variation_id',
     pivotColumns: ['supply', 'quantity'],
     pivotTimestamps: true,
   })
-  declare items: ManyToMany<typeof ProductVariation>
+  declare items: ManyToMany<typeof Variation>
 }

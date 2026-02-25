@@ -1,1 +1,40 @@
-<p>system-settings-page works!</p>
+<div class="settings-container">
+  <h1>System Settings</h1>
+
+  <section class="settings-card">
+    <form [formGroup]="shopConfigForm" (ngSubmit)="saveShopConfig()">
+      <div class="form-group">
+        <label for="shopName">Shop Name</label>
+        <input type="text" id="shopName" formControlName="shopName" />
+      </div>
+      <div class="form-group">
+        <label for="shopUrl">Base URL</label>
+        <input type="text" id="shopUrl" formControlName="baseUrl" />
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="shopConfigForm.invalid">
+        Save Configuration
+      </button>
+    </form>
+  </section>
+
+  <section class="settings-card">
+    <form [formGroup]="erpConfigForm" (ngSubmit)="saveErpConfig()">
+      <div class="form-group">
+        <label for="erpName">ERP Name</label>
+        <input type="text" id="erpName" formControlName="erpName" />
+      </div>
+      <div class="form-group">
+        <label for="erpUrl">Base URL</label>
+        <input type="text" id="erpUrl" formControlName="baseUrl" />
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="erpConfigForm.invalid">
+        Save Configuration
+      </button>
+    </form>
+  </section>
+
+  <section class="settings-card reset-card">
+    <h3>System Reset</h3>
+    <button type="button" class="btn btn-danger" (click)="resetSystem()">Reset System</button>
+  </section>
+</div>

@@ -1,0 +1,157 @@
+import { inject } from '@adonisjs/core'
+import type { HttpContext } from '@adonisjs/core/http'
+import WarehousesService from '#services/warehouses_service'
+import {
+  UuidSchema,
+  WarehouseCreateRequestSchema,
+  WarehouseIndexParamsSchema,
+  WarehouseStaffRequestSchema,
+  WarehouseUpdateRequestSchema,
+} from '@pentacore/validators'
+import logger from '@adonisjs/core/services/logger'
+import { AddressService } from '#services/address_service'
+
+@inject()
+export default class WarehousesController {
+  constructor(
+    protected warehouses: WarehousesService,
+    protected address: AddressService
+  ) {}
+
+  async index({ request, response }: HttpContext) {
+    logger.info('WarehousesController index called', { request })
+    const validateParams = WarehouseIndexParamsSchema.safeParse(request.qs())
+
+    if (!validateParams.success) {
+      logger.error('Invalid parameters for WarehousesController index', validateParams.error)
+      return response.badRequest(validateParams.error)
+    }
+
+    const warehouses = await this.warehouses.getWarehouses(validateParams.data)
+    return response.ok({ data: warehouses })
+  }
+
+  async store({ request, response }: HttpContext) {
+    logger.info('WarehousesController store called', { request })
+    const validateRequest = WarehouseCreateRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.error('Invalid parameters for WarehousesController store', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    logger.info('Creating warehouse address')
+
+    const address = await this.address.createAddress(validateRequest.data.address)
+
+    const warehouse = await this.warehouses.createWarehouse(validateRequest.data, address.id)
+    return response.ok(warehouse)
+  }
+
+  async show({ params, response }: HttpContext) {
+    logger.info('WarehousesController show called', { params })
+    const validateId = UuidSchema.safeParse(params)
+    if (!validateId.success) {
+      logger.error('Invalid parameters for WarehousesController show', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const warehouse = await this.warehouses.getWarehouseById(params.id)
+    return response.ok({ data: warehouse })
+  }
+
+  async update({ params, request, response }: HttpContext) {
+    logger.info('WarehousesController update called', { params, request })
+    const validateId = UuidSchema.safeParse(params)
+
+    if (!validateId.success) {
+      logger.error('Invalid parameters for WarehousesController show', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const validateRequest = WarehouseUpdateRequestSchema.safeParse(request.body())
+    if (!validateRequest.success) {
+      logger.error('Invalid parameters for WarehousesController update', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    let address = null
+
+    if (validateRequest.data.address) {
+      logger.info('Creating new warehouse address')
+      address = await this.address.createAddress(validateRequest.data.address)
+    }
+
+    const warehouse = await this.warehouses.updateWarehouse(
+      params.id,
+      validateRequest.data,
+      address ? address.id : undefined
+    )
+
+    logger.info('Warehouse updated successfully', { warehouse })
+    return response.ok(warehouse)
+  }
+
+  async destroy({ params, response }: HttpContext) {
+    logger.info('WarehousesController destroy called', { params })
+    const validateId = UuidSchema.safeParse(params)
+    if (!validateId.success) {
+      logger.error('Invalid parameters for WarehousesController destroy', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    await this.warehouses.deleteWarehouse(params.id)
+    logger.info('Warehouse deleted successfully', { warehouseId: params.id })
+
+    return response.noContent()
+  }
+
+  async restore({ params, response }: HttpContext) {
+    logger.info('WarehousesController restore called', { params })
+    const validateId = UuidSchema.safeParse(params)
+    if (!validateId.success) {
+      logger.error('Invalid parameters for WarehousesController restore', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const warehouse = await this.warehouses.restoreWarehouse(params.id)
+    logger.info('Warehouse restored successfully', { warehouse })
+
+    return response.noContent()
+  }
+
+  async toggleStatus({ params, response }: HttpContext) {
+    logger.info('WarehousesController toggleStatus called', { params })
+    const validateId = UuidSchema.safeParse(params)
+
+    if (!validateId.success) {
+      logger.error('Invalid parameters for WarehousesController toggleStatus', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const warehouse = await this.warehouses.toggleWarehouseStatus(params.id)
+    logger.info('Warehouse status toggled successfully', { warehouse })
+
+    return response.ok(warehouse)
+  }
+
+  async assignStaff({ params, request, response }: HttpContext) {
+    logger.info('WarehousesController toggleStatus called', { params })
+    const validateId = UuidSchema.safeParse(params)
+    if (!validateId.success) {
+      logger.error('Invalid parameters for WarehousesController toggleStatus', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const validateRequest = WarehouseStaffRequestSchema.safeParse(request.body())
+    if (!validateRequest.success) {
+      logger.error('Invalid parameters for WarehousesController update', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const result = await this.warehouses.assignStaffToWarehouse(params.id, validateRequest.data)
+    logger.info('Warehouse staff assignment updated successfully', { result })
+
+    return response.ok(result)
+  }
+}

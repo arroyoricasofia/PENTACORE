@@ -15,18 +15,18 @@ dependsOn:
 
 tasks:
   ng:
-    command: "ng"
+    command: "pnpm exec ng"
 
   build:
-    command: "ng build"
+    command: "pnpm exec ng build ui"
 
   dev:
-    command: "ng build --watch"
+    command: "pnpm exec ng build ui --watch"
     options:
       runInCI: false
 
   lint:
-    command: "ng lint"
+    command: "pnpm exec ng lint ui"
 
 tags:
   - 'angular'

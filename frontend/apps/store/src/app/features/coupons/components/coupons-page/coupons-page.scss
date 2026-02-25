@@ -1,0 +1,137 @@
+// Theme Variables from PentacoreTheme
+$color-bg: #f7fcff; // blue.50
+$color-primary: #083d77; // blue.700
+$color-accent: #ffd803; // yellow.200
+$color-btn-text: #272343; // purple.200
+$color-border: #dbeafe; // blue.100 (subtle)
+$color-text: #5a5a5a; // grey.500
+$color-white: #ffffff; // white.50
+$color-discount: #d63384; // design specific pink
+
+.coupons-page {
+  background-color: $color-bg;
+  padding: 2rem;
+  min-height: 100vh;
+  font-family: 'Inter', sans-serif;
+
+  .page-title {
+    color: #000;
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+}
+
+.container-card {
+  background: $color-white;
+  border: 1px solid #c9d5e4;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+
+  .container-title {
+    font-size: 1.2rem;
+    margin: 0 0 1.2rem 0;
+    color: #000;
+  }
+}
+
+.coupon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.coupon-item {
+  background: $color-white;
+  border: 1px solid #afbdcf;
+  border-radius: 4px;
+  display: flex;
+  overflow: hidden;
+
+  .coupon-body {
+    padding: 0.8rem;
+    flex-grow: 1;
+
+    .row-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      .coupon-code {
+        font-weight: 800;
+        font-size: 1rem;
+        color: #000;
+      }
+      .discount-text {
+        color: $color-discount;
+        font-size: 0.75rem;
+        font-weight: 800;
+      }
+    }
+    .sub-detail {
+      margin: 0;
+      font-size: 0.7rem;
+      color: $color-text;
+    }
+  }
+
+  // Active Coupon Side Button
+  &.active-style {
+    .side-btn {
+      background: transparent;
+      border: none;
+      border-left: 1px solid #afbdcf;
+      padding: 0 1rem;
+      color: $color-primary;
+      font-weight: bold;
+      font-size: 0.65rem;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.2s;
+      &:hover {
+        background: #f0f7ff;
+      }
+    }
+  }
+
+  // Available Coupon Footer
+  &.available-style {
+    flex-direction: column;
+    .footer-bar {
+      border-top: 1px solid #afbdcf;
+      padding: 0.5rem 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+      .points {
+        font-size: 0.7rem;
+        font-weight: 600;
+      }
+      .claim-btn {
+        background: $color-accent;
+        color: $color-btn-text;
+        border: 1px solid #000;
+        border-radius: 4px;
+        padding: 2px 12px;
+        font-weight: 800;
+        font-size: 0.8rem;
+        cursor: pointer;
+        &:hover {
+          filter: brightness(0.95);
+        }
+      }
+    }
+  }
+}
+
+// Mobile Breakpoint
+@media (max-width: 600px) {
+  .coupons-page {
+    padding: 1rem;
+  }
+  .coupon-grid {
+    grid-template-columns: 1fr;
+  }
+}

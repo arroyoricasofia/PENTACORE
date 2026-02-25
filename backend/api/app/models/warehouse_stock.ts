@@ -1,0 +1,99 @@
+import { DateTime } from 'luxon'
+import { BaseModel, belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
+import Warehouse from '#models/warehouse'
+import Variation from '#models/variation'
+import { InventoryStatus, SupplyType } from '@pentacore/models'
+import PhysicalCountReportItem from '#models/physical_count_report_item'
+import WarehouseStockBatch from '#models/warehouse_stock_batch'
+
+export default class WarehouseStock extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: number
+
+  @column()
+  declare warehouseId: string
+
+  @column()
+  declare isActive: boolean
+
+  @column()
+  declare variationId: number
+
+  @column()
+  declare criticalLevel: number
+
+  @column()
+  declare lowStockLevel: number
+
+  @column()
+  declare reserved: number
+
+  @column()
+  declare good: number
+
+  @column()
+  declare semiDamaged: number
+
+  @column()
+  declare damaged: number
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+
+  @belongsTo(() => Warehouse)
+  declare warehouse: BelongsTo<typeof Warehouse>
+
+  @belongsTo(() => Variation)
+  declare variation: BelongsTo<typeof Variation>
+
+  getQuantity(supplyType: SupplyType): number {
+    const propertyMap: Record<SupplyType, keyof this> = {
+      [SupplyType.GOOD]: 'good',
+      [SupplyType.SEMI_DAMAGED]: 'semiDamaged',
+      [SupplyType.DAMAGED]: 'damaged',
+    }
+
+    const property = propertyMap[supplyType]
+    return this[property] as number
+  }
+
+  setQuantity(supplyType: SupplyType, quantity: number): void {
+    const propertyMap: Record<SupplyType, keyof this> = {
+      [SupplyType.GOOD]: 'good',
+      [SupplyType.SEMI_DAMAGED]: 'semiDamaged',
+      [SupplyType.DAMAGED]: 'damaged',
+    }
+
+    const property = propertyMap[supplyType]
+    ;(this[property] as number) = quantity
+  }
+
+  get status(): InventoryStatus {
+    const total = this.good + this.semiDamaged + this.damaged
+    const available = total - this.reserved
+
+    if (!this.isActive) {
+      return InventoryStatus.UNAVAILABLE
+    }
+    if (available <= 0) {
+      return InventoryStatus.OUT_OF_SOCK
+    }
+    if (available <= this.criticalLevel) {
+      return InventoryStatus.CRITICAL
+    }
+    if (available <= this.lowStockLevel) {
+      return InventoryStatus.LOW_STOCK
+    }
+    return InventoryStatus.IN_STOCK
+  }
+
+  @hasMany(() => PhysicalCountReportItem)
+  declare PhysicalCountReportItems: HasMany<typeof PhysicalCountReportItem>
+
+  @hasMany(() => WarehouseStockBatch)
+  declare batches: HasMany<typeof WarehouseStockBatch>
+}

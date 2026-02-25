@@ -9,6 +9,6 @@ export const AUTH_ROUTES: Routes = [
   },
   {
     path: 'register',
-    component: RegisterPage
-  }
+    component: RegisterPage,
+  },
 ];

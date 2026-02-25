@@ -1,4 +1,4 @@
 ﻿export enum BudgetingValueType {
-    VALUE = 'value',
+    FIXED = 'fixed',
     RANGE = 'range',
 }

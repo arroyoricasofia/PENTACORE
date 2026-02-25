@@ -1,13 +1,6 @@
 import { Routes } from '@angular/router';
-import { LoginPage } from './features/auth/components/login-page/login-page';
 import { NotFound, ServerError } from '@pentacore/ui';
 import { InternalLayout } from './layouts/internal-layout/internal-layout';
-import { AuditLogsPage } from './features/audit-logs/components/audit-logs-page/audit-logs-page';
-import { MonitoringPage } from './features/monitoring/components/monitoring-page/monitoring-page';
-import { MaintenancePage } from './features/maintenance/components/maintenance-page/maintenance-page';
-import { DatabasePage } from './features/database/components/database-page/database-page';
-import { SystemSettingsPage } from './features/system/components/system-settings-page/system-settings-page';
-import { TestPage } from './shared/components/test-page/test-page';
 
 export const routes: Routes = [
   {
@@ -16,46 +9,49 @@ export const routes: Routes = [
     children: [
       {
         path: 'audit-logs',
-        component: AuditLogsPage,
+        loadChildren: () =>
+          import('./features/audit-logs/audit-logs.routes').then((m) => m.AUDIT_LOGS_ROUTES),
+      },
+      {
+        path: 'dashboard',
+        loadChildren: () =>
+          import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
         path: 'roles',
-        loadChildren: () => import('./features/roles/roles.routes').then((m) => m.ROLES_ROUTES),
+        loadChildren: () =>
+          import('./features/roles/roles.routes').then((m) => m.ROLES_ROUTES),
       },
       {
         path: 'monitoring',
-        component: MonitoringPage,
+        loadChildren: () =>
+          import('./features/monitoring/monitoring.routes').then((m) => m.MONITORING_ROUTES),
       },
       {
         path: 'maintenance',
-        component: MaintenancePage,
+        loadChildren: () =>
+          import('./features/maintenance/maintenance.routes').then((m) => m.MAINTENANCE_ROUTES),
       },
       {
         path: 'database',
-        component: DatabasePage,
+        loadChildren: () =>
+          import('./features/database/database.routes').then((m) => m.DATABASE_ROUTES),
       },
       {
         path: 'system-settings',
-        component: SystemSettingsPage,
+        loadChildren: () =>
+          import('./features/system/system.routes').then((m) => m.SYSTEM_ROUTES),
       },
       {
         path: 'accounts',
-        component: TestPage,
-      },
-      {
-        path: 'roles',
-        component: TestPage,
+        loadComponent: () =>
+          import('./shared/components/test-page/test-page').then((m) => m.TestPage),
       },
     ],
   },
   {
-    path: '',
-    children: [
-      {
-        path: 'login',
-        component: LoginPage,
-      },
-    ],
+    path: 'login',
+    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
   {
     path: 'error',
@@ -75,3 +71,4 @@ export const routes: Routes = [
     redirectTo: '/error/404',
   },
 ];
+

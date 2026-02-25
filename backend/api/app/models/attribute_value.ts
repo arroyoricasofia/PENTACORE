@@ -2,7 +2,7 @@
 import { BaseModel, belongsTo, column, manyToMany, scope } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
 import ProductImage from '#models/product_image'
-import ProductVariation from '#models/product_variation'
+import Variation from '#models/variation'
 import Attribute from '#models/attribute'
 
 export default class AttributeValue extends BaseModel {
@@ -54,7 +54,7 @@ export default class AttributeValue extends BaseModel {
   })
   declare images: ManyToMany<typeof ProductImage>
 
-  @manyToMany(() => ProductVariation, {
+  @manyToMany(() => Variation, {
     pivotTable: 'variation_attributes',
     localKey: 'id',
     pivotForeignKey: 'attribute_value_id',
@@ -65,5 +65,5 @@ export default class AttributeValue extends BaseModel {
       updatedAt: false,
     },
   })
-  declare variations: ManyToMany<typeof ProductVariation>
+  declare variations: ManyToMany<typeof Variation>
 }

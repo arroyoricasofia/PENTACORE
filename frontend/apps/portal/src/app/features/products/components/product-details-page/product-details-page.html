@@ -1,0 +1,202 @@
+<div class="detailsPage">
+  <div class="pageHeader">
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (click)="navigateToProducts()"
+    />
+    <p class="header">Product Details</p>
+  </div>
+
+  <div class="topSection">
+    <div class="galleryCard">
+      <div class="thumbnails">
+        @for (img of product.images; track $index) {
+          <div
+            class="thumbnail"
+            [class.active]="selectedImageIndex === $index"
+            (click)="selectedImageIndex = $index"
+            (keydown.enter)="selectedImageIndex = $index"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'View image ' + ($index + 1)"
+          >
+            <img
+              [src]="img"
+              alt="Product image"
+              onerror="this.src = 'https://placehold.co/56x56/e5e7eb/9ca3af?text=IMG'"
+            />
+          </div>
+        }
+      </div>
+      <div class="mainImage">
+        <img
+          [src]="product.images[selectedImageIndex]"
+          alt="Main product image"
+          class="mainImg"
+          onerror="this.src = 'https://placehold.co/260x260/e5e7eb/9ca3af?text=IMG'"
+        />
+      </div>
+    </div>
+
+    <div class="rightColumn">
+      <div class="infoCard">
+        <div class="infoHeader">
+          <h2 class="productName">{{ product.name }}</h2>
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [plain]="true"
+            pTooltip="Edit Product"
+            tooltipPosition="left"
+            (onClick)="onEdit()"
+            class="edit-btn"
+          />
+        </div>
+
+        <div class="infoGrid">
+          <span class="infoLabel">Main Category:</span>
+          <span class="infoValue">{{ product.mainCategory }}</span>
+
+          <span class="infoLabel">Subcategory:</span>
+          <span class="infoValue">{{ product.subcategory }}</span>
+
+          <span class="infoLabel">Status:</span>
+          <span>
+            <p-tag [value]="product.status" [style]="getStatusStyle(product.status)" />
+          </span>
+
+          <span class="infoLabel">Total Stock:</span>
+          <span class="infoValue">{{ product.totalStock }}</span>
+
+          <span class="infoLabel">Total Value:</span>
+          <span class="infoValue">{{ formatPrice(product.totalValue) }}</span>
+        </div>
+      </div>
+
+      <div class="descriptionCard">
+        <div class="infoHeader">
+          <h3 class="descriptionTitle">Description</h3>
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [plain]="true"
+            pTooltip="Edit Description"
+            tooltipPosition="left"
+            (onClick)="onEditDescription()"
+            class="edit-btn"
+          />
+        </div>
+        <p class="descriptionText">{{ product.description || '' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabsSection">
+    <p-tabs [(value)]="activeTab">
+      <p-tablist>
+        <p-tab value="variants">Variants</p-tab>
+        <p-tab value="associated">Associated Products</p-tab>
+      </p-tablist>
+
+      <p-tabpanels>
+        <p-tabpanel value="variants">
+          <div class="tabToolbar">
+            <p-button
+              label="Add Variations"
+              (onClick)="onAddVariation()"
+              severity="primary"
+              class="add-btn"
+            />
+          </div>
+          <p-table [value]="product.variants" styleClass="variants-table">
+            <ng-template #header>
+              <tr>
+                <th>Image</th>
+                <th>Variant</th>
+                <th>SKU</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-variant>
+              <tr>
+                <td>
+                  <div class="variantImgWrapper">
+                    <img
+                      [src]="variant.image"
+                      [alt]="variant.name"
+                      class="variantImg"
+                      onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
+                    />
+                  </div>
+                </td>
+                <td>{{ variant.name }}</td>
+                <td class="skuCell">{{ variant.sku }}</td>
+                <td>{{ formatPrice(variant.price) }}</td>
+                <td>{{ variant.stock }}</td>
+                <td>
+                  <p-tag [value]="variant.status" [style]="getStatusStyle(variant.status)" />
+                </td>
+                <td>
+                  <p-button
+                    icon="pi pi-pencil"
+                    [text]="true"
+                    [plain]="true"
+                    pTooltip="Edit Variant"
+                    tooltipPosition="top"
+                    (onClick)="onEditVariant(variant)"
+                    class="edit-btn"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </p-tabpanel>
+
+        <p-tabpanel value="associated">
+          <div class="tabToolbar">
+            <p-button
+              label="Add Associated Products"
+              (onClick)="onAddAssociated()"
+              severity="primary"
+              class="add-btn"
+            />
+          </div>
+          <div class="associatedList">
+            @for (ap of product.associatedProducts; track ap.sku) {
+              <div class="associatedRow">
+                <img
+                  [src]="ap.image"
+                  [alt]="ap.name"
+                  class="associatedImg"
+                  onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
+                />
+                <div class="associatedInfo">
+                  <div class="associatedNameRow">
+                    <span class="associatedName">{{ ap.name }}</span>
+                    <p-tag [value]="ap.status" [style]="getStatusStyle(ap.status)" />
+                  </div>
+                  <span class="associatedSku">{{ ap.sku }}</span>
+                  <span class="associatedPrice">{{ formatPrice(ap.price) }}</span>
+                </div>
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Edit"
+                  tooltipPosition="top"
+                  (onClick)="onEditAssociated(ap)"
+                  class="edit-btn associatedEdit"
+                />
+              </div>
+            }
+          </div>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
+  </div>
+</div>

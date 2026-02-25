@@ -1,0 +1,8 @@
+﻿export enum StockMovementTransaction {
+  TRANSFER = 'TRANSFER',
+  ADJUSTMENT = 'ADJUSTMENT',
+  SALE = 'SALE',
+  RETURN = 'RETURN',
+  PURCHASE = 'PURCHASE',
+  INVENTORY_RECEIPT = 'INVENTORY_RECEIPT',
+}

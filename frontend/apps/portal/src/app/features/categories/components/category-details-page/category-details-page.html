@@ -1,0 +1,179 @@
+<div>
+  <div class="pageHeader">
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (click)="navigateToCategories()"
+    />
+    <p class="header">Category Details</p>
+  </div>
+  <div class="section">
+    <div class="sectionHeader">
+      <span class="sectionTitle">Basic Information</span>
+      <p-button
+        icon="pi pi-pencil"
+        [text]="true"
+        [plain]="true"
+        pTooltip="Edit"
+        tooltipPosition="left"
+        (onClick)="onEditBasicInfo()"
+        class="editBtn"
+      />
+    </div>
+    <div class="sectionBody basicInfo">
+      <div class="infoField">
+        <span class="fieldLabel">Category Name</span>
+        <span class="fieldValue">{{ category.name }}</span>
+      </div>
+      @if (category.mainCategory) {
+        <div class="infoField">
+          <span class="fieldLabel">Main Category</span>
+          <span class="fieldValue">{{ category.mainCategory }}</span>
+        </div>
+      }
+      <div class="infoField">
+        <span class="fieldLabel">Created Date</span>
+        <span class="fieldValue">{{ category.createdDate | date: 'MM/dd/yyyy' }}</span>
+      </div>
+      <div class="infoField">
+        <span class="fieldLabel">Last Modified</span>
+        <span class="fieldValue">{{ category.lastModified | date: 'MM/dd/yyyy' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subcategories -->
+  <div class="section">
+    <div class="sectionHeader">
+      <span class="sectionTitle">Subcategories</span>
+      <p-button
+        label="Add Subcategory"
+        severity="primary"
+        (onClick)="onAddSubcategory()"
+        class="addBtn"
+      />
+    </div>
+
+    @if (category.subcategories.length === 0) {
+      <div class="emptyBody">
+        <span class="emptyText">No subcategories added.</span>
+      </div>
+    } @else {
+      <div class="itemList">
+        @for (sub of category.subcategories; track sub.id) {
+          <div class="listRow">
+            <div class="listRowLeft">
+              <span class="listRowName">{{ sub.name }}</span>
+              <div class="listRowMeta">
+                <span class="metaText">{{ sub.productCount }} products</span>
+                <p-tag [value]="sub.status" [style]="getStatusStyle(sub.status)" />
+              </div>
+            </div>
+            <div class="listRowActions">
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                [plain]="true"
+                pTooltip="Edit"
+                tooltipPosition="top"
+                (onClick)="onEditSubcategory(sub)"
+                class="actionBtn"
+              />
+              <p-button
+                label="View Details"
+                [outlined]="true"
+                severity="secondary"
+                (onClick)="onViewSubcategory(sub)"
+                class="viewDetailsBtn"
+              />
+              <p-button
+                icon="pi pi-trash"
+                [text]="true"
+                severity="danger"
+                pTooltip="Delete"
+                tooltipPosition="top"
+                (onClick)="onDeleteSubcategory(sub)"
+                class="deleteBtn"
+              />
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Product Variations -->
+  <div class="section">
+    <div class="sectionHeader">
+      <span class="sectionTitle">Product Variations</span>
+      <p-button
+        label="Add Variation"
+        severity="primary"
+        (onClick)="onAddVariation()"
+        class="addBtn"
+      />
+    </div>
+
+    @if (category.variations.length === 0) {
+      <div class="emptyBody">
+        <span class="emptyText">No variations added.</span>
+      </div>
+    } @else {
+      <div class="itemList">
+        @for (variation of category.variations; track variation.id) {
+          <div class="listRow variationRow">
+            <div class="listRowLeft">
+              <span class="listRowName">{{ variation.name }}</span>
+              <span class="variationUnit">Unit: {{ variation.unit }}</span>
+              <div class="chipList">
+                @for (val of variation.values; track val) {
+                  <span class="chip">{{ val }}</span>
+                }
+              </div>
+            </div>
+            <div class="listRowActions">
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                [plain]="true"
+                pTooltip="Edit"
+                tooltipPosition="top"
+                (onClick)="onEditVariation(variation)"
+                class="actionBtn"
+              />
+              <p-button
+                icon="pi pi-trash"
+                [text]="true"
+                severity="danger"
+                pTooltip="Delete"
+                tooltipPosition="top"
+                (onClick)="onDeleteVariation(variation)"
+                class="deleteBtn"
+              />
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Return Policy -->
+  <div class="section">
+    <div class="sectionHeader">
+      <span class="sectionTitle">Return Policy</span>
+      <p-button
+        icon="pi pi-pencil"
+        [text]="true"
+        [plain]="true"
+        pTooltip="Edit"
+        tooltipPosition="left"
+        (onClick)="onEditReturnPolicy()"
+        class="editBtn"
+      />
+    </div>
+    <div class="sectionBody returnPolicyBody">
+      <p class="returnPolicyText">{{ category.returnPolicy || '' }}</p>
+    </div>
+  </div>
+</div>

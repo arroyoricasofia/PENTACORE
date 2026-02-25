@@ -1,1 +1,230 @@
-<p>audit-logs-page works!</p>
+<div class="page-content" data-testid="audit-logs-page">
+  <h1 class="page-title">Audit Logs</h1>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <input
+        type="text"
+        pInputText
+        class="search-input"
+        placeholder=""
+        data-testid="search-input"
+      />
+      <i class="pi pi-search search-icon"></i>
+    </div>
+
+    <div class="toolbar-actions">
+      <p-button
+        label="Filter"
+        icon="pi pi-filter"
+        styleClass="btn-filter"
+        (click)="showFilter()"
+        data-testid="btn-open-filter"
+      ></p-button>
+      <p-button
+        label="Export to CSV"
+        icon="pi pi-download"
+        styleClass="btn-export"
+        data-testid="btn-export-csv"
+      ></p-button>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <p-table
+      [value]="auditLogs"
+      [paginator]="true"
+      [rows]="10"
+      [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
+      class="p-datatable-gridlines p-datatable-sm custom-table"
+      data-testid="audit-logs-table"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width: 15%">Timestamp</th>
+          <th style="width: 15%">User</th>
+          <th style="width: 20%">Role</th>
+          <th style="width: 20%">Action</th>
+          <th style="width: 10%">Status</th>
+          <th style="width: 15%">IP Address</th>
+          <th style="width: 5%; text-align: center"><i class="pi pi-cog"></i></th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-log>
+        <tr>
+          <td class="truncate-text">{{ log.timestamp }}</td>
+          <td class="truncate-text">{{ log.user }}</td>
+          <td class="truncate-text">{{ log.role }}</td>
+          <td class="truncate-text">{{ log.action }}</td>
+          <td class="truncate-text">{{ log.status }}</td>
+          <td class="truncate-text">{{ log.ipAddress }}</td>
+          <td style="text-align: center">
+            <i class="pi pi-trash delete-icon" data-testid="btn-delete-row"></i>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<p-dialog
+  header="SORT AND FILTER"
+  [(visible)]="isFilterVisible"
+  [modal]="true"
+  [style]="{ width: '420px' }"
+  styleClass="custom-modal"
+  data-testid="filter-modal"
+>
+  <
+  <div class="form-row">
+    <span>Specific Time:</span>
+
+    <div class="input-container">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="specificTime"
+        class="w-full"
+        data-testid="filter-specific-time"
+      />
+    </div>
+  </div>
+
+  <div class="form-group">
+    <span>Role:</span>
+    <div class="checkbox-grid">
+      <div class="checkbox-item">
+        <p-checkbox
+          name="role"
+          value="Owner"
+          [(ngModel)]="selectedRoles"
+          inputId="role-owner"
+          data-testid="chk-role-owner"
+        ></p-checkbox
+        ><label for="role-owner">Owner</label>
+      </div>
+      <div class="checkbox-item">
+        <p-checkbox
+          name="role"
+          value="Admin"
+          [(ngModel)]="selectedRoles"
+          inputId="role-admin"
+          data-testid="chk-role-admin"
+        ></p-checkbox
+        ><label for="role-admin">Admin</label>
+      </div>
+      <div class="checkbox-item">
+        <p-checkbox
+          name="role"
+          value="Assistant Admin"
+          [(ngModel)]="selectedRoles"
+          inputId="role-ast-admin"
+          data-testid="chk-role-ast-admin"
+        ></p-checkbox
+        ><label for="role-ast-admin">Assistant Admin</label>
+      </div>
+      <div class="checkbox-item">
+        <p-checkbox
+          name="role"
+          value="Warehouse Operator"
+          [(ngModel)]="selectedRoles"
+          inputId="role-warehouse"
+          data-testid="chk-role-warehouse"
+        ></p-checkbox
+        ><label for="role-warehouse">Warehouse Operator</label>
+      </div>
+      <div class="checkbox-item">
+        <p-checkbox
+          name="role"
+          value="Sales Manager"
+          [(ngModel)]="selectedRoles"
+          inputId="role-sales"
+          data-testid="chk-role-sales"
+        ></p-checkbox
+        ><label for="role-sales">Sales Manager</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <span>Specific Time:</span>
+
+    <div class="input-container">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="specificTime"
+        class="w-full"
+        data-testid="filter-specific-time"
+      />
+    </div>
+  </div>
+
+  <div class="form-group">
+    <span>Date Range:</span>
+    <div class="date-flex">
+      <div class="date-item">
+        <span>Start Date:</span>
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="startDate"
+          class="w-full"
+          data-testid="filter-start-date"
+        />
+      </div>
+      <div class="date-item">
+        <span>End Date:</span>
+        <input
+          type="text"
+          pInputText
+          [(ngModel)]="endDate"
+          class="w-full"
+          data-testid="filter-end-date"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="form-row">
+    <span>Specific Time:</span>
+
+    <div class="input-container">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="specificTime"
+        class="w-full"
+        data-testid="filter-specific-time"
+      />
+    </div>
+  </div>
+
+  <div class="form-row">
+    <span>Specific Time:</span>
+    <div class="input-container">
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="specificTime"
+        class="w-full"
+        data-testid="filter-specific-time"
+      />
+    </div>
+  </div>
+
+  <div class="modal-footer-actions">
+    <p-button
+      label="Reset Filter"
+      styleClass="btn-reset"
+      (click)="resetFilter()"
+      data-testid="btn-reset-filter"
+    ></p-button>
+    <p-button
+      label="Apply Filter"
+      styleClass="btn-apply"
+      (click)="applyFilter()"
+      data-testid="btn-apply-filter"
+    ></p-button>
+  </div>
+</p-dialog>

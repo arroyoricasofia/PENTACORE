@@ -10,7 +10,7 @@
         [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }"
         class="toggle-btn"
       >
-        <i [class]="isSidebarCollapsed ? 'pi pi-angle-right' : 'pi pi-angle-left'"></i>
+        <i class="pi pi-sign-in toggle-icon" [ngClass]="{ rotated: !isSidebarCollapsed }"></i>
       </button>
 
       <div class="bell-and-user">

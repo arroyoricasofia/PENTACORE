@@ -1,1 +1,163 @@
-<p>product-page works!</p>
+<div class="product-container">
+  <div class="header-actions">
+    <p-button
+      label="Product Information"
+      icon="pi pi-chevron-left"
+      [text]="true"
+      (onClick)="goBack()"
+      class="back-btn"
+    >
+    </p-button>
+  </div>
+
+  @if (product) {
+    <div class="product-main-grid">
+      <div class="image-section">
+        <div class="thumbnail-column">
+          @for (img of product.images; track $index) {
+            <button
+              type="button"
+              class="thumb-box"
+              [class.active-thumb]="selectedImage === img"
+              (click)="setMainImage(img)"
+              [attr.aria-label]="'Select thumbnail ' + ($index + 1)"
+            >
+              <img [src]="img" alt="thumbnail" />
+            </button>
+          }
+        </div>
+        <div class="main-image-container">
+          <img [src]="selectedImage" alt="Main Product" class="fit-image" />
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h1 class="product-title">{{ product.name }}</h1>
+        <p class="stock-status">{{ product.stock }} stocks available</p>
+        <h2 class="price-tag">Php {{ product.price | number: '1.2-2' }}</h2>
+        <p class="description-text">{{ product.description }}</p>
+
+        <div class="selection-area">
+          <div class="field">
+            <label for="size-select">Size</label>
+            <p-selectButton
+              inputId="size-select"
+              [options]="product.sizes"
+              [(ngModel)]="selectedSize"
+            />
+          </div>
+
+          <div class="field">
+            <span id="color-label">Color: {{ selectedColor | titlecase }}</span>
+            <div class="color-options" role="group" aria-labelledby="color-label">
+              @for (color of product.colors; track color.value) {
+                <button
+                  type="button"
+                  class="color-circle"
+                  [style.background-color]="color.code"
+                  [class.active-color]="selectedColor === color.value"
+                  (click)="selectColor(color)"
+                  [attr.aria-label]="'Select ' + color.name + ' color'"
+                  [title]="color.name"
+                ></button>
+              }
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="faces-select">Faces</label>
+            <p-selectButton
+              inputId="faces-select"
+              [options]="product.faces"
+              [(ngModel)]="selectedFace"
+            />
+          </div>
+
+          <div class="field">
+            <label for="thickness-select">Thickness</label>
+            <p-selectButton
+              inputId="thickness-select"
+              [options]="product.thickness"
+              [(ngModel)]="selectedThickness"
+            />
+          </div>
+
+          <div class="field">
+            <label for="quantity-input">Quantity</label>
+            <p-inputNumber
+              inputId="quantity-input"
+              [(ngModel)]="quantity"
+              [showButtons]="true"
+              buttonLayout="horizontal"
+              class="centered-input"
+              decrementButtonIcon="pi pi-minus"
+              incrementButtonIcon="pi pi-plus"
+              [min]="1"
+            />
+          </div>
+        </div>
+
+        <div class="edging-card">
+          <div class="edging-labels">
+            <span>Edging:</span>
+            <span>Length (Meters)</span>
+            <span>Cost</span>
+          </div>
+          <div class="edging-controls">
+            <p-checkbox [(ngModel)]="edgingSelected" [binary]="true" inputId="edging-checkbox" />
+
+            <div class="edging-product">
+              <img [src]="product.edgingImage" alt="edging" />
+              <span>Plywood Edging</span>
+            </div>
+            <p-inputNumber
+              inputId="edging-length"
+              [(ngModel)]="edgingLength"
+              [showButtons]="true"
+              [step]="10"
+              [min]="10"
+              [disabled]="!edgingSelected"
+              class="centered-input small-input"
+            />
+            <span class="final-cost">₱ {{ getTotalEdgingCost() | number: '1.2-2' }}</span>
+          </div>
+          <div class="stock-sub">In Stock: 500 meters</div>
+        </div>
+
+        <div class="button-actions">
+          <p-button
+            label="Add to Wishlist"
+            icon="pi pi-heart"
+            [outlined]="true"
+            severity="secondary"
+          />
+          <p-button
+            label="Add to Cart"
+            icon="pi pi-shopping-cart"
+            severity="secondary"
+            (onClick)="addToCart()"
+          />
+          <p-button label="Buy now" severity="primary" (onClick)="buyNow()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="details-tabs">
+      <p-tabs value="0">
+        <p-tablist>
+          <p-tab value="0">Description</p-tab>
+          <p-tab value="1">Return Policies</p-tab>
+        </p-tablist>
+
+        <p-tabpanels>
+          <p-tabpanel value="0">
+            <div class="tab-body">{{ product.description }}</div>
+          </p-tabpanel>
+          <p-tabpanel value="1">
+            <div class="tab-body">Standard return policies apply.</div>
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
+    </div>
+  }
+</div>

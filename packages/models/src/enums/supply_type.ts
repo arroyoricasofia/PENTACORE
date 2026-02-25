@@ -1,5 +1,5 @@
 export enum SupplyType {
-    USABLE_SUPPLY = 'usable supply',
+    GOOD = 'good',
     SEMI_DAMAGED = 'semi damaged',
     DAMAGED = 'damaged',
 }

@@ -8,6 +8,11 @@
 | command to run this file and monitor file changes
 |
 */
+/**
+ * OpenTelemetry initialization - MUST be the first import
+ * @see https://opentelemetry.io/docs/languages/js/getting-started/nodejs/
+ */
+import '../otel.js'
 
 import 'reflect-metadata'
 import { Ignitor, prettyPrintError } from '@adonisjs/core'
@@ -34,6 +39,11 @@ new Ignitor(APP_ROOT, { importer: IMPORTER })
     app.booting(async () => {
       await import('#start/env')
     })
+
+    app.ready(async () => {
+      await import('#start/scheduler')
+    })
+
     app.listen('SIGTERM', () => app.terminate())
     app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
   })

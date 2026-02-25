@@ -6,7 +6,7 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.uuid('id').primary().defaultTo(this.raw('uuid_generate_v4()'))
+      table.uuid('id').primary()
       table.string('email').notNullable().unique()
       table.string('password').nullable()
       table.boolean('is_email_verified').notNullable().defaultTo(false)

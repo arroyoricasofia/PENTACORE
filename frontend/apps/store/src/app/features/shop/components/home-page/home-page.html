@@ -1,1 +1,152 @@
-<p>home-page works!</p>
+<div class="page-container">
+  @if (isLoading) {
+    <div class="loading-state">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2.5rem"></i>
+      <p>Loading catalog...</p>
+    </div>
+  } @else {
+    <div class="content-fade-in">
+      <section class="hero-section">
+        <div class="hero-image">
+          <p-carousel
+            [value]="showcaseImages"
+            [numVisible]="1"
+            [numScroll]="1"
+            [circular]="true"
+            [autoplayInterval]="3000"
+            [responsiveOptions]="responsiveOptions"
+            [showIndicators]="true"
+            [showNavigators]="false"
+          >
+            <ng-template let-image pTemplate="item">
+              <div class="carousel-item-content">
+                <img [src]="image" alt="Interior Showcase" />
+              </div>
+            </ng-template>
+          </p-carousel>
+        </div>
+      </section>
+
+      <main class="main-layout">
+        <aside class="sidebar">
+          <h3>Categories</h3>
+          <div class="category-menu">
+            @for (cat of categories; track cat.name) {
+              <div class="menu-item">
+                <div class="menu-header" [class.active]="cat.name === 'Marine Plywood'">
+                  <span>{{ cat.name }}</span>
+                  @if (cat.subcategories && cat.subcategories.length > 0) {
+                    <i class="pi pi-angle-down"></i>
+                  }
+                </div>
+
+                @if (cat.expanded && cat.subcategories.length > 0) {
+                  <div class="submenu">
+                    @for (sub of cat.subcategories; track sub) {
+                      <div class="submenu-item" [class.selected]="sub.includes('Melamine')">
+                        {{ sub }}
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </aside>
+
+        <div class="product-grid">
+          @for (product of products; track product.name) {
+            <div
+              class="product-card"
+              (click)="viewProduct(product)"
+              (keydown.enter)="viewProduct(product)"
+              tabindex="0"
+              role="button"
+            >
+              <div class="product-image">
+                <img [src]="product.image" [alt]="product.name" />
+              </div>
+
+              <div class="product-details">
+                <h2>{{ product.name }}</h2>
+
+                <div class="pricing">
+                  <span class="srp"
+                    >SRP: <s>Php {{ product.srp | number: '1.2-2' }}</s></span
+                  >
+                  <span class="price">Php {{ product.price | number: '1.2-2' }}</span>
+                </div>
+
+                <div class="stock-display" [class.out-of-stock]="product.stock === 0">
+                  <i
+                    class="pi"
+                    [class.pi-check-circle]="product.stock > 0"
+                    [class.pi-times-circle]="product.stock === 0"
+                  ></i>
+
+                  @if (product.stock > 0) {
+                    <span>{{ product.stock }} items available</span>
+                  } @else {
+                    <span>Out of Stock</span>
+                  }
+                </div>
+
+                <button
+                  pButton
+                  class="p-button-outlined variant-btn"
+                  (click)="$event.stopPropagation()"
+                >
+                  Choose Variant
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <div class="footer-content">
+          <div class="footer-brand">
+            <div class="logo-area">
+              <i class="pi pi-box" style="font-size: 2rem"></i>
+              <h2>PENTACORE</h2>
+            </div>
+            <p>
+              PENTACORE IS A DIRECT IMPORTER AND SUPPLIER OF PREMIUM LAMINATED PLYWOOD AND OTHER
+              INDUSTRIAL SUPPLIES.
+            </p>
+          </div>
+
+          <div class="footer-links">
+            <h3>Categories</h3>
+            <ul>
+              <li>Marine Laminated Plywood</li>
+              <li>Marine Laminated Plywood Edging</li>
+            </ul>
+          </div>
+
+          <div class="footer-payment">
+            <h3>Payment</h3>
+            <div class="payment-icons">
+              <i class="pi pi-credit-card" style="font-size: 1.5rem; color: #fff"></i>
+            </div>
+          </div>
+
+          <div class="footer-contact">
+            <h3>Follow Us</h3>
+            <div class="socials">
+              <p><i class="pi pi-facebook"></i> PENTACORE</p>
+              <p><i class="pi pi-instagram"></i> PENTACORE</p>
+            </div>
+            <h3>Contact Us</h3>
+            <ul class="contact-info">
+              <li><i class="pi pi-phone"></i> +63 0995 365 7892</li>
+              <li><i class="pi pi-envelope"></i> pentacore@gmail.com</li>
+              <li><i class="pi pi-map-marker"></i> Mandaluyong City, Metro Manila, Philippines</li>
+            </ul>
+          </div>
+        </div>
+      </footer>
+    </div>
+  }
+</div>

@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-wishlist-page',
   imports: [],
   templateUrl: './wishlist-page.html',
-  styleUrl: './wishlist-page.scss'
+  styleUrl: './wishlist-page.scss',
 })
-export class WishlistPage {
-
-}
+export class WishlistPage {}

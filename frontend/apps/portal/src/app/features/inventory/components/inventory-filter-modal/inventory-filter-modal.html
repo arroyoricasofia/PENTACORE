@@ -1,0 +1,42 @@
+<p-dialog
+  header="Filter"
+  [modal]="true"
+  [(visible)]="visible"
+  (visibleChange)="onDialogVisibleChange($event)"
+  [style]="{ width: '25rem' }"
+>
+  <div class="categorySection">
+    <span><p>Category</p></span>
+    <p-floatlabel variant="on">
+      <p-treeselect
+        [options]="categories"
+        optionLabel="name"
+        selectionMode="multiple"
+        size="small"
+        [style]="{ width: '200px' }"
+        [(ngModel)]="selectedCategories"
+      />
+      <label for="filterCategory">Select Category</label>
+    </p-floatlabel>
+  </div>
+
+  <div class="statusSection">
+    <span><p>Status</p></span>
+    @for (status of statuses; track status.key) {
+      <div class="statusItems">
+        <p-checkbox
+          [inputId]="status.key"
+          name="group"
+          [value]="status"
+          [(ngModel)]="selectedStatuses"
+        />
+        <label [for]="status.key"> {{ status.name }} </label>
+      </div>
+    }
+  </div>
+
+  <div class="footer">
+    <p-button label="Reset Filter" severity="contrast" (click)="resetFilter()" />
+    <p-button label="Apply Filter" severity="primary" (click)="applyFilter()" />
+  </div>
+</p-dialog>

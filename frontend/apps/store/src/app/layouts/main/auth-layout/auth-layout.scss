@@ -1,0 +1,141 @@
+/* =========================================
+   1. GLOBAL & NAVBAR STYLES
+   ========================================= */
+:host {
+  display: block;
+  padding-top: 3rem;
+}
+
+.navbar-fixed {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1000;
+}
+
+:host ::ng-deep .p-menubar {
+  background-color: #0d47a1;
+  border: none;
+  border-radius: 0;
+  padding: 0.5rem 2rem;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+}
+
+.right-links {
+  display: flex;
+  gap: 30px;
+  margin-left: auto;
+  align-items: center;
+}
+
+.nav-item {
+  color: white;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 0.2s;
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+/* =========================================
+   4. CONTACT DIALOG STYLES
+   ========================================= */
+::ng-deep .custom-contact-dialog {
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+
+  .p-dialog-header {
+    background-color: #0d47a1;
+    color: white;
+    padding: 0.75rem 1.25rem; /* Reduced padding */
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+
+    .p-dialog-title {
+      font-weight: 700;
+      font-size: 1rem; /* Slightly smaller title */
+      color: white;
+    }
+
+    .p-dialog-header-icon {
+      color: white;
+      box-shadow: none !important;
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.2);
+      }
+    }
+  }
+
+  .p-dialog-content {
+    padding: 1rem 1.25rem; /* Tighter content padding */
+    background: white;
+  }
+}
+
+.contact-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px; /* Reduced gap between items */
+}
+
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .action-link,
+  .phone-number {
+    color: #1f2937;
+    font-weight: 500;
+    font-size: 0.9rem; /* Slightly smaller text */
+    text-decoration: underline;
+    cursor: pointer;
+    &:hover {
+      color: #0d47a1;
+    }
+  }
+}
+
+.socials-header {
+  margin: 8px 0 4px 0;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #000;
+}
+
+.icon-circle {
+  width: 32px; /* Scaled down from 40px */
+  height: 32px; /* Scaled down from 40px */
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+
+  i {
+    font-size: 1rem; /* Scaled down icon size */
+  }
+
+  &.blue-bg {
+    background-color: #0d47a1;
+  }
+  &.telegram-bg {
+    background-color: #24a1de;
+  }
+  &.facebook-bg {
+    background-color: #1877f2;
+  }
+  &.viber-bg {
+    background-color: #7360f2;
+  }
+}

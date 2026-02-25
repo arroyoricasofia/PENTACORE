@@ -1,9 +1,12 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo, scope, manyToMany, hasMany } from '@adonisjs/lucid/orm'
-import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
+import { BaseModel, column, belongsTo, scope, hasMany, hasManyThrough } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany, HasManyThrough } from '@adonisjs/lucid/types/relations'
 import { Measurement } from '@pentacore/models'
 import Attribute from '#models/attribute'
 import Product from '#models/product'
+import AttributeValue from '#models/attribute_value'
+import ReturnPolicy from '#models/return_policy'
+import SubCategory from '#models/sub_category'
 
 export default class Category extends BaseModel {
   @column({ isPrimary: true })
@@ -19,10 +22,10 @@ export default class Category extends BaseModel {
   declare measurement: Measurement
 
   @column()
-  declare parentId: number | null
+  declare path: string
 
   @column()
-  declare path: string
+  declare returnPolicyId: number
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -37,6 +40,10 @@ export default class Category extends BaseModel {
     query.whereNull('deletedAt')
   })
 
+  static onlyDeleted = scope((query) => {
+    query.whereNotNull('deletedAt')
+  })
+
   public async softDelete() {
     this.deletedAt = DateTime.now()
     await this.save()
@@ -47,28 +54,18 @@ export default class Category extends BaseModel {
     await this.save()
   }
 
-  @belongsTo(() => Category, {
-    foreignKey: 'parentId',
-  })
-  declare parent: BelongsTo<typeof Category>
+  @belongsTo(() => ReturnPolicy)
+  declare returnPolicy: BelongsTo<typeof ReturnPolicy>
 
-  @manyToMany(() => Attribute, {
-    pivotTable: 'category_attributes',
-    localKey: 'id',
-    pivotForeignKey: 'category_id',
-    relatedKey: 'id',
-    pivotRelatedForeignKey: 'attribute_id',
-    pivotColumns: ['assignment'],
-    pivotTimestamps: {
-      createdAt: true,
-      updatedAt: false,
-    },
-  })
-  declare attributes: ManyToMany<typeof Attribute>
+  @hasMany(() => Attribute)
+  declare attributes: HasMany<typeof Attribute>
 
-  @hasMany(() => Category)
-  declare children: HasMany<typeof Category>
+  @hasMany(() => SubCategory)
+  declare subCategories: HasMany<typeof SubCategory>
 
   @hasMany(() => Product)
   declare products: HasMany<typeof Product>
+
+  @hasManyThrough([() => AttributeValue, () => Attribute])
+  declare posts: HasManyThrough<typeof AttributeValue>
 }

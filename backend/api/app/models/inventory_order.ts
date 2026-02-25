@@ -1,0 +1,107 @@
+import { DateTime } from 'luxon'
+import {
+  BaseModel,
+  beforeCreate,
+  belongsTo,
+  column,
+  hasMany,
+  hasOne,
+  manyToMany,
+} from '@adonisjs/lucid/orm'
+import { InventoryOrderStatus, InventoryOrderType } from '@pentacore/models'
+import type { BelongsTo, HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
+import User from '#models/user'
+import Variation from '#models/variation'
+import { randomUUID } from 'node:crypto'
+import PurchaseOrder from '#models/purchase_order'
+import TransferOrder from '#models/transfer_order'
+import InventoryOrderItem from '#models/inventory_order_item'
+import Warehouse from '#models/warehouse'
+
+export default class InventoryOrder extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: string
+
+  @column()
+  declare type: InventoryOrderType
+
+  @column()
+  declare status: InventoryOrderStatus
+
+  @column()
+  declare expectedDeliveryDate: Date
+
+  @column()
+  declare completedAt: DateTime | null
+
+  @column()
+  declare warehouseId: string
+
+  @column()
+  declare note: string | null
+
+  @column()
+  declare createdBy: string
+
+  @column()
+  declare verifiedBy: string | null
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+
+  @beforeCreate()
+  static assignUuid(inventoryOrder: InventoryOrder) {
+    inventoryOrder.id = randomUUID()
+  }
+
+  @belongsTo(() => User, { foreignKey: 'created_by' })
+  declare creator: BelongsTo<typeof User>
+
+  @belongsTo(() => User, { foreignKey: 'verified_by' })
+  declare verifier: BelongsTo<typeof User>
+
+  @belongsTo(() => Warehouse)
+  declare warehouse: BelongsTo<typeof Warehouse>
+
+  @manyToMany(() => Variation, {
+    pivotTable: 'inventory_order_items',
+    localKey: 'id',
+    pivotForeignKey: 'inventory_order_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'variation_id',
+    pivotColumns: [
+      'supply',
+      'expected_amount',
+      'received',
+      'received_damaged',
+      'received_semi_damaged',
+    ],
+    pivotTimestamps: true,
+  })
+  declare variations: ManyToMany<typeof Variation>
+
+  @manyToMany(() => User, {
+    pivotTable: 'inventory_order_staff',
+    localKey: 'id',
+    pivotForeignKey: 'inventory_order_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'user_id',
+    pivotTimestamps: {
+      createdAt: true,
+      updatedAt: false,
+    },
+  })
+  declare staff: ManyToMany<typeof User>
+
+  @hasOne(() => PurchaseOrder)
+  declare purchaseOrder: HasOne<typeof PurchaseOrder>
+
+  @hasOne(() => TransferOrder)
+  declare transferOrder: HasOne<typeof TransferOrder>
+
+  @hasMany(() => InventoryOrderItem)
+  declare items: HasMany<typeof InventoryOrderItem>
+}

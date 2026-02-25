@@ -1,1 +1,87 @@
-<p>cart-page works!</p>
+<div class="cart-container-outer">
+  <header class="header-nav">
+    <a routerLink="/home" class="back-btn">
+      <i class="pi pi-chevron-left"></i>
+      <h1>Add to Cart</h1>
+    </a>
+  </header>
+
+  <div class="cart-wrapper">
+    <div class="cart-main">
+      <div class="selection-header">
+        <label class="custom-check">
+          <input
+            type="checkbox"
+            (change)="toggleAll($event)"
+            [checked]="selectedCount === cartItems.length && cartItems.length > 0"
+          />
+          <span class="checkmark"></span>
+          Select All
+        </label>
+        <button class="btn-delete" (click)="deleteSelected()">
+          <i class="pi pi-trash"></i> Delete
+        </button>
+      </div>
+
+      <div class="items-container">
+        @for (item of cartItems; track item.id) {
+          <div class="product-card" [class.is-selected]="item.selected">
+            <div class="col-check">
+              <label class="custom-check">
+                <input type="checkbox" [(ngModel)]="item.selected" />
+                <span class="checkmark"></span>
+              </label>
+            </div>
+
+            <div class="col-image">
+              <div class="image-frame">
+                <img [src]="item.imageUrl" [alt]="item.name" />
+              </div>
+            </div>
+
+            <div class="col-content">
+              <div class="info-header">
+                <h3>{{ item.name }}</h3>
+                <span class="price-ea">Php {{ item.price | number: '1.2-2' }}</span>
+              </div>
+
+              <div class="specs-grid">
+                @for (spec of item.specs; track spec.label) {
+                  <div class="spec-unit">
+                    <span class="s-label">{{ spec.label }}</span>
+                    <span class="s-value">{{ spec.value }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="qty-bar">
+                <button (click)="updateQuantity(item, -1)">-</button>
+                <input
+                  type="number"
+                  [(ngModel)]="item.quantity"
+                  (change)="validateQuantity(item)"
+                  min="1"
+                />
+                <button (click)="updateQuantity(item, 1)">+</button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <aside class="summary-aside">
+      <div class="summary-card">
+        <h2 class="summary-title">Order Summary</h2>
+        <div class="summary-row">
+          <span>Subtotal ({{ selectedCount }} items)</span>
+          <span class="total-val">₱ {{ subtotal | number: '1.2-2' }}</span>
+        </div>
+        <p class="summary-note">Taxes excluded. Discounts and shipping calculated at checkout.</p>
+        <button class="checkout-button" [disabled]="selectedCount === 0">
+          Proceed to Checkout
+        </button>
+      </div>
+    </aside>
+  </div>
+</div>

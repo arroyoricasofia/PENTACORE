@@ -1,0 +1,51 @@
+<div class="navbar-fixed">
+  <p-menubar>
+    <ng-template pTemplate="end">
+      <div class="right-links">
+        <a routerLink="/about" class="nav-item">ABOUT US</a>
+        <button type="button" (click)="showContactDialog()" class="nav-item">CONTACT US</button>
+      </div>
+    </ng-template>
+  </p-menubar>
+</div>
+
+<p-dialog
+  header="Contact Us"
+  [(visible)]="displayContact"
+  [modal]="false"
+  [draggable]="false"
+  [resizable]="false"
+  position="topright"
+  [style]="{ width: '300px', marginTop: '60px', marginRight: '30px' }"
+  styleClass="custom-contact-dialog"
+>
+  <div class="contact-content">
+    <div class="contact-item">
+      <div class="icon-circle blue-bg"><i class="pi pi-comments"></i></div>
+      <a href="#" class="action-link">Create Conversation</a>
+    </div>
+
+    <div class="contact-item">
+      <div class="icon-circle blue-bg"><i class="pi pi-phone"></i></div>
+      <a href="#" class="action-link">Call Us!</a>
+    </div>
+
+    <h3 class="socials-header">Socials</h3>
+
+    <div class="contact-item">
+      <div class="icon-circle telegram-bg"><i class="pi pi-send"></i></div>
+      <span class="phone-number">092347523</span>
+    </div>
+
+    <div class="contact-item">
+      <div class="icon-circle facebook-bg"><i class="pi pi-facebook"></i></div>
+      <span class="phone-number">092347523</span>
+    </div>
+
+    <div class="contact-item">
+      <div class="icon-circle viber-bg"><i class="pi pi-phone"></i></div>
+      <span class="phone-number">092347523</span>
+    </div>
+  </div>
+</p-dialog>
+<router-outlet></router-outlet>

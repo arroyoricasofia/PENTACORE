@@ -1,1 +1,135 @@
-<p>register-page works!</p>
+<div class="login-layout">
+  <div class="brand-section">
+    <div class="brand-content">
+      <img src="pentacore-icon-blue-3x.png" alt="PentaCore Logo" class="main-logo" />
+      <h1>
+        PENTACORE IS A DIRECT IMPORTER AND SUPPLIER OF PREMIUM LAMINATED PLYWOOD AND OTHER
+        INDUSTRIAL SUPPLIES.
+      </h1>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="login-card">
+      <div class="card-header">
+        <i class="pi pi-box" style="font-size: 1.2rem; color: #0d47a1; margin-right: 0.5rem"></i>
+        <span>Welcome to PentaCore</span>
+      </div>
+
+      <div class="form-stack">
+        <div class="input-wrapper">
+          <input
+            type="text"
+            pInputText
+            placeholder="First name"
+            [(ngModel)]="registrationData.firstName"
+            #fname="ngModel"
+            required
+            [ngClass]="{ 'ng-invalid ng-dirty': submitted && fname.invalid }"
+          />
+          @if (submitted && fname.errors?.['required']) {
+            <small class="p-error">First name is required</small>
+          }
+        </div>
+
+        <div class="input-wrapper">
+          <input
+            type="text"
+            pInputText
+            placeholder="Last name"
+            [(ngModel)]="registrationData.lastName"
+            #lname="ngModel"
+            required
+            [ngClass]="{ 'ng-invalid ng-dirty': submitted && lname.invalid }"
+          />
+          @if (submitted && lname.errors?.['required']) {
+            <small class="p-error">Last name is required</small>
+          }
+        </div>
+
+        <div class="input-wrapper">
+          <input
+            type="email"
+            pInputText
+            placeholder="Email"
+            [(ngModel)]="registrationData.email"
+            #email="ngModel"
+            required
+            email
+            [ngClass]="{ 'ng-invalid ng-dirty': submitted && email.invalid }"
+          />
+          @if (submitted && email.errors?.['required']) {
+            <small class="p-error">Email is required</small>
+          }
+          @if (submitted && email.errors?.['email']) {
+            <small class="p-error">Invalid email format</small>
+          }
+        </div>
+
+        <div class="input-wrapper">
+          <input
+            type="password"
+            pInputText
+            placeholder="Password"
+            [(ngModel)]="registrationData.password"
+            #pass="ngModel"
+            required
+            [ngClass]="{ 'ng-invalid ng-dirty': submitted && pass.invalid }"
+          />
+          @if (submitted && pass.errors?.['required']) {
+            <small class="p-error">Password is required</small>
+          }
+        </div>
+
+        <div class="input-wrapper">
+          <input
+            type="password"
+            pInputText
+            placeholder="Confirm password"
+            [(ngModel)]="registrationData.confirmPassword"
+            #confirm="ngModel"
+            required
+            [ngClass]="{
+              'ng-invalid ng-dirty':
+                submitted &&
+                (confirm.invalid || registrationData.password !== registrationData.confirmPassword),
+            }"
+          />
+          @if (submitted && confirm.errors?.['required']) {
+            <small class="p-error">Confirm password</small>
+          }
+          @if (
+            submitted &&
+            !confirm.errors?.['required'] &&
+            registrationData.password !== registrationData.confirmPassword
+          ) {
+            <small class="p-error">Passwords do not match</small>
+          }
+        </div>
+      </div>
+
+      <div class="terms">
+        <p-checkbox [binary]="true" [(ngModel)]="registrationData.agreeToTerms"></p-checkbox>
+        <span>
+          By continuing, you agree to our <a href="#">Terms of Service</a> and
+          <a href="#">Privacy Policy</a>.
+        </span>
+      </div>
+
+      <div class="create-btn">
+        <p-button label="Create Account" (onClick)="onCreateAccount()"></p-button>
+      </div>
+
+      <div class="login-link">Already have an account? <a routerLink="../login">Login</a></div>
+
+      <div class="social-section">
+        <div class="divider-line"></div>
+        <span class="continue-text">Continue with</span>
+        <div class="social-buttons">
+          <button pButton class="social-btn-mini"><i class="pi pi-facebook"></i> Facebook</button>
+          <button pButton class="social-btn-mini"><i class="pi pi-google"></i> Google</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

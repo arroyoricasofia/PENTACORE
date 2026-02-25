@@ -1,0 +1,123 @@
+/* --- PENTACORE THEME VARIABLES --- */
+$white-50: #ffffff;
+$black-50: #000000;
+$grey-100: #e5e7eb;
+
+/* Online State Colors */
+$green-50: #cbffde;
+$green-100: #15845d;
+$green-200: #16a34a;
+
+/* Maintenance State Colors */
+$orange-50: #f6b482;
+$orange-100: #b34700;
+$orange-200: #ff6600;
+
+/* --- CONSISTENT PAGE CONTENT WRAPPER --- */
+.page-content {
+  /* Reduced top padding from 1.5rem to 1rem to move content up */
+  padding: 1rem 1.5rem 1.5rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: $white-50;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  height: 100%;
+  box-sizing: border-box;
+
+  .page-title {
+    margin: 0 0 0.75rem 0; /* Tightened bottom margin */
+    font-size: 1.25rem; /* Scaled down from 1.5rem */
+    color: $black-50;
+    font-weight: bold;
+  }
+}
+
+/* --- MAINTENANCE CARDS --- */
+.cards-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem; /* Tighter gap between the two cards */
+}
+
+.system-card {
+  border: 1px solid $grey-100;
+  border-radius: 0.25rem;
+  padding: 0.75rem 1rem; /* Scaled down internal card padding */
+  background-color: $white-50;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem; /* Tighter gap between header and button */
+
+  .card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem; /* Tightened gap between name and status */
+
+    .system-name {
+      margin: 0;
+      font-size: 0.95rem; /* Scaled down font */
+      font-weight: bold;
+      color: $black-50;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem; /* Scaled down font */
+
+      .status-label {
+        font-weight: bold;
+        color: $black-50;
+      }
+
+      .status-badge {
+        padding: 0.2rem 0.4rem; /* Scaled down badge size */
+        border-radius: 0.25rem;
+        font-weight: bold;
+        font-size: 0.75rem; /* Smaller badge text */
+
+        /* Dynamic Badge States */
+        &.badge-maintenance {
+          background-color: $orange-50;
+          color: $orange-100;
+        }
+
+        &.badge-online {
+          background-color: $green-50;
+          color: $green-100;
+        }
+      }
+    }
+  }
+
+  /* --- DYNAMIC FULL-WIDTH BUTTONS --- */
+  ::ng-deep .btn-disable-maintenance,
+  ::ng-deep .btn-enable-maintenance {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    border: none;
+    font-weight: 600;
+    font-size: 0.85rem; /* Scaled down button text */
+    padding: 0.5rem 1rem; /* Scaled down button height */
+    border-radius: 0.25rem;
+    color: $white-50;
+    transition: filter 0.2s ease;
+
+    &:hover {
+      filter: brightness(0.9);
+    }
+  }
+
+  /* Disable Button (Green) */
+  ::ng-deep .btn-disable-maintenance {
+    background-color: $green-200;
+  }
+
+  /* Enable Button (Orange) */
+  ::ng-deep .btn-enable-maintenance {
+    background-color: $orange-200;
+  }
+}

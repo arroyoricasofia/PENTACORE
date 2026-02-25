@@ -1,0 +1,210 @@
+<div>
+  <div class="productsHeader">
+    <div class="header">
+      <p>Products</p>
+    </div>
+  </div>
+  <div class="productsToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applyFilters()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search products..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+    <div class="productFilters">
+      <p-select
+        [options]="categoryOptions"
+        [(ngModel)]="selectedCategory"
+        (ngModelChange)="applyFilters()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Category"
+        class="filter-dropdown"
+      />
+
+      <p-select
+        [options]="statusOptions"
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="applyFilters()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Product Status"
+        class="filter-dropdown"
+      />
+
+      <p-select
+        [options]="sortOptions"
+        [(ngModel)]="selectedSort"
+        (ngModelChange)="applyFilters()"
+        optionLabel="label"
+        optionValue="value"
+        class="filter-dropdown sort-dropdown"
+      />
+
+      <p-button
+        label="Create Product"
+        icon="pi pi-plus"
+        (onClick)="onCreateProduct()"
+        class="create-btn"
+        severity="primary"
+      />
+    </div>
+  </div>
+  @for (product of paginatedProducts; track product.id) {
+    <div class="products-list">
+      @if (filteredProducts.length === 0) {
+        <div class="empty-state">
+          <i class="pi pi-box empty-icon"></i>
+          <p>No products found.</p>
+        </div>
+      }
+
+      @for (product of filteredProducts; track product.id) {
+        <div class="product-card">
+          <div
+            class="product-row"
+            (click)="onViewDetails(product)"
+            (keydown.enter)="onViewDetails(product)"
+            tabindex="0"
+            role="button"
+            aria-label="View details for {{ product.name }}"
+          >
+            <!-- Product Image -->
+            <div class="product-image-wrapper">
+              <img
+                [src]="product.image"
+                [alt]="product.name"
+                class="product-image"
+                onerror="this.src = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG'"
+              />
+            </div>
+
+            <!-- Product Info -->
+            <div class="product-info">
+              <h3 class="product-name">{{ product.name }}</h3>
+              <p class="product-category">
+                {{ product.category }}
+                <span class="category-separator"> &gt; </span>
+                {{ product.subcategory }}
+              </p>
+              <p class="product-price">
+                {{ formatPrice(product.minPrice) }} - {{ formatPrice(product.maxPrice) }}
+              </p>
+              <div class="product-meta">
+                <span class="stock-info">In stock: {{ product.stock }} pcs</span>
+                <p-tag
+                  [value]="product.status"
+                  [style]="getStatusStyle(product.status)"
+                  class="status-tag"
+                />
+              </div>
+            </div>
+
+            <!-- Product Actions -->
+            <div
+              class="product-actions"
+              (click)="$event.stopPropagation()"
+              (keydown)="$event.stopPropagation()"
+              tabindex="0"
+              role="group"
+            >
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                [plain]="true"
+                pTooltip="Edit Product"
+                tooltipPosition="top"
+                (onClick)="onEditProduct(product)"
+                class="action-btn"
+              />
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                pTooltip="Delete Product"
+                tooltipPosition="top"
+                (onClick)="onDeleteProduct(product)"
+                class="action-btn delete-btn"
+              />
+            </div>
+          </div>
+
+          <!-- View Variants Toggle -->
+          @if (product.variants.length > 0) {
+            <div
+              class="variants-toggle"
+              (click)="toggleVariants(product)"
+              (keydown.enter)="toggleVariants(product)"
+              tabindex="0"
+              role="button"
+              [attr.aria-expanded]="product.showVariants"
+            >
+              <span>View Variants</span>
+              <i
+                class="pi"
+                [class.pi-chevron-up]="product.showVariants"
+                [class.pi-chevron-down]="!product.showVariants"
+              ></i>
+            </div>
+
+            <!-- Variants Panel -->
+            @if (product.showVariants) {
+              <div class="variants-panel">
+                @for (variant of product.variants; track variant.id) {
+                  <div class="variant-row">
+                    <img
+                      [src]="variant.image"
+                      [alt]="variant.name"
+                      class="variant-image"
+                      onerror="this.src = 'https://placehold.co/56x56/e5e7eb/9ca3af?text=IMG'"
+                    />
+                    <div class="variant-info">
+                      <div class="variant-name-row">
+                        <span class="variant-name">{{ variant.name }}</span>
+                        @if (variant.isDefault) {
+                          <span class="default-badge">Default</span>
+                        }
+                      </div>
+                      <span class="variant-sku">{{ variant.sku }}</span>
+                      <span class="variant-price">{{ formatPrice(variant.price) }}</span>
+                      <div class="variant-meta">
+                        <span class="variant-stock">Instock: {{ variant.stock }} pcs</span>
+                        <p-tag
+                          [value]="variant.status"
+                          [style]="getStatusStyle(variant.status)"
+                          class="status-tag"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <p-paginator
+    [rows]="pageSize"
+    [totalRecords]="filteredProducts.length"
+    [rowsPerPageOptions]="[5, 10, 20]"
+    [first]="currentPage * pageSize"
+    (onPageChange)="onPageChange($event)"
+    styleClass="products-paginator"
+  />
+</div>
+
+<p-confirmDialog />

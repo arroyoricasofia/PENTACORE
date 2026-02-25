@@ -1,1 +1,51 @@
-<p>monitoring-page works!</p>
+<div class="monitoring-container">
+  <header class="monitoring-header">
+    <h1>Performance Monitor</h1>
+  </header>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="label">CPU Usage</div>
+      <div class="value">50%</div>
+      <div class="subtext">Avg. last hour</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="label">RAM Usage</div>
+      <div class="value">10.4 GB</div>
+      <div class="subtext">10.4 / 18 GB</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="label">Storage</div>
+      <div class="value">445 GB</div>
+      <div class="subtext">445 / 1000GB</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="label">Database Size</div>
+      <div class="value">3.2 GB</div>
+      <div class="subtext">3.2 / 10 GB</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="label">System Uptime</div>
+      <div class="value uptime">
+        <span>54 days</span>
+        <span>10 hours</span>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="label">Active Users</div>
+      <div class="value">4</div>
+    </div>
+  </div>
+
+  <section class="history-section">
+    <div class="history-container">
+      <h2 class="section-title">Performance History</h2>
+      <div class="chart-placeholder"></div>
+    </div>
+  </section>
+</div>

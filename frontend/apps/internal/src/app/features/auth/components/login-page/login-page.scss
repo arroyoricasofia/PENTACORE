@@ -1,0 +1,67 @@
+.loginPage {
+  min-height: 100vh;
+  background-color: var(--p-blue-600);
+  font-family: var(--main-font);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 400px;
+}
+
+.companyNameContainer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+img {
+  width: 125px;
+}
+
+.companyName {
+  color: var(--p-white-50);
+  font-weight: 700;
+  line-height: 2.3rem;
+
+  span {
+    font-size: 3rem;
+  }
+
+  .portalName {
+    font-size: 1.9rem;
+  }
+}
+
+.google-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.loginContainer {
+  background-color: var(--p-white-50);
+  width: 500px;
+  border-radius: var(--p-border-radius-md);
+  padding: 1rem;
+
+  label {
+    font-weight: 600;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+  }
+
+  button {
+    display: flex;
+    margin: auto;
+    width: 150px;
+  }
+}

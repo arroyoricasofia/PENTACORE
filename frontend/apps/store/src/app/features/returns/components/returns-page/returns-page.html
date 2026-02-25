@@ -1,1 +1,32 @@
-<p>returns-page works!</p>
+<div class="page-container">
+  <div class="header-section">
+    <h2>Return & Exchange Requests ({{ requests.length }})</h2>
+    <i class="pi pi-filter filter-icon"></i>
+  </div>
+
+  <div class="request-list">
+    @for (item of requests; track item.id) {
+      <div class="request-card">
+        <div class="card-content">
+          <img [src]="item.image" class="product-image" alt="Product" />
+          <div class="details">
+            <div class="title-row">
+              <span class="product-name">{{ item.productName }}</span>
+              <span class="status-badge">{{ item.status }}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">{{ item.id }}</span>
+              <span class="label">{{ item.orderId }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-actions">
+          <button pButton class="p-button-outlined custom-view-btn" (click)="viewDetails(item.id)">
+            View Details
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

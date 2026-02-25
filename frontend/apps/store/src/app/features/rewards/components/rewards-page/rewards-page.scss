@@ -1,0 +1,179 @@
+// Color Mapping from PentacoreTheme
+$bg-main: #f7fcff; // {blue.50}
+$text-primary: #083d77; // {blue.700}
+$border-light: #dbeafe; // {blue.100}
+$badge-bg: #cbffde; // {green.50}
+$badge-text: #15845d; // {green.100}
+$text-secondary: #5a5a5a; // {grey.500}
+$radius-lg: 0.5rem; // {borderRadius.lg}
+
+.rewards-page-wrapper {
+  padding: 2rem;
+  background-color: $bg-main;
+  min-height: 100vh;
+
+  // Mobile adjustment for page padding
+  @media (max-width: 768px) {
+    padding: 1rem;
+  }
+
+  .page-title {
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    color: #000;
+
+    @media (max-width: 480px) {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+  }
+}
+
+.dashboard-grid {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+
+  // Stack cards vertically on tablets and mobile
+  @media (max-width: 992px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.card {
+  background: #fff;
+  border: 1px solid $border-light;
+  border-radius: $radius-lg;
+  padding: 1.25rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+
+  &.clickable {
+    cursor: pointer;
+    transition: transform 0.2s;
+    &:active {
+      transform: scale(0.99);
+    }
+  }
+
+  @media (max-width: 480px) {
+    padding: 1rem;
+  }
+}
+
+.summary-card {
+  flex: 1;
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: $text-primary;
+    font-weight: 600;
+
+    .action-text {
+      font-size: 0.8rem;
+    }
+  }
+  .card-body {
+    text-align: center;
+    padding: 2.5rem 0;
+
+    @media (max-width: 480px) {
+      padding: 1.5rem 0;
+    }
+
+    .points-display {
+      font-size: 2.2rem;
+      margin: 0;
+
+      @media (max-width: 480px) {
+        font-size: 1.8rem;
+      }
+    }
+    .as-of-date {
+      color: $text-secondary;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+.history-preview {
+  flex: 1.5;
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    .view-all {
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: $text-primary; // Use theme color for the link
+    }
+  }
+}
+
+.transaction-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center; // Ensure vertical alignment
+  padding: 0.75rem 0;
+  border-bottom: 1px solid $bg-main;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  .info-side {
+    display: flex;
+    gap: 12px;
+    i {
+      margin-top: 4px;
+    }
+    .label {
+      font-weight: 600;
+      margin: 0;
+      font-size: 1rem;
+    }
+    .subtext {
+      font-size: 0.75rem;
+      color: $text-secondary;
+      margin: 0;
+    }
+
+    @media (max-width: 480px) {
+      gap: 8px;
+      .label {
+        font-size: 0.9rem;
+      }
+      .subtext {
+        font-size: 0.7rem;
+      }
+    }
+  }
+
+  .amount-side {
+    text-align: right;
+    .amount-group {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      font-weight: 700;
+
+      @media (max-width: 480px) {
+        font-size: 0.9rem;
+      }
+    }
+    .status-badge {
+      background: $badge-bg;
+      color: $badge-text;
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: inline-block;
+      margin-top: 4px;
+    }
+  }
+}

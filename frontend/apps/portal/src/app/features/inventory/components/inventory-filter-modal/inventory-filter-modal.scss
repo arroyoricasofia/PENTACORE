@@ -1,0 +1,31 @@
+.categorySection {
+  margin-bottom: var(--p-margin-md);
+
+  p {
+    margin-bottom: var(--p-margin-md);
+    font-size: 16px;
+    font-weight: 500;
+  }
+}
+
+.statusSection {
+  margin-bottom: 1rem;
+  p {
+    margin-bottom: var(--p-margin-md);
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .statusItems {
+    margin-bottom: var(--p-margin-md);
+    label {
+      margin-left: var(--p-margin-md);
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  gap: 1rem;
+  justify-content: end;
+}

@@ -7,8 +7,8 @@ import { TestPage } from './shared/components/test-page/test-page';
 
 export const routes: Routes = [
   {
-    path: 'login',
-    component: TestPage,
+    path: 'auth',
+    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
   {
     path: '',
@@ -23,6 +23,16 @@ export const routes: Routes = [
         //canActivate:
         loadChildren: () =>
           import('./features/inventory/inventory.routes').then((m) => m.INVENTORY_ROUTES),
+      },
+      {
+        path: 'product',
+        loadChildren: () =>
+          import('./features/products/products.routes').then((m) => m.PRODUCTS_ROUTES),
+      },
+      {
+        path: 'category',
+        loadChildren: () =>
+          import('./features/categories/category.routes').then((m) => m.CATEGORY_ROUTES),
       },
       {
         path: 'receiving',

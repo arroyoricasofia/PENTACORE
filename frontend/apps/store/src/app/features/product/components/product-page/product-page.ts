@@ -1,11 +1,189 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router'; // Added Router
+import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 
+// PrimeNG Imports
+import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { CheckboxModule } from 'primeng/checkbox';
+import { TabsModule } from 'primeng/tabs';
+
+export interface Product {
+  id: string;
+  name: string;
+  stock: number;
+  price: number;
+  description: string;
+  images: string[];
+  edgingImage: string;
+  sizes: { label: string; value: string }[];
+  colors: ProductColor[];
+  faces: { label: string; value: string }[];
+  thickness: { label: string; value: number }[];
+}
+export interface ProductColor {
+  name: string;
+  value: string;
+  code: string;
+  image: string;
+}
 @Component({
   selector: 'app-product-page',
-  imports: [],
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    InputNumberModule,
+    SelectButtonModule,
+    CheckboxModule,
+    TabsModule,
+  ],
   templateUrl: './product-page.html',
-  styleUrl: './product-page.scss'
+  styleUrl: './product-page.scss',
 })
-export class ProductPage {
+export class ProductPage implements OnInit {
+  private http = inject(HttpClient);
+  private location = inject(Location);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router); // NEW: Inject Router for navigation
 
+  product: Product | undefined;
+
+  // View State
+  selectedImage = '';
+  selectedSize = '';
+  selectedColor = '';
+  selectedFace = '';
+  selectedThickness = 0;
+  quantity = 10;
+
+  // Edging State
+  edgingSelected = false;
+  edgingLength = 10;
+  edgingCostPerMeter = 18.0;
+
+  ngOnInit() {
+    const productId = this.route.snapshot.paramMap.get('id') || 'default-id';
+    this.loadProductData(productId);
+  }
+
+  loadProductData(id: string) {
+    // API Call (Uncomment for real integration)
+    /*
+    this.http.get<Product>(`https://api.example.com/products/${id}`).subscribe(data => {
+      this.product = data;
+      this.initializeViewState();
+    });
+    */
+    this.loadMockData(id);
+  }
+
+  loadMockData(id: string) {
+    const imgWhite =
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJJ9yJLueZTuqHfZiDXFnE-kk_cmAAkI7_Gw&s';
+    const imgWood = 'https://www.cutmy.co.uk/media/amasty/blog/stacked_plywood_sheets-min.jpeg';
+    const imgGrey =
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQd8UTkwPwzgFzSDr7foQOHmzfW6F6FW7uOJg&s';
+    const imgSide =
+      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUs7xion-0JacgesnJVLlGEFx2kfyfnONY4A&s';
+
+    this.product = {
+      id: id,
+      name: 'Melamine Laminated Marine Plywood',
+      stock: 700,
+      price: 1968.0,
+      description: `Experience superior durability and a sleek finish with our White Melamine Laminated Marine Plywood. Engineered for high-moisture environments, this plywood features a robust marine-grade core that resists warping and rot. The premium white melamine surface offers a scratch-resistant, easy-to-clean finish perfect for cabinetry, furniture, and interior fit-outs.`,
+      images: [imgWhite, imgWood, imgGrey, imgSide],
+      edgingImage: 'https://www.worldclasslaminate.com.ph/cdn/shop/products/EBT1.jpg?v=1597050123',
+      sizes: [{ label: "4' x 8'", value: '4x8' }],
+      colors: [
+        { name: 'White', value: 'white', code: '#FFFFFF', image: imgWhite },
+        { name: 'Wood Grain', value: 'wood', code: '#8B4513', image: imgWood },
+        { name: 'Grey', value: 'grey', code: '#808080', image: imgGrey },
+      ],
+      faces: [
+        { label: 'Double Faced', value: 'double' },
+        { label: 'Single Faced', value: 'single' },
+      ],
+      thickness: [
+        { label: '8 mm', value: 8 },
+        { label: '18 mm', value: 18 },
+      ],
+    };
+    this.initializeViewState();
+  }
+
+  initializeViewState() {
+    if (!this.product) return;
+    this.selectedImage = this.product.images[0];
+    if (this.product.sizes.length) this.selectedSize = this.product.sizes[0].value;
+    if (this.product.colors.length) this.selectedColor = this.product.colors[0].value;
+    if (this.product.faces.length) this.selectedFace = this.product.faces[0].value;
+    if (this.product.thickness.length) this.selectedThickness = this.product.thickness[0].value;
+  }
+
+  goBack() {
+    this.router.navigate(['/']);
+  }
+
+  setMainImage(img: string) {
+    this.selectedImage = img;
+  }
+
+  selectColor(color: ProductColor) {
+    this.selectedColor = color.value;
+    this.setMainImage(color.image);
+  }
+
+  getTotalEdgingCost(): number {
+    return this.edgingLength * this.edgingCostPerMeter;
+  }
+
+  // --- ACTIONS ---
+
+  addToWishlist() {
+    alert('Success: Item added to your Wishlist!');
+  }
+
+  addToCart() {
+    if (!this.product) return;
+
+    if (this.product.stock <= 0) {
+      alert('Error: Item is out of stock!');
+      return;
+    }
+    if (this.quantity > this.product.stock) {
+      alert(`Error: We only have ${this.product.stock} items available.`);
+      return;
+    }
+
+    this.product.stock -= this.quantity;
+
+    alert(
+      `Success! Added ${this.quantity} item(s) to Cart.\nRemaining Stock: ${this.product.stock}`,
+    );
+
+    console.log('Cart Payload:', {
+      productId: this.product.id,
+      quantity: this.quantity,
+      color: this.selectedColor,
+      edging: this.edgingSelected ? this.edgingLength : 0,
+    });
+  }
+
+  buyNow() {
+    if (!this.product) return;
+
+    if (this.product.stock <= 0) {
+      alert('Error: Item is out of stock!');
+      return;
+    }
+
+    alert('Proceeding to Checkout Page...');
+    this.product.stock -= this.quantity;
+  }
 }

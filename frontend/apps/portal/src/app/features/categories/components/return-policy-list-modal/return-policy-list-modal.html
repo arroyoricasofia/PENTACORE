@@ -1,0 +1,50 @@
+<p-dialog
+  header="Select Return Policy"
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '50vw' }"
+  [draggable]="false"
+  [resizable]="false"
+  (onHide)="onDialogHide()"
+>
+  <div class="policy-selection-container">
+    @for (policy of policies; track policy.id) {
+      <div class="policy-option" [class.expanded]="expandedPolicyId === policy.id">
+        <p-radioButton
+          [value]="policy"
+          [(ngModel)]="selectedPolicy"
+          [inputId]="'policy-' + policy.id"
+        />
+        <label [for]="'policy-' + policy.id" class="policy-label">
+          <div class="policy-info">
+            <div class="policy-header">
+              <span class="policy-name">{{ policy.name }}</span>
+              @if (policy.content && policy.content.length > 80) {
+                <button type="button" class="expand-btn" (click)="toggleExpand(policy.id, $event)">
+                  <i
+                    [class]="
+                      expandedPolicyId === policy.id ? 'pi pi-chevron-up' : 'pi pi-chevron-down'
+                    "
+                  ></i>
+                </button>
+              }
+            </div>
+            @if (policy.content) {
+              <span
+                class="policy-description"
+                [class.truncated]="expandedPolicyId !== policy.id && policy.content.length > 80"
+              >
+                {{ policy.content }}
+              </span>
+            }
+          </div>
+        </label>
+      </div>
+    }
+  </div>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="onCancel()" />
+    <p-button label="Apply Policy" (onClick)="onApply()" [disabled]="!selectedPolicy" />
+  </ng-template>
+</p-dialog>
