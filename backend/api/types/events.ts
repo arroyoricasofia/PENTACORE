@@ -1,5 +1,5 @@
-﻿import PhysicalCountReport from '#models/physical_count_report'
-import InventorySnapshot from '#models/inventory_snapshot'
+﻿import type PhysicalCountReport from '#models/physical_count_report'
+import type InventorySnapshot from '#models/inventory_snapshot'
 
 declare module '@adonisjs/core/types' {
   interface EventsList {

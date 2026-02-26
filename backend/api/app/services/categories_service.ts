@@ -1,13 +1,13 @@
 ﻿import Category from '#models/category'
-import { CategoriesIndexResponse } from '@pentacore/models'
+import { type CategoriesIndexResponse } from '@pentacore/models'
 import {
-  CategoryCreateRequest,
-  ReturnPolicyCreateRequest,
-  VariationAttributesIndexResponse,
+  type CategoryCreateRequest,
+  type ReturnPolicyCreateRequest,
+  type VariationAttributesIndexResponse,
 } from '@pentacore/validators'
 import ReturnPolicy from '#models/return_policy'
 import logger from '@adonisjs/core/services/logger'
-import ReturnPoliciesService from '#services/return_policies_service'
+import type ReturnPoliciesService from '#services/return_policies_service'
 import db from '@adonisjs/lucid/services/db'
 import cache from '@adonisjs/cache/services/main'
 import { normalize } from '@pentacore/utils'

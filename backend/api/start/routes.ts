@@ -8,97 +8,97 @@
 */
 
 import router from '@adonisjs/core/services/router'
+import { controllers } from '#generated/controllers'
 
-const AuthController = () => import('#controllers/auth_controller')
-router.post('/register', [AuthController, 'register'])
-router.post('/login', [AuthController, 'login'])
-router.post('/logout', [AuthController, 'logout'])
+// Auth
+router.post('/register', [controllers.Auth, 'register'])
+router.post('/login', [controllers.Auth, 'login'])
+router.post('/logout', [controllers.Auth, 'logout'])
 
-// social auth
-router.get('/:provider/redirect', [AuthController, 'redirect'])
-router.get('/:provider/callback', [AuthController, 'callback'])
+// Social auth
+router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
+router.get('/:provider/callback', [controllers.Auth, 'callback'])
 
-const WarehousesController = () => import('#controllers/warehouses_controller')
-router.resource('warehouses', WarehousesController).apiOnly()
-router.patch('warehouses/:id/assign', [WarehousesController, 'assignStaff'])
-router.patch('warehouses/:id/restore', [WarehousesController, 'restore'])
-router.patch('warehouses/:id/toggle-status', [WarehousesController, 'toggleStatus'])
+// Warehouses
+router.resource('warehouses', controllers.Warehouses).apiOnly()
+router.patch('warehouses/:id/assign', [controllers.Warehouses, 'assignStaff'])
+router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])
+router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleStatus'])
 
-const CategoriesController = () => import('#controllers/categories_controller')
-router.resource('categories', CategoriesController).apiOnly().except(['update'])
-router.patch('categories/:id/updateName', [CategoriesController, 'updateName'])
-router.patch('categories/:id/updateReturnPolicy', [CategoriesController, 'updateReturnPolicy'])
-router.patch('categories/:id/restore', [CategoriesController, 'restore'])
+// Categories
+router.resource('categories', controllers.Categories).apiOnly().except(['update'])
+router.patch('categories/:id/updateName', [controllers.Categories, 'updateName'])
+router.patch('categories/:id/updateReturnPolicy', [controllers.Categories, 'updateReturnPolicy'])
+router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
 
-const SubCategoriesController = () => import('#controllers/sub_categories_controller')
-router.resource('categories.sub-categories', SubCategoriesController).apiOnly().except(['show'])
+// Sub-categories
+router.resource('categories.sub-categories', controllers.SubCategories).apiOnly().except(['show'])
 
-const AttributesController = () => import('#controllers/attributes_controller')
-router.resource('categories.attributes', AttributesController).apiOnly().except(['index', 'show'])
+// Attributes
+router.resource('categories.attributes', controllers.Attributes).apiOnly().except(['index', 'show'])
 
-const AttributeValuesController = () => import('#controllers/attribute_values_controller')
+// Attribute values
 router
-  .resource('categories.attributes.values', AttributeValuesController)
+  .resource('categories.attributes.values', controllers.AttributeValues)
   .apiOnly()
   .except(['show'])
 
-const ReturnPoliciesController = () => import('#controllers/return_policies_controller')
-router.resource('return-policies', ReturnPoliciesController).apiOnly()
+// Return policies
+router.resource('return-policies', controllers.ReturnPolicies).apiOnly()
 
-const ProductsController = () => import('#controllers/products_controller')
-router.resource('products', ProductsController).apiOnly()
-router.patch('products/:id/restore', [ProductsController, 'restore'])
+// Products
+router.resource('products', controllers.Products).apiOnly()
+router.patch('products/:id/restore', [controllers.Products, 'restore'])
 router.patch('products/:id/associate-variation/:variation_Id', [
-  ProductsController,
+  controllers.Products,
   'updateAssociatedVariation',
 ])
 
-const ProductImagesController = () => import('#controllers/product_images_controller')
-router.resource('products.images', ProductImagesController).apiOnly().only(['store', 'destroy'])
+// Product images
+router.resource('products.images', controllers.ProductImages).apiOnly().only(['store', 'destroy'])
 router.patch('products/:product_id/images/:Id/default', [
-  ProductImagesController,
+  controllers.ProductImages,
   'setDefaultImage',
 ])
-router.post('products/images/upload', [ProductImagesController, 'upload'])
+router.post('products/images/upload', [controllers.ProductImages, 'upload'])
 
-const VariationsController = () => import('#controllers/variations_controller')
-router.resource('products.variations', VariationsController).apiOnly().except(['index'])
-router.patch('products/:product_id/variations/:Id/restore', [VariationsController, 'restore'])
+// Variations
+router.resource('products.variations', controllers.Variations).apiOnly().except(['index'])
+router.patch('products/:product_id/variations/:Id/restore', [controllers.Variations, 'restore'])
 
-const InventoriesController = () => import('#controllers/inventories_controller')
-router.resource('warehouse.inventory', InventoriesController).apiOnly().only(['index', 'show'])
+// Inventory
+router.resource('warehouse.inventory', controllers.Inventories).apiOnly().only(['index', 'show'])
 
-const BudgetingsController = () => import('#controllers/budgetings_controller')
-router.resource('budgeting', BudgetingsController).apiOnly()
+// Budgeting
+router.resource('budgeting', controllers.Budgetings).apiOnly()
 
-const InventoryOrdersController = () => import('#controllers/inventory_orders_controller')
+// Inventory orders
 router
-  .resource('inventory-orders', InventoryOrdersController)
+  .resource('inventory-orders', controllers.InventoryOrders)
   .apiOnly()
   .only(['index', 'show', 'destroy'])
 
-const InventoryOrderItemsController = () => import('#controllers/inventory_order_items_controller')
+// Inventory order items
 router
-  .resource('inventory-orders.items', InventoryOrderItemsController)
+  .resource('inventory-orders.items', controllers.InventoryOrderItems)
   .apiOnly()
   .only(['store', 'update', 'destroy'])
 
-const PurchaseOrdersController = () => import('#controllers/purchase_orders_controller')
-router.resource('purchase-orders', PurchaseOrdersController).apiOnly().only(['store', 'update'])
-router.post('purchase-orders/:id/confirm', [PurchaseOrdersController, 'confirm'])
+// Purchase orders
+router.resource('purchase-orders', controllers.PurchaseOrders).apiOnly().only(['store', 'update'])
+router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
 
-const TransferOrdersController = () => import('#controllers/transfer_orders_controller')
-router.resource('transfer-orders', TransferOrdersController).apiOnly().only(['store', 'update'])
-router.post('transfer-orders/:id/confirm', [TransferOrdersController, 'confirm'])
+// Transfer orders
+router.resource('transfer-orders', controllers.TransferOrders).apiOnly().only(['store', 'update'])
+router.post('transfer-orders/:id/confirm', [controllers.TransferOrders, 'confirm'])
 
-const AdjustmentsController = () => import('#controllers/adjustments_controller')
-router.resource('adjustments', AdjustmentsController).apiOnly()
-router.patch('adjustments/:id/approve', [AdjustmentsController, 'approve'])
-router.patch('adjustments/:id/reject', [AdjustmentsController, 'reject'])
+// Adjustments
+router.resource('adjustments', controllers.Adjustments).apiOnly()
+router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
+router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
 
-const PhysicalCountReportsController = () =>
-  import('#controllers/physical_count_reports_controller')
+// Physical count reports
 router
-  .resource('warehouses.physical-count-reports', PhysicalCountReportsController)
+  .resource('warehouses.physical-count-reports', controllers.PhysicalCountReports)
   .apiOnly()
   .only(['index', 'store', 'show'])

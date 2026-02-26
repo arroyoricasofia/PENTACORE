@@ -1,4 +1,7 @@
-import { AttributeCreateRequest, VariationAttributeUpdateRequest } from '@pentacore/validators'
+import {
+  type AttributeCreateRequest,
+  type VariationAttributeUpdateRequest,
+} from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import Attribute from '#models/attribute'
 import AttributeValue from '#models/attribute_value'

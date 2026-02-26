@@ -1,4 +1,4 @@
-﻿import { AddressDto, AddressUpdateRequest } from '@pentacore/validators'
+﻿import { type AddressDto, type AddressUpdateRequest } from '@pentacore/validators'
 import Address from '#models/address'
 import logger from '@adonisjs/core/services/logger'
 

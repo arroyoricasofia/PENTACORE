@@ -1,9 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import ProductImagesService from '#services/product_images_service'
-import { cuid } from '@adonisjs/core/helpers'
 import { z } from 'zod'
 import logger from '@adonisjs/core/services/logger'
+import { randomUUID } from 'node:crypto'
 
 @inject()
 export default class ProductImagesController {
@@ -26,7 +26,7 @@ export default class ProductImagesController {
       return response.badRequest({ errors: image ? image.errors : 'Image file is required' })
     }
 
-    const fileName = `${cuid()}.${image.extname}`
+    const fileName = `${randomUUID()}.${image.extname}`
     await image.moveToDisk(`uploads/products/${fileName}`)
 
     const imageUrl = `uploads/products/${fileName}`
@@ -85,7 +85,7 @@ export default class ProductImagesController {
       return response.badRequest({ errors: image ? image.errors : 'Image file is required' })
     }
 
-    const fileName = `${cuid()}.${image.extname}`
+    const fileName = `${randomUUID()}.${image.extname}`
     await image.moveToDisk(`uploads/products/${fileName}`)
 
     const imageUrl = `uploads/products/${fileName}`

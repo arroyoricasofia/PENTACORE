@@ -2,9 +2,9 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import VariationsService from '#services/variations_service'
 import { z } from 'zod'
-import { cuid } from '@adonisjs/core/helpers'
 import { VariationCreateRequestSchema, VariationUpdateRequestSchema } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
+import { randomUUID } from 'node:crypto'
 
 @inject()
 export default class VariationsController {
@@ -61,7 +61,7 @@ export default class VariationsController {
         return response.badRequest({ errors: image ? image.errors : 'Image file is required' })
       }
 
-      const fileName = `${cuid()}.${image.extname}`
+      const fileName = `${randomUUID()}.${image.extname}`
       await image.moveToDisk(`uploads/products/${fileName}`)
 
       imageUrl = `uploads/products/${fileName}`
@@ -102,7 +102,7 @@ export default class VariationsController {
         return response.badRequest({ errors: image ? image.errors : 'Image file is required' })
       }
 
-      const fileName = `${cuid()}.${image.extname}`
+      const fileName = `${randomUUID()}.${image.extname}`
       await image.moveToDisk(`uploads/products/${fileName}`)
 
       imageUrl = `uploads/products/${fileName}`

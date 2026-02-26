@@ -8,7 +8,7 @@
     "@angular/cli": "^21.1.0"
   },
   "engines": {
-    "node": "22.14.0"
+    "node": "~24"
   },
   "dependencies": {
     "quill": "2.0.3",

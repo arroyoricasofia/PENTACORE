@@ -1,6 +1,6 @@
 ﻿# Enable Node.js and override default settings
 node:
-  version: '22.14.0'
+  version: '24.*.*'
   packageManager: 'pnpm'
 
 typescript:

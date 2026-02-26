@@ -1,4 +1,4 @@
-﻿import { UpdatePhysicalCountReportItemRequest } from '@pentacore/validators'
+﻿import { type UpdatePhysicalCountReportItemRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import PhysicalCountReportItem from '#models/physical_count_report_item'
 import { InventoryReportTime } from '@pentacore/models'

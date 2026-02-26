@@ -5,7 +5,7 @@ import InventorySnapshot from '#models/inventory_snapshot'
 import InventorySnapshotItem from '#models/inventory_snapshot_item'
 import WarehouseStock from '#models/warehouse_stock'
 import Warehouse from '#models/warehouse'
-import { InventoryIndexRequest } from '@pentacore/validators/inventory/inventory_index_params.validator.js'
+import { type InventoryIndexRequest } from '@pentacore/validators/inventory/inventory_index_params.validator.js'
 import { InventoryReportTime } from '@pentacore/models'
 import emitter from '@adonisjs/core/services/emitter'
 

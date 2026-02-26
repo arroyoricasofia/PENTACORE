@@ -1,5 +1,5 @@
-﻿import { ConfirmInventoryOrderItem, NormalizedConfirmItem } from '@pentacore/validators'
-import { TransactionClientContract } from '@adonisjs/lucid/types/database'
+﻿import { type ConfirmInventoryOrderItem, type NormalizedConfirmItem } from '@pentacore/validators'
+import { type TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { ReceivingType } from '@pentacore/models'
 import InventoryOrderItem from '#models/inventory_order_item'
 

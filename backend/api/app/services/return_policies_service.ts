@@ -1,6 +1,9 @@
 import ReturnPolicy from '#models/return_policy'
 import logger from '@adonisjs/core/services/logger'
-import { ReturnPolicyCreateRequest, ReturnPolicyUpdateRequest } from '@pentacore/validators'
+import {
+  type ReturnPolicyCreateRequest,
+  type ReturnPolicyUpdateRequest,
+} from '@pentacore/validators'
 import * as DOMPurify from 'isomorphic-dompurify'
 
 export default class ReturnPoliciesService {

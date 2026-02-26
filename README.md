@@ -3,7 +3,7 @@
 # Requirements
 > Install before cloning repository
 
-[NodeJS v22+](https://nodejs.org/en/download)
+[NodeJS v24+](https://nodejs.org/en/download)
 
 [PNPM v10.24+](https://pnpm.io/installation)
 
