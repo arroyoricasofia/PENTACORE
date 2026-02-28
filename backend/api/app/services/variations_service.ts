@@ -1,4 +1,4 @@
-﻿import { VariationCreateRequest } from '@pentacore/validators'
+﻿import { VariationCreateRequest, VariationSetPriceRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import Product from '#models/product'
 import { inject } from '@adonisjs/core'
@@ -9,15 +9,14 @@ import Variation from '#models/variation'
 import ProductImagesService from '#services/product_images_service'
 import { VariationUpdateRequest } from '@pentacore/validators/variation/variation_update_request.validator.js'
 import Warehouse from '#models/warehouse'
+import ProductImage from '#models/product_image'
 
 @inject()
 export default class VariationsService {
   constructor(protected productImages: ProductImagesService) {}
 
-  async createVariation(productId: number, request: VariationCreateRequest, imageUrl?: string) {
-    logger.info(
-      `Creating variation for product ${productId} with data: ${JSON.stringify(request)} and imageUrl: ${imageUrl}`
-    )
+  async createVariation(productId: number, request: VariationCreateRequest) {
+    logger.info(`Creating variation for product ${productId} with data: ${JSON.stringify(request)}`)
     const product = await Product.findOrFail(productId)
 
     logger.info('verifying attribute pairs')
@@ -34,23 +33,11 @@ export default class VariationsService {
 
     logger.info('creating / verifying image')
     try {
-      if (!imageUrl && !request.image) {
-        logger.warn(`No image provided for variation of product ${productId}`)
-      }
-
-      let image: number | null = request.image || null
-      if (imageUrl) {
-        const img = await this.productImages.addImage(product.id, imageUrl)
-        image = img.id
-      }
-
       const sku = this.generateSku(product.slug, validatedAttributeValues)
 
       logger.info('creating variation object')
       const variation = await product.related('variations').create(
         {
-          price: request.price,
-          imageId: image,
           sku,
         },
         { client: trx }
@@ -59,10 +46,6 @@ export default class VariationsService {
       if (attributePairs.length > 0) {
         const attributeValueIds = attributePairs.map((p) => p.attributeValueId)
         await variation.related('attributeValues').attach(attributeValueIds, trx)
-      }
-
-      if (request.isDefault) {
-        await product.useTransaction(trx).related('defaultVariation').associate(variation)
       }
 
       logger.info('Fetching warehouse IDs to attach to new variation', { productId })
@@ -84,11 +67,11 @@ export default class VariationsService {
     }
   }
 
-  async updateVariation(variationId: number, request: VariationUpdateRequest, imageUrl?: string) {
+  async updateVariation(productId: number, variationId: number, request: VariationUpdateRequest) {
     logger.info(`Updating variation ${variationId} with data: ${JSON.stringify(request)}`)
+    const variation = await Variation.findOrFail(variationId)
 
-    const variation = await this.getVariation(variationId)
-    const product = variation.product
+    await this.verifyProduct(productId, variation)
 
     const trx = await db.transaction()
 
@@ -105,25 +88,6 @@ export default class VariationsService {
         await variation.related('attributeValues').sync(attributeValueIds, true, trx)
       }
 
-      if (imageUrl) {
-        const img = await this.productImages.addImage(product.id, imageUrl)
-        variation.imageId = img.id
-      } else if (request.image !== undefined) {
-        variation.useTransaction(trx).imageId = request.image
-      }
-
-      if (request.price !== undefined) {
-        variation.useTransaction(trx).price = request.price
-      }
-
-      if (request.srp) {
-        variation.useTransaction(trx).srp = request.srp
-      }
-
-      if (request.isDefault) {
-        await product.useTransaction(trx).related('defaultVariation').associate(variation)
-      }
-
       await variation.useTransaction(trx).save()
       await trx.commit()
 
@@ -136,10 +100,11 @@ export default class VariationsService {
     }
   }
 
-  async deleteVariation(variationId: number) {
+  async deleteVariation(productId: number, variationId: number) {
     logger.info(`Deleting variation ${variationId}`)
-
     const variation = await Variation.findOrFail(variationId)
+
+    await this.verifyProduct(productId, variation)
 
     await variation.softDelete()
 
@@ -147,10 +112,11 @@ export default class VariationsService {
     return { message: 'Variation deleted successfully' }
   }
 
-  async restoreVariation(variationId: number) {
+  async restoreVariation(productId: number, variationId: number) {
     logger.info(`Restoring variation ${variationId}`)
-
     const variation = await Variation.findOrFail(variationId)
+
+    await this.verifyProduct(productId, variation)
 
     await variation.restore()
 
@@ -158,12 +124,69 @@ export default class VariationsService {
     return { message: 'Variation restored successfully' }
   }
 
-  async getVariation(variationId: number, includeDeleted = false) {
-    return await Variation.query()
+  async getVariation(productId: number, variationId: number, includeDeleted = false) {
+    const variation = await Variation.query()
       .where('id', variationId)
       .if(!includeDeleted, (query) => query.whereNull('deleted_at'))
       .preload('product')
       .firstOrFail()
+
+    await this.verifyProduct(productId, variation)
+    return variation
+  }
+
+  async setImage(productId: number, variationId: number, imageId: number) {
+    logger.info(`Setting image ${imageId} for variation ${variationId}`)
+    const variation = await Variation.findOrFail(variationId)
+
+    await this.verifyProduct(productId, variation)
+
+    if (variation.imageId === imageId) {
+      logger.warn(`Variation ${variationId} already has image ${imageId} set`)
+      throw new Error('Variation already has this image set')
+    }
+
+    const image = await ProductImage.findOrFail(imageId)
+
+    if (image.productId !== variation.productId) {
+      logger.warn(
+        `Image ${imageId} does not belong to the same product as variation ${variationId}`
+      )
+      throw new Error('Image does not belong to the same product as the variation')
+    }
+  }
+
+  async setPrice(productId: number, variationId: number, request: VariationSetPriceRequest) {
+    logger.info(`Setting price for variation ${variationId} with data: ${JSON.stringify(request)}`)
+    const variation = await Variation.findOrFail(variationId)
+
+    await this.verifyProduct(productId, variation)
+
+    variation.merge({
+      price: request.price !== undefined ? request.price : variation.price,
+      srp: request.srp !== undefined ? request.srp : variation.srp,
+    })
+
+    await variation.save()
+
+    logger.info(`Variation price updated successfully`, { variationId })
+    return { message: 'Variation price updated successfully' }
+  }
+
+  async toggleAvailability(productId: number, variationId: number) {
+    const variation = await Variation.findOrFail(variationId)
+    logger.info(`Toggling availability for variation ${variationId} to ${!variation.isAvailable}`)
+
+    await this.verifyProduct(productId, variation)
+
+    variation.isAvailable = !variation.isAvailable
+    await variation.save()
+
+    logger.info(`Variation availability updated successfully`, {
+      variationId,
+      isAvailable: variation.isAvailable,
+    })
+    return { message: 'Variation availability updated successfully' }
   }
 
   async verifyAttributePairs(
@@ -203,5 +226,15 @@ export default class VariationsService {
       .replace(/\s+/g, '-')
 
     return `${productSlug}-${attributePart}`
+  }
+
+  private async verifyProduct(productId: number, variation: Variation) {
+    if (variation.productId !== productId) {
+      logger.error('Variation does not belong to the specified product', {
+        variationId: variation.id,
+        productId,
+      })
+      throw new Error('Variation does not belong to the specified product')
+    }
   }
 }

@@ -8,7 +8,7 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id')
       table.uuid('warehouse_id').unsigned().references('warehouses.id').onDelete('CASCADE')
-      table.timestamp('snapshotDate').notNullable()
+      table.timestamp('snapshot_date').notNullable()
       table.enum('time', Object.values(InventoryReportTime)).notNullable()
       table.timestamp('created_at')
       table.timestamp('updated_at')

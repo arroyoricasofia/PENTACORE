@@ -5,4 +5,5 @@ export default defineConfig({
   serviceName: env.get('APP_NAME'),
   serviceVersion: env.get('APP_VERSION'),
   environment: env.get('APP_ENV'),
+  debug: true,
 })

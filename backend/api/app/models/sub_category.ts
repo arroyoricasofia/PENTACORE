@@ -1,10 +1,10 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, hasMany, hasManyThrough } from '@adonisjs/lucid/orm'
-import { Measurement } from '@pentacore/models'
+import { BaseModel, beforeCreate, column, hasMany, hasManyThrough } from '@adonisjs/lucid/orm'
 import Product from '#models/product'
 import type { HasMany, HasManyThrough } from '@adonisjs/lucid/types/relations'
 import Attribute from '#models/attribute'
 import Category from '#models/category'
+import { createSlug } from '@pentacore/utils'
 
 export default class SubCategory extends BaseModel {
   @column({ isPrimary: true })
@@ -15,9 +15,6 @@ export default class SubCategory extends BaseModel {
 
   @column()
   declare slug: string
-
-  @column()
-  declare measurement: Measurement
 
   @column()
   declare categoryId: number
@@ -33,4 +30,9 @@ export default class SubCategory extends BaseModel {
 
   @hasManyThrough([() => Attribute, () => Category])
   declare attributes: HasManyThrough<typeof Attribute>
+
+  @beforeCreate()
+  static assignSlug(subCategory: SubCategory) {
+    subCategory.slug = createSlug(subCategory.name)
+  }
 }

@@ -8,7 +8,7 @@ export default class Permission extends BaseModel {
   declare id: number
 
   @column()
-  declare permissionName: string
+  declare name: string
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime

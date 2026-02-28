@@ -1,4 +1,3 @@
-// backend/api/database/migrations/1770791488401_create_inventory_snapshot_items_table.ts
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
 export default class extends BaseSchema {
@@ -19,6 +18,7 @@ export default class extends BaseSchema {
       table.integer('reserved').unsigned().defaultTo(0)
       table.integer('critical_level').unsigned().defaultTo(0)
       table.integer('low_stock_level').unsigned().defaultTo(0)
+      table.boolean('is_active').defaultTo(true)
       table.timestamp('created_at')
 
       table.unique(['snapshot_id', 'variation_id'])

@@ -10,6 +10,7 @@ export default class extends BaseSchema {
       table.string('name').notNullable().unique()
       table.string('slug').notNullable().unique()
       table.enum('measurement', Object.values(Measurement)).notNullable()
+      table.string('path').nullable()
       table
         .integer('return_policy_id')
         .unsigned()

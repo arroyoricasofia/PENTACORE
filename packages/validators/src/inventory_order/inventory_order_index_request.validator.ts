@@ -23,8 +23,8 @@ export const InventoryOrderIndexRequestSchema = z.object({
     type: data.type,
     status: data.status,
     warehouseId: data.warehouse_id,
-    fromDate: data.from,
-    toDate: data.to,
+    from: data.from,
+    to: data.to,
 }))
 
 export type InventoryOrderIndexRequest = z.infer<typeof InventoryOrderIndexRequestSchema>;

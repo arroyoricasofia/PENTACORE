@@ -1,5 +1,13 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo, scope, hasMany, hasManyThrough } from '@adonisjs/lucid/orm'
+import {
+  BaseModel,
+  column,
+  belongsTo,
+  scope,
+  hasMany,
+  hasManyThrough,
+  beforeCreate,
+} from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, HasManyThrough } from '@adonisjs/lucid/types/relations'
 import { Measurement } from '@pentacore/models'
 import Attribute from '#models/attribute'
@@ -7,6 +15,7 @@ import Product from '#models/product'
 import AttributeValue from '#models/attribute_value'
 import ReturnPolicy from '#models/return_policy'
 import SubCategory from '#models/sub_category'
+import { createSlug } from '@pentacore/utils'
 
 export default class Category extends BaseModel {
   @column({ isPrimary: true })
@@ -43,6 +52,11 @@ export default class Category extends BaseModel {
   static onlyDeleted = scope((query) => {
     query.whereNotNull('deletedAt')
   })
+
+  @beforeCreate()
+  static assignSlug(category: Category) {
+    category.slug = createSlug(category.name)
+  }
 
   public async softDelete() {
     this.deletedAt = DateTime.now()

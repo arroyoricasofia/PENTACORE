@@ -3,7 +3,9 @@ import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import {PentacoreTheme} from '@pentacore/theme';
+import { PentacoreTheme } from '@pentacore/theme';
+import {provideHttpClient, withInterceptors} from '@angular/common/http';
+import {apiInterceptor} from '../../interceptors/api-interceptor';
 
 
 export const appConfig: ApplicationConfig = {
@@ -18,6 +20,7 @@ export const appConfig: ApplicationConfig = {
       }
     }),
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes)
-  ]
+    provideRouter(routes),
+    provideHttpClient(withInterceptors([apiInterceptor]))
+  ],
 };

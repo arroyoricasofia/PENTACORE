@@ -7,11 +7,12 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id')
       table
-        .integer('category')
+        .integer('category_id')
         .nullable()
         .unsigned()
         .references('categories.id')
         .onDelete('CASCADE')
+      table.string('name').notNullable()
       table.string('slug').notNullable().unique()
       table.timestamp('created_at')
       table.timestamp('updated_at')

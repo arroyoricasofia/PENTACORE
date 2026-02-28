@@ -8,6 +8,7 @@ export default class extends BaseSchema {
       table.uuid('user_id').notNullable().references('users.id').onDelete('CASCADE')
       table.integer('role_id').notNullable().references('roles.id').onDelete('CASCADE')
       table.primary(['user_id', 'role_id'])
+      table.timestamp('created_at').nullable()
     })
   }
 

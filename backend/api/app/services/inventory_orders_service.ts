@@ -54,11 +54,11 @@ export default class InventoryOrdersService {
       query.where('warehouseId', request.warehouseId)
     }
 
-    if (request.fromDate) {
-      query.where('created_at', '>=', request.fromDate)
+    if (request.from) {
+      query.where('created_at', '>=', request.from)
     }
-    if (request.toDate) {
-      query.where('created_at', '<=', request.toDate)
+    if (request.to) {
+      query.where('created_at', '<=', request.to)
     }
 
     try {

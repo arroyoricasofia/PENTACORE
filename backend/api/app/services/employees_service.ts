@@ -1,0 +1,179 @@
+﻿import type {
+  CreateEmployeeRequest,
+  EmployeeIndexRequest,
+  EmployeeUpdateWarehouseScopeRequest,
+} from '@pentacore/validators'
+import logger from '@adonisjs/core/services/logger'
+import User from '#models/user'
+import { Exception } from '@adonisjs/core/exceptions'
+import { UserType } from '@pentacore/models/enums/user_type.js'
+import { normalize } from '@pentacore/utils/normalize.js'
+import { DateTime } from 'luxon'
+import crypto from 'node:crypto'
+import { WarehouseScope } from '@pentacore/models/enums/warehouse_scope.js'
+import Role from '#models/role'
+import db from '@adonisjs/lucid/services/db'
+
+export class EmployeesService {
+  async employeesIndex(request: EmployeeIndexRequest) {
+    logger.info('retrieving employees index', request)
+    const employees = User.query().preload('roles').where('userType', UserType.EMPLOYEE)
+
+    if (request.role) {
+      employees.andWhereIn('role', request.role)
+    }
+
+    if (request.scope) {
+      if (request.scope === WarehouseScope.ALL) {
+        employees.andWhere('scope', request.scope)
+      } else if (request.scope === WarehouseScope.SPECIFIC) {
+        employees.andWhere('warehouses', request.warehouses)
+      }
+    }
+
+    const paginatedEmployees = await employees.paginate(request.page, 20)
+    logger.info('successfully retrieved employees', employees)
+    return paginatedEmployees.length > 0
+      ? paginatedEmployees.serialize({
+          fields: ['name', 'roles', 'email'],
+        })
+      : []
+  }
+
+  async createEmployee(request: CreateEmployeeRequest) {
+    logger.info('Creating new employee', request)
+
+    const existingUser = await User.query()
+      .where('email', request.email)
+      .select('name', 'email')
+      .first()
+
+    if (existingUser) {
+      logger.error('User already exists', existingUser)
+      throw new Exception('User already exists', { status: 400 })
+    }
+
+    const password = crypto.randomBytes(8).toString('base64url')
+
+    const user = await User.create({
+      firstName: request.firstName,
+      lastName: request.lastName,
+      email: request.email,
+      password: password,
+      userType: UserType.EMPLOYEE,
+      normalizedUsername: normalize(request.firstName, request.lastName),
+      lastLoginAt: DateTime.now(),
+    })
+
+    logger.info('User created successfully', user)
+    return user
+  }
+
+  async updateRole(userId: string, roleId: number) {
+    logger.info('Retrieving employee')
+
+    const employee = await User.query()
+      .preload('roles')
+      .preload('warehouses')
+      .where('id', userId)
+      .where('userType', UserType.EMPLOYEE)
+      .firstOrFail()
+
+    const roleIds = employee.roles.map((role) => role.id)
+    if (roleIds.includes(roleId)) {
+      logger.warn('User already has this role', { userId, roleId })
+      return 'User already has this role'
+    }
+
+    const role = await Role.findOrFail(roleId)
+    employee.related('roles').sync([role.id])
+    employee.save()
+
+    logger.info('successfully updated user role', { userId, roleId })
+    return role
+  }
+
+  async updateWarehousePermission(userId: string, request: EmployeeUpdateWarehouseScopeRequest) {
+    logger.info('Retrieving employee')
+
+    const employee = await User.query()
+      .where('id', userId)
+      .where('userType', UserType.EMPLOYEE)
+      .firstOrFail()
+
+    if (request.scope === WarehouseScope.ALL) {
+      if (employee.warehouseScope === WarehouseScope.ALL) {
+        logger.info('user already has this scope')
+        return 'User already has this scope'
+      }
+
+      const trx = await db.transaction()
+
+      try {
+        employee.useTransaction(trx).warehouseScope = WarehouseScope.ALL
+        employee.related('warehouses').detach()
+        await trx.commit()
+        logger.info('successfully updated warehouse scope', { userId, scope: WarehouseScope.ALL })
+
+        return employee
+      } catch (error) {
+        logger.error(error)
+        await trx.rollback()
+        throw error
+      }
+    }
+
+    const trx = await db.transaction()
+
+    try {
+      if (employee.warehouseScope !== WarehouseScope.SPECIFIC) {
+        employee.useTransaction(trx).warehouseScope = WarehouseScope.SPECIFIC
+      }
+
+      employee.useTransaction(trx).related('roles').sync(request.warehouses)
+
+      logger.info('successfully updated user warehouseScope', {
+        userId,
+        scope: WarehouseScope.SPECIFIC,
+        warehouses: request.warehouses,
+      })
+      await trx.commit()
+
+      return employee
+    } catch (error) {
+      logger.error(error)
+      await trx.rollback()
+      throw error
+    }
+  }
+
+  async getEmployee(userId: string) {
+    logger.info('Retrieving employee')
+
+    const employee = await User.query()
+      .preload('roles')
+      .preload('warehouses')
+      .where('id', userId)
+      .firstOrFail()
+
+    if (employee.userType !== UserType.EMPLOYEE) {
+      logger.error('User is not an employee', userId)
+      throw new Exception('User does not exist', { status: 400 })
+    }
+
+    return employee
+  }
+
+  async deleteEmployee(userId: string) {
+    logger.info('Deleting employee', userId)
+
+    const employee = await User.findOrFail(userId)
+
+    if (employee.userType !== UserType.EMPLOYEE) {
+      logger.error('User is not an employee', userId)
+      throw new Exception('User does not exist', { status: 400 })
+    }
+
+    await employee.softDelete()
+  }
+}

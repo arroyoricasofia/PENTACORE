@@ -8,9 +8,9 @@ export default class extends BaseSchema {
       table.increments('id')
       table.integer('product_id').notNullable().references('products.id').onDelete('CASCADE')
       table.string('sku').notNullable().unique()
-      table.boolean('is_available').defaultTo(true)
-      table.decimal('price', 10, 2).unsigned().notNullable()
-      table.decimal('srp', 10, 2).unsigned()
+      table.boolean('is_available').defaultTo(false)
+      table.decimal('price', 10, 2).unsigned().defaultTo(0).notNullable()
+      table.decimal('srp', 10, 2).unsigned().nullable()
       table
         .integer('image_id')
         .unsigned()

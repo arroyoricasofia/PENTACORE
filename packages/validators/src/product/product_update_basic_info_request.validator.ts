@@ -2,7 +2,6 @@
 
 export const ProductUpdateBasicInfoRequestSchema = z.object({
   name: z.string().optional(),
-  description: z.string().optional(),
   subCategoryId: z.coerce.number().optional(),
 })
 

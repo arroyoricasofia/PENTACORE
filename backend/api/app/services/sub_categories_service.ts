@@ -45,7 +45,6 @@ export default class SubCategoriesService {
     }
 
     subCategory.name = name
-    subCategory.slug = normalize(name)
     await subCategory.save()
     logger.info('Sub Category Updated Successfully', { id })
     return subCategory

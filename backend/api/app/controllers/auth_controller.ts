@@ -1,42 +1,52 @@
 import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
-import { UserType } from '@pentacore/models'
 import { DateTime } from 'luxon'
-import { normalize } from '@pentacore/utils'
+import logger from '@adonisjs/core/services/logger'
+import {
+  ChangePasswordRequestSchema,
+  LoginRequestSchema,
+  RegisterRequestSchema,
+} from '@pentacore/validators'
+import { inject } from '@adonisjs/core'
+import { AuthService } from '#services/auth_service'
+import { z } from 'zod'
 
+@inject()
 export default class AuthController {
+  constructor(protected users: AuthService) {}
   async register({ request, response, auth }: HttpContext) {
-    const data = request.only(['firstName', 'lastName', 'email', 'password'])
+    logger.info('Registering a new user', { request: request.body() })
+    const validateRequest = RegisterRequestSchema.safeParse(request.body())
 
-    const user = await User.findBy('email', data.email)
-    if (user) {
-      response.abort({ message: 'Email is already in use.' })
+    if (!validateRequest.success) {
+      logger.error('Invalid register request', validateRequest.error)
+      return response.badRequest('Invalid register request')
     }
 
-    const registerUser = new User()
-    await registerUser
-      .fill({
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
-        password: data.password,
-        userType: UserType.CUSTOMER,
-        normalizedUsername: normalize(data.firstName, data.lastName),
-      })
-      .save()
+    const user = await this.users.registerCustomer(validateRequest.data)
 
-    await auth.use('web').login(registerUser)
-
-    registerUser.lastLoginAt = DateTime.now()
-    await registerUser.save()
-
-    response.created({ message: 'User registered successfully', registerUser })
+    await auth.use('web').login(user)
+    response.created({
+      message: 'User registered successfully',
+      user: user.serialize({
+        fields: ['firstName', 'lastName', 'email', 'userType', 'normalizedUsername', ''],
+      }),
+    })
   }
 
   async login({ request, response, auth }: HttpContext) {
-    const { email, password } = request.only(['email', 'password'])
+    logger.info('logging in user', request.body())
+    const validateRequest = LoginRequestSchema.safeParse(request.body())
 
-    const user = await User.verifyCredentials(email, password)
+    if (!validateRequest.success) {
+      logger.error('Invalid login request', validateRequest.error)
+      return response.badRequest('Invalid login request')
+    }
+
+    const user = await User.verifyCredentials(
+      validateRequest.data.email,
+      validateRequest.data.password
+    )
 
     await auth.use('web').login(user)
 
@@ -86,5 +96,37 @@ export default class AuthController {
     await auth.use('web').logout()
 
     response.ok({ message: 'User logged out successfully' })
+  }
+
+  async changePassword({ request, response, auth }: HttpContext) {
+    logger.info('Changing password for user:', auth.user!.normalizedUsername)
+    const validateRequest = ChangePasswordRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.error('Invalid change password request', validateRequest.error)
+      return response.badRequest('Invalid change password')
+    }
+
+    const success = await this.users.changePassword(auth.user!.email, validateRequest.data)
+    if (success) {
+      logger.info('Successfully changed password')
+      return response.noContent()
+    } else {
+      logger.error('Unsuccessfully changed password')
+      return response.internalServerError('Unsuccessfully changed password')
+    }
+  }
+
+  async restore({ params, response }: HttpContext) {
+    logger.info('restoring user', params.id)
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('Invalid change password request', validateId)
+      return response.badRequest('Invalid change password')
+    }
+
+    await this.users.restore(validateId.data)
+    return response.noContent()
   }
 }

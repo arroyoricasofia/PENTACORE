@@ -22,7 +22,7 @@ export default class ProductsController {
       return response.badRequest(validateParams.error)
     }
 
-    const products = await this.products.getProducts(validateParams.data)
+    const products = await this.products.productsIndex(validateParams.data)
     return response.ok({ data: products })
   }
 
@@ -134,6 +134,50 @@ export default class ProductsController {
     await this.products.updateAssociatedVariation(
       validateIdParams.data,
       validateVariationParams.data
+    )
+    return response.noContent()
+  }
+
+  async updateDefaultVariation({ params, response }: HttpContext) {
+    logger.info('Product update default variation request created', { params })
+    const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
+    const validateVariationParams = z.coerce.number().int().min(1).safeParse(params.variation_id)
+
+    if (!validateIdParams.success) {
+      logger.error('Invalid updating the default variation of the product', validateIdParams.error)
+      return response.badRequest(validateIdParams.error)
+    }
+
+    if (!validateVariationParams.success) {
+      logger.error(
+        'Invalid updating the default variation of the product',
+        validateVariationParams.error
+      )
+      return response.badRequest(validateVariationParams.error)
+    }
+
+    await this.products.updateDefaultVariation(validateIdParams.data, validateVariationParams.data)
+    return response.noContent()
+  }
+
+  async updateProductDescription({ params, request, response }: HttpContext) {
+    logger.info('Product update description request created', { params, request })
+    const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
+    const validateDescriptionBody = z.string().safeParse(request.body().description)
+
+    if (!validateIdParams.success) {
+      logger.error('Invalid updating the product description', validateIdParams.error)
+      return response.badRequest(validateIdParams.error)
+    }
+
+    if (!validateDescriptionBody.success) {
+      logger.error('Invalid updating the product description', validateDescriptionBody.error)
+      return response.badRequest(validateDescriptionBody.error)
+    }
+
+    await this.products.updateProductDescription(
+      validateIdParams.data,
+      validateDescriptionBody.data
     )
     return response.noContent()
   }

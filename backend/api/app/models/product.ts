@@ -1,11 +1,12 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo, scope, hasMany } from '@adonisjs/lucid/orm'
+import { BaseModel, column, belongsTo, scope, hasMany, beforeCreate } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Category from '#models/category'
 import { Measurement } from '@pentacore/models'
 import ProductImage from '#models/product_image'
 import Variation from '#models/variation'
 import SubCategory from '#models/sub_category'
+import { createSlug } from '@pentacore/utils'
 
 export default class Product extends BaseModel {
   @column({ isPrimary: true })
@@ -59,6 +60,11 @@ export default class Product extends BaseModel {
   public async restore() {
     this.deletedAt = null
     await this.save()
+  }
+
+  @beforeCreate()
+  static assignSlug(product: Product) {
+    product.slug = createSlug(product.name)
   }
 
   @belongsTo(() => Category)

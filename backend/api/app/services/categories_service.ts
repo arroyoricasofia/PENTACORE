@@ -10,7 +10,6 @@ import logger from '@adonisjs/core/services/logger'
 import type ReturnPoliciesService from '#services/return_policies_service'
 import db from '@adonisjs/lucid/services/db'
 import cache from '@adonisjs/cache/services/main'
-import { normalize } from '@pentacore/utils'
 
 export default class CategoriesService {
   constructor(protected returnPolicy: ReturnPoliciesService) {}
@@ -175,7 +174,6 @@ export default class CategoriesService {
       return Error('Category not found')
     }
     category.name = name
-    category.slug = normalize(name)
     await category.save()
     logger.info('Category name updated successfully', { categoryId: id })
     return category

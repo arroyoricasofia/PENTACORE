@@ -8,7 +8,7 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id')
       table.uuid('report_id').references('physical_count_reports.id').onDelete('CASCADE')
-      table.integer('inventory_id').references('warehouse_stocks.id').onDelete('CASCADE')
+      table.integer('variation_id').unsigned().references('variations.id').onDelete('CASCADE')
       table.enum('time', Object.values(InventoryReportTime)).notNullable()
       table.integer('good').notNullable().defaultTo(0)
       table.integer('semi_damaged').notNullable().defaultTo(0)
@@ -16,7 +16,7 @@ export default class extends BaseSchema {
       table.timestamp('created_at')
       table.timestamp('updated_at')
 
-      table.unique(['report_id', 'inventory_id', 'time'])
+      table.unique(['report_id', 'variation_id', 'time'])
       table.index(['report_id', 'time'])
     })
   }

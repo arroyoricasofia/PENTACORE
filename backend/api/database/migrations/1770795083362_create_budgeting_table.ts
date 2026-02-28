@@ -2,7 +2,7 @@ import { BaseSchema } from '@adonisjs/lucid/schema'
 import { BudgetingCategory, BudgetingType, BudgetingValueType } from '@pentacore/models'
 
 export default class extends BaseSchema {
-  protected tableName = 'budgeting'
+  protected tableName = 'budgetings'
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {

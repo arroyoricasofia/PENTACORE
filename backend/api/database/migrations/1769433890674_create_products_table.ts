@@ -14,6 +14,7 @@ export default class extends BaseSchema {
         .references('sub_categories.id')
         .nullable()
         .onDelete('CASCADE')
+
       table.string('slug').notNullable().unique()
       table.string('name').notNullable()
       table.text('description').nullable()

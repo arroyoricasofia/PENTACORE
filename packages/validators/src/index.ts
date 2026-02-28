@@ -1,3 +1,15 @@
+// auth
+export * from './auth/register.validator.js'
+export * from './auth/login.validator.js'
+export * from './auth/change_password_request.validator.js'
+
+// employees
+export * from './employees/create_employee_request.validator.js'
+export * from './employees/employee_index_request.validator.js'
+export * from './employees/employee_update_warehouse_scope_request.validator.js'
+
+// customers
+
 // address
 export * from './address/address.validator.js'
 export * from './address/address_update.request.validator.js'
@@ -21,6 +33,7 @@ export * from './product_image/product_image_create.request.validator.js'
 // variation
 export * from './variation/variation_create.request.validator.js'
 export * from './variation/variation_update_request.validator.js'
+export * from './variation/variation_set_price_request.validator.js'
 
 // variation_attribute
 export * from './variation_attribute/variation_attributes_request.validator.js'

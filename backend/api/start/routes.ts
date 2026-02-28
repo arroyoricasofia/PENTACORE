@@ -14,10 +14,23 @@ import { controllers } from '#generated/controllers'
 router.post('/register', [controllers.Auth, 'register'])
 router.post('/login', [controllers.Auth, 'login'])
 router.post('/logout', [controllers.Auth, 'logout'])
+router.patch('/change-password', [controllers.Auth, 'changePassword'])
+router.post('/restore/:id', [controllers.Auth, 'restore'])
 
 // Social auth
 router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
 router.get('/:provider/callback', [controllers.Auth, 'callback'])
+
+// Customers
+router.resource('customers', controllers.Customers).apiOnly().except(['store'])
+
+// Employees
+router.resource('employees', controllers.Employees).apiOnly().except(['update'])
+router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
+router.patch('employees/:id/update-warehouse-permission', [
+  controllers.Employees,
+  'updateWarehousePermission',
+])
 
 // Warehouses
 router.resource('warehouses', controllers.Warehouses).apiOnly()
@@ -53,6 +66,11 @@ router.patch('products/:id/associate-variation/:variation_Id', [
   controllers.Products,
   'updateAssociatedVariation',
 ])
+router.patch('products/:id/default-variation/:variation_Id', [
+  controllers.Products,
+  'updateDefaultVariation',
+])
+router.patch('products/:id/update-description', [controllers.Products, 'updateProductDescription'])
 
 // Product images
 router.resource('products.images', controllers.ProductImages).apiOnly().only(['store', 'destroy'])
@@ -60,11 +78,19 @@ router.patch('products/:product_id/images/:Id/default', [
   controllers.ProductImages,
   'setDefaultImage',
 ])
-router.post('products/images/upload', [controllers.ProductImages, 'upload'])
 
 // Variations
 router.resource('products.variations', controllers.Variations).apiOnly().except(['index'])
 router.patch('products/:product_id/variations/:Id/restore', [controllers.Variations, 'restore'])
+router.patch('products/:product_id/variations/:Id/set-image/:image_id', [
+  controllers.Variations,
+  'setImage',
+])
+router.patch('products/:product_id/variations/:Id/set-price', [controllers.Variations, 'setPrice'])
+router.patch('products/:product_id/variations/:Id/set-availability', [
+  controllers.Variations,
+  'toggleAvailability',
+])
 
 // Inventory
 router.resource('warehouse.inventory', controllers.Inventories).apiOnly().only(['index', 'show'])

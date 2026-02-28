@@ -1,0 +1,4317 @@
+{
+  "version": "6.0",
+  "nxVersion": "22.3.3",
+  "pathMappings": {
+    "@pentacore/models": [
+      "./packages/models/dist"
+    ],
+    "@pentacore/models/*": [
+      "./packages/models/dist/*"
+    ],
+    "@pentacore/utils": [
+      "./packages/utils/dist"
+    ],
+    "@pentacore/utils/*": [
+      "./packages/utils/dist/*"
+    ],
+    "@pentacore/validators": [
+      "./packages/validators/dist"
+    ],
+    "@pentacore/validators/*": [
+      "./packages/validators/dist/*"
+    ]
+  },
+  "nxJsonPlugins": [],
+  "fileMap": {
+    "projectFileMap": {
+      "frontend": [
+        {
+          "file": "frontend/.editorconfig",
+          "hash": "8037249353422744134"
+        },
+        {
+          "file": "frontend/.gitignore",
+          "hash": "4554750412810447183"
+        },
+        {
+          "file": "frontend/.postcssrc.json",
+          "hash": "17460548602263189673"
+        },
+        {
+          "file": "frontend/.prettierignore",
+          "hash": "4043153334356126812"
+        },
+        {
+          "file": "frontend/.prettierrc",
+          "hash": "9108027782328998241"
+        },
+        {
+          "file": "frontend/AGENTS.md",
+          "hash": "5995494429468984334"
+        },
+        {
+          "file": "frontend/angular.json",
+          "hash": "7633801004424863664"
+        },
+        {
+          "file": "frontend/apps/internal/moon.yml",
+          "hash": "2623448749026771102"
+        },
+        {
+          "file": "frontend/apps/internal/public/Google__G__logo.svg.png",
+          "hash": "9738525466438923960"
+        },
+        {
+          "file": "frontend/apps/internal/public/favicon.ico",
+          "hash": "3988961587069885523"
+        },
+        {
+          "file": "frontend/apps/internal/public/pentacore-icon-white-3x.png",
+          "hash": "14807089728142066204"
+        },
+        {
+          "file": "frontend/apps/internal/public/pentacore-icon-white-hq.png",
+          "hash": "13982059382622320603"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/app.config.ts",
+          "hash": "3017592588561175027"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/app.html",
+          "hash": "17385897758380840601"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/app.routes.ts",
+          "hash": "10129647328644151464"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/app.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/app.spec.ts",
+          "hash": "17215780095992611567"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/app.ts",
+          "hash": "4527856870481545720"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/core/guards/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/core/interceptors/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/core/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/audit-logs/audit-logs.routes.ts",
+          "hash": "376919607794946285"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/audit-logs/components/audit-logs-page/audit-logs-page.html",
+          "hash": "9205298023081881997"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/audit-logs/components/audit-logs-page/audit-logs-page.scss",
+          "hash": "11113023267858451458"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/audit-logs/components/audit-logs-page/audit-logs-page.spec.ts",
+          "hash": "16112811777114129225"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/audit-logs/components/audit-logs-page/audit-logs-page.ts",
+          "hash": "6012160771806342500"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/auth.routes.ts",
+          "hash": "4197814563225335049"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/components/login-page/login-page.html",
+          "hash": "8141348538948213076"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/components/login-page/login-page.scss",
+          "hash": "12455760663248094674"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/components/login-page/login-page.spec.ts",
+          "hash": "15204642998546698569"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/components/login-page/login-page.ts",
+          "hash": "4763815224582269949"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/services/auth-api/auth-api.spec.ts",
+          "hash": "9486783992845929104"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/services/auth-api/auth-api.ts",
+          "hash": "16195888357174930825"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/services/auth.facade.ts",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/services/auth/auth.spec.ts",
+          "hash": "3827329141152992313"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/auth/services/auth/auth.ts",
+          "hash": "6582048734637381917"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/dashboard/components/dashboard-page/dashboard-page.html",
+          "hash": "7507213697752142111"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/dashboard/components/dashboard-page/dashboard-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/dashboard/components/dashboard-page/dashboard-page.spec.ts",
+          "hash": "14480042091423185680"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/dashboard/components/dashboard-page/dashboard-page.ts",
+          "hash": "8912081631984344127"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/dashboard/dashboard.routes.ts",
+          "hash": "16143148200875306646"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/database/components/database-page/database-page.html",
+          "hash": "11812815314096962161"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/database/components/database-page/database-page.scss",
+          "hash": "7727950775881781941"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/database/components/database-page/database-page.spec.ts",
+          "hash": "1894939228211720714"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/database/components/database-page/database-page.ts",
+          "hash": "4906775736963750863"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/database/database.routes.ts",
+          "hash": "18098982476728050495"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/maintenance/components/maintenance-page/maintenance-page.html",
+          "hash": "5012202514234851907"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/maintenance/components/maintenance-page/maintenance-page.scss",
+          "hash": "11895944218361380370"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/maintenance/components/maintenance-page/maintenance-page.spec.ts",
+          "hash": "17299399294816517514"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/maintenance/components/maintenance-page/maintenance-page.ts",
+          "hash": "15311831597891307661"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/maintenance/maintenance.routes.ts",
+          "hash": "2652615365102039224"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/monitoring/components/monitoring-page/monitoring-page.html",
+          "hash": "6889890202866331643"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/monitoring/components/monitoring-page/monitoring-page.scss",
+          "hash": "507817377767454428"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/monitoring/components/monitoring-page/monitoring-page.spec.ts",
+          "hash": "13356849532611283608"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/monitoring/components/monitoring-page/monitoring-page.ts",
+          "hash": "11929245010355026968"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/monitoring/monitoring.routes.ts",
+          "hash": "2599353358544203494"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/components/create-roles/create-roles.html",
+          "hash": "15352944346147335784"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/components/create-roles/create-roles.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/components/create-roles/create-roles.spec.ts",
+          "hash": "1184948718960055747"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/components/create-roles/create-roles.ts",
+          "hash": "6657504095118077514"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/components/roles-page/roles-page.html",
+          "hash": "15915292747193804361"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/components/roles-page/roles-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/components/roles-page/roles-page.spec.ts",
+          "hash": "4573791527101017735"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/components/roles-page/roles-page.ts",
+          "hash": "362548493989880738"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/roles/roles.routes.ts",
+          "hash": "1230550102331149731"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/system/components/system-settings-page/system-settings-page.html",
+          "hash": "14159030500271469405"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/system/components/system-settings-page/system-settings-page.scss",
+          "hash": "919126012015328585"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/system/components/system-settings-page/system-settings-page.spec.ts",
+          "hash": "10865060386268085820"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/system/components/system-settings-page/system-settings-page.ts",
+          "hash": "958667159953731870"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/features/system/system.routes.ts",
+          "hash": "8325594893138397144"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/components/header/header.html",
+          "hash": "13270834388122929549"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/components/header/header.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/components/header/header.spec.ts",
+          "hash": "13029104715187444045"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/components/header/header.ts",
+          "hash": "676406860333372530"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/components/sidebar/sidebar.html",
+          "hash": "10829549862070353175"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/components/sidebar/sidebar.scss",
+          "hash": "2562588243647627952"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/components/sidebar/sidebar.spec.ts",
+          "hash": "9845677216041618371"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/components/sidebar/sidebar.ts",
+          "hash": "5567538278173685777"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/internal-layout/internal-layout.html",
+          "hash": "3605839770294717034"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/internal-layout/internal-layout.scss",
+          "hash": "9257739365673061646"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/internal-layout/internal-layout.spec.ts",
+          "hash": "7538039837189656829"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/layouts/internal-layout/internal-layout.ts",
+          "hash": "10572040573154598828"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/shared/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/shared/components/test-page/test-page.html",
+          "hash": "12169181346755808916"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/shared/components/test-page/test-page.scss",
+          "hash": "17572385809413377503"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/shared/components/test-page/test-page.spec.ts",
+          "hash": "15083715979673560535"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/shared/components/test-page/test-page.ts",
+          "hash": "207216489926383245"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/shared/directives/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/app/shared/pipes/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/assets/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/environments/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/internal/src/index.html",
+          "hash": "3693597855992234710"
+        },
+        {
+          "file": "frontend/apps/internal/src/main.ts",
+          "hash": "10405740721546735325"
+        },
+        {
+          "file": "frontend/apps/internal/src/styles.scss",
+          "hash": "2779208751810291572"
+        },
+        {
+          "file": "frontend/apps/internal/tsconfig.app.json",
+          "hash": "2380803499940791936"
+        },
+        {
+          "file": "frontend/apps/internal/tsconfig.json",
+          "hash": "11865430343175933381"
+        },
+        {
+          "file": "frontend/apps/internal/tsconfig.spec.json",
+          "hash": "14861410123329562745"
+        },
+        {
+          "file": "frontend/apps/portal/.postcssrc.json",
+          "hash": "17460548602263189673"
+        },
+        {
+          "file": "frontend/apps/portal/interceptors/api-interceptor.ts",
+          "hash": "3921730485132861280"
+        },
+        {
+          "file": "frontend/apps/portal/moon.yml",
+          "hash": "4051235042952147434"
+        },
+        {
+          "file": "frontend/apps/portal/public/Google__G__logo.svg.png",
+          "hash": "9738525466438923960"
+        },
+        {
+          "file": "frontend/apps/portal/public/favicon.ico",
+          "hash": "3988961587069885523"
+        },
+        {
+          "file": "frontend/apps/portal/public/pentacore-icon-white-3x.png",
+          "hash": "14807089728142066204"
+        },
+        {
+          "file": "frontend/apps/portal/public/pentacore-icon-white-hq.png",
+          "hash": "13982059382622320603"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/app.config.ts",
+          "hash": "10252918333730983858"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/app.html",
+          "hash": "17385897758380840601"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/app.routes.ts",
+          "hash": "12975943852050826249"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/app.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/app.spec.ts",
+          "hash": "17215780095992611567"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/app.ts",
+          "hash": "14483218197895706912"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/core/guards/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/core/interceptors/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/core/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/accounts.routes.ts",
+          "hash": "15952374622679412127"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/accounts-page/accounts-page.html",
+          "hash": "18051545616523503971"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/accounts-page/accounts-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/accounts-page/accounts-page.spec.ts",
+          "hash": "10744098442653807978"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/accounts-page/accounts-page.ts",
+          "hash": "12704846144238439008"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/create-accounts-page/create-accounts-page.html",
+          "hash": "1223793597727317896"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/create-accounts-page/create-accounts-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/create-accounts-page/create-accounts-page.spec.ts",
+          "hash": "10388518497908019514"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/create-accounts-page/create-accounts-page.ts",
+          "hash": "11730360057660892301"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/edit-accounts-page/edit-accounts-page.html",
+          "hash": "934874982167138588"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/edit-accounts-page/edit-accounts-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/edit-accounts-page/edit-accounts-page.spec.ts",
+          "hash": "17103676017993779989"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/components/edit-accounts-page/edit-accounts-page.ts",
+          "hash": "114659751392393694"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/accounts/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/auth.routes.ts",
+          "hash": "11192859154207839456"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/components/login-page/login-page.html",
+          "hash": "1230070770763469561"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/components/login-page/login-page.scss",
+          "hash": "7986597815788175327"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/components/login-page/login-page.spec.ts",
+          "hash": "15204642998546698569"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/components/login-page/login-page.ts",
+          "hash": "6473159572403167644"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/services/auth-api/auth-api.spec.ts",
+          "hash": "9486783992845929104"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/services/auth-api/auth-api.ts",
+          "hash": "16195888357174930825"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/services/auth.facade.ts",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/services/auth/auth.spec.ts",
+          "hash": "3827329141152992313"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/auth/services/auth/auth.ts",
+          "hash": "6582048734637381917"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/budgeting.routes.ts",
+          "hash": "8924193966995278875"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/budgeting-layout/budgeting-layout.html",
+          "hash": "10234292350043705806"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/budgeting-layout/budgeting-layout.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/budgeting-layout/budgeting-layout.spec.ts",
+          "hash": "13267321342397849744"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/budgeting-layout/budgeting-layout.ts",
+          "hash": "2843166834195296148"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/budgeting-page/budgeting-page.html",
+          "hash": "16659088459894519531"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/budgeting-page/budgeting-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/budgeting-page/budgeting-page.spec.ts",
+          "hash": "6879127697534350862"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/components/budgeting-page/budgeting-page.ts",
+          "hash": "13405415784470976706"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/budgeting/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/calls/calls.routes.ts",
+          "hash": "14820105015613517572"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/calls/components/calls-page/calls-page.html",
+          "hash": "2830988636730336092"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/calls/components/calls-page/calls-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/calls/components/calls-page/calls-page.spec.ts",
+          "hash": "16561636607332575560"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/calls/components/calls-page/calls-page.ts",
+          "hash": "13531911021792412365"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/calls/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/category.routes.ts",
+          "hash": "4528718212403838366"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/categories-page/categories-page.html",
+          "hash": "9387601126056259791"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/categories-page/categories-page.scss",
+          "hash": "1480209587950532303"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/categories-page/categories-page.spec.ts",
+          "hash": "7449611290461221992"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/categories-page/categories-page.ts",
+          "hash": "7424829063007619208"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/category-details-page/category-details-page.html",
+          "hash": "8316924707735775302"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/category-details-page/category-details-page.scss",
+          "hash": "785345942968896608"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/category-details-page/category-details-page.spec.ts",
+          "hash": "9784018797835496439"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/category-details-page/category-details-page.ts",
+          "hash": "3594596392368271389"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/create-category/create-category.html",
+          "hash": "11200568994829598633"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/create-category/create-category.scss",
+          "hash": "13931845767550192671"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/create-category/create-category.spec.ts",
+          "hash": "5441523091210179120"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/create-category/create-category.ts",
+          "hash": "16837023717791009508"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/return-policy-list-modal/return-policy-list-modal.html",
+          "hash": "16392304727951131320"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/return-policy-list-modal/return-policy-list-modal.scss",
+          "hash": "12952147453078251135"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/return-policy-list-modal/return-policy-list-modal.spec.ts",
+          "hash": "11417470444966415278"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/components/return-policy-list-modal/return-policy-list-modal.ts",
+          "hash": "12795928647165406592"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/categories/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/chat/chat.routes.ts",
+          "hash": "15500679174867569011"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/chat/components/chat-page/chat-page.html",
+          "hash": "2106935334124276921"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/chat/components/chat-page/chat-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/chat/components/chat-page/chat-page.spec.ts",
+          "hash": "17109914113468496919"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/chat/components/chat-page/chat-page.ts",
+          "hash": "12583705109713759565"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/chat/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/content-management/components/content-manage-page/content-manage-page.html",
+          "hash": "528777453528324860"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/content-management/components/content-manage-page/content-manage-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/content-management/components/content-manage-page/content-manage-page.spec.ts",
+          "hash": "6186888578442226833"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/content-management/components/content-manage-page/content-manage-page.ts",
+          "hash": "6224526203427889795"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/content-management/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/create-customer/create-customer.html",
+          "hash": "10557852674689541834"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/create-customer/create-customer.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/create-customer/create-customer.spec.ts",
+          "hash": "14789694005638275463"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/create-customer/create-customer.ts",
+          "hash": "13435825465644519943"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/customer-details-page/customer-details-page.html",
+          "hash": "14777952047206988092"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/customer-details-page/customer-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/customer-details-page/customer-details-page.spec.ts",
+          "hash": "3488145520029771191"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/customer-details-page/customer-details-page.ts",
+          "hash": "11821938403923664697"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/customers-page/customers-page.html",
+          "hash": "15779153582919840797"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/customers-page/customers-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/customers-page/customers-page.spec.ts",
+          "hash": "15743449948761747661"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/components/customers-page/customers-page.ts",
+          "hash": "12709864624342774379"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/customers.routes.ts",
+          "hash": "18080038213208456705"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/customers/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/dashboard/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/dashboard/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/inventory-filter-modal/inventory-filter-modal.html",
+          "hash": "1181717245236885431"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/inventory-filter-modal/inventory-filter-modal.scss",
+          "hash": "5585319016329243393"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/inventory-filter-modal/inventory-filter-modal.spec.ts",
+          "hash": "8523779215827163672"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/inventory-filter-modal/inventory-filter-modal.ts",
+          "hash": "13859829662835563330"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/inventory-page/inventory-page.html",
+          "hash": "3285571209885172662"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/inventory-page/inventory-page.scss",
+          "hash": "4801463812438871948"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/inventory-page/inventory-page.spec.ts",
+          "hash": "15115251634118487965"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/components/inventory-page/inventory-page.ts",
+          "hash": "16921360746417854218"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/inventory.routes.ts",
+          "hash": "2014748435351650188"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/inventory/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/create-quotation-page/create-quotation-page.html",
+          "hash": "3638875060968543155"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/create-quotation-page/create-quotation-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/create-quotation-page/create-quotation-page.spec.ts",
+          "hash": "10819646788190879868"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/create-quotation-page/create-quotation-page.ts",
+          "hash": "13089752893671245899"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/order.routes.ts",
+          "hash": "9744967850357288393"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/orders-list-page/orders-list-page.html",
+          "hash": "14962229848376414905"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/orders-list-page/orders-list-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/orders-list-page/orders-list-page.spec.ts",
+          "hash": "2947642053012424166"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/orders-list-page/orders-list-page.ts",
+          "hash": "11341899791760438199"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/quotation-details-page/quotation-details-page.html",
+          "hash": "5451755686706195458"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/quotation-details-page/quotation-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/quotation-details-page/quotation-details-page.spec.ts",
+          "hash": "10006842114133200552"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/order/quotation-details-page/quotation-details-page.ts",
+          "hash": "7505567785228922262"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/orders-dashboard-page/orders-dashboard-page.html",
+          "hash": "9695996833744828177"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/orders-dashboard-page/orders-dashboard-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/orders-dashboard-page/orders-dashboard-page.spec.ts",
+          "hash": "15681018291325599283"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/orders-dashboard-page/orders-dashboard-page.ts",
+          "hash": "7695495327363796692"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/select-items/select-items.html",
+          "hash": "4333848486619534849"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/select-items/select-items.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/select-items/select-items.spec.ts",
+          "hash": "1844328925801443538"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/components/select-items/select-items.ts",
+          "hash": "10413204126791230003"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/orders/orders.routes.ts",
+          "hash": "5577250907125854187"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/components/privacy-policy-page/privacy-policy-page.html",
+          "hash": "1522145628298261644"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/components/privacy-policy-page/privacy-policy-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/components/privacy-policy-page/privacy-policy-page.spec.ts",
+          "hash": "16211516798319155524"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/components/privacy-policy-page/privacy-policy-page.ts",
+          "hash": "17240503408787564211"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/components/terms-of-service-page/terms-of-service-page.html",
+          "hash": "9666676413605489986"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/components/terms-of-service-page/terms-of-service-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/components/terms-of-service-page/terms-of-service-page.spec.ts",
+          "hash": "2388017326008055605"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/components/terms-of-service-page/terms-of-service-page.ts",
+          "hash": "9167441742367741598"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/policies/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/create-product/create-product.html",
+          "hash": "18013179660028116933"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/create-product/create-product.scss",
+          "hash": "11390874222794028903"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/create-product/create-product.spec.ts",
+          "hash": "2253129667720096366"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/create-product/create-product.ts",
+          "hash": "5172729723554600785"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/product-details-page/product-details-page.html",
+          "hash": "4403034486546625937"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/product-details-page/product-details-page.scss",
+          "hash": "10400677490735215636"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/product-details-page/product-details-page.spec.ts",
+          "hash": "103723442428931714"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/product-details-page/product-details-page.ts",
+          "hash": "4057929602601504973"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/products-page/products-page.html",
+          "hash": "7266142853931778202"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/products-page/products-page.scss",
+          "hash": "10702586557324238697"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/products-page/products-page.spec.ts",
+          "hash": "13072904307409759101"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/components/products-page/products-page.ts",
+          "hash": "2601575023412869288"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/products.routes.ts",
+          "hash": "3506815983037389093"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/products/services/product.service.ts",
+          "hash": "14196023862764009703"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons-details-page/coupons-details-page.html",
+          "hash": "10101362440345038715"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons-details-page/coupons-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons-details-page/coupons-details-page.spec.ts",
+          "hash": "15321153633857155710"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons-details-page/coupons-details-page.ts",
+          "hash": "7498061456665067279"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons-page/coupons-page.html",
+          "hash": "7896863949556499801"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons-page/coupons-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons-page/coupons-page.spec.ts",
+          "hash": "14133558306661218688"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons-page/coupons-page.ts",
+          "hash": "8401068903912924675"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/coupons.routes.ts",
+          "hash": "7416368101453034480"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/create-coupons-page/create-coupons-page.html",
+          "hash": "16184898709837006599"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/create-coupons-page/create-coupons-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/create-coupons-page/create-coupons-page.spec.ts",
+          "hash": "1755042308346703184"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/coupons/create-coupons-page/create-coupons-page.ts",
+          "hash": "10633561541544546969"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-history-page/events-history-page.html",
+          "hash": "9374849354917093532"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-history-page/events-history-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-history-page/events-history-page.spec.ts",
+          "hash": "17413556422523949279"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-history-page/events-history-page.ts",
+          "hash": "18101876202549170959"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-layout/events-layout.html",
+          "hash": "17351817798096619378"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-layout/events-layout.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-layout/events-layout.spec.ts",
+          "hash": "697350217726543224"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-layout/events-layout.ts",
+          "hash": "7298359113162466961"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-ongoing-page/events-ongoing-page.html",
+          "hash": "7996625618598146"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-ongoing-page/events-ongoing-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-ongoing-page/events-ongoing-page.spec.ts",
+          "hash": "3024462615142707691"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-ongoing-page/events-ongoing-page.ts",
+          "hash": "9634258696974187503"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-upcoming-page/events-upcoming-page.html",
+          "hash": "9161814849794327107"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-upcoming-page/events-upcoming-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-upcoming-page/events-upcoming-page.spec.ts",
+          "hash": "12460113342998823043"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events-upcoming-page/events-upcoming-page.ts",
+          "hash": "15884203334154488895"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/events/events.routes.ts",
+          "hash": "11952630550399254286"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/point-earnings-config-page/point-earnings-config-page.html",
+          "hash": "7668757462464808953"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/point-earnings-config-page/point-earnings-config-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/point-earnings-config-page/point-earnings-config-page.spec.ts",
+          "hash": "7225485430765860766"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/point-earnings-config-page/point-earnings-config-page.ts",
+          "hash": "12143603978850726967"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/point-settings-page/point-settings-page.html",
+          "hash": "15134596095907526211"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/point-settings-page/point-settings-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/point-settings-page/point-settings-page.spec.ts",
+          "hash": "2875288755284025240"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/point-settings-page/point-settings-page.ts",
+          "hash": "12279506235925678772"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/components/points-settings/points-settings.routes.ts",
+          "hash": "16851147912466309817"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/promotions.routes.ts",
+          "hash": "7354624887877285494"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/promotions/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/create-receiving-page/create-receiving-page.html",
+          "hash": "11491938519405797828"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/create-receiving-page/create-receiving-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/create-receiving-page/create-receiving-page.spec.ts",
+          "hash": "4651827308738423675"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/create-receiving-page/create-receiving-page.ts",
+          "hash": "16648706549996255269"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/receiving-details-page/receiving-details-page.html",
+          "hash": "14898107477070030646"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/receiving-details-page/receiving-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/receiving-details-page/receiving-details-page.spec.ts",
+          "hash": "13779334335778986252"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/receiving-details-page/receiving-details-page.ts",
+          "hash": "566349422091247233"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/receiving-page/receiving-page.html",
+          "hash": "13457420444404230633"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/receiving-page/receiving-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/receiving-page/receiving-page.spec.ts",
+          "hash": "11168648828443536303"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/receiving-page/receiving-page.ts",
+          "hash": "12514675166519869654"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/create-suppliers-page/create-suppliers-page.html",
+          "hash": "12366642834296522988"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/create-suppliers-page/create-suppliers-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/create-suppliers-page/create-suppliers-page.spec.ts",
+          "hash": "13468849143118704976"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/create-suppliers-page/create-suppliers-page.ts",
+          "hash": "17080429449927571973"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/edit-suppliers-page/edit-suppliers-page.html",
+          "hash": "921329944065420755"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/edit-suppliers-page/edit-suppliers-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/edit-suppliers-page/edit-suppliers-page.spec.ts",
+          "hash": "8588397916034304119"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/edit-suppliers-page/edit-suppliers-page.ts",
+          "hash": "8225444831774621244"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/suppliers-page/suppliers-page.html",
+          "hash": "2796674784685172999"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/suppliers-page/suppliers-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/suppliers-page/suppliers-page.spec.ts",
+          "hash": "13347551710303481136"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/suppliers-page/suppliers-page.ts",
+          "hash": "7494653470404237741"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/components/suppliers/suppliers.routes.ts",
+          "hash": "571938758726453320"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/receiving.routes.ts",
+          "hash": "1000192823923940213"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/receiving/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-details-page/releasing-details-page.html",
+          "hash": "10769717550270339152"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-details-page/releasing-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-details-page/releasing-details-page.spec.ts",
+          "hash": "7515255612754191679"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-details-page/releasing-details-page.ts",
+          "hash": "5990113432483175018"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-page/releasing-page.html",
+          "hash": "13674645802226213930"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-page/releasing-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-page/releasing-page.spec.ts",
+          "hash": "14896685698499952347"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-page/releasing-page.ts",
+          "hash": "10677493506450170923"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-queue-page/releasing-queue-page.html",
+          "hash": "10020457513176006298"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-queue-page/releasing-queue-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-queue-page/releasing-queue-page.spec.ts",
+          "hash": "16188276934425300289"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/components/releasing-queue-page/releasing-queue-page.ts",
+          "hash": "11992656837540254467"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/releasing.routes.ts",
+          "hash": "2759208704242722347"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/releasing/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/exchange/exchange-page/exchange-page.html",
+          "hash": "9583132045675364610"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/exchange/exchange-page/exchange-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/exchange/exchange-page/exchange-page.spec.ts",
+          "hash": "3002240154322429235"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/exchange/exchange-page/exchange-page.ts",
+          "hash": "11381550543435583296"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/exchange/exchange.routes.ts",
+          "hash": "8535991161134371060"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/feedback/feedback-details-page/feedback-details-page.html",
+          "hash": "14743584398801400834"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/feedback/feedback-details-page/feedback-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/feedback/feedback-details-page/feedback-details-page.spec.ts",
+          "hash": "17908732570319618622"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/feedback/feedback-details-page/feedback-details-page.ts",
+          "hash": "7701915447308473152"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/refunds/refunds-page/refunds-page.html",
+          "hash": "8412101411427223046"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/refunds/refunds-page/refunds-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/refunds/refunds-page/refunds-page.spec.ts",
+          "hash": "6721053589242390682"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/refunds/refunds-page/refunds-page.ts",
+          "hash": "4761534500730610816"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/refunds/refunds.routes.ts",
+          "hash": "18188411583398689625"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/requests-page/requests-page.html",
+          "hash": "12508311353542678009"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/requests-page/requests-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/requests-page/requests-page.spec.ts",
+          "hash": "11573244945557038493"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/requests-page/requests-page.ts",
+          "hash": "4844337936626771879"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/shared/request-details-page/request-details-page.html",
+          "hash": "15771489447598246632"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/shared/request-details-page/request-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/shared/request-details-page/request-details-page.spec.ts",
+          "hash": "2192402751648488532"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/components/shared/request-details-page/request-details-page.ts",
+          "hash": "8397323373177242034"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/requests.routes.ts",
+          "hash": "2368629267911480248"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/requests/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/sales/components/sales-page/sales-page.html",
+          "hash": "16822722201213650912"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/sales/components/sales-page/sales-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/sales/components/sales-page/sales-page.spec.ts",
+          "hash": "4917569184176660050"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/sales/components/sales-page/sales-page.ts",
+          "hash": "2989663093843821579"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/sales/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/create-warehouse/create-warehouse.html",
+          "hash": "4689681375374481071"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/create-warehouse/create-warehouse.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/create-warehouse/create-warehouse.spec.ts",
+          "hash": "13523783235689084242"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/create-warehouse/create-warehouse.ts",
+          "hash": "12948211967382702674"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/warehouse-details-page/warehouse-details-page.html",
+          "hash": "1395351334111631393"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/warehouse-details-page/warehouse-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/warehouse-details-page/warehouse-details-page.spec.ts",
+          "hash": "5731347148493422629"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/warehouse-details-page/warehouse-details-page.ts",
+          "hash": "7424204014403500815"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/warehouse-page/warehouse-page.html",
+          "hash": "8357720567700526819"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/warehouse-page/warehouse-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/warehouse-page/warehouse-page.spec.ts",
+          "hash": "5401133929868071858"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/components/warehouse-page/warehouse-page.ts",
+          "hash": "14662744523930614760"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/features/warehouses/warehouses.routes.ts",
+          "hash": "10529924109695157914"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/components/header/header.html",
+          "hash": "13270834388122929549"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/components/header/header.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/components/header/header.spec.ts",
+          "hash": "13029104715187444045"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/components/header/header.ts",
+          "hash": "676406860333372530"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/components/sidebar/sidebar.html",
+          "hash": "733254480844392485"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/components/sidebar/sidebar.scss",
+          "hash": "3792750014274033471"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/components/sidebar/sidebar.spec.ts",
+          "hash": "9845677216041618371"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/components/sidebar/sidebar.ts",
+          "hash": "13028548801233145809"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/portal-layout/portal-layout.html",
+          "hash": "8787642023887336077"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/portal-layout/portal-layout.scss",
+          "hash": "17263085854501390557"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/portal-layout/portal-layout.spec.ts",
+          "hash": "16643091079637191330"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/layouts/portal-layout/portal-layout.ts",
+          "hash": "3993669979515221857"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/shared/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/shared/components/test-page/test-page.html",
+          "hash": "13554562824427258325"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/shared/components/test-page/test-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/shared/components/test-page/test-page.spec.ts",
+          "hash": "15083715979673560535"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/shared/components/test-page/test-page.ts",
+          "hash": "2587542553125604513"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/shared/directives/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/app/shared/pipes/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/assets/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/environments/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/portal/src/environments/environment.development.ts",
+          "hash": "4986824271154839211"
+        },
+        {
+          "file": "frontend/apps/portal/src/environments/environment.ts",
+          "hash": "2073067255478312145"
+        },
+        {
+          "file": "frontend/apps/portal/src/index.html",
+          "hash": "3652525571050399300"
+        },
+        {
+          "file": "frontend/apps/portal/src/main.ts",
+          "hash": "10405740721546735325"
+        },
+        {
+          "file": "frontend/apps/portal/src/styles.scss",
+          "hash": "2917954890128038984"
+        },
+        {
+          "file": "frontend/apps/portal/tsconfig.app.json",
+          "hash": "2380803499940791936"
+        },
+        {
+          "file": "frontend/apps/portal/tsconfig.json",
+          "hash": "11865430343175933381"
+        },
+        {
+          "file": "frontend/apps/portal/tsconfig.spec.json",
+          "hash": "14861410123329562745"
+        },
+        {
+          "file": "frontend/apps/store/moon.yml",
+          "hash": "13081322511636334422"
+        },
+        {
+          "file": "frontend/apps/store/public/favicon.ico",
+          "hash": "3988961587069885523"
+        },
+        {
+          "file": "frontend/apps/store/public/pentacore-icon-blue-3x.png",
+          "hash": "1075525939941512140"
+        },
+        {
+          "file": "frontend/apps/store/public/pentacore-icon-blue.ico",
+          "hash": "102530096122148400"
+        },
+        {
+          "file": "frontend/apps/store/src/app/app.config.server.ts",
+          "hash": "8877246535068392678"
+        },
+        {
+          "file": "frontend/apps/store/src/app/app.config.ts",
+          "hash": "3017592588561175027"
+        },
+        {
+          "file": "frontend/apps/store/src/app/app.html",
+          "hash": "17385897758380840601"
+        },
+        {
+          "file": "frontend/apps/store/src/app/app.routes.server.ts",
+          "hash": "16547750538883718628"
+        },
+        {
+          "file": "frontend/apps/store/src/app/app.routes.ts",
+          "hash": "16234406144379848647"
+        },
+        {
+          "file": "frontend/apps/store/src/app/app.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/app.spec.ts",
+          "hash": "17215780095992611567"
+        },
+        {
+          "file": "frontend/apps/store/src/app/app.ts",
+          "hash": "17005763121153230527"
+        },
+        {
+          "file": "frontend/apps/store/src/app/core/guards/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/core/interceptors/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/core/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/auth.routes.ts",
+          "hash": "5842575645041640234"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/components/login-page/login-page.html",
+          "hash": "11240990267438587053"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/components/login-page/login-page.scss",
+          "hash": "14269686467957139352"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/components/login-page/login-page.spec.ts",
+          "hash": "9900069590557855281"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/components/login-page/login-page.ts",
+          "hash": "1991988875263816644"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/components/register-page/register-page.html",
+          "hash": "11549959969045779485"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/components/register-page/register-page.scss",
+          "hash": "8440527281050381193"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/components/register-page/register-page.spec.ts",
+          "hash": "12941572113883495974"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/components/register-page/register-page.ts",
+          "hash": "16869369379575422720"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/services/auth-api/auth-api.spec.ts",
+          "hash": "9486783992845929104"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/services/auth-api/auth-api.ts",
+          "hash": "16195888357174930825"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/services/auth.facade.ts",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/services/auth/auth.spec.ts",
+          "hash": "3827329141152992313"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/auth/services/auth/auth.ts",
+          "hash": "6582048734637381917"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/cart/cart.routes.ts",
+          "hash": "15120654653530572696"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/cart/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/cart/components/cart-page/cart-page.html",
+          "hash": "14733987300608013972"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/cart/components/cart-page/cart-page.scss",
+          "hash": "5972918816232086501"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/cart/components/cart-page/cart-page.spec.ts",
+          "hash": "1391750412597727318"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/cart/components/cart-page/cart-page.ts",
+          "hash": "3398214644307397388"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/cart/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/checkout.routes.ts",
+          "hash": "15282190541626065622"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/checkout-confirm-page/checkout-confirm-page.html",
+          "hash": "2212944095161549353"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/checkout-confirm-page/checkout-confirm-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/checkout-confirm-page/checkout-confirm-page.spec.ts",
+          "hash": "2943567953396138501"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/checkout-confirm-page/checkout-confirm-page.ts",
+          "hash": "17590957246748678153"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/checkout-page/checkout-page.html",
+          "hash": "9503364017198653565"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/checkout-page/checkout-page.scss",
+          "hash": "6757038832905166184"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/checkout-page/checkout-page.spec.ts",
+          "hash": "344020417761626223"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/components/checkout-page/checkout-page.ts",
+          "hash": "3279435965888417598"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/checkout/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/coupons/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/coupons/components/coupons-page/coupons-page.html",
+          "hash": "10443543828816242838"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/coupons/components/coupons-page/coupons-page.scss",
+          "hash": "8898309262139708764"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/coupons/components/coupons-page/coupons-page.spec.ts",
+          "hash": "14133558306661218688"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/coupons/components/coupons-page/coupons-page.ts",
+          "hash": "1179692043049362185"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/coupons/coupons.routes.ts",
+          "hash": "3082683741491126341"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/coupons/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/feedback/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/feedback/components/feedback-page/feedback-page.html",
+          "hash": "944315993820703787"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/feedback/components/feedback-page/feedback-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/feedback/components/feedback-page/feedback-page.spec.ts",
+          "hash": "17307389566650711804"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/feedback/components/feedback-page/feedback-page.ts",
+          "hash": "1372878464441457490"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/feedback/feedback.routes.ts",
+          "hash": "12518650838037898292"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/feedback/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-details-page/orders-details-page.html",
+          "hash": "13348728750085514723"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-details-page/orders-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-details-page/orders-details-page.spec.ts",
+          "hash": "1901770308823794620"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-details-page/orders-details-page.ts",
+          "hash": "5159619039936679961"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-page/orders-page.html",
+          "hash": "6444601199495830465"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-page/orders-page.scss",
+          "hash": "15757367758975194741"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-page/orders-page.spec.ts",
+          "hash": "3641848377201660584"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-page/orders-page.ts",
+          "hash": "9497134444268498367"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-request-return-page/orders-request-return-page.html",
+          "hash": "2196545305930496720"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-request-return-page/orders-request-return-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-request-return-page/orders-request-return-page.spec.ts",
+          "hash": "8338875822101563606"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/components/orders-request-return-page/orders-request-return-page.ts",
+          "hash": "6866694098003854447"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/orders.routes.ts",
+          "hash": "11635787620067653165"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/orders/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/components/privacy-policy-page/privacy-policy-page.html",
+          "hash": "1666634811652374216"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/components/privacy-policy-page/privacy-policy-page.scss",
+          "hash": "14149781044058279550"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/components/privacy-policy-page/privacy-policy-page.spec.ts",
+          "hash": "16211516798319155524"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/components/privacy-policy-page/privacy-policy-page.ts",
+          "hash": "4293190457926438645"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/components/terms-of-service-page/terms-of-service-page.html",
+          "hash": "4613452488366498302"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/components/terms-of-service-page/terms-of-service-page.scss",
+          "hash": "16821138943143241049"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/components/terms-of-service-page/terms-of-service-page.spec.ts",
+          "hash": "2388017326008055605"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/components/terms-of-service-page/terms-of-service-page.ts",
+          "hash": "11166022006308394686"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/privacy.routes.ts",
+          "hash": "8772341715550647827"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/policies/terms.routes.ts",
+          "hash": "9730462562794014438"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/product/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/product/components/product-page/product-page.html",
+          "hash": "2508625032181887978"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/product/components/product-page/product-page.scss",
+          "hash": "5743491663087692463"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/product/components/product-page/product-page.spec.ts",
+          "hash": "5126714175015101162"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/product/components/product-page/product-page.ts",
+          "hash": "12744045414830070753"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/product/product.routes.ts",
+          "hash": "14624034602344623586"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/product/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-details-page/returns-details-page.html",
+          "hash": "12092750889395512840"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-details-page/returns-details-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-details-page/returns-details-page.spec.ts",
+          "hash": "14643578944701278981"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-details-page/returns-details-page.ts",
+          "hash": "15328743583003790567"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-page/returns-page.html",
+          "hash": "7513698724873106931"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-page/returns-page.scss",
+          "hash": "2731094775585002329"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-page/returns-page.spec.ts",
+          "hash": "15117787738989846169"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-page/returns-page.ts",
+          "hash": "10139659981809774043"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-timeline-page/returns-timeline-page.html",
+          "hash": "17715420976965228260"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-timeline-page/returns-timeline-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-timeline-page/returns-timeline-page.spec.ts",
+          "hash": "5277086375633675440"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/components/returns-timeline-page/returns-timeline-page.ts",
+          "hash": "6566452983405924191"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/returns.routes.ts",
+          "hash": "3043315802583875990"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/returns/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/rewards-page/rewards-page.html",
+          "hash": "10529012690277677276"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/rewards-page/rewards-page.scss",
+          "hash": "12256394641207314577"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/rewards-page/rewards-page.spec.ts",
+          "hash": "13865860147530107026"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/rewards-page/rewards-page.ts",
+          "hash": "7760300221531930185"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/rewards-transactions-page/rewards-transactions-page.html",
+          "hash": "1783999680910045217"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/rewards-transactions-page/rewards-transactions-page.scss",
+          "hash": "16942043905074884932"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/rewards-transactions-page/rewards-transactions-page.spec.ts",
+          "hash": "15088300199554760588"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/components/rewards-transactions-page/rewards-transactions-page.ts",
+          "hash": "18140624043688776566"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/rewards.routes.ts",
+          "hash": "404048025494529913"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/rewards/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/categories-selector/categories-selector.html",
+          "hash": "7566191300574926419"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/categories-selector/categories-selector.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/categories-selector/categories-selector.spec.ts",
+          "hash": "7112765387947010655"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/categories-selector/categories-selector.ts",
+          "hash": "16423259990830127747"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/home-page/home-page.html",
+          "hash": "3878969017627008140"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/home-page/home-page.scss",
+          "hash": "14380744946523757689"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/home-page/home-page.spec.ts",
+          "hash": "15599757308934785020"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/home-page/home-page.ts",
+          "hash": "13195080381943495158"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/shop-page/shop-page.html",
+          "hash": "16431160021031839577"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/shop-page/shop-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/shop-page/shop-page.spec.ts",
+          "hash": "14145049034417327678"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/components/shop-page/shop-page.ts",
+          "hash": "1956286026669075098"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/shop/shop.routes.ts",
+          "hash": "8606798795682287775"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/store/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/components/user-page/user-page.html",
+          "hash": "17779535965120846604"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/components/user-page/user-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/components/user-page/user-page.spec.ts",
+          "hash": "4896608789756253184"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/components/user-page/user-page.ts",
+          "hash": "14512122967040494848"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/services/user-api/user-api.spec.ts",
+          "hash": "8119552596568975424"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/services/user-api/user-api.ts",
+          "hash": "9104104406983545609"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/services/user.facade.ts",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/services/user/user.spec.ts",
+          "hash": "9167169611321916559"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/services/user/user.ts",
+          "hash": "11814905116284583689"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/user/user.routes.ts",
+          "hash": "10306034291716004771"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-cash-in-page/wallet-cash-in-page.html",
+          "hash": "12311134790249928309"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-cash-in-page/wallet-cash-in-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-cash-in-page/wallet-cash-in-page.spec.ts",
+          "hash": "1670639081004017430"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-cash-in-page/wallet-cash-in-page.ts",
+          "hash": "11952843543990345150"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-page/wallet-page.html",
+          "hash": "17868491067496631065"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-page/wallet-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-page/wallet-page.spec.ts",
+          "hash": "16283551721988854222"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-page/wallet-page.ts",
+          "hash": "14385087583392033803"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-transactions-page/wallet-transactions-page.html",
+          "hash": "11699843245449028896"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-transactions-page/wallet-transactions-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-transactions-page/wallet-transactions-page.spec.ts",
+          "hash": "18238114740915573051"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/components/wallet-transactions-page/wallet-transactions-page.ts",
+          "hash": "14608179581177178376"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wallet/wallet.routes.ts",
+          "hash": "11331121761514015510"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wishlist/components/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wishlist/components/wishlist-page/wishlist-page.html",
+          "hash": "7998551094186308850"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wishlist/components/wishlist-page/wishlist-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wishlist/components/wishlist-page/wishlist-page.spec.ts",
+          "hash": "8510684332419955263"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wishlist/components/wishlist-page/wishlist-page.ts",
+          "hash": "15763861617665776153"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wishlist/services/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/features/wishlist/wishlist.routes.ts",
+          "hash": "13556589656997721636"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/account/account-layout/account-layout.html",
+          "hash": "4610492791779720515"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/account/account-layout/account-layout.scss",
+          "hash": "5162784404676920167"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/account/account-layout/account-layout.spec.ts",
+          "hash": "3808332088291830938"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/account/account-layout/account-layout.ts",
+          "hash": "16253437615078997035"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/account/account.routes.ts",
+          "hash": "1759708603738622529"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/auth-layout/auth-layout.html",
+          "hash": "3808411749798534090"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/auth-layout/auth-layout.scss",
+          "hash": "16941334035537647111"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/auth-layout/auth-layout.spec.ts",
+          "hash": "3154079188260485353"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/auth-layout/auth-layout.ts",
+          "hash": "12030758557271161181"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/contact-us/contact-us.html",
+          "hash": "15036214574332298676"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/contact-us/contact-us.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/contact-us/contact-us.spec.ts",
+          "hash": "13934657879245904920"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/contact-us/contact-us.ts",
+          "hash": "10919376015949427277"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/footer/footer.html",
+          "hash": "12965503917554229835"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/footer/footer.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/footer/footer.spec.ts",
+          "hash": "15645345690045411122"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/footer/footer.ts",
+          "hash": "15906822124315503582"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/guest-header/guest-header.html",
+          "hash": "79211909464813052"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/guest-header/guest-header.scss",
+          "hash": "11556657248406022607"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/guest-header/guest-header.spec.ts",
+          "hash": "18316388715459518487"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/guest-header/guest-header.ts",
+          "hash": "7412883056829258713"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/registered-header/registered-header.html",
+          "hash": "11022001379348480562"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/registered-header/registered-header.scss",
+          "hash": "11556657248406022607"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/registered-header/registered-header.spec.ts",
+          "hash": "17507933143459388441"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/components/registered-header/registered-header.ts",
+          "hash": "14467041296406748583"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/main-layout/main-layout.html",
+          "hash": "8030857885752203865"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/main-layout/main-layout.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/main-layout/main-layout.spec.ts",
+          "hash": "16773143090483952269"
+        },
+        {
+          "file": "frontend/apps/store/src/app/layouts/main/main-layout/main-layout.ts",
+          "hash": "7218237641528190507"
+        },
+        {
+          "file": "frontend/apps/store/src/app/shared/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/shared/components/test-page/test-page.html",
+          "hash": "13554562824427258325"
+        },
+        {
+          "file": "frontend/apps/store/src/app/shared/components/test-page/test-page.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/shared/components/test-page/test-page.spec.ts",
+          "hash": "15083715979673560535"
+        },
+        {
+          "file": "frontend/apps/store/src/app/shared/components/test-page/test-page.ts",
+          "hash": "2587542553125604513"
+        },
+        {
+          "file": "frontend/apps/store/src/app/shared/directives/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/app/shared/pipes/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/assets/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/assets/environments/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/apps/store/src/index.html",
+          "hash": "12976590085668438817"
+        },
+        {
+          "file": "frontend/apps/store/src/main.server.ts",
+          "hash": "15449197192418375374"
+        },
+        {
+          "file": "frontend/apps/store/src/main.ts",
+          "hash": "10405740721546735325"
+        },
+        {
+          "file": "frontend/apps/store/src/server.ts",
+          "hash": "16636138296247357433"
+        },
+        {
+          "file": "frontend/apps/store/src/styles.scss",
+          "hash": "2917954890128038984"
+        },
+        {
+          "file": "frontend/apps/store/src/test-setup.ts",
+          "hash": "13746727134715783915"
+        },
+        {
+          "file": "frontend/apps/store/tsconfig.app.json",
+          "hash": "16336417924939482391"
+        },
+        {
+          "file": "frontend/apps/store/tsconfig.json",
+          "hash": "11865430343175933381"
+        },
+        {
+          "file": "frontend/apps/store/tsconfig.spec.json",
+          "hash": "14861410123329562745"
+        },
+        {
+          "file": "frontend/eslint.config.js",
+          "hash": "5955383995567769837"
+        },
+        {
+          "file": "frontend/libs/styles/global.scss",
+          "hash": "15391938307186356317"
+        },
+        {
+          "file": "frontend/libs/styles/moon.yml",
+          "hash": "9273448174738088152"
+        },
+        {
+          "file": "frontend/libs/styles/tailwind.css",
+          "hash": "4888215827809460115"
+        },
+        {
+          "file": "frontend/libs/styles/theme.ts",
+          "hash": "1617768302697619099"
+        },
+        {
+          "file": "frontend/libs/styles/theme/colors.css",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/package.json",
+          "hash": "2703046327228274597",
+          "deps": [
+            "npm:@angular-eslint/builder",
+            "npm:@angular/build",
+            "npm:@angular/cli",
+            "npm:@angular/compiler-cli",
+            "npm:@eslint/js",
+            "npm:@spartan-ng/cli",
+            "npm:@types/express",
+            "npm:@types/express-serve-static-core",
+            "npm:@types/jest",
+            "npm:@types/node",
+            "npm:angular-eslint",
+            "npm:eslint@9.39.2",
+            "npm:eslint-config-prettier",
+            "npm:eslint-plugin-prettier",
+            "npm:jsdom",
+            "npm:ng-packagr",
+            "npm:prettier",
+            "npm:prettier-eslint",
+            "npm:stylelint",
+            "npm:stylelint-config-standard-scss",
+            "npm:tw-animate-css",
+            "npm:typescript",
+            "npm:typescript-eslint@8.47.0",
+            "npm:vitest",
+            "npm:@angular/animations",
+            "npm:@angular/cdk",
+            "npm:@angular/common",
+            "npm:@angular/compiler",
+            "npm:@angular/core",
+            "npm:@angular/forms",
+            "npm:@angular/platform-browser",
+            "npm:@angular/platform-server",
+            "npm:@angular/router",
+            "npm:@angular/ssr",
+            "npm:@ng-icons/core",
+            "npm:@ng-icons/lucide",
+            "@pentacore/models",
+            "@pentacore/utils",
+            "@pentacore/validators",
+            "npm:@primeuix/themes",
+            "npm:@tailwindcss/postcss",
+            "npm:class-variance-authority",
+            "npm:clsx",
+            "npm:embla-carousel-angular",
+            "npm:express@5.2.1",
+            "npm:ngx-sonner",
+            "npm:postcss",
+            "npm:primeicons",
+            "npm:primeng",
+            "npm:quill",
+            "npm:rxjs",
+            "npm:tailwind-merge",
+            "npm:tailwindcss",
+            "npm:tailwindcss-primeui",
+            "npm:tslib"
+          ]
+        },
+        {
+          "file": "frontend/stylelintrc.json",
+          "hash": "11279770435246527619"
+        },
+        {
+          "file": "frontend/tsconfig.json",
+          "hash": "3992426879723475215"
+        }
+      ],
+      "@pentacore/models": [
+        {
+          "file": "packages/models/moon.yml",
+          "hash": "895278096285949222"
+        },
+        {
+          "file": "packages/models/package.json",
+          "hash": "8188425143827556877",
+          "deps": [
+            "npm:@typescript-eslint/eslint-plugin@8.48.1",
+            "npm:@typescript-eslint/parser@8.48.1",
+            "npm:eslint@9.39.1",
+            "npm:typescript"
+          ]
+        },
+        {
+          "file": "packages/models/pnpm-lock.yaml",
+          "hash": "7077062005623109548"
+        },
+        {
+          "file": "packages/models/src/Dtos/address/address.dto.ts",
+          "hash": "14750183996185106997"
+        },
+        {
+          "file": "packages/models/src/Dtos/category/categories_create.request.dto.ts",
+          "hash": "9454045990595502160"
+        },
+        {
+          "file": "packages/models/src/Dtos/category/categories_index.request.dto.ts",
+          "hash": "9776946930281404381"
+        },
+        {
+          "file": "packages/models/src/Dtos/category/categories_index.response.dto.ts",
+          "hash": "4899660734338099335"
+        },
+        {
+          "file": "packages/models/src/Dtos/inventory/inventory_index.response.dto.ts",
+          "hash": "7102160719495421716"
+        },
+        {
+          "file": "packages/models/src/Dtos/physical_count_report/physical_count_report_item.response.dto.ts",
+          "hash": "11024539798087863758"
+        },
+        {
+          "file": "packages/models/src/Dtos/product/product_create.request.dto.ts",
+          "hash": "7778450256949595402"
+        },
+        {
+          "file": "packages/models/src/Dtos/product/product_index.response.dto.ts",
+          "hash": "9747552368180813771"
+        },
+        {
+          "file": "packages/models/src/Dtos/product/product_update_basic_info_request.dto.ts",
+          "hash": "11207188844139288437"
+        },
+        {
+          "file": "packages/models/src/Dtos/product_image/product_image_create.request.dto.ts",
+          "hash": "12201314561779234240"
+        },
+        {
+          "file": "packages/models/src/Dtos/shared/attribute_value.ts",
+          "hash": "8115502580432749940"
+        },
+        {
+          "file": "packages/models/src/Dtos/shared/warehouse_variation_config.request.dto.ts",
+          "hash": "2977685993651835747"
+        },
+        {
+          "file": "packages/models/src/Dtos/sub-category/sub-category_index.response.dto.ts",
+          "hash": "18058790418806222987"
+        },
+        {
+          "file": "packages/models/src/Dtos/variation/variation_create.request.dto.ts",
+          "hash": "16788344262343715327"
+        },
+        {
+          "file": "packages/models/src/Dtos/variation/variation_update_request.dto.ts",
+          "hash": "16262280501243664216"
+        },
+        {
+          "file": "packages/models/src/Dtos/variation_attribute/variation_attributes_request.dto.ts",
+          "hash": "17281231566625864299"
+        },
+        {
+          "file": "packages/models/src/Dtos/variation_attribute_values/variation_attribute_values_update.request.dto.ts",
+          "hash": "1540745027781586423"
+        },
+        {
+          "file": "packages/models/src/Dtos/warehouse/warehouse_index_response.dto.ts",
+          "hash": "17360342251415779432"
+        },
+        {
+          "file": "packages/models/src/Dtos/warehouse/warehouse_request.dto.ts",
+          "hash": "12706381071794878191"
+        },
+        {
+          "file": "packages/models/src/Dtos/warehouse/warehouse_staff_request.dto.ts",
+          "hash": "15051914906733851220"
+        },
+        {
+          "file": "packages/models/src/enums/address_type.ts",
+          "hash": "9539400824502184296"
+        },
+        {
+          "file": "packages/models/src/enums/adjustment_status.ts",
+          "hash": "7494227108324703608"
+        },
+        {
+          "file": "packages/models/src/enums/attribute_value_action.ts",
+          "hash": "11463945141434723770"
+        },
+        {
+          "file": "packages/models/src/enums/budgeting_category.ts",
+          "hash": "3627694899388248462"
+        },
+        {
+          "file": "packages/models/src/enums/budgeting_type.ts",
+          "hash": "6825712175618577871"
+        },
+        {
+          "file": "packages/models/src/enums/budgeting_value_type.ts",
+          "hash": "10767270558675757696"
+        },
+        {
+          "file": "packages/models/src/enums/category_attribute_assignment.ts",
+          "hash": "13899962105120728379"
+        },
+        {
+          "file": "packages/models/src/enums/delivery_method.ts",
+          "hash": "15912604341208699251"
+        },
+        {
+          "file": "packages/models/src/enums/inventory_order_status.ts",
+          "hash": "1686194018534765749"
+        },
+        {
+          "file": "packages/models/src/enums/inventory_order_type.ts",
+          "hash": "2289239633499851907"
+        },
+        {
+          "file": "packages/models/src/enums/inventory_report_time.ts",
+          "hash": "7251150930632921393"
+        },
+        {
+          "file": "packages/models/src/enums/inventory_status.ts",
+          "hash": "11261313044258681705"
+        },
+        {
+          "file": "packages/models/src/enums/measurement.ts",
+          "hash": "15145984826860753608"
+        },
+        {
+          "file": "packages/models/src/enums/payment_method.ts",
+          "hash": "18130030250664895301"
+        },
+        {
+          "file": "packages/models/src/enums/physical_count_report_status.ts",
+          "hash": "2737991478964587023"
+        },
+        {
+          "file": "packages/models/src/enums/physical_count_variance_status.ts",
+          "hash": "18062730019984177807"
+        },
+        {
+          "file": "packages/models/src/enums/provider_name.ts",
+          "hash": "17561386726226678759"
+        },
+        {
+          "file": "packages/models/src/enums/receiving_type.ts",
+          "hash": "2612363593481395531"
+        },
+        {
+          "file": "packages/models/src/enums/stock_movement_reference.ts",
+          "hash": "5040878770198257047"
+        },
+        {
+          "file": "packages/models/src/enums/stock_movement_transaction.ts",
+          "hash": "15597861522336862250"
+        },
+        {
+          "file": "packages/models/src/enums/stock_source_type.ts",
+          "hash": "14126718166943000304"
+        },
+        {
+          "file": "packages/models/src/enums/supply_type.ts",
+          "hash": "17192899518880539257"
+        },
+        {
+          "file": "packages/models/src/enums/user_type.ts",
+          "hash": "14451951631605877066"
+        },
+        {
+          "file": "packages/models/src/enums/warehouse_scope.ts",
+          "hash": "13963908340913983179"
+        },
+        {
+          "file": "packages/models/src/index.ts",
+          "hash": "7953485145606176745"
+        },
+        {
+          "file": "packages/models/tsconfig.json",
+          "hash": "491685942250413221"
+        },
+        {
+          "file": "packages/models/tsconfig.lib.json",
+          "hash": "11918643917605193093"
+        }
+      ],
+      "@pentacore/api": [
+        {
+          "file": "backend/api/.adonisjs/server/controllers.ts",
+          "hash": "12357764922605137063"
+        },
+        {
+          "file": "backend/api/.adonisjs/server/events.ts",
+          "hash": "12386263461417751172"
+        },
+        {
+          "file": "backend/api/.adonisjs/server/listeners.ts",
+          "hash": "16841188607900634967"
+        },
+        {
+          "file": "backend/api/.adonisjs/server/routes.d.ts",
+          "hash": "11174716312866961959"
+        },
+        {
+          "file": "backend/api/.editorconfig",
+          "hash": "11865610914450534854"
+        },
+        {
+          "file": "backend/api/.env.example",
+          "hash": "9712978631755138625"
+        },
+        {
+          "file": "backend/api/.gitignore",
+          "hash": "12212150450626913452"
+        },
+        {
+          "file": "backend/api/.prettierignore",
+          "hash": "10107104284212497402"
+        },
+        {
+          "file": "backend/api/ace.js",
+          "hash": "3477296333123484382"
+        },
+        {
+          "file": "backend/api/adonisrc.ts",
+          "hash": "223266476195859028"
+        },
+        {
+          "file": "backend/api/app/controllers/adjustments_controller.ts",
+          "hash": "4073836563542022761"
+        },
+        {
+          "file": "backend/api/app/controllers/attribute_values_controller.ts",
+          "hash": "1645877113374145605"
+        },
+        {
+          "file": "backend/api/app/controllers/attributes_controller.ts",
+          "hash": "1575355019459766898"
+        },
+        {
+          "file": "backend/api/app/controllers/auth_controller.ts",
+          "hash": "247340696145367470"
+        },
+        {
+          "file": "backend/api/app/controllers/budgetings_controller.ts",
+          "hash": "9224323250597212426"
+        },
+        {
+          "file": "backend/api/app/controllers/categories_controller.ts",
+          "hash": "1853454634384155023"
+        },
+        {
+          "file": "backend/api/app/controllers/customers_controller.ts",
+          "hash": "10374361273992726086"
+        },
+        {
+          "file": "backend/api/app/controllers/employees_controller.ts",
+          "hash": "2134442864593218025"
+        },
+        {
+          "file": "backend/api/app/controllers/inventories_controller.ts",
+          "hash": "7799189510023372715"
+        },
+        {
+          "file": "backend/api/app/controllers/inventory_order_items_controller.ts",
+          "hash": "5320996036976343592"
+        },
+        {
+          "file": "backend/api/app/controllers/inventory_orders_controller.ts",
+          "hash": "12439676950850783469"
+        },
+        {
+          "file": "backend/api/app/controllers/physical_count_report_items_controller.ts",
+          "hash": "1900700811062296919"
+        },
+        {
+          "file": "backend/api/app/controllers/physical_count_reports_controller.ts",
+          "hash": "7616937053355134343"
+        },
+        {
+          "file": "backend/api/app/controllers/product_images_controller.ts",
+          "hash": "1951631495057757744"
+        },
+        {
+          "file": "backend/api/app/controllers/products_controller.ts",
+          "hash": "1990307747512557788"
+        },
+        {
+          "file": "backend/api/app/controllers/purchase_orders_controller.ts",
+          "hash": "6005625878696620847"
+        },
+        {
+          "file": "backend/api/app/controllers/return_policies_controller.ts",
+          "hash": "5739346048511239216"
+        },
+        {
+          "file": "backend/api/app/controllers/sub_categories_controller.ts",
+          "hash": "18157786573177431573"
+        },
+        {
+          "file": "backend/api/app/controllers/transfer_orders_controller.ts",
+          "hash": "3557388556098225419"
+        },
+        {
+          "file": "backend/api/app/controllers/variations_controller.ts",
+          "hash": "14138108606236638526"
+        },
+        {
+          "file": "backend/api/app/controllers/warehouses_controller.ts",
+          "hash": "12397120676837037288"
+        },
+        {
+          "file": "backend/api/app/exceptions/handler.ts",
+          "hash": "730880217145042593"
+        },
+        {
+          "file": "backend/api/app/helpers/normalize_confirm_inventory_order_items.ts",
+          "hash": "4241961353263146536"
+        },
+        {
+          "file": "backend/api/app/listeners/physical_count_variance_listener.ts",
+          "hash": "1551408828895012930"
+        },
+        {
+          "file": "backend/api/app/middleware/auth_middleware.ts",
+          "hash": "16505216407148582126"
+        },
+        {
+          "file": "backend/api/app/middleware/container_bindings_middleware.ts",
+          "hash": "13376073306998002636"
+        },
+        {
+          "file": "backend/api/app/middleware/force_json_response_middleware.ts",
+          "hash": "17072095641708251448"
+        },
+        {
+          "file": "backend/api/app/middleware/guest_middleware.ts",
+          "hash": "17955756918768163091"
+        },
+        {
+          "file": "backend/api/app/middleware/silent_auth_middleware.ts",
+          "hash": "16868767849961430227"
+        },
+        {
+          "file": "backend/api/app/models/address.ts",
+          "hash": "14229945956856095908"
+        },
+        {
+          "file": "backend/api/app/models/adjustment.ts",
+          "hash": "6302002839076902203"
+        },
+        {
+          "file": "backend/api/app/models/attribute.ts",
+          "hash": "13577873938166469173"
+        },
+        {
+          "file": "backend/api/app/models/attribute_value.ts",
+          "hash": "2100135102330883250"
+        },
+        {
+          "file": "backend/api/app/models/budgeting.ts",
+          "hash": "18245553818874663338"
+        },
+        {
+          "file": "backend/api/app/models/category.ts",
+          "hash": "17061197872672710803"
+        },
+        {
+          "file": "backend/api/app/models/city.ts",
+          "hash": "1141354356346201106"
+        },
+        {
+          "file": "backend/api/app/models/country.ts",
+          "hash": "5284989514620280372"
+        },
+        {
+          "file": "backend/api/app/models/customer_profile.ts",
+          "hash": "8859939072098365815"
+        },
+        {
+          "file": "backend/api/app/models/inventory_order.ts",
+          "hash": "7500483217635659594"
+        },
+        {
+          "file": "backend/api/app/models/inventory_order_item.ts",
+          "hash": "3945062163506027558"
+        },
+        {
+          "file": "backend/api/app/models/inventory_snapshot.ts",
+          "hash": "6234430174109159502"
+        },
+        {
+          "file": "backend/api/app/models/inventory_snapshot_item.ts",
+          "hash": "13962010364956278043"
+        },
+        {
+          "file": "backend/api/app/models/o_auth_provider.ts",
+          "hash": "15837666271161971886"
+        },
+        {
+          "file": "backend/api/app/models/permission.ts",
+          "hash": "7032793493188782572"
+        },
+        {
+          "file": "backend/api/app/models/physical_count_report.ts",
+          "hash": "5157581844930842339"
+        },
+        {
+          "file": "backend/api/app/models/physical_count_report_item.ts",
+          "hash": "12102063356567568774"
+        },
+        {
+          "file": "backend/api/app/models/physical_count_variance.ts",
+          "hash": "7494928029672837121"
+        },
+        {
+          "file": "backend/api/app/models/product.ts",
+          "hash": "2230881835949750268"
+        },
+        {
+          "file": "backend/api/app/models/product_image.ts",
+          "hash": "9819784705637740987"
+        },
+        {
+          "file": "backend/api/app/models/province.ts",
+          "hash": "7382246759936339207"
+        },
+        {
+          "file": "backend/api/app/models/purchase_order.ts",
+          "hash": "2179832247244445406"
+        },
+        {
+          "file": "backend/api/app/models/return_policy.ts",
+          "hash": "10666600852167343320"
+        },
+        {
+          "file": "backend/api/app/models/role.ts",
+          "hash": "639202124859643601"
+        },
+        {
+          "file": "backend/api/app/models/stock_movement.ts",
+          "hash": "3739743422288781055"
+        },
+        {
+          "file": "backend/api/app/models/sub_category.ts",
+          "hash": "1113597951563413984"
+        },
+        {
+          "file": "backend/api/app/models/supplier.ts",
+          "hash": "14461342592745446304"
+        },
+        {
+          "file": "backend/api/app/models/transfer_order.ts",
+          "hash": "11852937275069209066"
+        },
+        {
+          "file": "backend/api/app/models/user.ts",
+          "hash": "14653467620440470470"
+        },
+        {
+          "file": "backend/api/app/models/variation.ts",
+          "hash": "11091565907850750039"
+        },
+        {
+          "file": "backend/api/app/models/warehouse.ts",
+          "hash": "2044958985029027297"
+        },
+        {
+          "file": "backend/api/app/models/warehouse_stock.ts",
+          "hash": "17363442428674176871"
+        },
+        {
+          "file": "backend/api/app/models/warehouse_stock_batch.ts",
+          "hash": "2427018106607581773"
+        },
+        {
+          "file": "backend/api/app/services/address_service.ts",
+          "hash": "12879064489654320360"
+        },
+        {
+          "file": "backend/api/app/services/adjustment_items_service.ts",
+          "hash": "12651790284604224601"
+        },
+        {
+          "file": "backend/api/app/services/adjustments_service.ts",
+          "hash": "4595080467132207321"
+        },
+        {
+          "file": "backend/api/app/services/attribute_values_service.ts",
+          "hash": "2089647146107012891"
+        },
+        {
+          "file": "backend/api/app/services/attributes_service.ts",
+          "hash": "11935403388957045011"
+        },
+        {
+          "file": "backend/api/app/services/auth_service.ts",
+          "hash": "7233821702232014442"
+        },
+        {
+          "file": "backend/api/app/services/budgeting_service.ts",
+          "hash": "17077248642231756503"
+        },
+        {
+          "file": "backend/api/app/services/categories_service.ts",
+          "hash": "10760414678081416618"
+        },
+        {
+          "file": "backend/api/app/services/customers_service.ts",
+          "hash": "12737784468830293667"
+        },
+        {
+          "file": "backend/api/app/services/employees_service.ts",
+          "hash": "6558924244141192944"
+        },
+        {
+          "file": "backend/api/app/services/inventories_service.ts",
+          "hash": "3525279464825443145"
+        },
+        {
+          "file": "backend/api/app/services/inventory_order_items_service.ts",
+          "hash": "1438830448716032887"
+        },
+        {
+          "file": "backend/api/app/services/inventory_orders_service.ts",
+          "hash": "4835110182467929220"
+        },
+        {
+          "file": "backend/api/app/services/inventory_snapshot_service.ts",
+          "hash": "17130679585769993183"
+        },
+        {
+          "file": "backend/api/app/services/physical_count_report_item_service.ts",
+          "hash": "11016514856783817127"
+        },
+        {
+          "file": "backend/api/app/services/physical_count_report_variance_service.ts",
+          "hash": "17612899296094337366"
+        },
+        {
+          "file": "backend/api/app/services/physical_count_reports_service.ts",
+          "hash": "1315776883148660660"
+        },
+        {
+          "file": "backend/api/app/services/product_images_service.ts",
+          "hash": "9335180866834552708"
+        },
+        {
+          "file": "backend/api/app/services/products_service.ts",
+          "hash": "2790692576311069776"
+        },
+        {
+          "file": "backend/api/app/services/purchase_orders_service.ts",
+          "hash": "16116055150687723630"
+        },
+        {
+          "file": "backend/api/app/services/return_policies_service.ts",
+          "hash": "9773124536822004656"
+        },
+        {
+          "file": "backend/api/app/services/stocks_service.ts",
+          "hash": "12520522672282322124"
+        },
+        {
+          "file": "backend/api/app/services/sub_categories_service.ts",
+          "hash": "2110752940795656448"
+        },
+        {
+          "file": "backend/api/app/services/transfer_orders_service.ts",
+          "hash": "7621088856315826686"
+        },
+        {
+          "file": "backend/api/app/services/variations_service.ts",
+          "hash": "5908067474401943194"
+        },
+        {
+          "file": "backend/api/app/services/warehouse_stock_batch_service.ts",
+          "hash": "8879777697515004908"
+        },
+        {
+          "file": "backend/api/app/services/warehouses_service.ts",
+          "hash": "17404309776869769418"
+        },
+        {
+          "file": "backend/api/bin/console.ts",
+          "hash": "1865019472680030332"
+        },
+        {
+          "file": "backend/api/bin/server.ts",
+          "hash": "17884583259250241415"
+        },
+        {
+          "file": "backend/api/bin/test.ts",
+          "hash": "1376336991517001216"
+        },
+        {
+          "file": "backend/api/config/ally.ts",
+          "hash": "8213886661339931746"
+        },
+        {
+          "file": "backend/api/config/app.ts",
+          "hash": "3339079851628025413"
+        },
+        {
+          "file": "backend/api/config/auth.ts",
+          "hash": "17262719898971014053"
+        },
+        {
+          "file": "backend/api/config/bodyparser.ts",
+          "hash": "7446426491078618688"
+        },
+        {
+          "file": "backend/api/config/cache.ts",
+          "hash": "4127510576052076151"
+        },
+        {
+          "file": "backend/api/config/cors.ts",
+          "hash": "3189012618994018764"
+        },
+        {
+          "file": "backend/api/config/database.ts",
+          "hash": "6328536851697497669"
+        },
+        {
+          "file": "backend/api/config/drive.ts",
+          "hash": "10271544789066168869"
+        },
+        {
+          "file": "backend/api/config/encryption.ts",
+          "hash": "3633986831150696354"
+        },
+        {
+          "file": "backend/api/config/hash.ts",
+          "hash": "17490154772935848561"
+        },
+        {
+          "file": "backend/api/config/limiter.ts",
+          "hash": "10329174073817394412"
+        },
+        {
+          "file": "backend/api/config/logger.ts",
+          "hash": "6913202009270446569"
+        },
+        {
+          "file": "backend/api/config/otel.ts",
+          "hash": "16927128464993790218"
+        },
+        {
+          "file": "backend/api/config/session.ts",
+          "hash": "14951507931269424667"
+        },
+        {
+          "file": "backend/api/config/shield.ts",
+          "hash": "12090991042559584048"
+        },
+        {
+          "file": "backend/api/config/static.ts",
+          "hash": "11344790811219320772"
+        },
+        {
+          "file": "backend/api/database/factories/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "backend/api/database/migrations/1764010634052_create_setup_extensions_table.ts",
+          "hash": "16194831524509295360"
+        },
+        {
+          "file": "backend/api/database/migrations/1765315270661_create_users_table.ts",
+          "hash": "10403426283426799744"
+        },
+        {
+          "file": "backend/api/database/migrations/1768477963251_create_rate_limits_table.ts",
+          "hash": "15515118375839373337"
+        },
+        {
+          "file": "backend/api/database/migrations/1769011662234_create_o_auth_providers_table.ts",
+          "hash": "10826308359541778696"
+        },
+        {
+          "file": "backend/api/database/migrations/1769325634384_create_countries_table.ts",
+          "hash": "15725670261020517037"
+        },
+        {
+          "file": "backend/api/database/migrations/1769327088254_create_cities_table.ts",
+          "hash": "10096724060355395217"
+        },
+        {
+          "file": "backend/api/database/migrations/1769327506790_create_provinces_table.ts",
+          "hash": "907697893753528188"
+        },
+        {
+          "file": "backend/api/database/migrations/1769327615201_create_addresses_table.ts",
+          "hash": "8353959774401132784"
+        },
+        {
+          "file": "backend/api/database/migrations/1769328086172_create_normalized_username_and_address_columns.ts",
+          "hash": "6346779856938880585"
+        },
+        {
+          "file": "backend/api/database/migrations/1769328460220_create_roles_table.ts",
+          "hash": "14676099655216086407"
+        },
+        {
+          "file": "backend/api/database/migrations/1769328558234_create_permissions_table.ts",
+          "hash": "15222361273842741357"
+        },
+        {
+          "file": "backend/api/database/migrations/1769328615002_create_role_permissions_table.ts",
+          "hash": "976713460670708622"
+        },
+        {
+          "file": "backend/api/database/migrations/1769328878326_create_user_roles_table.ts",
+          "hash": "10119592604324437494"
+        },
+        {
+          "file": "backend/api/database/migrations/1769328985958_create_user_addresses_table.ts",
+          "hash": "17205685400199925303"
+        },
+        {
+          "file": "backend/api/database/migrations/1769330329995_create_warehouses_table.ts",
+          "hash": "262766132694009222"
+        },
+        {
+          "file": "backend/api/database/migrations/1769430563069_create_customer_profiles_table.ts",
+          "hash": "9860629848962773934"
+        },
+        {
+          "file": "backend/api/database/migrations/1769430563069_create_return_policies_table.ts",
+          "hash": "14612021512299614153"
+        },
+        {
+          "file": "backend/api/database/migrations/1769433785158_create_categories_table.ts",
+          "hash": "830905992083410127"
+        },
+        {
+          "file": "backend/api/database/migrations/1769433785159_create_sub_categories_table.ts",
+          "hash": "2859786732445553587"
+        },
+        {
+          "file": "backend/api/database/migrations/1769433890674_create_products_table.ts",
+          "hash": "6402901035130650331"
+        },
+        {
+          "file": "backend/api/database/migrations/1769436015308_create_attributes_table.ts",
+          "hash": "10347063184844246295"
+        },
+        {
+          "file": "backend/api/database/migrations/1769436160982_create_attribute_values_table.ts",
+          "hash": "208370087160170664"
+        },
+        {
+          "file": "backend/api/database/migrations/1769436280739_create_product_images_table.ts",
+          "hash": "13908951319317871302"
+        },
+        {
+          "file": "backend/api/database/migrations/1769436280740_create_variations_table.ts",
+          "hash": "12041559578025011381"
+        },
+        {
+          "file": "backend/api/database/migrations/1769436497261_create_variation_attributes_table.ts",
+          "hash": "1064910126915105500"
+        },
+        {
+          "file": "backend/api/database/migrations/1769567080601_create_warehouse_scopes_table.ts",
+          "hash": "11678588245927073243"
+        },
+        {
+          "file": "backend/api/database/migrations/1769576934761_product_image_thumbnail_associated_variation_columns.ts",
+          "hash": "8357487395019662671"
+        },
+        {
+          "file": "backend/api/database/migrations/1770208878205_create_cache_table.ts",
+          "hash": "16186820419616233963"
+        },
+        {
+          "file": "backend/api/database/migrations/1770208878206_create_suppliers_table.ts",
+          "hash": "11099365474511534936"
+        },
+        {
+          "file": "backend/api/database/migrations/1770791488356_create_warehouse_stocks_table.ts",
+          "hash": "9104686008203213349"
+        },
+        {
+          "file": "backend/api/database/migrations/1770794966538_create_inventory_orders_table.ts",
+          "hash": "7225090129880402671"
+        },
+        {
+          "file": "backend/api/database/migrations/1770795025444_create_inventory_order_items_table.ts",
+          "hash": "13655489721379830967"
+        },
+        {
+          "file": "backend/api/database/migrations/1770795083362_create_budgeting_table.ts",
+          "hash": "11844504165778668052"
+        },
+        {
+          "file": "backend/api/database/migrations/1770795083363_create_purchase_orders_table.ts",
+          "hash": "12279954605643864185"
+        },
+        {
+          "file": "backend/api/database/migrations/1770795125273_create_transfer_orders_table.ts",
+          "hash": "16512746768867599302"
+        },
+        {
+          "file": "backend/api/database/migrations/1770795302532_create_stock_movements_table.ts",
+          "hash": "17283352909617602660"
+        },
+        {
+          "file": "backend/api/database/migrations/1770795472028_create_adjustments_table.ts",
+          "hash": "10904832720838318927"
+        },
+        {
+          "file": "backend/api/database/migrations/1770795502153_create_adjustment_items_table.ts",
+          "hash": "14234557030021501701"
+        },
+        {
+          "file": "backend/api/database/migrations/1770795980480_create_physical_count_reports_table.ts",
+          "hash": "2028251429566075903"
+        },
+        {
+          "file": "backend/api/database/migrations/1770796008372_create_physical_count_report_items_table.ts",
+          "hash": "7221842323204644391"
+        },
+        {
+          "file": "backend/api/database/migrations/1771031911166_create_inventory_order_staffs_table.ts",
+          "hash": "6069871945842011206"
+        },
+        {
+          "file": "backend/api/database/migrations/1771238744806_create_inventory_snapshots_table.ts",
+          "hash": "16256554240343576453"
+        },
+        {
+          "file": "backend/api/database/migrations/1771238760254_create_inventory_snapshot_items_table.ts",
+          "hash": "12055090396484795791"
+        },
+        {
+          "file": "backend/api/database/migrations/1771318659537_create_physical_count_variances_table.ts",
+          "hash": "10869865641299003815"
+        },
+        {
+          "file": "backend/api/database/migrations/1771896802986_create_warehouse_stock_batches_table.ts",
+          "hash": "6178297772012384222"
+        },
+        {
+          "file": "backend/api/database/schema.ts",
+          "hash": "15883190043674016799"
+        },
+        {
+          "file": "backend/api/database/seeders/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "backend/api/eslint.config.js",
+          "hash": "9045597924482008404"
+        },
+        {
+          "file": "backend/api/moon.yml",
+          "hash": "12252498032755258437"
+        },
+        {
+          "file": "backend/api/otel.ts",
+          "hash": "13332887927344513091"
+        },
+        {
+          "file": "backend/api/package.json",
+          "hash": "7074027995459668112",
+          "deps": [
+            "npm:@adonisjs/assembler",
+            "npm:@adonisjs/eslint-config",
+            "npm:@adonisjs/prettier-config",
+            "npm:@adonisjs/tsconfig",
+            "npm:@japa/api-client",
+            "npm:@japa/assert",
+            "npm:@japa/browser-client",
+            "npm:@japa/plugin-adonisjs",
+            "npm:@japa/runner",
+            "npm:@playwright/test",
+            "npm:@poppinss/ts-exec",
+            "npm:@types/luxon",
+            "npm:@types/node@22.19.6",
+            "npm:@types/sinon",
+            "npm:eslint@10.0.2",
+            "npm:hot-hook",
+            "npm:pino-pretty",
+            "npm:playwright@1.57.0",
+            "npm:prettier",
+            "npm:sinon",
+            "npm:timekeeper",
+            "npm:typescript",
+            "npm:youch",
+            "npm:@adonisjs/ally",
+            "npm:@adonisjs/auth",
+            "npm:@adonisjs/cache",
+            "npm:@adonisjs/core",
+            "npm:@adonisjs/cors",
+            "npm:@adonisjs/drive",
+            "npm:@adonisjs/limiter",
+            "npm:@adonisjs/lucid",
+            "npm:@adonisjs/otel",
+            "npm:@adonisjs/session",
+            "npm:@adonisjs/shield",
+            "npm:@adonisjs/static",
+            "npm:@opentelemetry/exporter-logs-otlp-http",
+            "@pentacore/models",
+            "@pentacore/utils",
+            "@pentacore/validators",
+            "npm:@vinejs/vine",
+            "npm:cron",
+            "npm:isomorphic-dompurify",
+            "npm:luxon",
+            "npm:pg",
+            "npm:reflect-metadata"
+          ]
+        },
+        {
+          "file": "backend/api/playwright.config.ts",
+          "hash": "13874802626573440607"
+        },
+        {
+          "file": "backend/api/providers/scheduler_provider.ts",
+          "hash": "12714470770237452960"
+        },
+        {
+          "file": "backend/api/start/env.ts",
+          "hash": "15129436764270470432"
+        },
+        {
+          "file": "backend/api/start/events.ts",
+          "hash": "820083675581774161"
+        },
+        {
+          "file": "backend/api/start/kernel.ts",
+          "hash": "10087754614500246894"
+        },
+        {
+          "file": "backend/api/start/limiter.ts",
+          "hash": "17368503545964974663"
+        },
+        {
+          "file": "backend/api/start/routes.ts",
+          "hash": "3357996610826311662"
+        },
+        {
+          "file": "backend/api/start/scheduler.ts",
+          "hash": "8391983582620773816"
+        },
+        {
+          "file": "backend/api/tasks/closing_inventory_snapshot_task.ts",
+          "hash": "7796101947440338948"
+        },
+        {
+          "file": "backend/api/tasks/opening_inventory_snapshot_task.ts",
+          "hash": "17103243405475026652"
+        },
+        {
+          "file": "backend/api/tests/bootstrap.ts",
+          "hash": "13811727746317460199"
+        },
+        {
+          "file": "backend/api/tests/browser/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "backend/api/tests/e2e/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "backend/api/tests/stress/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "backend/api/tests/unit/.gitkeep",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "backend/api/tsconfig.base.json",
+          "hash": "9274316675379132863"
+        },
+        {
+          "file": "backend/api/tsconfig.json",
+          "hash": "16051996665706725515"
+        },
+        {
+          "file": "backend/api/types/events.ts",
+          "hash": "6637257776499965811"
+        }
+      ],
+      "@pentacore/ui": [
+        {
+          "file": "frontend/libs/ui/.prettierignore",
+          "hash": "810747198618963991"
+        },
+        {
+          "file": "frontend/libs/ui/.prettierrc",
+          "hash": "9108027782328998241"
+        },
+        {
+          "file": "frontend/libs/ui/README.md",
+          "hash": "4030890504414114793"
+        },
+        {
+          "file": "frontend/libs/ui/eslint.config.js",
+          "hash": "2685344225681338109"
+        },
+        {
+          "file": "frontend/libs/ui/moon.yml",
+          "hash": "14995700850322979960"
+        },
+        {
+          "file": "frontend/libs/ui/ng-package.json",
+          "hash": "13589100536163923577"
+        },
+        {
+          "file": "frontend/libs/ui/package.json",
+          "hash": "2363481503798755234",
+          "deps": [
+            "npm:@angular/cdk",
+            "npm:@angular/common",
+            "npm:@angular/core",
+            "@pentacore/models",
+            "npm:@types/jest",
+            "npm:tslib"
+          ]
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/not-found/not-found.html",
+          "hash": "10765899552441595038"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/not-found/not-found.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/not-found/not-found.spec.ts",
+          "hash": "14628836119957786570"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/not-found/not-found.ts",
+          "hash": "3814401375790723700"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/server-error/server-error.html",
+          "hash": "13642822875708783147"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/server-error/server-error.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/server-error/server-error.spec.ts",
+          "hash": "2445206443540722651"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/server-error/server-error.ts",
+          "hash": "11165434569088276496"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/unauthorized/unauthorized.html",
+          "hash": "8251883753452974282"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/unauthorized/unauthorized.scss",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/unauthorized/unauthorized.spec.ts",
+          "hash": "17703047266957527163"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/errors/unauthorized/unauthorized.ts",
+          "hash": "7698543050046117674"
+        },
+        {
+          "file": "frontend/libs/ui/src/components/styles.scss",
+          "hash": "1670928267608272037"
+        },
+        {
+          "file": "frontend/libs/ui/src/public-api.ts",
+          "hash": "17369178972122905271"
+        },
+        {
+          "file": "frontend/libs/ui/tsconfig.json",
+          "hash": "4597151478102221373"
+        },
+        {
+          "file": "frontend/libs/ui/tsconfig.lib.json",
+          "hash": "1905736297509833298"
+        },
+        {
+          "file": "frontend/libs/ui/tsconfig.lib.prod.json",
+          "hash": "12327461898229557312"
+        },
+        {
+          "file": "frontend/libs/ui/tsconfig.spec.json",
+          "hash": "14861410123329562745"
+        }
+      ],
+      "@pentacore/validators": [
+        {
+          "file": "packages/validators/moon.yml",
+          "hash": "6673693254641582126"
+        },
+        {
+          "file": "packages/validators/package.json",
+          "hash": "819750573586888184",
+          "deps": [
+            "npm:@typescript-eslint/eslint-plugin@8.48.1",
+            "npm:@typescript-eslint/parser@8.48.1",
+            "npm:eslint@9.39.1",
+            "npm:typescript",
+            "@pentacore/models"
+          ]
+        },
+        {
+          "file": "packages/validators/pnpm-lock.yaml",
+          "hash": "7077062005623109548"
+        },
+        {
+          "file": "packages/validators/src/address/address.validator.ts",
+          "hash": "11133477115171672310"
+        },
+        {
+          "file": "packages/validators/src/address/address_update.request.validator.ts",
+          "hash": "17090086677480068699"
+        },
+        {
+          "file": "packages/validators/src/adjustment/adjustment_create_request.validator.ts",
+          "hash": "5176196442866666805"
+        },
+        {
+          "file": "packages/validators/src/adjustment/adjustment_index_request.validator.ts",
+          "hash": "13809267390591362725"
+        },
+        {
+          "file": "packages/validators/src/adjustment/adjustment_update_info_request.validator.ts",
+          "hash": "17009374744504663761"
+        },
+        {
+          "file": "packages/validators/src/adjustment_item/adjustment_item_create_request.validator.ts",
+          "hash": "14631048417008857466"
+        },
+        {
+          "file": "packages/validators/src/adjustment_item/adjustment_update_item_request.validator.ts",
+          "hash": "16443071973753313667"
+        },
+        {
+          "file": "packages/validators/src/auth/change_password_request.validator.ts",
+          "hash": "936332845624278948"
+        },
+        {
+          "file": "packages/validators/src/auth/login.validator.ts",
+          "hash": "6900329965903119077"
+        },
+        {
+          "file": "packages/validators/src/auth/register.validator.ts",
+          "hash": "7494637947028789731"
+        },
+        {
+          "file": "packages/validators/src/budgeting/budgeting_index_request.validator.ts",
+          "hash": "6282712583540507678"
+        },
+        {
+          "file": "packages/validators/src/budgeting/budgeting_request.validator.ts",
+          "hash": "4673863007550312892"
+        },
+        {
+          "file": "packages/validators/src/category/categories_create.request.validator.ts",
+          "hash": "11065788054624697935"
+        },
+        {
+          "file": "packages/validators/src/category/categories_index_params.validator.ts",
+          "hash": "16585487854796276056"
+        },
+        {
+          "file": "packages/validators/src/category/categories_update_return_policy.request.validator.ts",
+          "hash": "11772106611387323280"
+        },
+        {
+          "file": "packages/validators/src/customers/customers_index_request.validator.ts",
+          "hash": "6098088523681238358"
+        },
+        {
+          "file": "packages/validators/src/employees/create_employee_request.validator.ts",
+          "hash": "1348584954083009181"
+        },
+        {
+          "file": "packages/validators/src/employees/employee_index_request.validator.ts",
+          "hash": "7197646596760172032"
+        },
+        {
+          "file": "packages/validators/src/employees/employee_update_warehouse_scope_request.validator.ts",
+          "hash": "13863253042168089579"
+        },
+        {
+          "file": "packages/validators/src/index.ts",
+          "hash": "12482454314549441316"
+        },
+        {
+          "file": "packages/validators/src/inventory/inventory_index_params.validator.ts",
+          "hash": "3944333908809667325"
+        },
+        {
+          "file": "packages/validators/src/inventory_order/confirm_inventory_order_item.validator.ts",
+          "hash": "1755369765287921309"
+        },
+        {
+          "file": "packages/validators/src/inventory_order/inventory_order_index_request.validator.ts",
+          "hash": "11653582147562063475"
+        },
+        {
+          "file": "packages/validators/src/inventory_order/inventory_order_item.validator.ts",
+          "hash": "5174477505233284032"
+        },
+        {
+          "file": "packages/validators/src/inventory_order/update_inventory_order_item_request.validator.ts",
+          "hash": "13336831749435971293"
+        },
+        {
+          "file": "packages/validators/src/physical_count_report/create_physical_count_report_request.validator.ts",
+          "hash": "5040467796075275913"
+        },
+        {
+          "file": "packages/validators/src/physical_count_report/physical_count_report_index_request.validator.ts",
+          "hash": "14631676085037636509"
+        },
+        {
+          "file": "packages/validators/src/physical_count_report/physical_count_report_request_item.validator.ts",
+          "hash": "749675787922453290"
+        },
+        {
+          "file": "packages/validators/src/physical_count_report/update_physical_count_report_item_request.validator.ts",
+          "hash": "639766389538437573"
+        },
+        {
+          "file": "packages/validators/src/product/product_create.request.validator.ts",
+          "hash": "13163363725720146914"
+        },
+        {
+          "file": "packages/validators/src/product/product_index_params.validator.ts",
+          "hash": "6215225998219334457"
+        },
+        {
+          "file": "packages/validators/src/product/product_update_basic_info_request.validator.ts",
+          "hash": "633389145791932555"
+        },
+        {
+          "file": "packages/validators/src/product_image/product_image_create.request.validator.ts",
+          "hash": "14294327375305538634"
+        },
+        {
+          "file": "packages/validators/src/purchase_order/confirm_purchase_order_request.validator.ts",
+          "hash": "7085574633086002294"
+        },
+        {
+          "file": "packages/validators/src/purchase_order/purchase_order_create_request.validator.ts",
+          "hash": "3276199929899746717"
+        },
+        {
+          "file": "packages/validators/src/return_policy/return_policy_create.request.validator.ts",
+          "hash": "3422893568590751146"
+        },
+        {
+          "file": "packages/validators/src/return_policy/return_policy_update.request.validator.ts",
+          "hash": "6492532625058857555"
+        },
+        {
+          "file": "packages/validators/src/shared/attribute_value.ts",
+          "hash": "18102413762694169320"
+        },
+        {
+          "file": "packages/validators/src/shared/date_range_request.validator.ts",
+          "hash": "13724305388682904374"
+        },
+        {
+          "file": "packages/validators/src/shared/id.validator.ts",
+          "hash": "7927561929788101185"
+        },
+        {
+          "file": "packages/validators/src/shared/uuid.validator.ts",
+          "hash": "15007035735289362888"
+        },
+        {
+          "file": "packages/validators/src/shared/warehouse_variation_config.request.validator.ts",
+          "hash": "13223858083514126080"
+        },
+        {
+          "file": "packages/validators/src/store_products/store_products_update_info_request.validator.ts",
+          "hash": "13037969469907241948"
+        },
+        {
+          "file": "packages/validators/src/transfer_order/confirm_transfer_order_request.validator.ts",
+          "hash": "13145668669253444674"
+        },
+        {
+          "file": "packages/validators/src/transfer_order/transfer_order_create_request.validator.ts",
+          "hash": "14339262401432281774"
+        },
+        {
+          "file": "packages/validators/src/variation/variation_create.request.validator.ts",
+          "hash": "4522231554556454550"
+        },
+        {
+          "file": "packages/validators/src/variation/variation_set_price_request.validator.ts",
+          "hash": "9172811978659990266"
+        },
+        {
+          "file": "packages/validators/src/variation/variation_update_request.validator.ts",
+          "hash": "9452710746229194628"
+        },
+        {
+          "file": "packages/validators/src/variation_attribute/variation_attribute_update.request.validator.ts",
+          "hash": "3014952484011284614"
+        },
+        {
+          "file": "packages/validators/src/variation_attribute/variation_attributes_index.response.ts",
+          "hash": "17503539468774284756"
+        },
+        {
+          "file": "packages/validators/src/variation_attribute/variation_attributes_request.validator.ts",
+          "hash": "14467153116315135474"
+        },
+        {
+          "file": "packages/validators/src/variation_attribute_values/variation_attribute_values_update.request.validator.ts",
+          "hash": "11315917619081270625"
+        },
+        {
+          "file": "packages/validators/src/warehouse/warehouse_create_request.validator.ts",
+          "hash": "13449085081342759467"
+        },
+        {
+          "file": "packages/validators/src/warehouse/warehouse_index_params.validator.ts",
+          "hash": "17607538049319731123"
+        },
+        {
+          "file": "packages/validators/src/warehouse/warehouse_staff_request.validator.ts",
+          "hash": "1843369508930993887"
+        },
+        {
+          "file": "packages/validators/src/warehouse/warehouse_toggle_status_request.validator.ts",
+          "hash": "2091013157818744987"
+        },
+        {
+          "file": "packages/validators/src/warehouse/warehouse_update_request.validator.ts",
+          "hash": "83950445212652114"
+        },
+        {
+          "file": "packages/validators/tsconfig.json",
+          "hash": "7500819222493861483"
+        },
+        {
+          "file": "packages/validators/tsconfig.lib.json",
+          "hash": "15212428386607961781"
+        }
+      ],
+      "@pentacore/docs": [
+        {
+          "file": "docs/.vitepress/cache/deps/_metadata.json",
+          "hash": "4023439615057955546"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/chunk-R5JKLVJE.js",
+          "hash": "8949049344070495790"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/chunk-R5JKLVJE.js.map",
+          "hash": "7429342794869142216"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/chunk-S5X5IXZH.js",
+          "hash": "2781035501033090727"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/chunk-S5X5IXZH.js.map",
+          "hash": "17514512367428753246"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/package.json",
+          "hash": "8630294688235076505"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___@vue_devtools-api.js",
+          "hash": "446188502164963916"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___@vue_devtools-api.js.map",
+          "hash": "13335473509733072702"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___@vueuse_core.js",
+          "hash": "3531626799562470837"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___@vueuse_core.js.map",
+          "hash": "9947606979680686569"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___@vueuse_integrations_useFocusTrap.js",
+          "hash": "17542212751787099889"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___@vueuse_integrations_useFocusTrap.js.map",
+          "hash": "821553666880407888"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___mark__js_src_vanilla__js.js",
+          "hash": "4498942932816032641"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___mark__js_src_vanilla__js.js.map",
+          "hash": "12349103215637755652"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___minisearch.js",
+          "hash": "16237284834399006524"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vitepress___minisearch.js.map",
+          "hash": "921264458354536392"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vue.js",
+          "hash": "332950367808647524"
+        },
+        {
+          "file": "docs/.vitepress/cache/deps/vue.js.map",
+          "hash": "9947606979680686569"
+        },
+        {
+          "file": "docs/.vitepress/config.mts",
+          "hash": "11454312597876835166"
+        },
+        {
+          "file": "docs/files/applications/api.md",
+          "hash": "16868780414378804451"
+        },
+        {
+          "file": "docs/files/applications/internal.md",
+          "hash": "15846158844649509153"
+        },
+        {
+          "file": "docs/files/applications/model.md",
+          "hash": "17625190647704451631"
+        },
+        {
+          "file": "docs/files/applications/packages.md",
+          "hash": "16485026133866395209"
+        },
+        {
+          "file": "docs/files/applications/portal.md",
+          "hash": "11359598536461329222"
+        },
+        {
+          "file": "docs/files/applications/store.md",
+          "hash": "14163495749636658658"
+        },
+        {
+          "file": "docs/files/assets/projects_graph.png",
+          "hash": "3482576606808537302"
+        },
+        {
+          "file": "docs/files/assets/projects_graph_plain.png",
+          "hash": "5070916446338310137"
+        },
+        {
+          "file": "docs/files/guides/backend.md",
+          "hash": "3244421341483603138"
+        },
+        {
+          "file": "docs/files/guides/development-flow.md",
+          "hash": "17678236909185726629"
+        },
+        {
+          "file": "docs/files/guides/frontend.md",
+          "hash": "5736153866782603982"
+        },
+        {
+          "file": "docs/files/start-here/installation.md",
+          "hash": "2089692207318886605"
+        },
+        {
+          "file": "docs/files/start-here/overview.md",
+          "hash": "3854273479950040694"
+        },
+        {
+          "file": "docs/files/start-here/project-structure.md",
+          "hash": "12644731864437629899"
+        },
+        {
+          "file": "docs/files/start-here/run-projects.md",
+          "hash": "4985434745838226938"
+        },
+        {
+          "file": "docs/files/testing/testing-overview.md",
+          "hash": "6366091627724429195"
+        },
+        {
+          "file": "docs/index.md",
+          "hash": "11952232177152817633"
+        },
+        {
+          "file": "docs/moon.yml",
+          "hash": "642656471690981141"
+        },
+        {
+          "file": "docs/package.json",
+          "hash": "16248443015562911379",
+          "deps": [
+            "npm:vitepress",
+            "npm:vitepress-carbon"
+          ]
+        },
+        {
+          "file": "docs/public/favicon.ico",
+          "hash": "5020979498593636864"
+        },
+        {
+          "file": "docs/public/logo.svg",
+          "hash": "893701410254608327"
+        }
+      ],
+      "@pentacore/utils": [
+        {
+          "file": "packages/utils/eslint.config.ts",
+          "hash": "14573098094459618591"
+        },
+        {
+          "file": "packages/utils/moon.yml",
+          "hash": "470135050945047561"
+        },
+        {
+          "file": "packages/utils/package.json",
+          "hash": "4393716645023805174",
+          "deps": [
+            "npm:@eslint/js@9.39.1",
+            "npm:eslint@9.39.1",
+            "npm:globals@16.5.0",
+            "npm:typescript-eslint@8.46.4"
+          ]
+        },
+        {
+          "file": "packages/utils/pnpm-lock.yaml",
+          "hash": "12108480229900642482"
+        },
+        {
+          "file": "packages/utils/src/index.ts",
+          "hash": "14771468769450476965"
+        },
+        {
+          "file": "packages/utils/src/normalize.ts",
+          "hash": "1654643585805642490"
+        },
+        {
+          "file": "packages/utils/tsconfig.json",
+          "hash": "8223073846667703354"
+        },
+        {
+          "file": "packages/utils/tsconfig.lib.json",
+          "hash": "15212428386607961781"
+        }
+      ]
+    },
+    "nonProjectFiles": [
+      {
+        "file": ".github/CODEOWNERS",
+        "hash": "15093987803805481702"
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "hash": "15605737112566505876"
+      },
+      {
+        "file": ".gitignore",
+        "hash": "13715133263722491048"
+      },
+      {
+        "file": ".moon/tasks/node.yml",
+        "hash": "17692342596463752655"
+      },
+      {
+        "file": ".moon/toolchain.yml",
+        "hash": "851911950993729080"
+      },
+      {
+        "file": ".moon/workspace.yml",
+        "hash": "8120687257319661727"
+      },
+      {
+        "file": ".vscode/settings.json",
+        "hash": "10116858094771371676"
+      },
+      {
+        "file": "README.md",
+        "hash": "11234338859307310718"
+      },
+      {
+        "file": "backend/model/.gitignore",
+        "hash": "13952920357847090238"
+      },
+      {
+        "file": "backend/model/__init__.py",
+        "hash": "3244421341483603138"
+      },
+      {
+        "file": "backend/model/main.py",
+        "hash": "6362173215369094670"
+      },
+      {
+        "file": "backend/model/moon.yml",
+        "hash": "170251596692642277"
+      },
+      {
+        "file": "backend/model/requirements.txt",
+        "hash": "15257230267556024833"
+      },
+      {
+        "file": "package-lock.json",
+        "hash": "3005394942427778977"
+      },
+      {
+        "file": "package.json",
+        "hash": "16142439109502074898"
+      },
+      {
+        "file": "pnpm-lock.yaml",
+        "hash": "10269392007642767075"
+      },
+      {
+        "file": "pnpm-workspace.yaml",
+        "hash": "5516161294320839099"
+      },
+      {
+        "file": "tsconfig.eslint.json",
+        "hash": "2052462452178634444"
+      },
+      {
+        "file": "tsconfig.json",
+        "hash": "15288956733852127158"
+      }
+    ]
+  },
+  "externalNodesHash": "2455763114030265836"
+}

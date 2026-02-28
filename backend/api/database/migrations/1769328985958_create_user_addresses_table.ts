@@ -14,8 +14,8 @@ export default class extends BaseSchema {
         .references('addresses.id')
         .onDelete('CASCADE')
       table.enum('address_type', Object.values(AddressType)).notNullable()
-
       table.primary(['user_id', 'address_id'])
+      table.timestamp('created_at').nullable()
     })
   }
 

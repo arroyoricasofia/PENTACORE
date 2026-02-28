@@ -187,6 +187,7 @@ export class CategorySchema extends BaseModel {
     'name',
     'slug',
     'measurement',
+    'path',
     'returnPolicyId',
     'createdAt',
     'updatedAt',
@@ -201,6 +202,8 @@ export class CategorySchema extends BaseModel {
   declare slug: string
   @column()
   declare measurement: string
+  @column()
+  declare path: string | null
   @column()
   declare returnPolicyId: number | null
   @column.dateTime({ autoCreate: true })
@@ -370,6 +373,7 @@ export class InventorySnapshotItemSchema extends BaseModel {
     'reserved',
     'criticalLevel',
     'lowStockLevel',
+    'isActive',
     'createdAt',
   ] as const
   $columns = InventorySnapshotItemSchema.$columns
@@ -391,6 +395,8 @@ export class InventorySnapshotItemSchema extends BaseModel {
   declare criticalLevel: number | null
   @column()
   declare lowStockLevel: number | null
+  @column()
+  declare isActive: boolean | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
 }
@@ -458,21 +464,23 @@ export class OAuthProviderSchema extends BaseModel {
 }
 
 export class PermissionSchema extends BaseModel {
-  static $columns = ['id', 'permissionName', 'createdAt'] as const
+  static $columns = ['id', 'name', 'createdAt', 'updatedAt'] as const
   $columns = PermissionSchema.$columns
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare permissionName: string
+  declare name: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class PhysicalCountReportItemSchema extends BaseModel {
   static $columns = [
     'id',
     'reportId',
-    'inventoryId',
+    'variationId',
     'time',
     'good',
     'semiDamaged',
@@ -486,7 +494,7 @@ export class PhysicalCountReportItemSchema extends BaseModel {
   @column()
   declare reportId: string | null
   @column()
-  declare inventoryId: number | null
+  declare variationId: number | null
   @column()
   declare time: string
   @column()
@@ -814,12 +822,14 @@ export class StockMovementSchema extends BaseModel {
 }
 
 export class SubCategorySchema extends BaseModel {
-  static $columns = ['id', 'category', 'slug', 'createdAt', 'updatedAt'] as const
+  static $columns = ['id', 'categoryId', 'name', 'slug', 'createdAt', 'updatedAt'] as const
   $columns = SubCategorySchema.$columns
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare category: number | null
+  declare categoryId: number | null
+  @column()
+  declare name: string
   @column()
   declare slug: string
   @column.dateTime({ autoCreate: true })
@@ -871,7 +881,7 @@ export class TransferOrderSchema extends BaseModel {
 }
 
 export class UserAddressSchema extends BaseModel {
-  static $columns = ['userId', 'addressId', 'addressType'] as const
+  static $columns = ['userId', 'addressId', 'addressType', 'createdAt'] as const
   $columns = UserAddressSchema.$columns
   @column()
   declare userId: string
@@ -879,15 +889,19 @@ export class UserAddressSchema extends BaseModel {
   declare addressId: number
   @column()
   declare addressType: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
 }
 
 export class UserRoleSchema extends BaseModel {
-  static $columns = ['userId', 'roleId'] as const
+  static $columns = ['userId', 'roleId', 'createdAt'] as const
   $columns = UserRoleSchema.$columns
   @column()
   declare userId: string
   @column()
   declare roleId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
 }
 
 export class UserSchema extends BaseModel {
@@ -905,8 +919,8 @@ export class UserSchema extends BaseModel {
     'lastLoginAt',
     'createdAt',
     'updatedAt',
-    'normalizedUsername',
     'deletedAt',
+    'normalizedUsername',
     'warehouseScope',
   ] as const
   $columns = UserSchema.$columns
@@ -936,10 +950,10 @@ export class UserSchema extends BaseModel {
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
-  @column()
-  declare normalizedUsername: string | null
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare normalizedUsername: string | null
   @column()
   declare warehouseScope: string | null
 }
@@ -1018,7 +1032,6 @@ export class WarehouseStockBatchSchema extends BaseModel {
     'good',
     'semiDamaged',
     'damaged',
-    'receivedAt',
     'createdAt',
     'updatedAt',
   ] as const
@@ -1041,8 +1054,6 @@ export class WarehouseStockBatchSchema extends BaseModel {
   declare semiDamaged: number
   @column()
   declare damaged: number
-  @column.dateTime()
-  declare receivedAt: DateTime
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })

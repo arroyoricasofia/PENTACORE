@@ -15,7 +15,7 @@ import Variation from '#models/variation'
 import { normalize } from '@pentacore/utils'
 import StocksService from '#services/stocks_service'
 import Warehouse from '#models/warehouse'
-import ProductImage from '#models/product_image'
+import DOMPurify from 'isomorphic-dompurify'
 
 @inject()
 export default class ProductsService {
@@ -52,6 +52,29 @@ export default class ProductsService {
 
       const validValueMap = new Map(validValues.map((v) => [`${v.id}-${v.attributeId}`, v]))
 
+      // check if attributes belong to category and subcategory
+      if (request.subCategoryId) {
+        await SubCategory.query()
+          .where('id', request.subCategoryId)
+          .where('categoryId', category.id)
+          .firstOrFail()
+      }
+
+      const attributes = await category
+        .related('attributes')
+        .query()
+        .select('id')
+        .then((ids) => ids.map(Number))
+      const validAttributeIds = new Set(attributes)
+
+      for (const pair of allAttributePairs) {
+        if (!validAttributeIds.has(pair.attributeId)) {
+          logger.error('Invalid attribute for category', { pair })
+          await trx.rollback()
+          throw new Error(`Invalid attribute: ${pair.attributeId} for category: ${category.id}`)
+        }
+      }
+
       for (const pair of allAttributePairs) {
         const key = `${pair.attributeValueId}-${pair.attributeId}`
         if (!validValueMap.has(key)) {
@@ -66,14 +89,6 @@ export default class ProductsService {
       for (const av of validValues) {
         attributeValuesMap.set(av.id, av)
       }
-    }
-
-    if (
-      request.thumbnailIndex &&
-      (request.thumbnailIndex < 0 || request.thumbnailIndex >= request.images.length)
-    ) {
-      await trx.rollback()
-      throw new Error(`Invalid thumbnail index: ${request.thumbnailIndex}`)
     }
 
     const warehouseIds = await Warehouse.query({ client: trx })
@@ -92,43 +107,8 @@ export default class ProductsService {
       )
       logger.info('Product created successfully', { productId: product.id })
 
-      logger.info('assigning images to product', { count: request.images.length })
-      const imageUrlToRecord = new Map<string, ProductImage>()
-
-      await Promise.all(
-        request.images.map(async (url, index) => {
-          const productImage = await product.related('images').create(
-            {
-              order: index,
-              imageUrl: url,
-            },
-            { client: trx }
-          )
-          imageUrlToRecord.set(url, productImage)
-          return productImage
-        })
-      )
-
-      const thumbnailIndex = request.thumbnailIndex ?? 0
-      const thumbnailUrl = request.images[thumbnailIndex]
-      const thumbnailImage = thumbnailUrl ? imageUrlToRecord.get(thumbnailUrl) : null
-
-      if (thumbnailImage) {
-        product.merge({ thumbnailImageId: thumbnailImage.id })
-        await product.useTransaction(trx).save()
-      }
-
       // Create variations, resolving each variation's image URL to a ProductImage ID
       const variationPromises = variations.map(async (variation) => {
-        if (variation.image && !imageUrlToRecord.has(variation.image)) {
-          await trx.rollback()
-          throw new Error(`Variation image URL not found in imageConfigs: ${variation.image}`)
-        }
-
-        const variationImage = variation.image
-          ? (imageUrlToRecord.get(variation.image) ?? null)
-          : null
-
         const attributePairs = variation.attributes.flatMap((record) =>
           Object.entries(record).map(([attrId, valueId]) => ({
             attributeId: Number(attrId),
@@ -144,10 +124,6 @@ export default class ProductsService {
 
         const newVariation = await product.related('variations').create(
           {
-            price: variation.price,
-            imageId: variationImage?.id ?? null,
-            srp: variation.srp,
-            isAvailable: variation.isAvailable,
             sku,
           },
           { client: trx }
@@ -159,25 +135,10 @@ export default class ProductsService {
           await newVariation.related('attributeValues').attach(attributeValueIds, trx)
         }
 
-        if (variation.isDefault) {
-          await product.useTransaction(trx).related('defaultVariation').associate(newVariation)
-        }
-
         logger.info('creating stock objects for variation', newVariation.id)
         await newVariation.useTransaction(trx).related('warehouseStocks').attach(warehouseIds)
         return newVariation
       })
-
-      if (request.associatedVariationId) {
-        const associatedVariation = await Variation.query({ client: trx })
-          .where('id', request.associatedVariationId)
-          .firstOrFail()
-
-        await product
-          .useTransaction(trx)
-          .related('associatedVariation')
-          .associate(associatedVariation)
-      }
 
       await Promise.all(variationPromises)
 
@@ -190,7 +151,7 @@ export default class ProductsService {
     }
   }
 
-  async getProducts(request: ProductIndexParams) {
+  async productsIndex(request: ProductIndexParams) {
     logger.info('fetching products by category', { request })
 
     const query = Product.query()
@@ -307,7 +268,6 @@ export default class ProductsService {
 
     product.merge({
       ...(request.name && { name: request.name, slug: normalize(request.name) }),
-      ...(request.description !== undefined && { description: request.description }),
       ...(request.subCategoryId && { subCategoryId: request.subCategoryId }),
     })
 
@@ -364,5 +324,28 @@ export default class ProductsService {
       product.associatedVariationId = null
       await product.save()
     }
+  }
+
+  async updateDefaultVariation(productId: number, variationId: number) {
+    logger.info('updating default variation for product', { productId, variationId })
+
+    const product = await Product.query().where('id', productId).firstOrFail()
+    const variation = await Variation.query().where('id', variationId).firstOrFail()
+
+    if (variation.productId !== product.id) {
+      throw new Error('Default variation must belong to the same product')
+    }
+
+    await product.related('defaultVariation').associate(variation)
+  }
+
+  async updateProductDescription(productId: number, description: string) {
+    logger.info('updating product description', { productId })
+
+    const product = await Product.query().where('id', productId).firstOrFail()
+    product.description = DOMPurify.sanitize(description)
+    await product.save()
+
+    logger.info('Product description updated successfully', { productId })
   }
 }
