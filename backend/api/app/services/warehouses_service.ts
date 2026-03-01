@@ -80,7 +80,7 @@ export default class WarehousesService {
     const warehouse = await Warehouse.findOrFail(id)
     logger.info('warehouse retrieved', { warehouse })
 
-    const staff = warehouse
+    const staff = await warehouse
       .related('users')
       .query()
       .withScopes((scopes) => scopes.ignoreDeleted)

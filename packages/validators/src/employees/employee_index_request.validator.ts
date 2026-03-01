@@ -1,7 +1,7 @@
 ﻿import { z } from 'zod'
 import {WarehouseScope} from "@pentacore/models";
 
-export const EmployeeIndexRequestSchema = z.discriminatedUnion('scope', [
+export const EmployeeIndexRequestSchema = z.union([
     z.object({
         role: z.number().array().optional(),
         scope: z.literal(WarehouseScope.ALL).optional(),
@@ -9,7 +9,7 @@ export const EmployeeIndexRequestSchema = z.discriminatedUnion('scope', [
     }),
     z.object({
         role: z.number().array().optional(),
-        scope: z.literal(WarehouseScope.SPECIFIC).optional(),
+        scope: z.literal(WarehouseScope.SPECIFIC),
         warehouses: z.string().array(),
         page: z.number().positive().optional().default(1),
     }),
