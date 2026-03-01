@@ -1,0 +1,1293 @@
+[
+  {
+    "domain": "root",
+    "routes": [
+      {
+        "name": "drive.fs.serve",
+        "pattern": "/uploads/*",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "closure",
+          "name": "closure"
+        },
+        "middleware": []
+      },
+      {
+        "name": "auth.register",
+        "pattern": "/register",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/auth_controller",
+          "method": "register"
+        },
+        "middleware": []
+      },
+      {
+        "name": "auth.login",
+        "pattern": "/login",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/auth_controller",
+          "method": "login"
+        },
+        "middleware": []
+      },
+      {
+        "name": "auth.logout",
+        "pattern": "/logout",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/auth_controller",
+          "method": "logout"
+        },
+        "middleware": []
+      },
+      {
+        "name": "auth.change_password",
+        "pattern": "/change-password",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/auth_controller",
+          "method": "changePassword"
+        },
+        "middleware": []
+      },
+      {
+        "name": "auth.restore",
+        "pattern": "/restore/:id",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/auth_controller",
+          "method": "restore"
+        },
+        "middleware": []
+      },
+      {
+        "name": "auth.redirect",
+        "pattern": "/:provider/redirect",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/auth_controller",
+          "method": "redirect"
+        },
+        "middleware": []
+      },
+      {
+        "name": "auth.callback",
+        "pattern": "/:provider/callback",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/auth_controller",
+          "method": "callback"
+        },
+        "middleware": []
+      },
+      {
+        "name": "customers.index",
+        "pattern": "/customers",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/customers_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "customers.show",
+        "pattern": "/customers/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/customers_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "customers.update",
+        "pattern": "/customers/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/customers_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "customers.destroy",
+        "pattern": "/customers/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/customers_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "employees.index",
+        "pattern": "/employees",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/employees_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "employees.store",
+        "pattern": "/employees",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/employees_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "employees.show",
+        "pattern": "/employees/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/employees_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "employees.destroy",
+        "pattern": "/employees/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/employees_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "employees.update_role",
+        "pattern": "/employees/:id/update-role/:role_id",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/employees_controller",
+          "method": "updateRole"
+        },
+        "middleware": []
+      },
+      {
+        "name": "employees.update_warehouse_permission",
+        "pattern": "/employees/:id/update-warehouse-permission",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/employees_controller",
+          "method": "updateWarehousePermission"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.index",
+        "pattern": "/warehouses",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/warehouses_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.store",
+        "pattern": "/warehouses",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/warehouses_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.show",
+        "pattern": "/warehouses/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/warehouses_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.update",
+        "pattern": "/warehouses/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/warehouses_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.destroy",
+        "pattern": "/warehouses/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/warehouses_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.assign_staff",
+        "pattern": "/warehouses/:id/assign",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/warehouses_controller",
+          "method": "assignStaff"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.restore",
+        "pattern": "/warehouses/:id/restore",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/warehouses_controller",
+          "method": "restore"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.toggle_status",
+        "pattern": "/warehouses/:id/toggle-status",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/warehouses_controller",
+          "method": "toggleStatus"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.index",
+        "pattern": "/categories",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/categories_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.store",
+        "pattern": "/categories",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/categories_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.show",
+        "pattern": "/categories/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/categories_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.destroy",
+        "pattern": "/categories/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/categories_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.update_name",
+        "pattern": "/categories/:id/updateName",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/categories_controller",
+          "method": "updateName"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.update_return_policy",
+        "pattern": "/categories/:id/updateReturnPolicy",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/categories_controller",
+          "method": "updateReturnPolicy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.restore",
+        "pattern": "/categories/:id/restore",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/categories_controller",
+          "method": "restore"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.sub_categories.index",
+        "pattern": "/categories/:category_id/sub-categories",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/sub_categories_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.sub_categories.store",
+        "pattern": "/categories/:category_id/sub-categories",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/sub_categories_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.sub_categories.update",
+        "pattern": "/categories/:category_id/sub-categories/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/sub_categories_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.sub_categories.destroy",
+        "pattern": "/categories/:category_id/sub-categories/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/sub_categories_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.attributes.store",
+        "pattern": "/categories/:category_id/attributes",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/attributes_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.attributes.update",
+        "pattern": "/categories/:category_id/attributes/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/attributes_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.attributes.destroy",
+        "pattern": "/categories/:category_id/attributes/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/attributes_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.attributes.values.index",
+        "pattern": "/categories/:category_id/attributes/:attribute_id/values",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/attribute_values_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.attributes.values.store",
+        "pattern": "/categories/:category_id/attributes/:attribute_id/values",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/attribute_values_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.attributes.values.update",
+        "pattern": "/categories/:category_id/attributes/:attribute_id/values/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/attribute_values_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "categories.attributes.values.destroy",
+        "pattern": "/categories/:category_id/attributes/:attribute_id/values/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/attribute_values_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "return_policies.index",
+        "pattern": "/return-policies",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/return_policies_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "return_policies.store",
+        "pattern": "/return-policies",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/return_policies_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "return_policies.show",
+        "pattern": "/return-policies/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/return_policies_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "return_policies.update",
+        "pattern": "/return-policies/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/return_policies_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "return_policies.destroy",
+        "pattern": "/return-policies/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/return_policies_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.index",
+        "pattern": "/products",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.store",
+        "pattern": "/products",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.show",
+        "pattern": "/products/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.update",
+        "pattern": "/products/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.destroy",
+        "pattern": "/products/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.restore",
+        "pattern": "/products/:id/restore",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "restore"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.update_associated_variation",
+        "pattern": "/products/:id/associate-variation/:variation_Id",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "updateAssociatedVariation"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.update_default_variation",
+        "pattern": "/products/:id/default-variation/:variation_Id",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "updateDefaultVariation"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.update_product_description",
+        "pattern": "/products/:id/update-description",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/products_controller",
+          "method": "updateProductDescription"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.images.store",
+        "pattern": "/products/:product_id/images",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/product_images_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.images.destroy",
+        "pattern": "/products/:product_id/images/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/product_images_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "product_images.set_default_image",
+        "pattern": "/products/:product_id/images/:Id/default",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/product_images_controller",
+          "method": "setDefaultImage"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.variations.store",
+        "pattern": "/products/:product_id/variations",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/variations_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.variations.show",
+        "pattern": "/products/:product_id/variations/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/variations_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.variations.update",
+        "pattern": "/products/:product_id/variations/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/variations_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "products.variations.destroy",
+        "pattern": "/products/:product_id/variations/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/variations_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "variations.restore",
+        "pattern": "/products/:product_id/variations/:Id/restore",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/variations_controller",
+          "method": "restore"
+        },
+        "middleware": []
+      },
+      {
+        "name": "variations.set_image",
+        "pattern": "/products/:product_id/variations/:Id/set-image/:image_id",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/variations_controller",
+          "method": "setImage"
+        },
+        "middleware": []
+      },
+      {
+        "name": "variations.set_price",
+        "pattern": "/products/:product_id/variations/:Id/set-price",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/variations_controller",
+          "method": "setPrice"
+        },
+        "middleware": []
+      },
+      {
+        "name": "variations.toggle_availability",
+        "pattern": "/products/:product_id/variations/:Id/set-availability",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/variations_controller",
+          "method": "toggleAvailability"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouse.inventory.index",
+        "pattern": "/warehouse/:warehouse_id/inventory",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/inventories_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouse.inventory.show",
+        "pattern": "/warehouse/:warehouse_id/inventory/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/inventories_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "budgeting.index",
+        "pattern": "/budgeting",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/budgetings_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "budgeting.store",
+        "pattern": "/budgeting",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/budgetings_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "budgeting.show",
+        "pattern": "/budgeting/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/budgetings_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "budgeting.update",
+        "pattern": "/budgeting/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/budgetings_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "budgeting.destroy",
+        "pattern": "/budgeting/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/budgetings_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "inventory_orders.index",
+        "pattern": "/inventory-orders",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/inventory_orders_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "inventory_orders.show",
+        "pattern": "/inventory-orders/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/inventory_orders_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "inventory_orders.destroy",
+        "pattern": "/inventory-orders/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/inventory_orders_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "inventory_orders.items.store",
+        "pattern": "/inventory-orders/:inventory_order_id/items",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/inventory_order_items_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "inventory_orders.items.update",
+        "pattern": "/inventory-orders/:inventory_order_id/items/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/inventory_order_items_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "inventory_orders.items.destroy",
+        "pattern": "/inventory-orders/:inventory_order_id/items/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/inventory_order_items_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "purchase_orders.store",
+        "pattern": "/purchase-orders",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/purchase_orders_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "purchase_orders.update",
+        "pattern": "/purchase-orders/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/purchase_orders_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "purchase_orders.confirm",
+        "pattern": "/purchase-orders/:id/confirm",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/purchase_orders_controller",
+          "method": "confirm"
+        },
+        "middleware": []
+      },
+      {
+        "name": "transfer_orders.store",
+        "pattern": "/transfer-orders",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/transfer_orders_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "transfer_orders.update",
+        "pattern": "/transfer-orders/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/transfer_orders_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "transfer_orders.confirm",
+        "pattern": "/transfer-orders/:id/confirm",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/transfer_orders_controller",
+          "method": "confirm"
+        },
+        "middleware": []
+      },
+      {
+        "name": "adjustments.index",
+        "pattern": "/adjustments",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/adjustments_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "adjustments.store",
+        "pattern": "/adjustments",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/adjustments_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "adjustments.show",
+        "pattern": "/adjustments/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/adjustments_controller",
+          "method": "show"
+        },
+        "middleware": []
+      },
+      {
+        "name": "adjustments.update",
+        "pattern": "/adjustments/:id",
+        "methods": [
+          "PUT",
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/adjustments_controller",
+          "method": "update"
+        },
+        "middleware": []
+      },
+      {
+        "name": "adjustments.destroy",
+        "pattern": "/adjustments/:id",
+        "methods": [
+          "DELETE"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/adjustments_controller",
+          "method": "destroy"
+        },
+        "middleware": []
+      },
+      {
+        "name": "adjustments.approve",
+        "pattern": "/adjustments/:id/approve",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/adjustments_controller",
+          "method": "approve"
+        },
+        "middleware": []
+      },
+      {
+        "name": "adjustments.reject",
+        "pattern": "/adjustments/:id/reject",
+        "methods": [
+          "PATCH"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/adjustments_controller",
+          "method": "reject"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.physical_count_reports.index",
+        "pattern": "/warehouses/:warehouse_id/physical-count-reports",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/physical_count_reports_controller",
+          "method": "index"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.physical_count_reports.store",
+        "pattern": "/warehouses/:warehouse_id/physical-count-reports",
+        "methods": [
+          "POST"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/physical_count_reports_controller",
+          "method": "store"
+        },
+        "middleware": []
+      },
+      {
+        "name": "warehouses.physical_count_reports.show",
+        "pattern": "/warehouses/:warehouse_id/physical-count-reports/:id",
+        "methods": [
+          "GET"
+        ],
+        "handler": {
+          "type": "controller",
+          "moduleNameOrPath": "#controllers/physical_count_reports_controller",
+          "method": "show"
+        },
+        "middleware": []
+      }
+    ]
+  }
+]

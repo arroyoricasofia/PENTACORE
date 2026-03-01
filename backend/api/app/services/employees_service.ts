@@ -6,18 +6,20 @@
 import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
 import { Exception } from '@adonisjs/core/exceptions'
-import { UserType } from '@pentacore/models/enums/user_type.js'
-import { normalize } from '@pentacore/utils/normalize.js'
+import { normalize } from '@pentacore/utils'
 import { DateTime } from 'luxon'
 import crypto from 'node:crypto'
-import { WarehouseScope } from '@pentacore/models/enums/warehouse_scope.js'
+import { UserType, WarehouseScope } from '@pentacore/models'
 import Role from '#models/role'
 import db from '@adonisjs/lucid/services/db'
 
 export class EmployeesService {
   async employeesIndex(request: EmployeeIndexRequest) {
     logger.info('retrieving employees index', request)
-    const employees = User.query().preload('roles').where('userType', UserType.EMPLOYEE)
+    const employees = User.query()
+      .preload('roles')
+      .where('userType', UserType.EMPLOYEE)
+      .orderBy('first_name', 'desc')
 
     if (request.role) {
       employees.andWhereIn('role', request.role)
