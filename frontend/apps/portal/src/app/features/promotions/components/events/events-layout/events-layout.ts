@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-events-layout',
   imports: [],
   templateUrl: './events-layout.html',
-  styleUrl: './events-layout.scss'
+  styleUrl: './events-layout.scss',
 })
-export class EventsLayout {
-
-}
+export class EventsLayout {}

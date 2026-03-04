@@ -8,9 +8,8 @@ describe('SelectItems', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SelectItems]
-    })
-    .compileComponents();
+      imports: [SelectItems],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(SelectItems);
     component = fixture.componentInstance;

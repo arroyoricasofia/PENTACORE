@@ -1,0 +1,23 @@
+import { InventoryStatus } from '../../enums/inventory_status.js'
+import type { Warehouse } from '../warehouse/warehouse.dto.js'
+import type { Variation } from '../variation/variation.dto.js'
+import {InventoryBatch} from "./inventory-batch.dto.js";
+
+export interface Inventory {
+    id: number
+    warehouseId: string
+    variationId: number
+    isActive: boolean
+    criticalLevel: number
+    lowStockLevel: number
+    reserved: number
+    good: number
+    semiDamaged: number
+    damaged: number
+    status: InventoryStatus | null
+    createdAt: string | null
+    updatedAt: string | null
+    warehouse: Warehouse | null
+    variation: Variation | null
+    batches: InventoryBatch[] | null
+}

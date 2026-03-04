@@ -1,9 +1,6 @@
 {
   "extends": "../../tsconfig.json",
-  "include": [
-    "**/*",
-    "../../libs/styles/theme.ts"
-  ],
+  "include": ["**/*", "../../libs/styles/theme.ts"],
   "references": [
     {
       "path": "../../../packages/models"

@@ -27,8 +27,7 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            loadChildren: () =>
-              import('./features/shop/shop.routes').then((m) => m.SHOP_ROUTES),
+            loadChildren: () => import('./features/shop/shop.routes').then((m) => m.SHOP_ROUTES),
           },
           {
             path: 'product/:slug-and-id',
@@ -95,4 +94,3 @@ export const routes: Routes = [
     ],
   },
 ];
-

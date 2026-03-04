@@ -1,1 +1,60 @@
+<<<<<<< HEAD
+<!-- queue-display.html -->
+<div class="queueDisplay">
+  <div class="displayHeader">
+    <div class="brandLogo">
+      <img
+        src="public/pentacore-icon-white-3x.png"
+        alt="Pentacore Logo"
+        class="logoImg"
+        onerror="this.style.display = 'none'"
+      />
+      <span class="brandName">PENTACORE</span>
+    </div>
+  </div>
+
+  <div class="queueBoard">
+    <div class="queueColumn inQueueColumn">
+      <div class="columnHeader inQueueHeader">
+        <span>In Queue</span>
+      </div>
+      <div class="columnBody">
+        @if (queueOrders.length === 0) {
+          <div class="emptyColumn">
+            <span>No orders in queue</span>
+          </div>
+        }
+        @for (order of queueOrders; track order.id) {
+          <div class="orderEntry">
+            <p class="orderCustomer">{{ order.customerName }}</p>
+            <p class="orderIdText">{{ order.orderId }}</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="columnDivider"></div>
+
+    <div class="queueColumn processingColumn">
+      <div class="columnHeader processingHeader">
+        <span>Processing</span>
+      </div>
+      <div class="columnBody">
+        @if (processingOrders.length === 0) {
+          <div class="emptyColumn">
+            <span>No orders processing</span>
+          </div>
+        }
+        @for (order of processingOrders; track order.id) {
+          <div class="orderEntry">
+            <p class="orderCustomer">{{ order.customerName }}</p>
+            <p class="orderIdText">{{ order.orderId }}</p>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+=======
 <p>releasing-queue-page works!</p>
+>>>>>>> origin/staging

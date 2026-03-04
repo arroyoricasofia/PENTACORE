@@ -22,9 +22,9 @@ export default class AttributeValuesService {
       value,
     }))
 
-    await AttributeValue.createMany(attributeValuesData)
+    const attributes = await AttributeValue.createMany(attributeValuesData)
     logger.info('attribute values created', { attributeId, values })
-    return attributeValuesData
+    return attributes
   }
 
   async updateAttributeValue(id: number, newValue: string) {

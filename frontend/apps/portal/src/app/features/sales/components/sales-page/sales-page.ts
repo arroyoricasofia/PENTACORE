@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-sales-page',
   imports: [],
   templateUrl: './sales-page.html',
-  styleUrl: './sales-page.scss'
+  styleUrl: './sales-page.scss',
 })
-export class SalesPage {
-
-}
+export class SalesPage {}

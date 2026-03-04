@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-refunds-page',
   imports: [],
   templateUrl: './refunds-page.html',
-  styleUrl: './refunds-page.scss'
+  styleUrl: './refunds-page.scss',
 })
-export class RefundsPage {
-
-}
+export class RefundsPage {}

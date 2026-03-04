@@ -19,7 +19,7 @@ export const ORDERS_ROUTES: Routes = [
             path: 'timeline',
             component: OrdersRequestReturnPage,
           },
-        ]
+        ],
       },
     ],
   },

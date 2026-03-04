@@ -8,9 +8,8 @@ describe('PointSettingsPage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PointSettingsPage]
-    })
-    .compileComponents();
+      imports: [PointSettingsPage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(PointSettingsPage);
     component = fixture.componentInstance;

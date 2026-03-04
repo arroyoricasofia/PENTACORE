@@ -41,14 +41,14 @@ export default class ProductsController {
 
   async show({ params, request, response }: HttpContext) {
     logger.info('Product show request created', { request })
-    const validateParams = z.string().safeParse(params.id)
+    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateIncludeParams = z
       .boolean()
       .safeParse(request.input('includeInactiveParams', false))
 
-    if (!validateParams.success) {
-      logger.error('Invalid showing the product', validateParams.error)
-      return response.badRequest(validateParams.error)
+    if (!validateId.success) {
+      logger.error('Invalid showing the product', validateId.error)
+      return response.badRequest(validateId.error)
     }
 
     if (!validateIncludeParams.success) {
@@ -56,7 +56,28 @@ export default class ProductsController {
       return response.badRequest(validateIncludeParams.error)
     }
 
-    const product = await this.products.getProduct(validateParams.data)
+    const product = await this.products.getProduct(validateId.data)
+    return response.ok({ data: product })
+  }
+
+  async showBySlug({ params, request, response }: HttpContext) {
+    logger.info('Product show request created', { request })
+    const validateSlug = z.string().safeParse(params.slug)
+    const validateIncludeParams = z
+      .boolean()
+      .safeParse(request.input('includeInactiveParams', false))
+
+    if (!validateSlug.success) {
+      logger.error('Invalid showing the product', validateSlug.error)
+      return response.badRequest(validateSlug.error)
+    }
+
+    if (!validateIncludeParams.success) {
+      logger.error('Invalid showing the product', validateIncludeParams.error)
+      return response.badRequest(validateIncludeParams.error)
+    }
+
+    const product = await this.products.getProduct(validateSlug.data)
     return response.ok({ data: product })
   }
 
@@ -160,7 +181,7 @@ export default class ProductsController {
     return response.noContent()
   }
 
-  async updateProductDescription({ params, request, response }: HttpContext) {
+  async updateDescription({ params, request, response }: HttpContext) {
     logger.info('Product update description request created', { params, request })
     const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateDescriptionBody = z.string().safeParse(request.body().description)

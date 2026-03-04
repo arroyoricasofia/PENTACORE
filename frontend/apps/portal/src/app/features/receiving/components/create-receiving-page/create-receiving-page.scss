@@ -1,0 +1,346 @@
+// create-receive.scss
+
+.createReceivePage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 5rem;
+}
+
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  p {
+    font-size: 22px;
+    font-weight: 600;
+  }
+}
+
+.topSection {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+
+.requestCard,
+.detailsCard {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.requestCard {
+  flex: 1;
+  min-width: 280px;
+  max-width: 520px;
+}
+
+.detailsCard {
+  flex: 1;
+  min-width: 280px;
+}
+
+.cardTitle {
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.formRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.formLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  white-space: nowrap;
+  min-width: 80px;
+}
+
+.typeToggle {
+  display: flex;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.warehouseSelect {
+  :deep(.p-select) {
+    border-radius: 8px;
+    border-color: #d1d5db;
+    font-size: 0.875rem;
+    min-width: 180px;
+  }
+}
+
+.warehouseItem {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+
+  i {
+    color: #6b7280;
+    font-size: 0.8rem;
+  }
+}
+
+.detailsGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.detailRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.detailLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  white-space: nowrap;
+  min-width: 160px;
+}
+
+.detailSelect {
+  :deep(.p-select) {
+    border-radius: 6px;
+    border-color: #d1d5db;
+    font-size: 0.875rem;
+    min-width: 160px;
+  }
+}
+
+.detailInputGroup {
+  :deep(.p-inputgroup) {
+    width: 180px;
+  }
+}
+
+.itemsSection {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.itemsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.itemsTitle {
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.suppliesBtn {
+  :deep(.p-button) {
+    background-color: #facc15 !important;
+    border-color: #facc15 !important;
+    color: #1a1a1a !important;
+    font-weight: 600;
+    border-radius: 6px;
+    font-size: 0.82rem;
+
+    &:hover {
+      background-color: #eab308 !important;
+    }
+  }
+}
+
+.itemsTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tableHeaderRow {
+  background-color: #dbeafe;
+
+  th {
+    padding: 0.65rem 1rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    text-align: left;
+
+    &.colAmount,
+    &.colUnit,
+    &.colCurrentSupply,
+    &.colWarehouseSupply,
+    &.colSupply {
+      text-align: center;
+    }
+  }
+}
+
+.tableRow {
+  border-bottom: 1px solid #f3f4f6;
+
+  td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+    font-size: 0.875rem;
+  }
+
+  &:hover td {
+    background: #fafafa;
+  }
+}
+
+.colProduct {
+  width: 20%;
+}
+.colAmount {
+  width: 20%;
+  text-align: center;
+}
+.colSupply {
+  width: 13%;
+  text-align: center;
+}
+.colUnit {
+  width: 14%;
+  text-align: center;
+}
+.colCurrentSupply {
+  width: 12%;
+  text-align: center;
+}
+.colWarehouseSupply {
+  width: 12%;
+  text-align: center;
+}
+.colActions {
+  width: 5%;
+  text-align: center;
+}
+
+.itemName {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemVariant {
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemSku {
+  font-size: 0.72rem;
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+  margin: 0;
+}
+
+::ng-deep .amountInput {
+  width: 150px !important;
+}
+
+.supplySelect {
+  :deep(.p-select) {
+    border-radius: 6px;
+    font-size: 0.8rem;
+    min-width: 130px;
+  }
+}
+
+.warehouseSupplyCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.supplyDiff {
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &.negative {
+    color: #dc2626;
+  }
+  &.positive {
+    color: #16a34a;
+  }
+}
+
+// ── Choose Item Row ────────────────────────────────────────
+.chooseItemRow td {
+  padding: 0.75rem 1rem;
+  background: #f9fafb;
+}
+
+.chooseItemBtn {
+  :deep(.p-button) {
+    border-radius: 6px;
+    border-color: #d1d5db;
+    color: #374151;
+    font-size: 0.875rem;
+    background: #fff;
+
+    &:hover {
+      background: #f3f4f6;
+    }
+  }
+}
+
+// ── Total Row ──────────────────────────────────────────────
+.totalRow {
+  padding: 0.875rem 1.25rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.totalLabel {
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+// ── Footer ─────────────────────────────────────────────────
+.formFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  background: #fff;
+  padding: 0.875rem 1.5rem;
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 210px;
+  border-top: 1px solid #e5e7eb;
+  z-index: 10;
+}
+
+.confirmBtn {
+  :deep(.p-button) {
+    background-color: #1e3a5f !important;
+    border-color: #1e3a5f !important;
+    font-weight: 600;
+
+    &:hover {
+      background-color: #1e3060 !important;
+    }
+  }
+}

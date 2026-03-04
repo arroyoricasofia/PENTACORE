@@ -8,9 +8,8 @@ describe('EventsOngoingPage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EventsOngoingPage]
-    })
-    .compileComponents();
+      imports: [EventsOngoingPage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(EventsOngoingPage);
     component = fixture.componentInstance;

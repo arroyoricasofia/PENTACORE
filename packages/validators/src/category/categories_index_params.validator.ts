@@ -1,13 +1,17 @@
 ﻿import { z } from 'zod'
 
-export const CategoriesIndexParamsSchema = z.object({
+export const CategoriesIndexParamsRawSchema = z.object({
   search: z.string().optional(),
   parent_id: z.coerce.number().optional().nullable(),
   flat: z.boolean().optional(),
-}).transform((data) => ({
+})
+
+export const CategoriesIndexParamsSchema = CategoriesIndexParamsRawSchema.transform((data) => ({
   search: data.search,
   parentId: data.parent_id,
   flat: data.flat,
 }))
+
+export type CategoriesIndexParamsRaw = z.input<typeof CategoriesIndexParamsRawSchema>
 
 export type CategoriesIndexParams = z.infer<typeof CategoriesIndexParamsSchema>

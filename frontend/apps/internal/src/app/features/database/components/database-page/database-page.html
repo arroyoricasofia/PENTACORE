@@ -24,22 +24,21 @@
     <div class="content">
       <div class="backup-list">
         @if (backups.length === 0) {
-        <div  class="empty-state">No backups available.</div>
+          <div class="empty-state">No backups available.</div>
           @for (backup of backups; track backup.filename) {
-
-        <div  class="backup-item">
-          <div class="info">
-            <p class="filename">{{ backup.filename }}</p>
-            <p class="meta">{{ backup.size }} • {{ backup.timestamp }}</p>
-          </div>
-          <button
-            class="btn btn-restore"
-            (click)="onRestore(backup.filename)"
-            [disabled]="isBackingUp || isClearing"
-          >
-            Restore
-          </button>
-        </div>
+            <div class="backup-item">
+              <div class="info">
+                <p class="filename">{{ backup.filename }}</p>
+                <p class="meta">{{ backup.size }} • {{ backup.timestamp }}</p>
+              </div>
+              <button
+                class="btn btn-restore"
+                (click)="onRestore(backup.filename)"
+                [disabled]="isBackingUp || isClearing"
+              >
+                Restore
+              </button>
+            </div>
           }
         }
       </div>

@@ -1,5 +1,6 @@
 import { defineConfig } from '@adonisjs/core/app'
 import { indexEntities } from '@adonisjs/core'
+import { indexPolicies } from '@adonisjs/bouncer'
 
 export default defineConfig({
   /*
@@ -21,6 +22,7 @@ export default defineConfig({
     init: [
       // Always needed
       indexEntities(),
+      indexPolicies(),
     ],
   },
 
@@ -38,6 +40,7 @@ export default defineConfig({
     () => import('@adonisjs/lucid/commands'),
     () => import('@adonisjs/session/commands'),
     () => import('@adonisjs/cache/commands'),
+    () => import('@adonisjs/bouncer/commands'),
   ],
 
   /*
@@ -70,6 +73,7 @@ export default defineConfig({
     () => import('@adonisjs/cache/cache_provider'),
     () => import('@adonisjs/shield/shield_provider'),
     () => import('@adonisjs/otel/otel_provider'),
+    () => import('@adonisjs/bouncer/bouncer_provider'),
   ],
 
   /*

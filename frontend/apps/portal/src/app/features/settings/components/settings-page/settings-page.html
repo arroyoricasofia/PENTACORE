@@ -1,0 +1,133 @@
+<div class="settings-wrapper">
+  <h1 class="page-title">Settings</h1>
+
+  <div class="settings-layout">
+    <!-- Left Nav -->
+    <div class="settings-nav">
+      @for (item of navItems; track item.key) {
+        <div
+          class="nav-item"
+          [class.active]="activeSection === item.key"
+          role="button"
+          tabindex="0"
+          (click)="activeSection = item.key"
+          (keyup.enter)="activeSection = item.key"
+          (keyup.space)="activeSection = item.key"
+        >
+          <span>{{ item.label }}</span>
+          <i class="pi pi-angle-right"></i>
+        </div>
+      }
+    </div>
+
+    <!-- Right Panel -->
+    <div class="settings-panel">
+      <!-- My Profile -->
+      @if (activeSection === 'profile') {
+        <div class="panel-section">
+          <h2 class="panel-title">My Profile</h2>
+          <p-divider />
+          <div class="profile-field">
+            <span class="field-label">Full Name</span>
+            <span class="field-value">Juan Dela Cruze</span>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Email Address</span>
+            <span class="field-value">jdc&#64;gmail.com</span>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Role</span>
+            <span class="field-value">Sales Manager</span>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Member Since</span>
+            <span class="field-value">MM/DD/YYYY</span>
+          </div>
+        </div>
+      }
+
+      <!-- Change Password -->
+      @if (activeSection === 'password') {
+        <div class="panel-section">
+          <h2 class="panel-title">Change Password</h2>
+          <p-divider />
+          <form [formGroup]="passwordForm" (ngSubmit)="onSavePassword()">
+            <div class="password-fields">
+              <p-password
+                formControlName="currentPassword"
+                placeholder="Current Password"
+                [feedback]="false"
+                [toggleMask]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                [class.ng-invalid]="currentPassword?.invalid && currentPassword?.touched"
+              />
+              @if (currentPassword?.touched && currentPassword?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Current password is required"
+                />
+              }
+
+              <p-password
+                formControlName="newPassword"
+                placeholder="New Password"
+                [feedback]="false"
+                [toggleMask]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                [class.ng-invalid]="newPassword?.invalid && newPassword?.touched"
+              />
+              @if (newPassword?.touched && newPassword?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="New password is required"
+                />
+              } @else if (newPassword?.touched && newPassword?.hasError('minlength')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Password must be at least 8 characters"
+                />
+              }
+
+              <p-password
+                formControlName="confirmPassword"
+                placeholder="Confirm Password"
+                [feedback]="false"
+                [toggleMask]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched"
+              />
+              @if (confirmPassword?.touched && confirmPassword?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Please confirm your password"
+                />
+              } @else if (
+                confirmPassword?.touched && confirmPassword?.hasError('passwordMismatch')
+              ) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Passwords do not match"
+                />
+              }
+
+              <p-button label="Save" severity="primary" type="submit" styleClass="save-btn" />
+            </div>
+          </form>
+        </div>
+      }
+    </div>
+  </div>
+</div>

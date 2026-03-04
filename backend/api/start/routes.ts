@@ -8,14 +8,21 @@
 */
 
 import router from '@adonisjs/core/services/router'
+import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 
-// Auth
+// Auth (public)
 router.post('/register', [controllers.Auth, 'register'])
 router.post('/login', [controllers.Auth, 'login'])
-router.post('/logout', [controllers.Auth, 'logout'])
-router.patch('/change-password', [controllers.Auth, 'changePassword'])
 router.post('/restore/:id', [controllers.Auth, 'restore'])
+
+// Auth (requires session)
+router
+  .group(() => {
+    router.post('/logout', [controllers.Auth, 'logout'])
+    router.patch('/change-password', [controllers.Auth, 'changePassword'])
+  })
+  .use(middleware.auth())
 
 // Social auth
 router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
@@ -39,10 +46,14 @@ router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])
 router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleStatus'])
 
 // Categories
-router.resource('categories', controllers.Categories).apiOnly().except(['update'])
-router.patch('categories/:id/updateName', [controllers.Categories, 'updateName'])
-router.patch('categories/:id/updateReturnPolicy', [controllers.Categories, 'updateReturnPolicy'])
+router.resource('categories', controllers.Categories).apiOnly().except(['update', 'show'])
+router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
+router.patch('categories/:id/update-return-policy', [controllers.Categories, 'updateReturnPolicy'])
 router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
+router.get('/categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
+router
+  .get('/categories/:slug', [controllers.Categories, 'showBySlug'])
+  .where('slug', /^[a-z0-9-]+$/)
 
 // Sub-categories
 router.resource('categories.sub-categories', controllers.SubCategories).apiOnly().except(['show'])
@@ -60,34 +71,36 @@ router
 router.resource('return-policies', controllers.ReturnPolicies).apiOnly()
 
 // Products
-router.resource('products', controllers.Products).apiOnly()
+router.resource('products', controllers.Products).apiOnly().except(['show'])
 router.patch('products/:id/restore', [controllers.Products, 'restore'])
 router.patch('products/:id/associate-variation/:variation_Id', [
   controllers.Products,
   'updateAssociatedVariation',
 ])
-router.patch('products/:id/default-variation/:variation_Id', [
+router.get('/products/:id', [controllers.Products, 'show']).where('id', /^[0-9]+$/)
+router.get('/products/:slug', [controllers.Products, 'showBySlug']).where('slug', /^[a-z0-9-]+$/)
+router.patch('products/:id/default-variation/:variation_id', [
   controllers.Products,
   'updateDefaultVariation',
 ])
-router.patch('products/:id/update-description', [controllers.Products, 'updateProductDescription'])
+router.patch('products/:id/update-description', [controllers.Products, 'updateDescription'])
 
 // Product images
 router.resource('products.images', controllers.ProductImages).apiOnly().only(['store', 'destroy'])
-router.patch('products/:product_id/images/:Id/default', [
+router.patch('products/:product_id/images/:id/default', [
   controllers.ProductImages,
   'setDefaultImage',
 ])
 
 // Variations
 router.resource('products.variations', controllers.Variations).apiOnly().except(['index'])
-router.patch('products/:product_id/variations/:Id/restore', [controllers.Variations, 'restore'])
-router.patch('products/:product_id/variations/:Id/set-image/:image_id', [
+router.patch('products/:product_id/variations/:id/restore', [controllers.Variations, 'restore'])
+router.patch('products/:product_id/variations/:id/set-image/:image_id', [
   controllers.Variations,
   'setImage',
 ])
-router.patch('products/:product_id/variations/:Id/set-price', [controllers.Variations, 'setPrice'])
-router.patch('products/:product_id/variations/:Id/set-availability', [
+router.patch('products/:product_id/variations/:id/set-price', [controllers.Variations, 'setPrice'])
+router.patch('products/:product_id/variations/:id/set-availability', [
   controllers.Variations,
   'toggleAvailability',
 ])
@@ -114,17 +127,27 @@ router
 router.resource('purchase-orders', controllers.PurchaseOrders).apiOnly().only(['store', 'update'])
 router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
 
-// Transfer orders
-router.resource('transfer-orders', controllers.TransferOrders).apiOnly().only(['store', 'update'])
-router.post('transfer-orders/:id/confirm', [controllers.TransferOrders, 'confirm'])
+router
+  .group(() => {
+    // Transfer orders
+    router
+      .resource('transfer-orders', controllers.TransferOrders)
+      .apiOnly()
+      .only(['store', 'update'])
+    router.post('transfer-orders/:id/confirm', [controllers.TransferOrders, 'confirm'])
 
-// Adjustments
-router.resource('adjustments', controllers.Adjustments).apiOnly()
-router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
-router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
+    // Adjustments
+    router.resource('adjustments', controllers.Adjustments).apiOnly()
+    router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
+    router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
+  })
+  .use(middleware.auth())
 
 // Physical count reports
 router
   .resource('warehouses.physical-count-reports', controllers.PhysicalCountReports)
   .apiOnly()
   .only(['index', 'store', 'show'])
+
+// Supplier
+router.resource('suppliers', controllers.Suppliers).apiOnly()

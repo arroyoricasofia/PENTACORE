@@ -26,10 +26,14 @@ export default class Variation extends BaseModel {
   @column()
   declare isAvailable: boolean
 
-  @column()
+  @column({
+    consume: (value) => Number.parseFloat(value),
+  })
   declare price: number
 
-  @column()
+  @column({
+    consume: (value) => Number.parseFloat(value),
+  })
   declare srp: number
 
   @column()

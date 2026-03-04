@@ -93,3 +93,7 @@ export * from './adjustment/adjustment_update_info_request.validator.js'
 export * from './adjustment_item/adjustment_update_item_request.validator.js'
 export * from './adjustment_item/adjustment_item_create_request.validator.js'
 
+// supplier
+export * from './supplier/suppliers_index_request.validator.js'
+export * from './supplier/create_supplier_request.validator.js'
+export * from './supplier/update_supplier_request.validator.js'

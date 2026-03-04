@@ -1,0 +1,29 @@
+import { InventoryOrderStatus } from '../../enums/inventory_order_status.js'
+import { InventoryOrderType } from '../../enums/inventory_order_type.js'
+import type { User } from '../user/user.dto.js'
+import type { Warehouse } from '../warehouse/warehouse.dto.js'
+import {PurchaseOrder} from "../purchase-order/purchase-order.dto.js";
+import {TransferOrder} from "../transfer-order/transfer-order.dto.js";
+import {InventoryOrderItem} from "./inventory-order-item.dto.js";
+
+export interface InventoryOrder {
+    id: string
+    type: InventoryOrderType
+    status: InventoryOrderStatus
+    expectedDeliveryDate: string
+    completedAt: string | null
+    warehouseId: string
+    note: string | null
+    createdBy: string
+    verifiedBy: string | null
+    createdAt: string | null
+    updatedAt: string | null
+    creator: User | null
+    verifier: User | null
+    warehouse: Warehouse | null
+    items: InventoryOrderItem[] | null
+    purchaseOrder: PurchaseOrder | null
+    transferOrder: TransferOrder | null
+}
+
+

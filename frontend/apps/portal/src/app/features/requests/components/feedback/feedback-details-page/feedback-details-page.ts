@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-feedback-details-page',
   imports: [],
   templateUrl: './feedback-details-page.html',
-  styleUrl: './feedback-details-page.scss'
+  styleUrl: './feedback-details-page.scss',
 })
-export class FeedbackDetailsPage {
-
-}
+export class FeedbackDetailsPage {}

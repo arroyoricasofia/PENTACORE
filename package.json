@@ -1,11 +1,10 @@
 {
   "devDependencies": {
+    "@angular/cli": "^21.1.0",
     "@eslint/js": "^9.39.2",
     "@moonrepo/cli": "^1.41.7",
     "tsconfig-moon": "^1.4.1",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.53.0",
-    "@angular/cli": "^21.1.0"
+    "typescript": "^5.9.3"
   },
   "engines": {
     "node": "~24"

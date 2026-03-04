@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import { BaseModel, beforeCreate, belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
+import { BaseModel, beforeCreate, belongsTo, column, hasMany, scope } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Address from '#models/address'
 import PurchaseOrder from '#models/purchase_order'
@@ -28,6 +28,18 @@ export default class Supplier extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+
+  @column.dateTime({ serializeAs: null })
+  public deletedAt?: DateTime | null
+
+  static ignoreDeleted = scope((query) => {
+    query.whereNull('deletedAt')
+  })
+
+  public async softDelete() {
+    this.deletedAt = DateTime.now()
+    await this.save()
+  }
 
   @belongsTo(() => Address, { foreignKey: 'addressId' })
   declare address: BelongsTo<typeof Address>

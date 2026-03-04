@@ -72,9 +72,18 @@ export default class PurchaseOrdersController {
     }
   }
 
-  async confirm({ auth, request, response }: HttpContext) {
-    logger.info('Confirming purchase order with request data', request.body())
+  async confirm({ auth, params, request, response }: HttpContext) {
+    logger.info('Confirming purchase order with request data', {
+      transferId: params.id,
+      body: request.body(),
+    })
+    const validateId = z.uuid().safeParse(params.id)
     const validateRequest = ConfirmPurchaseOrderRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.error('Invalid purchase order ID provided for confirmation', validateId.error)
+      return response.badRequest(validateId.error)
+    }
 
     if (!validateRequest.success) {
       logger.error('Invalid purchase order confirmation request', validateRequest.error)
@@ -82,7 +91,11 @@ export default class PurchaseOrdersController {
     }
 
     try {
-      await this.purchaseOrders.confirmPurchaseOrder(validateRequest.data, auth.user!.id)
+      await this.purchaseOrders.confirmPurchaseOrder(
+        validateId.data,
+        validateRequest.data,
+        auth.user!.id
+      )
       logger.info('Purchase order confirmed successfully')
       return response.ok({ message: 'Purchase order confirmed successfully' })
     } catch (error) {

@@ -33,6 +33,7 @@ export default class InventoriesService {
       })
     }
 
+    logger.info('successfully grabbed inventory data, applying pagination')
     return query.paginate(request.page, 20)
   }
 
@@ -43,7 +44,7 @@ export default class InventoriesService {
     return WarehouseStock.query()
       .where('warehouse_id', warehouseId)
       .where('variation_id', variationId)
-      .select('id', 'variation_id', 'good', 'semi_damaged', 'damaged')
+      .preload('batches')
   }
 
   private applyStatusFilter(query: any, status: InventoryStatus) {

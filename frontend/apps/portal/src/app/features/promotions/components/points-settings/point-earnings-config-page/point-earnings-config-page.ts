@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-point-earnings-config-page',
   imports: [],
   templateUrl: './point-earnings-config-page.html',
-  styleUrl: './point-earnings-config-page.scss'
+  styleUrl: './point-earnings-config-page.scss',
 })
-export class PointEarningsConfigPage {
-
-}
+export class PointEarningsConfigPage {}

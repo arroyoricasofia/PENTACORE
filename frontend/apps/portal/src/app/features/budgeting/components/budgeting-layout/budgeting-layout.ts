@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-budgeting-layout',
   imports: [],
   templateUrl: './budgeting-layout.html',
-  styleUrl: './budgeting-layout.scss'
+  styleUrl: './budgeting-layout.scss',
 })
-export class BudgetingLayout {
-
-}
+export class BudgetingLayout {}

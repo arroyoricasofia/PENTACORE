@@ -9,8 +9,8 @@ export const CHECKOUT_ROUTES: Routes = [
     children: [
       {
         path: 'confirmed/:order_id',
-        component: CheckoutConfirmPage
-      }
-    ]
+        component: CheckoutConfirmPage,
+      },
+    ],
   },
 ];

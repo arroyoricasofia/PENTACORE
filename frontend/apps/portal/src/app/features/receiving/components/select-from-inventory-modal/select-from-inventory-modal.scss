@@ -1,0 +1,229 @@
+// select-items-modal.scss
+
+::ng-deep .selectItemsDialog {
+  .p-dialog-header {
+    padding: 1rem 1.25rem 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+
+    .p-dialog-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+  }
+
+  .p-dialog-content {
+    padding: 0;
+  }
+
+  .p-dialog-footer {
+    padding: 0;
+    border-top: 1px solid #e5e7eb;
+  }
+}
+
+// ── Search ─────────────────────────────────────────────────
+.modalSearch {
+  padding: 0.75rem 1rem 0;
+
+  .searchInput {
+    font-size: 0.875rem;
+    border-left: none;
+  }
+}
+
+// ── Filters Row ────────────────────────────────────────────
+.filtersRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+// ── Status Tabs ────────────────────────────────────────────
+.statusTabs {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.statusTab {
+  padding: 0.35rem 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover:not(.activeTab) {
+    background: #f9fafb;
+  }
+
+  &.activeTab {
+    background: #dbeafe;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+}
+
+// ── Supply Type Radio ──────────────────────────────────────
+.supplyTypeGroup {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.supplyTypeItem {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  label {
+    font-size: 0.82rem;
+    color: #374151;
+    cursor: pointer;
+  }
+}
+
+// ── Table ──────────────────────────────────────────────────
+.tableWrapper {
+  overflow-y: auto;
+  max-height: 340px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.inventoryTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tableHeader {
+  background-color: #dbeafe;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+
+  th {
+    padding: 0.65rem 0.875rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    text-align: left;
+  }
+}
+
+.checkCol {
+  width: 40px;
+}
+.colProduct {
+  width: 28%;
+}
+.colAlert {
+  width: 11%;
+}
+.colStock {
+  width: 11%;
+}
+.colOrder {
+  width: 12%;
+}
+.colStatus {
+  width: 10%;
+}
+.colUnit {
+  width: 14%;
+}
+
+.tableRow {
+  border-bottom: 1px solid #f3f4f6;
+  transition: background 0.1s;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  td {
+    padding: 0.75rem 0.875rem;
+    font-size: 0.82rem;
+    color: #374151;
+    vertical-align: middle;
+  }
+
+  &.rowCritical {
+    background-color: var(--p-red-50);
+  }
+
+  &.rowLow {
+    background-color: #fffce0;
+  }
+}
+
+.itemName {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemVariant {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemSku {
+  font-size: 0.7rem;
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+  margin: 0;
+}
+
+.orderAmountCritical {
+  color: #dc2626;
+  font-weight: 600;
+}
+.orderAmountLow {
+  color: var(--p-yellow-300);
+  font-weight: 600;
+}
+.noAmount {
+  color: #9ca3af;
+}
+
+.statusCritical {
+  color: #dc2626;
+  font-weight: 600;
+}
+.statusLow {
+  color: var(--p-yellow-300);
+  font-weight: 600;
+}
+.statusNormal {
+  color: #374151;
+}
+
+// ── Footer ─────────────────────────────────────────────────
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  width: 100%;
+}
+
+.selectedCount {
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+// ── Empty State ────────────────────────────────────────────
+.emptyState {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.875rem;
+  padding: 2rem !important;
+}

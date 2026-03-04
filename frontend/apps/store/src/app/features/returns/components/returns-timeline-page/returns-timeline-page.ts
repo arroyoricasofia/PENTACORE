@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-returns-timeline-page',
   imports: [],
   templateUrl: './returns-timeline-page.html',
-  styleUrl: './returns-timeline-page.scss'
+  styleUrl: './returns-timeline-page.scss',
 })
-export class ReturnsTimelinePage {
-
-}
+export class ReturnsTimelinePage {}

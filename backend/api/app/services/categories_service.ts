@@ -1,5 +1,4 @@
 ﻿import Category from '#models/category'
-import { type CategoriesIndexResponse } from '@pentacore/models'
 import {
   type CategoryCreateRequest,
   type ReturnPolicyCreateRequest,
@@ -7,43 +6,43 @@ import {
 } from '@pentacore/validators'
 import ReturnPolicy from '#models/return_policy'
 import logger from '@adonisjs/core/services/logger'
-import type ReturnPoliciesService from '#services/return_policies_service'
+import ReturnPoliciesService from '#services/return_policies_service'
 import db from '@adonisjs/lucid/services/db'
 import cache from '@adonisjs/cache/services/main'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export default class CategoriesService {
   constructor(protected returnPolicy: ReturnPoliciesService) {}
 
-  async fetchAllCategories(): Promise<CategoriesIndexResponse[]> {
+  async fetchAllCategories() {
     return cache.getOrSet({
       key: 'categories_tree',
       factory: async () => {
-        const categories = await Category.query()
+        return Category.query()
           .orderBy('id', 'asc')
+          .preload('subCategories')
           .withScopes((scopes) => scopes.ignoreDeleted)
-
-        return categories.map((category) => ({
-          id: category.id,
-          name: category.name,
-          slug: category.slug,
-          children: category.subCategories?.map((sub) => ({
-            id: sub.id,
-            name: sub.name,
-            slug: sub.slug,
-          })),
-        }))
       },
       ttl: '5m',
     })
   }
 
-  async fetchCategoryById(id: number) {
-    logger.info('Fetching category by id', id)
+  async fetchCategory(id: number | string) {
+    logger.info('Fetching category', id)
 
-    const category = await Category.query()
-      .where('id', id)
-      .withScopes((scopes) => scopes.ignoreDeleted)
-      .first()
+    let category
+    if (typeof id === 'string') {
+      category = await Category.query()
+        .where('slug', id)
+        .withScopes((scopes) => scopes.ignoreDeleted)
+        .first()
+    } else {
+      category = await Category.query()
+        .where('id', id)
+        .withScopes((scopes) => scopes.ignoreDeleted)
+        .first()
+    }
 
     if (!category) {
       logger.error('Invalid parameters for WarehousesController store', id)

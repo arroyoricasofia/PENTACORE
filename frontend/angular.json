@@ -3,9 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "pnpm",
-    "schematicCollections": [
-      "angular-eslint"
-    ],
+    "schematicCollections": ["angular-eslint"],
     "analytics": false
   },
   "newProjectRoot": "apps",
@@ -29,7 +27,8 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["apps/portal/**/*.ts", "apps/portal/**/*.html"]
+            "lintFilePatterns": ["apps/portal/**/*.ts", "apps/portal/**/*.html"],
+            "maxWarnings": 0
           }
         },
         "build": {
@@ -113,7 +112,8 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["apps/store/**/*.ts", "apps/store/**/*.html"]
+            "lintFilePatterns": ["apps/store/**/*.ts", "apps/store/**/*.html"],
+            "maxWarnings": 0
           }
         },
         "build": {
@@ -200,7 +200,8 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["apps/internal/**/*.ts", "apps/internal/**/*.html"]
+            "lintFilePatterns": ["apps/internal/**/*.ts", "apps/internal/**/*.html"],
+            "maxWarnings": 0
           }
         },
         "build": {
@@ -279,7 +280,8 @@
           "builder": "@angular-eslint/builder:lint",
           "options": {
             "lintFilePatterns": ["libs/ui/**/*.ts", "libs/ui/**/*.html"],
-            "eslintConfig": "libs/ui/eslint.config.js"
+            "eslintConfig": "libs/ui/eslint.config.js",
+            "maxWarnings": 0
           }
         },
         "build": {

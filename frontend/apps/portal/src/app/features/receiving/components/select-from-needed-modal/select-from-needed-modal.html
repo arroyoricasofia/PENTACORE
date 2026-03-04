@@ -1,0 +1,110 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  header="Select from Needed Supplies"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '760px' }"
+  styleClass="selectSuppliesDialog"
+>
+  <!-- Search -->
+  <div class="modalSearch">
+    <p-inputgroup styleClass="p-inputtext-sm">
+      <p-inputgroup-addon>
+        <p-button icon="pi pi-search" variant="text" />
+      </p-inputgroup-addon>
+      <p-autocomplete
+        [(ngModel)]="searchQuery"
+        [suggestions]="searchSuggestions"
+        (completeMethod)="onSearch($event)"
+        (onSelect)="onSearchSelect()"
+        (onClear)="onSearchClear()"
+        [showClear]="true"
+        placeholder="Search..."
+        [fluid]="true"
+        appendTo="body"
+      />
+    </p-inputgroup>
+  </div>
+
+  <!-- Filters Row -->
+  <div class="filtersRow">
+    <div class="statusTabs">
+      @for (tab of statusTabs; track tab.value) {
+        <button
+          class="statusTab"
+          [class.activeTab]="activeStatus === tab.value"
+          (click)="setStatus(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    <div class="supplyTypeGroup">
+      @for (opt of supplyTypeOptions; track opt.value) {
+        <div class="supplyTypeItem">
+          <p-radiobutton
+            [inputId]="'supply-' + opt.value"
+            [value]="opt.value"
+            [(ngModel)]="selectedSupplyType"
+            (ngModelChange)="applyFilters()"
+          />
+          <label [for]="'supply-' + opt.value">{{ opt.label }}</label>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="tableWrapper">
+    <table class="suppliesTable">
+      <thead>
+        <tr class="tableHeader">
+          <th class="checkCol">
+            <p-checkbox [(ngModel)]="allSelected" [binary]="true" (onChange)="onSelectAll()" />
+          </th>
+          <th class="colProduct">Product</th>
+          <th class="colStock">Current Stock</th>
+          <th class="colUnit">Unit</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (filteredItems.length === 0) {
+          <tr>
+            <td colspan="4" class="emptyState">No items found.</td>
+          </tr>
+        }
+        @for (item of filteredItems; track item.id) {
+          <tr class="tableRow" [ngClass]="getRowClass(item.status)">
+            <td class="checkCol">
+              <p-checkbox [(ngModel)]="item.selected" [binary]="true" (onChange)="onItemSelect()" />
+            </td>
+            <td class="colProduct">
+              <p class="itemName">{{ item.productName }}</p>
+              <p class="itemVariant">{{ item.variant }}</p>
+              <p class="itemSku">{{ item.sku }}</p>
+            </td>
+            <td class="colStock">{{ item.currentStock }}</td>
+            <td class="colUnit">{{ item.unit }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <ng-template #footer>
+    <div class="modalFooter">
+      <span class="selectedCount">{{ selectedCount }} items selected</span>
+      <p-button
+        label="Add Selected Items"
+        severity="primary"
+        (onClick)="onAddSelected()"
+        [disabled]="selectedCount === 0"
+        class="addBtn"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

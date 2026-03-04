@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { ReceivingPage } from './components/receiving-page/receiving-page';
 import { CreateReceivingPage } from './components/create-receiving-page/create-receiving-page';
+import { ReceivingDetailsPage } from './components/receiving-details-page/receiving-details-page';
 
 export const RECEIVING_ROUTES: Routes = [
   {
@@ -8,12 +9,11 @@ export const RECEIVING_ROUTES: Routes = [
     component: ReceivingPage,
   },
   {
-    path: 'create/:type',
-    component: CreateReceivingPage,
+    path: 'details',
+    component: ReceivingDetailsPage,
   },
   {
-    path: 'suppliers',
-    loadChildren: () =>
-      import('./components/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
+    path: 'create',
+    component: CreateReceivingPage,
   },
 ];

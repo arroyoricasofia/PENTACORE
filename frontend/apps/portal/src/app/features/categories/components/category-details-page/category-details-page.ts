@@ -1,7 +1,8 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 
@@ -32,13 +33,17 @@ interface CategoryDetail {
 
 @Component({
   selector: 'app-category-details-page',
-  imports: [ButtonModule, CommonModule, DatePipe, TagModule, TooltipModule],
+  imports: [ButtonModule, CommonModule, DatePipe, TagModule, TooltipModule, SkeletonModule],
   templateUrl: './category-details-page.html',
   styleUrl: './category-details-page.scss',
 })
 export class CategoryDetailsPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private cdr = inject(ChangeDetectorRef);
+
+  isLoading = true;
+  skeletonItems = Array(3); // 3 placeholder rows per section
 
   navigateToCategories() {
     this.router.navigate(['/category']);
@@ -47,7 +52,6 @@ export class CategoryDetailsPage implements OnInit {
   categoryId: string | null = null;
   isSubcategory = false;
 
-  // Mock data — replace with API call using categoryId
   category: CategoryDetail = {
     id: '1',
     name: 'Marine Plywood',
@@ -68,20 +72,32 @@ export class CategoryDetailsPage implements OnInit {
     this.categoryId = this.route.snapshot.queryParamMap.get('id');
     this.isSubcategory = this.route.snapshot.queryParamMap.get('type') === 'sub';
 
-    // If subcategory, show mock subcategory data
-    if (this.isSubcategory) {
-      this.category = {
-        id: 's1',
-        name: 'Woodgrains',
-        mainCategory: 'Marine Plywood',
-        createdDate: new Date(),
-        lastModified: new Date(),
-        subcategories: [],
-        variations: [],
-        returnPolicy: '',
-      };
-    }
-    // TODO: fetch real category by this.categoryId
+    this.loadCategory();
+  }
+
+  private loadCategory(): void {
+    this.isLoading = true;
+
+    // Replace this timeout with your actual API call.
+    // Set isLoading = false once the data is ready.
+    setTimeout(() => {
+      if (this.isSubcategory) {
+        this.category = {
+          id: 's1',
+          name: 'Woodgrains',
+          mainCategory: 'Marine Plywood',
+          createdDate: new Date(),
+          lastModified: new Date(),
+          subcategories: [],
+          variations: [],
+          returnPolicy: '',
+        };
+      }
+      // TODO: fetch real category by this.categoryId
+
+      this.isLoading = false;
+      this.cdr.detectChanges();
+    }, 1500);
   }
 
   onEditBasicInfo(): void {

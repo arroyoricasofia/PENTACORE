@@ -1,13 +1,13 @@
-.pageHeader {
-  margin: var(--p-margin-lg);
+.categoriesPage {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  min-height: 100vh;
+}
 
-  p {
-    font-size: 22px;
-    font-weight: 600;
-  }
+.header {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: var(--p-margin-md);
 }
 
 .categoriesToolbar {

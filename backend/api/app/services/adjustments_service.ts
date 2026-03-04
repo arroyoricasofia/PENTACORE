@@ -10,8 +10,8 @@ import StocksService from '#services/stocks_service'
 import { inject } from '@adonisjs/core'
 import {
   AdjustmentStatus,
-  StockMovementTransaction,
   StockMovementReference,
+  StockMovementTransaction,
 } from '@pentacore/models'
 
 @inject()
@@ -30,12 +30,12 @@ export default class AdjustmentsService {
       query.whereIn('status', request.status)
     }
 
-    const STATUS_ORDER = ['pending', 'approved', 'rejected', 'cancelled']
-
     const adjustments = await query
       .preload('warehouse')
       .orderByRaw(
-        `CASE status ${STATUS_ORDER.map((s, i) => `WHEN '${s}' THEN ${i}`).join(' ')} END`
+        `CASE status ${Object.values(AdjustmentStatus)
+          .map((s, i) => `WHEN '${s}' THEN ${i}`)
+          .join(' ')} END`
       )
       .orderBy('created_at', 'desc')
       .paginate(request.page, 20)
@@ -45,6 +45,7 @@ export default class AdjustmentsService {
 
   async getAdjustmentDetails(adjustment: string) {
     logger.info('Fetching adjustment details', { adjustmentId: adjustment })
+
     const adjustmentDetails = await Adjustment.query()
       .where('id', adjustment)
       .preload('supervisor')
@@ -52,7 +53,9 @@ export default class AdjustmentsService {
       .preload('creator')
       .preload('completer')
       .preload('items', (query) => {
-        query.preload('product').select('id', 'name')
+        query.preload('product', (productQuery) => {
+          productQuery.select('id', 'name')
+        })
       })
       .firstOrFail()
 
@@ -60,17 +63,18 @@ export default class AdjustmentsService {
     return adjustmentDetails
   }
 
-  async createAdjustment(warehouseId: string, userId: string, request: AdjustmentCreateRequest) {
-    logger.info('Creating adjustment for warehouse', { warehouseId, request })
+  async createAdjustment(userId: string, request: AdjustmentCreateRequest) {
+    logger.info('Creating adjustment for warehouse', { request })
     const trx = await db.transaction()
 
     try {
       const adjustment = await Adjustment.create(
         {
-          warehouseId,
+          warehouseId: request.warehouseId,
           warehouseSupervisor: request.warehouseSupervisorId,
           reason: request.reason || '',
           createdBy: userId,
+          status: AdjustmentStatus.PENDING,
         },
         { client: trx }
       )

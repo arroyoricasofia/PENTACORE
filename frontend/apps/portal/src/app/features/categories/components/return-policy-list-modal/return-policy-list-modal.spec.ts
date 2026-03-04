@@ -8,9 +8,8 @@ describe('ReturnPolicyListModal', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ReturnPolicyListModal]
-    })
-    .compileComponents();
+      imports: [ReturnPolicyListModal],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ReturnPolicyListModal);
     component = fixture.componentInstance;

@@ -1,0 +1,197 @@
+::ng-deep {
+  .employee-dialog {
+    .p-dialog-header {
+      padding: 1.25rem 1.5rem 0.75rem;
+      border-bottom: 1px solid var(--p-grey-100);
+    }
+
+    .p-dialog-content {
+      padding: 0 !important;
+    }
+
+    .p-dialog-footer {
+      padding: 0 1.5rem 1.5rem;
+    }
+  }
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.dialog-title {
+  font-size: 18px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.dialog-section {
+  padding: 1rem 1.5rem 0.5rem;
+
+  .dialog-section-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0 0 0.25rem;
+  }
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.5rem 0 0.75rem;
+}
+
+.dialog-field {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  span:first-child {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #374151;
+    min-width: 130px;
+    text-align: right;
+  }
+
+  input,
+  p-select,
+  p-password {
+    flex: 1;
+  }
+}
+
+.warehouse-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1.5rem;
+  flex: 1;
+}
+
+.warehouse-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    font-size: 0.85rem;
+    color: #374151;
+    cursor: pointer;
+    font-weight: 400 !important;
+    min-width: unset !important;
+    text-align: left !important;
+  }
+}
+
+.status-radio-group {
+  display: flex;
+  gap: 1.5rem;
+  flex: 1;
+}
+
+.status-radio-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    font-size: 0.85rem;
+    color: #374151;
+    cursor: pointer;
+    font-weight: 400 !important;
+    min-width: unset !important;
+    text-align: left !important;
+  }
+}
+
+.dialog-footer {
+  padding-top: 0.75rem;
+}
+
+.confirm-dialog {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 22rem;
+}
+
+.confirm-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.confirm-dialog-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.confirm-dialog-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.confirm-dialog-icon {
+  font-size: 1.25rem;
+  color: #6b7280;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.confirm-dialog-message {
+  font-size: 0.9rem;
+  color: #374151;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.confirm-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.change-password-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #f9fafb;
+  }
+
+  i {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+}
+
+.change-password-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  background: #fafafa;
+}

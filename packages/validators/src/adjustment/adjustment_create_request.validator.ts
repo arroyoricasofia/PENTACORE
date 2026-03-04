@@ -2,8 +2,8 @@
 import {AdjustmentItemCreateRequestSchema} from "../adjustment_item/adjustment_item_create_request.validator.js";
 
 export const AdjustmentCreateRequestSchema = z.object({
-    warehouseSupervisorId:  z.string(),
-    date: z.coerce.date(),
+    warehouseId: z.uuid(),
+    warehouseSupervisorId:  z.uuid(),
     reason: z.string().optional().nullable(),
     items: AdjustmentItemCreateRequestSchema.array().min(1)
 })

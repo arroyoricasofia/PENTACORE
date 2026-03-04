@@ -8,9 +8,8 @@ describe('ExchangePage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ExchangePage]
-    })
-    .compileComponents();
+      imports: [ExchangePage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ExchangePage);
     component = fixture.componentInstance;

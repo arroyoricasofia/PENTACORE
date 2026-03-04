@@ -1,7 +1,7 @@
 ﻿import { z } from 'zod';
 import {InventoryOrderStatus, InventoryOrderType} from "@pentacore/models";
 
-export const InventoryOrderIndexRequestSchema = z.object({
+export const InventoryOrderIndexRequestRawSchema = z.object({
     page: z.coerce.number().positive().default(1),
     type: z.enum(InventoryOrderType).optional(),
     status: z.enum(InventoryOrderStatus).optional(),
@@ -18,7 +18,9 @@ export const InventoryOrderIndexRequestSchema = z.object({
     {
         message: 'fromDate must be before toDate',
     }
-).transform((data) => ({
+)
+
+export const InventoryOrderIndexRequestSchema = InventoryOrderIndexRequestRawSchema.transform((data) => ({
     page: data.page,
     type: data.type,
     status: data.status,
@@ -26,5 +28,7 @@ export const InventoryOrderIndexRequestSchema = z.object({
     from: data.from,
     to: data.to,
 }))
+
+export type InventoryOrderIndexRequestRaw = z.input<typeof InventoryOrderIndexRequestRawSchema>
 
 export type InventoryOrderIndexRequest = z.infer<typeof InventoryOrderIndexRequestSchema>;

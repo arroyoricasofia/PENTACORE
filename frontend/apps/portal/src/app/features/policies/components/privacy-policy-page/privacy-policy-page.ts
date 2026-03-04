@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-privacy-policy-page',
   imports: [],
   templateUrl: './privacy-policy-page.html',
-  styleUrl: './privacy-policy-page.scss'
+  styleUrl: './privacy-policy-page.scss',
 })
-export class PrivacyPolicyPage {
-
-}
+export class PrivacyPolicyPage {}

@@ -1,0 +1,106 @@
+<p-toast />
+
+<div class="accounts-wrapper">
+  <header class="page-header">
+    <h1 class="main-title">Accounts Management</h1>
+  </header>
+
+  <!-- Toolbar matching inventory design -->
+  <div class="accountsToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applyFilters()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search accounts..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+    <div class="accountsFilters">
+      <p-button icon="pi pi-filter" severity="contrast" label="Filter" (onClick)="onOpenFilter()" />
+      <p-button
+        label="Add New Employees"
+        icon="pi pi-plus"
+        (onClick)="onCreateEmployees()"
+        severity="primary"
+      />
+    </div>
+  </div>
+
+  <!-- Table card matching inventory design -->
+  <div class="data-card">
+    <div class="card-header">
+      <span class="table-label">EMPLOYEES</span>
+    </div>
+
+    <p-table
+      [value]="filteredEmployees"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 20]"
+      [rowHover]="true"
+      styleClass="p-datatable-sm"
+    >
+      <ng-template #header>
+        <tr>
+          <th style="width: 18%">Name</th>
+          <th style="width: 22%">Email Address</th>
+          <th style="width: 18%">Role</th>
+          <th style="width: 12%; text-align: center">Status</th>
+          <th style="width: 12%">Date Added</th>
+          <th style="width: 13%">Last Login</th>
+          <th class="action-col">
+            <i class="pi pi-cog settings-icon"></i>
+          </th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-employee>
+        <tr>
+          <td>{{ employee.name }}</td>
+          <td>{{ employee.email }}</td>
+          <td>{{ employee.role }}</td>
+          <td style="text-align: center">
+            <p-tag [value]="employee.status" [style]="getStatusStyle(employee.status)"></p-tag>
+          </td>
+          <td>{{ employee.dateAdded }}</td>
+          <td>{{ employee.lastLogin }}</td>
+          <td class="action-col">
+            <p-button
+              icon="pi pi-ellipsis-v"
+              [text]="true"
+              [rounded]="true"
+              size="small"
+              severity="secondary"
+              (click)="menu.toggle($event)"
+            />
+            <p-menu #menu [model]="buildActionItems(employee)" [popup]="true" appendTo="body" />
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<app-add-employee-dialog
+  [(visible)]="showAddEmployeeDialog"
+  [mode]="dialogMode"
+  [employeeData]="selectedEmployee"
+  (employeeCreated)="onEmployeeCreated($event)"
+  (employeeUpdated)="onEmployeeUpdated($event)"
+/>
+
+<app-accounts-filter-modal
+  [(visible)]="showFilterDialog"
+  (filterApplied)="onFilterApplied($event)"
+/>
+
+<p-confirmDialog />

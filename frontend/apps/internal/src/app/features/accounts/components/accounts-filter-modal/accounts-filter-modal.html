@@ -1,0 +1,126 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '520px' }"
+  styleClass="filter-dialog"
+>
+  <ng-template pTemplate="header">
+    <div class="filter-dialog-header">
+      <div class="filter-title">
+        <span>Sort and Filter</span>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="filter-body">
+    <!-- Sort By -->
+    <div class="filter-row">
+      <span class="filter-label">Sort By:</span>
+      <p-select
+        [options]="sortOptions"
+        [(ngModel)]="filter.sortBy"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select"
+        styleClass="sort-select"
+      />
+    </div>
+
+    <!-- Role -->
+    <div class="filter-section">
+      <span class="filter-label">Role:</span>
+      <div class="checkbox-grid">
+        @for (role of roleOptions; track role.value) {
+          <div class="checkbox-option">
+            <p-checkbox
+              [(ngModel)]="filter.roles"
+              [value]="role.value"
+              [inputId]="'role-' + role.value"
+            />
+            <label [for]="'role-' + role.value">{{ role.label }}</label>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Account Status -->
+    <div class="filter-row">
+      <span class="filter-label">Account Status:</span>
+      <p-select
+        [options]="statusOptions"
+        [(ngModel)]="filter.accountStatus"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select"
+        styleClass="status-select"
+      />
+    </div>
+
+    <!-- Date Created -->
+    <div class="filter-section">
+      <span class="filter-label">Date Created:</span>
+      <div class="date-range-row">
+        <div class="date-field">
+          <span class="date-label">Start Date:</span>
+          <p-datepicker
+            [(ngModel)]="filter.dateCreatedStart"
+            placeholder="MM/DD/YYYY"
+            dateFormat="mm/dd/yy"
+            [showIcon]="false"
+            inputStyleClass="date-input"
+            appendTo="body"
+          />
+        </div>
+        <div class="date-field">
+          <span class="date-label">End Date:</span>
+          <p-datepicker
+            [(ngModel)]="filter.dateCreatedEnd"
+            placeholder="MM/DD/YYYY"
+            dateFormat="mm/dd/yy"
+            [showIcon]="false"
+            inputStyleClass="date-input"
+            appendTo="body"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Last Login -->
+    <div class="filter-section">
+      <span class="filter-label">Last Login:</span>
+      <div class="date-range-row">
+        <div class="date-field">
+          <span class="date-label">Start Date:</span>
+          <p-datepicker
+            [(ngModel)]="filter.lastLoginStart"
+            placeholder="MM/DD/YYYY"
+            dateFormat="mm/dd/yy"
+            [showIcon]="false"
+            inputStyleClass="date-input"
+            appendTo="body"
+          />
+        </div>
+        <div class="date-field">
+          <span class="date-label">End Date:</span>
+          <p-datepicker
+            [(ngModel)]="filter.lastLoginEnd"
+            placeholder="MM/DD/YYYY"
+            dateFormat="mm/dd/yy"
+            [showIcon]="false"
+            inputStyleClass="date-input"
+            appendTo="body"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="filter-footer">
+      <p-button label="Reset Filter" [outlined]="true" severity="secondary" (click)="onReset()" />
+      <p-button label="Apply Filter" severity="primary" (click)="onApply()" />
+    </div>
+  </ng-template>
+</p-dialog>

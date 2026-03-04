@@ -8,9 +8,8 @@ describe('SystemSettingsPage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [SystemSettingsPage]
-    })
-    .compileComponents();
+      imports: [SystemSettingsPage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(SystemSettingsPage);
     component = fixture.componentInstance;

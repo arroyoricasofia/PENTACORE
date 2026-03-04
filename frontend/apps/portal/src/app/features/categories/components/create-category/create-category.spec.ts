@@ -25,4 +25,3 @@ describe('CreateCategory', () => {
     expect(component).toBeTruthy();
   });
 });
-

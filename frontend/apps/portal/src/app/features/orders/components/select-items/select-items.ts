@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-select-items',
   imports: [],
   templateUrl: './select-items.html',
-  styleUrl: './select-items.scss'
+  styleUrl: './select-items.scss',
 })
-export class SelectItems {
-
-}
+export class SelectItems {}

@@ -59,7 +59,7 @@ export default class TransferOrdersController {
 
     try {
       const transferOrder = await this.transferOrders.updateSourceWarehouse(
-        id,
+        validateId.data,
         validateRequest.data.warehouseId
       )
       logger.info('Transfer order updated successfully', transferOrder)
@@ -70,9 +70,15 @@ export default class TransferOrdersController {
     }
   }
 
-  async confirm({ auth, request, response }: HttpContext) {
+  async confirm({ params, auth, request, response }: HttpContext) {
     logger.info('Confirming transfer order with request data', request.body())
+    const validateId = z.uuid().safeParse(params.id)
     const validateRequest = ConfirmTransferOrderRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.error('Invalid transfer order ID provided for confirmation', validateId.error)
+      return response.badRequest(validateId.error)
+    }
 
     if (!validateRequest.success) {
       logger.error('Invalid transfer order confirmation request', validateRequest.error)
@@ -80,7 +86,11 @@ export default class TransferOrdersController {
     }
 
     try {
-      await this.transferOrders.confirmTransferOrder(validateRequest.data, auth.user!.id)
+      await this.transferOrders.confirmTransferOrder(
+        validateId.data,
+        validateRequest.data,
+        auth.user!.id
+      )
       logger.info('Transfer order confirmed successfully')
       return response.ok({ message: 'Transfer order confirmed successfully' })
     } catch (error) {

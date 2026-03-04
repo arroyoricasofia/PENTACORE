@@ -8,9 +8,8 @@ describe('CreateQuotationPage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CreateQuotationPage]
-    })
-    .compileComponents();
+      imports: [CreateQuotationPage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(CreateQuotationPage);
     component = fixture.componentInstance;

@@ -5,5 +5,5 @@ export const TERMS_ROUTES: Routes = [
   {
     path: '',
     component: TermsOfServicePage,
-  }
+  },
 ];

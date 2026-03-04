@@ -1,0 +1,41 @@
+<!-- create-supplier.html -->
+<div class="createSupplierPage">
+  <div class="pageTitle">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="onCancel()" />
+    <p>{{ isEditMode ? 'Edit Supplier' : 'Create New Supplier' }}</p>
+  </div>
+
+  <form [formGroup]="supplierForm" (ngSubmit)="onSubmit()">
+    <div class="formCard">
+      <div class="formField">
+        <label class="fieldLabel" for="supplier-name">Supplier Name</label>
+        <input id="supplier-name" pInputText formControlName="name" class="fieldInput" />
+      </div>
+      <div class="formField">
+        <label class="fieldLabel" for="supplier-phone">Phone Number</label>
+        <input id="supplier-phone" pInputText formControlName="phone" class="fieldInput" />
+      </div>
+      <div class="formField">
+        <label class="fieldLabel" for="supplier-email">Email Address</label>
+        <input id="supplier-email" pInputText formControlName="email" class="fieldInput" />
+      </div>
+    </div>
+
+    <div class="formFooter">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        (onClick)="onCancel()"
+      />
+      <p-button
+        [label]="isEditMode ? 'Save Changes' : 'Create Supplier'"
+        severity="primary"
+        type="submit"
+        class="submitBtn"
+      />
+    </div>
+  </form>
+  <p-confirmDialog />
+</div>

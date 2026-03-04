@@ -8,9 +8,8 @@ describe('CallsPage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CallsPage]
-    })
-    .compileComponents();
+      imports: [CallsPage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(CallsPage);
     component = fixture.componentInstance;

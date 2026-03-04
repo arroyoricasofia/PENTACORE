@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-events-ongoing-page',
   imports: [],
   templateUrl: './events-ongoing-page.html',
-  styleUrl: './events-ongoing-page.scss'
+  styleUrl: './events-ongoing-page.scss',
 })
-export class EventsOngoingPage {
-
-}
+export class EventsOngoingPage {}

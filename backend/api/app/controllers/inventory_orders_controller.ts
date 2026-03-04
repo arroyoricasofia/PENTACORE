@@ -24,7 +24,7 @@ export default class InventoryOrdersController {
 
   async show({ params, response }: HttpContext) {
     logger.info('Retrieving inventory order details with parameters', params)
-    const validateId = z.coerce.number().positive().safeParse(params)
+    const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
       logger.error('Invalid inventory order ID provided', validateId.error)
@@ -43,7 +43,7 @@ export default class InventoryOrdersController {
 
   async destroy({ params, response }: HttpContext) {
     logger.info('Cancelling inventory order with parameters,', params)
-    const validateId = z.coerce.number().positive().safeParse(params)
+    const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
       logger.error('Invalid inventory order ID provided for cancellation', validateId.error)

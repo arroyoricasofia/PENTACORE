@@ -161,10 +161,11 @@ export default class ProductsService {
       })
       .preload('subCategory')
       .preload('category')
-      .preload('variations', (vQuery) => vQuery.withScopes((s) => s.ignoreDeleted()))
       .preload('defaultVariation')
       .preload('thumbnail')
-      .withCount('variations')
+      .withCount('variations', (variationsCount) => {
+        variationsCount.as('variationsCount')
+      })
 
     if (request.category) {
       const category = await Category.query().where('slug', request.category).firstOrFail()
@@ -179,9 +180,7 @@ export default class ProductsService {
     }
 
     if (request.subCategory) {
-      const subCategory = await SubCategory.query()
-        .where('id', Number(request.subCategory) || 0)
-        .firstOrFail()
+      const subCategory = await SubCategory.query().where('slug', request.subCategory).firstOrFail()
 
       if (subCategory) {
         query.where('subCategoryId', subCategory.id)
@@ -232,22 +231,39 @@ export default class ProductsService {
     return products.serialize()
   }
 
-  async getProduct(productSlug: string, includeInactiveVariations: boolean = false) {
-    logger.info('fetching product by slug', { productSlug })
-    const product = await Product.query()
-      .where('slug', productSlug)
-      .preload('images', (query) => query.orderBy('order', 'asc'))
-      .preload('variations', (query) => {
-        if (!includeInactiveVariations) {
-          query.withScopes((s) => s.ignoreUnavailable())
-        }
-        query.preload('attributeValues', (attributeQuery) => {
-          attributeQuery.preload('attribute')
-        })
-      })
-      .firstOrFail()
+  async getProduct(id: number | string, includeInactiveVariations: boolean = false) {
+    logger.info('fetching product', { id })
 
-    logger.info('Product fetched successfully', { productSlug })
+    let product
+    if (typeof id === 'string') {
+      product = await Product.query()
+        .where('slug', id)
+        .preload('images', (query) => query.orderBy('order', 'asc'))
+        .preload('variations', (query) => {
+          if (!includeInactiveVariations) {
+            query.withScopes((s) => s.ignoreUnavailable())
+          }
+          query.preload('attributeValues', (attributeQuery) => {
+            attributeQuery.preload('attribute')
+          })
+        })
+        .firstOrFail()
+    } else {
+      product = await Product.query()
+        .where('id', id)
+        .preload('images', (query) => query.orderBy('order', 'asc'))
+        .preload('variations', (query) => {
+          if (!includeInactiveVariations) {
+            query.withScopes((s) => s.ignoreUnavailable())
+          }
+          query.preload('attributeValues', (attributeQuery) => {
+            attributeQuery.preload('attribute')
+          })
+        })
+        .firstOrFail()
+    }
+
+    logger.info('Product fetched successfully', { id })
     return product.serialize()
   }
 
@@ -282,7 +298,7 @@ export default class ProductsService {
 
     const product = await Product.query()
       .where('id', productId)
-      .andWhereNull('is_deleted')
+      .andWhereNull('deleted_at')
       .firstOrFail()
 
     await product.softDelete()
@@ -296,7 +312,7 @@ export default class ProductsService {
 
     const product = await Product.query()
       .where('id', productId)
-      .andWhereNotNull('is_deleted')
+      .andWhereNotNull('deleted_at')
       .firstOrFail()
 
     await product.restore()

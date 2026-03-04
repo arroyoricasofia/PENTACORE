@@ -33,24 +33,17 @@ export default class AdjustmentsController {
     }
   }
 
-  async store({ auth, params, request, response }: HttpContext) {
+  async store({ auth, request, response }: HttpContext) {
     logger.info('Creating new adjustment request', { request, response })
     const validateRequest = AdjustmentCreateRequestSchema.safeParse(request.body())
-    const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
 
     if (!validateRequest.success) {
       logger.error('Invalid adjustment create request', { request, response })
-      return response.badRequest(validateWarehouseId)
-    }
-
-    if (!validateWarehouseId.success) {
-      logger.error('Invalid adjustment warehouse ID', { request, response })
-      return response.badRequest(validateWarehouseId)
+      return response.badRequest(validateRequest.error)
     }
 
     try {
       const adjustment = await this.adjustments.createAdjustment(
-        validateWarehouseId.data,
         auth.user!.id,
         validateRequest.data
       )
