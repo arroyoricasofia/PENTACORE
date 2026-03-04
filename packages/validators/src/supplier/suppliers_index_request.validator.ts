@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const SuppliersIndexRequestSchemaRaw = z.object({
-    page: z.number().int().positive().default(1),
+    page: z.coerce.number().int().positive().default(1),
     include_deleted: z.boolean().default(true),
 })
 

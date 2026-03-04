@@ -10,7 +10,7 @@ export default class SubCategoriesController {
 
   async index({ params, response }: HttpContext) {
     logger.info('Grabbing sub categories for category ID: %d', params.category_id)
-    const validateCategoryId = z.number().int().positive().safeParse(params.category_id)
+    const validateCategoryId = z.coerce.number().int().positive().safeParse(params.category_id)
 
     if (!validateCategoryId.success) {
       logger.error('Invalid category ID: %o', params.category_id)
@@ -23,7 +23,7 @@ export default class SubCategoriesController {
 
   async store({ params, request, response }: HttpContext) {
     logger.info('Creating sub category for category ID: %d', params.category_id, request.body())
-    const validateCategoryId = z.number().int().positive().safeParse(params.category_id)
+    const validateCategoryId = z.coerce.number().int().positive().safeParse(params.category_id)
     const validateRequest = z
       .object({
         name: z.string().min(1).max(255),
@@ -50,7 +50,7 @@ export default class SubCategoriesController {
 
   async update({ params, request, response }: HttpContext) {
     logger.info('Updating sub category ID: %d with data: %o', params.id, request.body())
-    const validateSubCategoryId = z.number().int().positive().safeParse(params.id)
+    const validateSubCategoryId = z.coerce.number().int().positive().safeParse(params.id)
     const validateRequest = z
       .object({
         name: z.string().min(1).max(255),
@@ -77,7 +77,7 @@ export default class SubCategoriesController {
 
   async destroy({ params, response }: HttpContext) {
     logger.info('Deleting sub category ID: %d', params.id)
-    const validateSubCategoryId = z.number().int().positive().safeParse(params.id)
+    const validateSubCategoryId = z.coerce.number().int().positive().safeParse(params.id)
 
     if (!validateSubCategoryId.success) {
       logger.error('Invalid sub category ID: %o', params.id)

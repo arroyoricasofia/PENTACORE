@@ -2,7 +2,7 @@
 import {AdjustmentStatus} from "@pentacore/models";
 
 export const AdjustmentIndexRequestRawSchema = z.object({
-    page: z.number().int().positive().default(1),
+    page: z.coerce.number().int().positive().default(1),
     warehouse_id:  z.uuid().optional().nullable(),
     status: z.enum(AdjustmentStatus).array().optional().nullable(),
 })
