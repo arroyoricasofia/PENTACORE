@@ -1,0 +1,122 @@
+// suppliers-page.scss
+
+.suppliersPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+// ── Page Title ─────────────────────────────────────────────
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  p {
+    font-size: 22px;
+    font-weight: 600;
+  }
+}
+
+// ── Toolbar ────────────────────────────────────────────────
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding-right: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.searchContainer {
+  flex: 1;
+}
+
+.createBtn {
+  :deep(.p-button) {
+    background-color: #facc15 !important;
+    border-color: #facc15 !important;
+    color: #1a1a1a !important;
+    font-weight: 600;
+    border-radius: 8px;
+    white-space: nowrap;
+
+    &:hover {
+      background-color: #eab308 !important;
+      border-color: #eab308 !important;
+    }
+  }
+}
+
+// ── Table ──────────────────────────────────────────────────
+.tableContainer {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+::ng-deep .suppliersTable {
+  // Blue header
+  .p-datatable-thead > tr > th {
+    background-color: #dbeafe !important;
+    color: #1d4ed8 !important;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #bfdbfe;
+  }
+
+  // Rows
+  .p-datatable-tbody > tr > td {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    color: #374151;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  .p-datatable-tbody > tr:last-child > td {
+    border-bottom: none;
+  }
+
+  .p-datatable-tbody > tr:hover > td {
+    background-color: #f9fafb;
+  }
+}
+
+.colName {
+  width: 30%;
+}
+.colPhone {
+  width: 25%;
+}
+.colEmail {
+  width: 30%;
+}
+.colAction {
+  width: 15%;
+}
+
+// ── Edit Button ────────────────────────────────────────────
+.editBtn {
+  :deep(.p-button) {
+    color: #374151;
+    font-size: 0.875rem;
+    padding: 0;
+
+    &:hover {
+      color: #111827;
+      background: transparent;
+    }
+  }
+}
+
+// ── Empty State ────────────────────────────────────────────
+.emptyState {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.875rem;
+  padding: 3rem !important;
+}

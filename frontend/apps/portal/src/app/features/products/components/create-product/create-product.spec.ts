@@ -25,4 +25,3 @@ describe('CreateProduct', () => {
     expect(component).toBeTruthy();
   });
 });
-

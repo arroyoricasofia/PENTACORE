@@ -1,6 +1,7 @@
 ﻿import { z } from 'zod';
 import {BudgetingType, BudgetingCategory, BudgetingValueType} from "@pentacore/models";
 
+const coercedNumber = z.union([z.string(), z.number()]).transform((val) => Number(val));
 const BaseBudgetingSchema = z.object({
     name: z.string(),
     type: z.enum(BudgetingType),
@@ -10,7 +11,7 @@ const BaseBudgetingSchema = z.object({
 export const BudgetingRequestSchema = z.discriminatedUnion('valueType', [
     BaseBudgetingSchema.extend({
         valueType: z.literal(BudgetingValueType.FIXED),
-        amount: z.number(),
+        amount: coercedNumber,
     }).refine(
         (data) => {
             if (data.type === BudgetingType.EXPENSE) {
@@ -26,8 +27,8 @@ export const BudgetingRequestSchema = z.discriminatedUnion('valueType', [
 
     BaseBudgetingSchema.extend({
         valueType: z.literal(BudgetingValueType.RANGE),
-        min_amount: z.number(),
-        max_amount: z.number(),
+        min_amount: coercedNumber,
+        max_amount: coercedNumber,
     }).refine(
         (data) => {
             if (data.type === BudgetingType.EXPENSE) {

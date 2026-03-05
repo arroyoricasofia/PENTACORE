@@ -8,9 +8,8 @@ describe('WalletCashInPage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [WalletCashInPage]
-    })
-    .compileComponents();
+      imports: [WalletCashInPage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(WalletCashInPage);
     component = fixture.componentInstance;

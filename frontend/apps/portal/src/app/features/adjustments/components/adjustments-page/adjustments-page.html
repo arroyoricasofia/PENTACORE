@@ -1,0 +1,180 @@
+<!-- adjustments-page.html -->
+<div class="adjustmentsPage">
+  <div class="pageTitle"><p>Adjustments</p></div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applyFilters()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search Purchase Order and Transfer Order"
+          [fluid]="true"
+          appendTo="body"
+        />
+      </p-inputgroup>
+    </div>
+
+    <div class="toolbarRight">
+      <p-button
+        icon="pi pi-filter"
+        label="Filter"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="onFilter()"
+        class="filterBtn"
+      />
+
+      <p-button
+        [label]="'Sort By: ' + selectedSort"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="sortMenu.toggle($event)"
+      />
+      <p-menu #sortMenu [model]="sortMenuItems" [popup]="true" />
+
+      <p-select
+        [options]="warehouseOptions"
+        [(ngModel)]="selectedWarehouse"
+        optionLabel="label"
+        optionValue="value"
+        (ngModelChange)="applyFilters()"
+        class="warehouseSelect"
+      >
+        <ng-template #selectedItem let-item>
+          <div class="warehouseItem">
+            <i class="pi pi-building"></i>
+            <span>{{ item?.label }}</span>
+          </div>
+        </ng-template>
+      </p-select>
+    </div>
+  </div>
+
+  <!-- Tabs Row -->
+  <div class="tabsRow">
+    <div class="statusTabs">
+      @for (tab of tabs; track tab.value) {
+        <button
+          class="tabBtn"
+          [class.activeTab]="activeTab === tab.value"
+          (click)="setTab(tab.value)"
+        >
+          <span class="tabLabel">{{ tab.label }}</span>
+          <span class="tabCount" [class.activeCount]="activeTab === tab.value">{{
+            tab.count
+          }}</span>
+        </button>
+      }
+    </div>
+    <p-button
+      label="Create New Adjustment"
+      icon="pi pi-plus"
+      severity="primary"
+      (onClick)="onCreateNew()"
+      class="createBtn"
+      size="small"
+    />
+  </div>
+
+  <!-- Orders List -->
+  <div class="ordersList">
+    @if (paginatedOrders.length === 0) {
+      <div class="emptyState">
+        <i class="pi pi-inbox emptyIcon"></i>
+        <p>No adjustments found.</p>
+      </div>
+    }
+
+    @for (order of paginatedOrders; track order.id) {
+      <div class="orderCard">
+        <!-- Order Header Row -->
+        <div class="orderRow">
+          <div class="orderInfo">
+            <p class="orderId">{{ order.orderId }}</p>
+            <p class="warehouseName">{{ order.warehouse }}</p>
+            <p class="adjustmentCount">{{ order.items.length }} Adjustments</p>
+          </div>
+
+          <div class="orderMeta">
+            <span class="requestedBy">Requested By: {{ order.requestedBy }}</span>
+          </div>
+
+          <div class="orderDate">
+            <i class="pi pi-calendar calIcon"></i>
+            <span>{{ getDateLabel(order) }}</span>
+          </div>
+
+          <div class="orderStatus">
+            <div class="statusChip" [ngClass]="getStatusClass(order.status)">
+              <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+              <span>{{ getStatusLabel(order.status) }}</span>
+            </div>
+          </div>
+
+          <div class="orderActions">
+            @if (order.status === 'forApproval') {
+              <p-button
+                label="Review and Confirm"
+                (onClick)="onReviewAndConfirm(order)"
+                class="reviewBtn"
+                severity="secondary"
+                size="small"
+              />
+            } @else {
+              <p-button
+                label="Details"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="onViewDetails(order)"
+                size="small"
+              />
+            }
+          </div>
+        </div>
+
+        <!-- Expanded Items (only for forApproval first card) -->
+        @if (order.expanded && order.items.length > 0) {
+          <div class="itemsList">
+            @for (item of order.items; track item.id) {
+              <div class="itemRow" [ngClass]="getItemRowClass(item.adjustment)">
+                <span class="itemName">
+                  {{ item.productName }}
+                  <span class="itemMeta"> - {{ item.variant }}</span>
+                  @if (item.type) {
+                    <span class="itemMeta"> - {{ item.type }}</span>
+                  }
+                </span>
+                <span
+                  class="itemAdjustment"
+                  [ngClass]="item.adjustment > 0 ? 'adjPositive' : 'adjNegative'"
+                >
+                  {{ item.adjustment > 0 ? '+' + item.adjustment : item.adjustment }}
+                </span>
+                <span class="itemSku">{{ item.sku }}</span>
+                <span class="itemQty">{{ item.quantity }} {{ item.unit }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <p-paginator
+    [rows]="pageSize"
+    [totalRecords]="filteredOrders.length"
+    [rowsPerPageOptions]="[5, 10, 20]"
+    [first]="currentPage * pageSize"
+    (onPageChange)="onPageChange($event)"
+    styleClass="adjustmentsPaginator"
+  />
+</div>

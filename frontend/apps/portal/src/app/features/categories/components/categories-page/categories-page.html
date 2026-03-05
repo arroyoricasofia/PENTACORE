@@ -1,4 +1,5 @@
-<div>
+<p-toast />
+<div class="categoriesPage">
   <div class="pageHeader">
     <p class="header">Categories</p>
   </div>
@@ -31,111 +32,158 @@
     </div>
   </div>
   <div class="categoriesList">
-    @if (filteredCategories.length === 0) {
-      <div class="emptyState">
-        <i class="pi pi-folder emptyIcon"></i>
-        <p>No categories found.</p>
-      </div>
-    }
-
-    @for (category of filteredCategories; track category.id) {
-      <!-- Main Category Row -->
-      <div class="categoryCard" [class.expanded]="category.expanded">
-        <div class="categoryRow mainCategoryRow">
-          <!-- Chevron + Name -->
-          <div
-            class="categoryLeft"
-            (click)="toggleCategory(category)"
-            role="button"
-            tabindex="0"
-            (keydown.enter)="toggleCategory(category)"
-          >
-            <i
-              class="pi toggleIcon"
-              [class.pi-chevron-down]="category.expanded"
-              [class.pi-chevron-right]="!category.expanded"
-            ></i>
-            <span class="categoryName">{{ category.name }}</span>
-          </div>
-
-          <!-- Badges + Actions -->
-          <div class="categoryRight">
-            <div class="badges">
-              <span class="badge mainBadge">Main Category</span>
-              <span class="badge countBadge"
-                >{{ category.subcategories.length }} Subcategories</span
-              >
-              <span class="badge countBadge">{{ category.productCount }} products</span>
+    <!-- Skeleton loading state -->
+    @if (isLoading) {
+      @for (i of skeletonItems; track i) {
+        <div class="categoryCard">
+          <div class="categoryRow mainCategoryRow">
+            <div class="categoryLeft">
+              <p-skeleton shape="circle" size="1rem" />
+              <p-skeleton width="12rem" height="1rem" />
             </div>
-            <div
-              class="actions"
-              (click)="$event.stopPropagation()"
-              (keydown)="$event.stopPropagation()"
-              tabindex="0"
-              role="group"
-            >
-              <p-button
-                icon="pi pi-file-edit"
-                [text]="true"
-                [plain]="true"
-                pTooltip="Edit Category"
-                tooltipPosition="top"
-                (onClick)="onEditCategory(category)"
-                class="actionBtn"
-              />
-              <p-button
-                label="View Details"
-                [outlined]="true"
-                severity="secondary"
-                (onClick)="onViewCategory(category)"
-                class="viewDetailsBtn"
-              />
+            <div class="categoryRight">
+              <div class="badges">
+                <p-skeleton width="7rem" height="1.5rem" borderRadius="20px" />
+                <p-skeleton width="7rem" height="1.5rem" borderRadius="20px" />
+                <p-skeleton width="5rem" height="1.5rem" borderRadius="20px" />
+              </div>
+              <div class="actions">
+                <p-skeleton size="2.2rem" borderRadius="8px" />
+                <p-skeleton width="6.5rem" height="2.2rem" borderRadius="8px" />
+              </div>
             </div>
           </div>
         </div>
+      }
+    }
 
-        <!-- Subcategories -->
-        @if (category.expanded && category.subcategories.length > 0) {
-          <div class="subcategoriesList">
-            @for (sub of category.subcategories; track sub.id) {
-              <div class="categoryRow subcategoryRow">
-                <div class="categoryLeft subcategoryLeft">
-                  <span class="subcategoryName">{{ sub.name }}</span>
-                </div>
-                <div class="categoryRight">
-                  <div class="badges">
-                    <span class="badge countBadge">{{ sub.productCount }} products</span>
-                  </div>
-                  <div
-                    class="actions"
-                    (click)="$event.stopPropagation()"
-                    (keydown)="$event.stopPropagation()"
-                    tabindex="0"
-                    role="group"
-                  >
-                    <p-button
-                      icon="pi pi-file-edit"
-                      [text]="true"
-                      [plain]="true"
-                      pTooltip="Edit Subcategory"
-                      tooltipPosition="top"
-                      (onClick)="onEditSubcategory(sub)"
-                      class="actionBtn"
-                    />
-                    <p-button
-                      label="View Details"
-                      [outlined]="true"
-                      severity="secondary"
-                      (onClick)="onViewSubcategory(sub)"
-                      class="viewDetailsBtn"
-                    />
-                  </div>
-                </div>
+    <!-- Actual content -->
+    @if (!isLoading) {
+      @if (filteredCategories.length === 0) {
+        <div class="emptyState">
+          <i class="pi pi-folder emptyIcon"></i>
+          <p>No categories found.</p>
+        </div>
+      }
+
+      @for (category of filteredCategories; track category.id) {
+        <!-- Main Category Row -->
+        <div class="categoryCard" [class.expanded]="category.expanded">
+          <div class="categoryRow mainCategoryRow">
+            <!-- Chevron + Name -->
+            <div
+              class="categoryLeft"
+              (click)="toggleCategory(category)"
+              role="button"
+              tabindex="0"
+              (keydown.enter)="toggleCategory(category)"
+            >
+              <i
+                class="pi toggleIcon"
+                [class.pi-chevron-down]="category.expanded"
+                [class.pi-chevron-right]="!category.expanded"
+              ></i>
+              <span class="categoryName">{{ category.name }}</span>
+            </div>
+
+            <!-- Badges + Actions -->
+            <div class="categoryRight">
+              <div class="badges">
+                <span class="badge mainBadge">Main Category</span>
+                <span class="badge countBadge"
+                  >{{ category.subcategories.length }} Subcategories</span
+                >
+                <span class="badge countBadge">{{ category.productCount }} products</span>
               </div>
-            }
+              <div
+                class="actions"
+                (click)="$event.stopPropagation()"
+                (keydown)="$event.stopPropagation()"
+                tabindex="0"
+                role="group"
+              >
+                <p-button
+                  icon="pi pi-file-edit"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Edit Category"
+                  tooltipPosition="top"
+                  (onClick)="onEditCategory(category)"
+                  class="actionBtn"
+                />
+                <p-button
+                  label="View Details"
+                  [outlined]="true"
+                  severity="secondary"
+                  (onClick)="onViewCategory(category)"
+                  class="viewDetailsBtn"
+                />
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="danger"
+                  pTooltip="Delete Category"
+                  tooltipPosition="left"
+                  (onClick)="onDeleteCategory(category)"
+                  class="deleteBtn"
+                />
+              </div>
+            </div>
           </div>
-        }
-      </div>
+
+          <!-- Subcategories -->
+          @if (category.expanded && category.subcategories.length > 0) {
+            <div class="subcategoriesList">
+              @for (sub of category.subcategories; track sub.id) {
+                <div class="categoryRow subcategoryRow">
+                  <div class="categoryLeft subcategoryLeft">
+                    <span class="subcategoryName">{{ sub.name }}</span>
+                  </div>
+                  <div class="categoryRight">
+                    <div class="badges">
+                      <span class="badge countBadge">{{ sub.productCount }} products</span>
+                    </div>
+                    <div
+                      class="actions"
+                      (click)="$event.stopPropagation()"
+                      (keydown)="$event.stopPropagation()"
+                      tabindex="0"
+                      role="group"
+                    >
+                      <p-button
+                        icon="pi pi-file-edit"
+                        [text]="true"
+                        [plain]="true"
+                        pTooltip="Edit Subcategory"
+                        tooltipPosition="top"
+                        (onClick)="onEditSubcategory(sub)"
+                        class="actionBtn"
+                      />
+                      <p-button
+                        label="View Details"
+                        [outlined]="true"
+                        severity="secondary"
+                        (onClick)="onViewSubcategory(sub)"
+                        class="viewDetailsBtn"
+                      />
+                      <p-button
+                        icon="pi pi-trash"
+                        [text]="true"
+                        severity="danger"
+                        pTooltip="Delete Subcategory"
+                        tooltipPosition="left"
+                        (onClick)="onDeleteSubcategory(sub, category)"
+                        class="deleteBtn"
+                      />
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
     }
   </div>
+  <p-confirmDialog />
 </div>

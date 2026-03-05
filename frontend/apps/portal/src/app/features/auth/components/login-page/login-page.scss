@@ -5,54 +5,80 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 400px;
+  gap: 200px;
   position: relative;
 }
 
-.visitStoreContianer {
+.visitStoreContainer {
   position: absolute;
-  top: 2rem;
-  left: 2rem;
-  color: var(--p-white-50);
-}
+  top: 1.5rem;
+  left: 1.5rem;
 
-a {
-  display: flex;
-  gap: 0.5rem;
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--p-white-50);
+    text-decoration: underline;
+    font-size: 0.9rem;
+  }
 }
 
 .companyNameContainer {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-}
+  gap: 1rem;
 
-img {
-  width: 125px;
+  img {
+    width: 120px;
+  }
 }
 
 .companyName {
   color: var(--p-white-50);
   font-weight: 700;
-  line-height: 2.3rem;
+  line-height: 2.5rem;
 
-  span {
-    font-size: 3rem;
+  .brandName {
+    font-size: 2.8rem;
+    margin: 0;
   }
 
   .portalName {
-    font-size: 1.9rem;
+    font-size: 1.5rem;
+    margin: 0;
+    letter-spacing: 0.05em;
   }
 }
 
-.google-btn {
+.loginContainer {
+  background-color: white;
+  border-radius: 12px;
+  padding: 2.5rem 2rem;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 320px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
 }
 
-.icon {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
+.loginField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+
+  label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+  }
+}
+
+::ng-deep {
+  .login-btn {
+    width: 100%;
+    justify-content: center;
+    font-weight: 600;
+  }
 }

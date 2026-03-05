@@ -12,21 +12,20 @@ dependsOn:
   - id: 'models'
     scope: 'peer'
 
-
 tasks:
   ng:
-    command: "pnpm exec ng"
+    command: 'pnpm exec ng'
 
   build:
-    command: "pnpm exec ng build ui"
+    command: 'pnpm exec ng build ui'
 
   dev:
-    command: "pnpm exec ng build ui --watch"
+    command: 'pnpm exec ng build ui --watch'
     options:
       runInCI: false
 
   lint:
-    command: "pnpm exec ng lint ui"
+    command: 'pnpm exec ng lint ui'
 
 tags:
   - 'angular'

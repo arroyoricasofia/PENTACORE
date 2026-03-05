@@ -22,6 +22,7 @@ export const controllers = {
   PurchaseOrders: () => import('#controllers/purchase_orders_controller'),
   ReturnPolicies: () => import('#controllers/return_policies_controller'),
   SubCategories: () => import('#controllers/sub_categories_controller'),
+  Suppliers: () => import('#controllers/suppliers_controller'),
   TransferOrders: () => import('#controllers/transfer_orders_controller'),
   Variations: () => import('#controllers/variations_controller'),
   Warehouses: () => import('#controllers/warehouses_controller'),

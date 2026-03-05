@@ -1,4 +1,9 @@
 //products-page.scss
+.productsPage {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
 
 .header {
   font-size: 22px;
@@ -239,8 +244,8 @@
   font-weight: 600;
   padding: 0.15rem 0.5rem;
   border-radius: 20px;
-  background-color: #e5e7eb;
-  color: #374151;
+  background-color: var(--p-blue-100);
+  color: var(--p-blue-400);
   letter-spacing: 0.02em;
 }
 

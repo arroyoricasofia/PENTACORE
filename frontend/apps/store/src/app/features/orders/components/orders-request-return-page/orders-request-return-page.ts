@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-orders-request-return-page',
   imports: [],
   templateUrl: './orders-request-return-page.html',
-  styleUrl: './orders-request-return-page.scss'
+  styleUrl: './orders-request-return-page.scss',
 })
-export class OrdersRequestReturnPage {
-
-}
+export class OrdersRequestReturnPage {}

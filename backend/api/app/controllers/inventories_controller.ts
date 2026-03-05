@@ -2,7 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import InventoriesService from '#services/inventories_service'
 import logger from '@adonisjs/core/services/logger'
-import { InventoryIndexRequestSchema } from '@pentacore/validators/inventory/inventory_index_params.validator.js'
+import { InventoryIndexRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
 
 @inject()
@@ -11,7 +11,7 @@ export default class InventoriesController {
 
   async index({ request, params, response }: HttpContext) {
     logger.info('Retrieving inventory list with query parameters', request.qs())
-    const validateId = z.coerce.number().positive().safeParse(params)
+    const validateId = z.uuid().safeParse(params.warehouse_id)
     const validateRequest = InventoryIndexRequestSchema.safeParse(request.qs())
 
     if (!validateId.success) {
@@ -25,7 +25,7 @@ export default class InventoriesController {
     }
 
     const inventoryData = await this.inventories.inventoryIndex(
-      params.warehouseId,
+      validateId.data,
       validateRequest.data
     )
     return response.ok({ data: inventoryData })
@@ -33,7 +33,7 @@ export default class InventoriesController {
 
   async show({ params, response }: HttpContext) {
     logger.info('Retrieving inventory details with parameters', params)
-    const validateId = z.coerce.number().positive().safeParse(params)
+    const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
       logger.error('Invalid warehouse ID or variation ID provided', validateId.error)

@@ -5,7 +5,6 @@ export const WISHLIST_ROUTES: Routes = [
   {
     path: '',
     component: WishlistPage,
-    children: [
-    ],
+    children: [],
   },
 ];

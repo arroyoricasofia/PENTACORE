@@ -8,9 +8,8 @@ describe('ReleasingQueuePage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ReleasingQueuePage]
-    })
-    .compileComponents();
+      imports: [ReleasingQueuePage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ReleasingQueuePage);
     component = fixture.componentInstance;

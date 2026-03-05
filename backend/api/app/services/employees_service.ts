@@ -45,10 +45,7 @@ export class EmployeesService {
   async createEmployee(request: CreateEmployeeRequest) {
     logger.info('Creating new employee', request)
 
-    const existingUser = await User.query()
-      .where('email', request.email)
-      .select('name', 'email')
-      .first()
+    const existingUser = await User.query().where('email', request.email).select('email').first()
 
     if (existingUser) {
       logger.error('User already exists', existingUser)
@@ -113,7 +110,8 @@ export class EmployeesService {
 
       try {
         employee.useTransaction(trx).warehouseScope = WarehouseScope.ALL
-        employee.related('warehouses').detach()
+        employee.useTransaction(trx).related('warehouses').detach()
+        await employee.useTransaction(trx).save()
         await trx.commit()
         logger.info('successfully updated warehouse scope', { userId, scope: WarehouseScope.ALL })
 

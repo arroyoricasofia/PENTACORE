@@ -8,9 +8,8 @@ describe('BudgetingLayout', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [BudgetingLayout]
-    })
-    .compileComponents();
+      imports: [BudgetingLayout],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(BudgetingLayout);
     component = fixture.componentInstance;

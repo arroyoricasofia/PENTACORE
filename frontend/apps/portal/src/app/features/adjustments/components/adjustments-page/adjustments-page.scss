@@ -1,0 +1,303 @@
+// adjustments-page.scss
+.adjustmentsPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.pageTitle p {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+// ── Toolbar ────────────────────────────────────────────────
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.searchContainer {
+  flex: 1;
+  min-width: 260px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.toolbarRight {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.warehouseSelect {
+  :deep(.p-select) {
+    border-radius: 8px;
+    border-color: #d1d5db;
+    min-width: 170px;
+  }
+}
+
+.warehouseItem {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  i {
+    color: #6b7280;
+  }
+}
+
+// ── Tabs Row ───────────────────────────────────────────────
+.tabsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.statusTabs {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.tabBtn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover:not(.activeTab) {
+    background: #f9fafb;
+  }
+
+  &.activeTab {
+    background: #1e3a5f;
+    border-color: #1e3a5f;
+    color: #fff;
+  }
+}
+
+.tabCount {
+  background: #e5e7eb;
+  color: #374151;
+  border-radius: 12px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &.activeCount {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+  }
+}
+
+// ── Orders List ────────────────────────────────────────────
+.ordersList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.orderCard {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 1.25rem;
+  flex-wrap: wrap;
+}
+
+.orderInfo {
+  min-width: 160px;
+  flex: 0 0 auto;
+}
+
+.orderId {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 0.15rem 0;
+}
+
+.warehouseName {
+  font-size: 0.82rem;
+  color: #6b7280;
+  margin: 0 0 0.1rem 0;
+}
+
+.adjustmentCount {
+  font-size: 0.82rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.orderMeta {
+  flex: 1;
+  min-width: 180px;
+}
+
+.requestedBy {
+  font-size: 0.82rem;
+  color: #374151;
+}
+
+.orderDate {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: #374151;
+  flex: 0 0 auto;
+
+  .calIcon {
+    color: #6b7280;
+    font-size: 0.8rem;
+  }
+}
+
+.orderStatus {
+  flex: 0 0 auto;
+}
+
+// ── Status Chips ───────────────────────────────────────────
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.875rem;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  min-width: 120px;
+  justify-content: center;
+
+  &.chipForApproval {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+  &.chipApproved {
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+  &.chipCancelled {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  &.dotBlue {
+    background: #3b82f6;
+  }
+  &.dotGrey {
+    background: #9ca3af;
+  }
+  &.dotRed {
+    background: #ef4444;
+  }
+}
+
+// ── Action Buttons ─────────────────────────────────────────
+.orderActions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+// ── Adjustment Items ───────────────────────────────────────
+.itemsList {
+  border-top: 1px solid #f3f4f6;
+}
+
+.itemRow {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.82rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+
+  &:last-child {
+    border-bottom: none;
+  }
+  &.itemPositive {
+    background: #f0fdf4;
+  }
+  &.itemNegative {
+    background: #fef2f2;
+  }
+}
+
+.itemName {
+  flex: 1;
+  font-weight: 600;
+  color: #111827;
+  font-size: 0.85rem;
+}
+
+.itemMeta {
+  font-weight: 400;
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+
+.itemAdjustment {
+  font-weight: 700;
+  font-size: 0.9rem;
+  min-width: 35px;
+  text-align: center;
+  &.adjPositive {
+    color: #16a34a;
+  }
+  &.adjNegative {
+    color: #dc2626;
+  }
+}
+
+.itemSku {
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+  font-size: 0.78rem;
+  min-width: 160px;
+}
+
+.itemQty {
+  color: #374151;
+  font-size: 0.82rem;
+  min-width: 60px;
+  text-align: right;
+}
+
+// ── Empty State ────────────────────────────────────────────
+.emptyState {
+  text-align: center;
+  padding: 3rem;
+  color: #9ca3af;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+
+  .emptyIcon {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+}

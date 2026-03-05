@@ -1,0 +1,28 @@
+﻿import { Measurement } from '../../enums/measurement.js'
+import type { SubCategory } from '../sub-category/sub-category.dto.js'
+import type { Category } from '../category/category.dto.js'
+import type { Variation } from '../variation/variation.dto.js'
+import type { ProductImage } from '../product-image/product-image.dto.js'
+
+export interface Product {
+    id: number
+    categoryId: number | null
+    subCategoryId: number | null
+    slug: string
+    name: string
+    description: string | null
+    measurement: Measurement | null
+    associatedVariationId: number | null
+    thumbnailImageId: number | null
+    defaultVariationId: number | null
+    createdAt: string | null
+    updatedAt: string | null
+    variationsCount: number | null
+    category: Category | null
+    subCategory: SubCategory | null
+    defaultVariation: Variation | null
+    associatedVariation: Variation | null
+    variations: Variation[] | null
+    images: ProductImage[] | null
+    thumbnail: ProductImage | null
+}

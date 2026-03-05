@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-wallet-page',
   imports: [],
   templateUrl: './wallet-page.html',
-  styleUrl: './wallet-page.scss'
+  styleUrl: './wallet-page.scss',
 })
-export class WalletPage {
-
-}
+export class WalletPage {}

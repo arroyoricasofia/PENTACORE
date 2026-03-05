@@ -3,15 +3,15 @@ import {WarehouseScope} from "@pentacore/models";
 
 export const EmployeeIndexRequestSchema = z.union([
     z.object({
-        role: z.number().array().optional(),
+        role: z.coerce.number().array().optional(),
         scope: z.literal(WarehouseScope.ALL).optional(),
-        page: z.number().positive().optional().default(1),
+        page: z.coerce.number().positive().optional().default(1),
     }),
     z.object({
-        role: z.number().array().optional(),
+        role: z.coerce.number().array().optional(),
         scope: z.literal(WarehouseScope.SPECIFIC),
         warehouses: z.string().array(),
-        page: z.number().positive().optional().default(1),
+        page: z.coerce.number().positive().optional().default(1),
     }),
 ])
 

@@ -1,0 +1,380 @@
+<ng-container>
+  <p-dialog
+    [(visible)]="visible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '500px' }"
+    styleClass="employee-dialog"
+    (onShow)="onOpen()"
+    [closable]="false"
+  >
+    <ng-template pTemplate="header">
+      <div class="dialog-header">
+        <span class="dialog-title">{{ dialogTitle }}</span>
+        <p-button
+          icon="pi pi-times"
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          size="small"
+          (click)="onCloseAttempt()"
+        />
+      </div>
+    </ng-template>
+
+    <form [formGroup]="form">
+      <!-- Personal Details -->
+      <div class="dialog-section">
+        <p class="dialog-section-title">Personal Details</p>
+        <p-divider />
+
+        <div class="dialog-form">
+          <!-- Full Name -->
+          <div class="dialog-field">
+            <label for="fullName">Full Name <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <input
+                id="fullName"
+                pInputText
+                formControlName="fullName"
+                placeholder="Enter full name"
+                class="w-full"
+                [class.ng-invalid]="fullName?.invalid && fullName?.touched"
+              />
+              @if (fullName?.touched && fullName?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Full name is required"
+                />
+              } @else if (fullName?.touched && fullName?.hasError('minlength')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Must be at least 2 characters"
+                />
+              }
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div class="dialog-field">
+            <label for="empEmail">Email Address <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <input
+                id="empEmail"
+                pInputText
+                type="email"
+                formControlName="email"
+                placeholder="Enter email address"
+                class="w-full"
+                [class.ng-invalid]="email?.invalid && email?.touched"
+              />
+              @if (email?.touched && email?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Email is required"
+                />
+              } @else if (email?.touched && email?.hasError('email')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Enter a valid email address"
+                />
+              }
+            </div>
+          </div>
+
+          <!-- Password -->
+          @if (!isEditMode) {
+            <div class="dialog-field">
+              <label for="empPassword">Password <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <p-password
+                  id="empPassword"
+                  formControlName="password"
+                  placeholder="Enter password"
+                  [feedback]="false"
+                  [toggleMask]="true"
+                  styleClass="w-full"
+                  inputStyleClass="w-full"
+                  [class.ng-invalid]="password?.invalid && password?.touched"
+                />
+                @if (password?.touched && password?.hasError('required')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Password is required"
+                  />
+                } @else if (password?.touched && password?.hasError('minlength')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Password must be at least 8 characters"
+                  />
+                }
+              </div>
+            </div>
+
+            <div class="dialog-field">
+              <label for="confirmPassword">Confirm Password <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <p-password
+                  id="confirmPassword"
+                  formControlName="confirmPassword"
+                  placeholder="Confirm password"
+                  [feedback]="false"
+                  [toggleMask]="true"
+                  styleClass="w-full"
+                  inputStyleClass="w-full"
+                  [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched"
+                />
+                @if (confirmPassword?.touched && confirmPassword?.hasError('required')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Please confirm your password"
+                  />
+                } @else if (
+                  confirmPassword?.touched && confirmPassword?.hasError('passwordMismatch')
+                ) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Passwords do not match"
+                  />
+                }
+              </div>
+            </div>
+          }
+
+          @if (isEditMode) {
+            <div
+              class="change-password-toggle"
+              role="button"
+              tabindex="0"
+              (click)="onToggleChangePassword()"
+              (keyup.enter)="onToggleChangePassword()"
+              (keyup.space)="onToggleChangePassword()"
+            >
+              <span>Change Password</span>
+              <i [class]="showChangePassword ? 'pi pi-angle-up' : 'pi pi-angle-down'"></i>
+            </div>
+
+            @if (showChangePassword) {
+              <div class="change-password-section">
+                <div class="dialog-field">
+                  <label for="empPassword">New Password <span class="required">*</span></label>
+                  <div class="input-wrapper">
+                    <p-password
+                      id="empPassword"
+                      formControlName="password"
+                      placeholder="Enter new password"
+                      [feedback]="false"
+                      [toggleMask]="true"
+                      styleClass="w-full"
+                      inputStyleClass="w-full"
+                      [class.ng-invalid]="password?.invalid && password?.touched"
+                    />
+                    @if (password?.touched && password?.hasError('required')) {
+                      <p-message
+                        severity="error"
+                        size="small"
+                        variant="simple"
+                        text="Password is required"
+                      />
+                    } @else if (password?.touched && password?.hasError('minlength')) {
+                      <p-message
+                        severity="error"
+                        size="small"
+                        variant="simple"
+                        text="Password must be at least 8 characters"
+                      />
+                    }
+                  </div>
+                </div>
+
+                <div class="dialog-field">
+                  <label for="confirmPassword"
+                    >Confirm New Password <span class="required">*</span></label
+                  >
+                  <div class="input-wrapper">
+                    <p-password
+                      id="confirmPassword"
+                      formControlName="confirmPassword"
+                      placeholder="Confirm new password"
+                      [feedback]="false"
+                      [toggleMask]="true"
+                      styleClass="w-full"
+                      inputStyleClass="w-full"
+                      [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched"
+                    />
+                    @if (confirmPassword?.touched && confirmPassword?.hasError('required')) {
+                      <p-message
+                        severity="error"
+                        size="small"
+                        variant="simple"
+                        text="Please confirm your password"
+                      />
+                    } @else if (
+                      confirmPassword?.touched && confirmPassword?.hasError('passwordMismatch')
+                    ) {
+                      <p-message
+                        severity="error"
+                        size="small"
+                        variant="simple"
+                        text="Passwords do not match"
+                      />
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+
+      <!-- System Access and Roles -->
+      <div class="dialog-section">
+        <p class="dialog-section-title">System Access and Roles</p>
+        <p-divider />
+
+        <div class="dialog-form">
+          <!-- Assigned Role -->
+          <div class="dialog-field">
+            <label for="assignedRole">Assigned Role <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <p-select
+                id="assignedRole"
+                [options]="roleOptions"
+                formControlName="assignedRole"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select role"
+                styleClass="w-full"
+                [class.ng-invalid]="assignedRole?.invalid && assignedRole?.touched"
+                appendTo="body"
+              />
+              @if (assignedRole?.touched && assignedRole?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Please assign a role"
+                />
+              }
+            </div>
+          </div>
+
+          <!-- Warehouse Access -->
+          <div class="dialog-field">
+            <span>Warehouse Access</span>
+            <div class="warehouse-grid">
+              @for (wh of warehouseOptions; track wh.value) {
+                <div class="warehouse-option">
+                  <p-checkbox
+                    formControlName="warehouseAccess"
+                    [value]="wh.value"
+                    [inputId]="'wh-' + wh.value"
+                  />
+                  <label [for]="'wh-' + wh.value">{{ wh.label }}</label>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Account Status -->
+          <div class="dialog-field">
+            <span>Account Status <span class="required">*</span></span>
+            <div class="status-radio-group">
+              <div class="status-radio-option">
+                <p-radiobutton
+                  formControlName="accountStatus"
+                  name="accountStatus"
+                  value="Active"
+                  inputId="statusActive"
+                />
+                <label for="statusActive">Active</label>
+              </div>
+              <div class="status-radio-option">
+                <p-radiobutton
+                  formControlName="accountStatus"
+                  name="accountStatus"
+                  value="Inactive"
+                  inputId="statusInactive"
+                />
+                <label for="statusInactive">Inactive</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <ng-template pTemplate="footer">
+      <div class="dialog-footer">
+        <p-button
+          [label]="submitLabel"
+          severity="primary"
+          styleClass="w-full"
+          (click)="onSubmit()"
+        />
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Confirm Discard Dialog -->
+  <p-dialog
+    [modal]="true"
+    [(visible)]="confirmVisible"
+    [style]="{ width: '22rem' }"
+    [draggable]="false"
+    [resizable]="false"
+    [baseZIndex]="10000"
+    [closable]="false"
+    appendTo="body"
+  >
+    <ng-template #headless>
+      <div class="confirm-dialog">
+        <div class="confirm-dialog-header">
+          <span class="confirm-dialog-title">Discard Changes</span>
+          <p-button
+            icon="pi pi-times"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            size="small"
+            (click)="onCancelDiscard()"
+          />
+        </div>
+
+        <div class="confirm-dialog-body">
+          <i class="pi pi-exclamation-triangle confirm-dialog-icon"></i>
+          <p class="confirm-dialog-message">
+            Are you sure you want to cancel? All unsaved changes will be lost.
+          </p>
+        </div>
+
+        <div class="confirm-dialog-footer">
+          <p-button
+            label="Keep editing"
+            severity="secondary"
+            [outlined]="true"
+            (click)="onCancelDiscard()"
+          />
+          <p-button label="Yes, discard" severity="danger" (click)="onConfirmDiscard()" />
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+</ng-container>

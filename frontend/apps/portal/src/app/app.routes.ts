@@ -30,19 +30,29 @@ export const routes: Routes = [
           import('./features/products/products.routes').then((m) => m.PRODUCTS_ROUTES),
       },
       {
+        path: 'physical-counts',
+        loadChildren: () =>
+          import('./features/physical-count-report/physical-count-report.routes').then((m) => m.PHYSICAL_COUNT_REPORT_ROUTES),
+      },
+      {
         path: 'category',
         loadChildren: () =>
           import('./features/categories/category.routes').then((m) => m.CATEGORY_ROUTES),
       },
       {
         path: 'receiving',
-        //canActivate
         loadChildren: () =>
           import('./features/receiving/receiving.routes').then((m) => m.RECEIVING_ROUTES),
+
+        children: [
+          {
+            path: 'suppliers',
+            loadChildren: () => import('./features/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
+          }
+        ]
       },
       {
         path: 'releasing',
-        //canActivate
         loadChildren: () =>
           import('./features/releasing/releasing.routes').then((m) => m.RELEASING_ROUTES),
       },
@@ -50,6 +60,11 @@ export const routes: Routes = [
         path: 'warehouses',
         loadChildren: () =>
           import('./features/warehouses/warehouses.routes').then((m) => m.WAREHOUSES_ROUTES),
+      },
+      {
+        path: 'adjustments',
+        loadChildren: () =>
+          import('./features/adjustments/adjustments.routes').then((m) => m.ADJUSTMENT_ROUTES),
       },
       {
         path: 'sales',
@@ -98,7 +113,8 @@ export const routes: Routes = [
       },
       {
         path: 'settings',
-        component: TestPage,
+        loadChildren: () =>
+          import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
       },
       {
         path: 'error',

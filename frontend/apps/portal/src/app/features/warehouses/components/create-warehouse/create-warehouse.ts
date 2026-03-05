@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-create-warehouse',
   imports: [],
   templateUrl: './create-warehouse.html',
-  styleUrl: './create-warehouse.scss'
+  styleUrl: './create-warehouse.scss',
 })
-export class CreateWarehouse {
-
-}
+export class CreateWarehouse {}

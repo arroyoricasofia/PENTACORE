@@ -23,13 +23,19 @@ export default class Budgeting extends BaseModel {
   @column()
   declare type: BudgetingType
 
-  @column()
+  @column({
+    consume: (value) => Number.parseFloat(value),
+  })
   declare minValue: number | null
 
-  @column()
+  @column({
+    consume: (value) => Number.parseFloat(value),
+  })
   declare maxValue: number | null
 
-  @column()
+  @column({
+    consume: (value) => Number.parseFloat(value),
+  })
   declare description: string
 
   @column.dateTime({ autoCreate: true })

@@ -1,7 +1,6 @@
 ﻿import { DateTime } from 'luxon'
 import { BaseModel, belongsTo, column, manyToMany, scope } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
-import ProductImage from '#models/product_image'
 import Variation from '#models/variation'
 import Attribute from '#models/attribute'
 
@@ -40,19 +39,6 @@ export default class AttributeValue extends BaseModel {
 
   @belongsTo(() => Attribute, { foreignKey: 'attributeId' })
   declare attribute: BelongsTo<typeof Attribute>
-
-  @manyToMany(() => ProductImage, {
-    pivotTable: 'product_image_attributes',
-    localKey: 'id',
-    pivotForeignKey: 'attribute_value_id',
-    relatedKey: 'id',
-    pivotRelatedForeignKey: 'product_image_id',
-    pivotTimestamps: {
-      createdAt: true,
-      updatedAt: false,
-    },
-  })
-  declare images: ManyToMany<typeof ProductImage>
 
   @manyToMany(() => Variation, {
     pivotTable: 'variation_attributes',

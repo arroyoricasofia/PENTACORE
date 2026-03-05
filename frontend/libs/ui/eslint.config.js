@@ -1,19 +1,19 @@
-const tseslint = require("typescript-eslint");
-const rootConfig = require("../../eslint.config.js");
+const tseslint = require('typescript-eslint');
+const rootConfig = require('../../eslint.config.js');
 
 module.exports = tseslint.config(
   ...rootConfig,
   {
-    files: ["**/*.ts"],
+    files: ['**/*.ts'],
     languageOptions: {
       parserOptions: {
-        project: ["./tsconfig.lib.json", "./tsconfig.spec.json"],
+        project: ['./tsconfig.lib.json', './tsconfig.spec.json'],
         tsconfigRootDir: __dirname,
       },
     },
   },
   {
-    files: ["**/*.html"],
+    files: ['**/*.html'],
     rules: {},
   }
 );

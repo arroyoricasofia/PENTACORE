@@ -1,1 +1,316 @@
-<p>releasing-page works!</p>
+<!-- releasing-page.html -->
+<div class="releasingPage">
+  <div class="releasingHeader">
+    <div class="header">
+      <p>Releasing</p>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="releasingToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applyFilters()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search by customer name, order id..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+
+    <div class="releasingFilters">
+      <p-select
+        [options]="warehouseOptions"
+        [(ngModel)]="selectedWarehouse"
+        optionLabel="name"
+        (ngModelChange)="applyFilters()"
+        class="warehouseSelect"
+      >
+        <ng-template #selectedItem let-item>
+          <div class="warehouseSelected">
+            <i class="pi pi-building"></i>
+            <span>{{ item.name }}</span>
+          </div>
+        </ng-template>
+      </p-select>
+
+      <div class="filterTabs">
+        <p-button
+          label="All"
+          [outlined]="activeTab !== 'all'"
+          (onClick)="setTab('all')"
+          size="small"
+          class="tabBtn"
+          [class.activeTab]="activeTab === 'all'"
+        />
+        <p-button
+          size="small"
+          [outlined]="activeTab !== 'queue'"
+          (onClick)="setTab('queue')"
+          class="tabBtn"
+          [class.activeTab]="activeTab === 'queue'"
+        >
+          <i class="pi pi-clock tabIcon"></i>
+          <span>Queue ({{ queueOrders.length }})</span>
+        </p-button>
+        <p-button
+          size="small"
+          [outlined]="activeTab !== 'forRelease'"
+          (onClick)="setTab('forRelease')"
+          class="tabBtn"
+          [class.activeTab]="activeTab === 'forRelease'"
+        >
+          <i class="pi pi-list tabIcon"></i>
+          <span>For Release ({{ forReleaseOrders.length }})</span>
+        </p-button>
+        <p-button
+          size="small"
+          [outlined]="activeTab !== 'history'"
+          (onClick)="setTab('history')"
+          class="tabBtn"
+          [class.activeTab]="activeTab === 'history'"
+        >
+          <i class="pi pi-history tabIcon"></i>
+          <span>History ({{ completedOrders.length }})</span>
+        </p-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing Section -->
+  @if (activeTab === 'all' || activeTab === 'queue') {
+    @if (processingOrders.length > 0) {
+      <div class="section">
+        <div class="sectionLabel">Processing</div>
+        @for (order of processingOrders; track order.id) {
+          <div class="orderCard">
+            <div class="cardTop">
+              <div class="customerInfo">
+                <span class="statusDot processing"></span>
+                <div>
+                  <p class="customerName">{{ order.customerName }}</p>
+                  <p class="companyName">{{ order.company }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="cardDetails">
+              <div class="detailGroup">
+                <span class="detailLabel">Order ID:</span>
+                <span class="detailValue">{{ order.orderId }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Order Date:</span>
+                <span class="detailValue">{{ order.orderDate | date: 'MMMM dd, yyyy' }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Fulfillment</span>
+                <span class="detailValue">{{ order.fulfillment }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Warehouse:</span>
+                <span class="detailValue">{{ order.warehouse }}</span>
+              </div>
+            </div>
+            <div class="cardFooter">
+              <span class="preparedBy"
+                >Prepared by: <span class="footerValue">{{ order.preparedBy }}</span></span
+              >
+              <div class="cardActions">
+                <p-button
+                  label="Process Release"
+                  severity="primary"
+                  size="small"
+                  (onClick)="onProcessRelease(order)"
+                  class="processBtn"
+                />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- In Queue Section -->
+  @if (activeTab === 'all' || activeTab === 'queue') {
+    @if (queueOrders.length > 0) {
+      <div class="section">
+        <div class="sectionLabel">In Queue</div>
+        @for (order of queueOrders; track order.id) {
+          <div class="orderCard">
+            <div class="cardTop">
+              <div class="customerInfo">
+                <span class="queueBadge">{{ order.queueNumber }}</span>
+                <div>
+                  <p class="customerName">{{ order.customerName }}</p>
+                  <p class="companyName">{{ order.company }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="cardDetails">
+              <div class="detailGroup">
+                <span class="detailLabel">Order ID:</span>
+                <span class="detailValue">{{ order.orderId }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Order Date:</span>
+                <span class="detailValue">{{ order.orderDate | date: 'MMMM dd, yyyy' }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Fulfillment</span>
+                <span class="detailValue">{{ order.fulfillment }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Warehouse:</span>
+                <span class="detailValue">{{ order.warehouse }}</span>
+              </div>
+            </div>
+            <div class="cardFooter">
+              <span class="assignedTo">
+                @if (order.assignedTo) {
+                  Assigned to: <span class="footerValue">{{ order.assignedTo }}</span>
+                } @else {
+                  <span class="notAssigned">Not Assigned</span>
+                }
+              </span>
+              <div class="cardActions">
+                <p-button
+                  label="Set for Processing"
+                  severity="primary"
+                  size="small"
+                  (onClick)="onSetForProcessing(order)"
+                  class="processBtn"
+                />
+                <p-button
+                  label="View Details"
+                  severity="secondary"
+                  size="small"
+                  (onClick)="onViewDetails(order)"
+                />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- For Release Section -->
+  @if (activeTab === 'all' || activeTab === 'forRelease') {
+    @if (forReleaseOrders.length > 0) {
+      <div class="section">
+        <div class="sectionLabel">For Release</div>
+        @for (order of forReleaseOrders; track order.id) {
+          <div class="orderCard">
+            <div class="cardTop">
+              <div class="customerInfo">
+                <div>
+                  <p class="customerName">{{ order.customerName }}</p>
+                  <p class="companyName">{{ order.company }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="cardDetails">
+              <div class="detailGroup">
+                <span class="detailLabel">Order ID:</span>
+                <span class="detailValue">{{ order.orderId }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Order Date:</span>
+                <span class="detailValue">{{ order.orderDate | date: 'MMMM dd, yyyy' }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Fulfillment</span>
+                <span class="detailValue">{{ order.fulfillment }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Warehouse:</span>
+                <span class="detailValue">{{ order.warehouse || '-' }}</span>
+              </div>
+            </div>
+            <div class="cardFooter">
+              <span class="preparedBy"
+                >Prepared by: <span class="footerValue">{{ order.preparedBy }}</span></span
+              >
+              <div class="cardActions">
+                <p-button
+                  label="Add to Release Queue"
+                  severity="primary"
+                  size="small"
+                  (onClick)="onAddToReleaseQueue(order)"
+                  class="processBtn"
+                />
+                <p-button
+                  label="View Details"
+                  severity="secondary"
+                  size="small"
+                  (onClick)="onViewDetails(order)"
+                />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- Completed Releases Section -->
+  @if (activeTab === 'all' || activeTab === 'history') {
+    @if (completedOrders.length > 0) {
+      <div class="section">
+        <div class="sectionLabel">Completed Releases</div>
+        @for (order of completedOrders; track order.id) {
+          <div class="orderCard">
+            <div class="cardTop">
+              <div class="customerInfo">
+                <div>
+                  <p class="customerName">{{ order.customerName }}</p>
+                  <p class="companyName">{{ order.company }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="cardDetails">
+              <div class="detailGroup">
+                <span class="detailLabel">Order ID:</span>
+                <span class="detailValue">{{ order.orderId }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Completed:</span>
+                <span class="detailValue">{{ order.completedDate | date: 'MMMM dd, yyyy' }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Fulfillment</span>
+                <span class="detailValue">{{ order.fulfillment }}</span>
+              </div>
+              <div class="detailGroup">
+                <span class="detailLabel">Warehouse:</span>
+                <span class="detailValue">{{ order.warehouse }}</span>
+              </div>
+            </div>
+            <div class="cardFooter">
+              <span class="preparedBy"
+                >Released by: <span class="footerValue">{{ order.releasedBy }}</span></span
+              >
+              <div class="cardActions">
+                <p-button
+                  label="View Details"
+                  severity="secondary"
+                  size="small"
+                  (onClick)="onViewDetails(order)"
+                />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

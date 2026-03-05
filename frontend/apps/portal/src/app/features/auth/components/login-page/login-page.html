@@ -1,28 +1,60 @@
 <div class="loginPage">
-  <div class="visitStoreContianer">
+  <div class="visitStoreContainer">
     <a href="http://localhost:4200/">
-      <span><i class="pi pi-angle-left"></i></span>
-      <p>Visit the e-commerce page</p>
+      <i class="pi pi-angle-left"></i>
+      <span>Visit store page</span>
     </a>
   </div>
+
   <div class="companyNameContainer">
     <img src="/pentacore-icon-white-hq.png" alt="pentacore-logo-white" />
     <div class="companyName">
-      <span><p>PENTACORE</p></span>
+      <p class="brandName">PENTACORE</p>
       <p class="portalName">EMPLOYEE PORTAL</p>
     </div>
   </div>
 
   <div class="loginContainer">
-    <button
-      pButton
-      variant="outlined"
-      class="googleButton"
-      [rounded]="true"
-      (click)="navigateToPortal()"
-    >
-      <span><img src="/Google__G__logo.svg.png" class="icon" alt="google-logo" /></span>
-      <p>Continue with Google</p>
-    </button>
+    <form [formGroup]="form" (ngSubmit)="onLogin()">
+      <div class="loginField">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          pInputText
+          formControlName="email"
+          type="email"
+          class="w-full"
+          [class.ng-invalid]="email?.invalid && email?.touched"
+        />
+        @if (email?.touched && email?.hasError('required')) {
+          <p-message severity="error" size="small" variant="simple" text="Email is required" />
+        } @else if (email?.touched && email?.hasError('email')) {
+          <p-message
+            severity="error"
+            size="small"
+            variant="simple"
+            text="Enter a valid email address"
+          />
+        }
+      </div>
+
+      <div class="loginField">
+        <label for="password">Password</label>
+        <p-password
+          id="password"
+          formControlName="password"
+          [feedback]="false"
+          [toggleMask]="true"
+          styleClass="w-full"
+          inputStyleClass="w-full"
+          [class.ng-invalid]="password?.invalid && password?.touched"
+        />
+        @if (password?.touched && password?.hasError('required')) {
+          <p-message severity="error" size="small" variant="simple" text="Password is required" />
+        }
+      </div>
+
+      <p-button label="Login" severity="primary" styleClass="w-full login-btn" type="submit" />
+    </form>
   </div>
 </div>

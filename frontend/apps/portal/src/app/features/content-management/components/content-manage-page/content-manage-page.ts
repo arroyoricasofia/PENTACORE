@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-content-manage-page',
   imports: [],
   templateUrl: './content-manage-page.html',
-  styleUrl: './content-manage-page.scss'
+  styleUrl: './content-manage-page.scss',
 })
-export class ContentManagePage {
-
-}
+export class ContentManagePage {}

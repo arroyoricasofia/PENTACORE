@@ -1,0 +1,126 @@
+// queue-display.scss
+
+.queueDisplay {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #ffffff;
+  font-family: 'Inter', sans-serif;
+  overflow: hidden;
+}
+
+// ── Header ─────────────────────────────────────────────────
+.displayHeader {
+  padding: 0.875rem 1.5rem;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+}
+
+.brandLogo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.logoImg {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+}
+
+.brandName {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1e3a5f;
+  letter-spacing: 0.08em;
+}
+
+// ── Queue Board ────────────────────────────────────────────
+.queueBoard {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+// ── Columns ────────────────────────────────────────────────
+.queueColumn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.columnHeader {
+  padding: 1rem 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.inQueueHeader {
+  background-color: #1e3a5f;
+  color: #ffffff;
+}
+
+.processingHeader {
+  background-color: #facc15;
+  color: #1a1a1a;
+}
+
+// ── Column Body ────────────────────────────────────────────
+.columnBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5rem 0;
+
+  // Hide scrollbar visually but keep functionality
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// ── Order Entry ────────────────────────────────────────────
+.orderEntry {
+  padding: 0.875rem 1.5rem;
+  border-bottom: 1px solid #f3f4f6;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #f9fafb;
+  }
+}
+
+.orderCustomer {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 0.15rem 0;
+  letter-spacing: 0.01em;
+}
+
+.orderIdText {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+// ── Divider ────────────────────────────────────────────────
+.columnDivider {
+  width: 1px;
+  background-color: #d1d5db;
+  flex-shrink: 0;
+}
+
+// ── Empty State ────────────────────────────────────────────
+.emptyColumn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  color: #9ca3af;
+  font-size: 0.875rem;
+}

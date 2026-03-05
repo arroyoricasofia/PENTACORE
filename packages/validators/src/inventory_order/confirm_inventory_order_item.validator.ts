@@ -13,11 +13,11 @@ const BaseConfirmInventoryItemSchema = z.object({
 export const ConfirmInventoryOrderItemSchema = z.discriminatedUnion('receivingType', [
     BaseConfirmInventoryItemSchema.extend({
         receivingType: z.literal(ReceivingType.EXPECTED),
-        itemId: z.number(),
+        itemId: z.coerce.number().positive(),
     }),
     BaseConfirmInventoryItemSchema.extend({
         receivingType: z.literal(ReceivingType.UNEXPECTED),
-        variationId: z.number(),
+        variationId: z.coerce.number().positive(),
     }),
 ]);
 

@@ -11,6 +11,7 @@ import logger from '@adonisjs/core/services/logger'
 @inject()
 export default class CategoriesController {
   constructor(protected categories: CategoriesService) {}
+
   async index({ response }: HttpContext) {
     logger.info('Fetching all categories')
     const categories = await this.categories.fetchAllCategories()
@@ -32,20 +33,20 @@ export default class CategoriesController {
 
   async show({ params, response }: HttpContext) {
     logger.info('Fetching category by ID', { id: params.id })
-    const validateId = z.number().positive().min(1).safeParse(params.id)
+    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {
       logger.error('Failed to validate category ID', validateId.error)
       return response.badRequest(validateId.error)
     }
 
-    const category = await this.categories.fetchCategoryById(validateId.data)
+    const category = await this.categories.fetchCategory(validateId.data)
     return response.ok(category)
   }
 
   async updateName({ params, request, response }: HttpContext) {
     logger.info('Fetching update name', request.body())
-    const validateId = z.number().positive().min(1).safeParse(params.id)
+    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = z.string().min(1).safeParse(request.body.name)
 
     if (!validateId.success) {
@@ -112,5 +113,18 @@ export default class CategoriesController {
 
     await this.categories.restoreCategory(validateId.data)
     return response.noContent()
+  }
+
+  async showBySlug({ params, response }: HttpContext) {
+    logger.info('Fetching category by ID', { id: params.id })
+    const validateSlug = z.string().safeParse(params.slug)
+
+    if (!validateSlug.success) {
+      logger.error('Failed to validate category ID', validateSlug.error)
+      return response.badRequest(validateSlug.error)
+    }
+
+    const category = await this.categories.fetchCategory(validateSlug.data)
+    return response.ok(category)
   }
 }

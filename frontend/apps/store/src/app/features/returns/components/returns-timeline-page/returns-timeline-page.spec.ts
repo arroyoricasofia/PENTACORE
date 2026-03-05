@@ -8,9 +8,8 @@ describe('ReturnsTimelinePage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ReturnsTimelinePage]
-    })
-    .compileComponents();
+      imports: [ReturnsTimelinePage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ReturnsTimelinePage);
     component = fixture.componentInstance;

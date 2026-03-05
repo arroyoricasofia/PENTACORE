@@ -8,9 +8,8 @@ describe('EventsLayout', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EventsLayout]
-    })
-    .compileComponents();
+      imports: [EventsLayout],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(EventsLayout);
     component = fixture.componentInstance;

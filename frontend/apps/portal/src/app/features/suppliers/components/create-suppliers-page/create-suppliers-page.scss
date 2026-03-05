@@ -1,0 +1,67 @@
+// create-supplier.scss
+
+.createSupplierPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+// ── Page Title ─────────────────────────────────────────────
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  p {
+    font-size: 20px;
+    font-weight: 600;
+  }
+}
+
+// ── Form Card ──────────────────────────────────────────────
+.formCard {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+// ── Form Field ─────────────────────────────────────────────
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-width: 220px;
+}
+
+.fieldLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.fieldInput {
+  border-radius: 6px;
+  font-size: 0.875rem;
+  border: 1px solid #d1d5db;
+  padding: 0.45rem 0.6rem;
+  width: 100%;
+
+  &:focus {
+    outline: none;
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.3);
+  }
+}
+
+// ── Footer ─────────────────────────────────────────────────
+.formFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}

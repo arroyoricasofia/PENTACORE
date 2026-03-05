@@ -5,8 +5,6 @@ import { Component } from '@angular/core';
   standalone: true,
   imports: [],
   templateUrl: './unauthorized.html',
-  styleUrl: './unauthorized.scss'
+  styleUrl: './unauthorized.scss',
 })
-export class Unauthorized {
-
-}
+export class Unauthorized {}

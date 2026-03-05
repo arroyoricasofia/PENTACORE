@@ -55,7 +55,7 @@ export default class EmployeesController {
   async updateRole({ params, response }: HttpContext) {
     logger.info('updating employee role', { params })
     const validateId = z.uuid().safeParse(params.id)
-    const validateRoleId = z.number().positive().safeParse(params.role_id)
+    const validateRoleId = z.coerce.number().positive().safeParse(params.role_id)
 
     if (!validateId.success) {
       logger.error('invalid user Id', validateId.error)

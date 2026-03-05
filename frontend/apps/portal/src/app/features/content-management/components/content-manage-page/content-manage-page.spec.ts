@@ -8,9 +8,8 @@ describe('ContentManagePage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ContentManagePage]
-    })
-    .compileComponents();
+      imports: [ContentManagePage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ContentManagePage);
     component = fixture.componentInstance;

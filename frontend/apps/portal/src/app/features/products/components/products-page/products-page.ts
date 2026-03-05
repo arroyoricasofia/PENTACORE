@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, TreeNode } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -13,6 +13,10 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { ActivatedRoute } from '@angular/router';
+import { TreeSelectModule } from 'primeng/treeselect';
 
 interface ProductVariant {
   id: string;
@@ -53,8 +57,10 @@ interface Product {
     ConfirmDialogModule,
     PaginatorModule,
     AutoCompleteModule,
+    ToastModule,
+    TreeSelectModule,
   ],
-  providers: [ConfirmationService],
+  providers: [ConfirmationService, MessageService],
   templateUrl: './products-page.html',
   styleUrl: './products-page.scss',
 })
@@ -64,17 +70,41 @@ export class ProductsPage implements OnInit {
   paginatedProducts: Product[] = [];
 
   private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
+  private route = inject(ActivatedRoute);
 
   private router = inject(Router);
   searchQuery = '';
   searchSuggestions: string[] = [];
 
-  categoryOptions = [
-    { label: 'All Categories', value: null },
-    { label: 'Marine Plywood', value: 'Marine Plywood' },
-    { label: 'Hardwood', value: 'Hardwood' },
-    { label: 'Softwood', value: 'Softwood' },
+  categoryOptions: TreeNode[] = [
+    {
+      key: 'marine-plywood',
+      label: 'Marine Plywood',
+      children: [
+        { key: 'plain-colors', label: 'Plain Colors' },
+        { key: 'natural-colors', label: 'Natural Colors' },
+      ],
+    },
+    {
+      key: 'hardwood',
+      label: 'Hardwood',
+      children: [
+        { key: 'oak', label: 'Oak' },
+        { key: 'teak', label: 'Teak' },
+      ],
+    },
+    {
+      key: 'softwood',
+      label: 'Softwood',
+      children: [
+        { key: 'pine', label: 'Pine' },
+        { key: 'cedar', label: 'Cedar' },
+      ],
+    },
   ];
+
+  selectedCategory: TreeNode | null = null;
 
   statusOptions = [
     { label: 'All Status', value: null },
@@ -89,7 +119,6 @@ export class ProductsPage implements OnInit {
     { label: 'Price: High to Low', value: 'price_desc' },
   ];
 
-  selectedCategory: string | null = null;
   selectedStatus: string | null = null;
   selectedSort = 'az';
 
@@ -165,8 +194,27 @@ export class ProductsPage implements OnInit {
   filteredProducts: Product[] = [];
 
   ngOnInit(): void {
-    this.filteredProducts = [...this.products];
+    this.applyFilters();
     this.updatePagination();
+
+    this.categoryOptions.forEach((parent) => {
+      parent.children?.forEach((child) => {
+        child.parent = parent;
+      });
+    });
+
+    const toast = this.route.snapshot.queryParamMap.get('toast');
+    if (toast === 'created') {
+      setTimeout(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Product Created',
+          detail: 'The product has been created successfully.',
+          life: 4000,
+        });
+      }, 300);
+      this.router.navigate([], { replaceUrl: true });
+    }
   }
 
   applyFilters(): void {
@@ -176,12 +224,38 @@ export class ProductsPage implements OnInit {
         product.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
         product.category.toLowerCase().includes(this.searchQuery.toLowerCase());
 
-      const matchesCategory = !this.selectedCategory || product.category === this.selectedCategory;
+      let matchesCategory = true;
+      if (this.selectedCategory) {
+        const selected = this.selectedCategory;
+        if (selected.children?.length) {
+          // Parent selected — match on category only
+          matchesCategory = product.category === selected.label;
+        } else {
+          // Child selected — match on both category (parent label) and subcategory
+          matchesCategory =
+            product.category === selected.parent?.label && product.subcategory === selected.label;
+        }
+      }
 
       const matchesStatus = !this.selectedStatus || product.status === this.selectedStatus;
 
       return matchesSearch && matchesCategory && matchesStatus;
     });
+
+    switch (this.selectedSort) {
+      case 'az':
+        this.filteredProducts.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      case 'za':
+        this.filteredProducts.sort((a, b) => b.name.localeCompare(a.name));
+        break;
+      case 'price_asc':
+        this.filteredProducts.sort((a, b) => a.minPrice - b.minPrice);
+        break;
+      case 'price_desc':
+        this.filteredProducts.sort((a, b) => b.maxPrice - a.maxPrice);
+        break;
+    }
 
     this.currentPage = 0;
     this.updatePagination();

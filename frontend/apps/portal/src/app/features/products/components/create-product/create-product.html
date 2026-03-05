@@ -1,388 +1,238 @@
-<div>
+<div class="page-wrapper">
   <div class="pageHeader">
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="onCancel()" />
     <p>{{ isEditMode ? 'Edit Product' : 'Create Product' }}</p>
   </div>
+  <div class="page-container">
+    <!-- ── Basic Information ─────────────────────────────────── -->
+    <div class="section-card">
+      <div class="headerContainer">
+        <h2 class="header">Basic Information</h2>
+      </div>
 
-  <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
-    <p-accordion
-      [value]="0"
-      [dt]="{ header: { padding: '0.5rem 1rem' }, content: { padding: '0.5rem' } }"
-    >
-      <p-accordion-panel [value]="0" class="basicInformation card">
-        <p-accordion-header>
-          <div class="headerContainer">
-            <p class="header">Basic Information</p>
-            <p class="subheader">Set up basic product information</p>
-          </div>
-        </p-accordion-header>
+      <div class="form-grid">
+        <!-- Product Name -->
+        <div class="form-field full-width">
+          <label class="field-label" for="productName">Product Name</label>
+          <input
+            id="productName"
+            type="text"
+            pInputText
+            class="w-full"
+            placeholder="e.g., Marine Plywood, Edgeband"
+            [(ngModel)]="productName"
+          />
+        </div>
 
-        <p-accordion-content>
-          <div class="productName">
-            <p-floatlabel variant="on" size="small" class="md:w-56">
-              <input formControlName="productName" pInputText pSize="small" />
-              <label for="productName">Product Name</label>
-            </p-floatlabel>
-          </div>
+        <!-- Category -->
+        <div class="form-field">
+          <label class="field-label" for="category">Category</label>
+          <p-select
+            id="category"
+            [options]="categories"
+            [(ngModel)]="selectedCategory"
+            optionLabel="label"
+            placeholder="Select Category"
+            styleClass="w-full"
+            (onChange)="onCategoryChange()"
+          />
+        </div>
 
-          <div class="productCategory">
-            <p-floatlabel variant="on">
-              <p-treeselect
-                [options]="categories"
-                optionLabel="name"
-                selectionMode="multiple"
-                size="small"
-                [filter]="true"
-                [filterInputAutoFocus]="true"
-                [style]="{ width: '200px' }"
-              />
-              <label for="productCategory">Category</label>
-            </p-floatlabel>
-          </div>
+        <!-- Subcategory -->
+        <div class="form-field">
+          <label class="field-label" for="subcategory">
+            Subcategory <span class="optional-text">(optional)</span>
+          </label>
+          <p-select
+            id="subcategory"
+            [options]="subcategories"
+            [(ngModel)]="selectedSubcategory"
+            optionLabel="label"
+            placeholder="Select Subcategory"
+            styleClass="w-full"
+            [disabled]="!selectedCategory"
+          />
+        </div>
+      </div>
+    </div>
 
-          <div class="productAvailability">
-            <p class="availability-label">Product Availability</p>
-            <div class="radio-group">
-              <div class="radio-item">
-                <p-radiobutton
-                  formControlName="productAvailability"
-                  value="available"
-                  inputId="available"
+    <!-- ── Variations ────────────────────────────────────────── -->
+    <div class="section-card">
+      <div class="headerContainer">
+        <div>
+          <p class="header">Variations</p>
+          <p class="subheader">Create varieties for this product</p>
+        </div>
+      </div>
+
+      <p-table [value]="variations" [tableStyle]="{ 'min-width': '50rem' }">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 200px">Image</th>
+            <th>Thickness</th>
+            <th>Faces</th>
+            <th>SKU</th>
+            <th style="width: 250px">Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-variation>
+          <tr>
+            <!-- Image -->
+            <td>
+              @if (!variation.image) {
+                <p-fileUpload
+                  mode="basic"
+                  chooseLabel="Choose Image"
+                  accept="image/*"
+                  [auto]="true"
+                  styleClass="choose-img-btn"
+                  (onSelect)="onImageUpload($event, variation)"
                 />
-                <label for="available">Available</label>
-              </div>
-              <div class="radio-item">
-                <p-radiobutton
-                  formControlName="productAvailability"
-                  value="notAvailable"
-                  inputId="notAvailable"
-                />
-                <label for="notAvailable">Not Available</label>
-              </div>
-            </div>
-          </div>
-
-          <div class="editorContainer">
-            <p>Description</p>
-            <p-editor formControlName="description" />
-          </div>
-        </p-accordion-content>
-      </p-accordion-panel>
-
-      <p-accordion-panel [value]="1" class="associatedProducts card">
-        <p-accordion-header>
-          <div class="headerContainer">
-            <p class="header">Associated Products</p>
-            <p class="subheader">Link related products</p>
-          </div>
-        </p-accordion-header>
-
-        <p-accordion-content>
-          <div class="sectionContent">
-            <div class="associatedProductSelect">
-              <p-floatlabel variant="on">
-                <p-select
-                  [options]="groupedAssociatedProducts"
-                  optionLabel="name"
-                  optionValue="id"
-                  [group]="true"
-                  [filter]="true"
-                  filterPlaceholder="Search products"
-                  [style]="{ width: '250px' }"
-                  size="small"
-                  inputId="associatedProduct"
-                  (onChange)="onAssociatedProductSelect($event)"
-                >
-                  <ng-template let-group #group>
-                    <div class="product-group-header">
-                      <i class="pi pi-tag"></i>
-                      <span>{{ group.label }}</span>
-                    </div>
-                  </ng-template>
-                  <ng-template let-product #item>
-                    <div class="product-item">
-                      <div class="product-item-info">
-                        <span class="product-name">{{ product.name }}</span> <br />
-                        <span class="product-sku">SKU: {{ product.sku }}</span>
-                      </div>
-                    </div>
-                  </ng-template>
-                </p-select>
-                <label for="associatedProduct">Associated Product</label>
-              </p-floatlabel>
-            </div>
-
-            <!-- Selected Associated Products Cards -->
-            @if (selectedAssociatedProducts.length > 0) {
-              <div class="selectedProductsList">
-                @for (product of selectedAssociatedProducts; track product.id) {
-                  <div class="productCard">
-                    <div class="productCardContent">
-                      <div class="productImage">
-                        @if (product.image) {
-                          <img [src]="product.image" [alt]="product.name" />
-                        } @else {
-                          <div class="imagePlaceholder">
-                            <i class="pi pi-image"></i>
-                          </div>
-                        }
-                      </div>
-                      <div class="productInfo">
-                        <p class="productName">{{ product.name }}</p>
-                        <p class="productSku">{{ product.sku }}</p>
-                        <p class="productPrice">Php {{ product.price.toFixed(2) }}</p>
-                      </div>
-                    </div>
-                    <p-button
-                      icon="pi pi-trash"
-                      [text]="true"
-                      [rounded]="true"
-                      severity="danger"
-                      size="small"
-                      (onClick)="removeAssociatedProduct(product.id)"
-                    />
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        </p-accordion-content>
-      </p-accordion-panel>
-
-      <p-accordion-panel [value]="2" class="variations card">
-        <p-accordion-header>
-          <div class="headerContainer">
-            <div>
-              <p class="header">Variations</p>
-              <p class="subheader">Create varieties for this product</p>
-            </div>
-          </div>
-        </p-accordion-header>
-
-        <p-accordion-content>
-          <p-table [value]="variations.controls">
-            <ng-template #header>
-              <tr>
-                <th class="imageColumn">Image</th>
-                <th>Thickness</th>
-                <th>Faces</th>
-                <th>SKU</th>
-                <th class="priceColumn">Price</th>
-                <th class="priceColumn">SRP (optional)</th>
-                <th>Available</th>
-                <th>Actions</th>
-                <th></th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-variation let-rowIndex="rowIndex">
-              <tr [formGroup]="variation">
-                <td>
-                  <div class="imageUploadContainer">
-                    @if (variation.get('imagePreview')?.value) {
-                      <div class="imagePreview">
-                        <img [src]="variation.get('imagePreview')?.value" alt="Preview" />
-                        <button
-                          type="button"
-                          class="removeImage"
-                          (click)="removeImage(rowIndex)"
-                          pButton
-                          icon="pi pi-times"
-                          [rounded]="true"
-                          [text]="true"
-                          severity="danger"
-                          aria-label="Remove Image"
-                        ></button>
-                      </div>
-                    }
-
-                    @if (!variation.get('imagePreview')?.value) {
-                      <p-fileupload
-                        mode="basic"
-                        chooseLabel=""
-                        chooseIcon="pi pi-image"
-                        accept="image/*"
-                        [maxFileSize]="5000000"
-                        (onSelect)="onFileSelect($event, rowIndex)"
-                        [auto]="true"
-                        [showUploadButton]="false"
-                        [showCancelButton]="false"
-                      />
-                    }
-                  </div>
-                </td>
-                <td>
-                  <p-select
-                    [options]="thickness"
-                    formControlName="thickness"
-                    optionLabel="name"
-                    placeholder="Select Thickness"
-                    appendTo="body"
-                    size="small"
-                  />
-                </td>
-                <td>
-                  <p-select
-                    [options]="faces"
-                    formControlName="faces"
-                    optionLabel="name"
-                    placeholder="Select Faces"
-                    appendTo="body"
-                    size="small"
-                  />
-                </td>
-
-                <td>
-                  <input pInputText formControlName="sku" placeholder="SKU" pSize="small" />
-                </td>
-
-                <td>
-                  <p-inputgroup styleClass="p-inputtext-sm">
-                    <p-inputgroup-addon>Php</p-inputgroup-addon>
-                    <p-inputnumber type="number" formControlName="price" />
-                  </p-inputgroup>
-                </td>
-
-                <td>
-                  <p-inputgroup styleClass="p-inputtext-sm">
-                    <p-inputgroup-addon>Php</p-inputgroup-addon>
-                    <p-inputnumber formControlName="srp" [min]="0" />
-                  </p-inputgroup>
-                </td>
-
-                <td>
-                  <p-toggleswitch formControlName="available" />
-                </td>
-
-                <td>
-                  <div class="actionsCell">
-                    @if (variation.get('isDefault')?.value) {
-                      <span class="defaultBadge">Default</span>
-                    } @else {
-                      <p-button
-                        label="Set as Default"
-                        size="small"
-                        severity="secondary"
-                        [outlined]="true"
-                        (onClick)="setAsDefault(rowIndex)"
-                      />
-                    }
-                    <p-button
-                      icon="pi pi-file-edit"
-                      [text]="true"
-                      [rounded]="true"
-                      size="small"
-                      severity="secondary"
-                      pTooltip="Edit variation"
-                    />
-                  </div>
-                </td>
-
-                <td>
+              } @else {
+                <div class="img-preview-wrap">
+                  <img [src]="variation.image" alt="preview" class="img-thumb" />
                   <p-button
-                    icon="pi pi-trash"
-                    severity="danger"
                     [text]="true"
                     [rounded]="true"
-                    (click)="removeVariation(rowIndex)"
-                    [disabled]="variations.length === 1"
+                    icon="pi pi-times"
+                    size="small"
+                    severity="danger"
+                    class="remove-img"
+                    (click)="variation.image = null"
                   />
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-          <p-button
-            label="Add Variation"
-            icon="pi pi-plus"
-            [text]="true"
-            (click)="addVariation()"
-            class="addVariation"
-          />
-        </p-accordion-content>
-      </p-accordion-panel>
-
-      <p-accordion-panel [value]="3" class="images card">
-        <p-accordion-header>
-          <div class="headerContainer">
-            <p class="header">Images</p>
-            <p class="subheader">Show images depending on product variety</p>
-          </div>
-        </p-accordion-header>
-
-        <p-accordion-content>
-          <div class="imagesContainer">
-            <div class="uploadBox">
-              <label>
-                <input type="file" hidden multiple (change)="onUpload($event)" />
-                <div class="uploadContent">
-                  <i class="pi pi-image"></i>
-                  <p>
-                    Drag and Drop images here or<br />
-                    <span class="link">Click here to Upload</span>
-                  </p>
                 </div>
-              </label>
-            </div>
+              }
+            </td>
 
-            @if (uploadedImages.length > 0) {
-              <div class="imageGallery">
-                @for (image of uploadedImages; track image.name; let i = $index) {
-                  <div class="imageCard">
-                    <div class="imageWrapper">
-                      <img [src]="image.preview" [alt]="image.name" />
-                      <button
-                        type="button"
-                        class="removeImageBtn"
-                        (click)="removeUploadedImage(i)"
-                        pButton
-                        icon="pi pi-times"
-                        [rounded]="true"
-                        [text]="true"
-                        severity="danger"
-                        aria-label="Remove uploaded image"
-                      ></button>
-                    </div>
-                    <div class="imageInfo">
-                      <p class="fileName">{{ image.name }}</p>
-                      <p class="fileSize">{{ formatSize(image.file.size) }}</p>
-                    </div>
-                  </div>
-                }
+            <td>
+              <p-select
+                [options]="thicknessOptions"
+                [(ngModel)]="variation.thickness"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Thickness"
+                styleClass="w-50"
+                appendTo="body"
+              />
+            </td>
+
+            <!-- Faces -->
+            <td>
+              <p-select
+                [options]="facesOptions"
+                [(ngModel)]="variation.faces"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Faces"
+                styleClass="w-50"
+                appendTo="body"
+              />
+            </td>
+
+            <!-- SKU -->
+            <td>
+              <input
+                pInputText
+                type="text"
+                [(ngModel)]="variation.sku"
+                placeholder="MP1-OAK-18MM"
+                class="w-full"
+              />
+            </td>
+
+            <!-- Actions -->
+            <td>
+              <div class="flex align-items-center gap-2">
+                <p-button
+                  [outlined]="true"
+                  size="small"
+                  [label]="variation.isDefault ? 'Default' : 'Set as Default'"
+                  [severity]="variation.isDefault ? 'info' : 'secondary'"
+                  [disabled]="variation.isDefault"
+                  (click)="setAsDefault(variation.id)"
+                />
+                <p-button [text]="true" icon="pi pi-pencil" pTooltip="Edit" tooltipPosition="top" />
+                <p-button
+                  [text]="true"
+                  icon="pi pi-trash"
+                  pTooltip="Delete"
+                  tooltipPosition="top"
+                  (click)="removeVariation(variation.id)"
+                />
               </div>
-            }
-          </div>
-        </p-accordion-content>
-      </p-accordion-panel>
+            </td>
+          </tr>
+        </ng-template>
 
-      <p-accordion-panel [value]="4" class="returnPolicy card">
-        <p-accordion-header>
-          <div class="headerContainer">
-            <p class="header">Return Policy</p>
-            <p class="subheader">
-              Set a return policy for products under this category. This can be customized according
-              to each product
-            </p>
-          </div>
-        </p-accordion-header>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="5" class="text-center text-color-secondary py-4">
+              No variations yet. Click "Add Variation" to get started.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
 
-        <p-accordion-content>
-          <div class="returnPolicyContent">
-            <div>
-              <span><p>Policy Name Here</p></span>
-              <p>Policy Descripton Here</p>
-            </div>
-          </div>
-        </p-accordion-content>
-      </p-accordion-panel>
-    </p-accordion>
-
-    <div class="formButtons">
-      <span>
-        <p-button variant="text" severity="secondary" class="cancel" (click)="onCancel()"
-          >Cancel</p-button
-        >
-        <p-button [label]="isEditMode ? 'Save Changes' : 'Create Product'" (onClick)="onSubmit()" />
-      </span>
+      <!-- Add Variation -->
+      <div class="add-var-wrap">
+        <p-button
+          severity="primary"
+          icon="pi pi-plus"
+          label="Add Variation"
+          class="add-var-btn"
+          (click)="addVariation()"
+        />
+      </div>
     </div>
-  </form>
-  <p-confirmDialog />
+
+    <!-- ── Footer ─────────────────────────────────────────────── -->
+    <div class="footer-bar">
+      <p-button [outlined]="true" label="Cancel" class="" (click)="onCancel()" />
+      <p-button
+        severity="primary"
+        [label]="isEditMode ? 'Save Changes' : 'Create & Continue to Details'"
+        (click)="onCreateAndContinue()"
+      />
+    </div>
+  </div>
 </div>
+
+<!-- ── Product Created Dialog ─────────────────────────────── -->
+<p-dialog
+  [(visible)]="showCreatedDialog"
+  [modal]="true"
+  [closable]="false"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="product-created-dialog"
+  [style]="{ width: '480px' }"
+>
+  <div class="created-dialog-body">
+    <h2 class="created-dialog-title">
+      {{ isEditMode ? 'Changes Saved!' : 'Product Created!' }}
+    </h2>
+    <p class="created-dialog-message">
+      {{
+        isEditMode
+          ? 'Would you like to also edit the product details (description, images, and prices)?'
+          : 'Would you like to proceed to add additional product information (description, images, and prices per variation)?'
+      }}
+    </p>
+    <div class="created-dialog-actions">
+      <p-button
+        [label]="isEditMode ? 'No, I\'m done' : 'No'"
+        [outlined]="true"
+        severity="secondary"
+        (click)="onCreatedNo()"
+      />
+      <p-button
+        [label]="isEditMode ? 'Yes, Edit Details' : 'Yes, Proceed'"
+        severity="primary"
+        (click)="onCreatedYes()"
+      />
+    </div>
+  </div>
+</p-dialog>
+
+<p-confirmDialog />

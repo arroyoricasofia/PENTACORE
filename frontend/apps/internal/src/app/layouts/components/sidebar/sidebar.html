@@ -29,10 +29,6 @@
               ></i>
             }
           </a>
-          <div class="sidebar-item static-item">
-            <i [class]="item.icon"></i>
-            <span class="sidebar-item-text">{{ item.label }}</span>
-          </div>
 
           @if (item.children && !isSidebarCollapsed && item.isOpen) {
             <ul class="sidebar-submenu">

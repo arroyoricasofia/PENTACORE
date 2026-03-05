@@ -19,8 +19,7 @@ export const routes: Routes = [
       },
       {
         path: 'roles',
-        loadChildren: () =>
-          import('./features/roles/roles.routes').then((m) => m.ROLES_ROUTES),
+        loadChildren: () => import('./features/roles/roles.routes').then((m) => m.ROLES_ROUTES),
       },
       {
         path: 'monitoring',
@@ -39,13 +38,12 @@ export const routes: Routes = [
       },
       {
         path: 'system-settings',
-        loadChildren: () =>
-          import('./features/system/system.routes').then((m) => m.SYSTEM_ROUTES),
+        loadChildren: () => import('./features/system/system.routes').then((m) => m.SYSTEM_ROUTES),
       },
       {
         path: 'accounts',
-        loadComponent: () =>
-          import('./shared/components/test-page/test-page').then((m) => m.TestPage),
+        loadChildren: () =>
+          import('./features/accounts/accounts.routes').then((m) => m.ACCOUNTS_ROUTES),
       },
     ],
   },
@@ -71,4 +69,3 @@ export const routes: Routes = [
     redirectTo: '/error/404',
   },
 ];
-

@@ -8,9 +8,8 @@ describe('CheckoutConfirmPage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CheckoutConfirmPage]
-    })
-    .compileComponents();
+      imports: [CheckoutConfirmPage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(CheckoutConfirmPage);
     component = fixture.componentInstance;

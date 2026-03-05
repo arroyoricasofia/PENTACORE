@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-events-upcoming-page',
   imports: [],
   templateUrl: './events-upcoming-page.html',
-  styleUrl: './events-upcoming-page.scss'
+  styleUrl: './events-upcoming-page.scss',
 })
-export class EventsUpcomingPage {
-
-}
+export class EventsUpcomingPage {}

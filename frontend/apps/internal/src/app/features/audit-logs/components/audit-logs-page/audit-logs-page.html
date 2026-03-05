@@ -1,65 +1,78 @@
-<div class="page-content" data-testid="audit-logs-page">
-  <h1 class="page-title">Audit Logs</h1>
-
-  <div class="toolbar">
-    <div class="search-box">
-      <input
-        type="text"
-        pInputText
-        class="search-input"
-        placeholder=""
-        data-testid="search-input"
-      />
-      <i class="pi pi-search search-icon"></i>
-    </div>
-
-    <div class="toolbar-actions">
-      <p-button
-        label="Filter"
-        icon="pi pi-filter"
-        styleClass="btn-filter"
-        (click)="showFilter()"
-        data-testid="btn-open-filter"
-      ></p-button>
-      <p-button
-        label="Export to CSV"
-        icon="pi pi-download"
-        styleClass="btn-export"
-        data-testid="btn-export-csv"
-      ></p-button>
+<div class="auditLogsContainer">
+  <div class="auditLogsHeader">
+    <div class="header">
+      <p>Audit Logs</p>
     </div>
   </div>
 
-  <div class="table-wrapper">
+  <!-- Toolbar matching inventory design -->
+  <div class="auditLogsToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applySearch()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search audit logs..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+    <div class="auditLogsFilters">
+      <p-button icon="pi pi-filter" label="Filter" severity="secondary" (click)="showFilter()" />
+      <p-button icon="pi pi-download" label="Export to CSV" severity="primary" />
+    </div>
+  </div>
+
+  <!-- Table container matching inventory design -->
+  <div class="auditLogsTableContainer">
     <p-table
-      [value]="auditLogs"
+      [value]="filteredAuditLogs"
       [paginator]="true"
       [rows]="10"
-      [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
-      class="p-datatable-gridlines p-datatable-sm custom-table"
-      data-testid="audit-logs-table"
+      [rowsPerPageOptions]="[10, 20]"
+      [rowHover]="true"
+      styleClass="p-datatable-sm"
+      [tableStyle]="{ 'min-width': '75rem' }"
     >
-      <ng-template pTemplate="header">
+      <ng-template #header>
         <tr>
           <th style="width: 15%">Timestamp</th>
           <th style="width: 15%">User</th>
-          <th style="width: 20%">Role</th>
+          <th style="width: 18%">Role</th>
           <th style="width: 20%">Action</th>
-          <th style="width: 10%">Status</th>
+          <th style="width: 12%; text-align: center">Status</th>
           <th style="width: 15%">IP Address</th>
-          <th style="width: 5%; text-align: center"><i class="pi pi-cog"></i></th>
+          <th style="width: 5%; text-align: center">
+            <i class="pi pi-cog"></i>
+          </th>
         </tr>
       </ng-template>
-      <ng-template pTemplate="body" let-log>
+      <ng-template #body let-log>
         <tr>
-          <td class="truncate-text">{{ log.timestamp }}</td>
-          <td class="truncate-text">{{ log.user }}</td>
-          <td class="truncate-text">{{ log.role }}</td>
-          <td class="truncate-text">{{ log.action }}</td>
-          <td class="truncate-text">{{ log.status }}</td>
-          <td class="truncate-text">{{ log.ipAddress }}</td>
+          <td>{{ log.timestamp }}</td>
+          <td>{{ log.user }}</td>
+          <td>{{ log.role }}</td>
+          <td>{{ log.action }}</td>
           <td style="text-align: center">
-            <i class="pi pi-trash delete-icon" data-testid="btn-delete-row"></i>
+            <p-tag [value]="log.status" [style]="getStatusStyle(log.status)"></p-tag>
+          </td>
+          <td>{{ log.ipAddress }}</td>
+          <td style="text-align: center">
+            <p-button
+              icon="pi pi-trash"
+              [text]="true"
+              [rounded]="true"
+              size="small"
+              severity="danger"
+              (click)="deleteLog(log)"
+            ></p-button>
           </td>
         </tr>
       </ng-template>
@@ -67,164 +80,157 @@
   </div>
 </div>
 
+<!-- Filter Modal -->
 <p-dialog
-  header="SORT AND FILTER"
   [(visible)]="isFilterVisible"
   [modal]="true"
   [style]="{ width: '420px' }"
-  styleClass="custom-modal"
-  data-testid="filter-modal"
+  header="SORT AND FILTER"
+  styleClass="filter-dialog"
 >
-  <
-  <div class="form-row">
-    <span>Specific Time:</span>
-
-    <div class="input-container">
-      <input
-        type="text"
-        pInputText
-        [(ngModel)]="specificTime"
-        class="w-full"
-        data-testid="filter-specific-time"
-      />
-    </div>
-  </div>
-
-  <div class="form-group">
-    <span>Role:</span>
-    <div class="checkbox-grid">
-      <div class="checkbox-item">
-        <p-checkbox
-          name="role"
-          value="Owner"
-          [(ngModel)]="selectedRoles"
-          inputId="role-owner"
-          data-testid="chk-role-owner"
-        ></p-checkbox
-        ><label for="role-owner">Owner</label>
-      </div>
-      <div class="checkbox-item">
-        <p-checkbox
-          name="role"
-          value="Admin"
-          [(ngModel)]="selectedRoles"
-          inputId="role-admin"
-          data-testid="chk-role-admin"
-        ></p-checkbox
-        ><label for="role-admin">Admin</label>
-      </div>
-      <div class="checkbox-item">
-        <p-checkbox
-          name="role"
-          value="Assistant Admin"
-          [(ngModel)]="selectedRoles"
-          inputId="role-ast-admin"
-          data-testid="chk-role-ast-admin"
-        ></p-checkbox
-        ><label for="role-ast-admin">Assistant Admin</label>
-      </div>
-      <div class="checkbox-item">
-        <p-checkbox
-          name="role"
-          value="Warehouse Operator"
-          [(ngModel)]="selectedRoles"
-          inputId="role-warehouse"
-          data-testid="chk-role-warehouse"
-        ></p-checkbox
-        ><label for="role-warehouse">Warehouse Operator</label>
-      </div>
-      <div class="checkbox-item">
-        <p-checkbox
-          name="role"
-          value="Sales Manager"
-          [(ngModel)]="selectedRoles"
-          inputId="role-sales"
-          data-testid="chk-role-sales"
-        ></p-checkbox
-        ><label for="role-sales">Sales Manager</label>
-      </div>
-    </div>
-  </div>
-
-  <div class="form-row">
-    <span>Specific Time:</span>
-
-    <div class="input-container">
-      <input
-        type="text"
-        pInputText
-        [(ngModel)]="specificTime"
-        class="w-full"
-        data-testid="filter-specific-time"
-      />
-    </div>
-  </div>
-
-  <div class="form-group">
-    <span>Date Range:</span>
-    <div class="date-flex">
-      <div class="date-item">
-        <span>Start Date:</span>
-        <input
-          type="text"
-          pInputText
-          [(ngModel)]="startDate"
-          class="w-full"
-          data-testid="filter-start-date"
-        />
-      </div>
-      <div class="date-item">
-        <span>End Date:</span>
-        <input
-          type="text"
-          pInputText
-          [(ngModel)]="endDate"
-          class="w-full"
-          data-testid="filter-end-date"
+  <div class="filterForm">
+    <!-- Sort -->
+    <div class="formRow">
+      <label for="sort-select">Sort:</label>
+      <div class="inputContainer">
+        <p-select
+          id="sort-select"
+          [(ngModel)]="selectedSort"
+          [options]="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Sort Order"
+          [style]="{ width: '100%' }"
         />
       </div>
     </div>
-  </div>
 
-  <div class="form-row">
-    <span>Specific Time:</span>
+    <!-- Role -->
+    <div class="formGroup">
+      <label for="role-owner">Role:</label>
+      <div class="checkboxGrid">
+        <div class="checkboxItem">
+          <p-checkbox name="role" value="Owner" [(ngModel)]="selectedRoles" inputId="role-owner" />
+          <label for="role-owner">Owner</label>
+        </div>
+        <div class="checkboxItem">
+          <p-checkbox name="role" value="Admin" [(ngModel)]="selectedRoles" inputId="role-admin" />
+          <label for="role-admin">Admin</label>
+        </div>
+        <div class="checkboxItem">
+          <p-checkbox
+            name="role"
+            value="Assistant Admin"
+            [(ngModel)]="selectedRoles"
+            inputId="role-ast-admin"
+          />
+          <label for="role-ast-admin">Assistant Admin</label>
+        </div>
+        <div class="checkboxItem">
+          <p-checkbox
+            name="role"
+            value="Warehouse Operator"
+            [(ngModel)]="selectedRoles"
+            inputId="role-warehouse"
+          />
+          <label for="role-warehouse">Warehouse Operator</label>
+        </div>
+        <div class="checkboxItem">
+          <p-checkbox
+            name="role"
+            value="Sales Manager"
+            [(ngModel)]="selectedRoles"
+            inputId="role-sales"
+          />
+          <label for="role-sales">Sales Manager</label>
+        </div>
+      </div>
+    </div>
 
-    <div class="input-container">
-      <input
-        type="text"
-        pInputText
-        [(ngModel)]="specificTime"
-        class="w-full"
-        data-testid="filter-specific-time"
-      />
+    <!-- Status -->
+    <div class="formRow">
+      <label for="status-select">Status:</label>
+      <div class="inputContainer">
+        <p-select
+          id="status-select"
+          [(ngModel)]="selectedStatus"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Status"
+          [style]="{ width: '100%' }"
+        />
+      </div>
+    </div>
+
+    <!-- Date Range -->
+    <fieldset class="formGroup">
+      <legend>Date Range:</legend>
+      <div class="dateContainer">
+        <div class="dateItem">
+          <label for="start-date">Start Date:</label>
+          <p-datepicker
+            id="start-date"
+            [(ngModel)]="startDate"
+            [iconDisplay]="'input'"
+            [showIcon]="true"
+            [style]="{ width: '100%' }"
+          />
+        </div>
+        <div class="dateItem">
+          <label for="end-date">End Date:</label>
+          <p-datepicker
+            id="end-date"
+            [(ngModel)]="endDate"
+            [iconDisplay]="'input'"
+            [showIcon]="true"
+            [style]="{ width: '100%' }"
+          />
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Preset Date Range -->
+    <div class="formRow">
+      <label for="preset-select">Quick Select:</label>
+      <div class="inputContainer">
+        <p-select
+          id="preset-select"
+          [(ngModel)]="selectedPreset"
+          [options]="presetOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Preset"
+          [style]="{ width: '100%' }"
+        />
+      </div>
+    </div>
+
+    <!-- Specific Time -->
+    <div class="formRow">
+      <label for="specific-time">Specific Time:</label>
+      <div class="inputContainer">
+        <input
+          id="specific-time"
+          type="text"
+          pInputText
+          [(ngModel)]="specificTime"
+          placeholder="HH:MM"
+          [style]="{ width: '100%' }"
+        />
+      </div>
     </div>
   </div>
 
-  <div class="form-row">
-    <span>Specific Time:</span>
-    <div class="input-container">
-      <input
-        type="text"
-        pInputText
-        [(ngModel)]="specificTime"
-        class="w-full"
-        data-testid="filter-specific-time"
+  <ng-template #footer>
+    <div class="modalFooter">
+      <p-button
+        label="Reset Filter"
+        severity="secondary"
+        (click)="resetFilter()"
+        [outlined]="true"
       />
+      <p-button label="Apply Filter" severity="primary" (click)="applyFilter()" />
     </div>
-  </div>
-
-  <div class="modal-footer-actions">
-    <p-button
-      label="Reset Filter"
-      styleClass="btn-reset"
-      (click)="resetFilter()"
-      data-testid="btn-reset-filter"
-    ></p-button>
-    <p-button
-      label="Apply Filter"
-      styleClass="btn-apply"
-      (click)="applyFilter()"
-      data-testid="btn-apply-filter"
-    ></p-button>
-  </div>
+  </ng-template>
 </p-dialog>

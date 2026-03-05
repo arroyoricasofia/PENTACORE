@@ -1,0 +1,47 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import {
+  AdjustmentCreateRequest,
+  AdjustmentIndexRequestRaw,
+  AdjustmentUpdateInfoRequest,
+} from '@pentacore/validators';
+import { Adjustment } from '@pentacore/models';
+import { Observable } from 'rxjs';
+import { createParams } from '../../../shared/utils/create-params';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class AdjustmentApiService {
+  private http = inject(HttpClient);
+  private base = 'adjustments';
+
+  getAll(params?: AdjustmentIndexRequestRaw): Observable<Adjustment[]> {
+    const httpParams = createParams(params);
+    return this.http.get<Adjustment[]>(this.base, { params: httpParams });
+  }
+
+  get(id: string): Observable<Adjustment> {
+    return this.http.get<Adjustment>(`${this.base}/${id}`);
+  }
+
+  create(dto: AdjustmentCreateRequest): Observable<Adjustment> {
+    return this.http.post<Adjustment>(this.base, dto);
+  }
+
+  update(id: string, dto: AdjustmentUpdateInfoRequest): Observable<Adjustment> {
+    return this.http.patch<Adjustment>(`${this.base}/${id}`, dto);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  approve(id: string): Observable<Adjustment> {
+    return this.http.patch<Adjustment>(`${this.base}/${id}/approve`, {});
+  }
+
+  reject(id: string): Observable<Adjustment> {
+    return this.http.patch<Adjustment>(`${this.base}/${id}/reject`, {});
+  }
+}

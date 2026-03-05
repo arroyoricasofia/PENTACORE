@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-dashboard-page',
   imports: [],
   templateUrl: './dashboard-page.html',
-  styleUrl: './dashboard-page.scss'
+  styleUrl: './dashboard-page.scss',
 })
-export class DashboardPage {
-
-}
+export class DashboardPage {}

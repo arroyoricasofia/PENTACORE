@@ -1,1 +1,178 @@
-<p>receiving-page works!</p>
+<!-- receiving-page.html -->
+<div class="receivingPage">
+  <div class="pageTitle">
+    <p>Receiving</p>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applyFilters()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search Purchase Order and Transfer Order"
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+
+    <div class="toolbarRight">
+      <p-button
+        icon="pi pi-filter"
+        label="Filter"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="onFilter()"
+        class="filterBtn"
+      />
+
+      <p-button
+        [label]="'Sort By: ' + selectedSort"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="sortMenu.toggle($event)"
+        class="sortBtn"
+      />
+      <p-menu #sortMenu [model]="sortMenuItems" [popup]="true" />
+
+      <p-select
+        [options]="warehouseOptions"
+        [(ngModel)]="selectedWarehouse"
+        optionLabel="label"
+        optionValue="value"
+        (ngModelChange)="applyFilters()"
+        class="warehouseSelect"
+      >
+        <ng-template #selectedItem let-item>
+          <div class="warehouseBtnContent">
+            <i class="pi pi-building"></i>
+            <span>{{ item?.label }}</span>
+          </div>
+        </ng-template>
+      </p-select>
+    </div>
+  </div>
+
+  <!-- Status Tabs + Action Buttons -->
+  <div class="tabsRow">
+    <div class="statusTabs">
+      @for (tab of tabs; track tab.value) {
+        <button
+          class="tabBtn"
+          [class.activeTab]="activeTab === tab.value"
+          (click)="setTab(tab.value)"
+        >
+          <span class="tabLabel">{{ tab.label }}</span>
+          <span class="tabCount" [class.activeCount]="activeTab === tab.value">{{
+            tab.count
+          }}</span>
+        </button>
+      }
+    </div>
+    <div class="actionButtons">
+      <p-button
+        label="Suppliers"
+        icon="pi pi-truck"
+        severity="secondary"
+        (onClick)="onSuppliers()"
+        class="suppliersBtn"
+        size="small"
+      />
+      <p-button
+        label="Add New"
+        icon="pi pi-plus"
+        severity="primary"
+        (onClick)="onAddNew()"
+        class="addNewBtn"
+        size="small"
+      />
+    </div>
+  </div>
+
+  <!-- Orders List -->
+  <div class="ordersList">
+    @if (filteredOrders.length === 0) {
+      <div class="emptyState">
+        <i class="pi pi-inbox emptyIcon"></i>
+        <p>No orders found.</p>
+      </div>
+    }
+
+    @for (order of paginatedOrders; track order.id) {
+      <div class="orderRow">
+        <!-- Order Info -->
+        <div class="orderInfo">
+          <p class="orderId">{{ order.orderId }}</p>
+          <p class="warehouseName">{{ order.warehouse }}</p>
+          <p class="arrivalDate">
+            <i class="pi pi-calendar calendarIcon"></i>
+            {{
+              order.status === 'completed' || order.status === 'cancelled'
+                ? 'Date of arrival: '
+                : 'Expected date of arrival: '
+            }}
+            {{ order.expectedArrival | date: 'MMM dd, yyyy' }}
+          </p>
+        </div>
+
+        <!-- Items & Units -->
+        <div class="orderStats">
+          <div class="statGroup">
+            <span class="statLabel">Items</span>
+            <span class="statValue">{{ order.itemCount }} Products</span>
+          </div>
+          <div class="statGroup">
+            <span class="statLabel">Units</span>
+            <span class="statValue">{{ order.unitCount }} Units</span>
+          </div>
+        </div>
+
+        <!-- Status Badge -->
+        <div class="statusBadge">
+          <div class="statusChip" [ngClass]="getStatusClass(order.status)">
+            <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+            <span class="statusText">{{ getStatusLabel(order.status) }}</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="orderActions">
+          @if (order.status === 'forArrival') {
+            <p-button
+              label="Review and Confirm"
+              severity="primary"
+              (onClick)="onReviewAndConfirm(order)"
+              class="reviewBtn"
+              size="small"
+            />
+          } @else {
+            <p-button
+              label="Details"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="onViewDetails(order)"
+              class="detailsBtn"
+              size="small"
+            />
+          }
+        </div>
+      </div>
+    }
+  </div>
+  <p-paginator
+    [rows]="pageSize"
+    [totalRecords]="filteredOrders.length"
+    [rowsPerPageOptions]="[5, 10, 20]"
+    [first]="currentPage * pageSize"
+    (onPageChange)="onPageChange($event)"
+    styleClass="receivingPaginator"
+  />
+</div>

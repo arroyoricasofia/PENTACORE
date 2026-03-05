@@ -1,1 +1,223 @@
-<p>create-receiving-page works!</p>
+<!-- create-receive.html -->
+<div class="createReceivePage">
+  <div class="pageTitle">
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (click)="navigateToReceiveDetails()"
+    />
+    <p>Receiving</p>
+  </div>
+
+  <div class="topSection">
+    <div class="requestCard">
+      <div class="cardTitle">Create New Receive Request</div>
+
+      <div class="formRow">
+        <span class="formLabel">Type:</span>
+        <div class="typeToggle">
+          <p-selectbutton
+            [options]="orderTypeOptions"
+            [(ngModel)]="orderType"
+            optionLabel="label"
+            optionValue="value"
+            (onChange)="setOrderType($event.value)"
+          />
+        </div>
+      </div>
+
+      <div class="formRow">
+        <span class="formLabel">Warehouse:</span>
+        <p-select
+          [options]="warehouseOptions"
+          [(ngModel)]="selectedWarehouse"
+          optionLabel="label"
+          optionValue="value"
+          class="warehouseSelect"
+        >
+          <ng-template #selectedItem let-item>
+            <div class="warehouseItem">
+              <i class="pi pi-building"></i>
+              <span>{{ item?.label }}</span>
+            </div>
+          </ng-template>
+        </p-select>
+      </div>
+    </div>
+
+    <div class="detailsCard">
+      <div class="cardTitle">Order Details</div>
+
+      <div class="detailsGrid">
+        <div class="detailRow">
+          <span class="detailLabel">Source:</span>
+          <p-select
+            [options]="orderType === 'order' ? supplierOptions : warehouseSourceOptions"
+            [(ngModel)]="selectedSource"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select source"
+            class="detailSelect"
+          />
+        </div>
+
+        @if (orderType === 'order') {
+          <div class="detailRow">
+            <span class="detailLabel">Purchase Amount:</span>
+            <p-inputgroup styleClass="p-inputtext-sm detailInputGroup">
+              <p-inputgroup-addon>₱</p-inputgroup-addon>
+              <p-inputnumber [(ngModel)]="purchaseAmount" [min]="0" [minFractionDigits]="2" />
+            </p-inputgroup>
+          </div>
+        }
+
+        <div class="detailRow">
+          <span class="detailLabel">Expected date of Arrival:</span>
+          <p-datepicker
+            [(ngModel)]="expectedArrival"
+            [showIcon]="true"
+            [iconDisplay]="'input'"
+            placeholder="mm/dd/yyyy"
+            styleClass="arrivalDatepicker"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="itemsSection">
+    <div class="itemsHeader">
+      <span class="itemsTitle">Items</span>
+      <p-button
+        label="Select From Needed Supplies"
+        icon="pi pi-plus"
+        severity="primary"
+        size="small"
+        (onClick)="onSelectFromNeeded()"
+        class="suppliesBtn"
+      />
+    </div>
+
+    <table class="itemsTable">
+      <thead>
+        <tr class="tableHeaderRow">
+          <th class="colProduct">Product</th>
+          <th class="colAmount">
+            {{ orderType === 'order' ? 'Order Amount' : 'Transfer Amount' }}
+          </th>
+          @if (orderType === 'transfer') {
+            <th class="colSupply">Supply</th>
+          }
+          <th class="colUnit">Unit</th>
+          <th class="colCurrentSupply">Current Supply</th>
+          @if (orderType === 'transfer') {
+            <th class="colWarehouseSupply">{{ selectedSource || 'Warehouse' }} Supply</th>
+          }
+          <th class="colActions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of items; track item.id) {
+          <tr class="tableRow">
+            <td class="colProduct">
+              <p class="itemName">{{ item.productName }}</p>
+              <p class="itemVariant">{{ item.variant }}</p>
+              <p class="itemSku">{{ item.sku }}</p>
+            </td>
+            <td class="colAmount">
+              <p-inputnumber
+                [(ngModel)]="item.amount"
+                [showButtons]="true"
+                [min]="0"
+                size="small"
+                (ngModelChange)="onAmountChange()"
+                inputStyleClass="amountInput"
+              />
+            </td>
+            @if (orderType === 'transfer') {
+              <td class="colSupply">
+                <p-select
+                  [options]="supplyTypeOptions"
+                  [(ngModel)]="item.supplyType"
+                  optionLabel="label"
+                  optionValue="value"
+                  size="small"
+                  class="supplySelect"
+                />
+              </td>
+            }
+            <td class="colUnit">{{ item.unit }}</td>
+            <td class="colCurrentSupply">{{ item.currentSupply }}</td>
+            @if (orderType === 'transfer') {
+              <td class="colWarehouseSupply">
+                <div class="warehouseSupplyCell">
+                  <span>{{ item.warehouseSupply }}</span>
+                  @if (item.warehouseSupply - item.amount < 0) {
+                    <span class="supplyDiff negative">{{
+                      item.warehouseSupply - item.amount
+                    }}</span>
+                  }
+                </div>
+              </td>
+            }
+            <td class="colActions">
+              <p-button
+                icon="pi pi-trash"
+                [text]="true"
+                severity="danger"
+                size="small"
+                (onClick)="removeItem(item.id)"
+              />
+            </td>
+          </tr>
+        }
+
+        <!-- Choose item row -->
+        <tr class="chooseItemRow">
+          <td colspan="7">
+            <p-button
+              label="Choose item"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="onChooseItem()"
+              class="chooseItemBtn"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Total -->
+    <div class="totalRow">
+      <span class="totalLabel">Total</span>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="formFooter">
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+    <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />
+    <p-button
+      [label]="orderType === 'order' ? 'Confirm Order' : 'Confirm Transfer'"
+      severity="primary"
+      (onClick)="onConfirm()"
+      class="confirmBtn"
+    />
+  </div>
+</div>
+
+<app-select-from-needed-modal
+  [visible]="showSelectFromNeededModal"
+  (visibleChange)="showSelectFromNeededModal = $event"
+  (itemsSelected)="onNeededAdded($event)"
+/>
+
+<app-select-from-inventory-modal
+  [visible]="showSelectFromInventoryModal"
+  (visibleChange)="showSelectFromInventoryModal = $event"
+  (itemsSelected)="onInventoryAdded($event)"
+/>
+
+<p-confirmDialog />

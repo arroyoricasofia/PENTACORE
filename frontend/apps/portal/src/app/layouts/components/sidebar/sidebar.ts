@@ -47,14 +47,14 @@ export class Sidebar {
           routerLink: '/product',
         },
         {
-          label: 'Categories',
-          icon: 'pi pi-fw pi-tag',
-          routerLink: '/category',
-        },
-        {
           label: 'Receiving',
           icon: 'pi pi-fw pi-truck',
           routerLink: '/receiving',
+        },
+        {
+          label: 'Adjustments',
+          icon: 'pi pi-fw pi-arrows-alt',
+          routerLink: '/adjustments',
         },
         {
           label: 'Warehouses',

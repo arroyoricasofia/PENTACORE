@@ -56,10 +56,14 @@ export default class PurchaseOrdersService {
     }
   }
 
-  async confirmPurchaseOrder(request: ConfirmPurchaseOrderRequest, userId: string) {
+  async confirmPurchaseOrder(
+    orderId: string,
+    request: ConfirmPurchaseOrderRequest,
+    userId: string
+  ) {
     logger.info('Confirming purchase order', request)
     const trx = await db.transaction()
-    const inventoryOrder = await InventoryOrder.findOrFail(request.inventoryOrderId)
+    const inventoryOrder = await InventoryOrder.findOrFail(orderId)
     const purchaseOrder = await inventoryOrder
       .related('purchaseOrder')
       .query()
@@ -68,7 +72,7 @@ export default class PurchaseOrdersService {
 
     try {
       await this.inventoryOrders.confirmInventoryOrder(
-        request.inventoryOrderId,
+        orderId,
         userId,
         request.items,
         StockMovementTransaction.PURCHASE,

@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-checkout-confirm-page',
   imports: [],
   templateUrl: './checkout-confirm-page.html',
-  styleUrl: './checkout-confirm-page.scss'
+  styleUrl: './checkout-confirm-page.scss',
 })
-export class CheckoutConfirmPage {
-
-}
+export class CheckoutConfirmPage {}

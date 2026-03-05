@@ -41,7 +41,7 @@ export default class ReturnPoliciesController {
 
   async update({ params, request, response }: HttpContext) {
     logger.info('Creating a new return policy with data: %o', request.body())
-    const validateId = z.number().parse(params.id)
+    const validateId = z.coerce.number().parse(params.id)
 
     if (!validateId) {
       logger.error('Invalid ID provided for updating return policy: %o', params.id)
@@ -59,7 +59,7 @@ export default class ReturnPoliciesController {
 
   async destroy({ params, response }: HttpContext) {
     logger.info('Deleting return policy with ID: %d', params.id)
-    const validateId = z.number().parse(params.id)
+    const validateId = z.coerce.number().parse(params.id)
 
     if (!validateId) {
       logger.error('Invalid ID provided for deleting return policy: %o', params.id)

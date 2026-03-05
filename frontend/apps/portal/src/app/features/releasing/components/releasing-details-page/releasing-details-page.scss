@@ -1,0 +1,495 @@
+.releasingDetailsPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  margin: var(--p-margin-lg);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  p {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: var(--p-margin-md);
+  }
+}
+
+.removeBtn {
+  :deep(.p-button) {
+    background-color: #b91c1c !important;
+    border-color: #b91c1c !important;
+    font-size: 0.85rem;
+    border-radius: 6px;
+
+    &:hover {
+      background-color: #991b1b !important;
+    }
+  }
+}
+
+// ── Section Card ───────────────────────────────────────────
+.section {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.sectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sectionTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sectionTitleRow {
+  margin-bottom: 0.25rem;
+}
+
+// ── Order Info Actions ─────────────────────────────────────
+.orderInfoActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.receiptBtn {
+  :deep(.p-splitbutton-defaultbutton),
+  :deep(.p-splitbutton-menubutton) {
+    font-size: 0.82rem;
+    border-color: #d1d5db;
+    color: #374151;
+    background: #fff;
+    border-radius: 6px;
+
+    &:hover {
+      background: #f9fafb;
+    }
+  }
+}
+
+.addQueueBtn {
+  :deep(.p-button) {
+    background-color: #facc15 !important;
+    border-color: #facc15 !important;
+    color: #1a1a1a !important;
+    font-weight: 600;
+    font-size: 0.85rem;
+    border-radius: 6px;
+
+    &:hover {
+      background-color: #eab308 !important;
+    }
+  }
+}
+
+// ── Customer Block ─────────────────────────────────────────
+.customerBlock {
+  margin-top: 0.25rem;
+}
+
+.customerName {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 0.1rem 0;
+}
+
+.orderNumber {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0 0 0.75rem 0;
+}
+
+// ── Order Details Grid ─────────────────────────────────────
+.orderDetailsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 2rem;
+}
+
+.detailItem {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.detailLabel {
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.detailValue {
+  color: #374151;
+}
+
+// ── Release History ────────────────────────────────────────
+.historyCard {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.875rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.historyHeader {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.releaseId {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.releaseDate {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.releasedBy {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0;
+
+  span {
+    color: #374151;
+    font-weight: 500;
+  }
+}
+
+.itemsReleasedLabel,
+.submittedImagesLabel {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0.25rem 0 0.25rem 0;
+}
+
+.itemsReleasedBox {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  background: #fafafa;
+}
+
+.historyItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.historyItemName {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.historyItemDetail {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.submittedImages {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.submittedImageThumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
+  background: #e5e7eb;
+  overflow: hidden;
+  border: 1px solid #d1d5db;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+// ── Releasing Section ──────────────────────────────────────
+.releasingActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.warehouseSelect {
+  :deep(.p-select) {
+    border-radius: 6px;
+    border-color: #d1d5db;
+    font-size: 0.85rem;
+    min-width: 150px;
+  }
+}
+
+.warehouseItem {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+
+  i {
+    color: #6b7280;
+    font-size: 0.8rem;
+  }
+}
+
+.releasingGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.releasingCard {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.875rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &.selected {
+    border-color: #93c5fd;
+    background-color: #eff6ff;
+  }
+}
+
+.releasingCardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.releasingItemInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.releasingItemName {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.releasingItemVariant,
+.releasingItemDetail {
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.releasingItemSku {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-family: 'Courier New', monospace;
+  margin: 0;
+}
+
+.releasingItemStock {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0;
+}
+
+.releasingQty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.releaseQtyLabel {
+  font-size: 0.8rem;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+:deep(.qtyInput) {
+  width: 70px !important;
+  text-align: center;
+}
+
+.ofUnits {
+  font-size: 0.8rem;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+// ── Confirmation Section ───────────────────────────────────
+.confirmationSection {
+  gap: 0.5rem;
+}
+
+.confirmationItems {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.confirmationRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35rem 0;
+  font-size: 0.875rem;
+
+  &.totalRow {
+    border-top: 1px solid #e5e7eb;
+    margin-top: 0.25rem;
+    padding-top: 0.5rem;
+  }
+}
+
+.confirmationLabel {
+  color: #374151;
+}
+
+.confirmationQty {
+  color: #2563eb;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.totalLabel {
+  font-weight: 700;
+  color: #111827;
+}
+
+.totalQty {
+  font-weight: 700;
+  color: #2563eb;
+}
+
+// ── Release Images ─────────────────────────────────────────
+.releaseImagesLabel {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0.25rem 0 0.4rem 0;
+}
+
+.uploadedImagesRow {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.uploadedThumb {
+  width: 90px;
+  height: 90px;
+  border-radius: 8px;
+  background: #e5e7eb;
+  overflow: hidden;
+  border: 1px solid #d1d5db;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.addImageBox {
+  width: 90px;
+  height: 90px;
+  border-radius: 8px;
+  border: 2px dashed #d1d5db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #9ca3af;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: #6b7280;
+    color: #6b7280;
+  }
+}
+
+.addImageContent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  i {
+    font-size: 1.25rem;
+  }
+}
+
+// ── Warning Banner ─────────────────────────────────────────
+.warningBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background-color: #fefce8;
+  border: 1px solid #fde047;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  color: #713f12;
+}
+
+.warningIcon {
+  color: #ca8a04;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+// ── Footer ─────────────────────────────────────────────────
+.formFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  background: #fff;
+  padding: 0.875rem 1.5rem;
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 210px; // adjust to match your sidebar width
+  border-top: 1px solid #e5e7eb;
+  z-index: 10;
+}

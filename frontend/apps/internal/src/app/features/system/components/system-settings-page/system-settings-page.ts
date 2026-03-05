@@ -1,4 +1,4 @@
-import {Component, inject} from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 
@@ -12,7 +12,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 export class SystemSettingsPage {
   shopConfigForm: FormGroup;
   erpConfigForm: FormGroup;
-  private fb = inject(FormBuilder)
+  private fb = inject(FormBuilder);
 
   constructor() {
     // Initialize Shop Configuration Form

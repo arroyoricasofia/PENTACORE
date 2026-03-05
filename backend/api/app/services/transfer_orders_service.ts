@@ -53,10 +53,14 @@ export default class TransferOrdersService {
     }
   }
 
-  async confirmTransferOrder(request: ConfirmTransferOrderRequest, userId: string) {
+  async confirmTransferOrder(
+    orderId: string,
+    request: ConfirmTransferOrderRequest,
+    userId: string
+  ) {
     logger.info('Confirming transfer order', request)
     const trx = await db.transaction()
-    const inventoryOrder = await InventoryOrder.findOrFail(request.inventoryOrderId)
+    const inventoryOrder = await InventoryOrder.findOrFail(orderId)
     const transferOrder = await inventoryOrder
       .related('transferOrder')
       .query()
@@ -65,7 +69,7 @@ export default class TransferOrdersService {
 
     try {
       await this.inventoryOrders.confirmInventoryOrder(
-        request.inventoryOrderId,
+        orderId,
         userId,
         request.items,
         StockMovementTransaction.TRANSFER,

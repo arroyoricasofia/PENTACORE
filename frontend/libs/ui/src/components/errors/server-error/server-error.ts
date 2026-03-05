@@ -5,8 +5,6 @@ import { Component } from '@angular/core';
   standalone: true,
   imports: [],
   templateUrl: './server-error.html',
-  styleUrl: './server-error.scss'
+  styleUrl: './server-error.scss',
 })
-export class ServerError {
-
-}
+export class ServerError {}

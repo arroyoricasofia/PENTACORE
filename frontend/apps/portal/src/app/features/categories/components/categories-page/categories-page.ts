@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -8,6 +8,12 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
+import { SkeletonModule } from 'primeng/skeleton';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { ActivatedRoute } from '@angular/router';
 
 interface Subcategory {
   id: string;
@@ -34,12 +40,24 @@ interface Category {
     TooltipModule,
     CommonModule,
     AutoCompleteModule,
+    SkeletonModule,
+    ConfirmDialogModule,
+    ToastModule,
   ],
+  providers: [ConfirmationService, MessageService],
   templateUrl: './categories-page.html',
   styleUrl: './categories-page.scss',
 })
 export class CategoriesPage implements OnInit {
+  private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
+  private messageService = inject(MessageService);
+  private route = inject(ActivatedRoute);
+
+  isLoading = true;
+  skeletonItems = Array(5); // renders 5 skeleton rows
+  private cdr = inject(ChangeDetectorRef);
+
   navigateToCreateCategory() {
     this.router.navigate(['/category/create']);
   }
@@ -50,7 +68,6 @@ export class CategoriesPage implements OnInit {
   onSearch(event: AutoCompleteCompleteEvent): void {
     const query = event.query.toLowerCase();
 
-    // Collect matching category and subcategory names as suggestions
     const suggestions: string[] = [];
     this.categories.forEach((c) => {
       if (c.name.toLowerCase().includes(query)) suggestions.push(c.name);
@@ -59,7 +76,7 @@ export class CategoriesPage implements OnInit {
       });
     });
 
-    this.searchSuggestions = [...new Set(suggestions)]; // deduplicate
+    this.searchSuggestions = [...new Set(suggestions)];
     this.applyFilters();
   }
 
@@ -94,7 +111,47 @@ export class CategoriesPage implements OnInit {
   filteredCategories: Category[] = [];
 
   ngOnInit(): void {
-    this.filteredCategories = [...this.categories];
+    this.loadCategories();
+
+    const toast = this.route.snapshot.queryParamMap.get('toast');
+    if (toast === 'created') {
+      setTimeout(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Category Created',
+          detail: 'The category has been created successfully.',
+          life: 4000,
+        });
+      }, 300); // slight delay so the page renders first
+      this.router.navigate([], { replaceUrl: true }); // clean up the URL
+    } else if (toast === 'updated') {
+      setTimeout(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Category Updated',
+          detail: 'The category has been updated successfully.',
+          life: 4000,
+        });
+      }, 300);
+      this.router.navigate([], { replaceUrl: true });
+    }
+  }
+
+  private loadCategories(): void {
+    this.isLoading = true;
+
+    // Replace this timeout with your actual data-fetching call.
+    //this.categoryService.getCategories().subscribe((data) => {
+    //this.categories = data;
+    //this.filteredCategories = [...data];
+    //this.isLoading = false;
+    //});
+    // Set isLoading = false once the data is ready.
+    setTimeout(() => {
+      this.filteredCategories = [...this.categories];
+      this.isLoading = false;
+      this.cdr.detectChanges();
+    }, 1500);
   }
 
   applyFilters(): void {
@@ -132,5 +189,37 @@ export class CategoriesPage implements OnInit {
 
   onViewSubcategory(sub: Subcategory): void {
     this.router.navigate(['/category/details'], { queryParams: { id: sub.id, type: 'sub' } });
+  }
+
+  onDeleteCategory(category: Category): void {
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete <strong>${category.name}</strong>? This category and its subcategories will be deleted permanently. This action cannot be undone.`,
+      header: 'Delete Category',
+      icon: 'pi pi-trash',
+      acceptLabel: 'Yes, delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.categories = this.categories.filter((c) => c.id !== category.id);
+        this.applyFilters();
+      },
+    });
+  }
+
+  onDeleteSubcategory(sub: Subcategory, category: Category): void {
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete <strong>${sub.name}</strong>? This action cannot be undone.`,
+      header: 'Delete Subcategory',
+      icon: 'pi pi-trash',
+      acceptLabel: 'Yes, delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        category.subcategories = category.subcategories.filter((s) => s.id !== sub.id);
+        this.applyFilters();
+      },
+    });
   }
 }

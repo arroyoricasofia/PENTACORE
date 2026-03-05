@@ -43,7 +43,7 @@ export default class BudgetingsController {
 
   async show({ params, response }: HttpContext) {
     logger.info('Retrieving budgeting details with parameters', params)
-    const validateId = z.coerce.number().positive().safeParse(params)
+    const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
       logger.error('Invalid budgeting ID provided', validateId.error)
@@ -65,7 +65,7 @@ export default class BudgetingsController {
       params,
       requestData: request.body(),
     })
-    const validateId = z.coerce.number().positive().safeParse(params)
+    const validateId = z.coerce.number().positive().safeParse(params.id)
     const validateRequest = BudgetingRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
@@ -93,7 +93,7 @@ export default class BudgetingsController {
 
   async destroy({ params, response }: HttpContext) {
     logger.info('Deleting budgeting with parameters', params)
-    const validateId = z.coerce.number().positive().safeParse(params)
+    const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
       logger.error('Invalid budgeting ID provided', validateId.error)

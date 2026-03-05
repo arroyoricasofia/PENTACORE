@@ -51,6 +51,11 @@ export class Sidebar {
           routerLink: '/accounts',
         },
         {
+          label: 'Categories',
+          icon: 'pi pi-fw pi-tag',
+          routerLink: '/category',
+        },
+        {
           label: 'Roles Management',
           icon: 'pi pi-fw pi-sitemap',
           routerLink: '/roles',

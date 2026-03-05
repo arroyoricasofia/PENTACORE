@@ -1,0 +1,108 @@
+::ng-deep {
+  .filter-dialog {
+    .p-dialog-header {
+      padding: 1rem 1.25rem 0.5rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .p-dialog-content {
+      padding: 0 !important;
+    }
+
+    .p-dialog-footer {
+      padding: 0.75rem 1.25rem 1.25rem;
+      border-top: 1px solid #e5e7eb;
+    }
+  }
+}
+
+.filter-dialog-header {
+  width: 100%;
+}
+
+.filter-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  span {
+    font-size: 22px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+}
+
+.filter-body {
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  .sort-select,
+  .status-select {
+    width: 220px;
+  }
+}
+
+.filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.filter-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem 1rem;
+}
+
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    font-size: 0.875rem;
+    cursor: pointer;
+    font-weight: 400 !important;
+  }
+}
+
+.date-range-row {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.date-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .date-label {
+    font-size: 0.875rem;
+    color: #374151;
+    font-weight: 400 !important;
+    white-space: nowrap;
+  }
+
+  ::ng-deep .date-input {
+    width: 130px;
+  }
+}
+
+.filter-footer {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}

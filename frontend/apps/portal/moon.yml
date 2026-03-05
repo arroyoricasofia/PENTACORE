@@ -15,10 +15,10 @@ dependsOn:
 
 tasks:
   ng:
-    command: "pnpm exec ng"
+    command: 'pnpm exec ng'
 
   build:
-    command: "pnpm exec ng build portal"
+    command: 'pnpm exec ng build portal'
     deps:
       - 'models:build'
       - 'utils:build'
@@ -36,7 +36,7 @@ tasks:
       - 'ui:build'
 
   watch:
-    command: "pnpm exec ng build portal --watch --configuration development"
+    command: 'pnpm exec ng build portal --watch --configuration development'
     options:
       runInCI: false
     deps:
@@ -46,10 +46,10 @@ tasks:
       - 'ui:build'
 
   test:
-    command: "pnpm exec ng test portal"
+    command: 'pnpm exec ng test portal'
 
   lint:
-    command: "pnpm exec ng lint portal"
+    command: 'pnpm exec ng lint portal'
 
 tags:
   - 'angular'

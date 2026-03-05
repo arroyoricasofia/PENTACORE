@@ -31,8 +31,6 @@
     }
   ],
   "compilerOptions": {
-    "baseUrl": ".",
-    "types": [],
     "allowSyntheticDefaultImports": true,
     "verbatimModuleSyntax": false,
     "esModuleInterop": true,

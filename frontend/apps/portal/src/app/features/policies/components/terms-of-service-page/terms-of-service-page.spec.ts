@@ -8,9 +8,8 @@ describe('TermsOfServicePage', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TermsOfServicePage]
-    })
-    .compileComponents();
+      imports: [TermsOfServicePage],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(TermsOfServicePage);
     component = fixture.componentInstance;

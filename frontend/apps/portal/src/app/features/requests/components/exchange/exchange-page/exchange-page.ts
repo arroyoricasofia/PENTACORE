@@ -4,8 +4,6 @@ import { Component } from '@angular/core';
   selector: 'app-exchange-page',
   imports: [],
   templateUrl: './exchange-page.html',
-  styleUrl: './exchange-page.scss'
+  styleUrl: './exchange-page.scss',
 })
-export class ExchangePage {
-
-}
+export class ExchangePage {}

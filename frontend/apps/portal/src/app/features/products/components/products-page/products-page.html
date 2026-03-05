@@ -1,4 +1,6 @@
-<div>
+<p-toast />
+
+<div class="productsPage">
   <div class="productsHeader">
     <div class="header">
       <p>Products</p>
@@ -23,14 +25,13 @@
       </p-inputgroup>
     </div>
     <div class="productFilters">
-      <p-select
+      <p-treeselect
         [options]="categoryOptions"
         [(ngModel)]="selectedCategory"
         (ngModelChange)="applyFilters()"
-        optionLabel="label"
-        optionValue="value"
         placeholder="Category"
         class="filter-dropdown"
+        [showClear]="true"
       />
 
       <p-select
