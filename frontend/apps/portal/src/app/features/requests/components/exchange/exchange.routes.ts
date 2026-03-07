@@ -1,15 +1,9 @@
 import { Routes } from '@angular/router';
-import { RequestDetailsPage } from '../shared/request-details-page/request-details-page';
-import { ExchangePage } from './exchange-page/exchange-page';
+import {ExchangeDetailsPage} from './exchange-details-page/exchange-details-page';
 
 export const EXCHANGE_ROUTES: Routes = [
   {
-    path: '',
-    component: ExchangePage,
-  },
-  {
-    path: ':request_id',
-    component: RequestDetailsPage,
-    data: { type: 'exchange' },
+    path: ':exchange_id',
+    component: ExchangeDetailsPage,
   },
 ];
