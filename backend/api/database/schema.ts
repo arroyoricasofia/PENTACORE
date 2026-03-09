@@ -847,6 +847,7 @@ export class SupplierSchema extends BaseModel {
     'addressId',
     'createdAt',
     'updatedAt',
+    'deletedAt',
   ] as const
   $columns = SupplierSchema.$columns
   @column({ isPrimary: true })
@@ -863,6 +864,8 @@ export class SupplierSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column.dateTime()
+  declare deletedAt: DateTime | null
 }
 
 export class TransferOrderSchema extends BaseModel {
@@ -959,14 +962,12 @@ export class UserSchema extends BaseModel {
 }
 
 export class VariationAttributeSchema extends BaseModel {
-  static $columns = ['variationId', 'attributeValueId', 'measurement', 'createdAt'] as const
+  static $columns = ['variationId', 'attributeValueId', 'createdAt'] as const
   $columns = VariationAttributeSchema.$columns
   @column()
   declare variationId: number
   @column()
   declare attributeValueId: number
-  @column()
-  declare measurement: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
 }
@@ -975,6 +976,7 @@ export class VariationSchema extends BaseModel {
   static $columns = [
     'id',
     'productId',
+    'name',
     'sku',
     'isAvailable',
     'price',
@@ -990,6 +992,8 @@ export class VariationSchema extends BaseModel {
   declare id: number
   @column()
   declare productId: number
+  @column()
+  declare name: string
   @column()
   declare sku: string
   @column()

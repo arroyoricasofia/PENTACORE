@@ -10,7 +10,7 @@ export default class Permission extends BaseModel {
   @column()
   declare name: string
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
   @manyToMany(() => Role, {

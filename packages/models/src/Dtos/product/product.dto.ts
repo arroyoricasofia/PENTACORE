@@ -18,6 +18,8 @@ export interface Product {
     createdAt: string | null
     updatedAt: string | null
     variationsCount: number | null
+    activeVariations: number | null
+    isActive: boolean | null
     category: Category | null
     subCategory: SubCategory | null
     defaultVariation: Variation | null

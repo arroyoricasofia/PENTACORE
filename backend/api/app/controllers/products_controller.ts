@@ -35,7 +35,7 @@ export default class ProductsController {
       return response.badRequest(validateParams.error)
     }
 
-    const product = this.products.createProduct(validateParams.data)
+    const product = await this.products.createProduct(validateParams.data)
     return response.created({ data: product })
   }
 

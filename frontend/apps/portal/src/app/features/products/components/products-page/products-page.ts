@@ -1,13 +1,14 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import {CommonModule, NgOptimizedImage} from '@angular/common';
+import {Component, effect, inject, input, OnInit, untracked, ViewChild, signal} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ConfirmationService, TreeNode } from 'primeng/api';
+import { ConfirmationService, MenuItem, TreeNode } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
+import { Menu, MenuModule } from 'primeng/menu';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
@@ -17,31 +18,12 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { ActivatedRoute } from '@angular/router';
 import { TreeSelectModule } from 'primeng/treeselect';
+import { Tooltip } from 'primeng/tooltip';
+import {ProductsStore} from '../../store/products.store';
+import {ProductStatus, Product, Variation} from '@pentacore/models';
+import {CategoriesStore} from '../../../categories/categories/categories-store';
+import { VariationApiService } from '../../services/variation-api';
 
-interface ProductVariant {
-  id: string;
-  name: string;
-  sku: string;
-  price: number;
-  stock: number;
-  status: 'Active' | 'Inactive';
-  image: string;
-  isDefault?: boolean;
-}
-
-interface Product {
-  id: string;
-  name: string;
-  category: string;
-  subcategory: string;
-  minPrice: number;
-  maxPrice: number;
-  stock: number;
-  status: 'Active' | 'Inactive';
-  image: string;
-  variants: ProductVariant[];
-  showVariants?: boolean;
-}
 
 @Component({
   selector: 'app-products-page',
@@ -59,149 +41,103 @@ interface Product {
     AutoCompleteModule,
     ToastModule,
     TreeSelectModule,
+    MenuModule,
+    Tooltip,
+    NgOptimizedImage,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [ConfirmationService, MessageService, ProductsStore],
   templateUrl: './products-page.html',
   styleUrl: './products-page.scss',
 })
 export class ProductsPage implements OnInit {
-  pageSize = 10;
-  currentPage = 0;
-  paginatedProducts: Product[] = [];
+  @ViewChild('actionMenu') actionMenu!: Menu;
+  protected store = inject(ProductsStore);
+  protected categoriesStore = inject(CategoriesStore);
+  protected fallbackImage = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG'
+
+  query = input<string>('');
+  category = input<string | null>(null);
+  sub_category = input<string | null>(null);
+  status = input<ProductStatus[]>([]);
+  page = input<number>(1);
+  page_size = input<number>(10);
+
+  constructor() {
+    effect(() => {
+      const q = this.query() ?? '';
+      const cat = this.category() ?? null;
+      const sub = this.sub_category() ?? null;
+      const s = this.status() ?? [];
+      const p = this.page() ?? 1;
+      const ps = this.page_size() ?? 10; // ← must be outside untracked() to be tracked
+
+      untracked(() => {
+        this.store.setQuery(q);
+        this.store.setCategory(cat);
+        this.store.setSubCategory(sub);
+
+        const statusArray: ProductStatus[] =
+          typeof s === 'string' ? [s as ProductStatus] : Array.isArray(s) ? s : [];
+        this.store.setStatus(statusArray);
+
+        this.store.setPageSize(Number(ps) || 10);
+        this.store.setPage(Number(p) || 1);
+
+        this.searchQuery = q;
+        this.selectedStatus = statusArray.length > 0 ? statusArray[0] : null;
+      });
+    });
+
+    // 2. Sync selectedCategory UI with the URL if it exists
+    effect(() => {
+      const catSlug = this.category();
+      const subSlug = this.sub_category();
+      const tree = this.categoriesStore.tree();
+
+      untracked(() => {
+        if (subSlug) {
+          const parent = tree.find(c => c.key === catSlug);
+          if (parent) {
+            const subNode = parent.children?.find(c => c.key === subSlug);
+            this.selectedCategory = subNode || null;
+          }
+        } else if (catSlug) {
+          const parent = tree.find(c => c.key === catSlug);
+          this.selectedCategory = parent || null;
+        } else {
+          this.selectedCategory = null;
+        }
+      });
+    });
+  }
+
+  expandedProductIds = signal<Record<number, boolean>>({});
+  productVariations = signal<Record<number, Variation[]>>({});
+  loadingVariations = signal<Record<number, boolean>>({});
+
+  menuItems: MenuItem[] = [];
 
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
+  private variationApi = inject(VariationApiService);
 
   private router = inject(Router);
   searchQuery = '';
   searchSuggestions: string[] = [];
 
-  categoryOptions: TreeNode[] = [
-    {
-      key: 'marine-plywood',
-      label: 'Marine Plywood',
-      children: [
-        { key: 'plain-colors', label: 'Plain Colors' },
-        { key: 'natural-colors', label: 'Natural Colors' },
-      ],
-    },
-    {
-      key: 'hardwood',
-      label: 'Hardwood',
-      children: [
-        { key: 'oak', label: 'Oak' },
-        { key: 'teak', label: 'Teak' },
-      ],
-    },
-    {
-      key: 'softwood',
-      label: 'Softwood',
-      children: [
-        { key: 'pine', label: 'Pine' },
-        { key: 'cedar', label: 'Cedar' },
-      ],
-    },
-  ];
-
   selectedCategory: TreeNode | null = null;
 
   statusOptions = [
-    { label: 'All Status', value: null },
-    { label: 'Active', value: 'Active' },
-    { label: 'Inactive', value: 'Inactive' },
-  ];
-
-  sortOptions = [
-    { label: 'A-Z', value: 'az' },
-    { label: 'Z-A', value: 'za' },
-    { label: 'Price: Low to High', value: 'price_asc' },
-    { label: 'Price: High to Low', value: 'price_desc' },
+    { label: 'All', value: null },
+    { label: 'Active', value: ProductStatus.AVAILABLE },
+    { label: 'Unavailable', value: ProductStatus.UNAVAILABLE },
   ];
 
   selectedStatus: string | null = null;
-  selectedSort = 'az';
-
-  products: Product[] = [
-    {
-      id: '1',
-      name: 'White Marine Plywood',
-      category: 'Marine Plywood',
-      subcategory: 'Plain Colors',
-      minPrice: 1950,
-      maxPrice: 1968,
-      stock: 150,
-      status: 'Active',
-      image: 'assets/images/plywood.jpg',
-      showVariants: true,
-      variants: [
-        {
-          id: 'v1',
-          name: '4 × 8 ft, 8 mm',
-          sku: 'MP01-4X8-WHITE-8MM',
-          price: 1968,
-          stock: 50,
-          status: 'Active',
-          image: 'assets/images/plywood.jpg',
-          isDefault: true,
-        },
-        {
-          id: 'v2',
-          name: '4 × 8 ft, 12 mm',
-          sku: 'MP01-4X8-WHITE-12MM',
-          price: 1950,
-          stock: 100,
-          status: 'Active',
-          image: 'assets/images/plywood.jpg',
-        },
-      ],
-    },
-    {
-      id: '2',
-      name: 'Brown Marine Plywood',
-      category: 'Marine Plywood',
-      subcategory: 'Natural Colors',
-      minPrice: 1800,
-      maxPrice: 2100,
-      stock: 200,
-      status: 'Active',
-      image: 'assets/images/plywood-brown.jpg',
-      showVariants: false,
-      variants: [
-        {
-          id: 'v3',
-          name: '4 × 8 ft, 6 mm',
-          sku: 'MP02-4X8-BROWN-6MM',
-          price: 1800,
-          stock: 80,
-          status: 'Active',
-          image: 'assets/images/plywood-brown.jpg',
-          isDefault: true,
-        },
-        {
-          id: 'v4',
-          name: '4 × 8 ft, 18 mm',
-          sku: 'MP02-4X8-BROWN-18MM',
-          price: 2100,
-          stock: 120,
-          status: 'Inactive',
-          image: 'assets/images/plywood-brown.jpg',
-        },
-      ],
-    },
-  ];
-
-  filteredProducts: Product[] = [];
 
   ngOnInit(): void {
-    this.applyFilters();
-    this.updatePagination();
-
-    this.categoryOptions.forEach((parent) => {
-      parent.children?.forEach((child) => {
-        child.parent = parent;
-      });
-    });
+    this.store.load(this.store.apiParams);
 
     const toast = this.route.snapshot.queryParamMap.get('toast');
     if (toast === 'created') {
@@ -217,52 +153,56 @@ export class ProductsPage implements OnInit {
     }
   }
 
-  applyFilters(): void {
-    this.filteredProducts = this.products.filter((product) => {
-      const matchesSearch =
-        !this.searchQuery ||
-        product.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
-        product.category.toLowerCase().includes(this.searchQuery.toLowerCase());
+  toggleVariants(product: Product): void {
+    const productId = product.id as number;
+    const isExpanded = this.expandedProductIds()[productId];
 
-      let matchesCategory = true;
-      if (this.selectedCategory) {
-        const selected = this.selectedCategory;
-        if (selected.children?.length) {
-          // Parent selected — match on category only
-          matchesCategory = product.category === selected.label;
-        } else {
-          // Child selected — match on both category (parent label) and subcategory
-          matchesCategory =
-            product.category === selected.parent?.label && product.subcategory === selected.label;
-        }
+    if (isExpanded) {
+      // Collapse
+      this.expandedProductIds.update(map => ({ ...map, [productId]: false }));
+    } else {
+      // Expand
+      this.expandedProductIds.update(map => ({ ...map, [productId]: true }));
+
+      // Fetch if not already fetched
+      if (!this.productVariations()[productId]) {
+        // Set loading state
+        this.loadingVariations.update(map => ({ ...map, [productId]: true }));
+
+        this.variationApi.getAll(productId).subscribe({
+          next: variations => {
+            this.productVariations.update(map => ({ ...map, [productId]: variations }));
+            this.loadingVariations.update(map => ({ ...map, [productId]: false }));
+          },
+          error: err => {
+            console.error('Failed to load variations', err);
+            this.loadingVariations.update(map => ({ ...map, [productId]: false }));
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to load variations',
+            });
+          },
+        });
       }
-
-      const matchesStatus = !this.selectedStatus || product.status === this.selectedStatus;
-
-      return matchesSearch && matchesCategory && matchesStatus;
-    });
-
-    switch (this.selectedSort) {
-      case 'az':
-        this.filteredProducts.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'za':
-        this.filteredProducts.sort((a, b) => b.name.localeCompare(a.name));
-        break;
-      case 'price_asc':
-        this.filteredProducts.sort((a, b) => a.minPrice - b.minPrice);
-        break;
-      case 'price_desc':
-        this.filteredProducts.sort((a, b) => b.maxPrice - a.maxPrice);
-        break;
     }
-
-    this.currentPage = 0;
-    this.updatePagination();
   }
 
-  toggleVariants(product: Product): void {
-    product.showVariants = !product.showVariants;
+  openActionMenu(event: MouseEvent, product: Product): void {
+    this.menuItems = [
+      {
+        label: 'Edit',
+        icon: 'pi pi-pencil',
+        command: () => this.onEditProduct(product),
+      },
+      {
+        label: 'Delete',
+        icon: 'pi pi-trash',
+        styleClass: 'danger-item',
+        command: () => this.onDeleteProduct(product),
+      },
+    ];
+    this.actionMenu.toggle(event);
   }
 
   onCreateProduct(): void {
@@ -278,7 +218,7 @@ export class ProductsPage implements OnInit {
 
   onViewDetails(product: Product): void {
     console.log('View details:', product.id);
-    this.router.navigate(['/product/details'], { queryParams: { id: product.id } });
+    this.router.navigate([`/product/${product.slug}/details`], { queryParams: { id: product.id } });
   }
 
   onDeleteProduct(product: Product): void {
@@ -291,20 +231,18 @@ export class ProductsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        // Replace with your actual delete service call:
-        // this.productService.delete(product.id).subscribe(() => { ... });
-        this.products = this.products.filter((p) => p.id !== product.id);
-        this.applyFilters();
+        this.store.removeProduct(product.id);
+        this.store.load(this.store.apiParams);
       },
     });
   }
 
-  formatPrice(price: number): string {
+  formatPrice(price: number | null | undefined): string {
     return new Intl.NumberFormat('en-PH', {
       style: 'currency',
       currency: 'PHP',
       minimumFractionDigits: 2,
-    }).format(price);
+    }).format(price ?? 0);
   }
 
   getStatusStyle(status: string): Record<string, string> {
@@ -318,37 +256,77 @@ export class ProductsPage implements OnInit {
 
     switch (status) {
       case 'Active':
-        return { ...baseStyle, backgroundColor: '#cbffde', color: '#15845d' };
+        return { ...baseStyle, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-100)' };
       case 'Inactive':
-        return { ...baseStyle, backgroundColor: '#d8d9dc', color: '#374151' };
+        return { ...baseStyle, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-700)' };
       default:
         return baseStyle;
     }
   }
 
-  updatePagination(): void {
-    const start = this.currentPage * this.pageSize;
-    this.paginatedProducts = this.filteredProducts.slice(start, start + this.pageSize);
-  }
-
   onPageChange(event: PaginatorState): void {
-    this.currentPage = event.page ?? 0;
-    this.pageSize = event.rows ?? 10;
-    this.updatePagination();
+    const newPage = event.page != null ? event.page + 1 : 1;
+    const newRows = event.rows ?? this.store.pageSize();
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page: newPage, page_size: newRows },
+      queryParamsHandling: 'merge',
+    });
   }
 
   onSearch(event: AutoCompleteCompleteEvent) {
     const query = event.query.toLowerCase();
 
-    this.searchSuggestions = this.products
-      .filter((p) => p.name.toLowerCase().includes(query))
-      .map((p) => p.name);
+    this.searchSuggestions = this.store
+      .products()
+      .filter(p => p.name.toLowerCase().includes(query))
+      .map(p => p.name);
+  }
 
-    this.applyFilters();
+  applyFilters(): void {
+    let categorySlug: string | null = null;
+    let subCategorySlug: string | null = null;
+
+    if (this.selectedCategory) {
+      const node = this.selectedCategory;
+      if (node.leaf) {
+        subCategorySlug = node.key as string;
+        if (node.parent) {
+          categorySlug = node.parent.key as string;
+        } else {
+          const parentNode = this.categoriesStore
+            .tree()
+            .find((c: TreeNode) => c.children?.some(child => child.key === node.key));
+          categorySlug = (parentNode?.key as string) || null;
+        }
+      } else {
+        categorySlug = node.key as string;
+      }
+    }
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        query: this.searchQuery || null,
+        category: categorySlug || null,
+        sub_category: subCategorySlug || null,
+        status: this.selectedStatus || null,
+        page: 1,
+      },
+      queryParamsHandling: 'merge',
+    });
   }
 
   onSearchClear() {
     this.searchQuery = '';
     this.applyFilters();
+  }
+
+  onImageError(event: ErrorEvent) {
+    (event.target as HTMLImageElement).src = this.fallbackImage;
+  }
+
+  getImageUrl(imageUrl : string | undefined): string {
+    return imageUrl ?? this.fallbackImage;
   }
 }

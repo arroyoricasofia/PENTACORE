@@ -1,0 +1,505 @@
+@let product = store.productInfo();
+@let loading = store.loading();
+
+@if (loading) {
+  <div class="loadingState">
+    <i class="pi pi-spin pi-spinner"></i>
+    <span>Loading…</span>
+  </div>
+}
+
+@if (!loading && product) {
+
+  <!-- Top Section: Gallery + Product Info side by side -->
+  <div class="topSection">
+
+    <!-- Gallery Card: thumbnails on left, main image on right -->
+    <div class="galleryCard">
+      <div class="thumbnailStrip">
+        @for (img of product.images ?? []; track img.id; let idx = $index) {
+          <div class="thumbnailWrapper" style="position: relative;">
+            <img
+              [src]="getImageUrl(img.imageUrl)"
+              alt="Product image"
+              class="thumbnail"
+              [class.thumbnail--active]="selectedImageIndex === idx"
+              (click)="selectedImageIndex = idx"
+              (keydown.enter)="selectedImageIndex = idx"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="'View image ' + (idx + 1)"
+              onerror="this.src = 'https://placehold.co/60x60/e5e7eb/9ca3af?text=IMG'"
+            />
+              @if (img.id === product.thumbnailImageId) {
+                <div class="p-1" style="position: absolute; top: 4px; right: 4px; background: rgba(255, 255, 255, 0.9); color: #eab308; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);">
+                  <i class="pi pi-star-fill"></i>
+                </div>
+              }
+          </div>
+        }
+        @empty {
+            <div class="thumbnail thumbnail--empty" pTooltip="No images" tooltipPosition="bottom">
+              <i class="pi pi-image text-gray-400 text-2xl"></i>
+            </div>
+          }
+          <!-- Add Image Block if < 8 -->
+          @if ((product.images?.length ?? 0) < 8) {
+            <div
+              class="thumbnail thumbnail--empty"
+              [class.thumbnail--loading]="imageUploading"
+              pTooltip="Upload Image"
+              tooltipPosition="bottom"
+              role="button"
+              tabindex="0"
+              (click)="triggerFileInput()"
+              (keydown.enter)="triggerFileInput()">
+              @if (imageUploading) {
+                <i class="pi pi-spin pi-spinner text-gray-400 text-xl"></i>
+              } @else {
+                <i class="pi pi-plus text-gray-400 text-xl"></i>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Hidden input for file selection -->
+        <input
+          #fileInput
+          type="file"
+          accept="image/png, image/jpeg, image/jpg"
+          style="display: none"
+          (change)="onFileSelected($event)">
+
+      <div class="mainImageWrapper" style="position: relative;">
+        <img
+          [src]="product.images && product.images.length > 0 ? getImageUrl(product.images[selectedImageIndex]?.imageUrl) : ''"
+          alt="Main product image"
+          class="mainImage"
+          onerror="this.src = 'https://placehold.co/280x280/e5e7eb/9ca3af?text=IMG'"
+        />
+
+        @if (product.images && product.images.length > 0 && product.images[selectedImageIndex].id !== product.thumbnailImageId) {
+          <div style="position: absolute; top: 12px; right: 12px; display: flex; gap: 0.5rem;">
+            <p-button
+              icon="pi pi-star"
+              [rounded]="true"
+              severity="secondary"
+              pTooltip="Set as default image"
+              tooltipPosition="left"
+              [loading]="settingDefaultImage"
+              [disabled]="imageDeleting"
+              (onClick)="setAsDefaultImage(product.images[selectedImageIndex].id)">
+            </p-button>
+            <p-button
+              icon="pi pi-trash"
+              [rounded]="true"
+              severity="danger"
+              pTooltip="Delete Image"
+              tooltipPosition="bottom"
+              [loading]="imageDeleting"
+              [disabled]="settingDefaultImage"
+              (onClick)="deleteSelectedImage(product.images[selectedImageIndex].id)">
+            </p-button>
+          </div>
+        } @else if (product.images && product.images.length > 0) {
+          <!-- We still want to show a delete button for the default image, but it can be disabled or handled differently. Let's show it but disable it for safety as per standard e-commerce flow. -->
+          <div style="position: absolute; top: 12px; right: 12px;">
+             <p-button
+              icon="pi pi-trash"
+              [rounded]="true"
+              severity="danger"
+              pTooltip="Cannot delete default image"
+              tooltipPosition="bottom"
+              [disabled]="true">
+            </p-button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Right Column: Name + Description -->
+    <div class="rightColumn">
+
+      <!-- Product name card -->
+      <div class="infoCard">
+        <h2 class="productName">{{ product.name }}</h2>
+      </div>
+
+      <!-- Description card -->
+      <div class="descriptionCard">
+        <div class="cardHeader">
+          <h3 class="cardTitle">Store Description</h3>
+          @if (isEditingDescription) {
+            <div class="edit-actions" style="display: flex; gap: 0.5rem">
+              <p-button
+                icon="pi pi-check"
+                severity="success"
+                [text]="true"
+                pTooltip="Save"
+                tooltipPosition="left"
+                [loading]="descriptionSaving"
+                (onClick)="saveDescription()"
+                class="edit-btn"
+              />
+              <p-button
+                icon="pi pi-times"
+                [text]="true"
+                [plain]="true"
+                pTooltip="Cancel"
+                tooltipPosition="left"
+                [disabled]="descriptionSaving"
+                (onClick)="cancelEditDescription()"
+                class="edit-btn"
+              />
+            </div>
+          } @else {
+            <p-button
+              icon="pi pi-pencil"
+              [text]="true"
+              [plain]="true"
+              pTooltip="Edit Description"
+              tooltipPosition="left"
+              (onClick)="startEditDescription()"
+              class="edit-btn"
+            />
+          }
+        </div>
+
+        @if (isEditingDescription) {
+          <p-editor [(ngModel)]="descriptionDraft" [style]="{ height: '200px' }">
+            <ng-template pTemplate="header">
+              <span class="ql-formats">
+                <select class="ql-size" aria-label="Size"></select>
+                <select class="ql-header" aria-label="Header"></select>
+              </span>
+              <span class="ql-formats">
+                <button class="ql-bold" aria-label="Bold"></button>
+                <button class="ql-italic" aria-label="Italic"></button>
+                <button class="ql-underline" aria-label="Underline"></button>
+                <button class="ql-strike" aria-label="Strike"></button>
+              </span>
+              <span class="ql-formats">
+                <button class="ql-list" value="ordered" aria-label="Ordered List"></button>
+                <button class="ql-list" value="bullet" aria-label="Unordered List"></button>
+              </span>
+              <span class="ql-formats">
+                <button class="ql-link" aria-label="Insert Link"></button>
+              </span>
+              <span class="ql-formats">
+                <button class="ql-clean" aria-label="Remove Formatting"></button>
+              </span>
+            </ng-template>
+          </p-editor>
+        } @else {
+          <div class="descriptionWrapper" [class.expanded]="isDescriptionExpanded">
+            <div class="descriptionContainer">
+              <div class="ql-snow">
+                <div #descContent class="ql-editor descriptionText"
+                     [innerHTML]="product.description || '<p class=\'text-gray-500\'>No description set. Click the pencil to add one.</p>'">
+                </div>
+              </div>
+            </div>
+            @if (needsExpansion) {
+              <div class="descriptionOverlay"></div>
+            }
+          </div>
+          @if (needsExpansion && product.description && product.description.length > 0) {
+            <div class="expandAction">
+              <p-button
+                [label]="isDescriptionExpanded ? 'Show Less' : 'Show More'"
+                [icon]="isDescriptionExpanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+                [text]="true"
+                size="small"
+                (onClick)="isDescriptionExpanded = !isDescriptionExpanded"
+              />
+            </div>
+          }
+        }
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Pricing Section -->
+  <div class="pricingSection">
+    <div class="cardHeader">
+      <h3 class="cardTitle">
+        <i class="pi pi-tag"></i>
+         Variations and Pricing
+      </h3>
+    </div>
+
+    <p-table [value]="product.variations ?? []" class="pricing-table">
+      <ng-template #header>
+        <tr>
+          <th>Image</th>
+          <th>SKU</th>
+          <th>Attributes</th>
+          <th>SRP</th>
+          <th>Sale Price</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-variant>
+        <tr [class.row--editing]="isEditing(variant)">
+          <td>
+            <div
+              class="variantImgWrapper cursor-pointer"
+              style="position: relative; display: inline-block;"
+              (click)="openImageSelector(variant)"
+              (keydown.enter)="openImageSelector(variant)"
+              tabindex="0"
+              role="button"
+              pTooltip="Click to assign image"
+              tooltipPosition="right"
+            >
+              <img
+                [src]="getImageUrl(variant.image?.imageUrl)"
+                [alt]="variant.sku"
+                class="variantImg"
+                onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
+                style="display: block;"
+              />
+              <div class="variantImgOverlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; border-radius: inherit;">
+                <i class="pi pi-pencil text-white text-sm"></i>
+              </div>
+            </div>
+          </td>
+
+          <td class="skuCell">
+            <div class="flex items-center gap-2" style="display: flex; align-items: center; gap: 0.5rem;">
+              {{ variant.sku }}
+            </div>
+          </td>
+
+          <td>
+            @for (av of variant.attributeValues ?? []; track av.id) {
+              <span class="attrChip">{{ av.value }}</span>
+            }
+          </td>
+
+          <!-- SRP: read-only display / editable input -->
+          <td>
+            @if (isEditing(variant)) {
+              <p-inputnumber
+                [(ngModel)]="editDraft.srp"
+                mode="currency"
+                currency="PHP"
+                locale="en-PH"
+                [min]="0"
+                [maxFractionDigits]="2"
+                class="price-input"
+                [disabled]="editSaving"
+              />
+            } @else {
+              <span class="priceDisplay">{{ formatPrice(variant.srp) }}</span>
+            }
+          </td>
+
+          <!-- Sale Price: read-only display / editable input -->
+          <td>
+            @if (isEditing(variant)) {
+              <p-inputnumber
+                [(ngModel)]="editDraft.price"
+                mode="currency"
+                currency="PHP"
+                locale="en-PH"
+                [min]="0"
+                [maxFractionDigits]="2"
+                class="price-input"
+                [disabled]="editSaving"
+              />
+            } @else {
+              <span class="priceDisplay">{{ formatPrice(variant.price) }}</span>
+            }
+          </td>
+
+          <td>
+            <p-tag
+              [value]="variant.isAvailable ? 'Active' : 'Inactive'"
+              [style]="getStatusStyle(variant.isAvailable)"
+            />
+          </td>
+
+          <!-- Row actions -->
+          <td class="actionsCell">
+            @if (isEditing(variant)) {
+              <p-button
+                icon="pi pi-check"
+                severity="success"
+                [text]="true"
+                pTooltip="Save"
+                tooltipPosition="top"
+                (onClick)="saveEdit(variant)"
+                [loading]="editSaving"
+                [disabled]="!isDirty(variant) || editSaving"
+                class="row-action-btn"
+              />
+              <p-button
+                icon="pi pi-times"
+                [text]="true"
+                [plain]="true"
+                pTooltip="Cancel"
+                tooltipPosition="top"
+                (onClick)="cancelEdit()"
+                [disabled]="editSaving"
+                class="row-action-btn"
+              />
+            } @else {
+              @if (product.defaultVariationId !== variant.id) {
+                <p-button
+                  icon="pi pi-star"
+                  severity="secondary"
+                  [rounded]="true"
+                  [text]="true"
+                  pTooltip="Set as Default"
+                  tooltipPosition="left"
+                  [loading]="settingDefaultVariation"
+                  (onClick)="setAsDefaultVariation(variant.id)"
+                />
+              } @else {
+                <p-button
+                  icon="pi pi-star-fill"
+                  severity="warn"
+                  [rounded]="true"
+                  [text]="true"
+                  pTooltip="Default Variation"
+                  tooltipPosition="left"
+                  disabled
+                />
+              }
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                [plain]="true"
+                pTooltip="Edit Prices"
+                tooltipPosition="top"
+                (onClick)="startEdit(variant)"
+                class="row-action-btn"
+                [disabled]="editingVariationId !== null && !isEditing(variant)"
+              />
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Associated Variation Section -->
+<!--  <div class="pricingSection">-->
+<!--    <div class="cardHeader">-->
+<!--      <h3 class="cardTitle">-->
+<!--        <i class="pi pi-link"></i>-->
+<!--        Associated Product-->
+<!--      </h3>-->
+<!--      <p-button-->
+<!--        label="Change"-->
+<!--        icon="pi pi-pencil"-->
+<!--        [text]="true"-->
+<!--        size="small"-->
+<!--        (onClick)="onChangeAssociated()"-->
+<!--      />-->
+<!--    </div>-->
+
+<!--    @if (product.associatedVariation) {-->
+<!--      <div class="associatedRow">-->
+<!--        <img-->
+<!--          [src]="product.associatedVariation.image?.imageUrl"-->
+<!--          [alt]="product.associatedVariation.sku"-->
+<!--          class="associatedImg"-->
+<!--          onerror="this.src = 'https://placehold.co/56x56/e5e7eb/9ca3af?text=IMG'"-->
+<!--        />-->
+<!--        <div class="associatedInfo">-->
+<!--          <div class="associatedNameRow">-->
+<!--            <span class="associatedName">-->
+<!--              {{ product.associatedVariation.product?.name }}-->
+<!--            </span>-->
+<!--            <p-tag-->
+<!--              [value]="product.associatedVariation.isAvailable ? 'Active' : 'Inactive'"-->
+<!--              [style]="getStatusStyle(product.associatedVariation.isAvailable)"-->
+<!--            />-->
+<!--          </div>-->
+<!--          <span class="associatedSku">{{ product.associatedVariation.sku }}</span>-->
+<!--          @for (av of product.associatedVariation.attributeValues ?? []; track av.id) {-->
+<!--            <span class="attrChip">{{ av.value }}</span>-->
+<!--          }-->
+<!--          <span class="associatedPrice">{{ formatPrice(product.associatedVariation.price) }}</span>-->
+<!--        </div>-->
+<!--      </div>-->
+<!--    } @else {-->
+<!--      <div class="emptyAssociated">-->
+<!--        <i class="pi pi-link"></i>-->
+<!--        <p>No associated product linked yet.</p>-->
+<!--      </div>-->
+<!--    }-->
+<!--  </div>-->
+}
+
+@if (!loading && !product) {
+  <div class="loadingState">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>Product not found.</span>
+  </div>
+}
+
+<!-- Image Selection Dialog for Variations -->
+<p-dialog
+  [(visible)]="showVariationImageDialog"
+  [header]="'Select Image for ' + (selectedVariantForImage?.sku ?? 'Variation')"
+  [modal]="true"
+  [style]="{ width: '50vw', minWidth: '400px' }"
+  [draggable]="false"
+  [resizable]="false">
+
+  <div class="flex flex-col gap-4">
+    @if (product && product.images && product.images.length > 0) {
+      <div class="grid grid-cols-4 gap-4" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 1rem;">
+        @for (img of product.images; track img.id) {
+          <div
+            class="cursor-pointer overflow-hidden rounded border-2 border-transparent hover:border-primary transition-colors"
+            style="aspect-ratio: 1; border-radius: 6px; overflow: hidden; border: 2px solid transparent; cursor: pointer;"
+            [style.borderColor]="selectedVariantForImage?.image?.id === img.id ? 'var(--p-primary-color)' : 'transparent'"
+            (click)="assignImageToVariant(img.id)"
+            role="button"
+            (keydown.enter)="assignImageToVariant(img.id)"
+            tabindex="0"
+          >
+            <img
+              [src]="getImageUrl(img.imageUrl)"
+              alt="Product Image"
+              class="w-full h-full object-cover"
+              style="width: 100%; height: 100%; object-fit: cover;"
+              onerror="this.src = 'https://placehold.co/100x100/e5e7eb/9ca3af?text=IMG'"
+            />
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="text-center p-4 text-gray-500">
+        No images available. Please upload images to the product first.
+      </div>
+    }
+
+    <div class="flex justify-end gap-2 mt-4" style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
+      @if (selectedVariantForImage?.image) {
+        <p-button
+          label="Remove Assignment"
+          severity="danger"
+          [text]="true"
+          [loading]="settingVariationImage"
+          (onClick)="removeImageFromVariant()">
+        </p-button>
+      }
+      <p-button
+        label="Close"
+        severity="secondary"
+        (onClick)="closeImageSelector()">
+      </p-button>
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Confirmation Dialog -->
+<p-confirmDialog [style]="{width: '450px'}"></p-confirmDialog>

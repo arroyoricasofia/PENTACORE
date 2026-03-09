@@ -21,6 +21,9 @@ export default class Variation extends BaseModel {
   declare productId: number
 
   @column()
+  declare name: string
+
+  @column()
   declare sku: string
 
   @column()
@@ -42,10 +45,10 @@ export default class Variation extends BaseModel {
   @column()
   declare forReview: boolean
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
   @column.dateTime({ serializeAs: null })
@@ -77,7 +80,7 @@ export default class Variation extends BaseModel {
   declare product: BelongsTo<typeof Product>
 
   @belongsTo(() => ProductImage, {
-    foreignKey: 'image_id',
+    foreignKey: 'imageId',
   })
   declare image: BelongsTo<typeof ProductImage>
 

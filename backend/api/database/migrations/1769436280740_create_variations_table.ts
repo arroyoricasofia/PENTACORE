@@ -7,6 +7,7 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id')
       table.integer('product_id').notNullable().references('products.id').onDelete('CASCADE')
+      table.string('name').notNullable().unique()
       table.string('sku').notNullable().unique()
       table.boolean('is_available').defaultTo(false)
       table.decimal('price', 10, 2).unsigned().defaultTo(0).notNullable()

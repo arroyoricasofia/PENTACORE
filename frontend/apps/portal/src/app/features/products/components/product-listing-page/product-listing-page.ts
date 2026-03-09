@@ -1,0 +1,402 @@
+import { Component, inject, effect, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
+import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { EditorModule } from 'primeng/editor';
+import { DialogModule } from 'primeng/dialog';
+import { FormsModule } from '@angular/forms';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ProductDetailStore } from '../../store/product-detail.store';
+import { Variation } from '@pentacore/models';
+import { ViewChild, ElementRef } from '@angular/core';
+import { environment } from '../../../../../environments/environment';
+
+interface PriceEdit {
+  price: number | null;
+  srp: number | null;
+}
+
+@Component({
+  selector: 'app-product-listing-page',
+  imports: [
+    CommonModule,
+    ButtonModule,
+    TagModule,
+    TableModule,
+    TooltipModule,
+    InputNumberModule,
+    EditorModule,
+    DialogModule,
+    ConfirmDialogModule,
+    FormsModule,
+  ],
+  providers: [ConfirmationService],
+  templateUrl: './product-listing-page.html',
+  styleUrl: './product-listing-page.scss',
+})
+export class ProductListingPage {
+  private router = inject(Router);
+  private confirmationService = inject(ConfirmationService);
+  private cdr = inject(ChangeDetectorRef);
+  store = inject(ProductDetailStore);
+
+  selectedImageIndex = 0;
+
+  editingVariationId: number | null = null;
+
+  // Staged edits for the row currently being edited
+  editDraft: PriceEdit = { price: null, srp: null };
+  editSaving = false;
+
+  // Description editing state
+  isEditingDescription = false;
+  descriptionDraft = '';
+  descriptionSaving = false;
+  isDescriptionExpanded = false;
+  needsExpansion = false;
+
+  // Image Uploading State
+  imageUploading = false;
+  settingDefaultImage = false;
+  imageDeleting = false;
+
+  settingDefaultVariation = false;
+
+  // Variation Image Assignment State
+  showVariationImageDialog = false;
+  selectedVariantForImage: Variation | null = null;
+  settingVariationImage = false;
+
+  @ViewChild('descContent', { static: false }) descContent!: ElementRef<HTMLDivElement>;
+  @ViewChild('fileInput', { static: false }) fileInput!: ElementRef<HTMLInputElement>;
+
+  constructor() {
+    // Re-measure description height whenever the product finishes loading
+    effect(() => {
+      const product = this.store.productInfo();
+      const loading = this.store.loading();
+
+      if (!loading && product) {
+        // Wait for the DOM to render the description content before measuring
+        setTimeout(() => this.measureDescriptionHeight());
+      }
+    });
+  }
+
+  private measureDescriptionHeight(): void {
+    if (!this.descContent) return;
+    const isOverflowing = this.descContent.nativeElement.scrollHeight > 80;
+    if (this.needsExpansion !== isOverflowing) {
+      this.needsExpansion = isOverflowing;
+      this.cdr.markForCheck();
+    }
+  }
+
+  startEdit(variant: Variation): void {
+    this.editingVariationId = variant.id;
+    this.editDraft = {
+      price: variant.price ?? null,
+      srp: variant.srp ?? null,
+    };
+  }
+
+  cancelEdit(): void {
+    this.editingVariationId = null;
+    this.editDraft = { price: null, srp: null };
+  }
+
+  saveEdit(variant: Variation): void {
+    if (this.editSaving) return;
+
+    const dto: { price?: number; srp?: number } = {};
+    if (this.editDraft.price !== variant.price) {
+      dto.price = this.editDraft.price ?? undefined;
+    }
+    if (this.editDraft.srp !== variant.srp) {
+      dto.srp = this.editDraft.srp ?? undefined;
+    }
+
+    if (Object.keys(dto).length === 0) {
+      this.cancelEdit();
+      return;
+    }
+
+    this.editSaving = true;
+    this.store.setVariationPrice(variant.id, dto).subscribe({
+      next: () => {
+        this.editingVariationId = null;
+        this.editDraft = { price: null, srp: null };
+        this.editSaving = false;
+      },
+      error: (err: unknown) => {
+        console.error('Failed to set variation price', err);
+        this.editSaving = false;
+      },
+    });
+  }
+
+  isEditing(variant: Variation): boolean {
+    return this.editingVariationId === variant.id;
+  }
+
+  isDirty(variant: Variation): boolean {
+    if (!this.isEditing(variant)) return false;
+    return this.editDraft.price !== variant.price || this.editDraft.srp !== variant.srp;
+  }
+
+  triggerFileInput(): void {
+    if (this.imageUploading) return;
+    const product = this.store.productInfo();
+    if (product && (product.images?.length ?? 0) >= 8) {
+      console.warn('Maximum 8 images allowed');
+      return;
+    }
+    this.fileInput.nativeElement.click();
+  }
+
+  onFileSelected(event: Event): void {
+    const product = this.store.productInfo();
+    if (product && (product.images?.length ?? 0) >= 8) return;
+
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const file = input.files[0];
+
+    // Validate file type and size
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (!allowedTypes.includes(file.type)) {
+      console.error('Invalid file type');
+      // In a real app we'd trigger a toast notification here
+      return;
+    }
+
+    if (file.size > 4 * 1024 * 1024) {
+      // 4MB
+      console.error('File size exceeds 4MB');
+      return;
+    }
+
+    this.imageUploading = true;
+    this.store.uploadImage(file).subscribe({
+      next: () => {
+        this.imageUploading = false;
+        // reset input so same file can be uploaded again if deleted
+        this.fileInput.nativeElement.value = '';
+      },
+      error: (err: unknown) => {
+        console.error('Failed to upload image', err);
+        this.imageUploading = false;
+        this.fileInput.nativeElement.value = '';
+      },
+    });
+  }
+
+  setAsDefaultImage(imageId: number): void {
+    if (this.settingDefaultImage) return;
+    this.settingDefaultImage = true;
+
+    this.store.setDefaultImage(imageId).subscribe({
+      next: () => {
+        this.settingDefaultImage = false;
+      },
+      error: (err: unknown) => {
+        console.error('Failed to set default image', err);
+        this.settingDefaultImage = false;
+      },
+    });
+  }
+
+  deleteSelectedImage(imageId: number): void {
+    if (this.imageDeleting) return;
+
+    this.confirmationService.confirm({
+      message:
+        'Are you sure you want to delete this image? Variations using this image will have their images removed.',
+      header: 'Confirm Deletion',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger p-button-text',
+      rejectButtonStyleClass: 'p-button-text p-button-secondary',
+      acceptIcon: 'none',
+      rejectIcon: 'none',
+      accept: () => {
+        this.imageDeleting = true;
+
+        this.store.deleteImage(imageId).subscribe({
+          next: () => {
+            this.imageDeleting = false;
+            // If we deleted the image we were viewing, reset to the first image (or 0 if none remain)
+            const product = this.store.productInfo();
+            if (product?.images && product.images.length > 0) {
+              this.selectedImageIndex = Math.min(
+                this.selectedImageIndex,
+                product.images.length - 1
+              );
+            } else {
+              this.selectedImageIndex = 0;
+            }
+          },
+          error: (err: unknown) => {
+            console.error('Failed to delete image', err);
+            this.imageDeleting = false;
+          },
+        });
+      },
+    });
+  }
+
+  openImageSelector(variant: Variation): void {
+    this.selectedVariantForImage = variant;
+    this.showVariationImageDialog = true;
+  }
+
+  closeImageSelector(): void {
+    this.showVariationImageDialog = false;
+    this.selectedVariantForImage = null;
+  }
+
+  assignImageToVariant(imageId: number): void {
+    if (this.settingVariationImage || !this.selectedVariantForImage) return;
+    this.settingVariationImage = true;
+
+    this.store.setVariationImage(this.selectedVariantForImage.id, imageId).subscribe({
+      next: () => {
+        this.settingVariationImage = false;
+        this.closeImageSelector();
+      },
+      error: (err: unknown) => {
+        console.error('Failed to assign image to variation', err);
+        this.settingVariationImage = false;
+      },
+    });
+  }
+
+  removeImageFromVariant(): void {
+    if (this.settingVariationImage || !this.selectedVariantForImage) return;
+    this.settingVariationImage = true;
+
+    this.store.removeVariationImage(this.selectedVariantForImage.id).subscribe({
+      next: () => {
+        this.settingVariationImage = false;
+        this.closeImageSelector();
+      },
+      error: (err: unknown) => {
+        console.error('Failed to remove image from variation', err);
+        this.settingVariationImage = false;
+      },
+    });
+  }
+
+  setAsDefaultVariation(variationId: number): void {
+    if (this.settingDefaultVariation) return;
+
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to set this variation as the default for the product?',
+      header: 'Confirm Default Variation',
+      icon: 'pi pi-info-circle',
+      acceptButtonStyleClass: 'p-button-primary p-button-text',
+      rejectButtonStyleClass: 'p-button-text p-button-secondary',
+      acceptIcon: 'none',
+      rejectIcon: 'none',
+      accept: () => {
+        this.settingDefaultVariation = true;
+        this.store.setDefaultVariation(variationId).subscribe({
+          next: () => {
+            this.settingDefaultVariation = false;
+          },
+          error: (err: unknown) => {
+            console.error('Failed to set default variation', err);
+            this.settingDefaultVariation = false;
+          },
+        });
+      },
+    });
+  }
+
+  startEditDescription(): void {
+    const product = this.store.productInfo();
+    if (!product) return;
+    this.descriptionDraft = product.description || '';
+    this.isEditingDescription = true;
+  }
+
+  cancelEditDescription(): void {
+    this.isEditingDescription = false;
+    this.descriptionDraft = '';
+    this.descriptionSaving = false;
+    // Re-measure now that the read-only view is back in the DOM
+    setTimeout(() => this.measureDescriptionHeight());
+  }
+
+  saveDescription(): void {
+    const product = this.store.productInfo();
+    if (!product || this.descriptionSaving) return;
+
+    if (this.descriptionDraft === (product.description || '')) {
+      this.cancelEditDescription();
+      return;
+    }
+
+    this.descriptionSaving = true;
+    this.store.updateDescription(this.descriptionDraft).subscribe({
+      next: () => {
+        this.cancelEditDescription();
+      },
+      error: (err: unknown) => {
+        console.error('Failed to update product description', err);
+        this.descriptionSaving = false;
+      },
+    });
+  }
+
+  // onChangeAssociated(): void {
+  //   const product = this.store.productInfo();
+  //   if (!product) return;
+  //   this.router.navigate(['/product/create'], {
+  //     queryParams: { id: product.id, mode: 'edit_associated' },
+  //   });
+  // }
+
+  onUploadImage(): void {
+    // TODO: wire up file upload / image API
+    console.log('Upload image');
+  }
+
+  formatPrice(price: number | null | undefined): string {
+    if (price == null) return '—';
+    return new Intl.NumberFormat('en-PH', {
+      style: 'currency',
+      currency: 'PHP',
+      minimumFractionDigits: 2,
+    }).format(price);
+  }
+
+  getStatusStyle(available: boolean | null | undefined): Record<string, string> {
+    const base = {
+      fontSize: '0.75rem',
+      padding: '0.25rem 0.75rem',
+      borderRadius: '1rem',
+      fontWeight: '500',
+      border: 'none',
+    };
+    return available
+      ? { ...base, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-100)' }
+      : { ...base, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-700)' };
+  }
+
+  getImageUrl(path: string | undefined): string {
+    if (!path) return '';
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return path;
+    }
+
+    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+
+    return `${environment.apiUrl}/${cleanPath}`;
+  }
+}

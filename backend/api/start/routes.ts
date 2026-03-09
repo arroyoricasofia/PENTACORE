@@ -73,7 +73,7 @@ router.resource('return-policies', controllers.ReturnPolicies).apiOnly()
 // Products
 router.resource('products', controllers.Products).apiOnly().except(['show'])
 router.patch('products/:id/restore', [controllers.Products, 'restore'])
-router.patch('products/:id/associate-variation/:variation_Id', [
+router.patch('products/:id/associate-variation/:variation_id', [
   controllers.Products,
   'updateAssociatedVariation',
 ])
@@ -93,11 +93,15 @@ router.patch('products/:product_id/images/:id/default', [
 ])
 
 // Variations
-router.resource('products.variations', controllers.Variations).apiOnly().except(['index'])
+router.resource('products.variations', controllers.Variations).apiOnly()
 router.patch('products/:product_id/variations/:id/restore', [controllers.Variations, 'restore'])
 router.patch('products/:product_id/variations/:id/set-image/:image_id', [
   controllers.Variations,
   'setImage',
+])
+router.patch('products/:product_id/variations/:id/remove-image', [
+  controllers.Variations,
+  'removeImage',
 ])
 router.patch('products/:product_id/variations/:id/set-price', [controllers.Variations, 'setPrice'])
 router.patch('products/:product_id/variations/:id/set-availability', [

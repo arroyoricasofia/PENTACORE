@@ -1,5 +1,4 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { Measurement } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'variation_attributes'
@@ -12,7 +11,6 @@ export default class extends BaseSchema {
         .unsigned()
         .references('attribute_values.id')
         .onDelete('CASCADE')
-      table.enum('measurement', Object.values(Measurement)).notNullable()
       table.primary(['variation_id', 'attribute_value_id'])
 
       table.timestamp('created_at')

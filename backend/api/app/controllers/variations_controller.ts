@@ -12,6 +12,20 @@ import logger from '@adonisjs/core/services/logger'
 @inject()
 export default class VariationsController {
   constructor(protected variations: VariationsService) {}
+
+  async index({ params, response }: HttpContext) {
+    logger.info('Fetching variations for product with ID: %d', params.product_id)
+    const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
+
+    if (!validateProductId.success) {
+      logger.error('Invalid product ID: %o', validateProductId.error)
+      return response.badRequest(validateProductId.error)
+    }
+
+    const variations = await this.variations.getVariations(validateProductId.data)
+    return response.ok({ data: variations })
+  }
+
   async show({ params, request, response }: HttpContext) {
     logger.info('Grabbing variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
@@ -159,6 +173,25 @@ export default class VariationsController {
       validateImageId.data
     )
     return response.ok({ message: 'Variation image updated successfully' })
+  }
+
+  async removeImage({ params, response }: HttpContext) {
+    logger.info('Removing image for variation with ID: %d', params.id)
+    const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
+    const validateVariationId = z.coerce.number().int().min(1).safeParse(params.id)
+
+    if (!validateProductId.success) {
+      logger.error('Invalid product ID: %o', validateProductId.error)
+      return response.badRequest(validateProductId.error)
+    }
+
+    if (!validateVariationId.success) {
+      logger.error('Invalid variation ID: %o', validateVariationId.error)
+      return response.badRequest(validateVariationId.error)
+    }
+
+    await this.variations.removeImage(validateProductId.data, validateVariationId.data)
+    return response.ok({ message: 'Variation image removed successfully' })
   }
 
   async setPrice({ params, request, response }: HttpContext) {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,16 +15,14 @@ import { TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { CategoriesApiService } from '../../../categories/services/categories-api';
+import { ProductApiService } from '../../services/product-api';
+import { Category, SubCategory, Attribute } from '@pentacore/models';
+import { ProductCreateRequest } from '@pentacore/validators';
 
 export interface ProductVariation {
   id: number;
-  image: string | null;
-  thickness: string;
-  faces: string;
-  sku: string;
-  isDefault: boolean;
-  sellingPrice: number | null;
-  costPrice: number | null;
+  attrValues: Record<number, number>; // attributeId -> attributeValueId
 }
 
 @Component({
@@ -53,158 +51,278 @@ export class CreateProduct implements OnInit {
   private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private categoriesApi = inject(CategoriesApiService);
+  private productApi = inject(ProductApiService);
+  private cdr = inject(ChangeDetectorRef);
 
   isEditMode = false;
   productId: string | null = null;
+  isSubmitting = false;
 
   showCreatedDialog = false;
 
   productName = '';
-  selectedCategory: { label: string; value: string } | null = null;
-  selectedSubcategory: { label: string; value: string } | null = null;
+  selectedCategory: Category | null = null;
+  previousCategory: Category | null = null;
+  selectedSubcategory: SubCategory | null = null;
   variations: ProductVariation[] = [];
   private nextId = 10;
 
-  readonly categories = [
-    { label: 'Plywood', value: 'plywood' },
-    { label: 'Lumber', value: 'lumber' },
-    { label: 'Edgeband', value: 'edgeband' },
-    { label: 'Hardware', value: 'hardware' },
-  ];
+  categories: Category[] = [];
+  subcategories: SubCategory[] = [];
+  categoryAttributes: Attribute[] = [];
 
-  readonly thicknessOptions = [
-    { label: '3mm', value: '3mm' },
-    { label: '6mm', value: '6mm' },
-    { label: '9mm', value: '9mm' },
-    { label: '12mm', value: '12mm' },
-    { label: '15mm', value: '15mm' },
-    { label: '18mm', value: '18mm' },
-    { label: '25mm', value: '25mm' },
-  ];
+  // Options map for attribute selects: attributeId -> { label, value }[]
+  attrOptionsMap: Record<number, { label: string; value: number }[]> = {};
 
-  readonly facesOptions = [
-    { label: '1', value: '1' },
-    { label: '2', value: '2' },
-    { label: '3', value: '3' },
-    { label: '4', value: '4' },
-  ];
-
-  subcategories: { label: string; value: string }[] = [];
-
-  private readonly subcategoryMap: Record<string, { label: string; value: string }[]> = {
-    plywood: [
-      { label: 'Woodgrain', value: 'woodgrain' },
-      { label: 'Plain', value: 'plain' },
-      { label: 'Marine', value: 'marine' },
-    ],
-    lumber: [
-      { label: 'Softwood', value: 'softwood' },
-      { label: 'Hardwood', value: 'hardwood' },
-    ],
-    edgeband: [{ label: 'PVC', value: 'pvc' }],
-    hardware: [
-      { label: 'Hinges', value: 'hinges' },
-      { label: 'Slides', value: 'slides' },
-    ],
-  };
+  isAddingVariation = false;
+  editingVariationId: number | null = null;
+  
+  addDraft: Record<number, number | undefined> = {};
+  editDraft: { attrValues: Record<number, number> } = { attrValues: {} };
+  private originalAttrValues: Record<number, number> = {};
 
   ngOnInit(): void {
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
     this.productId = this.route.snapshot.queryParamMap.get('id');
-    // Restore state when the user navigates back from Page 2
-    const state = history.state as {
-      productName?: string;
-      category?: { label: string; value: string } | null;
-      subcategory?: { label: string; value: string } | null;
-      variations?: ProductVariation[];
-    };
+    
+    // Fetch categories
+    this.categoriesApi.getAll().subscribe({
+      next: (categories: Category[]) => {
+        this.categories = categories;
 
-    if (state?.variations?.length) {
-      this.productName = state.productName ?? '';
-      this.selectedCategory = state.category ?? null;
-      this.selectedSubcategory = state.subcategory ?? null;
-      this.variations = state.variations;
-      if (this.selectedCategory) {
-        this.subcategories = this.subcategoryMap[this.selectedCategory.value] ?? [];
+        // Restore state when the user navigates back from Page 2
+        const state = history.state as {
+          productName?: string;
+          category?: Category | null;
+          subcategory?: SubCategory | null;
+          variations?: ProductVariation[];
+        };
+
+        if (state?.variations?.length) {
+          this.productName = state.productName ?? '';
+          this.selectedCategory = state.category ?? null;
+          this.previousCategory = this.selectedCategory;
+          this.selectedSubcategory = state.subcategory ?? null;
+          this.variations = state.variations;
+          if (this.selectedCategory) {
+            this.loadCategoryData(false);
+          }
+        } else {
+          this.variations = this.defaultVariations();
+        }
+
+        this.cdr.detectChanges();
+      },
+      error: (err: unknown) => {
+        console.error('Failed to fetch categories:', err);
       }
-    } else {
-      this.variations = this.defaultVariations();
-    }
-  }
-
-  private defaultVariations(): ProductVariation[] {
-    return [
-      {
-        id: 1,
-        image: null,
-        thickness: '',
-        faces: '',
-        sku: 'MP1-OAK-18MM-SINGLE',
-        isDefault: false,
-        sellingPrice: null,
-        costPrice: null,
-      },
-      {
-        id: 2,
-        image: null,
-        thickness: '',
-        faces: '',
-        sku: 'MP1-OAK-18MM-SINGLE',
-        isDefault: true,
-        sellingPrice: null,
-        costPrice: null,
-      },
-    ];
-  }
-
-  onCategoryChange(): void {
-    this.selectedSubcategory = null;
-    this.subcategories = this.selectedCategory
-      ? (this.subcategoryMap[this.selectedCategory.value] ?? [])
-      : [];
-  }
-
-  addVariation(): void {
-    this.variations.push({
-      id: this.nextId++,
-      image: null,
-      thickness: '',
-      faces: '',
-      sku: '',
-      isDefault: false,
-      sellingPrice: null,
-      costPrice: null,
     });
   }
 
-  removeVariation(id: number): void {
-    const idx = this.variations.findIndex((v) => v.id === id);
-    if (idx === -1) return;
-    const wasDefault = this.variations[idx].isDefault;
-    this.variations.splice(idx, 1);
-    if (wasDefault && this.variations.length) {
-      this.variations[0].isDefault = true;
+  private defaultVariations(): ProductVariation[] {
+    return [];
+  }
+
+  onCategoryChange(resetSubcategory = true): void {
+    if (this.variations.length > 0 && this.selectedCategory !== this.previousCategory) {
+      this.confirmationService.confirm({
+        message: 'Changing the category will remove all existing variations. Are you sure you want to proceed?',
+        header: 'Confirm Category Change',
+        icon: 'pi pi-exclamation-triangle',
+        accept: () => {
+          this.variations = [];
+          this.originalAttrValues = {};
+          this.editDraft = { attrValues: {} };
+          this.addDraft = {};
+          this.editingVariationId = null;
+          this.isAddingVariation = false;
+          
+          this.previousCategory = this.selectedCategory;
+          this.loadCategoryData(resetSubcategory);
+        },
+        reject: () => {
+          this.selectedCategory = this.previousCategory;
+        }
+      });
+      return;
     }
+
+    this.previousCategory = this.selectedCategory;
+    this.loadCategoryData(resetSubcategory);
   }
 
-  setAsDefault(id: number): void {
-    this.variations.forEach((v) => (v.isDefault = v.id === id));
+  private loadCategoryData(resetSubcategory = true): void {
+    if (resetSubcategory) {
+      this.selectedSubcategory = null;
+    }
+    this.subcategories = [];
+    if (!this.selectedCategory) {
+      this.categoryAttributes = [];
+      this.attrOptionsMap = {};
+      return;
+    }
+
+    this.categoriesApi.get(this.selectedCategory.id).subscribe({
+      next: (category: Category) => {
+        this.subcategories = category.subCategories ?? [];
+        this.categoryAttributes = category.attributes ?? [];
+
+        // Build option map
+        for (const attr of this.categoryAttributes) {
+          this.attrOptionsMap[attr.id] = (attr.values ?? []).map(v => ({
+            label: v.value,
+            value: v.id
+          }));
+        }
+        
+        this.cdr.detectChanges();
+      },
+      error: (err: unknown) => {
+        console.error('Failed to fetch category details:', err);
+      }
+    });
   }
 
-  onImageUpload(event: { files: File[] }, variation: ProductVariation): void {
-    const file = event.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e: ProgressEvent<FileReader>) => {
-      variation.image = e.target?.result as string;
-    };
-    reader.readAsDataURL(file);
+  addVariation(): void {
+    this.isAddingVariation = true;
+    this.addDraft = {};
+  }
+
+  cancelAddVariation(): void {
+    this.isAddingVariation = false;
+    this.addDraft = {};
+  }
+
+  isAddComplete(): boolean {
+    return this.categoryAttributes.every(attr => this.addDraft[attr.id] !== undefined);
+  }
+
+  isAddDuplicate(): boolean {
+    if (!this.isAddComplete()) return false;
+    return this.variations.some(v => 
+      this.categoryAttributes.every(attr => v.attrValues[attr.id] === this.addDraft[attr.id])
+    );
+  }
+
+  saveAddVariation(): void {
+    if (!this.isAddComplete() || this.isAddDuplicate()) return;
+
+    // Convert draft to numeric Record
+    const attrValues: Record<number, number> = {};
+    for (const attr of this.categoryAttributes) {
+      if (this.addDraft[attr.id] !== undefined) {
+        attrValues[attr.id] = this.addDraft[attr.id] as number;
+      }
+    }
+
+    this.variations.push({
+      id: this.nextId++,
+      attrValues
+    });
+    this.isAddingVariation = false;
+    this.addDraft = {};
+  }
+
+  startEditVariation(variant: ProductVariation): void {
+    this.editingVariationId = variant.id;
+    this.originalAttrValues = { ...variant.attrValues };
+    this.editDraft = { attrValues: { ...variant.attrValues } };
+    this.isAddingVariation = false;
+  }
+
+  cancelEditVariation(): void {
+    this.editingVariationId = null;
+    this.editDraft = { attrValues: {} };
+    this.originalAttrValues = {};
+  }
+
+  isEditDirty(): boolean {
+    const draft = this.editDraft.attrValues;
+    for (const key of Object.keys(this.originalAttrValues)) {
+      if (draft[+key] !== this.originalAttrValues[+key]) return true;
+    }
+    return false;
+  }
+
+  isEditDuplicate(): boolean {
+    return this.variations.some(v => {
+      if (v.id === this.editingVariationId) return false;
+      return this.categoryAttributes.every(attr => 
+        v.attrValues[attr.id] === this.editDraft.attrValues[attr.id]
+      );
+    });
+  }
+
+  saveEditVariation(variant: ProductVariation): void {
+    if (!this.isEditDirty() || this.isEditDuplicate()) return;
+
+    variant.attrValues = { ...this.editDraft.attrValues };
+
+    this.editingVariationId = null;
+    this.editDraft = { attrValues: {} };
+    this.originalAttrValues = {};
+  }
+
+  removeVariation(id: number): void {
+    this.variations = this.variations.filter(v => v.id !== id);
+  }
+
+  // Map the attrValue IDs to their string labels for display in the table
+  getAttributeLabel(attrId: number, valId: number): string {
+    const opts = this.attrOptionsMap[attrId] ?? [];
+    const found = opts.find(o => o.value === valId);
+    return found ? found.label : String(valId);
+  }
+
+  isInvalidForSubmit(): boolean {
+    return !this.productName.trim() || !this.selectedCategory || this.variations.length === 0 || this.isAddingVariation || this.editingVariationId !== null;
   }
 
   onCreateAndContinue(): void {
-    // TODO: call your create API here, then show the dialog on success
-    // e.g. this.productService.create(payload).subscribe(() => { this.showCreatedDialog = true; });
-    this.showCreatedDialog = true;
+    if (this.isInvalidForSubmit()) return;
+
+    setTimeout(() => {
+      this.isSubmitting = true;
+      this.cdr.detectChanges();
+    });
+
+    const payload: ProductCreateRequest = {
+      name: this.productName.trim(),
+      categoryId: this.selectedCategory!.id,
+      subCategoryId: this.selectedSubcategory?.id,
+      variations: this.variations.map(v => Object.values(v.attrValues) as number[])
+    };
+
+    console.log('Sending Product Create Payload:', payload);
+
+    if (this.isEditMode && this.productId) {
+      // Logic for editing goes here (not built yet)
+      setTimeout(() => {
+        this.isSubmitting = false;
+        this.showCreatedDialog = true;
+        this.cdr.detectChanges();
+      });
+    } else {
+      this.productApi.create(payload).subscribe({
+        next: (product) => {
+          setTimeout(() => {
+            this.isSubmitting = false;
+            this.messageService.add({ severity: 'success', summary: 'Created', detail: 'Product created successfully.' });
+            this.router.navigate(['/product', product.slug, 'details']);
+            this.cdr.detectChanges();
+          });
+        },
+        error: (err) => {
+          setTimeout(() => {
+            this.isSubmitting = false;
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create product' });
+            this.cdr.detectChanges();
+          });
+          console.error(err);
+        }
+      });
+    }
   }
 
   /** "Yes, Proceed" — navigate to Details, passing the saved data */
@@ -212,13 +330,7 @@ export class CreateProduct implements OnInit {
     this.showCreatedDialog = false;
     this.router.navigate(['create/details'], {
       relativeTo: this.route.parent,
-      queryParams: this.isEditMode ? { id: this.productId, mode: 'edit' } : {},
-      state: {
-        productName: this.productName,
-        category: this.selectedCategory,
-        subcategory: this.selectedSubcategory,
-        variations: this.variations,
-      },
+      queryParams: { id: this.productId, mode: 'edit' }
     });
   }
 

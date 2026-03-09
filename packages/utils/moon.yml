@@ -9,6 +9,8 @@ project:
 tasks:
   build:
     command: 'pnpm run build'
+    options:
+      cache: false
 
   dev:
     command: 'pnpm run dev'

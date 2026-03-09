@@ -4,6 +4,7 @@ import ProductImagesService from '#services/product_images_service'
 import { z } from 'zod'
 import logger from '@adonisjs/core/services/logger'
 import { randomUUID } from 'node:crypto'
+import drive from '@adonisjs/drive/services/main'
 
 @inject()
 export default class ProductImagesController {
@@ -27,9 +28,10 @@ export default class ProductImagesController {
     }
 
     const fileName = `${randomUUID()}.${image.extname}`
-    await image.moveToDisk(`uploads/products/${fileName}`)
+    const diskPath = `products/${fileName}`
+    await image.moveToDisk(diskPath)
 
-    const imageUrl = `uploads/products/${fileName}`
+    const imageUrl = await drive.use('fs').getUrl(diskPath)
     const productImage = await this.products.addImage(validateParams.data, imageUrl)
     return response.created({ data: productImage })
   }

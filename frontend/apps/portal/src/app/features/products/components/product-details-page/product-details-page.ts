@@ -1,47 +1,21 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'primeng/tooltip';
-import { Tabs } from 'primeng/tabs';
-import { TabList } from 'primeng/tabs';
-import { Tab } from 'primeng/tabs';
-import { TabPanels } from 'primeng/tabs';
-import { TabPanel } from 'primeng/tabs';
+import { SelectModule } from 'primeng/select';
+import { FormsModule } from '@angular/forms';
+import { InputTextModule } from 'primeng/inputtext';
+import { ConfirmationService, MenuItem } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { Menu, MenuModule } from 'primeng/menu';
+import { ProductDetailStore } from '../../store/product-detail.store';
+import { Variation, Attribute, SubCategory } from '@pentacore/models';
 
-interface ProductVariant {
-  id: string;
-  name: string;
-  sku: string;
-  price: number;
-  stock: number;
-  status: 'Active' | 'Inactive';
-  image: string;
-}
-
-interface AssociatedProduct {
-  id: string;
-  name: string;
-  sku: string;
-  price: number;
-  status: 'Active' | 'Inactive';
-  image: string;
-}
-
-interface ProductDetail {
-  id: string;
-  name: string;
-  mainCategory: string;
-  subcategory: string;
-  status: 'Active' | 'Inactive';
-  totalStock: number;
-  totalValue: number;
-  description: string;
-  images: string[];
-  variants: ProductVariant[];
-  associatedProducts: AssociatedProduct[];
+interface VariantEditDraft {
+  // attributeId → selected AttributeValue id
+  attrValues: Record<number, number>;
 }
 
 @Component({
@@ -52,101 +26,276 @@ interface ProductDetail {
     TagModule,
     TableModule,
     TooltipModule,
-    Tabs,
-    TabList,
-    Tab,
-    TabPanels,
-    TabPanel,
+    SelectModule,
+    FormsModule,
+    InputTextModule,
+    ConfirmDialogModule,
+    MenuModule,
   ],
+  providers: [ConfirmationService],
   templateUrl: './product-details-page.html',
   styleUrl: './product-details-page.scss',
 })
-export class ProductDetailsPage implements OnInit {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
+export class ProductDetailsPage {
+  store = inject(ProductDetailStore);
+  location = inject(Location);
+  private confirmationService = inject(ConfirmationService);
 
-  activeTab = 'variants';
-  selectedImageIndex = 0;
-  productId: string | null = null;
+  // ── Edit product basic info ──────────────────────────────────────────────
+  isEditingProduct = false;
+  productEditDraft: { name: string; subCategoryId: number | null } = { name: '', subCategoryId: null };
+  private productEditOriginal: { name: string; subCategoryId: number | null } = { name: '', subCategoryId: null };
+  productEditSaving = false;
 
-  // Mock data — replace with actual API call using productId
-  product: ProductDetail = {
-    id: '1',
-    name: 'Oak Melamine Laminated Plywood',
-    mainCategory: 'Marine Plywood',
-    subcategory: 'Woodgrains',
-    status: 'Active',
-    totalStock: 555,
-    totalValue: 123456,
-    description: '',
-    images: [
-      'assets/images/plywood.jpg',
-      'assets/images/plywood.jpg',
-      'assets/images/plywood.jpg',
-      'assets/images/plywood.jpg',
-      'assets/images/plywood.jpg',
-    ],
-    variants: [
-      {
-        id: 'v1',
-        name: '4 × 8 ft, 12mm, Single-faced',
-        sku: 'MP01-4X8-OAK-12MM-SF',
-        price: 1950,
-        stock: 150,
-        status: 'Active',
-        image: 'assets/images/plywood.jpg',
-      },
-    ],
-    associatedProducts: [
-      {
-        id: 'ap1',
-        name: 'White Melamine Laminated Plywood Edgeband',
-        sku: 'EDG01-12M-WHITE-8MM',
-        price: 18,
-        status: 'Active',
-        image: 'assets/images/edgeband.jpg',
-      },
-    ],
-  };
+  // ── Edit existing variation ──────────────────────────────────────────────
+  editingVariationId: number | null = null;
+  editDraft: VariantEditDraft = { attrValues: {} };
+  private originalAttrValues: Record<number, number> = {};
 
-  ngOnInit(): void {
-    this.productId = this.route.snapshot.queryParamMap.get('id');
-    // TODO: fetch product by this.productId from your service
+  // ── Add new variation ────────────────────────────────────────────────────
+  isAddingVariation = false;
+  addDraft: Record<number, number | undefined> = {};
+  addSaving = false;
+
+  // Pre-built option lists keyed by attributeId
+  readonly attrOptionsMap = computed(() => {
+    const product = this.store.productInfo();
+    const opts: Record<number, { label: string; value: number }[]> = {};
+    if (!product) return opts;
+
+    for (const attr of product.category?.attributes ?? []) {
+      opts[Number(attr.id)] = (attr.values ?? []).map(v => ({ label: v.value, value: Number(v.id) }));
+    }
+    return opts;
+  });
+
+  get categoryAttributes(): Attribute[] {
+    return this.store.productInfo()?.category?.attributes ?? [];
   }
 
+  get subCategoryOptions(): { label: string; value: number }[] {
+    return (this.store.productInfo()?.category?.subCategories ?? [])
+      .map((sc: SubCategory) => ({ label: sc.name, value: sc.id }));
+  }
+
+  // ── Product edit methods ──────────────────────────────────────────────────
   onEdit(): void {
-    this.router.navigate(['/product/create'], {
-      queryParams: { id: this.productId, mode: 'edit' },
+    const product = this.store.productInfo();
+    if (!product) return;
+    this.productEditOriginal = {
+      name: product.name,
+      subCategoryId: product.subCategoryId ?? null,
+    };
+    this.productEditDraft = { ...this.productEditOriginal };
+    this.isEditingProduct = true;
+  }
+
+  cancelProductEdit(): void {
+    this.isEditingProduct = false;
+    this.productEditDraft = { name: '', subCategoryId: null };
+    this.productEditOriginal = { name: '', subCategoryId: null };
+    this.productEditSaving = false;
+  }
+
+  isProductEditDirty(): boolean {
+    return (
+      this.productEditDraft.name.trim() !== this.productEditOriginal.name ||
+      this.productEditDraft.subCategoryId !== this.productEditOriginal.subCategoryId
+    );
+  }
+
+  saveProductEdit(): void {
+    if (!this.isProductEditDirty() || this.productEditSaving) return;
+
+    const dto: { name?: string; subCategoryId?: number | null } = {};
+    if (this.productEditDraft.name.trim() !== this.productEditOriginal.name) {
+      dto.name = this.productEditDraft.name.trim();
+    }
+    if (this.productEditDraft.subCategoryId !== this.productEditOriginal.subCategoryId) {
+      dto.subCategoryId = this.productEditDraft.subCategoryId;
+    }
+
+    const originalSlug = this.store.productInfo()?.slug;
+    this.productEditSaving = true;
+    this.store.updateBasicInfo(dto).subscribe({
+      next: (updatedProduct) => {
+        this.cancelProductEdit();
+        if (updatedProduct.slug && updatedProduct.slug !== originalSlug) {
+          this.location.replaceState(`/products/${updatedProduct.slug}/details`);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to update product basic info', err);
+        this.productEditSaving = false;
+      },
     });
   }
 
-  onEditDescription(): void {
-    this.router.navigate(['/product/create'], {
-      queryParams: { id: this.productId, mode: 'edit_description' },
+  // ── Edit methods ─────────────────────────────────────────────────────────
+  startEdit(variant: Variation): void {
+    this.editingVariationId = variant.id;
+    const attrValues: Record<number, number> = {};
+    for (const av of variant.attributeValues ?? []) {
+      attrValues[Number(av.attributeId)] = Number(av.id);
+    }
+    this.originalAttrValues = { ...attrValues };
+    this.editDraft = { attrValues: { ...attrValues } };
+  }
+
+  isDirty(): boolean {
+    const draft = this.editDraft.attrValues;
+    for (const key of Object.keys(this.originalAttrValues)) {
+      if (draft[+key] !== this.originalAttrValues[+key]) return true;
+    }
+    return false;
+  }
+
+  cancelEdit(): void {
+    this.editingVariationId = null;
+    this.editDraft = { attrValues: {} };
+    this.originalAttrValues = {};
+  }
+
+  isDeletingVariation = false;
+
+  // ── Variation Menu ────────────────────────────────────────────────────────
+  activeVariationForMenu: Variation | null = null;
+  variationMenuOptions: MenuItem[] = [
+    {
+      label: 'Edit',
+      icon: 'pi pi-pencil',
+      command: () => {
+        if (this.activeVariationForMenu) {
+          this.startEdit(this.activeVariationForMenu);
+        }
+      }
+    },
+    {
+      label: 'Delete',
+      icon: 'pi pi-trash',
+      command: () => {
+        if (this.activeVariationForMenu) {
+          this.deleteVariation(this.activeVariationForMenu);
+        }
+      }
+    }
+  ];
+
+  openVariationMenu(event: Event, menu: Menu, variant: Variation): void {
+    this.activeVariationForMenu = variant;
+    menu.toggle(event);
+  }
+
+  deleteVariation(variant: Variation): void {
+    if (this.isDeletingVariation) return;
+
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete variation ${variant.sku}? This action cannot be undone.`,
+      header: 'Confirm Deletion',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger p-button-text',
+      rejectButtonStyleClass: 'p-button-text p-button-secondary',
+      acceptIcon: 'none',
+      rejectIcon: 'none',
+      accept: () => {
+        this.isDeletingVariation = true;
+        this.store.deleteVariation(variant.id).subscribe({
+          next: () => {
+            this.isDeletingVariation = false;
+          },
+          error: (err: unknown) => {
+            console.error('Failed to delete variation:', err);
+            this.isDeletingVariation = false;
+          }
+        });
+      }
     });
   }
 
+  saveEdit(variant: Variation): void {
+    if (!this.isDirty()) return;
+
+    const attributeValueIds = Object.values(this.editDraft.attrValues);
+
+    this.store.updateVariationAttributes(variant.id, attributeValueIds).subscribe({
+      next: () => {
+        this.editingVariationId = null;
+        this.editDraft = { attrValues: {} };
+        this.originalAttrValues = {};
+      },
+      error: (err) => {
+        console.error('Failed to update variation attributes', err);
+      },
+    });
+  }
+
+  isEditing(variant: Variation): boolean {
+    return this.editingVariationId === variant.id;
+  }
+
+  // ── Add methods ──────────────────────────────────────────────────────────
   onAddVariation(): void {
-    console.log('Add variation');
+    this.isAddingVariation = true;
+    this.addDraft = {};
   }
 
-  onEditVariant(variant: ProductVariant): void {
-    this.router.navigate(['/product/create'], {
-      queryParams: { id: this.productId, mode: 'edit_variant', variantId: variant.id },
+  cancelAdd(): void {
+    this.isAddingVariation = false;
+    this.addDraft = {};
+    this.addSaving = false;
+  }
+
+  isAddComplete(): boolean {
+    return this.categoryAttributes.every(attr => this.addDraft[Number(attr.id)] != null);
+  }
+
+  isAddDuplicate(): boolean {
+    if (!this.isAddComplete()) return false;
+    const draft = this.addDraft;
+    const attrs = this.categoryAttributes;
+    return (this.store.productInfo()?.variations ?? []).some(v => {
+      const avs = v.attributeValues ?? [];
+      return avs.length === attrs.length &&
+        avs.every(av => draft[Number(av.attributeId)] === Number(av.id));
     });
   }
 
-  onAddAssociated(): void {
-    console.log('Add associated product');
-  }
+  saveAdd(): void {
+    if (!this.isAddComplete() || this.isAddDuplicate() || this.addSaving) return;
 
-  onEditAssociated(ap: AssociatedProduct): void {
-    this.router.navigate(['/product/create'], {
-      queryParams: { id: this.productId, mode: 'edit_associated', associatedProductId: ap.id },
+    const attributeValueIds = this.categoryAttributes
+      .map(attr => this.addDraft[Number(attr.id)] as number);
+
+    this.addSaving = true;
+    this.store.createVariation(attributeValueIds).subscribe({
+      next: () => {
+        this.isAddingVariation = false;
+        this.addDraft = {};
+        this.addSaving = false;
+      },
+      error: (err) => {
+        console.error('Failed to create variation', err);
+        this.addSaving = false;
+      },
     });
   }
 
-  formatPrice(price: number): string {
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  getVariantImageUrl(variant: Variation): string {
+    const fallback = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG';
+    if (variant.image?.imageUrl) return variant.image.imageUrl;
+    if (variant.imageId == null) return fallback;
+    const product = this.store.productInfo();
+    const found = (product?.images ?? []).find(img => img.id === variant.imageId);
+    return found?.imageUrl ?? fallback;
+  }
+
+  getTotalStock(variant: Variation): number {
+    return (variant.stocks ?? []).reduce((sum, s) => sum + (s.good ?? 0), 0);
+  }
+
+  formatPrice(price: number | null | undefined): string {
+    if (price == null) return '—';
     return new Intl.NumberFormat('en-PH', {
       style: 'currency',
       currency: 'PHP',
@@ -154,7 +303,7 @@ export class ProductDetailsPage implements OnInit {
     }).format(price);
   }
 
-  getStatusStyle(status: string): Record<string, string> {
+  getStatusStyle(available: boolean | null | undefined): Record<string, string> {
     const base = {
       fontSize: '0.75rem',
       padding: '0.25rem 0.75rem',
@@ -162,17 +311,8 @@ export class ProductDetailsPage implements OnInit {
       fontWeight: '500',
       border: 'none',
     };
-    switch (status) {
-      case 'Active':
-        return { ...base, backgroundColor: '#cbffde', color: '#15845d' };
-      case 'Inactive':
-        return { ...base, backgroundColor: '#d8d9dc', color: '#374151' };
-      default:
-        return base;
-    }
-  }
-
-  navigateToProducts(): void {
-    this.router.navigate(['/product']);
+    return available
+      ? { ...base, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-100)' }
+      : { ...base, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-700)' };
   }
 }

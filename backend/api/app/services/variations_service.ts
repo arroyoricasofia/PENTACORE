@@ -2,50 +2,58 @@
 import logger from '@adonisjs/core/services/logger'
 import Product from '#models/product'
 import { inject } from '@adonisjs/core'
+import Attribute from '#models/attribute'
 import AttributeValue from '#models/attribute_value'
 import db from '@adonisjs/lucid/services/db'
 import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Variation from '#models/variation'
-import ProductImagesService from '#services/product_images_service'
 import { VariationUpdateRequest } from '@pentacore/validators/variation/variation_update_request.validator.js'
 import Warehouse from '#models/warehouse'
 import ProductImage from '#models/product_image'
 
 @inject()
 export default class VariationsService {
-  constructor(protected productImages: ProductImagesService) {}
+  async getVariations(productId: number) {
+    logger.info(`Fetching variations for product ${productId}`)
+    const product = await Product.findOrFail(productId)
+    const variations = await product
+      .related('variations')
+      .query()
+      .select('id', 'name', 'sku', 'price', 'srp', 'isAvailable', 'imageId', 'forReview')
+      .preload('attributeValues', (avQuery) => {
+        avQuery.select('id', 'value', 'attributeId')
+      })
+      .preload('image', (imgQuery) => {
+        imgQuery.select('id', 'imageUrl')
+      })
+
+    logger.info(`Fetched ${variations.length} variations for product ${productId}`)
+    return variations
+  }
 
   async createVariation(productId: number, request: VariationCreateRequest) {
     logger.info(`Creating variation for product ${productId} with data: ${JSON.stringify(request)}`)
     const product = await Product.findOrFail(productId)
 
-    logger.info('verifying attribute pairs')
-    const attributePairs = request.attributes.flatMap((record) =>
-      Object.entries(record).map(([attrId, valueId]) => ({
-        attributeId: Number(attrId),
-        attributeValueId: Number(valueId),
-      }))
-    )
-
-    const validatedAttributeValues = await this.verifyAttributePairs(attributePairs)
+    logger.info('verifying attribute values')
+    const validatedAttributeValues = await this.verifyAttributeValues(request, product.categoryId)
 
     const trx = await db.transaction()
 
-    logger.info('creating / verifying image')
     try {
-      const sku = this.generateSku(product.slug, validatedAttributeValues)
+      const variationDetails = this.generateSku(product.slug, validatedAttributeValues)
 
       logger.info('creating variation object')
       const variation = await product.related('variations').create(
         {
-          sku,
+          name: variationDetails.name,
+          sku: variationDetails.sku,
         },
         { client: trx }
       )
 
-      if (attributePairs.length > 0) {
-        const attributeValueIds = attributePairs.map((p) => p.attributeValueId)
-        await variation.related('attributeValues').attach(attributeValueIds, trx)
+      if (request.length > 0) {
+        await variation.related('attributeValues').attach(request, trx)
       }
 
       logger.info('Fetching warehouse IDs to attach to new variation', { productId })
@@ -59,6 +67,7 @@ export default class VariationsService {
       logger.info(`Variation created successfully for product ${productId}`, {
         variationId: variation.id,
       })
+      await variation.load('attributeValues')
       return variation
     } catch (error) {
       await trx.rollback()
@@ -73,25 +82,29 @@ export default class VariationsService {
 
     await this.verifyProduct(productId, variation)
 
+    const product = await Product.findOrFail(productId)
     const trx = await db.transaction()
 
     try {
       if (request.attributes && request.attributes.length > 0) {
-        const attributePairs = request.attributes.flatMap((record) =>
-          Object.entries(record).map(([attrId, valueId]) => ({
-            attributeId: Number(attrId),
-            attributeValueId: Number(valueId),
-          }))
+        const validatedValues = await this.verifyAttributeValues(
+          request.attributes,
+          product.categoryId,
+          trx
         )
 
-        const attributeValueIds = attributePairs.map((p) => p.attributeValueId)
-        await variation.related('attributeValues').sync(attributeValueIds, true, trx)
+        validatedValues.sort((a, b) => a.attributeId - b.attributeId)
+        const newName = validatedValues.map((av) => av.value).join(' ')
+
+        variation.useTransaction(trx).name = newName || variation.name
+        await variation.related('attributeValues').sync(request.attributes, true, trx)
       }
 
       await variation.useTransaction(trx).save()
       await trx.commit()
 
       logger.info(`Variation updated successfully`, { variationId: variation.id })
+      await variation.load('attributeValues')
       return variation
     } catch (error) {
       await trx.rollback()
@@ -154,6 +167,30 @@ export default class VariationsService {
       )
       throw new Error('Image does not belong to the same product as the variation')
     }
+
+    variation.imageId = image.id
+    await variation.save()
+
+    logger.info(`Image ${imageId} set for variation ${variationId} successfully`)
+    return { message: 'Image set for variation successfully' }
+  }
+
+  async removeImage(productId: number, variationId: number) {
+    logger.info(`Removing image from variation ${variationId}`)
+    const variation = await Variation.findOrFail(variationId)
+
+    await this.verifyProduct(productId, variation)
+
+    if (!variation.imageId) {
+      logger.warn(`Variation ${variationId} does not have an image to remove`)
+      throw new Error('Variation does not have an image to remove')
+    }
+
+    variation.imageId = null
+    await variation.save()
+
+    logger.info(`Image removed from variation ${variationId} successfully`)
+    return { message: 'Image removed from variation successfully' }
   }
 
   async setPrice(productId: number, variationId: number, request: VariationSetPriceRequest) {
@@ -189,35 +226,82 @@ export default class VariationsService {
     return { message: 'Variation availability updated successfully' }
   }
 
-  async verifyAttributePairs(
-    pairs: { attributeId: number; attributeValueId: number }[],
+  async verifyAttributeValues(
+    attributeValueIds: number[],
+    categoryId: number,
     trx?: TransactionClientContract
   ): Promise<AttributeValue[]> {
-    if (pairs.length === 0) return []
+    if (attributeValueIds.length === 0) return []
 
-    const allAttributeValueIds = [...new Set(pairs.map((p) => p.attributeValueId))]
-    const query = trx ? AttributeValue.query({ client: trx }) : AttributeValue.query()
-    const validValues = await query.whereIn('id', allAttributeValueIds).preload('attribute')
+    // Deduplicate incoming IDs
+    const uniqueIds = [...new Set(attributeValueIds)]
 
-    const validValueMap = new Map(validValues.map((v) => [`${v.id}-${v.attributeId}`, v]))
+    const avQuery = trx ? AttributeValue.query({ client: trx }) : AttributeValue.query()
+    const values = await avQuery.whereIn('id', uniqueIds).preload('attribute')
 
-    for (const pair of pairs) {
-      const key = `${pair.attributeValueId}-${pair.attributeId}`
-      if (!validValueMap.has(key)) {
-        logger.error('Invalid attribute value for variation', { pair })
-        throw new Error(
-          `Invalid attribute value: ${pair.attributeValueId} for attribute: ${pair.attributeId}`
-        )
-      }
+    // All resolved — no unknown IDs
+    if (values.length !== uniqueIds.length) {
+      const foundIds = new Set(values.map((v) => v.id))
+      const missing = uniqueIds.filter((id) => !foundIds.has(id))
+      logger.error('Unknown attribute value IDs', { missing })
+      throw new Error(`Unknown attribute value IDs: ${missing.join(', ')}`)
     }
 
-    return validValues
+    // All values belong to an attribute under the product's category
+    const wrongCategory = values.filter((v) => v.attribute.categoryId !== categoryId)
+    if (wrongCategory.length > 0) {
+      logger.error('Attribute values do not belong to the product category', {
+        ids: wrongCategory.map((v) => v.id),
+        categoryId,
+      })
+      throw new Error(
+        `Attribute values do not belong to the product's category: ${wrongCategory.map((v) => v.id).join(', ')}`
+      )
+    }
+
+    // Only one value per attribute
+    const seenAttributeIds = new Set<number>()
+    for (const v of values) {
+      if (seenAttributeIds.has(v.attributeId)) {
+        logger.error('Multiple values provided for the same attribute', {
+          attributeId: v.attributeId,
+        })
+        throw new Error(`Multiple values provided for attribute ${v.attributeId}`)
+      }
+      seenAttributeIds.add(v.attributeId)
+    }
+
+    // All category attributes are covered
+    const attrQuery = trx ? Attribute.query({ client: trx }) : Attribute.query()
+    const requiredCount = await attrQuery
+      .where('categoryId', categoryId)
+      .count('* as total')
+      .first()
+      .then((row) => Number(row?.$extras.total ?? 0))
+
+    if (values.length !== requiredCount) {
+      logger.error('Not all category attributes are covered', {
+        provided: values.length,
+        required: requiredCount,
+        categoryId,
+      })
+      throw new Error(
+        `Expected ${requiredCount} attribute values for this category, but got ${values.length}`
+      )
+    }
+
+    return values
   }
 
-  generateSku(productSlug: string, attributeValues: AttributeValue[]): string {
+  generateSku(
+    productSlug: string,
+    attributeValues: AttributeValue[]
+  ): { sku: string; name: string } {
     if (attributeValues.length === 0) {
-      return productSlug
+      return { sku: productSlug, name: '' }
     }
+
+    attributeValues.sort((a, b) => a.attributeId - b.attributeId)
 
     const attributePart = attributeValues
       .map((av) => `${av.attribute.name}-${av.value}`)
@@ -225,7 +309,9 @@ export default class VariationsService {
       .toLowerCase()
       .replace(/\s+/g, '-')
 
-    return `${productSlug}-${attributePart}`
+    const name = attributeValues.map((av) => av.value).join(' ')
+
+    return { sku: `${productSlug}-${attributePart}`, name: name }
   }
 
   private async verifyProduct(productId: number, variation: Variation) {

@@ -18,6 +18,8 @@ tasks:
 
   build:
     command: 'pnpm exec ng build ui'
+    options:
+      cache: false
 
   dev:
     command: 'pnpm exec ng build ui --watch'

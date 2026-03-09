@@ -226,3 +226,60 @@
   margin-top: 0.75rem;
   justify-content: center;
 }
+
+// ── Attributes Editing & Chips UI ────────────────────────────
+.attrChipWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.attrChipRow {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  border: 1px solid #cbd5e1;
+
+  .attrLabel {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 0.25rem 0.6rem;
+    font-weight: 600;
+    border-right: 1px solid #cbd5e1;
+  }
+
+  .attrChip {
+    padding: 0.25rem 0.6rem;
+    color: #0f172a;
+    font-weight: 500;
+    background: #ffffff;
+  }
+}
+
+.emptyAttr {
+  color: #94a3b8;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+.attr-edit-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  
+  .attr-edit-col {
+    flex: 1;
+    min-width: 140px;
+    max-width: 220px;
+  }
+  
+  .attr-edit-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: #475569;
+  }
+}

@@ -12,6 +12,9 @@ const staticServerConfig = defineConfig({
   etag: true,
   lastModified: true,
   dotFiles: 'ignore',
+  cacheControl: true,
+  maxAge: '30 days',
+  immutable: true,
 })
 
 export default staticServerConfig
