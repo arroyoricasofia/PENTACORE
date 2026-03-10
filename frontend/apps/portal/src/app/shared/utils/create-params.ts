@@ -10,7 +10,7 @@ export function createParams(params?: object) {
 
     if (Array.isArray(value)) {
       value.forEach((v) => {
-        httpParams = httpParams.append(key, String(v));
+        httpParams = httpParams.append(`${key}[]`, String(v));
       });
     } else {
       httpParams = httpParams.set(key, String(value));

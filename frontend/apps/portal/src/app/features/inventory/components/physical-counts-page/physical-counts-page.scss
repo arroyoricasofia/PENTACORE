@@ -1,0 +1,104 @@
+.inventoryToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding-right: var(--p-padding-md);
+
+  .searchContainer {
+    min-width: 600px;
+  }
+
+  .inventoryFilters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.reportingFilters {
+  border: 1px solid var(--p-grey-100);
+  border-radius: 5px;
+  margin-top: var(--p-margin-md);
+  padding: var(--p-padding-md);
+  display: flex;
+  gap: 0.5rem;
+}
+
+.stockCountTable {
+  margin-top: var(--p-margin-md);
+
+  .count-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    ::ng-deep .count-input {
+      width: 100px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .stock-total {
+      color: #888;
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+  }
+
+  .diff-negative {
+    color: var(--p-red-100);
+    font-weight: 600;
+  }
+
+  .diff-positive {
+    color: var(--p-green-200);
+    font-weight: 600;
+  }
+
+  .diff-zero {
+    color: var(--p-grey-500);
+    font-weight: 600;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .expanded-row td {
+    background: #f8fbff;
+    padding: 8px 16px 16px !important;
+  }
+
+  .breakdown-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .breakdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    label {
+      width: 100px;
+      text-align: left;
+      font-size: 0.875rem;
+      color: #555;
+    }
+
+    ::ng-deep .breakdown-input {
+      width: 70px;
+      text-align: center;
+    }
+  }
+}
+
+.configSettings {
+  display: flex;
+  flex-direction: column;
+}

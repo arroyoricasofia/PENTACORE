@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, OnChanges, SimpleChanges, Output, inject } from '@angular/core';
 import { DialogModule } from 'primeng/dialog';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { FloatLabelModule } from 'primeng/floatlabel';
@@ -7,6 +7,9 @@ import { CommonModule } from '@angular/common';
 import { CheckboxModule } from 'primeng/checkbox';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+
+import { CategoriesStore } from '../../../categories/categories/categories-store';
+import { InventoryStatus } from '@pentacore/models';
 
 interface Status {
   key: string;
@@ -27,71 +30,81 @@ interface Status {
   templateUrl: './inventory-filter-modal.html',
   styleUrl: './inventory-filter-modal.scss',
 })
-export class InventoryFilterModal implements OnInit {
+export class InventoryFilterModal implements OnInit, OnChanges {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
-  @Output() filterApplied = new EventEmitter<{ categories: TreeNode[]; statuses: Status[] }>();
+  @Output() filterApplied = new EventEmitter<{ category: TreeNode | null; statuses: Status[] }>();
 
-  categories: TreeNode[] = [];
-  selectedCategories: [] = [];
-  selectedStatuses: [] = [];
-  statuses: Status[] | undefined;
+  @Input() activeCategory: string | null = null;
+  @Input() activeStatuses: string[] = [];
+
+  protected categoriesStore = inject(CategoriesStore);
+
+  categories = this.categoriesStore.tree;
+  selectedCategory: TreeNode | null = null;
+  selectedStatuses: Status[] = [];
+  statuses: Status[] = [];
 
   onDialogVisibleChange(val: boolean) {
     this.visibleChange.emit(val);
   }
 
   ngOnInit() {
-    this.categories = [
-      {
-        key: '0',
-        label: 'Category 1',
-        children: [
-          {
-            key: '0-0',
-            label: 'Subcategory 1-1',
-          },
-          {
-            key: '0-1',
-            label: 'Subcategory 1-2',
-          },
-        ],
-      },
-      {
-        key: '1',
-        label: 'Category 2',
-        children: [
-          {
-            key: '1-0',
-            label: 'Subcategory 2-1',
-          },
-          {
-            key: '1-1',
-            label: 'Subcategory 2-2',
-          },
-        ],
-      },
+    this.statuses = [
+      { key: InventoryStatus.IN_STOCK, name: 'In Stock' },
+      { key: InventoryStatus.LOW_STOCK, name: 'Low Stock' },
+      { key: InventoryStatus.OUT_OF_STOCK, name: 'Out of Stock' },
+      { key: InventoryStatus.CRITICAL, name: 'Critical' },
+      { key: InventoryStatus.UNAVAILABLE, name: 'Unavailable' },
     ];
 
-    this.statuses = [
-      { key: 'in-stock', name: 'In Stock' },
-      { key: 'low-stock', name: 'Low Stock' },
-      { key: 'out-of-stock', name: 'Out of Stock' },
-      { key: 'unavailable', name: 'Unavailable' },
-    ];
+    this.syncSelections();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['activeCategory'] || changes['activeStatuses']) {
+      this.syncSelections();
+    }
+  }
+
+  private syncSelections() {
+    // Pre-fill selections when initialized if available
+    if (this.activeCategory) {
+      this.selectedCategory = this.findCategoryNode(this.activeCategory, this.categories());
+    } else {
+      this.selectedCategory = null;
+    }
+    
+    if (this.activeStatuses) {
+      this.selectedStatuses = this.statuses.filter((s) => this.activeStatuses.includes(s.key));
+    } else {
+      this.selectedStatuses = [];
+    }
+  }
+
+  // Helper to recursively find the right node by slug
+  private findCategoryNode(slug: string, nodes: TreeNode[]): TreeNode | null {
+    for (const node of nodes) {
+      if (node.key === slug) return node;
+      if (node.children) {
+        const found = this.findCategoryNode(slug, node.children);
+        if (found) return found;
+      }
+    }
+    return null;
   }
 
   applyFilter() {
     this.filterApplied.emit({
-      categories: this.selectedCategories,
+      category: this.selectedCategory,
       statuses: this.selectedStatuses,
     });
     this.visibleChange.emit(false); // close modal on apply
   }
 
   resetFilter() {
-    this.selectedCategories = [];
+    this.selectedCategory = null;
     this.selectedStatuses = [];
-    this.filterApplied.emit({ categories: [], statuses: [] });
+    this.filterApplied.emit({ category: null, statuses: [] });
   }
 }

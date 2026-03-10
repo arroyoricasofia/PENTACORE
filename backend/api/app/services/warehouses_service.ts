@@ -18,27 +18,20 @@ export default class WarehousesService {
 
   async getWarehouses(params?: WarehouseIndexParams) {
     logger.info('WarehousesService getWarehouses called')
-    const query = Warehouse.query().withScopes((scopes) => scopes.ignoreDeleted)
+    const warehouses = Warehouse.query().withScopes((scopes) => scopes.ignoreDeleted)
 
     if (params?.query) {
-      query.whereILike('name', `%${params.query}%`)
+      warehouses.whereILike('name', `%${params.query}%`)
     }
 
     if (params?.status) {
-      query.whereIn('status', params.status)
+      warehouses.whereIn('status', params.status)
     }
 
-    query.select('id', 'name', 'is_active').orderBy('created_at', 'desc')
+    warehouses.select('id', 'name', 'is_active').orderBy('created_at', 'desc')
 
-    const warehouses = await query.paginate(params?.page ?? 1, 10)
-    const response = warehouses.serialize({
-      fields: {
-        pick: ['id', 'name', 'is_active'],
-      },
-    })
-
-    logger.info('paginated warehouses retrieved', { response })
-    return response
+    logger.info('paginated warehouses retrieved', { warehouses })
+    return warehouses
   }
 
   async createWarehouse(request: WarehouseCreateRequest, address: number) {

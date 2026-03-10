@@ -1,0 +1,66 @@
+.inventoryToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding-right: var(--p-padding-md);
+
+  .searchContainer {
+    min-width: 800px;
+  }
+
+  .inventoryFilters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.dateRangeSection {
+  padding: 5px;
+  border: 1px solid var(--p-grey-100);
+  border-radius: 5px;
+  margin: var(--p-margin-md) 0;
+
+  p {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--p-black-50);
+    margin: 0;
+  }
+
+  label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--p-black-50);
+  }
+}
+
+.dateContainer {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.startDateContainer,
+.endDateContainer {
+  display: flex;
+  flex-direction: column;
+}
+
+.checkboxApplyContainer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.checkboxContainer {
+  display: flex;
+  align-items: center;
+}
+
+.movementTableContainer {
+  margin-top: var(--p-margin-md);
+}

@@ -12,6 +12,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Menu, MenuModule } from 'primeng/menu';
 import { ProductDetailStore } from '../../store/product-detail.store';
 import { Variation, Attribute, SubCategory } from '@pentacore/models';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 interface VariantEditDraft {
   // attributeId → selected AttributeValue id
@@ -40,6 +41,8 @@ export class ProductDetailsPage {
   store = inject(ProductDetailStore);
   location = inject(Location);
   private confirmationService = inject(ConfirmationService);
+
+  readonly getImageUrl = getImageUrl;
 
   // ── Edit product basic info ──────────────────────────────────────────────
   isEditingProduct = false;

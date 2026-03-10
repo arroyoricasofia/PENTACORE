@@ -11,16 +11,10 @@ import {createParams} from '../../../shared/utils/create-params';
 
 // Shape returned by AdonisJS paginate(), wrapped in the controller's { data } envelope
 interface ProductPageResponse {
-  data: {
     meta: Meta;
     data: Product[];
-  };
 }
 
-// Shape returned by controller show/store, wrapped in { data }
-interface ProductResponse {
-  data: Product;
-}
 
 @Injectable({
   providedIn: 'root',
@@ -34,19 +28,19 @@ export class ProductApiService {
 
     return this.http
       .get<ProductPageResponse>(this.base, { params: httpParams })
-      .pipe(map(res => ({ products: res.data.data, meta: res.data.meta })));
+      .pipe(map(res => ({ products: res.data, meta: res.meta })));
   }
 
   get(id: string | number): Observable<Product> {
-    return this.http.get<ProductResponse>(`${this.base}/${id}`).pipe(map(res => res.data));
+    return this.http.get<Product>(`${this.base}/${id}`);
   }
 
   create(dto: ProductCreateRequest) {
-    return this.http.post<ProductResponse>(this.base, dto).pipe(map(res => res.data));
+    return this.http.post<Product>(this.base, dto);
   }
 
   update(id: number, dto: ProductUpdateBasicInfoRequest) {
-    return this.http.patch<ProductResponse>(`${this.base}/${id}`, dto).pipe(map(res => res.data));
+    return this.http.patch<Product>(`${this.base}/${id}`, dto);
   }
 
   delete(id: number) {

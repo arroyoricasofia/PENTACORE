@@ -30,11 +30,6 @@ export const routes: Routes = [
           import('./features/products/products.routes').then((m) => m.PRODUCTS_ROUTES),
       },
       {
-        path: 'physical-counts',
-        loadChildren: () =>
-          import('./features/physical-count-report/physical-count-report.routes').then((m) => m.PHYSICAL_COUNT_REPORT_ROUTES),
-      },
-      {
         path: 'category',
         loadChildren: () =>
           import('./features/categories/category.routes').then((m) => m.CATEGORY_ROUTES),

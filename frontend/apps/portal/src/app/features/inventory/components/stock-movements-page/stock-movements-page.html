@@ -1,0 +1,97 @@
+<div class="inventoryToolbar">
+  <div class="searchContainer">
+    <p-inputgroup styleClass="p-inputtext-sm">
+      <p-inputgroup-addon>
+        <p-button icon="pi pi-search" variant="text" />
+      </p-inputgroup-addon>
+      <p-autocomplete
+        [(ngModel)]="movementsSearchQuery"
+        [suggestions]="movementsSearchSuggestions"
+        (completeMethod)="onMovementsSearch($event)"
+        (onSelect)="applyMovementsSearch()"
+        (onClear)="onMovementsSearchClear()"
+        [showClear]="true"
+        placeholder="Search movements..."
+        [fluid]="true"
+      />
+    </p-inputgroup>
+  </div>
+</div>
+
+<div class="dateRangeSection">
+  <div><p>Date Range</p></div>
+  <div class="dateContainer">
+    <div class="startDateContainer">
+      <label for="startDate">Start Date</label>
+      <p-datepicker
+        [(ngModel)]="movementStartDate"
+        [iconDisplay]="'input'"
+        [showIcon]="true"
+        inputId="startDate"
+      ></p-datepicker>
+    </div>
+    <div class="endDateContainer">
+      <label for="endDate">End Date</label>
+      <p-datepicker
+        [(ngModel)]="movementEndDate"
+        [iconDisplay]="'input'"
+        [showIcon]="true"
+        [disabled]="useCurrentDateAsEnd"
+        inputId="endDate"
+      ></p-datepicker>
+    </div>
+  </div>
+  <div class="checkboxApplyContainer">
+    <div class="checkboxContainer">
+      <p-checkbox
+        inputId="currentDate"
+        name="currentDateCheckbox"
+        value="currentDate"
+        [(ngModel)]="useCurrentDateAsEnd"
+        [binary]="true"
+      />
+      <label for="currentDate" class="ml-2"> Use current date/time for end date </label>
+    </div>
+    <p-button
+      label="Apply"
+      severity="primary"
+      [rounded]="false"
+      size="small"
+      (click)="applyMovementsDateFilter()"
+    ></p-button>
+  </div>
+</div>
+
+<div class="movementTableContainer">
+  <p-table
+    [value]="filteredMovements"
+    [paginator]="true"
+    [rowsPerPageOptions]="[10, 20]"
+    [rows]="10"
+  >
+    <ng-template #header>
+      <tr>
+        <th>Date</th>
+        <th>Product</th>
+        <th>SKU</th>
+        <th>Warehouse</th>
+        <th>Movement Type</th>
+        <th>Opening Stock</th>
+        <th>Closing Stock</th>
+        <th>Difference</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-movement>
+      <tr>
+        <td>{{ movement.date | date: 'short' }}</td>
+        <td>{{ movement.productName }}</td>
+        <td>{{ movement.sku }}</td>
+        <td>{{ movement.warehouse }}</td>
+        <td>{{ movement.movementType }}</td>
+        <td>{{ movement.openingStock }}</td>
+        <td>{{ movement.closingStock }}</td>
+        <td>{{ movement.difference }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

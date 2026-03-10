@@ -6,7 +6,7 @@ import {
   WarehouseStaffRequest,
   WarehouseUpdateRequest,
 } from '@pentacore/validators';
-import { Warehouse } from '@pentacore/models';
+import {Warehouse} from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
