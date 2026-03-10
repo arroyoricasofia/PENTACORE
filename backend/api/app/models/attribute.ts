@@ -19,10 +19,10 @@ export default class Attribute extends BaseModel {
   @column()
   declare measurement: Measurement
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
   @column.dateTime({ serializeAs: null })
@@ -30,7 +30,7 @@ export default class Attribute extends BaseModel {
 
   @beforeFind()
   static ignoreDeleted(query: ModelQueryBuilderContract<typeof Attribute>) {
-    query.whereNull('is_deleted')
+    query.whereNull('deleted_at')
   }
 
   public async softDelete() {

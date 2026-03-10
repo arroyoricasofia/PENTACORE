@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -44,7 +44,6 @@ interface StatusTab {
   selector: 'app-adjustments-page',
   imports: [
     CommonModule,
-    DatePipe,
     FormsModule,
     ButtonModule,
     InputGroupModule,

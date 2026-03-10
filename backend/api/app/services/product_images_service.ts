@@ -1,5 +1,6 @@
 import logger from '@adonisjs/core/services/logger'
 import Product from '#models/product'
+import drive from '@adonisjs/drive/services/main'
 
 export default class ProductImagesService {
   async setDefaultImage(productId: number, imageId: number) {
@@ -25,6 +26,12 @@ export default class ProductImagesService {
 
     if (product.thumbnailImageId === image.id) {
       throw Error('Cannot delete the default thumbnail image of the product')
+    }
+
+    // Only delete local files — skip external URLs (e.g. seeded picsum URLs)
+    if (image.imageUrl.startsWith('/uploads/')) {
+      const diskPath = image.imageUrl.replace(/^\/uploads\//, '')
+      await drive.use('fs').delete(diskPath)
     }
 
     await image.delete()

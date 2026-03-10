@@ -8,7 +8,7 @@
   </div>
   <div class="productsToolbar">
     <div class="searchContainer">
-      <p-inputgroup styleClass="p-inputtext-sm">
+      <p-inputgroup class="p-inputtext-sm">
         <p-inputgroup-addon>
           <p-button icon="pi pi-search" variant="text" />
         </p-inputgroup-addon>
@@ -17,6 +17,7 @@
           [suggestions]="searchSuggestions"
           (completeMethod)="onSearch($event)"
           (onSelect)="applyFilters()"
+          (keyup.enter)="applyFilters()"
           (onClear)="onSearchClear()"
           [showClear]="true"
           placeholder="Search products..."
@@ -26,12 +27,13 @@
     </div>
     <div class="productFilters">
       <p-treeselect
-        [options]="categoryOptions"
+        [options]="categoriesStore.tree()"
         [(ngModel)]="selectedCategory"
         (ngModelChange)="applyFilters()"
         placeholder="Category"
         class="filter-dropdown"
         [showClear]="true"
+        appendTo="body"
       />
 
       <p-select
@@ -42,15 +44,7 @@
         optionValue="value"
         placeholder="Product Status"
         class="filter-dropdown"
-      />
-
-      <p-select
-        [options]="sortOptions"
-        [(ngModel)]="selectedSort"
-        (ngModelChange)="applyFilters()"
-        optionLabel="label"
-        optionValue="value"
-        class="filter-dropdown sort-dropdown"
+        appendTo="body"
       />
 
       <p-button
@@ -62,16 +56,32 @@
       />
     </div>
   </div>
-  @for (product of paginatedProducts; track product.id) {
-    <div class="products-list">
-      @if (filteredProducts.length === 0) {
-        <div class="empty-state">
-          <i class="pi pi-box empty-icon"></i>
-          <p>No products found.</p>
-        </div>
-      }
-
-      @for (product of filteredProducts; track product.id) {
+  <p-paginator
+    [rows]="store.pageSize()"
+    [rowsPerPageOptions]="[5, 10, 20]"
+    [totalRecords]="store.totalRecords()"
+    [first]="(store.page() - 1) * store.pageSize()"
+    (onPageChange)="onPageChange($event)"
+    class="products-paginator"
+  />
+  @if (store.loading() && !store.hasProducts()) {
+    <div class="loading-state">
+      <i class="pi pi-spinner pi-spin loading-icon"></i>
+      <p>Loading products...</p>
+    </div>
+  } @else if (!store.hasProducts()) {
+    <div class="empty-state">
+      <i class="pi pi-box empty-icon"></i>
+      <p>No products found.</p>
+    </div>
+  } @else {
+    @if (store.loading()) {
+      <div class="loading-bar">
+        <div class="loading-bar-inner"></div>
+      </div>
+    }
+    <div class="products-list" [class.products-loading]="store.loading()">
+      @for (product of store.products(); track product.id) {
         <div class="product-card">
           <div
             class="product-row"
@@ -84,10 +94,12 @@
             <!-- Product Image -->
             <div class="product-image-wrapper">
               <img
-                [src]="product.image"
+                [ngSrc]=getImageUrl(product.thumbnail?.imageUrl)
+                [width]=`100`
+                [height]=`100`
                 [alt]="product.name"
                 class="product-image"
-                onerror="this.src = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG'"
+                (error)="onImageError($event)"
               />
             </div>
 
@@ -95,95 +107,91 @@
             <div class="product-info">
               <h3 class="product-name">{{ product.name }}</h3>
               <p class="product-category">
-                {{ product.category }}
+                {{ product.category?.name || 'Uncategorized' }}
                 <span class="category-separator"> &gt; </span>
-                {{ product.subcategory }}
+                {{ product.subCategory?.name || '' }}
               </p>
               <p class="product-price">
-                {{ formatPrice(product.minPrice) }} - {{ formatPrice(product.maxPrice) }}
+                {{ formatPrice(product.defaultVariation?.price) }}
               </p>
               <div class="product-meta">
-                <span class="stock-info">In stock: {{ product.stock }} pcs</span>
                 <p-tag
-                  [value]="product.status"
-                  [style]="getStatusStyle(product.status)"
+                  [value]="product.isActive ? 'Active' : 'Inactive'"
+                  [style]="getStatusStyle(product.isActive ? 'Active' : 'Inactive')"
                   class="status-tag"
                 />
               </div>
             </div>
 
-            <!-- Product Actions -->
+
             <div
               class="product-actions"
               (click)="$event.stopPropagation()"
               (keydown)="$event.stopPropagation()"
-              tabindex="0"
+              tabindex="-1"
               role="group"
             >
               <p-button
-                icon="pi pi-pencil"
+                icon="pi pi-ellipsis-v"
                 [text]="true"
                 [plain]="true"
-                pTooltip="Edit Product"
+                pTooltip="Actions"
                 tooltipPosition="top"
-                (onClick)="onEditProduct(product)"
+                (onClick)="openActionMenu($event, product)"
                 class="action-btn"
-              />
-              <p-button
-                icon="pi pi-trash"
-                severity="danger"
-                [text]="true"
-                pTooltip="Delete Product"
-                tooltipPosition="top"
-                (onClick)="onDeleteProduct(product)"
-                class="action-btn delete-btn"
+                aria-label="Product actions"
               />
             </div>
           </div>
 
-          <!-- View Variants Toggle -->
-          @if (product.variants.length > 0) {
+          <!-- View Variations Toggle -->
+          @if ((product.variationsCount || 0) > 0) {
             <div
               class="variants-toggle"
               (click)="toggleVariants(product)"
               (keydown.enter)="toggleVariants(product)"
               tabindex="0"
               role="button"
-              [attr.aria-expanded]="product.showVariants"
+              [attr.aria-expanded]="expandedProductIds()[product.id || 0]"
             >
-              <span>View Variants</span>
-              <i
-                class="pi"
-                [class.pi-chevron-up]="product.showVariants"
-                [class.pi-chevron-down]="!product.showVariants"
-              ></i>
+              <span>Variations</span>
+              @if (loadingVariations()[product.id || 0]) {
+                <i class="pi pi-spinner pi-spin"></i>
+              } @else {
+                <i
+                  class="pi"
+                  [class.pi-chevron-up]="expandedProductIds()[product.id || 0]"
+                  [class.pi-chevron-down]="!expandedProductIds()[product.id || 0]"
+                ></i>
+              }
             </div>
 
             <!-- Variants Panel -->
-            @if (product.showVariants) {
+            @if (expandedProductIds()[product.id || 0]) {
               <div class="variants-panel">
-                @for (variant of product.variants; track variant.id) {
+                @for (variation of productVariations()[product.id || 0]; track variation.id) {
                   <div class="variant-row">
                     <img
-                      [src]="variant.image"
-                      [alt]="variant.name"
+                      [ngSrc]=getImageUrl(variation.image?.imageUrl)
+                      [width]=`80`
+                      [height]=`80`
+                      [alt]="variation.name"
                       class="variant-image"
-                      onerror="this.src = 'https://placehold.co/56x56/e5e7eb/9ca3af?text=IMG'"
+                      (error)="onImageError($event)"
                     />
                     <div class="variant-info">
                       <div class="variant-name-row">
-                        <span class="variant-name">{{ variant.name }}</span>
-                        @if (variant.isDefault) {
+                        <span class="variant-name">{{ variation.name || variation.sku }}</span>
+                        @if (product.defaultVariationId === variation.id) {
                           <span class="default-badge">Default</span>
                         }
                       </div>
-                      <span class="variant-sku">{{ variant.sku }}</span>
-                      <span class="variant-price">{{ formatPrice(variant.price) }}</span>
+                      <span class="variant-sku">{{ variation.sku }}</span>
+                      <span class="variant-price">{{ formatPrice(variation.price) }}</span>
                       <div class="variant-meta">
-                        <span class="variant-stock">Instock: {{ variant.stock }} pcs</span>
                         <p-tag
-                          [value]="variant.status"
-                          [style]="getStatusStyle(variant.status)"
+                          [value]="variation.isAvailable ? 'Active' : 'Inactive'"
+                          [style]="getStatusStyle(variation.isAvailable ? 'Active' : 'Inactive')"
                           class="status-tag"
                         />
                       </div>
@@ -198,13 +206,16 @@
     </div>
   }
 
+
+  <p-menu #actionMenu [model]="menuItems" [popup]="true" />
+
   <p-paginator
-    [rows]="pageSize"
-    [totalRecords]="filteredProducts.length"
+    [rows]="store.pageSize()"
     [rowsPerPageOptions]="[5, 10, 20]"
-    [first]="currentPage * pageSize"
+    [totalRecords]="store.totalRecords()"
+    [first]="(store.page() - 1) * store.pageSize()"
     (onPageChange)="onPageChange($event)"
-    styleClass="products-paginator"
+    class="products-paginator"
   />
 </div>
 

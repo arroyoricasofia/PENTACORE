@@ -1,202 +1,352 @@
-<div class="detailsPage">
-  <div class="pageHeader">
-    <p-button
-      variant="text"
-      [rounded]="true"
-      icon="pi pi-angle-left"
-      (click)="navigateToProducts()"
-    />
-    <p class="header">Product Details</p>
-  </div>
+@let product = store.productInfo();
+@let loading = store.loading();
 
-  <div class="topSection">
-    <div class="galleryCard">
-      <div class="thumbnails">
-        @for (img of product.images; track $index) {
-          <div
-            class="thumbnail"
-            [class.active]="selectedImageIndex === $index"
-            (click)="selectedImageIndex = $index"
-            (keydown.enter)="selectedImageIndex = $index"
-            tabindex="0"
-            role="button"
-            [attr.aria-label]="'View image ' + ($index + 1)"
-          >
-            <img
-              [src]="img"
-              alt="Product image"
-              onerror="this.src = 'https://placehold.co/56x56/e5e7eb/9ca3af?text=IMG'"
+@if (loading) {
+  <div class="loadingState">
+    <i class="pi pi-spin pi-spinner"></i>
+    <span>Loading product…</span>
+  </div>
+}
+
+@if (!loading && product) {
+
+  <!-- Product Info Card -->
+  <div class="section infoCard">
+    <div class="sectionHeader">
+      @if (!isEditingProduct) {
+        <h2 class="productName">{{ product.name }}</h2>
+        <p-button
+          icon="pi pi-pencil"
+          [text]="true"
+          [plain]="true"
+          pTooltip="Edit Product"
+          tooltipPosition="left"
+          (onClick)="onEdit()"
+          class="edit-btn"
+        />
+      } @else {
+        <div class="productEditForm">
+          <div class="productEditRow">
+            <p class="productEditLabel">Name</p>
+            <input
+              pInputText
+              [(ngModel)]="productEditDraft.name"
+              class="productEditInput"
+              placeholder="Product name"
             />
           </div>
+          <div class="productEditRow">
+            <p class="productEditLabel">Subcategory</p>
+            <p-select
+              [options]="subCategoryOptions"
+              [(ngModel)]="productEditDraft.subCategoryId"
+              optionLabel="label"
+              optionValue="value"
+              [showClear]="true"
+              placeholder="None"
+              styleClass="productEditSelect"
+              appendTo="body"
+            />
+          </div>
+          <div class="productEditActions">
+            <p-button
+              icon="pi pi-check"
+              label="Save"
+              severity="success"
+              size="small"
+              (onClick)="saveProductEdit()"
+              [disabled]="!isProductEditDirty() || productEditSaving"
+              [loading]="productEditSaving"
+            />
+            <p-button
+              icon="pi pi-times"
+              label="Cancel"
+              severity="secondary"
+              [text]="true"
+              size="small"
+              (onClick)="cancelProductEdit()"
+              [disabled]="productEditSaving"
+            />
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Image Gallery: show all images; mark the thumbnail with a border -->
+    @if ((product.images ?? []).length > 0) {
+      <div class="imageGallery">
+        @for (img of (product.images ?? []); track img.id) {
+          <img
+            [src]="img.imageUrl"
+            [alt]="product.name"
+            [class.thumbnailImg]="img.id === product.thumbnailImageId"
+            [class.galleryImg]="img.id !== product.thumbnailImageId"
+            onerror="this.src='https://placehold.co/80x80/e5e7eb/9ca3af?text=IMG'"
+          />
         }
       </div>
-      <div class="mainImage">
-        <img
-          [src]="product.images[selectedImageIndex]"
-          alt="Main product image"
-          class="mainImg"
-          onerror="this.src = 'https://placehold.co/260x260/e5e7eb/9ca3af?text=IMG'"
+    }
+
+    <div class="infoGrid">
+      <span class="infoLabel">Status:</span>
+      <span class="infoValue">
+        <p-tag
+          [value]="product.isActive ? 'Active' : 'Inactive'"
+          [style]="getStatusStyle(product.isActive)"
         />
-      </div>
+      </span>
+
+      <span class="infoLabel">Category:</span>
+      <span class="infoValue">{{ product.category?.name ?? '—' }}</span>
+
+      <span class="infoLabel">Subcategory:</span>
+      <span class="infoValue">{{ product.subCategory?.name ?? '—' }}</span>
+
+      @if (product.defaultVariation) {
+        <span class="infoLabel">Base Price:</span>
+        <span class="infoValue">{{ formatPrice(product.defaultVariation.price) }}</span>
+
+        <span class="infoLabel">SRP:</span>
+        <span class="infoValue">{{ formatPrice(product.defaultVariation.srp) }}</span>
+      }
+
+      <span class="infoLabel">Variations:</span>
+      <span class="infoValue">{{ product.variationsCount }}</span>
     </div>
 
-    <div class="rightColumn">
-      <div class="infoCard">
-        <div class="infoHeader">
-          <h2 class="productName">{{ product.name }}</h2>
-          <p-button
-            icon="pi pi-pencil"
-            [text]="true"
-            [plain]="true"
-            pTooltip="Edit Product"
-            tooltipPosition="left"
-            (onClick)="onEdit()"
-            class="edit-btn"
-          />
-        </div>
-
-        <div class="infoGrid">
-          <span class="infoLabel">Main Category:</span>
-          <span class="infoValue">{{ product.mainCategory }}</span>
-
-          <span class="infoLabel">Subcategory:</span>
-          <span class="infoValue">{{ product.subcategory }}</span>
-
-          <span class="infoLabel">Status:</span>
-          <span>
-            <p-tag [value]="product.status" [style]="getStatusStyle(product.status)" />
-          </span>
-
-          <span class="infoLabel">Total Stock:</span>
-          <span class="infoValue">{{ product.totalStock }}</span>
-
-          <span class="infoLabel">Total Value:</span>
-          <span class="infoValue">{{ formatPrice(product.totalValue) }}</span>
+    <!-- Category Attributes -->
+    @if (categoryAttributes.length > 0) {
+      <div class="attributeSection">
+        <h4 class="attrSectionTitle">Attributes</h4>
+        <div class="attrChips">
+          @for (attr of categoryAttributes; track attr.id) {
+            <span class="attrBadge">{{ attr.name }}</span>
+          }
         </div>
       </div>
-
-      <div class="descriptionCard">
-        <div class="infoHeader">
-          <h3 class="descriptionTitle">Description</h3>
-          <p-button
-            icon="pi pi-pencil"
-            [text]="true"
-            [plain]="true"
-            pTooltip="Edit Description"
-            tooltipPosition="left"
-            (onClick)="onEditDescription()"
-            class="edit-btn"
-          />
-        </div>
-        <p class="descriptionText">{{ product.description || '' }}</p>
-      </div>
-    </div>
+    }
   </div>
 
-  <div class="tabsSection">
-    <p-tabs [(value)]="activeTab">
-      <p-tablist>
-        <p-tab value="variants">Variants</p-tab>
-        <p-tab value="associated">Associated Products</p-tab>
-      </p-tablist>
+  <!-- Variants Section -->
+  <div class="section">
+    <div class="sectionHeader">
+      <h3 class="sectionTitle">Variants</h3>
+      <p-button
+        label="Add Variation"
+        icon="pi pi-plus"
+        (onClick)="onAddVariation()"
+        severity="primary"
+        size="small"
+        [disabled]="isAddingVariation || editingVariationId !== null"
+      />
+    </div>
 
-      <p-tabpanels>
-        <p-tabpanel value="variants">
-          <div class="tabToolbar">
-            <p-button
-              label="Add Variations"
-              (onClick)="onAddVariation()"
-              severity="primary"
-              class="add-btn"
-            />
-          </div>
-          <p-table [value]="product.variants" styleClass="variants-table">
-            <ng-template #header>
-              <tr>
-                <th>Image</th>
-                <th>Variant</th>
-                <th>SKU</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-variant>
-              <tr>
-                <td>
-                  <div class="variantImgWrapper">
-                    <img
-                      [src]="variant.image"
-                      [alt]="variant.name"
-                      class="variantImg"
-                      onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
+    <p-table [value]="product.variations ?? []" styleClass="variants-table">
+      <ng-template #header>
+        <tr>
+          <th>Image</th>
+          <th>Name / SKU</th>
+          <th>Attributes</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-variant>
+        <tr [class.row--editing]="isEditing(variant)">
+
+          <!-- Image -->
+          <td>
+            <div class="variantImgWrapper">
+              <img
+                [src]="getVariantImageUrl(variant)"
+                [alt]="variant.sku"
+                class="variantImg"
+                onerror="this.src='https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
+              />
+            </div>
+          </td>
+
+          <!-- Name + SKU -->
+          <td>
+            <div class="skuCell">
+              @if (variant.name) {
+                <span class="variantName">{{ variant.name }}</span>
+              }
+              <span class="variantSku">{{ variant.sku }}</span>
+            </div>
+          </td>
+
+          <!-- Attributes: chips (read) or selects (edit) -->
+          <td>
+            <div class="attrCell">
+              @if (isEditing(variant)) {
+                @for (av of variant.attributeValues ?? []; track av.id) {
+                  <div class="attrEditRow">
+                    <span class="attrLabel">{{ av.attribute?.name ?? 'Attr' }}</span>
+                    <p-select
+                      [options]="attrOptionsMap()[av.attributeId]"
+                      [(ngModel)]="editDraft.attrValues[av.attributeId]"
+                      optionLabel="label"
+                      optionValue="value"
+                      styleClass="attr-select"
+                      appendTo="body"
                     />
                   </div>
-                </td>
-                <td>{{ variant.name }}</td>
-                <td class="skuCell">{{ variant.sku }}</td>
-                <td>{{ formatPrice(variant.price) }}</td>
-                <td>{{ variant.stock }}</td>
-                <td>
-                  <p-tag [value]="variant.status" [style]="getStatusStyle(variant.status)" />
-                </td>
-                <td>
-                  <p-button
-                    icon="pi pi-pencil"
-                    [text]="true"
-                    [plain]="true"
-                    pTooltip="Edit Variant"
-                    tooltipPosition="top"
-                    (onClick)="onEditVariant(variant)"
-                    class="edit-btn"
-                  />
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </p-tabpanel>
-
-        <p-tabpanel value="associated">
-          <div class="tabToolbar">
-            <p-button
-              label="Add Associated Products"
-              (onClick)="onAddAssociated()"
-              severity="primary"
-              class="add-btn"
-            />
-          </div>
-          <div class="associatedList">
-            @for (ap of product.associatedProducts; track ap.sku) {
-              <div class="associatedRow">
-                <img
-                  [src]="ap.image"
-                  [alt]="ap.name"
-                  class="associatedImg"
-                  onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
-                />
-                <div class="associatedInfo">
-                  <div class="associatedNameRow">
-                    <span class="associatedName">{{ ap.name }}</span>
-                    <p-tag [value]="ap.status" [style]="getStatusStyle(ap.status)" />
-                  </div>
-                  <span class="associatedSku">{{ ap.sku }}</span>
-                  <span class="associatedPrice">{{ formatPrice(ap.price) }}</span>
+                }
+              } @else {
+                <div class="attrChipWrap">
+                  @for (av of variant.attributeValues ?? []; track av.id) {
+                    <div class="attrChipRow">
+                      <span class="attrLabel">{{ av.attribute?.name ?? 'Attr' }}</span>
+                      <span class="attrChip">{{ av.value }}</span>
+                    </div>
+                  }
+                  @if ((variant.attributeValues ?? []).length === 0) {
+                    <span class="emptyAttr">—</span>
+                  }
                 </div>
+              }
+            </div>
+          </td>
+
+          <!-- Status: always static -->
+          <td>
+            <p-tag
+              [value]="variant.isAvailable ? 'Active' : 'Inactive'"
+              [style]="getStatusStyle(variant.isAvailable)"
+            />
+          </td>
+
+          <!-- Actions -->
+          <td>
+            <div class="actionsCell">
+              @if (isEditing(variant)) {
                 <p-button
-                  icon="pi pi-pencil"
+                  icon="pi pi-check"
+                  severity="success"
+                  [text]="true"
+                  pTooltip="Save"
+                  tooltipPosition="top"
+                  (onClick)="saveEdit(variant)"
+                  class="row-action-btn"
+                  [disabled]="!isDirty()"
+                />
+                <p-button
+                  icon="pi pi-times"
                   [text]="true"
                   [plain]="true"
-                  pTooltip="Edit"
+                  pTooltip="Cancel"
                   tooltipPosition="top"
-                  (onClick)="onEditAssociated(ap)"
-                  class="edit-btn associatedEdit"
+                  (onClick)="cancelEdit()"
+                  class="row-action-btn"
+                />
+              } @else {
+                <p-button
+                  icon="pi pi-ellipsis-v"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Options"
+                  tooltipPosition="top"
+                  (onClick)="openVariationMenu($event, varMenu, variant)"
+                  class="row-action-btn"
+                  [disabled]="editingVariationId !== null"
+                  [loading]="isDeletingVariation && activeVariationForMenu?.id === variant.id"
+                />
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <!-- Inline add-variation row -->
+      @if (isAddingVariation) {
+        <ng-template #footer>
+          <tr class="row--editing">
+
+            <!-- Image placeholder -->
+            <td>
+              <div class="variantImgWrapper">
+                <img
+                  src="https://placehold.co/48x48/e5e7eb/9ca3af?text=NEW"
+                  alt="new variation"
+                  class="variantImg"
                 />
               </div>
-            }
-          </div>
-        </p-tabpanel>
-      </p-tabpanels>
-    </p-tabs>
+            </td>
+
+            <!-- Name placeholder -->
+            <td>
+              <div class="skuCell">
+                <span class="variantName">New Variation</span>
+                <span class="variantSku">—</span>
+              </div>
+            </td>
+
+            <!-- Attribute selects -->
+            <td>
+              <div class="attrCell">
+                @for (attr of categoryAttributes; track attr.id) {
+                  <div class="attrEditRow">
+                    <span class="attrLabel">{{ attr.name }}</span>
+                    <p-select
+                      [options]="attrOptionsMap()[attr.id]"
+                      [(ngModel)]="addDraft[attr.id]"
+                      optionLabel="label"
+                      optionValue="value"
+                      placeholder="Select…"
+                      styleClass="attr-select"
+                      appendTo="body"
+                    />
+                  </div>
+                }
+                @if (isAddDuplicate()) {
+                  <span class="duplicateWarn">⚠ This combination already exists</span>
+                }
+              </div>
+            </td>
+
+            <!-- Status: blank for new row -->
+            <td></td>
+
+            <!-- Actions -->
+            <td>
+              <div class="actionsCell">
+                <p-button
+                  icon="pi pi-check"
+                  severity="success"
+                  [text]="true"
+                  pTooltip="Create Variation"
+                  tooltipPosition="top"
+                  (onClick)="saveAdd()"
+                  class="row-action-btn"
+                  [disabled]="!isAddComplete() || isAddDuplicate() || addSaving"
+                  [loading]="addSaving"
+                />
+                <p-button
+                  icon="pi pi-times"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Cancel"
+                  tooltipPosition="top"
+                  (onClick)="cancelAdd()"
+                  class="row-action-btn"
+                />
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      }
+    </p-table>
   </div>
-</div>
+}
+
+@if (!loading && !product) {
+  <div class="loadingState">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>Product not found.</span>
+  </div>
+}
+
+<p-confirmDialog [style]="{width: '450px'}"></p-confirmDialog>
+<p-menu #varMenu [popup]="true" [model]="variationMenuOptions"></p-menu>

@@ -35,7 +35,7 @@ export default class InventorySnapshotItem extends BaseModel {
   @column()
   declare isActive: boolean
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
   @belongsTo(() => InventorySnapshot, { foreignKey: 'snapshotId' })

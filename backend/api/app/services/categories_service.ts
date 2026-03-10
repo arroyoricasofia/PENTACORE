@@ -1,9 +1,5 @@
 ﻿import Category from '#models/category'
-import {
-  type CategoryCreateRequest,
-  type ReturnPolicyCreateRequest,
-  type VariationAttributesIndexResponse,
-} from '@pentacore/validators'
+import { type CategoryCreateRequest, type ReturnPolicyCreateRequest } from '@pentacore/validators'
 import ReturnPolicy from '#models/return_policy'
 import logger from '@adonisjs/core/services/logger'
 import ReturnPoliciesService from '#services/return_policies_service'
@@ -36,39 +32,35 @@ export default class CategoriesService {
       category = await Category.query()
         .where('slug', id)
         .withScopes((scopes) => scopes.ignoreDeleted)
-        .first()
+        .preload('attributes', (attrQuery) => {
+          attrQuery.select('id', 'name', 'measurement', 'categoryId').orderBy('id', 'asc')
+          attrQuery.preload('values', (valQuery) => {
+            valQuery.select('id', 'value').orderBy('id', 'asc')
+          })
+        })
+        .preload('subCategories', (subQuery) => {
+          subQuery.select('id', 'name', 'categoryId').orderBy('id', 'asc')
+        })
+        .firstOrFail()
     } else {
       category = await Category.query()
         .where('id', id)
         .withScopes((scopes) => scopes.ignoreDeleted)
-        .first()
+        .preload('attributes', (attrQuery) => {
+          attrQuery.select('id', 'name', 'measurement', 'categoryId').orderBy('id', 'asc')
+          attrQuery.preload('values', (valQuery) => {
+            valQuery.select('id', 'value').orderBy('id', 'asc')
+          })
+        })
+        .preload('subCategories', (subQuery) => {
+          subQuery.select('id', 'name', 'categoryId').orderBy('id', 'asc')
+        })
+        .firstOrFail()
     }
 
-    if (!category) {
-      logger.error('Invalid parameters for WarehousesController store', id)
-      throw new Error('Category not found')
-    }
-    const attributes: VariationAttributesIndexResponse = {}
+    logger.info('Fetching category attributes', { categoryId: id })
 
-    const attrs = await category.related('attributes').query().orderBy('id', 'asc')
-
-    logger.info('Fetching category attributes', { categoryId: id, attributesCount: attrs.length })
-    await Promise.all(
-      attrs.map(async (attr) => {
-        if (!attributes[attr.name]) {
-          attributes[attr.name] = []
-        }
-        const values = await attr.related('values').query().orderBy('id', 'asc')
-        const existingIds = new Set(attributes[attr.name].map((v) => v?.id))
-        for (const val of values) {
-          if (!existingIds.has(val.id)) {
-            attributes[attr.name].push(val)
-          }
-        }
-      })
-    )
-
-    return { Category: category.toJSON(), attributes }
+    return category
   }
 
   async createCategory(request: CategoryCreateRequest) {

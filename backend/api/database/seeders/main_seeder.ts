@@ -292,10 +292,7 @@ export default class MainSeeder extends BaseSeeder {
       // Attach attribute values to variations
       for (const variation of variations) {
         const values = attributeValues.slice(0, 3)
-        const attachData = Object.fromEntries(
-          values.map((v) => [v.id, { measurement: category.measurement }])
-        )
-        await variation.related('attributeValues').attach(attachData)
+        await variation.related('attributeValues').attach(values.map((v) => v.id))
       }
 
       // Create warehouse stocks

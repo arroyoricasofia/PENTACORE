@@ -1,0 +1,38 @@
+<div class="productContainer">
+  <div class="pageHeader">
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (click)="navigateToProducts()"
+      aria-label="Back to products"
+    />
+    <p class="pageTitle">Product Details</p>
+  </div>
+
+  <!-- Tab Navigation -->
+  <div class="tabBar">
+    <a
+      class="tabItem"
+      [routerLink]="['details']"
+      routerLinkActive="tabItem--active"
+      id="tab-product-info"
+    >
+      <i class="pi pi-box"></i>
+      Product Info
+    </a>
+    <a
+      class="tabItem"
+      [routerLink]="['listing']"
+      routerLinkActive="tabItem--active"
+      id="tab-listing"
+    >
+      <i class="pi pi-tag"></i>
+      Listing
+    </a>
+  </div>
+
+  <div class="tabContent">
+    <router-outlet />
+  </div>
+</div>

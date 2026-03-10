@@ -1,5 +1,4 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { Measurement } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'products'
@@ -13,7 +12,7 @@ export default class extends BaseSchema {
         .unsigned()
         .references('sub_categories.id')
         .nullable()
-        .onDelete('CASCADE')
+        .onDelete('SET NULL')
 
       table.string('slug').notNullable().unique()
       table.string('name').notNullable()
@@ -21,7 +20,6 @@ export default class extends BaseSchema {
       table.timestamp('created_at')
       table.timestamp('updated_at')
       table.timestamp('deleted_at').nullable()
-      table.enum('measurement', Object.values(Measurement)).notNullable()
     })
   }
 

@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 
 import { ProductDetailsPage } from './product-details-page';
+import { ProductDetailStore } from '../../store/product-detail.store';
 
 describe('ProductDetailsPage', () => {
   let component: ProductDetailsPage;
@@ -20,7 +22,8 @@ describe('ProductDetailsPage', () => {
     };
 
     await TestBed.configureTestingModule({
-      imports: [ProductDetailsPage, RouterTestingModule],
+      imports: [ProductDetailsPage],
+      providers: [provideRouter([]), provideHttpClient(), ProductDetailStore],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ProductDetailsPage);

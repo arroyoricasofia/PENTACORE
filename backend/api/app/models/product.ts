@@ -10,7 +10,6 @@ import {
 } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Category from '#models/category'
-import { Measurement } from '@pentacore/models'
 import ProductImage from '#models/product_image'
 import Variation from '#models/variation'
 import SubCategory from '#models/sub_category'
@@ -24,7 +23,7 @@ export default class Product extends BaseModel {
   declare categoryId: number
 
   @column()
-  declare subCategoryId: number
+  declare subCategoryId: number | null
 
   @column()
   declare slug: string
@@ -44,13 +43,10 @@ export default class Product extends BaseModel {
   @column()
   declare thumbnailImageId: number | null
 
-  @column()
-  declare measurement: Measurement
-
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
   @column.dateTime({ serializeAs: null })
@@ -59,6 +55,16 @@ export default class Product extends BaseModel {
   @computed()
   get variationsCount(): number {
     return Number(this.$extras.variationsCount ?? 0)
+  }
+
+  @computed()
+  get activeVariations(): number {
+    return Number(this.$extras.activeVariations ?? 0)
+  }
+
+  @computed()
+  get isActive(): boolean {
+    return Number(this.$extras.activeVariations) > 0
   }
 
   static ignoreDeleted = scope((query) => {
@@ -80,7 +86,7 @@ export default class Product extends BaseModel {
     product.slug = createSlug(product.name)
   }
 
-  @belongsTo(() => Category)
+  @belongsTo(() => Category, { foreignKey: 'categoryId' })
   declare category: BelongsTo<typeof Category>
 
   @belongsTo(() => SubCategory)

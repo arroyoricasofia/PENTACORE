@@ -88,10 +88,10 @@ export default class PhysicalCountVariance extends BaseModel {
   @column()
   declare isClosingComplete: boolean
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
   @belongsTo(() => PhysicalCountReport)

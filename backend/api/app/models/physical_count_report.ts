@@ -43,7 +43,7 @@ export default class PhysicalCountReport extends BaseModel {
   @column.dateTime()
   declare closingTime: DateTime
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
   @beforeCreate()

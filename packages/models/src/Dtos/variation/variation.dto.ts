@@ -8,6 +8,7 @@ import { InventoryOrderItem } from "../inventory-order/inventory-order-item.dto.
 export interface Variation {
     id: number
     productId: number
+    name: string | null
     sku: string
     isAvailable: boolean | null
     price: number | null

@@ -24,7 +24,7 @@ export default class Address extends BaseModel {
   @column()
   declare provinceId: number
 
-  @column.dateTime({ autoCreate: true })
+  @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
   @belongsTo(() => Country)
