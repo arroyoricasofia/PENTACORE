@@ -25,15 +25,7 @@ export class AddressSchema extends BaseModel {
 }
 
 export class AdjustmentItemSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'adjustmentId',
-    'variationId',
-    'supply',
-    'quantity',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'adjustmentId', 'variationId', 'supply', 'quantity', 'createdAt', 'updatedAt'] as const
   $columns = AdjustmentItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -52,18 +44,7 @@ export class AdjustmentItemSchema extends BaseModel {
 }
 
 export class AdjustmentSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'warehouseId',
-    'createdBy',
-    'completedBy',
-    'warehouseSupervisor',
-    'reason',
-    'status',
-    'createdAt',
-    'updatedAt',
-    'deletedAt',
-  ] as const
+  static $columns = ['id', 'warehouseId', 'createdBy', 'completedBy', 'warehouseSupervisor', 'reason', 'status', 'createdAt', 'updatedAt', 'deletedAt'] as const
   $columns = AdjustmentSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -105,15 +86,7 @@ export class AttributeValueSchema extends BaseModel {
 }
 
 export class AttributeSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'name',
-    'measurement',
-    'categoryId',
-    'createdAt',
-    'updatedAt',
-    'deletedAt',
-  ] as const
+  static $columns = ['id', 'name', 'measurement', 'categoryId', 'createdAt', 'updatedAt', 'deletedAt'] as const
   $columns = AttributeSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -132,19 +105,7 @@ export class AttributeSchema extends BaseModel {
 }
 
 export class BudgetingSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'name',
-    'amount',
-    'category',
-    'type',
-    'value',
-    'description',
-    'minValue',
-    'maxValue',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'name', 'amount', 'category', 'type', 'value', 'description', 'minValue', 'maxValue', 'createdAt', 'updatedAt'] as const
   $columns = BudgetingSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -182,17 +143,7 @@ export class CacheSchema extends BaseModel {
 }
 
 export class CategorySchema extends BaseModel {
-  static $columns = [
-    'id',
-    'name',
-    'slug',
-    'measurement',
-    'path',
-    'returnPolicyId',
-    'createdAt',
-    'updatedAt',
-    'deletedAt',
-  ] as const
+  static $columns = ['id', 'name', 'slug', 'measurement', 'path', 'returnPolicyId', 'createdAt', 'updatedAt', 'deletedAt'] as const
   $columns = CategorySchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -226,14 +177,7 @@ export class CitySchema extends BaseModel {
 }
 
 export class CountrySchema extends BaseModel {
-  static $columns = [
-    'id',
-    'countryCode',
-    'name',
-    'officialName',
-    'phonePrefix',
-    'currency',
-  ] as const
+  static $columns = ['id', 'countryCode', 'name', 'officialName', 'phonePrefix', 'currency'] as const
   $columns = CountrySchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -250,15 +194,7 @@ export class CountrySchema extends BaseModel {
 }
 
 export class CustomerProfileSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'userId',
-    'companyName',
-    'defaultDeliveryMethod',
-    'defaultPaymentMethod',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'userId', 'companyName', 'defaultDeliveryMethod', 'defaultPaymentMethod', 'createdAt', 'updatedAt'] as const
   $columns = CustomerProfileSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -277,18 +213,7 @@ export class CustomerProfileSchema extends BaseModel {
 }
 
 export class InventoryOrderItemSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'inventoryOrderId',
-    'variationId',
-    'expectedAmount',
-    'supply',
-    'received',
-    'receivedDamaged',
-    'receivedSemiDamaged',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'inventoryOrderId', 'variationId', 'expectedAmount', 'supply', 'received', 'receivedDamaged', 'receivedSemiDamaged', 'createdAt', 'updatedAt'] as const
   $columns = InventoryOrderItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -324,19 +249,7 @@ export class InventoryOrderStaffSchema extends BaseModel {
 }
 
 export class InventoryOrderSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'type',
-    'status',
-    'expectedDeliveryDate',
-    'completedAt',
-    'warehouseId',
-    'note',
-    'createdBy',
-    'verifiedBy',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'type', 'status', 'expectedDeliveryDate', 'completedAt', 'warehouseId', 'note', 'createdBy', 'verifiedBy', 'createdAt', 'updatedAt'] as const
   $columns = InventoryOrderSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -363,19 +276,7 @@ export class InventoryOrderSchema extends BaseModel {
 }
 
 export class InventorySnapshotItemSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'snapshotId',
-    'variationId',
-    'good',
-    'semiDamaged',
-    'damaged',
-    'reserved',
-    'criticalLevel',
-    'lowStockLevel',
-    'isActive',
-    'createdAt',
-  ] as const
+  static $columns = ['id', 'snapshotId', 'variationId', 'good', 'semiDamaged', 'damaged', 'reserved', 'criticalLevel', 'lowStockLevel', 'isActive', 'createdAt'] as const
   $columns = InventorySnapshotItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -419,21 +320,7 @@ export class InventorySnapshotSchema extends BaseModel {
 }
 
 export class OAuthProviderSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'userId',
-    'userProviderId',
-    'providerName',
-    'isEmailVerified',
-    'name',
-    'avatarUrl',
-    'accessToken',
-    'refreshToken',
-    'expiresAt',
-    'revokedAt',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'userId', 'userProviderId', 'providerName', 'isEmailVerified', 'name', 'avatarUrl', 'accessToken', 'refreshToken', 'expiresAt', 'revokedAt', 'createdAt', 'updatedAt'] as const
   $columns = OAuthProviderSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -477,17 +364,7 @@ export class PermissionSchema extends BaseModel {
 }
 
 export class PhysicalCountReportItemSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'reportId',
-    'variationId',
-    'time',
-    'good',
-    'semiDamaged',
-    'damaged',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'reportId', 'variationId', 'time', 'good', 'semiDamaged', 'damaged', 'createdAt', 'updatedAt'] as const
   $columns = PhysicalCountReportItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -510,18 +387,7 @@ export class PhysicalCountReportItemSchema extends BaseModel {
 }
 
 export class PhysicalCountReportSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'warehouseId',
-    'createdBy',
-    'countedBy',
-    'note',
-    'date',
-    'status',
-    'openingTime',
-    'closingTime',
-    'createdAt',
-  ] as const
+  static $columns = ['id', 'warehouseId', 'createdBy', 'countedBy', 'note', 'date', 'status', 'openingTime', 'closingTime', 'createdAt'] as const
   $columns = PhysicalCountReportSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -546,35 +412,7 @@ export class PhysicalCountReportSchema extends BaseModel {
 }
 
 export class PhysicalCountVarianceSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'reportId',
-    'variationId',
-    'openingSnapshotGood',
-    'openingSnapshotSemiDamaged',
-    'openingSnapshotDamaged',
-    'openingCountedGood',
-    'openingCountedSemiDamaged',
-    'openingCountedDamaged',
-    'openingVarianceGood',
-    'openingVarianceSemiDamaged',
-    'openingVarianceDamaged',
-    'closingSnapshotGood',
-    'closingSnapshotSemiDamaged',
-    'closingSnapshotDamaged',
-    'closingCountedGood',
-    'closingCountedSemiDamaged',
-    'closingCountedDamaged',
-    'closingVarianceGood',
-    'closingVarianceSemiDamaged',
-    'closingVarianceDamaged',
-    'hasOpeningVariance',
-    'hasClosingVariance',
-    'hasVariance',
-    'isClosingComplete',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'reportId', 'variationId', 'openingSnapshotGood', 'openingSnapshotSemiDamaged', 'openingSnapshotDamaged', 'openingCountedGood', 'openingCountedSemiDamaged', 'openingCountedDamaged', 'openingVarianceGood', 'openingVarianceSemiDamaged', 'openingVarianceDamaged', 'closingSnapshotGood', 'closingSnapshotSemiDamaged', 'closingSnapshotDamaged', 'closingCountedGood', 'closingCountedSemiDamaged', 'closingCountedDamaged', 'closingVarianceGood', 'closingVarianceSemiDamaged', 'closingVarianceDamaged', 'hasOpeningVariance', 'hasClosingVariance', 'hasVariance', 'isClosingComplete', 'createdAt', 'updatedAt'] as const
   $columns = PhysicalCountVarianceSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -650,22 +488,7 @@ export class ProductImageSchema extends BaseModel {
 }
 
 export class ProductSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'categoryId',
-    'subCategoryId',
-    'slug',
-    'name',
-    'description',
-    'createdAt',
-    'updatedAt',
-    'deletedAt',
-    'measurement',
-    'defaultImage',
-    'associatedVariationId',
-    'thumbnailImageId',
-    'defaultVariationId',
-  ] as const
+  static $columns = ['id', 'categoryId', 'subCategoryId', 'slug', 'name', 'description', 'createdAt', 'updatedAt', 'deletedAt', 'measurement', 'defaultImage', 'associatedVariationId', 'thumbnailImageId', 'defaultVariationId'] as const
   $columns = ProductSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -711,14 +534,7 @@ export class ProvinceSchema extends BaseModel {
 }
 
 export class PurchaseOrderSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'inventoryOrderId',
-    'supplierId',
-    'budgetingId',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'inventoryOrderId', 'supplierId', 'budgetingId', 'createdAt', 'updatedAt'] as const
   $columns = PurchaseOrderSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -783,19 +599,7 @@ export class RoleSchema extends BaseModel {
 }
 
 export class StockMovementSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'variationId',
-    'warehouseId',
-    'supply',
-    'transactionType',
-    'quantity',
-    'previousQuantity',
-    'newQuantity',
-    'referenceType',
-    'referenceId',
-    'createdAt',
-  ] as const
+  static $columns = ['id', 'variationId', 'warehouseId', 'supply', 'transactionType', 'quantity', 'previousQuantity', 'newQuantity', 'referenceType', 'referenceId', 'createdAt'] as const
   $columns = StockMovementSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -839,16 +643,7 @@ export class SubCategorySchema extends BaseModel {
 }
 
 export class SupplierSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'name',
-    'email',
-    'phoneNumber',
-    'addressId',
-    'createdAt',
-    'updatedAt',
-    'deletedAt',
-  ] as const
+  static $columns = ['id', 'name', 'email', 'phoneNumber', 'addressId', 'createdAt', 'updatedAt', 'deletedAt'] as const
   $columns = SupplierSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -908,24 +703,7 @@ export class UserRoleSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'email',
-    'password',
-    'isEmailVerified',
-    'emailVerifiedAt',
-    'userType',
-    'firstName',
-    'lastName',
-    'contactNo',
-    'isActive',
-    'lastLoginAt',
-    'createdAt',
-    'updatedAt',
-    'deletedAt',
-    'normalizedUsername',
-    'warehouseScope',
-  ] as const
+  static $columns = ['id', 'email', 'password', 'isEmailVerified', 'emailVerifiedAt', 'userType', 'firstName', 'lastName', 'contactNo', 'isActive', 'lastLoginAt', 'createdAt', 'updatedAt', 'deletedAt', 'normalizedUsername', 'warehouseScope'] as const
   $columns = UserSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -962,38 +740,25 @@ export class UserSchema extends BaseModel {
 }
 
 export class VariationAttributeSchema extends BaseModel {
-  static $columns = ['variationId', 'attributeValueId', 'createdAt'] as const
+  static $columns = ['variationId', 'attributeValueId', 'measurement', 'createdAt'] as const
   $columns = VariationAttributeSchema.$columns
   @column()
   declare variationId: number
   @column()
   declare attributeValueId: number
+  @column()
+  declare measurement: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
 }
 
 export class VariationSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'productId',
-    'name',
-    'sku',
-    'isAvailable',
-    'price',
-    'srp',
-    'imageId',
-    'forReview',
-    'createdAt',
-    'updatedAt',
-    'deletedAt',
-  ] as const
+  static $columns = ['id', 'productId', 'sku', 'isAvailable', 'price', 'srp', 'imageId', 'forReview', 'createdAt', 'updatedAt', 'deletedAt'] as const
   $columns = VariationSchema.$columns
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare productId: number
-  @column()
-  declare name: string
   @column()
   declare sku: string
   @column()
@@ -1026,19 +791,7 @@ export class WarehouseScopeSchema extends BaseModel {
 }
 
 export class WarehouseStockBatchSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'warehouseStockId',
-    'supplierId',
-    'sourceWarehouseId',
-    'lotNumber',
-    'sourceType',
-    'good',
-    'semiDamaged',
-    'damaged',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'warehouseStockId', 'supplierId', 'sourceWarehouseId', 'lotNumber', 'sourceType', 'good', 'semiDamaged', 'damaged', 'createdAt', 'updatedAt'] as const
   $columns = WarehouseStockBatchSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -1065,20 +818,7 @@ export class WarehouseStockBatchSchema extends BaseModel {
 }
 
 export class WarehouseStockSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'warehouseId',
-    'variationId',
-    'isActive',
-    'criticalLevel',
-    'lowStockLevel',
-    'reserved',
-    'good',
-    'semiDamaged',
-    'damaged',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'warehouseId', 'variationId', 'isActive', 'criticalLevel', 'lowStockLevel', 'reserved', 'good', 'semiDamaged', 'damaged', 'createdAt', 'updatedAt'] as const
   $columns = WarehouseStockSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -1107,15 +847,7 @@ export class WarehouseStockSchema extends BaseModel {
 }
 
 export class WarehouseSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'name',
-    'addressId',
-    'isActive',
-    'createdAt',
-    'updatedAt',
-    'deletedAt',
-  ] as const
+  static $columns = ['id', 'name', 'addressId', 'isActive', 'createdAt', 'updatedAt', 'deletedAt'] as const
   $columns = WarehouseSchema.$columns
   @column({ isPrimary: true })
   declare id: string
