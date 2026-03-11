@@ -1,0 +1,79 @@
+<ng-template pTemplate="content">
+  @if (form) {
+    <form [formGroup]="form" class="profile-form">
+      <div class="form-card">
+        <div class="form-field">
+          <label class="field-label" for="fullName">Full Name</label>
+          <input
+            pInputText
+            formControlName="fullName"
+            id="fullName"
+            class="text-input"
+            [ngClass]="{ 'input-error': isInvalid('fullName') }"
+          />
+          @if (isInvalid('fullName')) {
+            <span class="error-msg">{{ getError('fullName') }}</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="companyName">Company Name</label>
+          <input
+            pInputText
+            formControlName="companyName"
+            id="companyName"
+            class="text-input"
+            [ngClass]="{ 'input-error': isInvalid('companyName') }"
+          />
+          @if (isInvalid('companyName')) {
+            <span class="error-msg">{{ getError('companyName') }}</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="email">Email Address</label>
+          <input
+            pInputText
+            formControlName="email"
+            id="email"
+            class="text-input"
+            [ngClass]="{ 'input-error': isInvalid('email') }"
+          />
+          @if (isInvalid('email')) {
+            <span class="error-msg">{{ getError('email') }}</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="mobileNumber">Mobile Number</label>
+          <input
+            pInputText
+            formControlName="mobileNumber"
+            id="mobileNumber"
+            class="text-input text-input--half"
+            [ngClass]="{ 'input-error': isInvalid('mobileNumber') }"
+          />
+          @if (isInvalid('mobileNumber')) {
+            <span class="error-msg">{{ getError('mobileNumber') }}</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="address">Address</label>
+          <textarea
+            pTextarea
+            formControlName="address"
+            id="address"
+            class="text-area"
+            [autoResize]="false"
+            rows="5"
+            [ngClass]="{ 'input-error': isInvalid('address') }"
+          ></textarea>
+          @if (isInvalid('address')) {
+            <span class="error-msg">{{ getError('address') }}</span>
+          }
+        </div>
+      </div>
+    </form>
+  }
+</ng-template>

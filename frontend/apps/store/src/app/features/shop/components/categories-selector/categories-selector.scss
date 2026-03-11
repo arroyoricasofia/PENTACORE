@@ -1,0 +1,128 @@
+// PentacoreTheme Variables
+$blue-50: #f7fcff;
+$blue-600: #0d47a1;
+$yellow-200: #ffd803;
+$black-50: #000000;
+$white-50: #ffffff;
+
+.category-wrapper {
+  width: 350px;
+  background: $white-50;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  transition: transform 0.3s ease;
+  z-index: 1001;
+
+  .category-header {
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    .title {
+      font-size: 24px;
+      font-weight: 700;
+      color: $black-50;
+      margin: 0;
+    }
+    .close-btn {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 2rem;
+      cursor: pointer;
+    }
+  }
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px;
+  cursor: pointer;
+  font-size: 16px;
+  color: $black-50;
+  transition: background 0.2s;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+
+  &.active-header {
+    background-color: $blue-600;
+    color: $white-50;
+  }
+
+  &.sub-highlight {
+    background-color: $blue-50;
+    padding-left: 25px;
+  }
+
+  &.indent-lg {
+    padding-left: 60px;
+  }
+
+  // New Active Selection Style
+  &.active-selection {
+    text-decoration: underline;
+    font-weight: 600;
+    color: $blue-600;
+  }
+}
+
+.arrow-icon {
+  margin-right: 12px;
+  display: flex;
+  transition: transform 0.2s;
+  &.expanded {
+    transform: rotate(180deg);
+  }
+  &.side-arrow {
+    transform: rotate(-90deg);
+  }
+}
+
+/* Responsive Mobile Sidebar Styles */
+.burger-btn {
+  display: none;
+  position: fixed;
+  top: 15px;
+  left: 15px;
+  z-index: 100;
+  background: $yellow-200;
+  border: none;
+  padding: 10px;
+  border-radius: 6px;
+  .bar {
+    width: 20px;
+    height: 2px;
+    background: $black-50;
+    margin: 4px 0;
+  }
+}
+
+@media (max-width: 991px) {
+  .burger-btn {
+    display: block;
+  }
+  .category-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    transform: translateX(-100%);
+    &.open {
+      transform: translateX(0);
+    }
+    .category-header .close-btn {
+      display: block;
+    }
+  }
+  .mobile-overlay.active {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+  }
+}

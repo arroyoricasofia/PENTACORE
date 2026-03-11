@@ -1,1 +1,109 @@
-<p>point-earnings-config-page works!</p>
+<p-confirmDialog />
+
+<div class="page-wrapper">
+  <div class="page-header">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
+    <h1 class="page-title">
+      {{ mode === 'view' ? 'Points Earning Rules' : 'Points Earning Rules Configuration' }}
+    </h1>
+  </div>
+
+  <form [formGroup]="form">
+    <div class="card">
+      <div class="headerContainer">
+        <h2 class="header">Earning Rules per Category</h2>
+      </div>
+
+      <!-- Category -->
+      <div class="form-field">
+        <label class="field-label" for="category">Category</label>
+        <p-select
+          formControlName="category"
+          inputId="category"
+          [options]="categoryOptions"
+          optionLabel="label"
+          optionValue="value"
+          [style]="{ width: '220px' }"
+          [ngClass]="{ 'field-invalid': isInvalid('category') }"
+        />
+        @if (isInvalid('category')) {
+          <span class="error-msg">{{ getError('category') }}</span>
+        }
+      </div>
+
+      <!-- Base Tier -->
+      <div class="tier-section">
+        <h3 class="tier-title">Base Tier</h3>
+        <div class="field-row">
+          <div class="form-field">
+            <label class="field-label" for="baseAmountNeeded">Amount Needed</label>
+            <p-inputnumber
+              formControlName="baseAmountNeeded"
+              inputId="baseAmountNeeded"
+              [useGrouping]="false"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [ngClass]="{ 'field-invalid': isInvalid('baseAmountNeeded') }"
+            />
+            @if (isInvalid('baseAmountNeeded')) {
+              <span class="error-msg">{{ getError('baseAmountNeeded') }}</span>
+            }
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="basePointsGiven">Points Given</label>
+            <p-inputnumber
+              formControlName="basePointsGiven"
+              inputId="basePointsGiven"
+              [useGrouping]="false"
+              [ngClass]="{ 'field-invalid': isInvalid('basePointsGiven') }"
+            />
+            @if (isInvalid('basePointsGiven')) {
+              <span class="error-msg">{{ getError('basePointsGiven') }}</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Incremental Tier -->
+      <div class="tier-section">
+        <h3 class="tier-title">Incremental Tier</h3>
+        <div class="field-row">
+          <div class="form-field">
+            <label class="field-label" for="incrementalEveryAdditional">Every Additional</label>
+            <p-inputnumber
+              formControlName="incrementalEveryAdditional"
+              inputId="incrementalEveryAdditional"
+              [useGrouping]="false"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [ngClass]="{ 'field-invalid': isInvalid('incrementalEveryAdditional') }"
+            />
+            @if (isInvalid('incrementalEveryAdditional')) {
+              <span class="error-msg">{{ getError('incrementalEveryAdditional') }}</span>
+            }
+          </div>
+          <div class="form-field">
+            <label class="field-label" for="incrementalPointsGiven">Points Given</label>
+            <p-inputnumber
+              formControlName="incrementalPointsGiven"
+              inputId="incrementalPointsGiven"
+              [useGrouping]="false"
+              [ngClass]="{ 'field-invalid': isInvalid('incrementalPointsGiven') }"
+            />
+            @if (isInvalid('incrementalPointsGiven')) {
+              <span class="error-msg">{{ getError('incrementalPointsGiven') }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    @if (mode !== 'view') {
+      <div class="form-footer">
+        <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="onCancel()" />
+        <p-button label="Save Settings" (onClick)="onSave()" severity="primary" />
+      </div>
+    }
+  </form>
+</div>

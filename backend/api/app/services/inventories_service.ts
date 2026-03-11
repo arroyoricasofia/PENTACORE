@@ -1,4 +1,4 @@
-﻿import logger from '@adonisjs/core/services/logger'
+import logger from '@adonisjs/core/services/logger'
 import {
   InventoryIndexRequest,
   InventoryUpdateThresholdRequest,
@@ -182,18 +182,21 @@ export default class InventoriesService {
     }
   }
 
-  async getStockMovements(warehouseId: string, request: StockMovementIndexRequest) {
-    logger.info(`Fetching stock movements for warehouse ID: ${warehouseId}`, {
+  async getStockMovements(request: StockMovementIndexRequest) {
+    logger.info(`Fetching stock movements for`, {
       page: request.page,
       pageSize: request.pageSize,
+      warehouseId: request.warehouseId,
+      query: request.query,
       category: request.category,
       subCategory: request.subCategory,
       dateFrom: request.date?.fromDate,
       dateTo: request.date?.toDate,
     })
 
+    const needsProductJoin = !!(request.category || request.subCategory || request.query)
+
     const query = StockMovement.query()
-      .where('warehouse_id', warehouseId)
       .preload('variation', (variationQuery) => {
         variationQuery
           .select('id', 'name', 'sku', 'productId')
@@ -201,24 +204,41 @@ export default class InventoriesService {
             productQuery.select('id', 'name', 'categoryId', 'subCategoryId')
           })
       })
-      .orderBy('created_at', 'desc')
+      .preload('warehouse', (warehouseQuery) => {
+        warehouseQuery.select('id', 'name')
+      })
+      .orderBy('stock_movements.created_at', 'desc')
+
+    if (needsProductJoin) {
+      query
+        .join('variations', 'variations.id', 'stock_movements.variation_id')
+        .join('products', 'products.id', 'variations.product_id')
+        .select('stock_movements.*')
+    }
+
+    if (request.warehouseId) {
+      logger.info(`Filtering stock movements by warehouse_id: ${request.warehouseId}`)
+      query.where('stock_movements.warehouse_id', request.warehouseId)
+    }
+
+    if (request.query) {
+      logger.info(`Filtering stock movements by query: "${request.query}"`)
+      query.where((builder) => {
+        builder
+          .whereILike('variations.sku', `%${request.query}%`)
+          .orWhereILike('variations.name', `%${request.query}%`)
+          .orWhereILike('products.name', `%${request.query}%`)
+      })
+    }
 
     if (request.category) {
       logger.info(`Filtering stock movements by category_id: ${request.category}`)
-      query.whereHas('variation', (variationQuery) => {
-        variationQuery.whereHas('product', (productQuery) => {
-          productQuery.where('category_id', request.category!)
-        })
-      })
+      query.where('products.category_id', request.category)
     }
 
     if (request.subCategory) {
       logger.info(`Filtering stock movements by sub_category_id: ${request.subCategory}`)
-      query.whereHas('variation', (variationQuery) => {
-        variationQuery.whereHas('product', (productQuery) => {
-          productQuery.where('sub_category_id', request.subCategory!)
-        })
-      })
+      query.where('products.sub_category_id', request.subCategory)
     }
 
     if (request.date?.fromDate) {

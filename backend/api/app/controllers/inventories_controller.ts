@@ -53,23 +53,14 @@ export default class InventoriesController {
 
   async getStockMovements({ params, request, response }: HttpContext) {
     logger.info('Retrieving stock movements for variation with ID: %d', params.id)
-    const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateParams = StockMovementIndexRequestSchema.safeParse(request.qs())
-
-    if (!validateWarehouseId.success) {
-      logger.error('Invalid warehouse id provided', validateWarehouseId.error)
-      return response.badRequest(validateWarehouseId.error)
-    }
 
     if (!validateParams.success) {
       logger.error('Invalid warehouse params provided', validateParams)
       return response.badRequest(validateParams.error)
     }
 
-    const stockMovements = await this.inventories.getStockMovements(
-      validateWarehouseId.data,
-      validateParams.data
-    )
+    const stockMovements = await this.inventories.getStockMovements(validateParams.data)
     return response.ok({ data: stockMovements })
   }
 

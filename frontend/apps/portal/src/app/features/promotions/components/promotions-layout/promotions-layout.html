@@ -1,0 +1,9 @@
+<h1>Promotions</h1>
+<p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+  <p-tablist>
+    <p-tab value="events">Events</p-tab>
+    <p-tab value="coupons">Coupons</p-tab>
+    <p-tab value="points-settings">Points Settings</p-tab>
+  </p-tablist>
+</p-tabs>
+<router-outlet></router-outlet>

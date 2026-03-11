@@ -119,10 +119,15 @@ router.patch('warehouse/:warehouse_id/inventory/:id/toggle-availability', [
   controllers.Inventories,
   'toggleAvailability',
 ])
-router.get('warehouse/:warehouse_id/stock-movement', [controllers.Inventories, 'getStockMovements'])
+router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
 
 // Budgeting
 router.resource('budgeting', controllers.Budgetings).apiOnly()
+
+// Address
+router.get('address/countries', [controllers.Addresses, 'getCountries'])
+router.get('address/cities/:id', [controllers.Addresses, 'getCities'])
+router.get('address/provinces/:id', [controllers.Addresses, 'getProvinces'])
 
 // Inventory orders
 router

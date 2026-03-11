@@ -1,4 +1,4 @@
-﻿import { inject } from '@adonisjs/core'
+import { inject } from '@adonisjs/core'
 import StocksService from '#services/stocks_service'
 import { ConfirmPurchaseOrderRequest, PurchaseOrderCreateRequest } from '@pentacore/validators'
 import db from '@adonisjs/lucid/services/db'

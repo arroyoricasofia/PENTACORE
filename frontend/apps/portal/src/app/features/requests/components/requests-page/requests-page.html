@@ -1,2 +1,9 @@
-<p>requests-page works!</p>
+<h1>Customer Requests</h1>
+<p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+  <p-tablist>
+    <p-tab value="refunds">Refunds</p-tab>
+    <p-tab value="exchange">Exchange</p-tab>
+    <p-tab value="feedback">Feedback</p-tab>
+  </p-tablist>
+</p-tabs>
 <router-outlet></router-outlet>

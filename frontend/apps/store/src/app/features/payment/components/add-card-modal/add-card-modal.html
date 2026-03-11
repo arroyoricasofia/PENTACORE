@@ -1,0 +1,91 @@
+<ng-template pTemplate="content">
+  @if (form) {
+    <form [formGroup]="form" class="card-form">
+      <div class="form-card">
+        <!-- Card Number -->
+        <div class="form-field">
+          <label class="field-label" for="cardNumber">Card number</label>
+          <input
+            pInputText
+            formControlName="cardNumber"
+            id="cardNumber"
+            class="text-input"
+            placeholder="1234 5678 9012 3456"
+            maxlength="19"
+            (input)="onCardNumberInput($event)"
+            [ngClass]="{ 'input-error': isInvalid('cardNumber') }"
+          />
+          @if (isInvalid('cardNumber')) {
+            <span class="error-msg">{{ getError('cardNumber') }}</span>
+          }
+        </div>
+
+        <!-- Cardholder Name -->
+        <div class="form-field">
+          <label class="field-label" for="cardholderName">Cardholder Name</label>
+          <input
+            pInputText
+            formControlName="cardholderName"
+            id="cardholderName"
+            class="text-input"
+            placeholder="Juan Dela Cruz"
+            [ngClass]="{ 'input-error': isInvalid('cardholderName') }"
+          />
+          @if (isInvalid('cardholderName')) {
+            <span class="error-msg">{{ getError('cardholderName') }}</span>
+          }
+        </div>
+
+        <!-- Expiry + CVV -->
+        <div class="field-row">
+          <div class="form-field">
+            <label class="field-label" for="expiry">EXPIRY (MM/YY)</label>
+            <input
+              pInputText
+              formControlName="expiry"
+              id="expiry"
+              class="text-input"
+              placeholder="MM/YY"
+              maxlength="5"
+              (input)="onExpiryInput($event)"
+              [ngClass]="{ 'input-error': isInvalid('expiry') }"
+            />
+            @if (isInvalid('expiry')) {
+              <span class="error-msg">{{ getError('expiry') }}</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="cvv">
+              CVV
+              <i
+                class="pi pi-info-circle cvv-info"
+                pTooltip="3 or 4 digit security code on the back of your card"
+                tooltipPosition="top"
+              ></i>
+            </label>
+            <input
+              pInputText
+              formControlName="cvv"
+              id="cvv"
+              class="text-input"
+              placeholder="123"
+              maxlength="4"
+              type="password"
+              [ngClass]="{ 'input-error': isInvalid('cvv') }"
+            />
+            @if (isInvalid('cvv')) {
+              <span class="error-msg">{{ getError('cvv') }}</span>
+            }
+          </div>
+        </div>
+
+        <!-- Set as Default -->
+        <div class="default-row">
+          <p-checkbox formControlName="setAsDefault" [binary]="true" inputId="setDefault" />
+          <label for="setDefault" class="default-label">Set as default card information</label>
+        </div>
+      </div>
+    </form>
+  }
+</ng-template>

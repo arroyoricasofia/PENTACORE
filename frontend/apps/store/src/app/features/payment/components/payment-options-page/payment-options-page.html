@@ -1,0 +1,116 @@
+<div class="page-container">
+  <h1 class="page-title">Payment Options</h1>
+
+  <div class="main-wrapper">
+    <div class="main-card">
+      <div class="card-header">
+        <span class="title">Credit/Debit Cards</span>
+        <p-button
+          severity="primary"
+          size="small"
+          [rounded]="true"
+          class="add-btn"
+          (click)="toggleModal(true)"
+          >Add Card</p-button
+        >
+      </div>
+
+      <!-- ✅ Fix 1: Replaced *ngFor with @for -->
+      @for (card of cards; track card.id) {
+        <div class="list-row" [class.selected]="card.isDefault">
+          <div class="left-section">
+            <img [src]="card.logoUrl" [alt]="card.brand" class="card-logo" />
+            <div class="text-info">
+              <p class="mask">**** **** {{ card.lastFour }}</p>
+              <p class="exp">Expires {{ card.expiry }}</p>
+            </div>
+          </div>
+
+          <div class="right-actions">
+            <!-- ✅ Fix 2 & 3: Replaced *ngIf/ng-template with @if/@else -->
+            @if (card.isDefault) {
+              <p-badge value="Default" styleClass="badge-blue"></p-badge>
+            } @else {
+              <button class="outline-btn" (click)="makeDefault(card.id)">Set as Default</button>
+            }
+            <button class="icon-outline" (click)="toggleModal(true, card)">
+              <i class="pi pi-pencil"></i>
+            </button>
+            <button class="remove-btn" (click)="remove(card.id)">Remove</button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ✅ Fix 4: Replaced *ngIf with @if -->
+  @if (showModal) {
+    <div class="overlay">
+      <div class="modal-window">
+        <div class="modal-top">
+          <span class="header-label">{{ editingCardId ? 'Edit' : 'Add' }} Card Information</span>
+          <button class="close-x" (click)="toggleModal(false)">✕</button>
+        </div>
+
+        <div class="inner-form-box">
+          <form [formGroup]="cardForm" (ngSubmit)="onSave()">
+            <div class="form-item">
+              <!-- ✅ Fix 5: Added for="cardNumber" tied to input id -->
+              <label for="cardNumber">Card number</label>
+              <input id="cardNumber" type="text" formControlName="cardNumber" class="theme-input" />
+              <!-- ✅ Fix 6: Replaced *ngIf with @if -->
+              @if (f['cardNumber'].touched && f['cardNumber'].invalid) {
+                <small class="error">Please input the right value!</small>
+              }
+            </div>
+
+            <div class="form-item">
+              <!-- ✅ Fix 7: Added for="cardholderName" tied to input id -->
+              <label for="cardholderName">Cardholder Name</label>
+              <input
+                id="cardholderName"
+                type="text"
+                formControlName="cardholderName"
+                class="theme-input"
+              />
+              <!-- ✅ Fix 8: Replaced *ngIf with @if -->
+              @if (f['cardholderName'].touched && f['cardholderName'].invalid) {
+                <small class="error">Please input the right value!</small>
+              }
+            </div>
+
+            <div class="split-row">
+              <div class="form-item">
+                <!-- ✅ Fix 9: Added for="expiry" tied to input id -->
+                <label for="expiry">EXPIRY (MM/YY)</label>
+                <input id="expiry" type="text" formControlName="expiry" class="theme-input" />
+                <!-- ✅ Fix 10: Replaced *ngIf with @if -->
+                @if (f['expiry'].touched && f['expiry'].invalid) {
+                  <small class="error">Please input the right value!</small>
+                }
+              </div>
+              <div class="form-item">
+                <!-- ✅ Fix 11: Added for="cvv" tied to input id -->
+                <label for="cvv">CVV <i class="pi pi-info-circle"></i></label>
+                <input id="cvv" type="text" formControlName="cvv" class="theme-input" />
+                <!-- ✅ Fix 12: Replaced *ngIf with @if -->
+                @if (f['cvv'].touched && f['cvv'].invalid) {
+                  <small class="error">Please input the right value!</small>
+                }
+              </div>
+            </div>
+
+            <div class="check-box-wrapper">
+              <input type="checkbox" id="defaultInfo" formControlName="isDefault" />
+              <label for="defaultInfo">Set as default card information</label>
+            </div>
+
+            <button type="submit" class="apply-btn">
+              {{ editingCardId ? 'Save Changes' : 'Apply Information' }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  }
+</div>

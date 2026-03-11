@@ -1,1 +1,133 @@
-<p>wishlist-page works!</p>
+<p-toast />
+<p-confirmDialog />
+
+<div class="page-wrapper">
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <div class="page-header">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
+    <h1 class="page-title">Wishlist</h1>
+  </div>
+
+  <!-- ── Select All Bar ──────────────────────────────────────────────────── -->
+  <div class="select-all-bar">
+    <div class="select-all-left">
+      <p-checkbox
+        [ngModel]="allSelected"
+        [binary]="true"
+        inputId="selectAll"
+        (onChange)="onSelectAll($event.checked)"
+      />
+      <label for="selectAll" class="select-all-label">Select All</label>
+    </div>
+    <button
+      class="delete-btn"
+      [class.active]="hasSelected"
+      [disabled]="!hasSelected"
+      (click)="onDelete()"
+    >
+      <i class="pi pi-trash"></i>
+      <span>Delete</span>
+    </button>
+  </div>
+
+  <!-- ── Products ────────────────────────────────────────────────────────── -->
+  <div class="products-list">
+    @for (product of products; track product.id) {
+      <div class="product-card">
+        <!-- Product Header Row -->
+        <div class="product-header">
+          <div class="product-left">
+            <p-checkbox
+              [(ngModel)]="product.selected"
+              [binary]="true"
+              (onChange)="onProductSelect(product, $event.checked)"
+            />
+            <img
+              [src]="product.image"
+              [alt]="product.name"
+              class="product-image"
+              onerror="this.src = 'https://placehold.co/80x80?text=IMG'"
+            />
+            <div class="product-info">
+              <span
+                class="product-name"
+                role="button"
+                tabindex="0"
+                (click)="onViewDetails(product)"
+                (keydown.enter)="onViewDetails(product)"
+                (keydown.space)="onViewDetails(product)"
+                >{{ product.name }}</span
+              >
+              <span class="product-variants">{{ product.variants.length }} variants saved</span>
+              <span class="product-price">From Php {{ product.fromPrice | number: '1.2-2' }}</span>
+            </div>
+          </div>
+
+          <div class="product-actions">
+            <p-button
+              label="View Variants"
+              [icon]="product.variantsExpanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+              iconPos="right"
+              [outlined]="true"
+              severity="secondary"
+              (onClick)="toggleVariants(product)"
+            />
+            <p-button
+              icon="pi pi-eye"
+              [rounded]="true"
+              [outlined]="true"
+              severity="secondary"
+              (onClick)="onViewDetails(product)"
+            />
+          </div>
+        </div>
+
+        <!-- Variants List -->
+        @if (product.variantsExpanded) {
+          <div class="variants-list">
+            @for (variant of product.variants; track variant.id) {
+              <div class="variant-row">
+                <div class="variant-left">
+                  <p-checkbox
+                    [(ngModel)]="variant.selected"
+                    [binary]="true"
+                    (onChange)="onVariantSelect(product)"
+                  />
+                  <div class="variant-specs">
+                    <div class="spec-col">
+                      <span class="spec-label">Size</span>
+                      <span class="spec-value">{{ variant.size }}</span>
+                      <span class="spec-label">Faces</span>
+                      <span class="spec-value">{{ variant.faces }}</span>
+                    </div>
+                    <div class="spec-col">
+                      <span class="spec-label">Thickness</span>
+                      <span class="spec-value">{{ variant.thickness }}</span>
+                      <span class="spec-label">Edging</span>
+                      <span class="spec-value">{{ variant.edging }}</span>
+                    </div>
+                    <div class="spec-col">
+                      <span class="spec-label">Edging Length</span>
+                      <span class="spec-value">{{ variant.edgingLength }}</span>
+                      <span class="spec-label">Status</span>
+                      <span class="spec-value">{{ variant.status }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="variant-right">
+                  <p-button
+                    label="Add to Cart"
+                    severity="primary"
+                    (onClick)="onAddToCart(variant)"
+                  />
+                  <span class="variant-price">Php {{ variant.price | number: '1.2-2' }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

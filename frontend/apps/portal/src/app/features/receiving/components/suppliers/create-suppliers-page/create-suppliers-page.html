@@ -1,0 +1,75 @@
+<div class="createSupplierPage">
+  <div class="pageTitle">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="onCancel()" />
+    <p>{{ isEditMode ? 'Edit Supplier' : 'Create New Supplier' }}</p>
+  </div>
+
+  <form [formGroup]="supplierForm" (ngSubmit)="onSubmit()">
+    <div class="formCard">
+      <div class="formField">
+        <label class="fieldLabel" for="supplier-name">
+          Supplier Name <span class="required">*</span>
+        </label>
+        <input
+          id="supplier-name"
+          pInputText
+          formControlName="name"
+          class="fieldInput"
+          [invalid]="supplierForm.get('name')?.invalid && supplierForm.get('name')?.touched"
+        />
+        @if (supplierForm.get('name')?.touched && supplierForm.get('name')?.hasError('required')) {
+          <span class="errorMsg">Supplier Name is required</span>
+        }
+      </div>
+      <div class="formField">
+        <label class="fieldLabel" for="supplier-phone">
+          Phone Number <span class="required">*</span>
+        </label>
+        <p-inputnumber
+          id="supplier-phone"
+          formControlName="phone"
+          [useGrouping]="false"
+          inputStyleClass="fieldInput"
+          [invalid]="supplierForm.get('phone')?.invalid && supplierForm.get('phone')?.touched"
+          (onBlur)="supplierForm.get('phone')?.markAsTouched()"
+        />
+        @if (
+          supplierForm.get('phone')?.touched && supplierForm.get('phone')?.hasError('required')
+        ) {
+          <span class="errorMsg">Phone Number is required</span>
+        }
+      </div>
+
+      <div class="formField">
+        <label class="fieldLabel" for="supplier-email">Email Address</label>
+        <input
+          id="supplier-email"
+          pInputText
+          formControlName="email"
+          class="fieldInput"
+          [invalid]="supplierForm.get('email')?.invalid && supplierForm.get('email')?.touched"
+        />
+        @if (supplierForm.get('email')?.touched && supplierForm.get('email')?.hasError('email')) {
+          <span class="errorMsg">Please enter a valid email address</span>
+        }
+      </div>
+    </div>
+
+    <div class="formFooter">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        (onClick)="onCancel()"
+      />
+      <p-button
+        [label]="isEditMode ? 'Save Changes' : 'Create Supplier'"
+        severity="primary"
+        type="submit"
+        class="submitBtn"
+      />
+    </div>
+  </form>
+  <p-confirmDialog />
+</div>

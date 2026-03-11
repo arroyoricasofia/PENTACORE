@@ -1,1 +1,115 @@
-<p>select-items works!</p>
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [style]="{ width: '700px' }"
+  header="Search Items"
+>
+  <div class="modal-body">
+    <div class="search-section">
+      <p-inputGroup class="search-wrapper">
+        <p-inputGroupAddon><i class="pi pi-search"></i></p-inputGroupAddon>
+        <input pInputText [(ngModel)]="searchQuery" placeholder="Search..." />
+      </p-inputGroup>
+      <p-select
+        [(ngModel)]="selectedWarehouse"
+        [options]="warehouseOptions"
+        placeholder="All Warehouses"
+        styleClass="warehouse-select"
+      />
+    </div>
+
+    <div class="product-info">
+      <div class="details">
+        <h3>{{ product.name }}</h3>
+        <p>{{ product.description }}</p>
+        <p class="sku">{{ product.sku }}</p>
+      </div>
+      <div class="pricing-status">
+        <div class="price">Php. {{ product.basePrice | number: '1.2-2' }}</div>
+        <ul class="status-legend">
+          <li><span class="dot usable"></span> Usable</li>
+          <li><span class="dot semi-damaged"></span> Semi-Damaged</li>
+          <li><span class="dot damaged"></span> Damaged</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="selection-section">
+      <span class="section-label">Select Stock Type <span class="required">*</span></span>
+      <div class="stock-cards">
+        <div
+          class="card usable"
+          [class.active]="selectedStockType === 'usable'"
+          tabindex="0"
+          (click)="selectStock('usable')"
+          (keydown.enter)="selectStock('usable')"
+        >
+          <h4>Usable Stock</h4>
+          <p class="available">Available: 120</p>
+          <p class="price-type">Store Price</p>
+        </div>
+        <div
+          class="card semi-damaged"
+          [class.active]="selectedStockType === 'semi-damaged'"
+          tabindex="0"
+          (click)="selectStock('semi-damaged')"
+          (keydown.enter)="selectStock('semi-damaged')"
+        >
+          <h4>Semi-Damaged</h4>
+          <p class="available">Available: 30</p>
+          <p class="price-type custom">Custom Price</p>
+        </div>
+        <div
+          class="card damaged"
+          [class.active]="selectedStockType === 'damaged'"
+          tabindex="0"
+          (click)="selectStock('damaged')"
+          (keydown.enter)="selectStock('damaged')"
+        >
+          <h4>Damaged</h4>
+          <p class="available">Available: 10</p>
+          <p class="price-type custom">Custom Price</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <div class="input-group">
+        <label for="quantity">Quantity</label>
+        <input
+          id="quantity"
+          pInputText
+          type="number"
+          [(ngModel)]="quantity"
+          (ngModelChange)="calculateTotal()"
+          placeholder="0"
+        />
+      </div>
+      <div class="input-group">
+        <label for="price">Price</label>
+        <input
+          id="price"
+          pInputText
+          type="number"
+          [(ngModel)]="price"
+          (ngModelChange)="calculateTotal()"
+          placeholder="0.00"
+        />
+      </div>
+    </div>
+
+    <div class="total-bar">
+      <span>Total</span>
+      <span>₱ {{ total | number: '1.2-2' }}</span>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Cancel" [text]="true" (click)="visible = false; visibleChange.emit(false)" />
+      <p-button label="Add Item to Quotation" severity="primary" (click)="addToQuotation()" />
+    </div>
+  </ng-template>
+</p-dialog>

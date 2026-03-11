@@ -1,0 +1,153 @@
+<p-dialog
+  [(visible)]="visible"
+  (onHide)="onClose()"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="add-funds-dialog"
+  [style]="{ width: '560px' }"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-title">ADD FUNDS</span>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <form [formGroup]="form" class="dialog-form">
+      <!-- Date -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="date">Date:</label>
+          <p-datepicker
+            inputId="date"
+            formControlName="date"
+            styleClass="form-datepicker"
+            [showIcon]="true"
+            dateFormat="mm/dd/yy"
+            placeholder=" "
+            [ngClass]="{ 'field-invalid': isInvalid('date') }"
+          />
+        </div>
+        @if (isInvalid('date')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('date') }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Fund Name -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="fundName">Fund Name:</label>
+          <input
+            pInputText
+            id="fundName"
+            formControlName="fundName"
+            class="form-input form-input--full"
+            [ngClass]="{ 'input-error': isInvalid('fundName') }"
+          />
+        </div>
+        @if (isInvalid('fundName')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('fundName') }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Source -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="source">Source:</label>
+          <input
+            pInputText
+            id="source"
+            formControlName="source"
+            class="form-input"
+            [ngClass]="{ 'input-error': isInvalid('source') }"
+          />
+        </div>
+        @if (isInvalid('source')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('source') }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Cost Type -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="costType">Cost Type:</label>
+          <p-select
+            inputId="costType"
+            formControlName="costType"
+            [options]="costTypes"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="form-select"
+            [style]="{ width: '260px' }"
+          />
+        </div>
+      </div>
+
+      <!-- Min. Amount -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="minAmount">Min. Amount:</label>
+          <p-inputgroup
+            class="amount-inputgroup"
+            [ngClass]="{ 'inputgroup-error': isInvalid('minAmount') }"
+          >
+            <p-inputgroup-addon>₱</p-inputgroup-addon>
+            <p-inputnumber
+              inputId="minAmount"
+              formControlName="minAmount"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [useGrouping]="false"
+              placeholder=" "
+            />
+          </p-inputgroup>
+        </div>
+        @if (isInvalid('minAmount')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('minAmount') }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Max. Amount -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="maxAmount">Max. Amount:</label>
+          <p-inputgroup
+            class="amount-inputgroup"
+            [ngClass]="{ 'inputgroup-error': isInvalid('maxAmount') }"
+          >
+            <p-inputgroup-addon>₱</p-inputgroup-addon>
+            <p-inputnumber
+              inputId="maxAmount"
+              formControlName="maxAmount"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [useGrouping]="false"
+              placeholder=" "
+            />
+          </p-inputgroup>
+        </div>
+        @if (isInvalid('maxAmount')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('maxAmount') }}</span>
+          </div>
+        }
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Add Funds" severity="primary" (onClick)="onSubmit()" />
+    </div>
+  </ng-template>
+</p-dialog>

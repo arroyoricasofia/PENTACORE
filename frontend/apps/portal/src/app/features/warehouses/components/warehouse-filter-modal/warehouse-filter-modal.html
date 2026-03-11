@@ -1,0 +1,147 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="warehouseFilterModal"
+  [style]="{ width: '480px' }"
+>
+  <ng-template #header>
+    <div class="modalHeader">
+      <span class="modalTitle">SORT AND FILTER</span>
+    </div>
+  </ng-template>
+
+  <div class="filterBody">
+    <div class="filterRow">
+      <label class="filterLabel" for="sortBy">Sort By:</label>
+      <p-select
+        inputId="sortBy"
+        [options]="sortByOptions"
+        [(ngModel)]="filters.sortBy"
+        optionLabel="label"
+        optionValue="value"
+        placeholder=""
+        styleClass="filterSelect"
+        [showClear]="true"
+      />
+    </div>
+
+    <div class="filterRow">
+      <label class="filterLabel" for="warehouseStatus">Warehouse Status:</label>
+      <p-select
+        inputId="warehouseStatus"
+        [options]="statusOptions"
+        [(ngModel)]="filters.warehouseStatus"
+        optionLabel="label"
+        optionValue="value"
+        placeholder=""
+        styleClass="filterSelect"
+        [showClear]="true"
+      />
+    </div>
+
+    <div class="filterRow">
+      <label class="filterLabel" for="managedBy">Managed By:</label>
+      <p-select
+        inputId="managedBy"
+        [options]="managedByOptions"
+        [(ngModel)]="filters.managedBy"
+        optionLabel="label"
+        optionValue="value"
+        placeholder=""
+        styleClass="filterSelect filterSelectMid"
+        [showClear]="true"
+      />
+    </div>
+
+    <div class="filterRow">
+      <label class="filterLabel" for="location">Location:</label>
+      <p-select
+        inputId="location"
+        [options]="locationOptions"
+        [(ngModel)]="filters.location"
+        optionLabel="label"
+        optionValue="value"
+        placeholder=""
+        styleClass="filterSelect filterSelectMid"
+        [showClear]="true"
+      />
+    </div>
+
+    <div class="rangeSection">
+      <label class="filterLabel" for="ordersInMin">Orders In Range:</label>
+      <div class="rangeRow">
+        <div class="rangeField">
+          <label class="rangeLabel" for="ordersInMin">Min:</label>
+          <p-inputnumber
+            inputId="ordersInMin"
+            [(ngModel)]="filters.ordersInMin"
+            [min]="0"
+            [useGrouping]="false"
+            inputStyleClass="rangeInput"
+            styleClass="rangeInputWrap"
+          />
+        </div>
+        <div class="rangeField">
+          <label class="rangeLabel" for="ordersInMax">Max:</label>
+          <p-inputnumber
+            inputId="ordersInMax"
+            [(ngModel)]="filters.ordersInMax"
+            [min]="0"
+            [useGrouping]="false"
+            inputStyleClass="rangeInput"
+            styleClass="rangeInputWrap"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="rangeSection">
+      <label class="filterLabel" for="ordersOutMin">Orders Out Range:</label>
+      <div class="rangeRow">
+        <div class="rangeField">
+          <label class="rangeLabel" for="ordersOutMin">Min:</label>
+          <p-inputnumber
+            inputId="ordersOutMin"
+            [(ngModel)]="filters.ordersOutMin"
+            [min]="0"
+            [useGrouping]="false"
+            inputStyleClass="rangeInput"
+            styleClass="rangeInputWrap"
+          />
+        </div>
+        <div class="rangeField">
+          <label class="rangeLabel" for="ordersOutMax">Max:</label>
+          <p-inputnumber
+            inputId="ordersOutMax"
+            [(ngModel)]="filters.ordersOutMax"
+            [min]="0"
+            [useGrouping]="false"
+            inputStyleClass="rangeInput"
+            styleClass="rangeInputWrap"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <div class="modalFooter">
+      <p-button
+        label="Reset Filter"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="onReset()"
+        styleClass="resetBtn"
+      />
+      <p-button
+        label="Apply Filter"
+        severity="primary"
+        (onClick)="onApply()"
+        styleClass="applyBtn"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

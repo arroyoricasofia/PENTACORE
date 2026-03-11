@@ -61,9 +61,9 @@ export class InventoryApiService {
     return this.http.get<Inventory>(this.url(warehouseId, id));
   }
 
-  getStockMovements(warehouseId: string, params?: StockMovementIndexRequestRaw): Observable<StockMovementIndexResponse> {
+  getStockMovements(params?: StockMovementIndexRequestRaw): Observable<StockMovementIndexResponse> {
     const httpParams = createParams(params);
-    return this.http.get<StockMovementIndexResponse>(`${this.base}/${warehouseId}/stock-movement`, { params: httpParams });
+    return this.http.get<StockMovementIndexResponse>(`inventory/stock-movement`, { params: httpParams });
   }
 
   updateThreshold(warehouseId: string, variationId: number, dto: InventoryUpdateThresholdRequest): Observable<updateThresholdResponse> {

@@ -28,7 +28,6 @@ export interface ReleasingOrder {
 interface Warehouse {
   name: string;
 }
-
 @Component({
   selector: 'app-releasing-page',
   imports: [
@@ -42,6 +41,7 @@ interface Warehouse {
     SelectModule,
     AutoCompleteModule,
   ],
+
   templateUrl: './releasing-page.html',
   styleUrl: './releasing-page.scss',
 })
@@ -55,7 +55,7 @@ export class ReleasingPage implements OnInit {
     const q = event.query.toLowerCase();
     const matches = new Set<string>();
 
-    this.allOrders.forEach((o) => {
+    this.allOrders.forEach(o => {
       if (o.customerName.toLowerCase().includes(q)) matches.add(o.customerName);
       if (o.orderId.toLowerCase().includes(q)) matches.add(o.orderId);
       if (o.company.toLowerCase().includes(q)) matches.add(o.company);
@@ -155,17 +155,17 @@ export class ReleasingPage implements OnInit {
 
     if (q.trim()) {
       filtered = filtered.filter(
-        (o) =>
+        o =>
           o.customerName.toLowerCase().includes(q) ||
           o.orderId.toLowerCase().includes(q) ||
-          o.company.toLowerCase().includes(q),
+          o.company.toLowerCase().includes(q)
       );
     }
 
-    this.processingOrders = filtered.filter((o) => o.status === 'processing');
-    this.queueOrders = filtered.filter((o) => o.status === 'queue');
-    this.forReleaseOrders = filtered.filter((o) => o.status === 'forRelease');
-    this.completedOrders = filtered.filter((o) => o.status === 'completed');
+    this.processingOrders = filtered.filter(o => o.status === 'processing');
+    this.queueOrders = filtered.filter(o => o.status === 'queue');
+    this.forReleaseOrders = filtered.filter(o => o.status === 'forRelease');
+    this.completedOrders = filtered.filter(o => o.status === 'completed');
   }
 
   setTab(tab: 'all' | 'queue' | 'forRelease' | 'history'): void {
@@ -174,10 +174,11 @@ export class ReleasingPage implements OnInit {
 
   onProcessRelease(order: ReleasingOrder): void {
     console.log('Process release:', order.id);
+    this.router.navigate(['/releasing/details'], { queryParams: { id: order.id } });
   }
 
   onSetForProcessing(order: ReleasingOrder): void {
-    const found = this.allOrders.find((o) => o.id === order.id);
+    const found = this.allOrders.find(o => o.id === order.id);
     if (found) {
       found.status = 'processing';
       found.queueNumber = undefined;
@@ -186,7 +187,7 @@ export class ReleasingPage implements OnInit {
   }
 
   onAddToReleaseQueue(order: ReleasingOrder): void {
-    const found = this.allOrders.find((o) => o.id === order.id);
+    const found = this.allOrders.find(o => o.id === order.id);
     if (found) {
       found.status = 'queue';
       found.queueNumber = this.queueOrders.length + 1;
@@ -195,6 +196,6 @@ export class ReleasingPage implements OnInit {
   }
 
   onViewDetails(order: ReleasingOrder): void {
-    this.router.navigate(['/releasing/details'], { queryParams: { id: order.id } });
+    this.router.navigate(['/releasing/details'], { queryParams: { id: order.id, mode: 'view' } });
   }
 }

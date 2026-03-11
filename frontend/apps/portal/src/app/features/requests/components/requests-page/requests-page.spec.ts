@@ -7,6 +7,15 @@ describe('RequestsPage', () => {
   let fixture: ComponentFixture<RequestsPage>;
 
   beforeEach(async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (globalThis as any).ResizeObserver = class ResizeObserver {
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      observe() {}
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      unobserve() {}
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      disconnect() {}
+    };
     await TestBed.configureTestingModule({
       imports: [RequestsPage],
     }).compileComponents();

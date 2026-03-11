@@ -1,0 +1,82 @@
+<p-toast />
+
+<div class="suppliersPage">
+  <div class="pageTitle">
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (click)="navigateToReceive()"
+    />
+
+    <p>Suppliers</p>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applyFilters()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search suppliers by name, email, or phone number"
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+    <p-button
+      label="Create New Source"
+      severity="primary"
+      (onClick)="onCreateNewSource()"
+      class="createBtn"
+    />
+  </div>
+
+  <!-- Table -->
+  <div class="tableContainer">
+    <p-table
+      [value]="filteredSuppliers"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[5, 10, 20]"
+      styleClass="suppliersTable"
+    >
+      <ng-template #header>
+        <tr>
+          <th class="colName">Name</th>
+          <th class="colPhone">Phone Number</th>
+          <th class="colEmail">Email</th>
+          <th class="colAction">Action</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-supplier>
+        <tr>
+          <td class="colName">{{ supplier.name }}</td>
+          <td class="colPhone">{{ supplier.phone }}</td>
+          <td class="colEmail">{{ supplier.email }}</td>
+          <td class="colAction">
+            <p-button
+              label="Edit Details"
+              [text]="true"
+              [plain]="true"
+              (onClick)="onEditSupplier(supplier)"
+              class="editBtn"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="4" class="emptyState">No suppliers found.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

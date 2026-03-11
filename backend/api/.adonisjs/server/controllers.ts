@@ -4,6 +4,7 @@
  */
 
 export const controllers = {
+  Addresses: () => import('#controllers/addresses_controller'),
   Adjustments: () => import('#controllers/adjustments_controller'),
   AttributeValues: () => import('#controllers/attribute_values_controller'),
   Attributes: () => import('#controllers/attributes_controller'),

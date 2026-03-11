@@ -1,0 +1,86 @@
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.form-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  label {
+    flex: 0 0 140px;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  input {
+    flex: 1;
+  }
+}
+
+.socials-group {
+  align-items: flex-start;
+
+  label {
+    padding-top: 0.4rem;
+  }
+}
+
+.socials-inputs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.social-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  input {
+    flex: 1;
+  }
+}
+
+.social-icon {
+  color: var(--p-blue-700);
+  font-size: 1.1rem;
+  width: 1.25rem;
+  text-align: center;
+  flex-shrink: 0;
+}
+.modal-footer {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.input-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  input {
+    width: 100%;
+  }
+}
+
+.error-msg {
+  color: #dc2626;
+  font-size: 0.78rem;
+}
+
+.required {
+  color: #dc2626;
+}
+
+.ng-invalid.ng-touched,
+input.ng-invalid {
+  border-color: #dc2626 !important;
+}

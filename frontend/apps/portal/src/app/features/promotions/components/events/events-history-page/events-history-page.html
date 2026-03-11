@@ -1,1 +1,34 @@
-<p>events-history-page works!</p>
+<p-toast />
+<p-confirmDialog />
+
+<p-table [value]="events">
+  <ng-template #header>
+    <tr>
+      <th>Event Name</th>
+      <th>Promotion Period</th>
+      <th>Actual Event Period</th>
+      <th>Coupons</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-event>
+    <tr>
+      <td>{{ event.name }}</td>
+      <td>{{ event.promotionPeriod }}</td>
+      <td>{{ event.actualEventPeriod }}</td>
+      <td>{{ event.coupons }}</td>
+      <td>
+        <span class="status-badge" [ngClass]="event.status.toLowerCase()">
+          <span class="status-dot"></span>
+          {{ event.status }}
+        </span>
+      </td>
+      <td>
+        <p-button icon="pi pi-eye" [text]="true" (onClick)="onViewEvent(event)" />
+        <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="menu.toggle($event)" />
+        <p-menu #menu [model]="buildActionItems(event)" [popup]="true" appendTo="body" />
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

@@ -1,0 +1,125 @@
+.page-title {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.customersToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  .searchContainer {
+    min-width: 800px;
+    p-inputtext {
+      width: 100%;
+    }
+  }
+}
+
+/* Customer Cards */
+.customer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.customer-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--p-blue-500); /* As seen in wireframe */
+  border-radius: 8px;
+  padding: 1rem;
+  cursor: pointer;
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+
+  &:hover {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    transform: translateY(-1px);
+  }
+
+  .card-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.25rem;
+
+    .customer-name {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+  }
+
+  .badge {
+    padding: 0.15rem 0.5rem;
+    border-radius: 5px;
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    &.badge-registered {
+      background-color: var(--p-green-50);
+      color: var(--p-green-100);
+    }
+
+    &.badge-guest {
+      background-color: rgb(218, 225, 228);
+      color: var(--p-grey-500);
+      border: 1px solid var(--p-grey-50); // Adding a subtle border for guest to match standard UI patterns
+    }
+  }
+
+  .card-info {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--p-grey-600);
+    flex-wrap: wrap;
+  }
+
+  .card-meta {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.85rem;
+    color: var(--p-grey-600);
+    margin-top: 0.25rem;
+    flex-wrap: wrap;
+
+    .orders {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+  }
+
+  .card-note {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--p-blue-500);
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-top: 0.5rem;
+  }
+
+  .card-action {
+    color: var(--p-grey-600);
+    font-size: 1.5rem;
+    padding-left: 1rem;
+  }
+}

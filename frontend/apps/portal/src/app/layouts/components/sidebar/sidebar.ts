@@ -47,6 +47,11 @@ export class Sidebar {
           routerLink: '/product',
         },
         {
+          label: 'Categories',
+          icon: 'pi pi-fw pi-tag',
+          routerLink: '/category',
+        },
+        {
           label: 'Receiving',
           icon: 'pi pi-fw pi-truck',
           routerLink: '/receiving',
@@ -141,7 +146,7 @@ export class Sidebar {
 
   toggleMenuItem(item: MenuItem) {
     if (!this.isSidebarCollapsed && item.children) {
-      this.menuItems.forEach((menuItem) => {
+      this.menuItems.forEach(menuItem => {
         menuItem.isActive = menuItem === item;
       });
 

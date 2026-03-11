@@ -1,0 +1,86 @@
+<!-- add-attachments-modal.html -->
+<p-dialog
+  [(visible)]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="addAttachmentsModal"
+  header="Add Attachments"
+  [style]="{ width: '420px' }"
+>
+  <div class="modalBody">
+    <p class="chooseLabel">Choose Attachment Type:</p>
+
+    <!-- Upload Images Option -->
+    <div
+      class="attachTypeCard"
+      role="button"
+      tabindex="0"
+      [class.selected]="selectedType === 'image'"
+      (click)="selectType('image')"
+      (keydown.enter)="selectType('image')"
+      (keydown.space)="selectType('image')"
+    >
+      <div class="attachTypeIcon imageIcon">
+        <i class="pi pi-image"></i>
+      </div>
+      <div class="attachTypeInfo">
+        <span class="attachTypeName">Upload Images</span>
+        <span class="attachTypeSub">Upload Photos or Screenshots</span>
+      </div>
+    </div>
+
+    <!-- Upload Dropzone (shown when image is selected) -->
+    @if (selectedType === 'image') {
+      <div
+        class="dropzone"
+        role="button"
+        tabindex="0"
+        [class.dragover]="isDragOver"
+        (click)="fileInput.click()"
+        (keydown.enter)="fileInput.click()"
+        (keydown.space)="fileInput.click()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+      >
+        <i class="pi pi-upload dropzoneIcon"></i>
+        <span class="dropzoneLabel">Upload</span>
+        <input
+          #fileInput
+          type="file"
+          [multiple]="true"
+          accept="image/*"
+          style="display: none"
+          (change)="onFileInputChange($event)"
+        />
+      </div>
+    }
+
+    <!-- Link Option -->
+    <div
+      class="attachTypeCard"
+      role="button"
+      tabindex="0"
+      [class.selected]="selectedType === 'link'"
+      (click)="selectType('link')"
+      (keydown.enter)="selectType('link')"
+      (keydown.space)="selectType('link')"
+    >
+      <div class="attachTypeIcon linkIcon">
+        <i class="pi pi-link"></i>
+      </div>
+      <div class="attachTypeInfo">
+        <span class="attachTypeName">Link Orders</span>
+        <span class="attachTypeSub">Orders, RF, or PO/TOs</span>
+      </div>
+    </div>
+  </div>
+</p-dialog>
+
+<app-select-orders-modal
+  [(visible)]="showSelectOrders"
+  (ordersSelected)="onOrdersSelected($event)"
+/>

@@ -1,7 +1,7 @@
 ﻿export enum InventoryStatus {
-    IN_STOCK = 'in stock',
-    LOW_STOCK = 'low stock',
-    CRITICAL = 'critical',
-    OUT_OF_STOCK = 'out of stock',
-    UNAVAILABLE = 'unavailable',
+  IN_STOCK = 'in stock',
+  LOW_STOCK = 'low stock',
+  CRITICAL = 'critical',
+  OUT_OF_STOCK = 'out of stock',
+  UNAVAILABLE = 'unavailable',
 }

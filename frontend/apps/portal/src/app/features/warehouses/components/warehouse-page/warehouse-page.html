@@ -1,1 +1,109 @@
-<p>warehouse-page works!</p>
+<p-toast />
+
+<div class="warehousesPage">
+  <div class="pageHeader">
+    <h1 class="pageTitle">Warehouses</h1>
+  </div>
+
+  <div class="warehouseToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applyFilters()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search Warehouses..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+    <div class="warehouseFilters">
+      <p-button
+        label="Filter"
+        icon="pi pi-filter"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="onFilter()"
+        class="filterBtn"
+      />
+      <p-button
+        label="Add Warehouse"
+        icon="pi pi-plus"
+        severity="primary"
+        (onClick)="onAddWarehouse()"
+      />
+    </div>
+  </div>
+
+  <div class="tableCard">
+    <p-table [value]="filteredWarehouses" styleClass="warehousesTable">
+      <ng-template #header>
+        <tr>
+          <th>Warehouse</th>
+          <th>Status</th>
+          <th>Releases</th>
+          <th>Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-warehouse>
+        <tr>
+          <td>
+            <div class="warehouseCell">
+              <span class="warehouseName">{{ warehouse.name }}</span>
+              <span class="warehouseCode">{{ warehouse.code }}</span>
+              <span class="warehouseAddress">{{ warehouse.address }}</span>
+            </div>
+          </td>
+          <td>
+            <span
+              class="statusBadge"
+              [ngClass]="warehouse.status === 'Operational' ? 'operational' : 'offline'"
+            >
+              <span class="statusDot"></span>
+              {{ warehouse.status }}
+            </span>
+          </td>
+          <td>
+            <span class="releasesCount">{{ warehouse.releases }}</span>
+          </td>
+          <td>
+            <div class="actionBtns">
+              <p-button
+                label="Visit"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="onVisit(warehouse)"
+              />
+              <p-button
+                label="Edit"
+                severity="primary"
+                size="small"
+                (onClick)="onEdit(warehouse)"
+              />
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="4" class="emptyMessage">No warehouses found.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<app-warehouse-filter-modal
+  [(visible)]="showFilterModal"
+  (filtersApplied)="onFiltersApplied($event)"
+  (filtersReset)="onFiltersReset()"
+/>

@@ -1,0 +1,260 @@
+::ng-deep .cash-in-dialog {
+  &.p-dialog {
+    border-radius: 16px;
+    overflow: hidden;
+
+    .p-dialog-header {
+      padding: 1.25rem 1.5rem 0.5rem;
+      border-bottom: none;
+    }
+    .p-dialog-content {
+      padding: 0 1.5rem 0.5rem;
+    }
+    .p-dialog-footer {
+      padding: 0.75rem 1.5rem 1.5rem;
+      border-top: none;
+    }
+  }
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.2rem;
+  display: flex;
+  align-items: center;
+  color: #0a0a0a;
+  border-radius: 4px;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+
+  .pi {
+    font-size: 1rem;
+  }
+
+  &.back .pi {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+}
+
+.dialog-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+// ─── Step Card ────────────────────────────────────────────────────────────────
+.step-card {
+  background: #f0f8ff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+// ─── Step 1: Amount ───────────────────────────────────────────────────────────
+.amount-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.amount-label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #0a0a0a;
+}
+
+.amount-hint {
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.amount-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+}
+
+.peso-sign {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0a0a0a;
+  flex-shrink: 0;
+}
+
+::ng-deep .amount-inputnumber {
+  &.p-inputnumber {
+    flex: 1;
+  }
+
+  .amount-input-field {
+    width: 100%;
+    border: none;
+    border-bottom: none;
+    background: transparent;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #0a0a0a;
+    text-align: center;
+    padding: 0;
+    box-shadow: none !important;
+    outline: none;
+
+    &:focus {
+      box-shadow: none !important;
+      border: none;
+    }
+  }
+}
+
+.amount-divider {
+  height: 1.5px;
+  background: #0a0a0a;
+  border-radius: 2px;
+  margin-top: -0.5rem;
+}
+
+.clear-btn {
+  background: #0a0a0a;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #374151;
+  }
+  .pi {
+    font-size: 1rem;
+    color: #fff;
+  }
+}
+
+// ─── Step 2: Method ───────────────────────────────────────────────────────────
+.amount-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding-bottom: 0.5rem;
+}
+
+.summary-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0a0a0a;
+}
+
+.summary-amount {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0a0a0a;
+}
+
+.methods-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.method-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.875rem 1rem;
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: #94a3b8;
+  }
+
+  &.selected {
+    border-color: #1e3a5f;
+  }
+}
+
+.method-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.method-label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #0a0a0a;
+}
+
+.method-icons {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.method-icon {
+  height: 18px;
+  width: auto;
+  object-fit: contain;
+}
+
+// ─── Radio ────────────────────────────────────────────────────────────────────
+.radio-selected {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #1e3a5f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.radio-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1e3a5f;
+}
+
+.radio-empty {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+}
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+.dialog-footer {
+  display: flex;
+  justify-content: center;
+}
+
+.error-msg {
+  font-size: 0.78rem;
+  color: #dc2626;
+}

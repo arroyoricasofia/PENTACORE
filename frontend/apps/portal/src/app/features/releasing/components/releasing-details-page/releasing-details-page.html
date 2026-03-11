@@ -18,24 +18,26 @@
         <span class="sectionTitle">Order Information</span>
         <p-tag value="For Release" [style]="forReleaseStyle" />
       </div>
-      <div class="orderInfoActions">
-        <p-select
-          [options]="receiptMenuItems"
-          placeholder="Delivery Receipt"
-          optionLabel="label"
-          (onChange)="onReceiptOptionSelect($event)"
-          size="small"
-          class="receiptBtn"
-          [showClear]="true"
-        />
-        <p-button
-          label="Add to Release Queue"
-          severity="primary"
-          size="small"
-          (onClick)="onAddToReleaseQueue()"
-          class="addQueueBtn"
-        />
-      </div>
+      @if (!isReadOnly) {
+        <div class="orderInfoActions">
+          <p-select
+            [options]="receiptMenuItems"
+            placeholder="Delivery Receipt"
+            optionLabel="label"
+            (onChange)="onReceiptOptionSelect($event)"
+            size="small"
+            class="receiptBtn"
+            [showClear]="true"
+          />
+          <p-button
+            label="Add to Release Queue"
+            severity="primary"
+            size="small"
+            (onClick)="onAddToReleaseQueue()"
+            class="addQueueBtn"
+          />
+        </div>
+      }
     </div>
 
     <div class="customerBlock">
@@ -130,14 +132,16 @@
             </div>
           </ng-template>
         </p-select>
-        <p-button
-          label="Deselect All"
-          severity="secondary"
-          [outlined]="true"
-          size="small"
-          (onClick)="deselectAll()"
-        />
-        <p-button label="Select All" severity="primary" size="small" (onClick)="selectAll()" />
+        @if (!isReadOnly) {
+          <p-button
+            label="Deselect All"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="deselectAll()"
+          />
+          <p-button label="Select All" severity="primary" size="small" (onClick)="selectAll()" />
+        }
       </div>
     </div>
 
@@ -149,6 +153,7 @@
               [(ngModel)]="item.selected"
               [binary]="true"
               (onChange)="onItemSelectionChange(item)"
+              [disabled]="isReadOnly"
             />
             <div class="releasingItemInfo">
               <p class="releasingItemName">{{ item.productName }}</p>
@@ -166,7 +171,7 @@
               [showButtons]="true"
               size="small"
               inputStyleClass="qtyInput"
-              [disabled]="!item.selected"
+              [disabled]="!item.selected || isReadOnly"
             />
             <span class="ofUnits">of {{ item.totalUnits }} Units</span>
           </div>
@@ -193,39 +198,49 @@
     </div>
 
     <!-- Release Images Upload -->
-    <div class="releaseImagesSection">
-      <p class="releaseImagesLabel">Release Images</p>
-      <div class="uploadedImagesRow">
-        @for (img of releaseImages; track $index) {
-          <div class="uploadedThumb">
-            <img [src]="img.preview" alt="Release" />
-          </div>
-        }
-        <label class="addImageBox">
-          <input
-            type="file"
-            hidden
-            accept="image/*"
-            multiple
-            (change)="onReleaseImageUpload($event)"
-          />
-          <div class="addImageContent">
-            <i class="pi pi-plus"></i>
-          </div>
-        </label>
+    @if (!isReadOnly) {
+      <div class="releaseImagesSection">
+        <p class="releaseImagesLabel">Release Images</p>
+        <div class="uploadedImagesRow">
+          @for (img of releaseImages; track $index) {
+            <div class="uploadedThumb">
+              <img [src]="img.preview" alt="Release" />
+            </div>
+          }
+          <label class="addImageBox">
+            <input
+              type="file"
+              hidden
+              accept="image/*"
+              multiple
+              (change)="onReleaseImageUpload($event)"
+            />
+            <div class="addImageContent">
+              <i class="pi pi-plus"></i>
+            </div>
+          </label>
+        </div>
       </div>
-    </div>
+    }
   </div>
 
   <!-- Warning Banner -->
-  <div class="warningBanner">
-    <i class="pi pi-exclamation-triangle warningIcon"></i>
-    <span>This Action will reduce inventory levels, Make sure release information is correct</span>
-  </div>
+  @if (!isReadOnly) {
+    <div class="warningBanner">
+      <i class="pi pi-exclamation-triangle warningIcon"></i>
+      <span
+        >This Action will reduce inventory levels, Make sure release information is correct</span
+      >
+    </div>
+  }
 
   <!-- Footer Actions -->
-  <div class="formFooter">
-    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-    <p-button label="Confirm Release" severity="primary" (onClick)="onConfirmRelease()" />
-  </div>
+  @if (!isReadOnly) {
+    <div class="formFooter">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+      <p-button label="Confirm Release" severity="primary" (onClick)="onConfirmRelease()" />
+    </div>
+  }
 </div>
+
+<p-confirmDialog />

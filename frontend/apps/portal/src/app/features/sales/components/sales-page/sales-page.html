@@ -1,1 +1,151 @@
-<p>sales-page works!</p>
+<div class="sales-dashboard">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <h1 class="page-title">Sales</h1>
+    <button pButton class="p-button-outlined p-button-sm time-range-btn" icon="pi pi-calendar">
+      <span>Time Range: 30 Days</span>
+      <i class="pi pi-chevron-down ml-2"></i>
+    </button>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    @for (card of kpiCards; track card.title) {
+      <div class="kpi-card">
+        <p-card>
+          <div class="kpi-content">
+            <span class="kpi-title">{{ card.title }}</span>
+            <div class="kpi-value">{{ card.value }}</div>
+            <div
+              class="kpi-change"
+              [class.negative]="card.change < 0"
+              [class.positive]="card.change > 0"
+            >
+              <i
+                class="pi"
+                [class.pi-arrow-down]="card.change < 0"
+                [class.pi-arrow-up]="card.change > 0"
+              ></i>
+              {{ card.change | number: '1.1-1' | slice: 1 }}% {{ card.changeLabel }}
+            </div>
+          </div>
+        </p-card>
+      </div>
+    }
+  </div>
+
+  <!-- Revenue Trend -->
+  <div class="section-card revenue-trend-card">
+    <p-card>
+      <div class="section-header">
+        <h2 class="section-title">Revenue Trend</h2>
+      </div>
+      <div class="chart-area">
+        <div class="comparison-toggle">
+          <span class="toggle-label">Show Comparison</span>
+          <p-toggleswitch [(ngModel)]="showComparison"> </p-toggleswitch>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item">
+            <span class="legend-line solid"></span>
+            <span class="legend-text">Current Period</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-line dashed"></span>
+            <span class="legend-text">Prior Period</span>
+          </div>
+        </div>
+      </div>
+    </p-card>
+  </div>
+
+  <!-- Bottom Section -->
+  <div class="bottom-grid">
+    <!-- Product Performance -->
+    <div class="product-performance-card">
+      <p-card>
+        <div class="section-header">
+          <h2 class="section-title">Product Performance</h2>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar">
+          @for (tab of tabs; track tab.value) {
+            <button
+              class="tab-btn"
+              [class.active]="activeTab === tab.value"
+              (click)="setActiveTab(tab)"
+            >
+              {{ tab.label }}
+            </button>
+          }
+        </div>
+
+        <!-- Table -->
+        <p-table [value]="products" [showCurrentPageReport]="false" styleClass="performance-table">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Rank</th>
+              <th>SKU</th>
+              <th>Product Name</th>
+              <th>CM Ratio</th>
+              <th>GMROI</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-product>
+            <tr>
+              <td class="rank-cell">{{ product.rank }}</td>
+              <td class="sku-cell">{{ product.sku }}</td>
+              <td class="name-cell">{{ product.productName }}</td>
+              <td class="cm-cell">{{ product.cmRatio }}</td>
+              <td class="gmroi-cell">{{ product.gmroi }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+
+        <!-- Pagination -->
+        <p-paginator
+          [rows]="rowsPerPage"
+          [totalRecords]="totalRecords"
+          [first]="currentPage * rowsPerPage"
+          (onPageChange)="onPageChange($event)"
+          [showCurrentPageReport]="false"
+          [showPageLinks]="true"
+          [showFirstLastIcon]="false"
+        >
+        </p-paginator>
+      </p-card>
+    </div>
+
+    <!-- Sales Forecasting -->
+    <div class="forecast-card">
+      <p-card>
+        <div class="section-header">
+          <h2 class="section-title">Sales Forecasting</h2>
+        </div>
+
+        <div class="chart-legend forecast-legend">
+          <div class="legend-item">
+            <span class="legend-line solid blue"></span>
+            <span class="legend-text">Forecast Sales</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-line dashed gray"></span>
+            <span class="legend-text">Confidence Range</span>
+          </div>
+        </div>
+
+        <!-- Alert -->
+        <div class="stockout-alert">
+          <div class="alert-header">
+            <i class="pi pi-exclamation-triangle alert-icon"></i>
+            <span class="alert-title">High-value item (AX) stockout risk</span>
+          </div>
+          <ul class="alert-list">
+            <li>7/8 Marine Plywood inventory will deplete in 10 days</li>
+          </ul>
+        </div>
+      </p-card>
+    </div>
+  </div>
+</div>

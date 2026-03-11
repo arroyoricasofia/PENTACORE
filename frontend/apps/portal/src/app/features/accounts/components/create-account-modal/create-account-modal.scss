@@ -1,0 +1,208 @@
+// ─── Dialog ───────────────────────────────────────────────────────────────────
+::ng-deep .add-employee-dialog {
+  &.p-dialog {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+
+    .p-dialog-header {
+      padding: 1.25rem 1.5rem 0.5rem;
+      border-bottom: none;
+    }
+
+    .p-dialog-content {
+      padding: 0.25rem 1.5rem 0.75rem;
+    }
+
+    .p-dialog-footer {
+      padding: 0.75rem 1.5rem 1.5rem;
+      border-top: none;
+    }
+  }
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  display: flex;
+  align-items: center;
+  color: #0a0a0a;
+  border-radius: 4px;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+  .pi {
+    font-size: 1rem;
+  }
+}
+
+.dialog-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+// ─── Form Layout ──────────────────────────────────────────────────────────────
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-section {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.875rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.subsection-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.form-label {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 140px;
+}
+
+.error-row {
+  padding-left: 156px;
+}
+
+.error-msg {
+  font-size: 0.72rem;
+  color: var(--p-red-300);
+  font-weight: 500;
+}
+
+// ─── Inputs ───────────────────────────────────────────────────────────────────
+.form-input {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+  height: 2.25rem;
+  transition: border-color 0.15s;
+
+  &--full {
+    flex: 1;
+    width: 100%;
+  }
+}
+
+.input-error {
+  border-color: var(--p-red-300) !important;
+  &:focus {
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15) !important;
+  }
+}
+
+::ng-deep .form-password {
+  &.p-password {
+    flex: 1;
+  }
+
+  .p-inputtext {
+    border: 1px solid var(--p-grey-50);
+    border-radius: 8px;
+    height: 2.25rem;
+    font-size: 0.875rem;
+    width: 100%;
+  }
+
+  &.field-invalid .p-inputtext {
+    border-color: var(--p-red-300) !important;
+  }
+}
+
+::ng-deep .form-select {
+  &.p-select {
+    border: 1px solid var(--p-grey-50);
+    border-radius: 8px;
+    height: 2.25rem;
+
+    .p-select-label {
+      font-size: 0.875rem;
+      padding: 0.4rem 0.75rem;
+    }
+  }
+
+  &.field-invalid.p-select {
+    border-color: var(--p-red-300) !important;
+  }
+}
+
+// ─── Checkboxes ───────────────────────────────────────────────────────────────
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 1.25rem;
+}
+
+.checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.checkbox-label {
+  font-size: 16px;
+  cursor: pointer;
+}
+
+// ─── Radio Buttons ────────────────────────────────────────────────────────────
+.radio-group {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.radio-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.radio-label {
+  font-size: 16px;
+  cursor: pointer;
+}
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+.dialog-footer {
+  display: flex;
+  justify-content: center;
+}

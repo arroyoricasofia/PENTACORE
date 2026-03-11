@@ -4,7 +4,6 @@ import {
   effect,
   inject,
   input,
-  OnInit,
   untracked,
   ViewChild,
 } from '@angular/core';
@@ -54,7 +53,7 @@ interface FilterCategory {
   templateUrl: './warehouse-configuration-page.html',
   styleUrl: './warehouse-configuration-page.scss',
 })
-export class WarehouseConfigurationPage implements OnInit {
+export class WarehouseConfigurationPage {
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -110,9 +109,9 @@ export class WarehouseConfigurationPage implements OnInit {
         this.warehouseSearchQuery = q;
       });
     });
-  }
 
-  ngOnInit(): void {
+    // Called inside the constructor (injection context) so rxMethod can
+    // track the signal and re-run automatically whenever loadParams changes.
     this.store.load(this.store.loadParams);
   }
 

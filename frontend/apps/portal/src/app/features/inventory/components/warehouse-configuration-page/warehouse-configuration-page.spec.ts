@@ -23,6 +23,7 @@ describe('WarehouseConfigurationPage', () => {
 
     fixture = TestBed.createComponent(WarehouseConfigurationPage);
     component = fixture.componentInstance;
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 

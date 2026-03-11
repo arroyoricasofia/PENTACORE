@@ -1,1 +1,96 @@
-<p>select-orders-modal works!</p>
+<!-- select-orders-modal.html -->
+<p-dialog
+  [(visible)]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="selectOrdersModal"
+  header="Select Orders"
+  [style]="{ width: '650px' }"
+>
+  <div class="modalBody">
+    <!-- Search -->
+    <div class="searchBar">
+      <i class="pi pi-search searchIcon"></i>
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="applyFilters()"
+        placeholder="Search by Order ID, Transfer ID..."
+        class="searchInput"
+      />
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabsRow">
+      @for (tab of tabs; track tab.value) {
+        <button
+          class="tabBtn"
+          [class.activeTab]="activeTab === tab.value"
+          (click)="setTab(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    <!-- Orders List -->
+    <div class="ordersList">
+      @for (order of filteredOrders; track order.id) {
+        <div
+          class="orderCard"
+          role="button"
+          tabindex="0"
+          [class.selected]="isSelected(order.id)"
+          (click)="toggleOrder(order)"
+          (keydown.enter)="toggleOrder(order)"
+          (keydown.space)="toggleOrder(order)"
+        >
+          <div class="orderIcon">
+            <i class="pi pi-file-edit"></i>
+          </div>
+          <div class="orderInfo">
+            <div class="orderTitleRow">
+              <span class="orderId">{{ order.id }}</span>
+              @if (order.status) {
+                <span class="statusChip" [ngClass]="getStatusClass(order.status)">
+                  <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+                  {{ order.status }}
+                </span>
+              }
+            </div>
+            <div class="orderMeta">
+              <span>{{ order.type }}</span>
+              <span>{{ order.date }}</span>
+              <span>{{ order.warehouse }}</span>
+            </div>
+          </div>
+          @if (isSelected(order.id)) {
+            <i class="pi pi-check-circle selectedIcon"></i>
+          }
+        </div>
+      }
+
+      @if (filteredOrders.length === 0) {
+        <div class="emptyState">No orders found.</div>
+      }
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <div class="modalFooter">
+      <span class="selectedCount">{{ selectedOrders.length }} selected</span>
+      <div class="footerActions">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+        <p-button
+          label="Attach Selected"
+          severity="primary"
+          (onClick)="onAttach()"
+          [disabled]="selectedOrders.length === 0"
+        />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

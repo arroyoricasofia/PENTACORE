@@ -1,4 +1,4 @@
-﻿import { VariationCreateRequest, VariationSetPriceRequest } from '@pentacore/validators'
+import { VariationCreateRequest, VariationSetPriceRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import Product from '#models/product'
 import { inject } from '@adonisjs/core'

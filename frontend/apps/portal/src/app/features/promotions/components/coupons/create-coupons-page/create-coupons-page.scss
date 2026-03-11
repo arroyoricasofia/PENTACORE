@@ -1,0 +1,234 @@
+// ─── Page ─────────────────────────────────────────────────────────────────────
+.page-wrapper {
+  min-height: 100vh;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+// ─── Form ─────────────────────────────────────────────────────────────────────
+.coupon-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 80px;
+}
+
+.form-section {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.headerContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--p-margin-md);
+  border-bottom: 1px solid var(--p-grey-50);
+}
+
+.header {
+  font-size: 18px;
+  font-weight: 600;
+  margin: var(--p-margin-md);
+}
+
+// ─── Fields ───────────────────────────────────────────────────────────────────
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0rem 0rem 0.5rem 0.5rem;
+}
+
+.field-row {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.field-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sub-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--p-grey-400);
+  margin-bottom: 0.2rem;
+}
+
+.text-input {
+  &.input-error {
+    border-color: #dc2626 !important;
+  }
+}
+
+.error-msg {
+  font-size: 0.72rem;
+  color: #dc2626;
+  font-weight: 500;
+}
+
+::ng-deep .form-select {
+  &.field-invalid.p-select {
+    border-color: #dc2626 !important;
+  }
+}
+
+::ng-deep .form-inputnumber {
+  &.p-inputnumber {
+    width: 180px;
+  }
+  .p-inputtext {
+    border-radius: 8px;
+    height: 2.25rem;
+    font-size: 0.875rem;
+    width: 100%;
+  }
+  &.field-invalid .p-inputtext {
+    border-color: #dc2626 !important;
+  }
+}
+
+::ng-deep .form-inputnumber-sm {
+  &.p-inputnumber {
+    width: 72px;
+  }
+  .p-inputtext {
+    border-radius: 8px;
+    height: 2.25rem;
+    font-size: 0.875rem;
+    width: 100%;
+    text-align: center;
+  }
+}
+
+::ng-deep .date-picker {
+  &.p-datepicker {
+    width: 180px;
+  }
+
+  &.field-invalid .p-inputtext {
+    border-color: #dc2626 !important;
+  }
+}
+
+// ─── Date row ─────────────────────────────────────────────────────────────────
+.date-row {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+// ─── Product Tags ─────────────────────────────────────────────────────────────
+.product-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.375rem;
+}
+
+.product-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 0.2rem 0.625rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tag-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #1d4ed8;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  &:hover {
+    color: #dc2626;
+  }
+}
+
+// ─── Checkbox / Radio rows ────────────────────────────────────────────────────
+.checkbox-row,
+.radio-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0rem 0rem 0.5rem 0.5rem;
+}
+
+.radio-row {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.radio-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.check-label {
+  font-size: 16px;
+  cursor: pointer;
+}
+
+// ─── Inline field ─────────────────────────────────────────────────────────────
+.inline-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0rem 0rem 0.5rem 0.5rem;
+}
+
+.inline-label {
+  font-size: 16px;
+}
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+.form-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  background: #fff;
+  padding: 0.875rem 1.5rem;
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 210px;
+  border-top: 1px solid #e5e7eb;
+  z-index: 10;
+}

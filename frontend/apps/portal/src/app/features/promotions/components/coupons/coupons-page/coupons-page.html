@@ -1,1 +1,63 @@
-<p>coupons-page works!</p>
+<div class="couponsToolbar">
+  <div class="searchContainer">
+    <p-inputgroup>
+      <p-inputgroup-addon>
+        <i class="pi pi-search"></i>
+      </p-inputgroup-addon>
+      <p-autocomplete
+        placeholder="Search"
+        [suggestions]="suggestions"
+        (completeMethod)="onSearch($event)"
+      />
+    </p-inputgroup>
+  </div>
+  <div class="couponActions">
+    <p-button
+      icon="pi pi-filter"
+      label="Filter"
+      [outlined]="true"
+      (onClick)="showFilterDialog = true"
+      severity="secondary"
+    />
+    <p-button label="Create New Coupon" (onClick)="onCreateCoupon()" severity="primary" />
+  </div>
+</div>
+
+<p-table [value]="filteredCoupons">
+  <ng-template #header>
+    <tr>
+      <th>Code</th>
+      <th>Type</th>
+      <th>Value</th>
+      <th>Active Users</th>
+      <th>Expiry</th>
+      <th>Associated Event</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-coupon>
+    <tr>
+      <td>{{ coupon.code }}</td>
+      <td>{{ coupon.type }}</td>
+      <td>{{ coupon.value }}</td>
+      <td>{{ coupon.activeUsers }}</td>
+      <td>{{ coupon.expiry }}</td>
+      <td>{{ coupon.associatedEvent }}</td>
+      <td>
+        <span class="status-badge" [ngClass]="coupon.status.toLowerCase()">
+          <span class="status-dot"></span>
+          {{ coupon.status }}
+        </span>
+      </td>
+      <td>
+        <p-button icon="pi pi-eye" [text]="true" (onClick)="onView(coupon)" />
+        <p-button icon="pi pi-ellipsis-v" [text]="true" />
+      </td>
+    </tr>
+  </ng-template>
+</p-table>
+<app-coupons-filter-modal
+  [(visible)]="showFilterDialog"
+  (filterApplied)="onFilterApplied($event)"
+></app-coupons-filter-modal>

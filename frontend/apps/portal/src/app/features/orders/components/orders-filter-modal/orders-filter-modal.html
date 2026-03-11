@@ -1,0 +1,92 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [style]="{ width: '480px' }"
+  header="SORT AND FILTER"
+>
+  <div class="filter-body">
+    <!-- Status -->
+    <div class="filter-group">
+      <span class="filter-label">Status:</span>
+      <div class="checkbox-grid">
+        @for (status of statusOptions; track status) {
+          <div class="checkbox-item">
+            <p-checkbox [(ngModel)]="selectedStatuses" [value]="status" [inputId]="status" />
+            <label [for]="status">{{ status }}</label>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Product Sold -->
+    <div class="filter-group">
+      <label for="selectedProduct" class="filter-label">Product Sold:</label>
+      <p-select
+        inputId="selectedProduct"
+        [(ngModel)]="selectedProduct"
+        [options]="productOptions"
+        styleClass="w-full"
+      />
+    </div>
+
+    <!-- Sold-To-Party -->
+    <div class="filter-group">
+      <label for="soldToParty" class="filter-label">Sold-To-Party:</label>
+      <input id="soldToParty" pInputText [(ngModel)]="soldToParty" class="w-full" />
+    </div>
+
+    <!-- Amount Range -->
+    <div class="filter-group">
+      <span class="filter-label">Amount Range:</span>
+      <div class="range-row">
+        <div class="range-input">
+          <span class="range-label">Min:</span>
+          <p-inputGroup>
+            <p-inputGroupAddon>₱</p-inputGroupAddon>
+            <input pInputText [(ngModel)]="amountMin" type="number" placeholder="0" />
+          </p-inputGroup>
+        </div>
+        <div class="range-input">
+          <span class="range-label">Max:</span>
+          <p-inputGroup>
+            <p-inputGroupAddon>₱</p-inputGroupAddon>
+            <input pInputText [(ngModel)]="amountMax" type="number" placeholder="0" />
+          </p-inputGroup>
+        </div>
+      </div>
+    </div>
+
+    <!-- Date -->
+    <div class="filter-group">
+      <span class="filter-label">Date:</span>
+      <div class="range-row">
+        <div class="range-input">
+          <span class="range-label">Start Date:</span>
+          <p-datePicker [(ngModel)]="startDate" styleClass="w-full" />
+        </div>
+        <div class="range-input">
+          <span class="range-label">End Date:</span>
+          <p-datePicker [(ngModel)]="endDate" styleClass="w-full" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="filter-footer">
+      <p-button label="Reset Filter" [outlined]="true" (click)="onReset()" />
+      <p-button
+        label="Apply Filter"
+        [style]="{
+          'background-color': '#ffd803',
+          'border-color': '#ffd803',
+          color: '#272343',
+          'font-weight': '700',
+        }"
+        (click)="onApply()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

@@ -46,6 +46,7 @@ interface Confirmation {
 
 @Component({
   selector: 'app-receiving-details-page',
+  standalone: true,
   imports: [
     CommonModule,
     DatePipe,
@@ -65,8 +66,10 @@ export class ReceivingDetailsPage implements OnInit {
 
   orderId: string | null = null;
   isPurchaseOrder = true;
-
   isViewOnly = false;
+
+  // tracks whether user has tried to submit
+  submitted = false;
 
   order: OrderInfo = {
     orderId: 'PO-2025-4234',
@@ -140,20 +143,33 @@ export class ReceivingDetailsPage implements OnInit {
     { label: 'Supervisor 3', value: 'supervisor3' },
   ];
 
+  // ── Validation ─────────────────────────────────────────────
+
+  get isConfirmationValid(): boolean {
+    const c = this.confirmation;
+    return !!(c.arrivalDate && c.verificationDate && c.assistantAdmin && c.warehouseSupervisor);
+  }
+
+  isFieldInvalid(field: keyof Confirmation): boolean {
+    if (!this.submitted) return false;
+    const val = this.confirmation[field];
+    return !val;
+  }
+
+  // ── Lifecycle ──────────────────────────────────────────────
+
   ngOnInit(): void {
     this.orderId = this.route.snapshot.queryParamMap.get('id');
     this.isViewOnly = this.route.snapshot.queryParamMap.get('view') === 'true';
 
-    // Detect PO vs TO from orderId prefix
     if (this.orderId) {
-      this.isPurchaseOrder = this.orderId.startsWith('1') || true; // replace with real logic
+      this.isPurchaseOrder = this.orderId.startsWith('1') || true;
     }
-
-    // If TO, update mock data
-    // TODO: fetch real order by this.orderId
 
     this.recalcTotals();
   }
+
+  // ── Table helpers ──────────────────────────────────────────
 
   getDifference(item: VerificationItem): string {
     const diff = item.received - item.expected;
@@ -186,33 +202,28 @@ export class ReceivingDetailsPage implements OnInit {
     this.totals.damaged = this.items.reduce((s, i) => s + i.damaged, 0);
     this.totals.semiDamaged = this.items.reduce((s, i) => s + i.semiDamaged, 0);
     this.totals.usableStock = this.totals.received - this.totals.damaged - this.totals.semiDamaged;
-
     this.buildDiscrepancies();
   }
 
   buildDiscrepancies(): void {
     const msgs: string[] = [];
-
-    this.items.forEach((item) => {
+    this.items.forEach(item => {
       const diff = item.received - item.expected;
-      if (diff < 0) {
+      if (diff < 0)
         msgs.push(
-          `${item.productName} ${item.variant}  ${Math.abs(diff)} units short of expected quantity`,
+          `${item.productName} ${item.variant} — ${Math.abs(diff)} units short of expected quantity`
         );
-      } else if (diff > 0) {
-        msgs.push(`${item.productName} ${item.variant}  ${diff} items above of expected quantity`);
-      }
+      else if (diff > 0)
+        msgs.push(`${item.productName} ${item.variant} — ${diff} units above expected quantity`);
     });
-
-    if (this.totals.damaged > 0) {
+    if (this.totals.damaged > 0)
       msgs.push(`Total of ${this.totals.damaged} units marked as damaged`);
-    }
-    if (this.totals.semiDamaged > 0) {
+    if (this.totals.semiDamaged > 0)
       msgs.push(`Total of ${this.totals.semiDamaged} units marked as semi damaged`);
-    }
-
     this.discrepancies = msgs;
   }
+
+  // ── Actions ────────────────────────────────────────────────
 
   onCancel(): void {
     this.router.navigate(['/receiving']);
@@ -223,7 +234,13 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   onConfirm(): void {
+    this.submitted = true;
+    if (!this.isConfirmationValid) return;
+
     console.log(this.isPurchaseOrder ? 'Confirm Order' : 'Confirm Transfer');
+    this.router.navigate(['/receiving'], {
+      queryParams: { toast: this.isPurchaseOrder ? 'order-confirmed' : 'transfer-confirmed' },
+    });
   }
 
   navigateToReceive(): void {

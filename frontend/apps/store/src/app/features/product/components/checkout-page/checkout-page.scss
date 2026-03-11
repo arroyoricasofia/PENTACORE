@@ -1,0 +1,487 @@
+// =============================================================================
+// 1. PENTACORE THEME VARIABLES
+// =============================================================================
+$blue-50: #f7fcff; //--p-blue-50
+$blue-100: #dbeafe; //--p-blue-100
+$blue-600: #0d47a1; //--p-blue-600
+$blue-700: #083d77; //--p-blue-700
+$yellow-200: #ffd803; //--p-yellow-200
+$yellow-100: #ffef82; //--p-yellow-100
+$purple-200: #272343;
+$grey-500: #5a5a5a; //--p-grey-500
+$red-50: #ffc4c4; //--p-red-50
+$red-100: #b91c1c; //--p-red-100
+$green-50: #cbffde; //--p-green-50
+$green-200: #16a34a; //--p-green-200
+
+$bg-color: $blue-50;
+$text-primary: #000000;
+$text-secondary: $grey-500;
+$link-color: $blue-700;
+$border-color: $blue-700;
+$input-border: $blue-600;
+$radius-3xl: 2rem;
+$radius-card: 0.5rem;
+
+// =============================================================================
+// 2. MAIN LAYOUT
+// =============================================================================
+
+// PRODUCT
+
+// STEPPER (Input)
+.actions-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.stepper-control {
+  background-color: #f3f4f6;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  button {
+    background: none;
+    border: none;
+    font-size: 16px;
+    padding: 0 10px;
+    cursor: pointer;
+    color: var(--p-grey-500);
+    &:hover {
+      color: #000;
+    }
+  }
+  .qty-input {
+    width: 40px;
+    text-align: center;
+    border: none;
+    background: transparent;
+    font-weight: 500;
+    font-size: 16px;
+    outline: none;
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  }
+}
+
+
+// =============================================================================
+// 4. ICONS & DISPLAY
+// =============================================================================
+.payment-logos {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  align-items: center;
+  img {
+    vertical-align: middle;
+  }
+}
+.card-icons {
+  margin-top: 4px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  img {
+    height: 20px;
+    vertical-align: middle;
+  }
+}
+.saved-card-info,
+.saved-card-details-modal {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #000;
+  .card-number {
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+  .card-holder {
+    text-transform: uppercase;
+    font-size: 12px;
+    color: $grey-500;
+  }
+}
+
+// =============================================================================
+// 5. MODAL STYLES
+// =============================================================================
+
+.card-form {
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    margin-top: 10px;
+    color: $purple-200;
+  }
+  .form-input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid $input-border;
+    border-radius: $radius-3xl;
+    outline: none;
+    box-sizing: border-box;
+    font-size: 13px;
+    &:focus {
+      border-color: $blue-700;
+    }
+  }
+  .form-row {
+    display: flex;
+    gap: 10px;
+    > div {
+      flex: 1;
+    }
+  }
+}
+.save-card-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 13px;
+  color: $purple-200;
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 36px;
+    height: 18px;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: 0.4s;
+    border-radius: 20px;
+    &:before {
+      position: absolute;
+      content: '';
+      height: 14px;
+      width: 14px;
+      left: 2px;
+      bottom: 2px;
+      background-color: white;
+      transition: 0.4s;
+      border-radius: 50%;
+    }
+  }
+  input:checked + .slider {
+    background-color: $purple-200;
+  }
+  input:checked + .slider:before {
+    transform: translateX(18px);
+  }
+}
+
+.payment-option-card {
+  display: block;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  &.selected {
+    border: 2px solid $blue-700;
+    background-color: #fcfdff;
+  }
+  .radio-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    input[type='radio'] {
+      margin-top: 3px;
+      accent-color: $purple-200;
+      flex-shrink: 0;
+    }
+  }
+  .card-row-content {
+    flex-grow: 1;
+    position: relative;
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    .opt-title {
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 0;
+    }
+    .change-info-link {
+      background: none;
+      border: none;
+      color: $link-color;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 0;
+    }
+  }
+  .opt-desc {
+    font-size: 12px;
+    color: $text-secondary;
+    margin-top: 2px;
+  }
+}
+.no-card-info-box {
+  margin-top: 10px;
+  margin-left: 24px;
+  border: 1px solid $blue-700;
+  border-radius: 6px;
+  padding: 15px;
+  text-align: center;
+  .msg {
+    font-weight: bold;
+    font-size: 13px;
+    margin-bottom: 10px;
+    color: black;
+  }
+  .add-card-btn {
+    background: $blue-700;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: $radius-3xl;
+    cursor: pointer;
+    font-size: 13px;
+    &:hover {
+      background: $blue-600;
+    }
+  }
+}
+.upload-area {
+  margin-top: 8px;
+  margin-left: 24px;
+  border: 1px dashed $blue-700;
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: $purple-200;
+  font-size: 11px;
+  i {
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+}
+
+.promo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.promo-card {
+  border: 1px solid $blue-700;
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  .promo-code {
+    font-weight: bold;
+    font-size: 13px;
+  }
+  .tag {
+    background: $red-50;
+    color: #db2777;
+    font-size: 9px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    margin-left: 5px;
+  }
+  .promo-desc {
+    font-size: 10px;
+    color: $text-secondary;
+    margin-top: 2px;
+  }
+  .promo-valid {
+    font-size: 9px;
+    color: $text-secondary;
+  }
+  .use-btn {
+    background: none;
+    border: none;
+    color: $link-color;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 12px;
+  }
+}
+.modal-toggle-group {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+  .radio-label {
+    display: flex;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    color: $purple-200;
+  }
+  input[type='radio'] {
+    width: 16px;
+    height: 16px;
+    accent-color: $purple-200;
+  }
+}
+.search-input-wrapper {
+  display: flex;
+  align-items: center;
+  border: 1px solid $blue-700;
+  border-radius: $radius-3xl;
+  padding: 8px 12px;
+  margin-bottom: 15px;
+  i {
+    color: $blue-700;
+    margin-right: 8px;
+    font-size: 14px;
+    font-weight: bold;
+  }
+  input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 13px;
+  }
+}
+.warehouse-card {
+  border: 1px solid #ccc;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  &.selected {
+    border: 2px solid $blue-700;
+  }
+}
+.wh-header {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  .radio-circle {
+    width: 16px;
+    height: 16px;
+    border: 2px solid $purple-200;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    .inner-dot {
+      width: 8px;
+      height: 8px;
+      background: $purple-200;
+      border-radius: 50%;
+    }
+  }
+  .wh-name {
+    font-weight: bold;
+    font-size: 14px;
+    color: $purple-200;
+  }
+  .wh-addr {
+    font-size: 11px;
+    color: $text-secondary;
+    margin-top: 1px;
+  }
+}
+.wh-stock {
+  margin-bottom: 8px;
+  .stock-label {
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+  .stock-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-bottom: 1px;
+    color: $text-secondary;
+  }
+}
+.wh-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.status-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid;
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  &.ready {
+    background: $green-50;
+    color: $green-200;
+    border-color: $green-200;
+    .dot {
+      background-color: $green-200;
+    }
+  }
+  &.partial {
+    background: #fff9db;
+    color: #947600;
+    border-color: #e3b019;
+    .dot {
+      background-color: #e6c200;
+    }
+  }
+  &.unavailable {
+    background: #fff5f5;
+    color: $red-100;
+    border-color: $red-100;
+    .dot {
+      background-color: $red-100;
+    }
+  }
+}
+.address-card {
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  &.selected {
+    background-color: $blue-100;
+    border: 1px solid $blue-700;
+  }
+  .change-link {
+    background: none;
+    border: none;
+    color: $link-color;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 12px;
+  }
+}

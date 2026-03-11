@@ -3,263 +3,258 @@
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="onCancel()" />
     <p>{{ isEditMode ? 'Edit Product' : 'Create Product' }}</p>
   </div>
+
   <div class="page-container">
-    <!-- ── Basic Information ─────────────────────────────────── -->
-    <div class="section-card">
-      <div class="headerContainer">
-        <h2 class="header">Basic Information</h2>
-      </div>
-
-      <div class="form-grid">
-        <!-- Product Name -->
-        <div class="form-field full-width">
-          <label class="field-label" for="productName">Product Name <span class="text-red-500">*</span></label>
-          <input
-            id="productName"
-            type="text"
-            pInputText
-            class="w-full"
-            placeholder="e.g., Marine Plywood, Edgeband"
-            [(ngModel)]="productName"
-          />
+    <form [formGroup]="form">
+      <!-- ── Basic Information ───────────────────────────────── -->
+      <div class="section-card">
+        <div class="headerContainer">
+          <h2 class="header">Basic Information</h2>
         </div>
 
-        <!-- Category -->
-        <div class="form-field">
-          <label class="field-label" for="category">Category</label>
-          <p-select
-            id="category"
-            [options]="categories"
-            [(ngModel)]="selectedCategory"
-            optionLabel="name"
-            placeholder="Select Category"
-            class="w-full"
-            (onChange)="onCategoryChange()"
-          />
-        </div>
-
-        <!-- Subcategory -->
-        <div class="form-field">
-          <label class="field-label" for="subcategory">
-            Subcategory <span class="optional-text">(optional)</span>
-          </label>
-          <p-select
-            id="subcategory"
-            [options]="subcategories"
-            [(ngModel)]="selectedSubcategory"
-            optionLabel="name"
-            placeholder="Select Subcategory"
-            class="w-full"
-            [disabled]="!selectedCategory"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- ── Variations ────────────────────────────────────────── -->
-    <div class="section-card">
-      <div class="headerContainer">
-        <div>
-          <p class="header">Variations</p>
-          <p class="subheader">Create varieties for this product</p>
-        </div>
-      </div>
-
-      <p-table [value]="variations" [tableStyle]="{ 'min-width': '50rem' }">
-        <ng-template pTemplate="header">
-          <tr>
-            <th>Attributes</th>
-            <th style="width: 250px">Actions</th>
-          </tr>
-        </ng-template>
-
-        <ng-template pTemplate="body" let-variation>
-          <tr [class.row--editing]="editingVariationId === variation.id">
-            <!-- Details -->
-            <td>
-              @if (editingVariationId === variation.id) {
-                <div class="attr-edit-grid">
-                  @for (attr of categoryAttributes; track attr.id) {
-                    <div class="attr-edit-col mb-2">
-                      <p class="attr-edit-label text-sm font-medium">{{ attr.name }}</p>
-                      <p-select
-                        [options]="attrOptionsMap[attr.id] || []"
-                        [(ngModel)]="editDraft.attrValues[attr.id]"
-                        optionLabel="label"
-                        optionValue="value"
-                        placeholder="Select {{ attr.name }}"
-                        class="w-full mt-1"
-                        appendTo="body"
-                      />
-                    </div>
-                  }
-                </div>
-              } @else {
-                <div class="attrChipWrap">
-                  @for (attr of categoryAttributes; track attr.id) {
-                    @if (variation.attrValues[attr.id] !== undefined) {
-                      <div class="attrChipRow">
-                        <span class="attrLabel">{{ attr.name }}</span>
-                        <span class="attrChip">{{ getAttributeLabel(attr.id, variation.attrValues[attr.id]) }}</span>
-                      </div>
-                    }
-                  }
-                  @if (categoryAttributes.length === 0) {
-                    <span class="emptyAttr">—</span>
-                  }
-                </div>
-              }
-            </td>
-
-            <!-- Actions -->
-            <td>
-              <div class="flex align-items-center gap-2">
-                @if (editingVariationId === variation.id) {
-                <ng-container>
-                  <p-button
-                    icon="pi pi-check"
-                    severity="success"
-                    [text]="true"
-                    pTooltip="Save"
-                    tooltipPosition="top"
-                    (onClick)="saveEditVariation(variation)"
-                    [disabled]="!isEditDirty() || isEditDuplicate()"
-                  />
-                  <p-button
-                    icon="pi pi-times"
-                    [text]="true"
-                    [plain]="true"
-                    pTooltip="Cancel"
-                    tooltipPosition="top"
-                    (onClick)="cancelEditVariation()"
-                  />
-                </ng-container>
+        <div class="form-grid">
+          <!-- Product Name -->
+          <div class="form-field full-width">
+            <label class="field-label" for="productName">
+              Product Name <span class="required">*</span>
+            </label>
+            <input
+              id="productName"
+              type="text"
+              pInputText
+              class="w-full"
+              placeholder="e.g., Marine Plywood, Edgeband"
+              formControlName="productName"
+              [invalid]="isInvalid('productName')"
+            />
+            @if (isInvalid('productName')) {
+              <span class="error-msg">
+                @if (form.get('productName')?.hasError('required')) {
+                  Product Name is required
+                } @else if (form.get('productName')?.hasError('minlength')) {
+                  Must be at least 2 characters
                 }
-                @if (editingVariationId !== variation.id){
-                <ng-container>
+              </span>
+            }
+          </div>
+
+          <!-- Category -->
+          <div class="form-field">
+            <label class="field-label" for="category">
+              Category <span class="required">*</span>
+            </label>
+            <p-select
+              id="category"
+              [options]="categories"
+              formControlName="category"
+              optionLabel="label"
+              placeholder="Select Category"
+              styleClass="w-full"
+              [invalid]="isInvalid('category')"
+              (onChange)="onCategoryChange()"
+            />
+            @if (isInvalid('category')) {
+              <span class="error-msg">Category is required</span>
+            }
+          </div>
+
+          <!-- Subcategory -->
+          <div class="form-field">
+            <label class="field-label" for="subcategory">
+              Subcategory <span class="optional-text">(optional)</span>
+            </label>
+            <p-select
+              id="subcategory"
+              [options]="subcategories"
+              formControlName="subcategory"
+              optionLabel="label"
+              placeholder="Select Subcategory"
+              styleClass="w-full"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Variations ──────────────────────────────────────── -->
+      <div class="section-card">
+        <div class="headerContainer">
+          <div>
+            <p class="header">Variations</p>
+            <p class="subheader">Create varieties for this product</p>
+          </div>
+        </div>
+
+        <p-table [value]="variations" [tableStyle]="{ 'min-width': '50rem' }">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width: 200px">Image</th>
+              <th>Thickness</th>
+              <th>Faces</th>
+              <th>SKU</th>
+              <th style="width: 250px">Actions</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-variation>
+            <tr>
+              <td>
+                @if (!variation.image) {
+                  <p-fileUpload
+                    mode="basic"
+                    chooseLabel="Choose Image"
+                    accept="image/*"
+                    [auto]="true"
+                    styleClass="choose-img-btn"
+                    (onSelect)="onImageUpload($event, variation)"
+                  />
+                } @else {
+                  <div class="img-preview-wrap">
+                    <img [src]="variation.image" alt="preview" class="img-thumb" />
+                    <p-button
+                      [text]="true"
+                      [rounded]="true"
+                      icon="pi pi-times"
+                      size="small"
+                      severity="danger"
+                      class="remove-img"
+                      (click)="variation.image = null"
+                    />
+                  </div>
+                }
+              </td>
+
+              <td>
+                <p-select
+                  [options]="thicknessOptions"
+                  [(ngModel)]="variation.thickness"
+                  [ngModelOptions]="{ standalone: true }"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Thickness"
+                  styleClass="w-50"
+                  appendTo="body"
+                />
+              </td>
+
+              <td>
+                <p-select
+                  [options]="facesOptions"
+                  [(ngModel)]="variation.faces"
+                  [ngModelOptions]="{ standalone: true }"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Faces"
+                  styleClass="w-50"
+                  appendTo="body"
+                />
+              </td>
+
+              <td>
+                <input
+                  pInputText
+                  type="text"
+                  [(ngModel)]="variation.sku"
+                  [ngModelOptions]="{ standalone: true }"
+                  placeholder="MP1-OAK-18MM"
+                  class="w-full"
+                />
+              </td>
+
+              <td>
+                <div class="flex align-items-center gap-2">
+                  <p-button
+                    [outlined]="true"
+                    size="small"
+                    [label]="variation.isDefault ? 'Default' : 'Set as Default'"
+                    [severity]="variation.isDefault ? 'info' : 'secondary'"
+                    [disabled]="variation.isDefault"
+                    (click)="setAsDefault(variation.id)"
+                  />
                   <p-button
                     [text]="true"
                     icon="pi pi-pencil"
                     pTooltip="Edit"
                     tooltipPosition="top"
-                    (onClick)="startEditVariation(variation)"
-                    [disabled]="editingVariationId !== null || isAddingVariation"
                   />
                   <p-button
                     [text]="true"
                     icon="pi pi-trash"
-                    severity="danger"
                     pTooltip="Delete"
                     tooltipPosition="top"
-                    (onClick)="removeVariation(variation.id)"
-                    [disabled]="editingVariationId !== null || isAddingVariation"
-                  />
-                </ng-container>
-                }
-              </div>
-            </td>
-          </tr>
-        </ng-template>
-
-        @if (isAddingVariation) {
-          <ng-template #footer>
-            <tr class="row--editing">
-              <td>
-                <div class="attr-edit-grid">
-                  @for (attr of categoryAttributes; track attr.id) {
-                    <div class="attr-edit-col mb-2">
-                      <p class="attr-edit-label text-sm font-medium">{{ attr.name }}</p>
-                      <p-select
-                        [options]="attrOptionsMap[attr.id] || []"
-                        [(ngModel)]="addDraft[attr.id]"
-                        optionLabel="label"
-                        optionValue="value"
-                        placeholder="Select {{ attr.name }}"
-                        class="w-full mt-1"
-                        appendTo="body"
-                      />
-                    </div>
-                  }
-                  @if (categoryAttributes.length === 0) {
-                    <span class="text-color-secondary text-sm">No attributes for this category.</span>
-                  }
-                </div>
-              </td>
-              <td>
-                <div class="flex align-items-center gap-2">
-                  <p-button
-                    icon="pi pi-check"
-                    severity="success"
-                    [text]="true"
-                    pTooltip="Save"
-                    tooltipPosition="top"
-                    (onClick)="saveAddVariation()"
-                    [disabled]="!isAddComplete() || isAddDuplicate()"
-                  />
-                  <p-button
-                    icon="pi pi-times"
-                    [text]="true"
-                    [plain]="true"
-                    pTooltip="Cancel"
-                    tooltipPosition="top"
-                    (onClick)="cancelAddVariation()"
+                    (click)="removeVariation(variation.id)"
                   />
                 </div>
               </td>
             </tr>
           </ng-template>
-        }
 
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="5" class="emptyMessage">
+                No variations yet. Click "Add Variation" to get started.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
 
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="5" class="text-center text-color-secondary py-4">
-              @if (categories.length === 0) {
-                <span>No categories loaded.</span>
-              }
-              @if (categories.length > 0 && !selectedCategory) {
-                <span>Select a Category to configure variations.</span>
-              }
-              @if (selectedCategory) {
-                <span>No variations yet. Click "Add Variation" to get started.</span>
-              }
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-
-      <!-- Add Variation -->
-      @if (!isAddingVariation && selectedCategory && categoryAttributes.length > 0) {
         <div class="add-var-wrap">
           <p-button
             severity="primary"
             icon="pi pi-plus"
             label="Add Variation"
             class="add-var-btn"
-            (onClick)="addVariation()"
-            [disabled]="editingVariationId !== null"
+            (click)="addVariation()"
           />
         </div>
-      }
-      @if (selectedCategory && categoryAttributes.length === 0) {
-        <div class="text-color-secondary mt-3">
-          This category has no configurable attributes.
-        </div>
-      }
-    </div>
+      </div>
+    </form>
 
-    <!-- ── Footer ─────────────────────────────────────────────── -->
+    <!-- ── Footer ───────────────────────────────────────────── -->
     <div class="footer-bar">
-      <p-button [outlined]="true" label="Cancel" class="" (click)="onCancel()" [disabled]="isSubmitting" />
+      <p-button [outlined]="true" label="Cancel" (click)="onCancel()" />
       <p-button
         severity="primary"
-        [label]="isEditMode ? 'Save Changes' : (isSubmitting ? 'Creating...' : 'Submit')"
-        [disabled]="isInvalidForSubmit() || isSubmitting"
-        [icon]="isSubmitting ? 'pi pi-spinner pi-spin' : undefined"
+        [label]="isEditMode ? 'Save Changes' : 'Create & Continue to Details'"
         (click)="onCreateAndContinue()"
       />
     </div>
   </div>
 </div>
+
+<p-dialog
+  [(visible)]="showCreatedDialog"
+  [modal]="true"
+  [closable]="false"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="product-created-dialog"
+  [style]="{ width: '480px' }"
+>
+  <div class="created-dialog-body">
+    <h2 class="created-dialog-title">
+      {{ isEditMode ? 'Changes Saved!' : 'Product Created!' }}
+    </h2>
+    <p class="created-dialog-message">
+      {{
+        isEditMode
+          ? 'Would you like to also edit the product details (description, images, and prices)?'
+          : 'Would you like to proceed to add additional product information (description, images, and prices per variation)?'
+      }}
+    </p>
+    <div class="created-dialog-actions">
+      <p-button
+        [label]="isEditMode ? 'No, I\'m done' : 'No'"
+        [outlined]="true"
+        severity="secondary"
+        (click)="onCreatedNo()"
+      />
+      <p-button
+        [label]="isEditMode ? 'Yes, Edit Details' : 'Yes, Proceed'"
+        severity="primary"
+        (click)="onCreatedYes()"
+      />
+    </div>
+  </div>
+</p-dialog>
 
 <p-confirmDialog />

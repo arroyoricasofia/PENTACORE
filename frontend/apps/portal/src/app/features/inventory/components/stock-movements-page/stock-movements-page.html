@@ -1,30 +1,34 @@
+<!-- Search toolbar -->
 <div class="inventoryToolbar">
   <div class="searchContainer">
-    <p-inputgroup styleClass="p-inputtext-sm">
+    <p-inputgroup class="p-inputtext-sm">
       <p-inputgroup-addon>
-        <p-button icon="pi pi-search" variant="text" />
+        <p-button icon="pi pi-search" variant="text" (click)="onSearch()" />
       </p-inputgroup-addon>
-      <p-autocomplete
-        [(ngModel)]="movementsSearchQuery"
-        [suggestions]="movementsSearchSuggestions"
-        (completeMethod)="onMovementsSearch($event)"
-        (onSelect)="applyMovementsSearch()"
-        (onClear)="onMovementsSearchClear()"
-        [showClear]="true"
-        placeholder="Search movements..."
-        [fluid]="true"
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="searchQuery"
+        (keyup.enter)="onSearch()"
+        placeholder="Search stock movements..."
       />
+      @if (searchQuery) {
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-times" variant="text" severity="secondary" (click)="onSearchClear()" />
+        </p-inputgroup-addon>
+      }
     </p-inputgroup>
   </div>
 </div>
 
+<!-- Date range filter -->
 <div class="dateRangeSection">
   <div><p>Date Range</p></div>
   <div class="dateContainer">
     <div class="startDateContainer">
       <label for="startDate">Start Date</label>
       <p-datepicker
-        [(ngModel)]="movementStartDate"
+        [(ngModel)]="startDate"
         [iconDisplay]="'input'"
         [showIcon]="true"
         inputId="startDate"
@@ -33,7 +37,7 @@
     <div class="endDateContainer">
       <label for="endDate">End Date</label>
       <p-datepicker
-        [(ngModel)]="movementEndDate"
+        [(ngModel)]="endDate"
         [iconDisplay]="'input'"
         [showIcon]="true"
         [disabled]="useCurrentDateAsEnd"
@@ -52,45 +56,99 @@
       />
       <label for="currentDate" class="ml-2"> Use current date/time for end date </label>
     </div>
-    <p-button
-      label="Apply"
-      severity="primary"
-      [rounded]="false"
-      size="small"
-      (click)="applyMovementsDateFilter()"
-    ></p-button>
+    <div class="dateActions">
+      @if (startDate || endDate || useCurrentDateAsEnd) {
+        <p-button
+          label="Clear"
+          severity="secondary"
+          [text]="true"
+          size="small"
+          (click)="clearDateFilter()"
+        />
+      }
+      <p-button
+        label="Apply"
+        severity="primary"
+        [rounded]="false"
+        size="small"
+        (click)="applyDateFilter()"
+      />
+    </div>
   </div>
 </div>
 
+<!-- Loading spinner -->
+@if (store.loading()) {
+  <div class="loadingContainer">
+    <p-progressSpinner
+      [style]="{ width: '50px', height: '50px' }"
+      strokeWidth="4"
+    />
+  </div>
+}
+
+<!-- Stock movements table -->
 <div class="movementTableContainer">
   <p-table
-    [value]="filteredMovements"
+    [value]="store.items()"
     [paginator]="true"
-    [rowsPerPageOptions]="[10, 20]"
-    [rows]="10"
+    paginatorPosition="both"
+    [first]="(store.page() - 1) * store.pageSize()"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    [rows]="store.pageSize()"
+    [totalRecords]="store.totalRecords()"
+    [lazy]="true"
+    (onLazyLoad)="onPageChange($event)"
+    [loading]="store.loading()"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+    class="p-datatable-sm p-datatable-striped"
   >
     <ng-template #header>
       <tr>
-        <th>Date</th>
-        <th>Product</th>
-        <th>SKU</th>
-        <th>Warehouse</th>
-        <th>Movement Type</th>
-        <th>Opening Stock</th>
-        <th>Closing Stock</th>
-        <th>Difference</th>
+        <th style="width: 10%">Date</th>
+        <th style="width: 18%">Product</th>
+        <th style="width: 12%">SKU</th>
+        <th style="width: 14%">Warehouse</th>
+        <th style="width: 14%">Type</th>
+        <th style="width: 10%; text-align: center">Opening</th>
+        <th style="width: 10%; text-align: center">Closing</th>
+        <th style="width: 10%; text-align: center">Difference</th>
       </tr>
     </ng-template>
     <ng-template #body let-movement>
       <tr>
-        <td>{{ movement.date | date: 'short' }}</td>
-        <td>{{ movement.productName }}</td>
-        <td>{{ movement.sku }}</td>
-        <td>{{ movement.warehouse }}</td>
-        <td>{{ movement.movementType }}</td>
-        <td>{{ movement.openingStock }}</td>
-        <td>{{ movement.closingStock }}</td>
-        <td>{{ movement.difference }}</td>
+        <td>{{ movement.createdAt | date: 'short' }}</td>
+        <td>
+          <div class="productCell">
+            <span class="productName">{{ movement.variation?.product?.name ?? '—' }}</span>
+            <span class="variationName">{{ movement.variation?.name ?? '' }}</span>
+          </div>
+        </td>
+        <td class="skuCell">{{ movement.variation?.sku ?? '—' }}</td>
+        <td>{{ movement.warehouse?.name ?? '—' }}</td>
+        <td>
+          <p-tag
+            [value]="movement.transactionType | titlecase"
+            [severity]=`secondary`
+          />
+        </td>
+        <td class="numberCell">{{ movement.previousQuantity }}</td>
+        <td class="numberCell">{{ movement.newQuantity }}</td>
+        <td class="numberCell" [ngClass]="getDifferenceClass(movement.quantity)">
+          {{ formatDifference(movement.quantity) }}
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="8" class="emptyMessage">
+          <div class="emptyState">
+            <i class="pi pi-inbox" style="font-size: 2rem; color: var(--color-gray-400)"></i>
+            <p>No stock movements found</p>
+            <span>Try adjusting your search or date range filters</span>
+          </div>
+        </td>
       </tr>
     </ng-template>
   </p-table>

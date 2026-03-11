@@ -1,1 +1,77 @@
-<p>point-settings-page works!</p>
+<p-toast />
+<p-confirmDialog />
+<div class="settingsToolbar">
+  <div class="searchContainer">
+    <p-inputgroup class="w-full max-w-lg">
+      <p-inputgroup-addon>
+        <i class="pi pi-search"></i>
+      </p-inputgroup-addon>
+      <p-autocomplete
+        placeholder="Search"
+        [suggestions]="suggestions"
+        (completeMethod)="onSearch($event)"
+        styleClass="w-full"
+      />
+    </p-inputgroup>
+  </div>
+  <p-select
+    [(ngModel)]="filterForm.category"
+    [options]="categoryOptions"
+    optionLabel="label"
+    optionValue="value"
+    placeholder="Category"
+  />
+
+  <p-select
+    [(ngModel)]="filterForm.status"
+    [options]="statusOptions"
+    optionLabel="label"
+    optionValue="value"
+    placeholder="Product Status"
+  />
+
+  <p-select
+    [(ngModel)]="filterForm.sortBy"
+    [options]="sortOptions"
+    optionLabel="label"
+    optionValue="value"
+    placeholder="A-Z"
+  />
+  <p-button label="Create Points" (onClick)="onCreateNew()" severity="primary" />
+</div>
+
+<p-table [value]="settings">
+  <ng-template #header>
+    <tr>
+      <th>Category</th>
+      <th>Base Rule</th>
+      <th>Incremental Rule</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-setting>
+    <tr>
+      <td>{{ setting.category }}</td>
+      <td>
+        <span class="pts-badge base">{{ setting.baseRulePoints }} pts</span>
+        for ₱ {{ setting.baseRuleAmount | number: '1.2-2' }}
+      </td>
+      <td>
+        <span class="pts-badge incremental">{{ setting.incrementalRulePoints }} pts</span>
+        per ₱ {{ setting.incrementalRuleAmount }}
+      </td>
+      <td>
+        <span class="status-badge" [ngClass]="setting.status.toLowerCase()">
+          <span class="status-dot"></span>
+          {{ setting.status }}
+        </span>
+      </td>
+      <td>
+        <p-button icon="pi pi-eye" [text]="true" (onClick)="onView(setting)" />
+        <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="menu.toggle($event)" />
+        <p-menu #menu [model]="buildActionItems(setting)" [popup]="true" appendTo="body" />
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

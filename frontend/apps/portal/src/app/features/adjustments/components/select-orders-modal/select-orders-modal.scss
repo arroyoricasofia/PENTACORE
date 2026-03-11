@@ -1,0 +1,250 @@
+// select-orders-modal.scss
+
+::ng-deep .selectOrdersModal {
+  .p-dialog-header {
+    padding: 1.25rem 1.5rem 0.75rem;
+
+    .p-dialog-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #111827;
+    }
+  }
+
+  .p-dialog-content {
+    padding: 0 1.5rem 0;
+  }
+
+  .p-dialog-footer {
+    padding: 0.875rem 1.5rem;
+    border-top: 1px solid #e5e7eb;
+  }
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+// ── Search ─────────────────────────────────────────────────
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  background: #fff;
+
+  .searchIcon {
+    color: #9ca3af;
+    font-size: 0.95rem;
+  }
+
+  .searchInput {
+    border: none;
+    outline: none;
+    flex: 1;
+    font-size: 0.875rem;
+    color: #111827;
+    background: transparent;
+
+    &::placeholder {
+      color: #9ca3af;
+    }
+  }
+}
+
+// ── Tabs ───────────────────────────────────────────────────
+.tabsRow {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.tabBtn {
+  padding: 0.4rem 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+
+  &:hover:not(.activeTab) {
+    background: #f9fafb;
+  }
+
+  &.activeTab {
+    background: #1e3a5f;
+    border-color: #1e3a5f;
+    color: #fff;
+  }
+}
+
+// ── Orders List ────────────────────────────────────────────
+.ordersList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-bottom: 0.5rem;
+}
+
+.orderCard {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover {
+    border-color: #93c5fd;
+    background: #f0f9ff;
+  }
+
+  &.selected {
+    border-color: #3b82f6;
+    background: #eff6ff;
+  }
+}
+
+.orderIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #dbeafe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  i {
+    font-size: 1.2rem;
+    color: #1d4ed8;
+  }
+}
+
+.orderInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.orderTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.orderId {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.orderMeta {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.selectedIcon {
+  color: #3b82f6;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+// ── Status Chips ───────────────────────────────────────────
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 500;
+
+  &.chipGreen {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  &.chipGrey {
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+  &.chipRed {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+  &.chipYellow {
+    background: #fefce8;
+    color: #a16207;
+  }
+  &.chipPurple {
+    background: #ede9fe;
+    color: #7c3aed;
+  }
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+
+  &.dotGreen {
+    background: #22c55e;
+  }
+  &.dotGrey {
+    background: #9ca3af;
+  }
+  &.dotRed {
+    background: #ef4444;
+  }
+  &.dotYellow {
+    background: #eab308;
+  }
+  &.dotPurple {
+    background: #8b5cf6;
+  }
+}
+
+// ── Empty State ────────────────────────────────────────────
+.emptyState {
+  text-align: center;
+  padding: 2rem;
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+// ── Footer ─────────────────────────────────────────────────
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.selectedCount {
+  font-size: 0.82rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.footerActions {
+  display: flex;
+  gap: 0.5rem;
+}

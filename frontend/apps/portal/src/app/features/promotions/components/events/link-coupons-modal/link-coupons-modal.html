@@ -1,0 +1,115 @@
+<p-dialog
+  [(visible)]="visible"
+  (onHide)="onClose()"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="link-coupons-dialog"
+  [style]="{ width: '800px' }"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-title">Link Coupons to Event</span>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <!-- Search + Tabs -->
+    <div class="search-tabs-row">
+      <p-iconfield class="search-field">
+        <p-inputicon styleClass="pi pi-search" />
+        <input
+          pInputText
+          [(ngModel)]="searchQuery"
+          placeholder="Search coupons..."
+          class="search-input"
+        />
+      </p-iconfield>
+      <div class="tab-group">
+        @for (tab of tabs; track tab) {
+          <button class="tab-btn" [class.active]="activeTab === tab" (click)="onTabChange(tab)">
+            {{ tab }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Select All -->
+    <div class="select-all-row">
+      <input
+        type="checkbox"
+        [(ngModel)]="selectAll"
+        (ngModelChange)="onSelectAllChange()"
+        id="selectAll"
+        class="row-checkbox"
+      />
+      <label for="selectAll" class="select-all-label">Select All</label>
+    </div>
+
+    <!-- Table -->
+    <div class="coupon-table">
+      <div class="table-header-row">
+        <div class="col-check"></div>
+        <div class="col-code">Code</div>
+        <div class="col-type">Type</div>
+        <div class="col-value">Value</div>
+        <div class="col-expiry">Expiry</div>
+        <div class="col-event">Current Event</div>
+        <div class="col-status">Status</div>
+      </div>
+
+      <div class="table-body">
+        @for (coupon of filteredCoupons; track coupon.code) {
+          <div
+            class="table-row"
+            role="row"
+            tabindex="0"
+            [class.selected]="isSelected(coupon.code)"
+            (click)="toggleRow(coupon.code)"
+            (keydown.enter)="toggleRow(coupon.code)"
+            (keydown.space)="toggleRow(coupon.code)"
+          >
+            <div class="col-check">
+              <input
+                type="checkbox"
+                [checked]="isSelected(coupon.code)"
+                (click)="$event.stopPropagation()"
+                (change)="toggleRow(coupon.code)"
+                class="row-checkbox"
+              />
+            </div>
+            <div class="col-code fw-bold">{{ coupon.code }}</div>
+            <div class="col-type">{{ coupon.type }}</div>
+            <div class="col-value">{{ coupon.value }}</div>
+            <div class="col-expiry">{{ coupon.expiry }}</div>
+            <div class="col-event">{{ coupon.currentEvent }}</div>
+            <div class="col-status">
+              <span
+                class="status-badge"
+                [class.active]="coupon.status === 'Active'"
+                [class.disabled]="coupon.status === 'Disabled'"
+              >
+                <span class="status-dot"></span>
+                {{ coupon.status }}
+              </span>
+            </div>
+          </div>
+        }
+
+        @if (filteredCoupons.length === 0) {
+          <div class="empty-row">No coupons found.</div>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <span class="selected-count">
+        {{ selectedCodes.length }} item{{ selectedCodes.length === 1 ? '' : 's' }} selected
+      </span>
+      <p-button label="Add to Event" severity="primary" (onClick)="onAddToEvent()" />
+    </div>
+  </ng-template>
+</p-dialog>

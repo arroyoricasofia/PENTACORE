@@ -1,0 +1,165 @@
+<button class="chat-trigger" (click)="toggleChat()">
+  <i class="pi pi-comment" style="font-size: 2rem; color: white"></i>
+  <!-- ✅ Fix 1: Replaced *ngIf with @if -->
+  @if (false) {
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+      <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
+    </svg>
+  }
+</button>
+
+<!-- ✅ Fix 2: Replaced *ngIf with @if -->
+@if (isChatOpen) {
+  <div class="chat-wrapper">
+    <div class="chat-header">
+      <span class="title">PentaCore Support</span>
+      <button class="close-btn" (click)="toggleChat()">✕</button>
+    </div>
+
+    <div class="chat-body">
+      <div class="message-row">
+        <div class="cta-bubble">
+          Prefer to talk? <a href="javascript:void(0)" (click)="startCall()">Call us</a>
+        </div>
+      </div>
+
+      <div class="message-row">
+        <div class="bot-bubble">Hi! How can we help you?</div>
+      </div>
+
+      <!-- ✅ Fix 3: Replaced *ngFor with @for -->
+      @for (msg of messages; track msg) {
+        <div class="message-row user">
+          <!-- ✅ Fix 4: Replaced *ngIf with @if -->
+          @if (msg.type === 'text') {
+            <div class="user-bubble">
+              {{ msg.text }}
+            </div>
+          }
+
+          <!-- ✅ Fix 5: Replaced *ngIf with @if -->
+          @if (msg.type === 'image') {
+            <div class="image-bubble">
+              <img [src]="msg.imageUrl" alt="Uploaded Image" />
+            </div>
+          }
+
+          <!-- ✅ Fix 6: Replaced *ngIf with @if -->
+          @if (msg.type === 'file') {
+            <div class="file-bubble">
+              <div class="file-icon">📄</div>
+              <div class="file-info">
+                <span class="file-name">{{ msg.fileData?.name }}</span>
+                <span class="file-size">{{ msg.fileData?.size }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="chat-footer">
+      <div class="icons-left">
+        <!-- ✅ Fix 7: Added keyboard events, role, tabindex to file SVG -->
+        <svg
+          (click)="fileInput.click()"
+          (keydown.enter)="fileInput.click()"
+          (keydown.space)="fileInput.click()"
+          role="button"
+          tabindex="0"
+          aria-label="Attach file"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#083d77"
+          stroke-width="2"
+        >
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+
+        <!-- ✅ Fix 8: Added keyboard events, role, tabindex to image SVG -->
+        <svg
+          (click)="imageInput.click()"
+          (keydown.enter)="imageInput.click()"
+          (keydown.space)="imageInput.click()"
+          role="button"
+          tabindex="0"
+          aria-label="Attach image"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#083d77"
+          stroke-width="2"
+        >
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+      </div>
+
+      <input type="file" #fileInput (change)="onFileSelected($event)" style="display: none" />
+      <input
+        type="file"
+        #imageInput
+        (change)="onImageSelected($event)"
+        accept="image/*"
+        style="display: none"
+      />
+
+      <input type="text" [(ngModel)]="newMessage" (keyup.enter)="sendMessage()" />
+
+      <button class="call-icon-btn" (click)="startCall()" title="Call Support">
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#083d77"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.05 12.05 0 0 0 .57 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.05 12.05 0 0 0 2.81.57A2 2 0 0 1 22 16.92z"
+          ></path>
+        </svg>
+      </button>
+
+      <button class="send-btn" (click)="sendMessage()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- ✅ Fix 9: Replaced *ngIf with @if -->
+    @if (isCalling) {
+      <div class="call-modal">
+        <div class="call-header">
+          <span>PentaCore Support</span>
+          <button class="close-btn" (click)="endCall()">✕</button>
+        </div>
+        <div class="call-content">
+          <div class="avatar-circle">
+            <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" alt="Support" />
+          </div>
+          <h3>Support team</h3>
+          <div class="status-group">
+            <p class="status-main">Calling PentaCore Support</p>
+            <p class="status-sub">Please wait, your call is being connected</p>
+          </div>
+          <button class="hangup-btn" (click)="endCall()">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="white">
+              <path
+                d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.36 7.46 6 12 6s8.66 2.36 11.71 5.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+}

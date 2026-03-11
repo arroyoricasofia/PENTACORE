@@ -1,1 +1,362 @@
-<p>create-quotation-page works!</p>
+<p-toast position="top-right" />
+<p-confirmDialog />
+
+<div class="quotation-container">
+  <div class="page-header">
+    <p-button [text]="true" icon="pi pi-angle-left" (click)="onBack()" [rounded]="true" />
+    <h1 class="page-title">Create Quotation</h1>
+  </div>
+
+  <form [formGroup]="form">
+    <!-- Top Fields -->
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="date">Date: <span class="required">*</span></label>
+        <p-datePicker
+          inputId="date"
+          [showIcon]="true"
+          formControlName="date"
+          [class.ng-invalid]="isInvalid('date')"
+        />
+        @if (isInvalid('date')) {
+          <small class="error-msg">{{ getError('date') }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="salesManager">Sales Manager: <span class="required">*</span></label>
+        <p-select
+          inputId="salesManager"
+          formControlName="salesManager"
+          [options]="salesManagerOptions"
+          placeholder="Select Sales Manager"
+          styleClass="w-full"
+          [class.ng-invalid]="isInvalid('salesManager')"
+        />
+        @if (isInvalid('salesManager')) {
+          <small class="error-msg">{{ getError('salesManager') }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="customerProfile">Customer Profile:</label>
+        <p-inputGroup>
+          <p-inputGroupAddon><i class="pi pi-search"></i></p-inputGroupAddon>
+          <p-autoComplete
+            inputId="customerProfile"
+            formControlName="customerProfile"
+            [suggestions]="customerSuggestions"
+            (completeMethod)="searchCustomer($event)"
+            placeholder="Search customer..."
+            styleClass="w-full"
+          />
+        </p-inputGroup>
+      </div>
+
+      <div class="form-group align-bottom">
+        <button
+          class="btn-outline customer-btn"
+          type="button"
+          (click)="showCreateCustomerDialog = true"
+        >
+          <i class="pi pi-plus-circle btn-icon"></i>
+          <div class="btn-text">
+            <strong>Create New Customer Profile</strong>
+            <small>Add a new unregistered customer</small>
+          </div>
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label for="companyName">Company Name: <span class="required">*</span></label>
+        <input
+          id="companyName"
+          pInputText
+          formControlName="companyName"
+          class="w-full"
+          [class.ng-invalid]="isInvalid('companyName')"
+        />
+        @if (isInvalid('companyName')) {
+          <small class="error-msg">{{ getError('companyName') }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="clientName">Client Name: <span class="required">*</span></label>
+        <input
+          id="clientName"
+          pInputText
+          formControlName="clientName"
+          class="w-full"
+          [class.ng-invalid]="isInvalid('clientName')"
+        />
+        @if (isInvalid('clientName')) {
+          <small class="error-msg">{{ getError('clientName') }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="contactNo">Contact No.: <span class="required">*</span></label>
+        <input
+          id="contactNo"
+          pInputText
+          formControlName="contactNo"
+          class="w-full"
+          [class.ng-invalid]="isInvalid('contactNo')"
+        />
+        @if (isInvalid('contactNo')) {
+          <small class="error-msg">{{ getError('contactNo') }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="address">Address: <span class="required">*</span></label>
+        <input
+          id="address"
+          pInputText
+          formControlName="address"
+          class="w-full"
+          [class.ng-invalid]="isInvalid('address')"
+        />
+        @if (isInvalid('address')) {
+          <small class="error-msg">{{ getError('address') }}</small>
+        }
+      </div>
+
+      <!-- Social Media -->
+      <div class="form-group social-group">
+        <label for="facebook">Social Media and Website:</label>
+        <div class="social-input">
+          <i class="pi pi-facebook social-icon"></i>
+          <input
+            id="facebook"
+            pInputText
+            formControlName="facebook"
+            placeholder="Facebook"
+            class="w-full"
+          />
+        </div>
+        <div class="social-input">
+          <i class="pi pi-linkedin social-icon"></i>
+          <input
+            id="linkedin"
+            pInputText
+            formControlName="linkedin"
+            placeholder="LinkedIn"
+            class="w-full"
+          />
+        </div>
+        <div class="social-input">
+          <i class="pi pi-globe social-icon"></i>
+          <input
+            id="website"
+            pInputText
+            formControlName="website"
+            placeholder="Website"
+            class="w-full"
+          />
+        </div>
+      </div>
+
+      <!-- City & Province -->
+      <div class="form-group address-group">
+        <div class="sub-group">
+          <label for="city">City: <span class="required">*</span></label>
+          <p-select
+            inputId="city"
+            formControlName="city"
+            [options]="cityOptions"
+            placeholder="Select City"
+            styleClass="w-full"
+            [class.ng-invalid]="isInvalid('city')"
+          />
+          @if (isInvalid('city')) {
+            <small class="error-msg">{{ getError('city') }}</small>
+          }
+        </div>
+        <div class="sub-group">
+          <label for="province">Province: <span class="required">*</span></label>
+          <p-select
+            inputId="province"
+            formControlName="province"
+            [options]="provinceOptions"
+            placeholder="Select Province"
+            styleClass="w-full"
+            [class.ng-invalid]="isInvalid('province')"
+          />
+          @if (isInvalid('province')) {
+            <small class="error-msg">{{ getError('province') }}</small>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="table-actions">
+      <p-button label="Add Item" icon="pi pi-plus" (click)="showItemsDialog = true" />
+    </div>
+
+    <p-table [value]="items" [tableStyle]="{ 'min-width': '900px' }" styleClass="items-table">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>QTY</th>
+          <th>UNIT</th>
+          <th>DESCRIPTION</th>
+          <th>LESS</th>
+          <th>UNIT PRICE</th>
+          <th>DISCOUNT PRICE</th>
+          <th>COMPANY PRICE</th>
+          <th>TOTAL DISCOUNT</th>
+          <th>TOTAL</th>
+          <th></th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-item let-i="rowIndex">
+        <tr>
+          <td>
+            <input
+              pInputText
+              [(ngModel)]="item.qty"
+              [ngModelOptions]="{ standalone: true }"
+              type="number"
+              class="cell-input"
+            />
+          </td>
+          <td>
+            <input
+              pInputText
+              [(ngModel)]="item.unit"
+              [ngModelOptions]="{ standalone: true }"
+              class="cell-input"
+            />
+          </td>
+          <td>
+            <input
+              pInputText
+              [(ngModel)]="item.description"
+              [ngModelOptions]="{ standalone: true }"
+              class="cell-input"
+            />
+          </td>
+          <td>
+            <input
+              pInputText
+              [(ngModel)]="item.less"
+              [ngModelOptions]="{ standalone: true }"
+              type="number"
+              class="cell-input"
+            />
+          </td>
+          <td>
+            <input
+              pInputText
+              [(ngModel)]="item.unitPrice"
+              [ngModelOptions]="{ standalone: true }"
+              type="number"
+              class="cell-input"
+            />
+          </td>
+          <td>
+            <input
+              pInputText
+              [(ngModel)]="item.discountPrice"
+              [ngModelOptions]="{ standalone: true }"
+              type="number"
+              class="cell-input"
+            />
+          </td>
+          <td>
+            <input
+              pInputText
+              [(ngModel)]="item.companyPrice"
+              [ngModelOptions]="{ standalone: true }"
+              type="number"
+              class="cell-input"
+            />
+          </td>
+          <td>
+            <input
+              pInputText
+              [(ngModel)]="item.totalDiscount"
+              [ngModelOptions]="{ standalone: true }"
+              type="number"
+              class="cell-input"
+            />
+          </td>
+          <td class="total-cell">₱ {{ getRowTotal(item) | number: '1.2-2' }}</td>
+          <td>
+            <p-button [text]="true" icon="pi pi-trash" severity="danger" (click)="removeItem(i)" />
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="10" class="empty-row"></td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    <!-- Summary Section -->
+    <div class="summary-section">
+      <div class="fulfillment-col">
+        <label for="deliveryCharge" class="section-label"
+          ><strong>Fulfillment Method</strong></label
+        >
+        <div class="fulfillment-card">
+          <div>
+            <strong>Company Delivery</strong>
+            <small>Delivery To: Mandaluyong City, Metro Manila, Philippines</small>
+          </div>
+          <a href="javascript:void(0)" class="change-link" (click)="onChangeFulfillment()"
+            >Change</a
+          >
+        </div>
+
+        <div class="delivery-charge">
+          <label for="deliveryCharge">Delivery Charge:</label>
+          <input id="deliveryCharge" pInputText formControlName="deliveryCharge" type="number" />
+        </div>
+      </div>
+
+      <div class="totals-col">
+        <div class="total-row">
+          <span class="total-label">SUBTOTAL</span>
+          <span class="total-value">₱ {{ subtotal | number: '1.2-2' }}</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">DISCOUNT</span>
+          <span class="total-value">₱ {{ totalDiscount | number: '1.2-2' }}</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">VAT</span>
+          <span class="total-value">₱ {{ vat | number: '1.2-2' }}</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">SALES INVOICE TAX</span>
+          <span class="total-value">—</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">ADVANCE PAYMENT</span>
+          <span class="total-value">—</span>
+        </div>
+        <hr />
+        <div class="total-row grand-total">
+          <span class="total-label">GRAND TOTAL</span>
+          <span class="total-value grand">₱ {{ grandTotal | number: '1.2-2' }}</span>
+        </div>
+        <small class="vat-note">*all prices are inclusive of VAT</small>
+      </div>
+    </div>
+
+    <!-- Bottom Actions -->
+    <div class="bottom-actions">
+      <p-button label="Cancel" [outlined]="true" (click)="onCancel()" />
+      <p-button label="Create Quotation" severity="primary" (click)="onCreateQuotation()" />
+    </div>
+  </form>
+</div>
+
+<app-create-customer [(visible)]="showCreateCustomerDialog" />
+<app-select-items [(visible)]="showItemsDialog" (itemAdded)="onItemAdded($event)" />

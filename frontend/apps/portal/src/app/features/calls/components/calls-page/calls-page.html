@@ -1,1 +1,118 @@
-<p>calls-page works!</p>
+<div class="page-header">
+  <h1 class="title">CALLS</h1>
+</div>
+
+@if (!isOverlayActive) {
+  <div class="calls-layout">
+    <aside class="sidebar">
+      <div class="section-container">
+        <h3 class="section-header">Incoming</h3>
+        <div class="call-list">
+          @for (call of incomingCalls; track call.id) {
+            <div
+              class="call-item"
+              tabindex="0"
+              (click)="toggleOverlay(call.name)"
+              (keydown.enter)="toggleOverlay(call.name)"
+            >
+              <span class="caller-name">{{ call.name }}</span>
+              <div class="icon-badge" [ngClass]="call.colorClass">
+                <i class="pi" [ngClass]="call.iconClass" [class.rotated]="call.rotateIcon"></i>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="section-container">
+        <div class="section-header-row">
+          <h3 class="section-header">Recent</h3>
+          <p-button
+            icon="pi pi-filter"
+            [rounded]="true"
+            [text]="true"
+            (click)="handleAction('Filter')"
+          />
+        </div>
+        <div class="call-list">
+          @for (call of recentCalls; track call.id) {
+            <div
+              class="call-item"
+              tabindex="0"
+              (click)="toggleOverlay(call.name)"
+              (keydown.enter)="toggleOverlay(call.name)"
+            >
+              <span class="caller-name">{{ call.name }}</span>
+              <div class="icon-badge" [ngClass]="call.colorClass">
+                <i class="pi" [ngClass]="call.iconClass" [class.rotated]="call.rotateIcon"></i>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </aside>
+
+    <main class="active-call-area">
+      <div class="top-separator-line"></div>
+      <div class="call-content-wrapper">
+        <div class="call-info">
+          <h2 class="active-caller">{{ activeCallName }}</h2>
+          <p class="call-timer">{{ activeCallDuration }}</p>
+        </div>
+
+        <div class="call-controls">
+          <button class="control-btn btn-grey" (click)="handleAction('Microphone')">
+            <i class="pi pi-microphone"></i>
+          </button>
+          <button class="control-btn btn-grey" (click)="handleAction('Headphones')">
+            <i class="pi pi-headphones"></i>
+          </button>
+          <button class="control-btn btn-blue" (click)="handleAction('Pause')">
+            <i class="pi pi-pause"></i>
+          </button>
+          <button class="control-btn btn-red" (click)="handleAction('End Call')">
+            <i class="pi pi-phone" style="transform: rotate(135deg)"></i>
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+}
+
+@if (isOverlayActive) {
+  <div class="call-overlay">
+    <div class="overlay-header">
+      <div
+        class="return-btn-container"
+        tabindex="0"
+        (click)="toggleOverlay()"
+        (keydown.enter)="toggleOverlay()"
+      >
+        <i class="pi pi-arrow-left arrow-icon"></i>
+        <span class="return-text">Return</span>
+      </div>
+    </div>
+
+    <div class="call-content-wrapper">
+      <div class="call-info">
+        <h2 class="active-caller">{{ activeCallName }}</h2>
+        <p class="call-timer">{{ activeCallDuration }}</p>
+      </div>
+
+      <div class="call-controls">
+        <button class="control-btn btn-grey" (click)="handleAction('Microphone')">
+          <i class="pi pi-microphone"></i>
+        </button>
+        <button class="control-btn btn-grey" (click)="handleAction('Headphones')">
+          <i class="pi pi-headphones"></i>
+        </button>
+        <button class="control-btn btn-blue" (click)="handleAction('Pause')">
+          <i class="pi pi-pause"></i>
+        </button>
+        <button class="control-btn btn-red" (click)="toggleOverlay(); handleAction('End Call')">
+          <i class="pi pi-phone" style="transform: rotate(135deg)"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+}

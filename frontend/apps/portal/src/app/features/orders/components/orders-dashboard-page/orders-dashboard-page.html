@@ -1,1 +1,94 @@
-<p>orders-dashboard-page works!</p>
+<div class="dashboard-container">
+  <header class="dashboard-header">
+    <h1>DASHBOARD</h1>
+    <p-button severity="primary" label="Create Quotation" (click)="onCreateQuotation()" />
+  </header>
+
+  <div class="dashboard-grid">
+    <div class="main-content">
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">New Orders</span>
+            <a href="#" class="kpi-link" (click)="$event.preventDefault(); onView('New Orders')"
+              >View</a
+            >
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-number">15</span> <span class="kpi-label">orders</span>
+          </div>
+          <div class="kpi-footer">Last Updated 15 hours ago</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-header">
+            <span class="kpi-title">Total Orders</span>
+            <a href="#" class="kpi-link" (click)="$event.preventDefault(); onView('Total Orders')"
+              >View</a
+            >
+          </div>
+          <div class="kpi-body">
+            <span class="kpi-number">1500</span> <span class="kpi-label">orders</span>
+          </div>
+          <div class="kpi-footer">Last Updated 15 hours ago</div>
+        </div>
+      </div>
+
+      <div class="panel inactive-customers">
+        <h2>Inactive Customers</h2>
+        <p-table [value]="inactiveCustomers" [tableStyle]="{ width: '100%' }">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>Customer Name</th>
+              <th>Last Order Date</th>
+              <th>Days Inactive</th>
+              <th>Action</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-customer>
+            <tr>
+              <td>{{ customer.name }}</td>
+              <td>{{ customer.lastOrderDate }}</td>
+              <td>{{ customer.daysInactive }}</td>
+              <td>
+                <div class="actions">
+                  <p-button
+                    [text]="true"
+                    icon="pi pi-comments"
+                    (click)="onAction('Chat', customer.name)"
+                  />
+                  <p-button
+                    [text]="true"
+                    icon="pi pi-phone"
+                    (click)="onAction('Call', customer.name)"
+                  />
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="4" class="text-center">No inactive customers.</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <aside class="side-panel">
+      <div class="panel ongoing-conversations">
+        <h2>Ongoing Conversations</h2>
+        <ul class="message-list">
+          @for (msg of conversations; track msg) {
+            <li>
+              <strong>Customer Juan Dela Cruz sent a message:</strong>
+              <span class="text-muted">Lorem ipsum dolor sit amet...</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>

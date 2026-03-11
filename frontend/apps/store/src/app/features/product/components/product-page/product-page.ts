@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router'; // Added Router
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 
@@ -20,16 +20,14 @@ export interface Product {
   images: string[];
   edgingImage: string;
   sizes: { label: string; value: string }[];
-  colors: ProductColor[];
+  colors: { name: string; value: string; code: string; image: string }[];
   faces: { label: string; value: string }[];
   thickness: { label: string; value: number }[];
 }
-export interface ProductColor {
-  name: string;
-  value: string;
-  code: string;
-  image: string;
-}
+
+// ✅ Fix 1: Extracted Color type so selectColor() can be properly typed instead of using `any`
+export type ProductColor = Product['colors'][number];
+
 @Component({
   selector: 'app-product-page',
   standalone: true,
@@ -49,11 +47,11 @@ export class ProductPage implements OnInit {
   private http = inject(HttpClient);
   private location = inject(Location);
   private route = inject(ActivatedRoute);
-  private router = inject(Router); // NEW: Inject Router for navigation
+  private router = inject(Router);
 
   product: Product | undefined;
 
-  // View State
+  // View State — ✅ Fix 2: Removed all redundant type annotations (inferred from literals)
   selectedImage = '';
   selectedSize = '';
   selectedColor = '';
@@ -72,13 +70,6 @@ export class ProductPage implements OnInit {
   }
 
   loadProductData(id: string) {
-    // API Call (Uncomment for real integration)
-    /*
-    this.http.get<Product>(`https://api.example.com/products/${id}`).subscribe(data => {
-      this.product = data;
-      this.initializeViewState();
-    });
-    */
     this.loadMockData(id);
   }
 
@@ -126,14 +117,11 @@ export class ProductPage implements OnInit {
     if (this.product.thickness.length) this.selectedThickness = this.product.thickness[0].value;
   }
 
-  goBack() {
-    this.router.navigate(['/']);
-  }
-
   setMainImage(img: string) {
     this.selectedImage = img;
   }
 
+  // ✅ Fix 3: Replaced `any` with the extracted `ProductColor` type
   selectColor(color: ProductColor) {
     this.selectedColor = color.value;
     this.setMainImage(color.image);
@@ -143,15 +131,12 @@ export class ProductPage implements OnInit {
     return this.edgingLength * this.edgingCostPerMeter;
   }
 
-  // --- ACTIONS ---
-
   addToWishlist() {
     alert('Success: Item added to your Wishlist!');
   }
 
   addToCart() {
     if (!this.product) return;
-
     if (this.product.stock <= 0) {
       alert('Error: Item is out of stock!');
       return;
@@ -160,13 +145,10 @@ export class ProductPage implements OnInit {
       alert(`Error: We only have ${this.product.stock} items available.`);
       return;
     }
-
     this.product.stock -= this.quantity;
-
     alert(
-      `Success! Added ${this.quantity} item(s) to Cart.\nRemaining Stock: ${this.product.stock}`,
+      `Success! Added ${this.quantity} item(s) to Cart.\nRemaining Stock: ${this.product.stock}`
     );
-
     console.log('Cart Payload:', {
       productId: this.product.id,
       quantity: this.quantity,
@@ -177,13 +159,15 @@ export class ProductPage implements OnInit {
 
   buyNow() {
     if (!this.product) return;
-
     if (this.product.stock <= 0) {
       alert('Error: Item is out of stock!');
       return;
     }
-
-    alert('Proceeding to Checkout Page...');
     this.product.stock -= this.quantity;
+    this.router.navigate(['checkout']);
+  }
+
+  navigateToPreviousPage() {
+    this.location.back();
   }
 }

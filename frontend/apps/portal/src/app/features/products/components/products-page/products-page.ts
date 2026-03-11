@@ -1,5 +1,14 @@
-import {CommonModule, NgOptimizedImage} from '@angular/common';
-import {Component, effect, inject, input, OnInit, untracked, ViewChild, signal} from '@angular/core';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
+import {
+  Component,
+  effect,
+  inject,
+  input,
+  OnInit,
+  untracked,
+  ViewChild,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ConfirmationService, MenuItem, TreeNode } from 'primeng/api';
@@ -19,11 +28,10 @@ import { MessageService } from 'primeng/api';
 import { ActivatedRoute } from '@angular/router';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { Tooltip } from 'primeng/tooltip';
-import {ProductsStore} from '../../store/products.store';
-import {ProductStatus, Product, Variation} from '@pentacore/models';
-import {CategoriesStore} from '../../../categories/categories/categories-store';
+import { ProductsStore } from '../../store/products.store';
+import { ProductStatus, Product, Variation } from '@pentacore/models';
+import { CategoriesStore } from '../../../categories/categories/categories-store';
 import { VariationApiService } from '../../services/variation-api';
-
 
 @Component({
   selector: 'app-products-page',
@@ -53,7 +61,7 @@ export class ProductsPage implements OnInit {
   @ViewChild('actionMenu') actionMenu!: Menu;
   protected store = inject(ProductsStore);
   protected categoriesStore = inject(CategoriesStore);
-  protected fallbackImage = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG'
+  protected fallbackImage = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG';
 
   query = input<string>('');
   category = input<string | null>(null);
@@ -77,7 +85,7 @@ export class ProductsPage implements OnInit {
         this.store.setSubCategory(sub);
 
         const statusArray: ProductStatus[] =
-          typeof s === 'string' ? [s as ProductStatus] : Array.isArray(s) ? s : [];
+          Array.isArray(s) ? s : [];
         this.store.setStatus(statusArray);
 
         this.store.setPageSize(Number(ps) || 10);
@@ -96,19 +104,25 @@ export class ProductsPage implements OnInit {
 
       untracked(() => {
         if (subSlug) {
-          const parent = tree.find(c => c.key === catSlug);
+          const parent = tree.find((c: TreeNode) => c.key === catSlug);
+
           if (parent) {
-            const subNode = parent.children?.find(c => c.key === subSlug);
+            const subNode = parent.children?.find((c: TreeNode) => c.key === subSlug);
+
             this.selectedCategory = subNode || null;
           }
         } else if (catSlug) {
-          const parent = tree.find(c => c.key === catSlug);
+          const parent = tree.find((c: TreeNode) => c.key === catSlug);
           this.selectedCategory = parent || null;
         } else {
           this.selectedCategory = null;
         }
       });
     });
+
+    // Load products reactively — called inside the constructor (injection context)
+    // so rxMethod can track the signal and re-run whenever apiParams changes.
+    this.store.load(this.store.apiParams);
   }
 
   expandedProductIds = signal<Record<number, boolean>>({});
@@ -137,7 +151,6 @@ export class ProductsPage implements OnInit {
   selectedStatus: string | null = null;
 
   ngOnInit(): void {
-    this.store.load(this.store.apiParams);
 
     const toast = this.route.snapshot.queryParamMap.get('toast');
     if (toast === 'created') {
@@ -279,8 +292,8 @@ export class ProductsPage implements OnInit {
 
     this.searchSuggestions = this.store
       .products()
-      .filter(p => p.name.toLowerCase().includes(query))
-      .map(p => p.name);
+      .filter((p: Product) => p.name.toLowerCase().includes(query))
+      .map((p: Product) => p.name);
   }
 
   applyFilters(): void {
@@ -326,7 +339,7 @@ export class ProductsPage implements OnInit {
     (event.target as HTMLImageElement).src = this.fallbackImage;
   }
 
-  getImageUrl(imageUrl : string | undefined): string {
+  getImageUrl(imageUrl: string | undefined): string {
     return imageUrl ?? this.fallbackImage;
   }
 }

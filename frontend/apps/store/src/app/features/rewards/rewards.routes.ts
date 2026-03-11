@@ -6,11 +6,10 @@ export const REWARDS_ROUTES: Routes = [
   {
     path: '',
     component: RewardsPage,
-    children: [
-      {
-        path: 'transactions',
-        component: RewardsTransactionsPage,
-      },
-    ],
+    children: [],
+  },
+  {
+    path: 'transactions',
+    component: RewardsTransactionsPage,
   },
 ];

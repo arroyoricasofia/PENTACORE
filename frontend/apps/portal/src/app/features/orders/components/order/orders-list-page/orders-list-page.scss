@@ -1,0 +1,63 @@
+.orders-container {
+  min-height: 100vh;
+
+  .header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+    }
+  }
+}
+
+.ordersToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  .searchContainer {
+    min-width: 800px;
+    p-inputtext {
+      width: 100%;
+    }
+  }
+
+  .ordersActions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.status-tag {
+  padding: 0.25rem 0.75rem;
+  border-radius: 2rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &.success {
+    background: #cbffde;
+    color: #15845d;
+  }
+  &.warn {
+    background: #fffc9e;
+    color: #a16207;
+  }
+  &.danger {
+    background: #ffc4c4;
+    color: #b91c1c;
+  }
+}
+
+.text-center {
+  text-align: center;
+}

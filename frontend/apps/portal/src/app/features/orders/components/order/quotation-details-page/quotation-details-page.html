@@ -1,1 +1,165 @@
-<p>quotation-details-page works!</p>
+<p-toast position="top-right" />
+<p-confirmDialog />
+<div class="quotation-container">
+  <div class="page-header">
+    <div class="page-title">
+      <p-button [text]="true" [rounded]="true" icon="pi pi-angle-left" (click)="onBack()" />
+      <h1>Order Details</h1>
+    </div>
+    <p-button
+      label="Export to CSV"
+      icon="pi pi-download"
+      [outlined]="true"
+      (click)="exportToCsv()"
+    />
+  </div>
+
+  <div class="card order-summary-card">
+    <div class="card-header-main">
+      <div class="order-title-group">
+        <h2>ORD-2026-0124</h2>
+        <span class="badge" [ngClass]="getStatusClass(status)">{{ status }}</span>
+      </div>
+      <div class="order-actions">
+        <p-button
+          label="Cancel Order"
+          icon="pi pi-times"
+          [outlined]="true"
+          severity="danger"
+          size="small"
+          (click)="cancelOrder()"
+        />
+        <p-button
+          label="Confirm Payment"
+          icon="pi pi-check"
+          severity="primary"
+          size="small"
+          (click)="confirmPayment()"
+        />
+      </div>
+    </div>
+
+    <div class="order-meta-grid">
+      <div class="meta-item">
+        <span class="label">Created Date:</span>
+        <span class="value">January 04, 2026</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">Fulfillment Method:</span>
+        <span class="value">Delivery</span>
+      </div>
+      <div class="meta-item">
+        <span class="label">Order Type:</span>
+        <span class="value">Quotation</span>
+      </div>
+      <div class="meta-item"></div>
+      <div class="meta-item">
+        <span class="label">Sales Manager:</span>
+        <span class="value">Kim Chiu</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card customer-info-card">
+    <div class="card-header">
+      <h3>Customer Information</h3>
+    </div>
+    <div class="info-list">
+      <div class="info-row">
+        <span class="label">Company Name:</span>
+        <span class="value">PentaCore</span>
+      </div>
+      <div class="info-row">
+        <span class="label">Client Name:</span>
+        <span class="value">Juan Dela Cruz</span>
+      </div>
+      <div class="info-row">
+        <span class="label">Contact No.:</span>
+        <span class="value">09123456789</span>
+      </div>
+      <div class="info-row">
+        <span class="label">Address:</span>
+        <span class="value">Novaliches, Quezon City, Philippines</span>
+      </div>
+      <div class="info-row social-media-row">
+        <span class="label">Social Media and Website:</span>
+        <div class="social-links">
+          <span><i class="pi pi-facebook"></i> PentaCore</span>
+          <span><i class="pi pi-linkedin"></i> PentaCore</span>
+          <span><i class="pi pi-globe"></i> pentacoreconstructions.com</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card items-card">
+    <div class="card-header">
+      <h3>Items</h3>
+    </div>
+
+    <p-table [value]="items" [tableStyle]="{ 'min-width': '900px' }">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>QTY</th>
+          <th>UNIT</th>
+          <th>DESCRIPTION</th>
+          <th>LESS</th>
+          <th>UNIT PRICE</th>
+          <th>DISCOUNT PRICE</th>
+          <th>COMPANY PRICE</th>
+          <th>TOTAL DISCOUNT</th>
+          <th>TOTAL</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td>{{ item.qty }}</td>
+          <td>{{ item.unit }}</td>
+          <td>{{ item.description }}</td>
+          <td>{{ item.less }}</td>
+          <td>₱ {{ item.unitPrice | number: '1.2-2' }}</td>
+          <td>₱ {{ item.discountPrice | number: '1.2-2' }}</td>
+          <td>₱ {{ item.companyPrice | number: '1.2-2' }}</td>
+          <td>₱ {{ item.totalDiscount | number: '1.2-2' }}</td>
+          <td>₱ {{ item.total | number: '1.2-2' }}</td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="9" class="empty-row"></td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    <div class="totals-section">
+      <div class="totals-grid">
+        <div class="total-row">
+          <span class="total-label">SUBTOTAL</span><span class="total-value">—</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">DISCOUNT</span><span class="total-value">—</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">VAT</span><span class="total-value">—</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">SALES INVOICE TAX</span><span class="total-value">—</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">DELIVERY CHARGE</span><span class="total-value">—</span>
+        </div>
+        <div class="total-row">
+          <span class="total-label">ADVANCE PAYMENT</span><span class="total-value">—</span>
+        </div>
+        <hr />
+        <div class="total-row grand-total">
+          <span class="total-label font-bold">GRAND TOTAL</span>
+          <span class="total-value grand">—</span>
+        </div>
+        <small class="vat-note">*all prices are inclusive of VAT</small>
+      </div>
+    </div>
+  </div>
+</div>

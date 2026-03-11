@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PointEarningsConfigPage } from './point-earnings-config-page';
+import { provideRouter } from '@angular/router';
 
 describe('PointEarningsConfigPage', () => {
   let component: PointEarningsConfigPage;
@@ -9,6 +10,7 @@ describe('PointEarningsConfigPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PointEarningsConfigPage],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PointEarningsConfigPage);

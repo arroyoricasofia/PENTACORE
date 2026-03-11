@@ -1,0 +1,32 @@
+# Packages
+shared libraries and utilities used across multiple applications.
+## Tasks
+**build:**                                                                                                                                                                        
+› `pnpm run build`
+
+**typecheck:**                                                                                                                                                                        
+› `tsc --noEmit --pretty`
+
+## Models 
+Data models for both frontend and backend applications.
+```bash
+moon project models 
+```
+**Alias**: `@pentacore/models`
+
+
+## Utils
+Typescript utility functions and helpers.
+```bash
+moon project utils 
+```
+**Alias**: `@pentacore/utils`
+
+
+## Validators
+Validation object logic using Zod.
+```bash
+moon project validators 
+```
+**Alias**: `@pentacore/validators`
+

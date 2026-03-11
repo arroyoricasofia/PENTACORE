@@ -15,7 +15,11 @@ export default class SupplerService {
   public async getSuppliers(request: SuppliersIndexRequest) {
     logger.info(`Fetching suppliers`, request)
 
-    const suppliers = Supplier.query()
+    const suppliers = Supplier.query().preload('address', (a) => {
+      a.preload('country')
+      a.preload('province')
+      a.preload('city')
+    })
 
     if (request.includeDeleted) {
       suppliers.withScopes((s) => s.ignoreDeleted())
@@ -29,7 +33,14 @@ export default class SupplerService {
 
   public async getSupplierById(id: string) {
     logger.info('Fetching supplier with id', { id })
-    const supplier = await Supplier.findOrFail(id)
+    const supplier = await Supplier.query()
+      .where('id', id)
+      .preload('address', (a) => {
+        a.preload('country')
+        a.preload('province')
+        a.preload('city')
+      })
+      .firstOrFail()
 
     logger.info('retrieved supplier', supplier)
     return supplier

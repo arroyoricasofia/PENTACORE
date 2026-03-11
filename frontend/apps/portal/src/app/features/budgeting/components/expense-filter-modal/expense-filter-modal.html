@@ -1,0 +1,119 @@
+<p-dialog
+  [(visible)]="visible"
+  (onHide)="onClose()"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="filter-dialog"
+  [style]="{ width: '520px' }"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-title">SORT AND FILTER</span>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <form [formGroup]="form" class="dialog-form">
+      <!-- Sort By -->
+      <div class="form-row">
+        <label class="form-label" for="sortBy">Sort By:</label>
+        <p-select
+          inputId="sortBy"
+          formControlName="sortBy"
+          [options]="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="form-select"
+          [style]="{ width: '100%' }"
+          placeholder=" "
+        />
+      </div>
+
+      <!-- Category -->
+      <div class="form-row">
+        <label class="form-label" for="category">Category:</label>
+        <p-select
+          inputId="category"
+          formControlName="category"
+          [options]="categories"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="form-select"
+          [style]="{ width: '100%' }"
+          placeholder=" "
+        />
+      </div>
+
+      <!-- Date Range Label -->
+      <div class="section-label">Date Range:</div>
+
+      <!-- Start / End Date -->
+      <div class="form-row two-col">
+        <div class="inline-field">
+          <label class="inline-label" for="startDate">Start Date:</label>
+          <p-datepicker
+            inputId="startDate"
+            formControlName="startDate"
+            dateFormat="mm/dd/yy"
+            [showIcon]="true"
+            iconDisplay="input"
+          />
+        </div>
+        <div class="inline-field">
+          <label class="inline-label" for="endDate">End Date:</label>
+          <p-datepicker
+            inputId="endDate"
+            formControlName="endDate"
+            dateFormat="mm/dd/yy"
+            [showIcon]="true"
+            iconDisplay="input"
+          />
+        </div>
+      </div>
+
+      <!-- Cost Range Label -->
+      <div class="section-label">Cost Range:</div>
+
+      <!-- Min / Max Cost -->
+      <div class="form-row two-col">
+        <div class="inline-field">
+          <label class="inline-label" for="minCost">Min:</label>
+          <p-inputgroup class="amount-inputgroup">
+            <p-inputgroup-addon>₱</p-inputgroup-addon>
+            <p-inputnumber
+              inputId="minCost"
+              formControlName="minCost"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [useGrouping]="false"
+              placeholder=" "
+            />
+          </p-inputgroup>
+        </div>
+        <div class="inline-field">
+          <label class="inline-label" for="maxCost">Max:</label>
+          <p-inputgroup class="amount-inputgroup">
+            <p-inputgroup-addon>₱</p-inputgroup-addon>
+            <p-inputnumber
+              inputId="maxCost"
+              formControlName="maxCost"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [useGrouping]="false"
+              placeholder=" "
+            />
+          </p-inputgroup>
+        </div>
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Reset Filter" [outlined]="true" severity="secondary" (onClick)="onReset()" />
+      <p-button label="Apply Filter" severity="primary" (onClick)="onApply()" />
+    </div>
+  </ng-template>
+</p-dialog>
