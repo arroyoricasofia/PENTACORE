@@ -1,9 +1,24 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { InventoryIndexRequest } from '@pentacore/validators';
-import { Inventory } from '@pentacore/models';
+import { InventoryIndexRequestRaw } from '@pentacore/validators';
+import {Inventory, Meta} from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
+
+
+interface inventorySummary {
+  active: number;
+  inactive: number;
+  critical: number;
+  lowStock: number;
+  outOfStock: number;
+}
+
+interface InventoryIndexResponse {
+  data: Inventory[];
+  meta: Meta;
+  summary: inventorySummary;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -17,9 +32,9 @@ export class InventoryApiService {
     return id !== undefined ? `${base}/${id}` : base;
   }
 
-  getAll(warehouseId: string, params?: InventoryIndexRequest): Observable<Inventory[]> {
+getAll(warehouseId: string, params?: InventoryIndexRequestRaw): Observable<InventoryIndexResponse> {
     const httpParams = createParams(params);
-    return this.http.get<Inventory[]>(this.url(warehouseId), { params: httpParams });
+    return this.http.get<InventoryIndexResponse>(this.url(warehouseId), { params: httpParams });
   }
 
   get(warehouseId: string, id: number): Observable<Inventory> {

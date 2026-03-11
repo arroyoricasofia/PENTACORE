@@ -80,7 +80,7 @@ export default class WarehouseStock extends BaseModel {
       return InventoryStatus.UNAVAILABLE
     }
     if (available <= 0) {
-      return InventoryStatus.OUT_OF_SOCK
+      return InventoryStatus.OUT_OF_STOCK
     }
     if (available <= this.criticalLevel) {
       return InventoryStatus.CRITICAL

@@ -1,0 +1,32 @@
+<div class="inventoryContainer">
+  <div class="containerHeader">
+    <h2 class="pageTitle">Inventory</h2>
+    <div class="headerControls">
+      <p-select
+        [options]="warehouses()"
+        optionLabel="name"
+        optionValue="id"
+        [(ngModel)]="selectedWarehouseId"
+        (ngModelChange)="onWarehouseChange()"
+        [style]="{ width: '220px' }"
+        placeholder="Select Warehouse"
+        [showClear]="true"
+      />
+    </div>
+  </div>
+
+  <nav class="tabNav">
+    @for (tab of tabs; track tab.routePath) {
+      <a
+        [routerLink]="tab.routePath"
+        [queryParamsHandling]="'merge'"
+        routerLinkActive="tabNav__link--active"
+        class="tabNav__link"
+      >{{ tab.label }}</a>
+    }
+  </nav>
+
+  <div class="pageContent">
+    <router-outlet />
+  </div>
+</div>

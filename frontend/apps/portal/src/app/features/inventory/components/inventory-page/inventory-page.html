@@ -1,723 +1,167 @@
-<div class="inventoryContainer">
-  <div class="inventoryHeader">
-    <div class="header">
-      <p>Inventory</p>
+<div class="inventoryToolbar">
+  <div class="searchContainer">
+    <p-inputgroup styleClass="p-inputtext-sm">
+      <p-inputgroup-addon>
+        <p-button icon="pi pi-search" variant="text" (onClick)="applyInventorySearch()" />
+      </p-inputgroup-addon>
+      <p-autocomplete
+        [(ngModel)]="inventorySearchQuery"
+        [suggestions]="inventorySearchSuggestions"
+        (completeMethod)="onInventorySearch($event)"
+        (onSelect)="applyInventorySearch()"
+        (keyup.enter)="applyInventorySearch()"
+        (onClear)="onInventorySearchClear()"
+        [showClear]="true"
+        placeholder="Search inventory..."
+        [fluid]="true"
+      />
+    </p-inputgroup>
+  </div>
+  <div class="inventoryFilters">
+    <div class="filterButton">
+      <p-button severity="contrast" (click)="showFilterModal = true">
+        <i class="pi pi-filter" pButtonIcon></i>
+        <span pButtonLabel>Filter</span>
+      </p-button>
     </div>
   </div>
-  <p-tabs value="0">
-    <p-tablist>
-      <p-tab value="0">Inventory</p-tab>
-      <p-tab value="1">Inventory Movements</p-tab>
-      <p-tab value="2">Warehouse Configuration</p-tab>
-      <p-tab value="3">Stock Count Reporting</p-tab>
-    </p-tablist>
-    <p-tabpanels>
-      <p-tabpanel value="0">
-        <!-- Inventory Tab Content -->
-        <div class="inventoryToolbar">
-          <div class="searchContainer">
-            <p-inputgroup styleClass="p-inputtext-sm">
-              <p-inputgroup-addon>
-                <p-button icon="pi pi-search" variant="text" />
-              </p-inputgroup-addon>
-              <p-autocomplete
-                [(ngModel)]="inventorySearchQuery"
-                [suggestions]="inventorySearchSuggestions"
-                (completeMethod)="onInventorySearch($event)"
-                (onSelect)="applyInventorySearch()"
-                (onClear)="onInventorySearchClear()"
-                [showClear]="true"
-                placeholder="Search inventory..."
-                [fluid]="true"
-              />
-            </p-inputgroup>
-          </div>
-          <div class="inventoryFilters">
-            <div class="warehouseSelect">
-              <p-select
-                [options]="warehouse"
-                optionLabel="name"
-                [(ngModel)]="selectedWarehouse"
-                (ngModelChange)="applyInventorySearch()"
-                [style]="{ width: '200px' }"
-                placeholder="Select Warehouse"
-                [showClear]="true"
-              />
-            </div>
-            <div class="filterButton">
-              <p-button severity="contrast" (click)="showFilterModal = true">
-                <i class="pi pi-filter" pButtonIcon></i>
-                <span pButtonLabel>Filter</span>
-              </p-button>
-            </div>
-          </div>
-        </div>
-        <div class="inventoryActions">
-          <div class="selectOptions">
-            <p-selectButton
-              [options]="statusOptions"
-              [(ngModel)]="selectedStatus"
-              optionLabel="label"
-              optionValue="value"
-              (onChange)="onStatusChange($event)"
-            >
-              <ng-template let-option pTemplate="item">
-                @if (option.color) {
-                  <span class="status-indicator" [style.background-color]="option.color"></span>
-                }
-
-                <span>{{ option.label }}</span>
-              </ng-template>
-            </p-selectButton>
-          </div>
-        </div>
-        <div class="inventoryTableContainer">
-          <p-table
-            [value]="filteredProducts"
-            [paginator]="true"
-            [rowsPerPageOptions]="[10, 20]"
-            [rows]="10"
-          >
-            <ng-template #header>
-              <tr>
-                <th>Product</th>
-                <th>Variation</th>
-                <th>Category</th>
-                <th>SKU</th>
-                <th style="width: 100px">Quantity</th>
-                <th>Status</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-product>
-              <tr>
-                <td>{{ product.productName }}</td>
-                <td>{{ product.variation }}</td>
-                <td>{{ product.category }}</td>
-                <td>{{ product.sku }}</td>
-                <td class="quantityInfo">
-                  <span> {{ product.quantity }}</span>
-                  <i
-                    class="pi pi-info-circle"
-                    (click)="op.toggle($event)"
-                    (keyup.enter)="op.toggle($event)"
-                    tabindex="0"
-                    role="button"
-                    aria-label="View quantity details"
-                  ></i>
-                  <p-popover #op>
-                    <div class="warehouse-breakdown">
-                      <h4 class="popover-title">Sources</h4>
-
-                      <!-- Warehouse Quantities -->
-                      @if (product.warehouseQuantities && product.warehouseQuantities.length > 0) {
-                        <div class="warehouse-section">
-                          @for (wh of product.warehouseQuantities; track wh.warehouse) {
-                            <div class="popover-row">
-                              <span class="popover-label">{{ wh.warehouse }}</span>
-                              <span class="popover-value">{{ wh.quantity }}</span>
-                            </div>
-                          }
-                        </div>
-                      }
-
-                      <!-- Damaged Section -->
-                      @if (product.damagedQuantities && product.damagedQuantities.length > 0) {
-                        <h4 class="popover-subtitle">Damaged</h4>
-                        <div class="damaged-section">
-                          @for (damaged of product.damagedQuantities; track damaged.type) {
-                            <div class="popover-row">
-                              <span class="popover-label">{{ damaged.type }}</span>
-                              <span class="popover-value">{{ damaged.quantity }}</span>
-                            </div>
-                          }
-                        </div>
-                      }
-                    </div>
-                  </p-popover>
-                </td>
-                <td style="text-align: center">
-                  <p-tag
-                    [value]="product.status"
-                    [severity]="getStatusSeverity(product.status)"
-                    [style]="getStatusStyle(product.status)"
-                  ></p-tag>
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
-      </p-tabpanel>
-
-      <p-tabpanel value="1">
-        <!-- Inventory Movements Tab Content -->
-        <div class="inventoryToolbar">
-          <div class="searchContainer">
-            <p-inputgroup styleClass="p-inputtext-sm">
-              <p-inputgroup-addon>
-                <p-button icon="pi pi-search" variant="text" />
-              </p-inputgroup-addon>
-              <p-autocomplete
-                [(ngModel)]="movementsSearchQuery"
-                [suggestions]="movementsSearchSuggestions"
-                (completeMethod)="onMovementsSearch($event)"
-                (onSelect)="applyMovementsSearch()"
-                (onClear)="onMovementsSearchClear()"
-                [showClear]="true"
-                placeholder="Search movements..."
-                [fluid]="true"
-              />
-            </p-inputgroup>
-          </div>
-          <div class="inventoryFilters">
-            <div class="warehouseSelect">
-              <p-select
-                [options]="warehouse"
-                optionLabel="name"
-                [(ngModel)]="selectedWarehouse"
-                (ngModelChange)="applyInventorySearch()"
-                [style]="{ width: '200px' }"
-                placeholder="Select Warehouse"
-                [showClear]="true"
-              />
-            </div>
-            <div class="filterButton">
-              <p-button severity="contrast" (click)="showFilterModal = true">
-                <i class="pi pi-filter" pButtonIcon></i>
-                <span pButtonLabel>Filter</span>
-              </p-button>
-            </div>
-          </div>
-        </div>
-        <div class="dateRangeSection">
-          <div><p>Date Range</p></div>
-          <div class="dateContainer">
-            <div class="startDateContainer">
-              <label for="startDate">Start Date</label>
-              <p-datepicker
-                [(ngModel)]="movementStartDate"
-                [iconDisplay]="'input'"
-                [showIcon]="true"
-                inputId="startDate"
-              ></p-datepicker>
-            </div>
-            <div class="endDateContainer">
-              <label for="endDate">End Date</label>
-              <p-datepicker
-                [(ngModel)]="movementEndDate"
-                [iconDisplay]="'input'"
-                [showIcon]="true"
-                [disabled]="useCurrentDateAsEnd"
-                inputId="endDate"
-              ></p-datepicker>
-            </div>
-          </div>
-          <div class="checkboxApplyContainer">
-            <div class="checkboxContainer">
-              <p-checkbox
-                inputId="currentDate"
-                name="currentDateCheckbox"
-                value="currentDate"
-                [(ngModel)]="useCurrentDateAsEnd"
-                [binary]="true"
-              />
-              <label for="currentDate" class="ml-2"> Use current date/time for end date </label>
-            </div>
-            <p-button
-              label="Apply"
-              severity="primary"
-              [rounded]="false"
-              size="small"
-              (click)="applyMovementsDateFilter()"
-            ></p-button>
-          </div>
-        </div>
-        <div class="movementTableContainer">
-          <p-table
-            [value]="inventoryMovements"
-            [paginator]="true"
-            [rowsPerPageOptions]="[10, 20]"
-            [rows]="10"
-          >
-            <ng-template #header>
-              <tr>
-                <th>Date</th>
-                <th>Product</th>
-                <th>SKU</th>
-                <th>Warehouse</th>
-                <th>Movement Type</th>
-                <th>Opening Stock</th>
-                <th>Closing Stock</th>
-                <th>Difference</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-movement>
-              <tr>
-                <td>{{ movement.date | date: 'short' }}</td>
-                <td>{{ movement.productName }}</td>
-                <td>{{ movement.sku }}</td>
-                <td>{{ movement.warehouse }}</td>
-                <td>{{ movement.movementType }}</td>
-                <td>{{ movement.openingStock }}</td>
-                <td>{{ movement.closingStock }}</td>
-                <td>{{ movement.difference }}</td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
-      </p-tabpanel>
-
-      <p-tabpanel value="2">
-        <!-- Warehouse Configuration Tab Content -->
-        <div class="inventoryToolbar">
-          <div class="searchContainer">
-            <p-inputgroup styleClass="p-inputtext-sm">
-              <p-inputgroup-addon>
-                <p-button icon="pi pi-search" variant="text" />
-              </p-inputgroup-addon>
-              <p-autocomplete
-                [(ngModel)]="warehouseSearchQuery"
-                [suggestions]="warehouseSearchSuggestions"
-                (completeMethod)="onWarehouseSearch($event)"
-                (onSelect)="applyWarehouseSearch()"
-                (onClear)="onWarehouseSearchClear()"
-                [showClear]="true"
-                placeholder="Search warehouse config..."
-                [fluid]="true"
-              />
-            </p-inputgroup>
-          </div>
-          <div class="inventoryFilters">
-            <div class="warehouseSelect">
-              <p-select
-                [options]="warehouse"
-                optionLabel="name"
-                [(ngModel)]="selectedWarehouse"
-                (ngModelChange)="applyInventorySearch()"
-                [style]="{ width: '200px' }"
-                placeholder="Select Warehouse"
-                [showClear]="true"
-              />
-            </div>
-            <div class="filterButton">
-              <p-button severity="contrast" (click)="showFilterModal = true">
-                <i class="pi pi-filter" pButtonIcon></i>
-                <span pButtonLabel>Filter</span>
-              </p-button>
-            </div>
-          </div>
-        </div>
-        <div class="warehouseconfigTableContainer">
-          <p-table [value]="config" [paginator]="true" [rowsPerPageOptions]="[10, 20]" [rows]="10">
-            <ng-template #header>
-              <tr>
-                <th>Product</th>
-                <th>SKU</th>
-                <th>Current Stock</th>
-                <th>Status</th>
-                <th>Low Stock Level</th>
-                <th>Critical Stock Level</th>
-                <th>Availability</th>
-                <th><i class="pi pi-cog"></i></th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-config>
-              <tr>
-                <td>{{ config.productName }}</td>
-                <td>{{ config.sku }}</td>
-                <td>{{ config.currentStock }}</td>
-                <td>{{ config.status }}</td>
-                <td>
-                  <p-inputNumber
-                    [(ngModel)]="config.lowStockLevel"
-                    [min]="0"
-                    [showButtons]="true"
-                    size="small"
-                    [disabled]="editingConfigId !== config.sku"
-                  ></p-inputNumber>
-                </td>
-                <td>
-                  <p-inputNumber
-                    [(ngModel)]="config.criticalStockLevel"
-                    [min]="0"
-                    [showButtons]="true"
-                    size="small"
-                    [disabled]="editingConfigId !== config.sku"
-                  ></p-inputNumber>
-                </td>
-
-                <td>{{ config.availability }}</td>
-                <td>
-                  @if (editingConfigId === config.sku) {
-                    <!-- Show Save/Cancel when editing -->
-                    <div class="editActions">
-                      <p-button
-                        size="small"
-                        icon="pi pi-check"
-                        severity="success"
-                        [rounded]="true"
-                        [text]="true"
-                        (click)="saveEdit()"
-                      />
-                      <p-button
-                        size="small"
-                        icon="pi pi-times"
-                        severity="danger"
-                        [rounded]="true"
-                        [text]="true"
-                        (click)="cancelEdit()"
-                      />
-                    </div>
-                  } @else {
-                    <!-- Show ellipsis button; opens the single shared popover -->
-                    <p-button
-                      icon="pi pi-ellipsis-v"
-                      size="small"
-                      severity="secondary"
-                      [rounded]="true"
-                      [text]="true"
-                      (click)="openConfigMenu($event, config)"
-                    />
-                  }
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-
-          <p-popover #configOp>
-            <div class="configSettings">
-              <p-button
-                size="small"
-                variant="text"
-                label="Set product as unavailable"
-                (click)="activeConfig && setUnavailable(activeConfig.sku); configOp.hide()"
-              />
-              <p-button
-                size="small"
-                variant="text"
-                label="Edit stock levels"
-                (click)="activeConfig && enableEdit(activeConfig.sku); configOp.hide()"
-              />
-            </div>
-          </p-popover>
-        </div>
-      </p-tabpanel>
-
-      <p-tabpanel value="3">
-        <!--Stock Counts Reporting Tab Content-->
-        <div class="inventoryToolbar">
-          <div class="searchContainer">
-            <p-inputgroup styleClass="p-inputtext-sm">
-              <p-inputgroup-addon>
-                <p-button icon="pi pi-search" variant="text" />
-              </p-inputgroup-addon>
-              <p-autocomplete
-                [(ngModel)]="stockSearchQuery"
-                [suggestions]="stockSearchSuggestions"
-                (completeMethod)="onStockSearch($event)"
-                (onSelect)="applyStockSearch()"
-                (onClear)="onStockSearchClear()"
-                [showClear]="true"
-                placeholder="Search stock counts..."
-                [fluid]="true"
-              />
-            </p-inputgroup>
-          </div>
-          <div class="inventoryFilters">
-            <p-button label="Export to CSV" severity="primary" size="small" />
-            <p-button
-              label="Validate All Counts"
-              severity="success"
-              size="small"
-              (click)="validateAllCounts()"
-            />
-          </div>
-        </div>
-        <div class="reportingFilters">
-          <p-datepicker
-            [iconDisplay]="'input'"
-            [showIcon]="true"
-            inputId="startDate"
-          ></p-datepicker>
-
-          <p-select
-            [options]="warehouse"
-            optionLabel="name"
-            [(ngModel)]="selectedWarehouse"
-            (ngModelChange)="applyInventorySearch()"
-            [style]="{ width: '200px' }"
-            placeholder="Select Warehouse"
-            [showClear]="true"
-          />
-
-          <p-treeselect
-            [options]="categoryOptions"
-            optionLabel="name"
-            selectionMode="single"
-            [style]="{ width: '200px' }"
-            placeholder="Select Category"
-          />
-
-          <p-select
-            [options]="stockStatusOptions"
-            optionLabel="name"
-            [style]="{ width: '200px' }"
-            placeholder="Select Status"
-          />
-        </div>
-        <div class="stockCountTable">
-          <p-table
-            [value]="stockCount"
-            [paginator]="true"
-            [rowsPerPageOptions]="[10, 20]"
-            [rows]="10"
-            dataKey="sku"
-          >
-            <ng-template #header>
-              <tr>
-                <th style="width: 2rem"></th>
-                <th>SKU</th>
-                <th>Opening Stock</th>
-                <th>Opening Count</th>
-                <th style="width: 2rem">Opening Difference</th>
-                <th>Closing Stock</th>
-                <th>Closing Count</th>
-                <th style="width: 2rem">Closing Difference</th>
-                <th>Action</th>
-              </tr>
-            </ng-template>
-            <ng-template #body let-count let-expanded="expanded">
-              <tr>
-                <td>
-                  <p-button
-                    type="button"
-                    [pRowToggler]="count"
-                    [text]="true"
-                    [rounded]="true"
-                    [plain]="true"
-                    size="small"
-                    [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
-                  />
-                </td>
-
-                <!-- SKU -->
-                <td>{{ count.sku }}</td>
-
-                <!-- Opening Stock -->
-                <td>{{ count.openingStock }}</td>
-
-                <!-- Opening Count (editable) -->
-                <td>
-                  <div class="count-cell">
-                    <p-inputNumber
-                      [(ngModel)]="count.openingCount"
-                      (ngModelChange)="onOpeningCountChange(count)"
-                      [min]="0"
-                      [showButtons]="true"
-                      [disabled]="count.openingLocked"
-                      inputStyleClass="count-input"
-                    />
-                    <span class="stock-total">/ {{ count.openingStock }}</span>
-                  </div>
-                </td>
-
-                <!-- Opening Difference -->
-                <td>
-                  <span [ngClass]="getDiffClass(count.openingCount - count.openingStock)">
-                    {{ formatDiff(count.openingCount - count.openingStock) }}
-                  </span>
-                </td>
-
-                <!-- Closing Stock -->
-                <td>{{ count.closingStock }}</td>
-
-                <td>
-                  <div class="count-cell">
-                    <p-inputNumber
-                      [(ngModel)]="count.closingCount"
-                      (ngModelChange)="onClosingCountChange(count)"
-                      [min]="0"
-                      [showButtons]="true"
-                      [disabled]="count.closingLocked"
-                      inputStyleClass="count-input"
-                    />
-                    <span class="stock-total">/ {{ count.closingStock }}</span>
-                  </div>
-                </td>
-
-                <td>
-                  <span [ngClass]="getDiffClass(count.closingCount - count.closingStock)">
-                    {{ formatDiff(count.closingCount - count.closingStock) }}
-                  </span>
-                </td>
-
-                <td>
-                  <div class="action-buttons">
-                    @if (count.openingLocked && count.closingLocked) {
-                      <!-- Opens the single shared countOp popover -->
-                      <p-button
-                        icon="pi pi-ellipsis-v"
-                        [rounded]="true"
-                        severity="secondary"
-                        [text]="true"
-                        size="small"
-                        (click)="openCountMenu($event, count)"
-                      />
-                    } @else {
-                      <p-button
-                        icon="pi pi-check"
-                        [rounded]="true"
-                        severity="success"
-                        size="small"
-                        (onClick)="onAccept(count)"
-                        pTooltip="Accept"
-                        tooltipPosition="top"
-                      />
-                      <p-button
-                        icon="pi pi-times"
-                        [rounded]="true"
-                        severity="danger"
-                        size="small"
-                        (onClick)="onReject(count)"
-                        pTooltip="Clear"
-                        tooltipPosition="top"
-                      />
-                    }
-                  </div>
-                </td>
-              </tr>
-            </ng-template>
-
-            <ng-template #expandedrow let-count>
-              <tr class="expanded-row">
-                <td></td>
-                <!-- toggle -->
-                <td></td>
-                <!-- SKU -->
-                <td></td>
-                <!-- Opening Stock -->
-                <td>
-                  <!-- Opening Count column -->
-                  <div class="breakdown-group">
-                    <div class="breakdown-item">
-                      <label for="opening-good-{{ count.sku }}">Good:</label>
-                      <p-inputNumber
-                        [(ngModel)]="count.openingBreakdown.good"
-                        (ngModelChange)="syncOpeningCount(count)"
-                        [min]="0"
-                        [showButtons]="false"
-                        [disabled]="count.openingLocked"
-                        inputStyleClass="breakdown-input"
-                        inputId="opening-good-{{ count.sku }}"
-                      />
-                    </div>
-                    <div class="breakdown-item">
-                      <label for="opening-damaged-{{ count.sku }}">Damaged:</label>
-                      <p-inputNumber
-                        [(ngModel)]="count.openingBreakdown.damaged"
-                        (ngModelChange)="syncOpeningCount(count)"
-                        [min]="0"
-                        [showButtons]="false"
-                        [disabled]="count.openingLocked"
-                        inputStyleClass="breakdown-input"
-                        inputId="opening-damaged-{{ count.sku }}"
-                      />
-                    </div>
-                    <div class="breakdown-item">
-                      <label for="opening-semi-damaged-{{ count.sku }}">Semi-Damaged:</label>
-                      <p-inputNumber
-                        [(ngModel)]="count.openingBreakdown.semiDamaged"
-                        (ngModelChange)="syncOpeningCount(count)"
-                        [min]="0"
-                        [showButtons]="false"
-                        [disabled]="count.openingLocked"
-                        inputStyleClass="breakdown-input"
-                        inputId="opening-semi-damaged-{{ count.sku }}"
-                      />
-                    </div>
-                  </div>
-                </td>
-                <td></td>
-                <!-- Opening Difference -->
-                <td></td>
-                <!-- Closing Stock -->
-                <td>
-                  <!-- Closing Count column -->
-                  <div class="breakdown-group">
-                    <div class="breakdown-item">
-                      <label for="closing-good-{{ count.sku }}">Good:</label>
-                      <p-inputNumber
-                        [(ngModel)]="count.closingBreakdown.good"
-                        (ngModelChange)="syncClosingCount(count)"
-                        [min]="0"
-                        [showButtons]="false"
-                        [disabled]="count.closingLocked"
-                        inputStyleClass="breakdown-input"
-                        inputId="closing-good-{{ count.sku }}"
-                      />
-                    </div>
-                    <div class="breakdown-item">
-                      <label for="closing-damaged-{{ count.sku }}">Damaged:</label>
-                      <p-inputNumber
-                        [(ngModel)]="count.closingBreakdown.damaged"
-                        (ngModelChange)="syncClosingCount(count)"
-                        [min]="0"
-                        [showButtons]="false"
-                        [disabled]="count.closingLocked"
-                        inputStyleClass="breakdown-input"
-                        inputId="closing-damaged-{{ count.sku }}"
-                      />
-                    </div>
-                    <div class="breakdown-item">
-                      <label for="closing-semi-damaged-{{ count.sku }}">Semi-Damaged:</label>
-                      <p-inputNumber
-                        [(ngModel)]="count.closingBreakdown.semiDamaged"
-                        (ngModelChange)="syncClosingCount(count)"
-                        [min]="0"
-                        [showButtons]="false"
-                        [disabled]="count.closingLocked"
-                        inputStyleClass="breakdown-input"
-                        inputId="closing-semi-damaged-{{ count.sku }}"
-                      />
-                    </div>
-                  </div>
-                </td>
-                <td></td>
-                <!-- Closing Difference -->
-                <td></td>
-                <!-- Action -->
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
-      </p-tabpanel>
-      <p-popover #countOp>
-        <div class="configSettings">
-          <p-button
-            size="small"
-            variant="text"
-            label="Edit Opening Count"
-            (click)="activeCount && unlockOpening(activeCount); countOp.hide()"
-          />
-          <p-button
-            size="small"
-            variant="text"
-            label="Edit Closing Count"
-            (click)="activeCount && unlockClosing(activeCount); countOp.hide()"
-          />
-          <p-button
-            size="small"
-            variant="text"
-            label="Edit Opening and Closing Count"
-            (click)="activeCount && unlockBoth(activeCount); countOp.hide()"
-          />
-        </div>
-      </p-popover>
-    </p-tabpanels>
-  </p-tabs>
-
-  <app-inventory-filter-modal
-    [visible]="showFilterModal"
-    (visibleChange)="showFilterModal = $event"
-    (filterApplied)="onFilterApplied($event)"
-  />
 </div>
+
+<div class="inventoryActions">
+  <div class="selectOptions">
+    <p-selectButton
+      [options]="statusOptions"
+      [(ngModel)]="selectedStatus"
+      optionLabel="label"
+      optionValue="value"
+      (onChange)="onStatusChange($event)"
+    >
+      <ng-template let-option pTemplate="item">
+        @if (option.color) {
+          <span class="status-indicator" [style.background-color]="option.color"></span>
+        }
+        <span>{{ option.label }}</span>
+      </ng-template>
+    </p-selectButton>
+  </div>
+</div>
+
+<div class="inventoryTableContainer">
+  <p-table
+    [value]="store.items()"
+    [loading]="store.loading()"
+    [lazy]="true"
+    [paginator]="true"
+    paginatorPosition="both"
+    [totalRecords]="store.totalRecords()"
+    [rows]="store.pageSize()"
+    [first]="(store.currentPage() - 1) * store.pageSize()"
+    [rowsPerPageOptions]="[5, 10, 30, 40]"
+    (onPage)="onPageChange($event)"
+  >
+    <ng-template #header>
+      <tr>
+        <th style="width: 22%">Product</th>
+        <th style="width: 22%">Variation</th>
+        <th style="width: 22%">SKU</th>
+        <th style="width: 10%">
+          <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem;">
+            <span>Good</span>
+            <i class="pi pi-info-circle" style="visibility: hidden; font-size: 0.8rem;"></i>
+          </div>
+        </th>
+        <th style="width: 8%; text-align: right">Damaged</th>
+        <th style="width: 8%; text-align: right">Semi-Damaged</th>
+        <th style="width: 8%">Status</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-item>
+      <tr>
+        <td>{{ item.variation?.product?.name ?? '—' }}</td>
+        <td>{{ item.variation?.name ?? '—' }}</td>
+        <td class="skuCell">{{ item.variation?.sku ?? '—' }}</td>
+        <td>
+          <div class="quantityInfo">
+            <span class="qty-number">{{ item.good }}</span>
+            <i
+              class="pi pi-info-circle qty-icon"
+              (click)="op.toggle($event)"
+              (keyup.enter)="op.toggle($event)"
+              tabindex="0"
+              role="button"
+              aria-label="View quantity details"
+            ></i>
+            <p-popover #op>
+              <div class="warehouse-breakdown">
+                <h4 class="popover-title">Stock Breakdown</h4>
+                <div class="popover-row">
+                  <span class="popover-label">Good</span>
+                  <span class="popover-value">{{ item.good }}</span>
+                </div>
+                <div class="popover-row">
+                  <span class="popover-label">Semi-Damaged</span>
+                  <span class="popover-value">{{ item.semiDamaged }}</span>
+                </div>
+                <div class="popover-row">
+                  <span class="popover-label">Damaged</span>
+                  <span class="popover-value">{{ item.damaged }}</span>
+                </div>
+                <div class="popover-row">
+                  <span class="popover-label">Reserved</span>
+                  <span class="popover-value">{{ item.reserved }}</span>
+                </div>
+
+                @if (item.batches?.length) {
+                  <h4 class="popover-title" style="margin-top: 0.5rem; border-top: 1px solid var(--p-grey-200); padding-top: 12px;">Batches</h4>
+                  @for (batch of item.batches; track batch.id) {
+                    <div class="popover-row" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+                      <div style="font-size: 0.8rem; color: #6b7280; margin-bottom: 2px;">
+                        Lot: {{ batch.lotNumber || 'N/A' }} 
+                        ({{ batch.createdAt | date:'shortDate' }})
+                      </div>
+                      <div style="display: flex; gap: 8px; width: 100%; font-size: 0.8rem;">
+                        <span title="Good" style="color: #15845d; font-weight: 500">G: {{ batch.good }}</span>
+                        <span title="Semi-Damaged" style="color: #a16207; font-weight: 500">S: {{ batch.semiDamaged }}</span>
+                        <span title="Damaged" style="color: #b91c1c; font-weight: 500">D: {{ batch.damaged }}</span>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            </p-popover>
+          </div>
+        </td>
+        <td class="numericCell">{{ item.damaged }}</td>
+        <td class="numericCell">{{ item.semiDamaged }}</td>
+        <td style="text-align: center">
+          <p-tag
+            [value]="computeStatus(item)"
+            [severity]="getStatusSeverity(computeStatus(item))"
+            [style]="getStatusStyle(computeStatus(item))"
+          ></p-tag>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="7" style="text-align: center; padding: 2rem">
+          @if (store.loading()) {
+            Loading inventory...
+          } @else if (!warehouse_id()) {
+            Select a warehouse to view inventory.
+          } @else {
+            No inventory records found.
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<app-inventory-filter-modal
+  [visible]="showFilterModal"
+  [activeCategory]="store.category() ? 'cat_' + store.category() : (store.subCategory() ? 'sub_' + store.subCategory() : null)"
+  [activeStatuses]="store.status() || []"
+  (visibleChange)="showFilterModal = $event"
+  (filterApplied)="onFilterApplied($event)"
+/>

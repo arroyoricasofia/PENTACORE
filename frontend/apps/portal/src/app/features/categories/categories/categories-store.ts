@@ -25,11 +25,11 @@ export const CategoriesStore = signalStore(
   withComputed((store) => ({
     tree: computed<TreeNode[]>(() =>
       store.categories().map((category) => ({
-        key: category.slug,
+        key: 'cat_' + category.id,
         label: category.name,
         data: category,
         children: (category.subCategories ?? []).map((sub) => ({
-          key: sub.slug,
+          key: 'sub_' + sub.id,
           label: sub.name,
           data: sub,
           leaf: true,

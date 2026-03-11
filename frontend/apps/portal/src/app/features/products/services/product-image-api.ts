@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ProductImage } from '@pentacore/models';
-import { map, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -15,8 +15,7 @@ export class ProductImageApiService {
     formData.append('image', file);
 
     return this.http
-      .post<{ data: ProductImage }>(`${this.base}/${productId}/images`, formData)
-      .pipe(map(res => res.data));
+      .post<ProductImage>(`${this.base}/${productId}/images`, formData);
   }
 
   delete(productId: number, imageId: number): Observable<void> {

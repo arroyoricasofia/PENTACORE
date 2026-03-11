@@ -9,12 +9,12 @@
     <span><p>Category</p></span>
     <p-floatlabel variant="on">
       <p-treeselect
-        [options]="categories"
-        optionLabel="name"
-        selectionMode="multiple"
+        [options]="categories()"
+        optionLabel="label"
+        selectionMode="single"
         size="small"
         [style]="{ width: '200px' }"
-        [(ngModel)]="selectedCategories"
+        [(ngModel)]="selectedCategory"
       />
       <label for="filterCategory">Select Category</label>
     </p-floatlabel>

@@ -77,10 +77,9 @@
       <div class="imageGallery">
         @for (img of (product.images ?? []); track img.id) {
           <img
-            [src]="img.imageUrl"
+            [src]="getImageUrl(img.imageUrl)"
             [alt]="product.name"
-            [class.thumbnailImg]="img.id === product.thumbnailImageId"
-            [class.galleryImg]="img.id !== product.thumbnailImageId"
+            [class.galleryImg]="true"
             onerror="this.src='https://placehold.co/80x80/e5e7eb/9ca3af?text=IMG'"
           />
         }
@@ -159,7 +158,7 @@
           <td>
             <div class="variantImgWrapper">
               <img
-                [src]="getVariantImageUrl(variant)"
+                [src]="getImageUrl(getVariantImageUrl(variant))"
                 [alt]="variant.sku"
                 class="variantImg"
                 onerror="this.src='https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"

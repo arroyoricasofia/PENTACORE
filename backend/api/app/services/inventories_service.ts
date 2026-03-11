@@ -4,6 +4,7 @@ import { inject } from '@adonisjs/core'
 import InventorySnapshotService from '#services/inventory_snapshot_service'
 import WarehouseStock from '#models/warehouse_stock'
 import { InventoryStatus } from '@pentacore/models'
+import db from '@adonisjs/lucid/services/db'
 
 @inject()
 export default class InventoriesService {
@@ -14,27 +15,132 @@ export default class InventoriesService {
 
     if (request.date !== undefined && !isToday(request.date)) {
       logger.info(`Date provided: ${request.date}, fetching inventory snapshot for that date`)
-      return this.inventorySnapshots.getStockAtDate(warehouseId, request)
+      return this.inventorySnapshots.getStockAtDate(warehouseId, request, true)
     }
     logger.info('No date provided, fetching current inventory stocks')
 
-    const query = WarehouseStock.query().where('warehouse_id', warehouseId)
+    const query = WarehouseStock.query()
+      .where('warehouse_id', warehouseId)
+      .preload('batches')
+      .preload('variation', (variationQuery) => {
+        variationQuery
+          .select('id', 'name', 'sku', 'productId')
+          .preload('product', (productQuery) => {
+            productQuery.select('id', 'name')
+          })
+      })
 
-    if (request.query) {
-      query.whereILike('variation_id', `%${request.query}%`)
+    let summary: {}
+
+    const summaryQueryBuilder = WarehouseStock.query().where('warehouse_id', warehouseId)
+
+    if (request.category) {
+      summaryQueryBuilder.whereHas('variation', (variationQuery) => {
+        variationQuery.whereHas('product', (productQuery) => {
+          productQuery.where('category_id', request.category!)
+        })
+      })
     }
 
-    if (request.category && request.category.length > 0) {
-      logger.info(`Filtering inventory by categories: ${request.category.join(', ')}`)
+    if (request.subCategory) {
+      summaryQueryBuilder.whereHas('variation', (variationQuery) => {
+        variationQuery.whereHas('product', (productQuery) => {
+          productQuery.where('sub_category_id', request.subCategory!)
+        })
+      })
+    }
+
+    if (request.query) {
+      summaryQueryBuilder.whereHas('variation', (variationQuery) => {
+        variationQuery
+          .whereILike('sku', `%${request.query}%`)
+          .orWhereILike('name', `%${request.query}%`)
+          .orWhereHas('product', (productQuery) => {
+            productQuery.whereILike('name', `%${request.query}%`)
+          })
+      })
+    }
+
+    const summaryQuery = await summaryQueryBuilder
+      .select([
+        db.raw('count(case when warehouse_stocks.is_active = true then 1 end) as active'),
+        db.raw('count(case when warehouse_stocks.is_active = false then 1 end) as inactive'),
+        db.raw(
+          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) > 0 and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.critical_level then 1 end) as critical'
+        ),
+        db.raw(
+          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) > warehouse_stocks.critical_level and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.low_stock_level then 1 end) as low_stock'
+        ),
+        db.raw(
+          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= 0 then 1 end) as out_of_stock'
+        ),
+      ])
+      .first()
+
+    summary = {
+      active: Number(summaryQuery?.$extras?.active || 0),
+      inactive: Number(summaryQuery?.$extras?.inactive || 0),
+      critical: Number(summaryQuery?.$extras?.critical || 0),
+      lowStock: Number(summaryQuery?.$extras?.low_stock || 0),
+      outOfStock: Number(summaryQuery?.$extras?.out_of_stock || 0),
+    }
+
+    if (request.query) {
+      query.whereHas('variation', (variationQuery) => {
+        variationQuery
+          .whereILike('sku', `%${request.query}%`)
+          .orWhereILike('name', `%${request.query}%`)
+          .orWhereHas('product', (productQuery) => {
+            productQuery.whereILike('name', `%${request.query}%`)
+          })
+      })
+    }
+
+    if (request.status && request.status.length > 0) {
+      logger.info(`Filtering inventory by statuses: ${request.status.join(', ')}`)
       query.where((builder) => {
-        for (const status of request.category!) {
+        for (const status of request.status!) {
           builder.orWhere((subQuery) => this.applyStatusFilter(subQuery, status))
         }
       })
     }
 
+    if (request.category) {
+      logger.info(`Filtering inventory by category_id: ${request.category}`)
+      query.whereHas('variation', (variationQuery) => {
+        variationQuery.whereHas('product', (productQuery) => {
+          productQuery.where('category_id', request.category!)
+        })
+      })
+    }
+
+    if (request.subCategory) {
+      logger.info(`Filtering inventory by sub_category_id: ${request.subCategory}`)
+      query.whereHas('variation', (variationQuery) => {
+        variationQuery.whereHas('product', (productQuery) => {
+          productQuery.where('sub_category_id', request.subCategory!)
+        })
+      })
+    }
+
+    query.orderByRaw(`
+      CASE
+        WHEN is_active = false THEN 5
+        WHEN (good + semi_damaged + damaged - reserved) <= 0 THEN 1
+        WHEN (good + semi_damaged + damaged - reserved) <= critical_level THEN 2
+        WHEN (good + semi_damaged + damaged - reserved) <= low_stock_level THEN 3
+        ELSE 4
+      END ASC
+    `)
+
     logger.info('successfully grabbed inventory data, applying pagination')
-    return query.paginate(request.page, 20)
+    const paginated = await query.paginate(request.page, request.pageSize || 20)
+
+    logger.info('pagination applied, returning response with summary')
+    return {
+      ...paginated.toJSON(),
+      summary,
+    }
   }
 
   async getInventory(warehouseId: string, variationId: number) {
@@ -51,7 +157,7 @@ export default class InventoriesService {
     const availableExpr = '(good + semi_damaged + damaged - reserved)'
 
     switch (status) {
-      case InventoryStatus.OUT_OF_SOCK:
+      case InventoryStatus.OUT_OF_STOCK:
         query.where('is_active', true).whereRaw(`${availableExpr} <= 0`)
         break
       case InventoryStatus.CRITICAL:

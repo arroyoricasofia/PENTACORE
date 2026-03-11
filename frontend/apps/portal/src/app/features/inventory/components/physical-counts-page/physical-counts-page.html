@@ -1,0 +1,277 @@
+<div class="inventoryToolbar">
+  <div class="searchContainer">
+    <p-inputgroup styleClass="p-inputtext-sm">
+      <p-inputgroup-addon>
+        <p-button icon="pi pi-search" variant="text" />
+      </p-inputgroup-addon>
+      <p-autocomplete
+        [(ngModel)]="stockSearchQuery"
+        [suggestions]="stockSearchSuggestions"
+        (completeMethod)="onStockSearch($event)"
+        (onSelect)="applyStockSearch()"
+        (onClear)="onStockSearchClear()"
+        [showClear]="true"
+        placeholder="Search stock counts..."
+        [fluid]="true"
+      />
+    </p-inputgroup>
+  </div>
+  <div class="inventoryFilters">
+    <p-button label="Export to CSV" severity="primary" size="small" />
+    <p-button
+      label="Validate All Counts"
+      severity="success"
+      size="small"
+      (click)="validateAllCounts()"
+    />
+  </div>
+</div>
+
+<div class="reportingFilters">
+  <p-datepicker
+    [iconDisplay]="'input'"
+    [showIcon]="true"
+    inputId="countStartDate"
+  ></p-datepicker>
+
+  <p-treeselect
+    [options]="categoryOptions"
+    optionLabel="name"
+    selectionMode="single"
+    [style]="{ width: '200px' }"
+    placeholder="Select Category"
+  />
+
+  <p-select
+    [options]="stockStatusOptions"
+    optionLabel="name"
+    [style]="{ width: '200px' }"
+    placeholder="Select Status"
+  />
+</div>
+
+<div class="stockCountTable">
+  <p-table
+    [value]="filteredStockCount"
+    [paginator]="true"
+    [rowsPerPageOptions]="[10, 20]"
+    [rows]="10"
+    dataKey="sku"
+  >
+    <ng-template #header>
+      <tr>
+        <th style="width: 2rem"></th>
+        <th>SKU</th>
+        <th>Opening Stock</th>
+        <th>Opening Count</th>
+        <th style="width: 2rem">Opening Difference</th>
+        <th>Closing Stock</th>
+        <th>Closing Count</th>
+        <th style="width: 2rem">Closing Difference</th>
+        <th>Action</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-count let-expanded="expanded">
+      <tr>
+        <td>
+          <p-button
+            type="button"
+            [pRowToggler]="count"
+            [text]="true"
+            [rounded]="true"
+            [plain]="true"
+            size="small"
+            [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+          />
+        </td>
+        <td>{{ count.sku }}</td>
+        <td>{{ count.openingStock }}</td>
+        <td>
+          <div class="count-cell">
+            <p-inputNumber
+              [(ngModel)]="count.openingCount"
+              (ngModelChange)="onOpeningCountChange(count)"
+              [min]="0"
+              [showButtons]="true"
+              [disabled]="count.openingLocked"
+              inputStyleClass="count-input"
+            />
+            <span class="stock-total">/ {{ count.openingStock }}</span>
+          </div>
+        </td>
+        <td>
+          <span [ngClass]="getDiffClass(count.openingCount - count.openingStock)">
+            {{ formatDiff(count.openingCount - count.openingStock) }}
+          </span>
+        </td>
+        <td>{{ count.closingStock }}</td>
+        <td>
+          <div class="count-cell">
+            <p-inputNumber
+              [(ngModel)]="count.closingCount"
+              (ngModelChange)="onClosingCountChange(count)"
+              [min]="0"
+              [showButtons]="true"
+              [disabled]="count.closingLocked"
+              inputStyleClass="count-input"
+            />
+            <span class="stock-total">/ {{ count.closingStock }}</span>
+          </div>
+        </td>
+        <td>
+          <span [ngClass]="getDiffClass(count.closingCount - count.closingStock)">
+            {{ formatDiff(count.closingCount - count.closingStock) }}
+          </span>
+        </td>
+        <td>
+          <div class="action-buttons">
+            @if (count.openingLocked && count.closingLocked) {
+              <p-button
+                icon="pi pi-ellipsis-v"
+                [rounded]="true"
+                severity="secondary"
+                [text]="true"
+                size="small"
+                (click)="openCountMenu($event, count)"
+              />
+            } @else {
+              <p-button
+                icon="pi pi-check"
+                [rounded]="true"
+                severity="success"
+                size="small"
+                (onClick)="onAccept(count)"
+                pTooltip="Accept"
+                tooltipPosition="top"
+              />
+              <p-button
+                icon="pi pi-times"
+                [rounded]="true"
+                severity="danger"
+                size="small"
+                (onClick)="onReject(count)"
+                pTooltip="Clear"
+                tooltipPosition="top"
+              />
+            }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #expandedrow let-count>
+      <tr class="expanded-row">
+        <td></td>
+        <td></td>
+        <td></td>
+        <td>
+          <div class="breakdown-group">
+            <div class="breakdown-item">
+              <label [for]="'opening-good-' + count.sku">Good:</label>
+              <p-inputNumber
+                [(ngModel)]="count.openingBreakdown.good"
+                (ngModelChange)="syncOpeningCount(count)"
+                [min]="0"
+                [showButtons]="false"
+                [disabled]="count.openingLocked"
+                inputStyleClass="breakdown-input"
+                [inputId]="'opening-good-' + count.sku"
+              />
+            </div>
+            <div class="breakdown-item">
+              <label [for]="'opening-damaged-' + count.sku">Damaged:</label>
+              <p-inputNumber
+                [(ngModel)]="count.openingBreakdown.damaged"
+                (ngModelChange)="syncOpeningCount(count)"
+                [min]="0"
+                [showButtons]="false"
+                [disabled]="count.openingLocked"
+                inputStyleClass="breakdown-input"
+                [inputId]="'opening-damaged-' + count.sku"
+              />
+            </div>
+            <div class="breakdown-item">
+              <label [for]="'opening-semi-' + count.sku">Semi-Damaged:</label>
+              <p-inputNumber
+                [(ngModel)]="count.openingBreakdown.semiDamaged"
+                (ngModelChange)="syncOpeningCount(count)"
+                [min]="0"
+                [showButtons]="false"
+                [disabled]="count.openingLocked"
+                inputStyleClass="breakdown-input"
+                [inputId]="'opening-semi-' + count.sku"
+              />
+            </div>
+          </div>
+        </td>
+        <td></td>
+        <td></td>
+        <td>
+          <div class="breakdown-group">
+            <div class="breakdown-item">
+              <label [for]="'closing-good-' + count.sku">Good:</label>
+              <p-inputNumber
+                [(ngModel)]="count.closingBreakdown.good"
+                (ngModelChange)="syncClosingCount(count)"
+                [min]="0"
+                [showButtons]="false"
+                [disabled]="count.closingLocked"
+                inputStyleClass="breakdown-input"
+                [inputId]="'closing-good-' + count.sku"
+              />
+            </div>
+            <div class="breakdown-item">
+              <label [for]="'closing-damaged-' + count.sku">Damaged:</label>
+              <p-inputNumber
+                [(ngModel)]="count.closingBreakdown.damaged"
+                (ngModelChange)="syncClosingCount(count)"
+                [min]="0"
+                [showButtons]="false"
+                [disabled]="count.closingLocked"
+                inputStyleClass="breakdown-input"
+                [inputId]="'closing-damaged-' + count.sku"
+              />
+            </div>
+            <div class="breakdown-item">
+              <label [for]="'closing-semi-' + count.sku">Semi-Damaged:</label>
+              <p-inputNumber
+                [(ngModel)]="count.closingBreakdown.semiDamaged"
+                (ngModelChange)="syncClosingCount(count)"
+                [min]="0"
+                [showButtons]="false"
+                [disabled]="count.closingLocked"
+                inputStyleClass="breakdown-input"
+                [inputId]="'closing-semi-' + count.sku"
+              />
+            </div>
+          </div>
+        </td>
+        <td></td>
+        <td></td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-popover #countOp>
+  <div class="configSettings">
+    <p-button
+      size="small"
+      variant="text"
+      label="Edit Opening Count"
+      (click)="activeCount && unlockOpening(activeCount); countOp.hide()"
+    />
+    <p-button
+      size="small"
+      variant="text"
+      label="Edit Closing Count"
+      (click)="activeCount && unlockClosing(activeCount); countOp.hide()"
+    />
+    <p-button
+      size="small"
+      variant="text"
+      label="Edit Opening and Closing Count"
+      (click)="activeCount && unlockBoth(activeCount); countOp.hide()"
+    />
+  </div>
+</p-popover>

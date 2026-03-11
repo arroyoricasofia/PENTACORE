@@ -1,0 +1,26 @@
+.inventoryToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding-right: var(--p-padding-md);
+
+  .searchContainer {
+    min-width: 800px;
+  }
+}
+
+.warehouseconfigTableContainer {
+  margin-top: var(--p-margin-md);
+}
+
+.configSettings {
+  display: flex;
+  flex-direction: column;
+}
+
+.editActions {
+  display: flex;
+  gap: 0.5rem;
+}

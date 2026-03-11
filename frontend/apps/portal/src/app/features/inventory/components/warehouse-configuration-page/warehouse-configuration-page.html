@@ -1,0 +1,111 @@
+<div class="inventoryToolbar">
+  <div class="searchContainer">
+    <p-inputgroup styleClass="p-inputtext-sm">
+      <p-inputgroup-addon>
+        <p-button icon="pi pi-search" variant="text" />
+      </p-inputgroup-addon>
+      <p-autocomplete
+        [(ngModel)]="warehouseSearchQuery"
+        [suggestions]="warehouseSearchSuggestions"
+        (completeMethod)="onWarehouseSearch($event)"
+        (onSelect)="applyWarehouseSearch()"
+        (onClear)="onWarehouseSearchClear()"
+        [showClear]="true"
+        placeholder="Search warehouse config..."
+        [fluid]="true"
+      />
+    </p-inputgroup>
+  </div>
+</div>
+
+<div class="warehouseconfigTableContainer">
+  <p-table [value]="filteredConfig" [paginator]="true" [rowsPerPageOptions]="[10, 20]" [rows]="10">
+    <ng-template #header>
+      <tr>
+        <th>Product</th>
+        <th>SKU</th>
+        <th>Current Stock</th>
+        <th>Status</th>
+        <th>Low Stock Level</th>
+        <th>Critical Stock Level</th>
+        <th>Availability</th>
+        <th><i class="pi pi-cog"></i></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-cfg>
+      <tr>
+        <td>{{ cfg.productName }}</td>
+        <td>{{ cfg.sku }}</td>
+        <td>{{ cfg.currentStock }}</td>
+        <td>{{ cfg.status }}</td>
+        <td>
+          <p-inputNumber
+            [(ngModel)]="cfg.lowStockLevel"
+            [min]="0"
+            [showButtons]="true"
+            size="small"
+            [disabled]="editingConfigId !== cfg.sku"
+          ></p-inputNumber>
+        </td>
+        <td>
+          <p-inputNumber
+            [(ngModel)]="cfg.criticalStockLevel"
+            [min]="0"
+            [showButtons]="true"
+            size="small"
+            [disabled]="editingConfigId !== cfg.sku"
+          ></p-inputNumber>
+        </td>
+        <td>{{ cfg.availability }}</td>
+        <td>
+          @if (editingConfigId === cfg.sku) {
+            <div class="editActions">
+              <p-button
+                size="small"
+                icon="pi pi-check"
+                severity="success"
+                [rounded]="true"
+                [text]="true"
+                (click)="saveEdit()"
+              />
+              <p-button
+                size="small"
+                icon="pi pi-times"
+                severity="danger"
+                [rounded]="true"
+                [text]="true"
+                (click)="cancelEdit()"
+              />
+            </div>
+          } @else {
+            <p-button
+              icon="pi pi-ellipsis-v"
+              size="small"
+              severity="secondary"
+              [rounded]="true"
+              [text]="true"
+              (click)="openConfigMenu($event, cfg)"
+            />
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <p-popover #configOp>
+    <div class="configSettings">
+      <p-button
+        size="small"
+        variant="text"
+        label="Set product as unavailable"
+        (click)="activeConfig && setUnavailable(activeConfig.sku); configOp.hide()"
+      />
+      <p-button
+        size="small"
+        variant="text"
+        label="Edit stock levels"
+        (click)="activeConfig && enableEdit(activeConfig.sku); configOp.hide()"
+      />
+    </div>
+  </p-popover>
+</div>
