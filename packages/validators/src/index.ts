@@ -21,6 +21,8 @@ export * from './category/categories_update_return_policy.request.validator.js'
 
 // inventory
 export * from './inventory/inventory_index_params.validator.js'
+export * from './inventory/stock_movement_index_params.validator.js'
+export * from './inventory/inventory_update_threshold_request.validator.js'
 
 // product
 export * from './product/product_create.request.validator.js'

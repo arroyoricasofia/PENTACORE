@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   patchState,
   signalStore,
@@ -18,7 +19,7 @@ import {
 } from 'rxjs';
 import { InventoryApiService } from '../services/inventory-api';
 import { Inventory, InventoryStatus, Meta } from '@pentacore/models';
-import { InventoryIndexRequestRaw } from '@pentacore/validators';
+import { InventoryIndexRequestRaw, InventoryUpdateThresholdRequest } from '@pentacore/validators';
 
 export interface InventorySummary {
   active: number;
@@ -117,11 +118,11 @@ export const InventoryStore = signalStore(
 
     patch: (state: Partial<InventoryState>) => patchState(store, state),
 
-    load: rxMethod<{ warehouseId: string; params: InventoryIndexRequestRaw }>(
+    load: rxMethod<{ warehouseId: string; params: InventoryIndexRequestRaw; force?: boolean }>(
       pipe(
         filter(({ warehouseId }) => !!warehouseId),
         debounceTime(250),
-        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        distinctUntilChanged((a, b) => !a.force && !b.force && JSON.stringify(a) === JSON.stringify(b)),
         tap(() => patchState(store, { loading: true })),
         switchMap(({ warehouseId, params }) =>
           api.getAll(warehouseId, params).pipe(
@@ -137,6 +138,56 @@ export const InventoryStore = signalStore(
               error: (err) => {
                 console.error('[InventoryStore] API error:', err);
                 patchState(store, { loading: false });
+              },
+            })
+          )
+        )
+      )
+    ),
+
+    updateThreshold: rxMethod<{ warehouseId: string; variationId: number; payload: InventoryUpdateThresholdRequest; onSuccess?: () => void; onError?: (err: HttpErrorResponse) => void; }>(
+      pipe(
+        switchMap(({ warehouseId, variationId, payload, onSuccess, onError }) =>
+          api.updateThreshold(warehouseId, variationId, payload).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, (state) => ({
+                  items: state.items.map((item) =>
+                    item.variationId === variationId
+                      ? { ...item, criticalLevel: response.criticalLevel, lowStockLevel: response.lowStockLevel }
+                      : item
+                  ),
+                }));
+                onSuccess?.();
+              },
+              error: (err: HttpErrorResponse) => {
+                console.error('[InventoryStore] failed to update threshold:', err);
+                onError?.(err);
+              },
+            })
+          )
+        )
+      )
+    ),
+
+    toggleAvailability: rxMethod<{ warehouseId: string; variationId: number; onSuccess?: () => void; onError?: (err: HttpErrorResponse) => void; }>(
+      pipe(
+        switchMap(({ warehouseId, variationId, onSuccess, onError }) =>
+          api.toggleAvailability(warehouseId, variationId).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, (state) => ({
+                  items: state.items.map((item) =>
+                    item.variationId === variationId
+                      ? { ...item, isActive: response.isActive }
+                      : item
+                  ),
+                }));
+                onSuccess?.();
+              },
+              error: (err: HttpErrorResponse) => {
+                console.error('[InventoryStore] failed to toggle availability:', err);
+                onError?.(err);
               },
             })
           )

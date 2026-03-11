@@ -1,9 +1,11 @@
 import {
   ChangeDetectorRef,
   Component,
+  effect,
   inject,
   input,
   OnInit,
+  untracked,
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,15 +16,20 @@ import { TableModule } from 'primeng/table';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
+import { ActivatedRoute, Router } from '@angular/router';
+import { InventoryStore } from '../../store/inventory.store';
+import { CategoriesStore } from '../../../categories/categories/categories-store';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { Inventory, InventoryStatus } from '@pentacore/models';
+import { TagModule } from 'primeng/tag';
+import { InventoryFilterModal } from '../inventory-filter-modal/inventory-filter-modal';
+import { ToastModule } from 'primeng/toast';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
-interface WarehouseConfig {
-  productName: string;
-  sku: string;
-  currentStock: number;
-  status: string;
-  availability: string;
-  lowStockLevel?: number;
-  criticalStockLevel?: number;
+interface FilterCategory {
+  key?: string;
+  label?: string;
 }
 
 @Component({
@@ -37,98 +44,288 @@ interface WarehouseConfig {
     InputNumberModule,
     PopoverModule,
     AutoCompleteModule,
+    PaginatorModule,
+    TagModule,
+    InventoryFilterModal,
+    ToastModule,
+    ConfirmDialogModule,
   ],
+  providers: [InventoryStore, MessageService, ConfirmationService],
   templateUrl: './warehouse-configuration-page.html',
   styleUrl: './warehouse-configuration-page.scss',
 })
 export class WarehouseConfigurationPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
 
-  // Passed via URL (set by InventoryContainer)
+  public store = inject(InventoryStore);
+  public categoriesStore = inject(CategoriesStore);
+
+  // ── URL query param inputs ─────────────────────────────────────────────
   warehouse_id = input<string | null>(null);
+  query = input<string>('');
+  category_id = input<string | null>(null);
+  sub_category_id = input<string | null>(null);
+  status = input<InventoryStatus[]>([]);
+  page = input<number>(1);
+  page_size = input<number>(10);
 
-  // ── Data ──────────────────────────────────────────────────────────────
-  config: WarehouseConfig[] = [];
-  filteredConfig: WarehouseConfig[] = [];
-
-  // ── Search ─────────────────────────────────────────────────────────────
+  // ── Search & Filter State ──────────────────────────────────────────────
   warehouseSearchQuery = '';
   warehouseSearchSuggestions: string[] = [];
+  showFilterModal = false;
 
   // ── Edit state ─────────────────────────────────────────────────────────
-  editingConfigId: string | null = null;
+  editingConfigId: number | null = null;
+  editingOriginalValues: { lowStockLevel: number; criticalLevel: number } | null = null;
   @ViewChild('configOp') configOp!: Popover;
-  activeConfig: WarehouseConfig | null = null;
+  activeConfig: Inventory | null = null;
+
+  constructor() {
+    effect(() => {
+      const q = this.query() ?? '';
+      const warehouseId = this.warehouse_id() ?? null;
+      const catId = this.category_id();
+      const subCatId = this.sub_category_id();
+      const s = this.status() ?? [];
+      const p = this.page() ?? 1;
+      const ps = this.page_size() ?? 10;
+
+      const statusArray: InventoryStatus[] = Array.isArray(s) ? s : [];
+
+      untracked(() => {
+        this.store.patch({
+          query: q,
+          warehouseId: warehouseId,
+          category: catId ? Number(catId) : null,
+          subCategory: subCatId ? Number(subCatId) : null,
+          status: statusArray.length ? statusArray : null,
+          page: Number(p) || 1,
+          pageSize: Number(ps) || 10,
+        });
+
+        this.warehouseSearchQuery = q;
+      });
+    });
+  }
 
   ngOnInit(): void {
-    // TODO: replace with real API call once WarehouseConfigurationApiService is available.
-    this.config = [
-      {
-        productName: 'Oak Marine Plywood',
-        sku: 'MP01-4X8-OAK-6MM',
-        currentStock: 350,
-        status: 'In Stock',
-        availability: 'Available',
-        lowStockLevel: 50,
-        criticalStockLevel: 20,
+    this.store.load(this.store.loadParams);
+  }
+
+  // ── Navigation helpers ─────────────────────────────────────────────────
+  applyFilters(overrides: Record<string, unknown> = {}): void {
+    const currentParams = this.route.snapshot.queryParams;
+
+    const categoryId = currentParams['category_id'] || null;
+    const subCategoryId = currentParams['sub_category_id'] || null;
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        query: this.warehouseSearchQuery || null,
+        category_id: categoryId,
+        sub_category_id: subCategoryId,
+        status: currentParams['status'] || null,
+        page: 1,
+        ...overrides,
       },
-    ];
-    this.filteredConfig = [...this.config];
+      queryParamsHandling: 'merge',
+    });
   }
 
   onWarehouseSearch(event: AutoCompleteCompleteEvent): void {
-    const query = event.query.toLowerCase();
+    const q = event.query.toLowerCase();
     this.warehouseSearchSuggestions = [
       ...new Set(
-        this.config
+        this.store
+          .items()
           .filter(
-            (c) =>
-              c.productName.toLowerCase().includes(query) || c.sku.toLowerCase().includes(query),
+            (i) =>
+              i.variation?.product?.name?.toLowerCase().includes(q) ||
+              i.variation?.sku?.toLowerCase().includes(q),
           )
-          .map((c) => c.productName),
+          .flatMap((i) => [i.variation?.product?.name ?? '', i.variation?.sku ?? ''])
+          .filter(Boolean),
       ),
     ];
-    this.applyWarehouseSearch();
   }
 
   applyWarehouseSearch(): void {
-    const q = this.warehouseSearchQuery.toLowerCase();
-    this.filteredConfig = q
-      ? this.config.filter(
-          (c) => c.productName.toLowerCase().includes(q) || c.sku.toLowerCase().includes(q),
-        )
-      : [...this.config];
+    this.applyFilters({ query: this.warehouseSearchQuery || null });
   }
 
   onWarehouseSearchClear(): void {
     this.warehouseSearchQuery = '';
-    this.applyWarehouseSearch();
+    this.applyFilters({ query: null });
   }
 
-  openConfigMenu(event: Event, config: WarehouseConfig) {
+  onFilterApplied(filter: {
+    category: FilterCategory | null;
+    statuses: { key: string; name: string }[];
+  }) {
+    const categoryKey = filter.category?.key;
+    const statusKeys = filter.statuses?.map((s) => s.key).filter(Boolean) || [];
+
+    let categoryId = null;
+    let subCategoryId = null;
+
+    if (categoryKey) {
+      if (categoryKey.startsWith('cat_')) {
+        categoryId = Number(categoryKey.replace('cat_', ''));
+      } else if (categoryKey.startsWith('sub_')) {
+        subCategoryId = Number(categoryKey.replace('sub_', ''));
+      }
+    }
+
+    this.applyFilters({
+      category_id: categoryId,
+      sub_category_id: subCategoryId,
+      status: statusKeys.length > 0 ? statusKeys : null,
+    });
+  }
+
+  onPageChange(event: PaginatorState): void {
+    const newRows = event.rows ?? this.store.pageSize();
+    const newPage =
+      event.first !== undefined && event.rows
+        ? Math.floor(event.first / event.rows) + 1
+        : 1;
+
+    this.applyFilters({ page: newPage, page_size: newRows });
+  }
+
+  // ── Editing & Config Actions ───────────────────────────────────────────
+  openConfigMenu(event: Event, config: Inventory) {
     this.activeConfig = config;
     this.configOp.show(event);
   }
 
-  enableEdit(sku: string) {
-    if (!sku) return;
-    this.editingConfigId = sku;
+  enableEdit(cfg: Inventory) {
+    if (!cfg || !cfg.id) return;
+    this.editingConfigId = cfg.id;
+    this.editingOriginalValues = {
+      lowStockLevel: cfg.lowStockLevel,
+      criticalLevel: cfg.criticalLevel
+    };
     this.cdr.detectChanges();
   }
 
-  saveEdit() {
+  saveEdit(item: Inventory) {
+    if (item.lowStockLevel < item.criticalLevel) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid Thresholds',
+        detail: 'Low stock level must be greater than or equal to the critical stock level.',
+      });
+      return;
+    }
+
+    if (this.store.warehouseId()) {
+      this.store.updateThreshold({
+        warehouseId: this.store.warehouseId()!,
+        variationId: item.variationId,
+        payload: {
+          criticalLevel: item.criticalLevel || 0,
+          lowStockLevel: item.lowStockLevel || 0,
+        },
+        onSuccess: () => {
+          this.editingConfigId = null;
+          this.editingOriginalValues = null;
+          this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Thresholds updated successfully.' });
+          this.cdr.detectChanges();
+        },
+        onError: () => {
+          this.messageService.add({ severity: 'error', summary: 'Update failed', detail: 'An error occurred while updating thresholds. Please try again later.' });
+        }
+      });
+    }
+  }
+
+  cancelEdit(cfg: Inventory) {
+    if (this.editingOriginalValues) {
+      cfg.lowStockLevel = this.editingOriginalValues.lowStockLevel;
+      cfg.criticalLevel = this.editingOriginalValues.criticalLevel;
+    }
     this.editingConfigId = null;
+    this.editingOriginalValues = null;
     this.cdr.detectChanges();
   }
 
-  cancelEdit() {
-    this.editingConfigId = null;
-    this.cdr.detectChanges();
+  toggleAvailability(cfg: Inventory) {
+    if (!cfg) return;
+
+    const action = cfg.isActive ? 'unavailable': 'available';
+
+    this.confirmationService.confirm({
+      header: 'Confirm Availability Change',
+      message: `Are you sure you want to set this item as ${action}? This will affect its availability for this warehouse.`,
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        if (this.store.warehouseId()) {
+          this.store.toggleAvailability({
+            warehouseId: this.store.warehouseId()!,
+            variationId: cfg.variationId,
+            onSuccess: () => {
+              this.messageService.add({ severity: 'success', summary: 'Success', detail: `Item set as ${action}.` });
+              this.store.load({ ...this.store.loadParams(), force: true });
+            },
+            onError: () => {
+              this.messageService.add({ severity: 'error', summary: 'Update failed', detail: 'An error occurred while toggling availability.' });
+            }
+          });
+        }
+      }
+    });
   }
 
-  setUnavailable(sku: string) {
-    if (!sku) return;
-    const config = this.config.find((c) => c.sku === sku);
-    if (config) config.availability = 'Unavailable';
+  // ── Status Display Helpers ─────────────────────────────────────────────
+  computeStatus(item: Inventory): InventoryStatus {
+    if (!item.isActive) return InventoryStatus.UNAVAILABLE;
+    const available = item.good + item.semiDamaged + item.damaged - item.reserved;
+    if (available <= 0) return InventoryStatus.OUT_OF_STOCK;
+    if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
+    if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
+    return InventoryStatus.IN_STOCK;
+  }
+
+  getStatusSeverity(
+    status: string,
+  ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
+    switch (status) {
+      case InventoryStatus.IN_STOCK: return 'success';
+      case InventoryStatus.OUT_OF_STOCK: return 'danger';
+      case InventoryStatus.LOW_STOCK: return 'warn';
+      case InventoryStatus.CRITICAL: return 'warn';
+      case InventoryStatus.UNAVAILABLE: return 'secondary';
+      default: return 'info';
+    }
+  }
+
+  getStatusStyle(status: string): Record<string, string> {
+    const base = {
+      fontSize: '0.75rem',
+      padding: '0.35rem 0.75rem',
+      borderRadius: '1rem',
+      fontWeight: '500',
+      whiteSpace: 'nowrap',
+    };
+    switch (status) {
+      case InventoryStatus.IN_STOCK:
+        return { ...base, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
+      case InventoryStatus.OUT_OF_STOCK:
+        return { ...base, backgroundColor: '#ffc4c4', color: '#b91c1c', border: 'none' };
+      case InventoryStatus.LOW_STOCK:
+        return { ...base, backgroundColor: '#fffc9e', color: '#a16207', border: 'none' };
+      case InventoryStatus.CRITICAL:
+        return { ...base, backgroundColor: '#fed7aa', color: '#9a3412', border: 'none' };
+      case InventoryStatus.UNAVAILABLE:
+        return { ...base, backgroundColor: '#d8d9dc', color: '#374151', border: 'none' };
+      default:
+        return base;
+    }
   }
 }
