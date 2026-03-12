@@ -1,0 +1,138 @@
+// add-attachments-modal.scss
+// p-dialog renders outside the component host (portal), so ALL styles
+// must live inside ::ng-deep .addAttachmentsModal to reach them.
+
+::ng-deep .addAttachmentsModal {
+  // ── Dialog shell ─────────────────────────────────────────
+  .p-dialog-header {
+    padding: 1.25rem 1.5rem 1rem;
+    border-bottom: none;
+
+    .p-dialog-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #111827;
+    }
+  }
+
+  .p-dialog-content {
+    padding: 0 1.5rem 1.5rem;
+    overflow: visible;
+  }
+
+  // ── Modal body ───────────────────────────────────────────
+  .modalBody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .chooseLabel {
+    font-size: 0.875rem;
+    color: #374151;
+    margin: 0;
+  }
+
+  // ── Type cards ───────────────────────────────────────────
+  .attachTypeCard {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.125rem;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+
+    &:hover {
+      border-color: #a5b4fc;
+      background: #f5f3ff;
+    }
+
+    &.selected {
+      border-color: #6366f1;
+      background: #f5f3ff;
+    }
+  }
+
+  .attachTypeIcon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    i {
+      font-size: 1.35rem;
+    }
+
+    &.imageIcon {
+      background: #ede9fe;
+      i {
+        color: #7c3aed;
+      }
+    }
+
+    &.linkIcon {
+      background: #dbeafe;
+      i {
+        color: #2563eb;
+      }
+    }
+  }
+
+  .attachTypeInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .attachTypeName {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .attachTypeSub {
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+
+  // ── Dropzone ─────────────────────────────────────────────
+  .dropzone {
+    border: 2px dashed #c4b5fd;
+    border-radius: 12px;
+    padding: 2.25rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    background: #fff;
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+
+    &:hover,
+    &.dragover {
+      border-color: #7c3aed;
+      background: #f5f3ff;
+    }
+
+    .dropzoneIcon {
+      font-size: 2rem;
+      color: #111827;
+    }
+
+    .dropzoneLabel {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #374151;
+    }
+  }
+}

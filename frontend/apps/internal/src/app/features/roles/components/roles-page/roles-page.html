@@ -1,1 +1,118 @@
-<p>roles-page works!</p>
+<div class="roles-page">
+  <h1 class="page-title">Role Management</h1>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <i class="pi pi-search"></i>
+      <input type="text" placeholder="Search roles..." />
+    </div>
+    <button class="btn-primary" (click)="showAlert('Create New Role')">Create New Role</button>
+  </div>
+
+  <div class="main-content">
+    <div class="role-sidebar">
+      @for (role of roles; track role.id) {
+        <div
+          class="role-item"
+          tabindex="0"
+          [class.active]="selectedRole.id === role.id"
+          (click)="selectRole(role)"
+          (keydown.enter)="selectRole(role)"
+        >
+          <h3>{{ role.name }}</h3>
+          <p>{{ role.description }}</p>
+          <span class="user-count"> <i class="pi pi-users"></i> {{ role.userCount }} Users </span>
+        </div>
+      }
+    </div>
+
+    @if (selectedRole) {
+      <div class="role-details">
+        <div class="details-header">
+          <div>
+            <h2>{{ selectedRole.name }}</h2>
+            <p>{{ selectedRole.description }}</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn-icon outline" (click)="showAlert('Edit Role')">
+              <i class="pi pi-pencil"></i>
+            </button>
+            <button class="btn-icon outline danger" (click)="showAlert('Delete Role')">
+              <i class="pi pi-trash"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="access-box">
+          <h3>Warehouse Access</h3>
+
+          <label class="radio-label">
+            <input type="radio" name="warehouse" value="all" [(ngModel)]="warehouseAccess" />
+            <div class="label-text">
+              <strong>All Warehouses</strong>
+              <span>Employees can access inventory and any operations in all warehouses</span>
+            </div>
+          </label>
+
+          <label class="radio-label">
+            <input type="radio" name="warehouse" value="specific" [(ngModel)]="warehouseAccess" />
+            <div class="label-text">
+              <strong>Specific Warehouses</strong>
+              <span>Employees can access specific warehouses</span>
+            </div>
+          </label>
+
+          @if (warehouseAccess === 'specific') {
+            <div class="specific-warehouses">
+              <label><input type="checkbox" [(ngModel)]="warehouses.A" /> Warehouse A</label>
+              <label><input type="checkbox" [(ngModel)]="warehouses.B" /> Warehouse B</label>
+              <label><input type="checkbox" [(ngModel)]="warehouses.C" /> Warehouse C</label>
+            </div>
+          }
+        </div>
+
+        <div class="permissions-section">
+          <div class="permissions-header">
+            <h3>Permissions</h3>
+            <div class="permission-actions">
+              <button class="btn-outline" (click)="showAlert('Select All Permissions')">
+                Select All
+              </button>
+              <button class="btn-outline" (click)="showAlert('Deselect All Permissions')">
+                Deselect All
+              </button>
+            </div>
+          </div>
+
+          @for (group of permissionGroups; track group.name) {
+            <div class="accordion">
+              <div
+                class="accordion-header"
+                tabindex="0"
+                (click)="toggleGroup(group)"
+                (keydown.enter)="toggleGroup(group)"
+              >
+                <div class="accordion-title">
+                  <i
+                    class="pi"
+                    [ngClass]="group.expanded ? 'pi-chevron-down' : 'pi-chevron-right'"
+                  ></i>
+                  <strong>{{ group.name }}</strong>
+                </div>
+                <span class="counter">{{ group.enabledCount }} / {{ group.total }} Enabled</span>
+              </div>
+
+              @if (group.expanded) {
+                <div class="accordion-body">
+                  <label><input type="checkbox" /> Permission 1</label>
+                  <label><input type="checkbox" /> Permission 2</label>
+                  <label><input type="checkbox" /> Permission 3</label>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

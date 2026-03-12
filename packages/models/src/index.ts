@@ -24,6 +24,7 @@ export * from './enums/physical_count_report_status.js'
 export * from './enums/physical_count_variance_status.js'
 export * from './enums/stock_source_type.js'
 export * from './enums/product_status.js'
+export * from './enums/product_unit.js'
 
 
 // dtos
@@ -54,7 +55,7 @@ export type { InventoryOrder } from './Dtos/inventory-order/inventory-order.dto.
 export type { InventoryOrderItem } from './Dtos/inventory-order/inventory-order-item.dto.js'
 export type { PurchaseOrder } from './Dtos/purchase-order/purchase-order.dto.js'
 export type { TransferOrder } from './Dtos/transfer-order/transfer-order.dto.js'
-export type { StockMovement } from './Dtos/stock-movement/stock-movement.dto.js'
+export type { StockMovement, StockMovementVariation } from './Dtos/stock-movement/stock-movement.dto.js'
 export type { PhysicalCountReport } from './Dtos/physical-count-report/physical-count-report.dto.js'
 export type { PhysicalCountReportItem } from './Dtos/physical-count-report/physical-count-report-item.dto.js'
 export type { PhysicalCountVariance } from './Dtos/physical-count-report/physical-count-variance.dto.js'

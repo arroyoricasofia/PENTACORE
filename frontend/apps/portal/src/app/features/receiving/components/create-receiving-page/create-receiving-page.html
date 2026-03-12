@@ -1,4 +1,3 @@
-<!-- create-receive.html -->
 <div class="createReceivePage">
   <div class="pageTitle">
     <p-button
@@ -7,7 +6,7 @@
       icon="pi pi-angle-left"
       (click)="navigateToReceiveDetails()"
     />
-    <p>Receiving</p>
+    <p>Create Receiving</p>
   </div>
 
   <div class="topSection">
@@ -29,20 +28,28 @@
 
       <div class="formRow">
         <span class="formLabel">Warehouse:</span>
-        <p-select
-          [options]="warehouseOptions"
-          [(ngModel)]="selectedWarehouse"
-          optionLabel="label"
-          optionValue="value"
-          class="warehouseSelect"
-        >
-          <ng-template #selectedItem let-item>
-            <div class="warehouseItem">
-              <i class="pi pi-building"></i>
-              <span>{{ item?.label }}</span>
-            </div>
-          </ng-template>
-        </p-select>
+        <div class="field-wrap">
+          <p-select
+            [options]="warehouseOptions"
+            [(ngModel)]="selectedWarehouse"
+            optionLabel="label"
+            optionValue="value"
+            class="warehouseSelect"
+            [invalid]="isWarehouseInvalid"
+          >
+            <ng-template #selectedItem let-item>
+              <div class="warehouseItem">
+                <i class="pi pi-building"></i>
+                <span>{{ item?.label }}</span>
+              </div>
+            </ng-template>
+          </p-select>
+          @if (isWarehouseInvalid) {
+            <span class="error-msg">
+              <i class="pi pi-exclamation-circle"></i> Warehouse is required
+            </span>
+          }
+        </div>
       </div>
     </div>
 
@@ -52,35 +59,63 @@
       <div class="detailsGrid">
         <div class="detailRow">
           <span class="detailLabel">Source:</span>
-          <p-select
-            [options]="orderType === 'order' ? supplierOptions : warehouseSourceOptions"
-            [(ngModel)]="selectedSource"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select source"
-            class="detailSelect"
-          />
+          <div class="field-wrap">
+            <p-select
+              [options]="orderType === 'order' ? supplierOptions : warehouseSourceOptions"
+              [(ngModel)]="selectedSource"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select source"
+              class="detailSelect"
+              [invalid]="isSourceInvalid"
+            />
+            @if (isSourceInvalid) {
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i> Source is required
+              </span>
+            }
+          </div>
         </div>
 
         @if (orderType === 'order') {
           <div class="detailRow">
             <span class="detailLabel">Purchase Amount:</span>
-            <p-inputgroup styleClass="p-inputtext-sm detailInputGroup">
-              <p-inputgroup-addon>₱</p-inputgroup-addon>
-              <p-inputnumber [(ngModel)]="purchaseAmount" [min]="0" [minFractionDigits]="2" />
-            </p-inputgroup>
+            <div class="field-wrap">
+              <p-inputgroup styleClass="p-inputtext-sm detailInputGroup">
+                <p-inputgroup-addon>₱</p-inputgroup-addon>
+                <p-inputnumber
+                  [(ngModel)]="purchaseAmount"
+                  [min]="0"
+                  [minFractionDigits]="2"
+                  [invalid]="isPurchaseAmountInvalid"
+                />
+              </p-inputgroup>
+              @if (isPurchaseAmountInvalid) {
+                <span class="error-msg">
+                  <i class="pi pi-exclamation-circle"></i> Purchase Amount is required
+                </span>
+              }
+            </div>
           </div>
         }
 
         <div class="detailRow">
           <span class="detailLabel">Expected date of Arrival:</span>
-          <p-datepicker
-            [(ngModel)]="expectedArrival"
-            [showIcon]="true"
-            [iconDisplay]="'input'"
-            placeholder="mm/dd/yyyy"
-            styleClass="arrivalDatepicker"
-          />
+          <div class="field-wrap">
+            <p-datepicker
+              [(ngModel)]="expectedArrival"
+              [showIcon]="true"
+              [iconDisplay]="'input'"
+              placeholder="mm/dd/yyyy"
+              styleClass="arrivalDatepicker"
+              [invalid]="isArrivalInvalid"
+            />
+            @if (isArrivalInvalid) {
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i> Expected arrival date is required
+              </span>
+            }
+          </div>
         </div>
       </div>
     </div>
@@ -126,14 +161,20 @@
               <p class="itemSku">{{ item.sku }}</p>
             </td>
             <td class="colAmount">
-              <p-inputnumber
-                [(ngModel)]="item.amount"
-                [showButtons]="true"
-                [min]="0"
-                size="small"
-                (ngModelChange)="onAmountChange()"
-                inputStyleClass="amountInput"
-              />
+              <div class="amount-field">
+                <p-inputnumber
+                  [(ngModel)]="item.amount"
+                  [showButtons]="true"
+                  [min]="0"
+                  size="small"
+                  (ngModelChange)="onAmountChange()"
+                  inputStyleClass="amountInput"
+                  [invalid]="isAmountInvalid(item)"
+                />
+                @if (isAmountInvalid(item)) {
+                  <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Required </span>
+                }
+              </div>
             </td>
             @if (orderType === 'transfer') {
               <td class="colSupply">
@@ -173,29 +214,33 @@
           </tr>
         }
 
-        <!-- Choose item row -->
         <tr class="chooseItemRow">
           <td colspan="7">
-            <p-button
-              label="Choose item"
-              severity="secondary"
-              [outlined]="true"
-              size="small"
-              (onClick)="onChooseItem()"
-              class="chooseItemBtn"
-            />
+            <div class="choose-item-wrap">
+              <p-button
+                label="Choose item"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="onChooseItem()"
+                class="chooseItemBtn"
+              />
+              @if (isItemsEmpty) {
+                <span class="error-msg">
+                  <i class="pi pi-exclamation-circle"></i> At least one item is required
+                </span>
+              }
+            </div>
           </td>
         </tr>
       </tbody>
     </table>
 
-    <!-- Total -->
     <div class="totalRow">
       <span class="totalLabel">Total</span>
     </div>
   </div>
 
-  <!-- Footer -->
   <div class="formFooter">
     <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
     <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />

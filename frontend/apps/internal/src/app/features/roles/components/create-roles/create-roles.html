@@ -1,1 +1,39 @@
-<p>create-roles works!</p>
+<div class="modal-wrapper">
+  <div class="modal-header">
+    <button class="close-icon" (click)="closeModal()" aria-label="Close">
+      &#x2715; </button>
+    <h2 class="modal-title">ADD NEW ROLE</h2>
+  </div>
+
+  <div class="modal-body">
+    <div class="role-card">
+      <h3 class="card-title">ROLE DETAILS</h3>
+
+      <div class="form-row inline-row">
+        <label for="roleName">Role Name:</label>
+        <input
+          type="text"
+          id="roleName"
+          class="form-input"
+          [(ngModel)]="roleName"
+        />
+      </div>
+
+      <div class="form-row stacked-row">
+        <label for="briefDescription">Brief Description:</label>
+        <textarea
+          id="briefDescription"
+          class="form-input"
+          rows="5"
+          [(ngModel)]="briefDescription">
+        </textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button class="btn-create" (click)="createRole()">
+      Create Role
+    </button>
+  </div>
+</div>

@@ -5,6 +5,5 @@ export const FEEDBACK_ROUTES: Routes = [
   {
     path: '',
     component: FeedbackPage,
-    children: [],
   },
 ];

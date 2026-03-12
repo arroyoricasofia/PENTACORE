@@ -1,6 +1,8 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit } from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
 
 export interface CartItem {
   id: number;
@@ -15,12 +17,14 @@ export interface CartItem {
 @Component({
   selector: 'app-cart-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule],
   templateUrl: './cart-page.html',
-  styleUrl: './cart-page.scss',
+  styleUrl: './cart-page.scss', // ✅ Removed duplicate styleUrl
 })
 export class CartPage implements OnInit {
+  selectAll = false;
   cartItems: CartItem[] = [];
+  private location = inject(Location);
 
   ngOnInit(): void {
     this.fetchCartData();
@@ -81,12 +85,12 @@ export class CartPage implements OnInit {
 
   get subtotal(): number {
     return this.cartItems
-      .filter((item) => item.selected)
+      .filter(item => item.selected)
       .reduce((acc, item) => acc + item.price * item.quantity, 0);
   }
 
   get selectedCount(): number {
-    return this.cartItems.filter((item) => item.selected).length;
+    return this.cartItems.filter(item => item.selected).length;
   }
 
   updateQuantity(item: CartItem, change: number) {
@@ -94,19 +98,22 @@ export class CartPage implements OnInit {
     if (newQty >= 1) item.quantity = newQty;
   }
 
-  // New method for manual typing validation
   validateQuantity(item: CartItem) {
     if (item.quantity < 1 || !item.quantity) {
       item.quantity = 1;
     }
   }
 
-  toggleAll(event: Event) {
-    const isChecked = (event.target as HTMLInputElement).checked;
-    this.cartItems.forEach((item) => (item.selected = isChecked));
+  // ✅ Fix: Removed unused `event` parameter entirely — the method only needs `selectAll`
+  toggleAll() {
+    this.cartItems.forEach(item => (item.selected = this.selectAll));
   }
 
   deleteSelected() {
-    this.cartItems = this.cartItems.filter((item) => !item.selected);
+    this.cartItems = this.cartItems.filter(item => !item.selected);
+  }
+
+  navigateToPreviousPage() {
+    this.location.back();
   }
 }

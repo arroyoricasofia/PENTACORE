@@ -12,22 +12,15 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { MessageService, MenuItem } from 'primeng/api';
+import { MenuModule, Menu } from 'primeng/menu';
 import { ActivatedRoute } from '@angular/router';
+import { CategoriesApiService } from '../../services/categories-api';
+import { Category, SubCategory } from '@pentacore/models';
 
-interface Subcategory {
-  id: string;
-  name: string;
-  productCount: number;
-}
-
-interface Category {
-  id: string;
-  name: string;
-  productCount: number;
-  subcategories: Subcategory[];
+export type AppCategory = Category & {
   expanded?: boolean;
-}
+};
 
 @Component({
   selector: 'app-categories-page',
@@ -43,6 +36,7 @@ interface Category {
     SkeletonModule,
     ConfirmDialogModule,
     ToastModule,
+    MenuModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './categories-page.html',
@@ -53,6 +47,7 @@ export class CategoriesPage implements OnInit {
   private router = inject(Router);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
+  private categoriesApi = inject(CategoriesApiService);
 
   isLoading = true;
   skeletonItems = Array(5); // renders 5 skeleton rows
@@ -71,9 +66,11 @@ export class CategoriesPage implements OnInit {
     const suggestions: string[] = [];
     this.categories.forEach((c) => {
       if (c.name.toLowerCase().includes(query)) suggestions.push(c.name);
-      c.subcategories.forEach((s) => {
-        if (s.name.toLowerCase().includes(query)) suggestions.push(s.name);
-      });
+      if (c.subCategories) {
+        c.subCategories.forEach((s) => {
+          if (s.name.toLowerCase().includes(query)) suggestions.push(s.name);
+        });
+      }
     });
 
     this.searchSuggestions = [...new Set(suggestions)];
@@ -85,30 +82,8 @@ export class CategoriesPage implements OnInit {
     this.applyFilters();
   }
 
-  categories: Category[] = [
-    {
-      id: '1',
-      name: 'Marine Plywood',
-      productCount: 20,
-      expanded: true,
-      subcategories: [
-        { id: 's1', name: 'Plain Colors', productCount: 10 },
-        { id: 's2', name: 'Woodgrains', productCount: 10 },
-      ],
-    },
-    {
-      id: '2',
-      name: 'Melamine Laminated Marine Plywood',
-      productCount: 20,
-      expanded: false,
-      subcategories: [
-        { id: 's3', name: 'Matte Finish', productCount: 12 },
-        { id: 's4', name: 'Glossy Finish', productCount: 8 },
-      ],
-    },
-  ];
-
-  filteredCategories: Category[] = [];
+  categories: AppCategory[] = [];
+  filteredCategories: AppCategory[] = [];
 
   ngOnInit(): void {
     this.loadCategories();
@@ -140,18 +115,24 @@ export class CategoriesPage implements OnInit {
   private loadCategories(): void {
     this.isLoading = true;
 
-    // Replace this timeout with your actual data-fetching call.
-    //this.categoryService.getCategories().subscribe((data) => {
-    //this.categories = data;
-    //this.filteredCategories = [...data];
-    //this.isLoading = false;
-    //});
-    // Set isLoading = false once the data is ready.
-    setTimeout(() => {
-      this.filteredCategories = [...this.categories];
-      this.isLoading = false;
-      this.cdr.detectChanges();
-    }, 1500);
+    this.categoriesApi.getAll().subscribe({
+      next: (data) => {
+        this.categories = data;
+        this.filteredCategories = [...data];
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load categories', err);
+        this.isLoading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load categories.',
+        });
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   applyFilters(): void {
@@ -163,35 +144,52 @@ export class CategoriesPage implements OnInit {
     this.filteredCategories = this.categories.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
-        c.subcategories.some((s) => s.name.toLowerCase().includes(q)),
+        c.subCategories?.some((s) => s.name.toLowerCase().includes(q)),
     );
   }
 
-  toggleCategory(category: Category): void {
+  categoryMenuItems: MenuItem[] = [];
+  subcategoryMenuItems: MenuItem[] = [];
+
+  toggleCategoryMenu(event: Event, menu: Menu, category: AppCategory) {
+    this.categoryMenuItems = [
+      {
+        label: 'Delete Category',
+        icon: 'pi pi-trash',
+        command: () => {
+          this.onDeleteCategory(category);
+        },
+      },
+    ];
+    menu.toggle(event);
+  }
+
+  toggleSubcategoryMenu(event: Event, menu: Menu, sub: SubCategory, category: AppCategory) {
+    this.subcategoryMenuItems = [
+      {
+        label: 'Delete Subcategory',
+        icon: 'pi pi-trash',
+        command: () => {
+          this.onDeleteSubcategory(sub, category);
+        },
+      },
+    ];
+    menu.toggle(event);
+  }
+
+  toggleCategory(category: AppCategory): void {
     category.expanded = !category.expanded;
   }
 
-  onEditCategory(category: Category): void {
-    this.router.navigate(['/category/create'], {
-      queryParams: { id: category.id, mode: 'edit' },
-    });
-  }
-
-  onEditSubcategory(sub: Subcategory): void {
-    this.router.navigate(['/category/create'], {
-      queryParams: { id: sub.id, mode: 'edit' },
-    });
-  }
-
-  onViewCategory(category: Category): void {
+  onViewCategory(category: AppCategory): void {
     this.router.navigate(['/category/details'], { queryParams: { id: category.id } });
   }
 
-  onViewSubcategory(sub: Subcategory): void {
+  onViewSubcategory(sub: SubCategory): void {
     this.router.navigate(['/category/details'], { queryParams: { id: sub.id, type: 'sub' } });
   }
 
-  onDeleteCategory(category: Category): void {
+  onDeleteCategory(category: AppCategory): void {
     this.confirmationService.confirm({
       message: `Are you sure you want to delete <strong>${category.name}</strong>? This category and its subcategories will be deleted permanently. This action cannot be undone.`,
       header: 'Delete Category',
@@ -207,7 +205,7 @@ export class CategoriesPage implements OnInit {
     });
   }
 
-  onDeleteSubcategory(sub: Subcategory, category: Category): void {
+  onDeleteSubcategory(sub: SubCategory, category: AppCategory): void {
     this.confirmationService.confirm({
       message: `Are you sure you want to delete <strong>${sub.name}</strong>? This action cannot be undone.`,
       header: 'Delete Subcategory',
@@ -217,7 +215,7 @@ export class CategoriesPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        category.subcategories = category.subcategories.filter((s) => s.id !== sub.id);
+        category.subCategories = category.subCategories?.filter((s) => s.id !== sub.id) || [];
         this.applyFilters();
       },
     });

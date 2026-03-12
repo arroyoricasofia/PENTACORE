@@ -1,4 +1,4 @@
-﻿import StocksService from '#services/stocks_service'
+import StocksService from '#services/stocks_service'
 import { inject } from '@adonisjs/core'
 import InventoryOrdersService from '#services/inventory_orders_service'
 import TransferOrder from '#models/transfer_order'

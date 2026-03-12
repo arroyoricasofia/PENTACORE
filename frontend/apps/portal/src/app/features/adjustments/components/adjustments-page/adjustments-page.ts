@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
@@ -9,7 +9,8 @@ import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocompl
 import { SelectModule } from 'primeng/select';
 import { MenuModule } from 'primeng/menu';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { MenuItem } from 'primeng/api';
+import { MenuItem, MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 
 export type AdjustmentStatus = 'forApproval' | 'approved' | 'cancelled';
 
@@ -17,7 +18,7 @@ export interface AdjustmentItem {
   id: string;
   productName: string;
   variant: string;
-  type: string; // 'Damaged' | 'Semi Damaged' | ''
+  type: string;
   adjustment: number;
   sku: string;
   quantity: number;
@@ -52,12 +53,16 @@ interface StatusTab {
     SelectModule,
     MenuModule,
     PaginatorModule,
+    ToastModule,
   ],
+  providers: [MessageService],
   templateUrl: './adjustments-page.html',
   styleUrl: './adjustments-page.scss',
 })
 export class AdjustmentsPage implements OnInit {
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private messageService = inject(MessageService);
 
   searchQuery = '';
   searchSuggestions: string[] = [];
@@ -250,7 +255,56 @@ export class AdjustmentsPage implements OnInit {
   tabs: StatusTab[] = [];
 
   ngOnInit(): void {
+    // Check for a newly created order passed via router state
+    const nav = this.router.getCurrentNavigation();
+    const state = nav?.extras?.state ?? history.state;
+    if (state?.newOrder) {
+      this.allOrders.unshift(state.newOrder);
+    }
+
     this.applyFilters();
+
+    const toast = this.route.snapshot.queryParamMap.get('toast');
+    const updatedId = this.route.snapshot.queryParamMap.get('updatedId');
+    const updatedStatus = this.route.snapshot.queryParamMap.get(
+      'updatedStatus'
+    ) as AdjustmentStatus | null;
+
+    // Update the order in the list when returning from the details page
+    if (updatedId && updatedStatus) {
+      const order = this.allOrders.find(o => o.id === updatedId);
+      if (order) {
+        order.status = updatedStatus;
+        order.date = new Date();
+        order.expanded = false;
+        this.applyFilters();
+      }
+    }
+
+    if (toast) {
+      const messages: Record<string, { severity: string; summary: string; detail: string }> = {
+        created: {
+          severity: 'success',
+          summary: 'Request Created',
+          detail: 'Adjustment request has been successfully created.',
+        },
+        accepted: {
+          severity: 'success',
+          summary: 'Request Accepted',
+          detail: 'The adjustment request has been accepted.',
+        },
+        rejected: {
+          severity: 'error',
+          summary: 'Request Rejected',
+          detail: 'The adjustment request has been rejected.',
+        },
+      };
+      const msg = messages[toast];
+      if (msg) {
+        setTimeout(() => this.messageService.add({ ...msg, life: 4000 }));
+      }
+      this.router.navigate([], { replaceUrl: true });
+    }
   }
 
   applyFilters(): void {
@@ -259,12 +313,12 @@ export class AdjustmentsPage implements OnInit {
 
     if (q.trim()) {
       result = result.filter(
-        (o) => o.orderId.toLowerCase().includes(q) || o.warehouse.toLowerCase().includes(q),
+        o => o.orderId.toLowerCase().includes(q) || o.warehouse.toLowerCase().includes(q)
       );
     }
 
     if (this.selectedWarehouse !== 'All Warehouses') {
-      result = result.filter((o) => o.warehouse === this.selectedWarehouse);
+      result = result.filter(o => o.warehouse === this.selectedWarehouse);
     }
 
     if (this.selectedSort === 'Date') {
@@ -281,22 +335,22 @@ export class AdjustmentsPage implements OnInit {
       {
         label: 'For Approval',
         value: 'forApproval',
-        count: all.filter((o) => o.status === 'forApproval').length,
+        count: all.filter(o => o.status === 'forApproval').length,
       },
       {
         label: 'Approved',
         value: 'approved',
-        count: all.filter((o) => o.status === 'approved').length,
+        count: all.filter(o => o.status === 'approved').length,
       },
       {
         label: 'Rejected',
         value: 'cancelled',
-        count: all.filter((o) => o.status === 'cancelled').length,
+        count: all.filter(o => o.status === 'cancelled').length,
       },
     ];
 
     if (this.activeTab !== 'all') {
-      result = result.filter((o) => o.status === this.activeTab);
+      result = result.filter(o => o.status === this.activeTab);
     }
 
     this.filteredOrders = result;
@@ -312,7 +366,7 @@ export class AdjustmentsPage implements OnInit {
   onSearch(event: AutoCompleteCompleteEvent): void {
     const q = event.query.toLowerCase();
     const matches = new Set<string>();
-    this.allOrders.forEach((o) => {
+    this.allOrders.forEach(o => {
       if (o.orderId.toLowerCase().includes(q)) matches.add(o.orderId);
       if (o.warehouse.toLowerCase().includes(q)) matches.add(o.warehouse);
     });
@@ -340,14 +394,37 @@ export class AdjustmentsPage implements OnInit {
   onFilter(): void {
     console.log('Open filter');
   }
+
   onCreateNew(): void {
     this.router.navigate(['/adjustments/create']);
   }
-  onReviewAndConfirm(order: AdjustmentOrder): void {
-    this.router.navigate(['/adjustments/details'], { queryParams: { id: order.id } });
+
+  onCardClick(order: AdjustmentOrder): void {
+    order.expanded = !order.expanded;
   }
+
+  onReviewAndConfirm(order: AdjustmentOrder): void {
+    this.router.navigate(['/adjustments/details'], {
+      queryParams: { id: order.id, status: this.toDetailsStatus(order.status) },
+    });
+  }
+
   onViewDetails(order: AdjustmentOrder): void {
-    this.router.navigate(['/adjustments/details'], { queryParams: { id: order.id } });
+    this.router.navigate(['/adjustments/details'], {
+      queryParams: { id: order.id, status: this.toDetailsStatus(order.status) },
+    });
+  }
+
+  /** Maps adjustments-page status → adjustment-details status */
+  private toDetailsStatus(status: AdjustmentStatus): string {
+    switch (status) {
+      case 'forApproval':
+        return 'pending';
+      case 'approved':
+        return 'approved';
+      case 'cancelled':
+        return 'rejected';
+    }
   }
 
   getDateLabel(order: AdjustmentOrder): string {

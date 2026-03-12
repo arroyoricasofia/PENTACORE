@@ -1,8 +1,28 @@
 ﻿import { type AddressDto, type AddressUpdateRequest } from '@pentacore/validators'
 import Address from '#models/address'
 import logger from '@adonisjs/core/services/logger'
+import Country from '#models/country'
+import Province from '#models/province'
+import City from '#models/city'
 
 export class AddressService {
+  async getCountries() {
+    logger.info('fetching countries')
+    return await Country.all()
+  }
+
+  async getCities(countryId: number) {
+    logger.info('fetching cities for province', countryId)
+
+    return City.query().where('countryId', countryId)
+  }
+
+  async getProvinces(cityId: number) {
+    logger.info('fetching provinces for country', cityId)
+
+    return Province.query().where('cityId', cityId)
+  }
+
   async createAddress(request: AddressDto) {
     logger.info(`Creating new address`, { request })
     const address = await Address.create({
@@ -20,12 +40,13 @@ export class AddressService {
   }
 
   async fetchAddressById(id: number) {
-    const address = await Address.find(id)
     logger.info('fetching address with id', { addressId: id })
-    if (!address) {
-      throw new Error('Address not found')
-    }
-    return address
+    return await Address.query()
+      .where('id', id)
+      .preload('country')
+      .preload('province')
+      .preload('city')
+      .firstOrFail()
   }
 
   async updateAddress(id: number, request: AddressUpdateRequest) {

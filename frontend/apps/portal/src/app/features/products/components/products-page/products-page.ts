@@ -23,7 +23,7 @@ import {ProductsStore} from '../../store/products.store';
 import {ProductStatus, Product, Variation} from '@pentacore/models';
 import {CategoriesStore} from '../../../categories/categories/categories-store';
 import { VariationApiService } from '../../services/variation-api';
-
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 @Component({
   selector: 'app-products-page',
@@ -62,6 +62,8 @@ export class ProductsPage implements OnInit {
   page = input<number>(1);
   page_size = input<number>(10);
 
+  readonly getImageUrl = getImageUrl;
+
   constructor() {
     effect(() => {
       const q = this.query() ?? '';
@@ -96,13 +98,13 @@ export class ProductsPage implements OnInit {
 
       untracked(() => {
         if (subSlug) {
-          const parent = tree.find(c => c.key === catSlug);
+          const parent = tree.find(c => c.data?.slug === catSlug);
           if (parent) {
-            const subNode = parent.children?.find(c => c.key === subSlug);
+            const subNode = parent.children?.find(c => c.data?.slug === subSlug);
             this.selectedCategory = subNode || null;
           }
         } else if (catSlug) {
-          const parent = tree.find(c => c.key === catSlug);
+          const parent = tree.find(c => c.data?.slug === catSlug);
           this.selectedCategory = parent || null;
         } else {
           this.selectedCategory = null;
@@ -290,17 +292,17 @@ export class ProductsPage implements OnInit {
     if (this.selectedCategory) {
       const node = this.selectedCategory;
       if (node.leaf) {
-        subCategorySlug = node.key as string;
+        subCategorySlug = node.data?.slug ?? null;
         if (node.parent) {
-          categorySlug = node.parent.key as string;
+          categorySlug = node.parent.data?.slug ?? null;
         } else {
           const parentNode = this.categoriesStore
             .tree()
             .find((c: TreeNode) => c.children?.some(child => child.key === node.key));
-          categorySlug = (parentNode?.key as string) || null;
+          categorySlug = parentNode?.data?.slug ?? null;
         }
       } else {
-        categorySlug = node.key as string;
+        categorySlug = node.data?.slug ?? null;
       }
     }
 
@@ -324,9 +326,5 @@ export class ProductsPage implements OnInit {
 
   onImageError(event: ErrorEvent) {
     (event.target as HTMLImageElement).src = this.fallbackImage;
-  }
-
-  getImageUrl(imageUrl : string | undefined): string {
-    return imageUrl ?? this.fallbackImage;
   }
 }

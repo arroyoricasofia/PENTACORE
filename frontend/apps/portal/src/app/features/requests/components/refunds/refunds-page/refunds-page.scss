@@ -1,0 +1,67 @@
+.page-container {
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+}
+
+// Toolbar Layout
+.refundsToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding-right: var(--p-padding-md);
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  .searchContainer {
+    min-width: 800px;
+
+    p-inputtext {
+      width: 100%;
+    }
+  }
+}
+
+.type-badge {
+  display: inline-block;
+  padding: 0.4rem 1.25rem;
+  border-radius: 2rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+
+  &.badge-partial {
+    background-color: var(--p-purple-50);
+    color: var(--p-purple-100);
+  }
+
+  &.badge-full {
+    background-color: #fdd5b0;
+    color: #c94a1a;
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.4rem 1.25rem;
+  border-radius: 2rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+
+  &.badge-accepted {
+    background-color: var(--p-green-50);
+    color: var(--p-green-200);
+  }
+
+  &.badge-completed {
+    background-color: var(--p-grey-50);
+    color: var(--p-grey-500);
+  }
+
+  &.badge-rejected {
+    background-color: var(--p-red-50);
+    color: var(--p-red-300);
+  }
+}

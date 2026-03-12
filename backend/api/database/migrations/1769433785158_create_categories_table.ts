@@ -1,5 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { Measurement } from '@pentacore/models'
+import { ProductUnit } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'categories'
@@ -9,7 +9,10 @@ export default class extends BaseSchema {
       table.increments('id')
       table.string('name').notNullable().unique()
       table.string('slug').notNullable().unique()
-      table.enum('measurement', Object.values(Measurement)).notNullable()
+      table
+        .enum('measurement', Object.values(ProductUnit))
+        .notNullable()
+        .defaultTo(ProductUnit.NONE)
       table.string('path').nullable()
       table
         .integer('return_policy_id')

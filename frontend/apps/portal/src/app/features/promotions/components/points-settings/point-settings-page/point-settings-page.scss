@@ -1,0 +1,72 @@
+.settingsToolbar {
+  display: flex;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-50);
+  border-radius: var(--p-border-radius-md);
+  padding: 0.5rem;
+  margin: 0.5rem;
+  gap: 0.5rem;
+
+  .searchContainer {
+    min-width: 800px;
+    flex: 1;
+
+    p-inputtext {
+      width: 100%;
+    }
+  }
+}
+
+.pts-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-right: 4px;
+
+  &.base {
+    background-color: #d1fae5;
+    color: #065f46;
+    border: 1px solid #6ee7b7;
+  }
+
+  &.incremental {
+    background-color: #ede9fe;
+    color: #4c1d95;
+    border: 1px solid #c4b5fd;
+  }
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  &.active {
+    background-color: #d1fae5;
+    color: #065f46;
+    .status-dot {
+      background-color: #10b981;
+    }
+  }
+
+  &.disabled {
+    background-color: #e5e7eb;
+    color: #6b7280;
+    .status-dot {
+      background-color: #9ca3af;
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { AccountsFilterModal } from './accounts-filter-modal';
 
 describe('AccountsFilterModal', () => {
@@ -9,6 +10,8 @@ describe('AccountsFilterModal', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AccountsFilterModal],
+      providers: [provideNoopAnimations()],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AccountsFilterModal);

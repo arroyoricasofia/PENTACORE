@@ -1,0 +1,248 @@
+// Theme Variables
+$black: #000000;
+$white: #ffffff;
+$grey-100: #e5e7eb;
+$grey-300: #b3b3b3;
+$grey-500: #757575;
+$blue-600: #0d47a1;
+$green-200: #16a34a;
+$red-200: #b91c1c;
+$bg-dark: #1e1e1e; // Exact dark background
+
+$radius-sm: 0.25rem;
+$radius-xl: 0.5rem;
+
+.page-header {
+  .title {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+}
+.calls-layout {
+  display: flex;
+  height: 100vh;
+  gap: 0.5rem;
+}
+
+/* --- SIDEBAR --- */
+.sidebar {
+  width: 250px;
+  padding: 0.5rem;
+  border: 1px solid var(--p-grey-100);
+  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  @media (max-width: 768px) {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--p-grey-100);
+  }
+
+  .section-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .section-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .section-header {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .call-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .call-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--p-grey-200);
+    border-radius: 20px;
+    cursor: pointer;
+
+    &:hover {
+      background-color: #f9fafb;
+    }
+
+    .caller-name {
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .icon-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      color: $white;
+
+      i {
+        font-size: 0.7rem;
+      }
+      .rotated {
+        transform: rotate(135deg);
+      }
+
+      &.bg-green {
+        background-color: var(--p-green-100);
+      }
+      &.bg-blue {
+        background-color: var(--p-blue-400);
+      }
+      &.bg-grey {
+        background-color: var(--p-grey-400);
+      }
+      &.bg-red {
+        background-color: var(--p-red-100);
+      }
+    }
+  }
+}
+
+/* --- ACTIVE CALL AREA (Desktop right side) --- */
+.active-call-area {
+  background-color: $bg-dark;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+// Faint line only in desktop view
+.top-separator-line {
+  width: 100%;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.15);
+  margin-top: 3.5rem;
+}
+
+/* --- OVERLAY VIEW (Full Screen) --- */
+.call-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: $bg-dark;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+}
+
+.overlay-header {
+  padding: 1.5rem 2rem;
+
+  // Exact underline setup for Return
+  .return-btn-container {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: $white;
+    cursor: pointer;
+    border-bottom: 2px solid $white;
+    padding-bottom: 2px;
+    font-size: 1.1rem;
+
+    .arrow-icon {
+      font-size: 1rem;
+    }
+    .return-text {
+      font-weight: 400;
+    }
+
+    &:hover {
+      opacity: 0.8;
+    }
+  }
+}
+
+/* --- SHARED CENTERING & CONTROLS --- */
+.call-content-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4rem 0 3rem 0;
+}
+
+.call-info {
+  text-align: center;
+  margin-top: auto;
+  margin-bottom: 5rem;
+
+  .active-caller {
+    color: $white;
+    font-size: 3.2rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+
+    @media (max-width: 768px) {
+      font-size: 2.2rem;
+    }
+  }
+
+  .call-timer {
+    color: $white;
+    font-size: 1.1rem;
+    margin: 0;
+    font-weight: 400;
+  }
+}
+
+.call-controls {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: auto;
+
+  .control-btn {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: $white;
+    cursor: pointer;
+    transition: transform 0.1s ease-in-out;
+
+    @media (max-width: 768px) {
+      width: 55px;
+      height: 55px;
+      font-size: 1.4rem;
+      gap: 1rem;
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+
+    &.btn-grey {
+      background-color: $grey-500;
+    }
+    &.btn-blue {
+      background-color: $blue-600;
+    }
+    &.btn-red {
+      background-color: $red-200;
+    }
+  }
+}

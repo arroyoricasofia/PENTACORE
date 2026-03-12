@@ -1,0 +1,166 @@
+.warehousesPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.pageTitle {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+// ── Toolbar ────────────────────────────────────────────────
+.warehouseToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding-right: var(--p-padding-md);
+  margin-bottom: 0.5rem;
+
+  .searchContainer {
+    min-width: 500px;
+
+    p-inputtext {
+      width: 100%;
+    }
+  }
+
+  .warehouseFilters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+// ── Table Card ─────────────────────────────────────────────
+.tableCard {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+
+  ::ng-deep .warehousesTable {
+    .p-datatable-thead > tr > th {
+      background: #fff;
+      color: #6b7280;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid #e5e7eb;
+
+      &:last-child {
+        text-align: right;
+      }
+    }
+
+    .p-datatable-tbody > tr {
+      border-bottom: 1px solid #f3f4f6;
+      transition: background 0.15s;
+
+      &:hover {
+        background: #f9fafb;
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      > td {
+        padding: 1rem 1.25rem;
+        vertical-align: middle;
+
+        &:last-child {
+          text-align: right;
+        }
+      }
+    }
+  }
+}
+
+// ── Warehouse Cell ─────────────────────────────────────────
+.warehouseCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+
+  .warehouseName {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #111827;
+  }
+
+  .warehouseCode {
+    font-size: 0.78rem;
+    color: #f59e0b;
+    font-weight: 500;
+  }
+
+  .warehouseAddress {
+    font-size: 0.78rem;
+    color: #6b7280;
+  }
+}
+
+// ── Status Badge ───────────────────────────────────────────
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+
+  .statusDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &.operational {
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+
+    .statusDot {
+      background: #16a34a;
+    }
+  }
+
+  &.offline {
+    background: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #d1d5db;
+
+    .statusDot {
+      background: #9ca3af;
+    }
+  }
+}
+
+// ── Releases ───────────────────────────────────────────────
+.releasesCount {
+  font-weight: 500;
+  color: #374151;
+}
+
+// ── Action Buttons ─────────────────────────────────────────
+.actionBtns {
+  display: inline-flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+// ── Empty ──────────────────────────────────────────────────
+.emptyMessage {
+  text-align: center;
+  color: #9ca3af;
+  padding: 2rem !important;
+  font-size: 0.875rem;
+}

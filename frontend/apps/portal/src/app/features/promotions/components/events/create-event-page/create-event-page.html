@@ -1,0 +1,275 @@
+<div class="page-wrapper">
+  <div class="pageHeader">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onCancel()" />
+    <p>{{ mode === 'edit' ? 'Edit Event' : 'Create Event' }}</p>
+  </div>
+
+  <form [formGroup]="form" class="event-form">
+    <!-- ── Basic Information ──────────────────────────────────────────────── -->
+    <div class="form-section">
+      <div class="headerContainer">
+        <h2 class="header">Basic Information</h2>
+      </div>
+
+      <div class="form-field">
+        <label class="field-label" for="eventName">Event Name</label>
+        <input
+          pInputText
+          id="eventName"
+          formControlName="eventName"
+          class="text-input"
+          [ngClass]="{ 'input-error': isInvalid('eventName') }"
+        />
+        @if (isInvalid('eventName')) {
+          <span class="error-msg">{{ getError('eventName') }}</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="field-label" for="promotionStartDate">Promotion Period</label>
+        <div class="date-row">
+          <div class="date-field">
+            <label class="sub-label" for="promotionStartDate">Start Date</label>
+            <p-datepicker
+              formControlName="promotionStartDate"
+              inputId="promotionStartDate"
+              [showIcon]="true"
+              dateFormat="mm/dd/yy"
+              placeholder=" "
+              styleClass="date-picker"
+              [ngClass]="{ 'field-invalid': isInvalid('promotionStartDate') }"
+            />
+            @if (isInvalid('promotionStartDate')) {
+              <span class="error-msg">{{ getError('promotionStartDate') }}</span>
+            }
+          </div>
+          <div class="date-field">
+            <label class="sub-label" for="promotionEndDate">End Date</label>
+            <p-datepicker
+              formControlName="promotionEndDate"
+              inputId="promotionEndDate"
+              [showIcon]="true"
+              dateFormat="mm/dd/yy"
+              placeholder=" "
+              styleClass="date-picker"
+              [ngClass]="{ 'field-invalid': isInvalid('promotionEndDate') }"
+            />
+            @if (isInvalid('promotionEndDate')) {
+              <span class="error-msg">{{ getError('promotionEndDate') }}</span>
+            }
+          </div>
+        </div>
+        @if (isGroupInvalid('dateRangeInvalid')) {
+          <span class="error-msg">End date must be after start date.</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="field-label" for="actualStartDate">Actual Event Period</label>
+        <div class="date-row">
+          <div class="date-field">
+            <label class="sub-label" for="actualStartDate">Start Date</label>
+            <p-datepicker
+              formControlName="actualStartDate"
+              inputId="actualStartDate"
+              [showIcon]="true"
+              dateFormat="mm/dd/yy"
+              placeholder=" "
+              styleClass="date-picker"
+              [ngClass]="{ 'field-invalid': isInvalid('actualStartDate') }"
+            />
+            @if (isInvalid('actualStartDate')) {
+              <span class="error-msg">{{ getError('actualStartDate') }}</span>
+            }
+          </div>
+          <div class="date-field">
+            <label class="sub-label" for="actualEndDate">End Date</label>
+            <p-datepicker
+              formControlName="actualEndDate"
+              inputId="actualEndDate"
+              [showIcon]="true"
+              dateFormat="mm/dd/yy"
+              placeholder=" "
+              styleClass="date-picker"
+              [ngClass]="{ 'field-invalid': isInvalid('actualEndDate') }"
+            />
+            @if (isInvalid('actualEndDate')) {
+              <span class="error-msg">{{ getError('actualEndDate') }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Event Banners ──────────────────────────────────────────────────── -->
+    <div class="form-section">
+      <div class="headerContainer">
+        <h2 class="header">Event Banners</h2>
+      </div>
+
+      <div class="form-field">
+        <div class="banner-tabs">
+          <button
+            class="banner-tab"
+            [class.active]="activeBannerTab === 'desktop'"
+            type="button"
+            (click)="activeBannerTab = 'desktop'"
+          >
+            Desktop
+          </button>
+          <button
+            class="banner-tab"
+            [class.active]="activeBannerTab === 'mobile'"
+            type="button"
+            (click)="activeBannerTab = 'mobile'"
+          >
+            Mobile
+          </button>
+        </div>
+
+        <span class="banner-hint-label">{{ activeHint }}</span>
+
+        <input
+          type="file"
+          id="bannerInput"
+          accept="image/*"
+          multiple
+          hidden
+          (change)="onBannerSelected($event)"
+        />
+
+        @if (activeBanners.length > 0) {
+          @for (banner of activeBanners; track banner.name; let i = $index) {
+            <div
+              class="banner-file-card"
+              draggable="true"
+              (dragstart)="onDragStart(i)"
+              (dragover)="onDragOverCard($event)"
+              (drop)="onDropCard(i)"
+              [class.dragging]="dragIndex === i"
+            >
+              <div class="banner-file-left">
+                <i class="pi pi-equals banner-drag-icon"></i>
+                <div class="banner-file-thumb">
+                  <i class="pi pi-image"></i>
+                </div>
+                <div class="banner-file-info">
+                  <span class="banner-file-name">{{ banner.name }}</span>
+                  <span class="banner-file-meta">{{ banner.dimensions }}</span>
+                  <span class="banner-file-meta">{{ banner.size }}</span>
+                </div>
+              </div>
+              <button class="banner-file-remove" type="button" (click)="removeBanner(i)">
+                <i class="pi pi-times"></i>
+              </button>
+            </div>
+          }
+
+          <p-button
+            label="Add New Banner"
+            [outlined]="true"
+            severity="secondary"
+            styleClass="btn-add-banner"
+            (onClick)="triggerBannerInput()"
+          />
+        }
+
+        @if (activeBanners.length === 0) {
+          <div
+            class="banner-dropzone"
+            role="button"
+            tabindex="0"
+            [class.drag-over]="isDragOver"
+            (click)="triggerBannerInput()"
+            (keydown.enter)="triggerBannerInput()"
+            (keydown.space)="triggerBannerInput()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave()"
+            (drop)="onDrop($event)"
+          >
+            <i class="pi pi-image banner-icon"></i>
+            <span class="banner-drop-hint">Click to upload or drag and drop</span>
+            <span class="banner-drop-empty">{{ emptyLabel }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- ── Associated Coupons ─────────────────────────────────────────────── -->
+    <div class="form-section">
+      <div class="headerContainer">
+        <h2 class="header">Associated Coupons</h2>
+      </div>
+
+      <div class="form-field">
+        <div class="coupon-actions">
+          <p-button
+            label="Create New Coupon"
+            (onClick)="onCreateCoupon()"
+            styleClass="btn-coupon-outline"
+          />
+          <p-button
+            label="Link Existing Coupons"
+            (onClick)="showLinkCouponsDialog = true"
+            styleClass="btn-coupon-primary"
+          />
+        </div>
+
+        <div class="coupons-list">
+          @if (linkedCoupons.length === 0) {
+            <span class="empty-coupons"></span>
+          }
+          @for (c of linkedCoupons; track c.code) {
+            <div class="coupon-card">
+              <div class="coupon-card-info">
+                <span class="coupon-card-code">{{ c.code }}</span>
+                <span class="coupon-card-detail"
+                  >Discount Value: <strong>{{ c.discountValue }}</strong></span
+                >
+                <span class="coupon-card-detail"
+                  >Coupon Type: <strong>{{ c.couponType }}</strong></span
+                >
+                <span class="coupon-card-detail"
+                  >Expiry Date: <strong>{{ c.expiry }}</strong></span
+                >
+              </div>
+              <button class="coupon-card-remove" type="button" (click)="removeCoupon(c.code)">
+                ×
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Status ─────────────────────────────────────────────────────────── -->
+    <div class="form-section">
+      <div class="headerContainer">
+        <h2 class="header">Status</h2>
+      </div>
+      <div class="status-row">
+        <p-checkbox formControlName="enableImmediately" [binary]="true" inputId="enableNow" />
+        <label for="enableNow" class="status-label">Enable this event immediately</label>
+      </div>
+    </div>
+
+    <!-- ── Footer ─────────────────────────────────────────────────────────── -->
+    <div class="form-footer">
+      <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="onCancel()" />
+      <p-button
+        [label]="mode === 'edit' ? 'Save Changes' : 'Save Event'"
+        severity="primary"
+        (onClick)="onSave()"
+      />
+    </div>
+  </form>
+</div>
+
+<p-confirmDialog />
+
+<app-link-coupons-modal
+  [(visible)]="showLinkCouponsDialog"
+  [linkedCouponCodes]="linkedCouponCodes"
+  (couponsLinked)="onCouponsLinked($event)"
+>
+</app-link-coupons-modal>

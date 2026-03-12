@@ -1,8 +1,13 @@
-﻿import logger from '@adonisjs/core/services/logger'
-import { InventoryIndexRequest } from '@pentacore/validators'
+import logger from '@adonisjs/core/services/logger'
+import {
+  InventoryIndexRequest,
+  InventoryUpdateThresholdRequest,
+  StockMovementIndexRequest,
+} from '@pentacore/validators'
 import { inject } from '@adonisjs/core'
 import InventorySnapshotService from '#services/inventory_snapshot_service'
 import WarehouseStock from '#models/warehouse_stock'
+import StockMovement from '#models/stock_movement'
 import { InventoryStatus } from '@pentacore/models'
 import db from '@adonisjs/lucid/services/db'
 
@@ -151,6 +156,139 @@ export default class InventoriesService {
       .where('warehouse_id', warehouseId)
       .where('variation_id', variationId)
       .preload('batches')
+  }
+
+  async toggleAvailability(warehouseId: string, variationId: number) {
+    const stock = await WarehouseStock.query()
+      .where('warehouse_id', warehouseId)
+      .where('variation_id', variationId)
+      .firstOrFail()
+
+    logger.info(
+      `Toggling availability for warehouse stock (warehouse: ${warehouseId}, variation: ${variationId}) to ${!stock.isActive}`
+    )
+
+    stock.isActive = !stock.isActive
+    await stock.save()
+
+    logger.info(`Warehouse stock availability updated successfully`, {
+      warehouseId,
+      variationId,
+      isActive: stock.isActive,
+    })
+    return {
+      message: 'Warehouse stock availability updated successfully',
+      isActive: stock.isActive,
+    }
+  }
+
+  async getStockMovements(request: StockMovementIndexRequest) {
+    logger.info(`Fetching stock movements for`, {
+      page: request.page,
+      pageSize: request.pageSize,
+      warehouseId: request.warehouseId,
+      query: request.query,
+      category: request.category,
+      subCategory: request.subCategory,
+      dateFrom: request.date?.fromDate,
+      dateTo: request.date?.toDate,
+    })
+
+    const needsProductJoin = !!(request.category || request.subCategory || request.query)
+
+    const query = StockMovement.query()
+      .preload('variation', (variationQuery) => {
+        variationQuery
+          .select('id', 'name', 'sku', 'productId')
+          .preload('product', (productQuery) => {
+            productQuery.select('id', 'name', 'categoryId', 'subCategoryId')
+          })
+      })
+      .preload('warehouse', (warehouseQuery) => {
+        warehouseQuery.select('id', 'name')
+      })
+      .orderBy('stock_movements.created_at', 'desc')
+
+    if (needsProductJoin) {
+      query
+        .join('variations', 'variations.id', 'stock_movements.variation_id')
+        .join('products', 'products.id', 'variations.product_id')
+        .select('stock_movements.*')
+    }
+
+    if (request.warehouseId) {
+      logger.info(`Filtering stock movements by warehouse_id: ${request.warehouseId}`)
+      query.where('stock_movements.warehouse_id', request.warehouseId)
+    }
+
+    if (request.query) {
+      logger.info(`Filtering stock movements by query: "${request.query}"`)
+      query.where((builder) => {
+        builder
+          .whereILike('variations.sku', `%${request.query}%`)
+          .orWhereILike('variations.name', `%${request.query}%`)
+          .orWhereILike('products.name', `%${request.query}%`)
+      })
+    }
+
+    if (request.category) {
+      logger.info(`Filtering stock movements by category_id: ${request.category}`)
+      query.where('products.category_id', request.category)
+    }
+
+    if (request.subCategory) {
+      logger.info(`Filtering stock movements by sub_category_id: ${request.subCategory}`)
+      query.where('products.sub_category_id', request.subCategory)
+    }
+
+    if (request.date?.fromDate) {
+      logger.info(`Filtering stock movements from date: ${request.date.fromDate}`)
+      query.where('created_at', '>=', request.date.fromDate)
+    }
+
+    if (request.date?.toDate) {
+      logger.info(`Filtering stock movements to date: ${request.date.toDate}`)
+      query.where('created_at', '<=', request.date.toDate)
+    }
+
+    logger.info('Applying pagination to stock movements query')
+    const paginated = await query.paginate(request.page, request.pageSize)
+
+    logger.info(`Stock movements fetched successfully, total: ${paginated.total}`)
+    return paginated
+  }
+
+  async updateThreshold(
+    warehouseId: string,
+    variationId: number,
+    request: InventoryUpdateThresholdRequest
+  ) {
+    logger.info(
+      `Updating threshold for warehouse stock (warehouse: ${warehouseId}, variation: ${variationId})`,
+      { criticalLevel: request.criticalLevel, lowStockLevel: request.lowStockLevel }
+    )
+
+    const stock = await WarehouseStock.query()
+      .where('warehouse_id', warehouseId)
+      .where('variation_id', variationId)
+      .firstOrFail()
+
+    stock.criticalLevel = request.criticalLevel
+    stock.lowStockLevel = request.lowStockLevel
+    await stock.save()
+
+    logger.info(`Warehouse stock thresholds updated successfully`, {
+      warehouseId,
+      variationId,
+      criticalLevel: stock.criticalLevel,
+      lowStockLevel: stock.lowStockLevel,
+    })
+
+    return {
+      message: 'Warehouse stock thresholds updated successfully',
+      criticalLevel: stock.criticalLevel,
+      lowStockLevel: stock.lowStockLevel,
+    }
   }
 
   private applyStatusFilter(query: any, status: InventoryStatus) {

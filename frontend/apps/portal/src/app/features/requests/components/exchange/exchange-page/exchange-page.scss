@@ -1,0 +1,46 @@
+.page-container {
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+}
+
+.exchangeToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  .searchContainer {
+    min-width: 800px;
+    p-inputtext {
+      width: 100%;
+    }
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 2rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+
+  &.badge-accepted {
+    background-color: #d1fae5;
+    color: #065f46;
+  }
+
+  &.badge-completed {
+    background-color: #f3f4f6;
+    color: #6b7280;
+  }
+
+  &.badge-rejected {
+    background-color: #fee2e2;
+    color: #b91c1c;
+  }
+}

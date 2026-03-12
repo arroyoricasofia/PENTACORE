@@ -3,6 +3,14 @@ import { StockMovementTransaction } from '../../enums/stock_movement_transaction
 import { SupplyType } from '../../enums/supply_type.js'
 import type { Warehouse } from '../warehouse/warehouse.dto.js'
 
+export interface StockMovementVariation {
+    id: number
+    name: string | null
+    sku: string
+    productId: number
+    product: { id: number; name: string } | null
+}
+
 export interface StockMovement {
     id: number
     variationId: number
@@ -15,5 +23,6 @@ export interface StockMovement {
     referenceType: StockMovementReference
     referenceId: string
     createdAt: string | null
+    variation: StockMovementVariation | null
     warehouse: Warehouse | null
 }

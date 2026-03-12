@@ -117,7 +117,7 @@ export class SelectFromNeededModal implements OnChanges {
     this.searchQuery = '';
     this.activeStatus = 'all';
     this.selectedSupplyType = 'usable';
-    this.allItems.forEach((i) => (i.selected = false));
+    this.allItems.forEach(i => (i.selected = false));
     this.allSelected = false;
     this.selectedCount = 0;
     this.applyFilters();
@@ -126,7 +126,7 @@ export class SelectFromNeededModal implements OnChanges {
   applyFilters(): void {
     const q = (typeof this.searchQuery === 'string' ? this.searchQuery : '').toLowerCase();
 
-    this.filteredItems = this.allItems.filter((item) => {
+    this.filteredItems = this.allItems.filter(item => {
       const matchesSearch =
         !q ||
         item.productName.toLowerCase().includes(q) ||
@@ -149,7 +149,7 @@ export class SelectFromNeededModal implements OnChanges {
   onSearch(event: AutoCompleteCompleteEvent): void {
     const q = event.query.toLowerCase();
     const matches = new Set<string>();
-    this.allItems.forEach((i) => {
+    this.allItems.forEach(i => {
       if (i.productName.toLowerCase().includes(q)) matches.add(i.productName);
       if (i.sku.toLowerCase().includes(q)) matches.add(i.sku);
       if (i.variant.toLowerCase().includes(q)) matches.add(i.variant);
@@ -169,7 +169,7 @@ export class SelectFromNeededModal implements OnChanges {
   }
 
   onSelectAll(): void {
-    this.filteredItems.forEach((item) => (item.selected = this.allSelected));
+    this.filteredItems.forEach(item => (item.selected = this.allSelected));
     this.updateCount();
   }
 
@@ -179,15 +179,15 @@ export class SelectFromNeededModal implements OnChanges {
   }
 
   updateCount(): void {
-    this.selectedCount = this.allItems.filter((i) => i.selected).length;
+    this.selectedCount = this.allItems.filter(i => i.selected).length;
   }
 
   updateSelectAll(): void {
-    this.allSelected = this.filteredItems.length > 0 && this.filteredItems.every((i) => i.selected);
+    this.allSelected = this.filteredItems.length > 0 && this.filteredItems.every(i => i.selected);
   }
 
   onAddSelected(): void {
-    const selected = this.allItems.filter((i) => i.selected);
+    const selected = this.allItems.filter(i => i.selected);
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
   }

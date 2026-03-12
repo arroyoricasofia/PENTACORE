@@ -1,41 +1,152 @@
-<!-- create-supplier.html -->
-<div class="createSupplierPage">
-  <div class="pageTitle">
-    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="onCancel()" />
-    <p>{{ isEditMode ? 'Edit Supplier' : 'Create New Supplier' }}</p>
-  </div>
-
-  <form [formGroup]="supplierForm" (ngSubmit)="onSubmit()">
-    <div class="formCard">
-      <div class="formField">
-        <label class="fieldLabel" for="supplier-name">Supplier Name</label>
-        <input id="supplier-name" pInputText formControlName="name" class="fieldInput" />
-      </div>
-      <div class="formField">
-        <label class="fieldLabel" for="supplier-phone">Phone Number</label>
-        <input id="supplier-phone" pInputText formControlName="phone" class="fieldInput" />
-      </div>
-      <div class="formField">
-        <label class="fieldLabel" for="supplier-email">Email Address</label>
-        <input id="supplier-email" pInputText formControlName="email" class="fieldInput" />
-      </div>
+<div class="page-container">
+  <div class="header">
+    <div class="title-container">
+      <h1>{{ isEditMode ? 'Edit' : 'Create' }} Supplier</h1>
     </div>
-
-    <div class="formFooter">
+    <div class="actions">
       <p-button
         label="Cancel"
         severity="secondary"
         [outlined]="true"
-        type="button"
-        (onClick)="onCancel()"
-      />
+        (click)="onCancel()"
+        [disabled]="isSubmitting"
+      ></p-button>
       <p-button
-        [label]="isEditMode ? 'Save Changes' : 'Create Supplier'"
-        severity="primary"
-        type="submit"
-        class="submitBtn"
-      />
+        [label]="isEditMode ? 'Save Changes' : 'Create'"
+        (click)="onSubmit()"
+        [loading]="isSubmitting"
+      ></p-button>
+    </div>
+  </div>
+
+  <form [formGroup]="supplierForm" class="content-form">
+    <!-- Basic Information Panel -->
+    <div class="form-section">
+      <div class="section-title">
+        <h3>Basic Information</h3>
+        <p>Enter the main contact details for this supplier.</p>
+      </div>
+
+      <div class="grid-layout">
+        <div class="field col-12">
+          <label for="name">Supplier Name <span class="required">*</span></label>
+          <input
+            id="name"
+            type="text"
+            pInputText
+            formControlName="name"
+            placeholder="e.g. Acme Corporation"
+          />
+          @if (supplierForm.get('name')?.invalid && supplierForm.get('name')?.touched) {
+            <small class="p-error block mt-1">Supplier name is required.</small>
+          }
+        </div>
+
+        <div class="field col-6">
+          <label for="email">Email Address</label>
+          <input
+            id="email"
+            type="email"
+            pInputText
+            formControlName="email"
+            placeholder="contact@acme.com"
+          />
+          @if (supplierForm.get('email')?.invalid && supplierForm.get('email')?.touched) {
+            <small class="p-error block mt-1">Please enter a valid email address.</small>
+          }
+        </div>
+
+        <div class="field col-6">
+          <label for="phone">Phone Number</label>
+          <input
+            id="phone"
+            type="text"
+            pInputText
+            formControlName="phone"
+            placeholder="+1 (555) 123-4567"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Address Information Panel (Optional) -->
+    <div class="form-section" formGroupName="address">
+      <div class="section-title">
+        <h3>Address Information (Optional)</h3>
+        <p>If you begin filling out the address, all address fields become required.</p>
+      </div>
+
+      <div class="grid-layout">
+        <div class="field col-12">
+          <label for="country">Country</label>
+          <p-select
+            id="country"
+            [options]="countries"
+            formControlName="country"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="Select a Country"
+            styleClass="w-full"
+            [filter]="true"
+            [showClear]="true"
+            (onChange)="onCountryChange($event.value)"
+          ></p-select>
+          @if (supplierForm.get('address.country')?.invalid && supplierForm.get('address.country')?.touched) {
+            <small class="p-error block mt-1">Country is required.</small>
+          }
+        </div>
+
+        <div class="field col-6">
+          <label for="city">City</label>
+          <p-select
+            id="city"
+            [options]="cities"
+            formControlName="city"
+            optionLabel="cityName"
+            optionValue="id"
+            placeholder="Select a City"
+            styleClass="w-full"
+            [filter]="true"
+            (onChange)="onCityChange($event.value)"
+          ></p-select>
+          @if (supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched) {
+            <small class="p-error block mt-1">City is required.</small>
+          }
+        </div>
+
+        <div class="field col-6">
+          <label for="province">Province / State</label>
+          <p-select
+            id="province"
+            [options]="provinces"
+            formControlName="province"
+            optionLabel="provinceName"
+            optionValue="id"
+            placeholder="Select a Province"
+            styleClass="w-full"
+            [filter]="true"
+          ></p-select>
+          @if (supplierForm.get('address.province')?.invalid && supplierForm.get('address.province')?.touched) {
+            <small class="p-error block mt-1">Province is required.</small>
+          }
+        </div>
+
+        <div class="field col-12">
+          <label for="addressLine">Street Address</label>
+          <input
+            id="addressLine"
+            type="text"
+            pInputText
+            formControlName="addressLine"
+            placeholder="123 Corporate Blvd, Suite 400"
+          />
+          @if (supplierForm.get('address.addressLine')?.invalid && supplierForm.get('address.addressLine')?.touched) {
+            <small class="p-error block mt-1">Street address is required.</small>
+          }
+        </div>
+      </div>
     </div>
   </form>
-  <p-confirmDialog />
 </div>
+
+<p-confirmDialog [style]="{ width: '450px' }"></p-confirmDialog>

@@ -87,7 +87,7 @@ export class SuppliersPage implements OnInit {
   }
 
   onEditSupplier(supplier: Supplier): void {
-    this.router.navigate(['/receiving/suppliers/details'], {
+    this.router.navigate(['/receiving/edit/supplier_id'], {
       queryParams: { id: supplier.id },
     });
   }

@@ -6,6 +6,7 @@
 
 .pageHeader {
   margin: var(--p-margin-lg);
+  margin: var(--p-margin-lg);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -22,25 +23,25 @@
   border-radius: var(--p-border-radius-md);
   margin-bottom: 1.25rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-.headerContainer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--p-margin-md);
-  border-bottom: 1px solid var(--p-grey-50);
-}
+  .headerContainer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--p-margin-md);
+    border-bottom: 1px solid var(--p-grey-50);
+  }
 
-.header {
-  font-size: 18px;
-  font-weight: 600;
-  margin: var(--p-margin-md);
-}
+  .header {
+    font-size: 18px;
+    font-weight: 600;
+    margin: var(--p-margin-md);
+  }
 
-.subheader {
-  font-size: 13px;
-  font-weight: 400;
-  margin: var(--p-margin-md);
+  .subheader {
+    font-size: 13px;
+    font-weight: 400;
+    margin: var(--p-margin-md);
+  }
 }
 
 // ── Form ─────────────────────────────────────────────────────
@@ -134,7 +135,6 @@
   }
 }
 
-// Action buttons
 .set-default-btn {
   font-size: 0.74rem !important;
   white-space: nowrap;
@@ -154,7 +154,12 @@
   }
 }
 
-// Add variation
+.emptyMessage {
+  text-align: center;
+  font-weight: 500;
+  color: var(--p-grey-500);
+}
+
 .add-var-wrap {
   padding: 0.5rem;
 }
@@ -167,12 +172,11 @@
   margin-top: 1.5rem;
 }
 
-// PrimeNG overrides
 ::ng-deep {
   .p-inputtext {
     font-size: 0.85rem !important;
     border-radius: 6px !important;
-    border-color: var(--p-grey-50) !important;
+    border-color: var(--p-grey-50);
 
     &:focus {
       box-shadow: 0 0 0 2px rgba(245, 168, 0, 0.15) !important;
@@ -182,6 +186,10 @@
   .p-divider {
     margin: 0.75rem 0 !important;
   }
+}
+
+.p-divider {
+  margin: 0.75rem 0 !important;
 }
 
 ::ng-deep .product-created-dialog {
@@ -221,10 +229,76 @@
 }
 
 .created-dialog-actions {
-  display: flex;
+  align-items: center;
+  text-align: center;
+  padding: 2.5rem 2rem 2rem;
   gap: 1rem;
-  margin-top: 0.75rem;
-  justify-content: center;
+}
+
+.error-msg {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--p-red-300);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+// ── Attributes Editing & Chips UI ────────────────────────────
+.attrChipWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.attrChipRow {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  border: 1px solid #cbd5e1;
+
+  .attrLabel {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 0.25rem 0.6rem;
+    font-weight: 600;
+    border-right: 1px solid #cbd5e1;
+  }
+
+  .attrChip {
+    padding: 0.25rem 0.6rem;
+    color: #0f172a;
+    font-weight: 500;
+    background: #ffffff;
+  }
+}
+
+.emptyAttr {
+  color: #94a3b8;
+  font-style: italic;
+  font-size: 0.85rem;
+}
+
+.attr-edit-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.25rem 0;
+
+  .attr-edit-col {
+    flex: 1;
+    min-width: 140px;
+    max-width: 220px;
+  }
+
+  .attr-edit-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: #475569;
+  }
 }
 
 // ── Attributes Editing & Chips UI ────────────────────────────

@@ -1,0 +1,121 @@
+<p-dialog
+  [(visible)]="visible"
+  (onHide)="onClose()"
+  [modal]="true"
+  [closable]="false"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="accounts-filter-dialog"
+  [style]="{ width: '480px' }"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <button class="close-btn" (click)="onClose()">
+        <i class="pi pi-times"></i>
+      </button>
+      <span class="dialog-title">SORT AND FILTER</span>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <div class="dialog-form">
+      <!-- Sort By -->
+      <div class="form-row">
+        <label class="form-label" for="sortBy">Sort By:</label>
+        <p-select
+          inputId="sortBy"
+          [(ngModel)]="sortBy"
+          [options]="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="form-select"
+          [style]="{ width: '100%' }"
+          placeholder=" "
+        />
+      </div>
+
+      <!-- Role -->
+      <div class="section-label">Role:</div>
+      <div class="checkbox-grid">
+        @for (role of roleOptions; track role) {
+          <div class="checkbox-item">
+            <p-checkbox [(ngModel)]="selectedRoles" [value]="role" [inputId]="'role-' + role" />
+            <label [for]="'role-' + role" class="checkbox-label">{{ role }}</label>
+          </div>
+        }
+      </div>
+
+      <!-- Account Status -->
+      <div class="form-row">
+        <label class="form-label" for="accountStatus">Account Status:</label>
+        <p-select
+          inputId="accountStatus"
+          [(ngModel)]="accountStatus"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="form-select"
+          [style]="{ width: '100%' }"
+          placeholder=" "
+        />
+      </div>
+
+      <!-- Date Created -->
+      <div class="section-label">Date Created:</div>
+      <div class="form-row two-col">
+        <div class="inline-field">
+          <label class="inline-label" for="dateCreatedStart">Start Date:</label>
+          <input
+            pInputText
+            id="dateCreatedStart"
+            [(ngModel)]="dateCreatedStart"
+            class="form-input"
+            placeholder=" "
+          />
+        </div>
+        <div class="inline-field">
+          <label class="inline-label" for="dateCreatedEnd">End Date:</label>
+          <input
+            pInputText
+            id="dateCreatedEnd"
+            [(ngModel)]="dateCreatedEnd"
+            class="form-input"
+            placeholder=" "
+          />
+        </div>
+      </div>
+
+      <!-- Last Login -->
+      <div class="section-label">Last Login:</div>
+      <div class="form-row two-col">
+        <div class="inline-field">
+          <label class="inline-label" for="lastLoginStart">Start Date:</label>
+          <input
+            pInputText
+            id="lastLoginStart"
+            [(ngModel)]="lastLoginStart"
+            class="form-input"
+            placeholder=" "
+          />
+        </div>
+        <div class="inline-field">
+          <label class="inline-label" for="lastLoginEnd">End Date:</label>
+          <input
+            pInputText
+            id="lastLoginEnd"
+            [(ngModel)]="lastLoginEnd"
+            class="form-input"
+            placeholder=" "
+          />
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Reset Filter" styleClass="btn-reset" (onClick)="onReset()" />
+      <p-button label="Apply Filter" styleClass="btn-apply" (onClick)="onApply()" />
+    </div>
+  </ng-template>
+</p-dialog>

@@ -47,6 +47,11 @@ export class Sidebar {
           routerLink: '/product',
         },
         {
+          label: 'Categories',
+          icon: 'pi pi-fw pi-tag',
+          routerLink: '/category',
+        },
+        {
           label: 'Receiving',
           icon: 'pi pi-fw pi-truck',
           routerLink: '/receiving',
@@ -119,11 +124,11 @@ export class Sidebar {
           icon: 'pi pi-fw pi-user',
           routerLink: '/accounts',
         },
-        {
-          label: 'Budgeting',
-          icon: 'pi pi-fw pi-dollar',
-          routerLink: '/budgeting',
-        },
+        // {
+        //   label: 'Budgeting',
+        //   icon: 'pi pi-fw pi-dollar',
+        //   routerLink: '/budgeting',
+        // },
         {
           label: 'Content Management',
           icon: 'pi pi-fw pi-file-edit',
@@ -141,7 +146,7 @@ export class Sidebar {
 
   toggleMenuItem(item: MenuItem) {
     if (!this.isSidebarCollapsed && item.children) {
-      this.menuItems.forEach((menuItem) => {
+      this.menuItems.forEach(menuItem => {
         menuItem.isActive = menuItem === item;
       });
 

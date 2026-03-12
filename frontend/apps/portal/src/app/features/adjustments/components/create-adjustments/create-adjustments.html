@@ -1,1 +1,262 @@
-<p>create-adjustments works!</p>
+<div class="createAdjustmentPage">
+  <div class="pageHeader">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onBack()" />
+    <h1 class="pageTitle">Create Adjustment</h1>
+  </div>
+
+  <div class="sectionCard">
+    <div class="headerContainer">
+      <h2 class="header">Basic Information</h2>
+    </div>
+    <div class="requestForm">
+      <div class="formCol">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="warehouse"
+            >Warehouse <span class="required">*</span></label
+          >
+          <p-select
+            inputId="warehouse"
+            [options]="warehouseOptions"
+            [(ngModel)]="selectedWarehouse"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Warehouse A"
+            styleClass="formSelect"
+            [invalid]="isWarehouseInvalid"
+          />
+          @if (isWarehouseInvalid) {
+            <span class="error-msg"> Warehouse is required </span>
+          }
+        </div>
+
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="requestDate"
+            >Request Date <span class="required">*</span></label
+          >
+          <p-datepicker
+            inputId="requestDate"
+            [(ngModel)]="requestDate"
+            [iconDisplay]="'input'"
+            [showIcon]="true"
+            styleClass="formDatepicker"
+            [invalid]="isRequestDateInvalid"
+          />
+          @if (isRequestDateInvalid) {
+            <span class="error-msg"> Request Date is required </span>
+          }
+        </div>
+      </div>
+
+      <div class="formCol">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="assistantAdmin"
+            >Assistant Administrator <span class="required">*</span></label
+          >
+          <p-select
+            inputId="assistantAdmin"
+            [options]="assistantAdminOptions"
+            [(ngModel)]="assistantAdmin"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select Assistant Admin"
+            styleClass="formSelect"
+            [invalid]="isAssistantAdminInvalid"
+          />
+          @if (isAssistantAdminInvalid) {
+            <span class="error-msg"> Assistant Administrator is required </span>
+          }
+        </div>
+
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="warehouseSupervisor"
+            >Warehouse Supervisor <span class="required">*</span></label
+          >
+          <p-select
+            inputId="warehouseSupervisor"
+            [options]="warehouseSupervisorOptions"
+            [(ngModel)]="warehouseSupervisor"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select Warehouse Supervisor"
+            styleClass="formSelect"
+            [invalid]="isWarehouseSupervisorInvalid"
+          />
+          @if (isWarehouseSupervisorInvalid) {
+            <span class="error-msg"> Warehouse Supervisor is required </span>
+          }
+        </div>
+      </div>
+
+      <div class="formColWide">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="reasonForTransfer"
+            >Reason For Transfer <span class="required">*</span></label
+          >
+          <textarea
+            pTextarea
+            id="reasonForTransfer"
+            [(ngModel)]="reasonForTransfer"
+            placeholder="Enter here"
+            [class.textarea-invalid]="isReasonInvalid"
+            class="formTextarea"
+            rows="4"
+          ></textarea>
+          @if (isReasonInvalid) {
+            <span class="error-msg"> Reason for Transfer is required </span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sectionCard">
+    <div class="headerContainer">
+      <h2 class="header">Adjustments</h2>
+      <p-button
+        label="Remove All"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        (onClick)="removeAllItems()"
+      />
+    </div>
+
+    <p-table [value]="adjustmentItems" styleClass="adjustmentsTable">
+      <ng-template #header>
+        <tr>
+          <th>Product</th>
+          <th>Stock</th>
+          <th>Adjustment Amount</th>
+          <th>Unit</th>
+          <th>Updated Amount</th>
+          <th></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-item>
+        <tr>
+          <td>
+            <div class="productCell">
+              <span class="productName">{{ item.productName }}</span>
+              <span class="productMeta">{{ item.variant }}</span>
+              <span class="productSku">{{ item.sku }}</span>
+            </div>
+          </td>
+          <td>
+            <p-select
+              [options]="stockTypeOptions"
+              [(ngModel)]="item.stockType"
+              optionLabel="label"
+              optionValue="value"
+              styleClass="stockSelect"
+              (ngModelChange)="recalculate(item)"
+            />
+          </td>
+          <td>
+            <div class="adjustmentInput">
+              <button class="adjBtn" (click)="decrement(item)">−</button>
+              <span class="adjValue" [ngClass]="item.adjustment >= 0 ? 'adjPos' : 'adjNeg'">
+                {{ item.adjustment >= 0 ? '+' + item.adjustment : item.adjustment }}
+              </span>
+              <button class="adjBtn" (click)="increment(item)">+</button>
+            </div>
+          </td>
+          <td>
+            <span class="unitText">{{ item.unit }}</span>
+          </td>
+          <td>
+            <span
+              class="updatedAmount"
+              [ngClass]="
+                item.updatedAmount > item.currentStock
+                  ? 'amountPos'
+                  : item.updatedAmount < item.currentStock
+                    ? 'amountNeg'
+                    : ''
+              "
+            >
+              {{ item.updatedAmount }}
+            </span>
+          </td>
+          <td>
+            <p-button
+              icon="pi pi-times"
+              [text]="true"
+              severity="secondary"
+              size="small"
+              [rounded]="true"
+              (onClick)="removeItem(item.id)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #footer>
+        <tr>
+          <td colspan="6" class="addItemRow">
+            <div class="add-item-wrap">
+              <p-select
+                [options]="productOptions"
+                [(ngModel)]="selectedProductToAdd"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Choose item"
+                styleClass="chooseItemSelect"
+                (ngModelChange)="onProductSelected($event)"
+                [showClear]="true"
+              />
+              @if (isItemsEmpty) {
+                <span class="error-msg"> At least one adjustment item is required </span>
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <div class="sectionCard">
+    <div class="sectionHeader attachmentsHeader">
+      <h2 class="sectionTitle">Attachments</h2>
+      <p-button
+        label="Add Attachments"
+        severity="primary"
+        size="small"
+        icon="pi pi-paperclip"
+        (onClick)="showAttachmentsModal = true"
+      />
+    </div>
+
+    <div class="attachmentsList">
+      @for (file of attachments; track file.id) {
+        <div class="attachmentCard">
+          <div class="attachmentIcon">
+            <i [class]="getFileIcon(file.type)"></i>
+          </div>
+          <div class="attachmentInfo">
+            <span class="attachmentName">{{ file.name }}</span>
+            <span class="attachmentMeta">
+              {{ file.meta }}{{ file.orderId ? ' ' + file.orderId : '' }}
+            </span>
+          </div>
+          <button class="attachmentRemove" (click)="removeAttachment(file.id)">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="footerBar">
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+    <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />
+    <p-button label="Create Request" severity="primary" (onClick)="onCreateRequest()" />
+  </div>
+</div>
+
+<app-add-attachments-modal
+  [(visible)]="showAttachmentsModal"
+  (attachmentsAdded)="onAttachmentsAdded($event)"
+/>
+
+<p-confirmDialog />

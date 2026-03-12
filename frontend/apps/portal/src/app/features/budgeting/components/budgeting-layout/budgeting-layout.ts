@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
+import { BudgetingPage } from '../budgeting-page/budgeting-page';
 
 @Component({
   selector: 'app-budgeting-layout',
-  imports: [],
+  imports: [BudgetingPage],
   templateUrl: './budgeting-layout.html',
   styleUrl: './budgeting-layout.scss',
 })

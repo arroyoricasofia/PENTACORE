@@ -1,0 +1,86 @@
+// ─── Dialog ───────────────────────────────────────────────────────────────────
+::ng-deep .funds-filter-dialog {
+  &.p-dialog {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+
+    .p-dialog-header {
+      padding: 1.25rem 1.5rem 0.75rem;
+      border-bottom: none;
+    }
+
+    .p-dialog-content {
+      padding: 0.5rem 1.5rem 0.75rem;
+    }
+
+    .p-dialog-footer {
+      padding: 0.75rem 1.5rem 1.5rem;
+      border-top: none;
+    }
+  }
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.dialog-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+// ─── Form ─────────────────────────────────────────────────────────────────────
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  &.two-col {
+    align-items: flex-start;
+    gap: 1.5rem;
+  }
+}
+
+.form-label {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 100px;
+}
+
+.section-label {
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 0.25rem;
+}
+
+// ─── Inline two-column fields ─────────────────────────────────────────────────
+.inline-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.inline-label {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+.dialog-footer {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}

@@ -1,4 +1,4 @@
-﻿import Category from '#models/category'
+import Category from '#models/category'
 import { type CategoryCreateRequest, type ReturnPolicyCreateRequest } from '@pentacore/validators'
 import ReturnPolicy from '#models/return_policy'
 import logger from '@adonisjs/core/services/logger'
@@ -6,6 +6,7 @@ import ReturnPoliciesService from '#services/return_policies_service'
 import db from '@adonisjs/lucid/services/db'
 import cache from '@adonisjs/cache/services/main'
 import { inject } from '@adonisjs/core'
+import { ProductUnit } from '@pentacore/models/enums/product_unit.js'
 
 @inject()
 export default class CategoriesService {
@@ -86,6 +87,7 @@ export default class CategoriesService {
       const category = await Category.create(
         {
           name: request.name,
+          measurement: request.measurement,
           returnPolicyId: policy?.id,
         },
         { client: trx }
@@ -113,20 +115,6 @@ export default class CategoriesService {
             }
           })
         )
-        for (const attr of request.attributes) {
-          if (!attr) continue
-          const attribute = await category.related('attributes').create({
-            name: Object.keys(attr)[0],
-          })
-          for (const val of Object.values(attr.attributes)[0]) {
-            await attribute.related('values').create(
-              {
-                value: val,
-              },
-              { client: trx }
-            )
-          }
-        }
       }
 
       if (request.subCategories) {
@@ -168,6 +156,17 @@ export default class CategoriesService {
     await category.save()
     logger.info('Category name updated successfully', { categoryId: id })
     return category
+  }
+
+  async updateCategoryUnit(id: number, measurement: ProductUnit) {
+    logger.info('Updating category unit', id, measurement)
+    const category = await Category.findOrFail(id)
+
+    category.measurement = measurement
+    await category.save()
+    logger.info('Updated Category unit', category)
+
+    return { measurement }
   }
 
   async updateCategoryReturnPolicy(id: number, returnPolicy: number | ReturnPolicyCreateRequest) {

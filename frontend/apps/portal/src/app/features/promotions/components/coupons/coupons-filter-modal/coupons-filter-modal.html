@@ -1,0 +1,120 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="coupons-filter-dialog"
+  [style]="{ width: '600px' }"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-title">SORT AND FILTER</span>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <div class="filter-body">
+      <!-- Sort By -->
+      <div class="filter-row">
+        <label class="filter-label" for="sortBy">Sort By:</label>
+        <p-select
+          inputId="sortBy"
+          [(ngModel)]="sortBy"
+          [options]="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          [style]="{ width: '260px' }"
+        />
+      </div>
+
+      <!-- Coupon Type -->
+      <div class="filter-row">
+        <label class="filter-label" for="couponType">Coupon Type:</label>
+        <p-select
+          inputId="couponType"
+          [(ngModel)]="couponType"
+          [options]="couponTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [style]="{ width: '260px' }"
+        />
+      </div>
+
+      <!-- Expiry Date Range -->
+      <div class="filter-group">
+        <label class="filter-group-label" for="expiryStart">Expiry Date Range:</label>
+        <div class="filter-inline">
+          <div class="filter-inline-item">
+            <label class="filter-sublabel" for="expiryStart">Start Date:</label>
+            <p-datepicker
+              inputId="expiryStart"
+              [(ngModel)]="expiryStart"
+              [showIcon]="true"
+              dateFormat="mm/dd/yy"
+              placeholder="MM/DD/YYYY"
+              appendTo="body"
+            />
+          </div>
+          <div class="filter-inline-item">
+            <label class="filter-sublabel" for="expiryEnd">End Date:</label>
+            <p-datepicker
+              inputId="expiryEnd"
+              [(ngModel)]="expiryEnd"
+              [showIcon]="true"
+              dateFormat="mm/dd/yy"
+              placeholder="MM/DD/YYYY"
+              appendTo="body"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Value Range -->
+      <div class="filter-group">
+        <label class="filter-group-label" for="minValue">Value Range:</label>
+        <div class="filter-inline">
+          <div class="filter-inline-item">
+            <label class="filter-sublabel" for="minValue">Min:</label>
+            <p-inputgroup styleClass="value-inputgroup">
+              <p-inputgroup-addon>₱</p-inputgroup-addon>
+              <p-inputnumber
+                inputId="minValue"
+                [(ngModel)]="minValue"
+                [useGrouping]="false"
+                [minFractionDigits]="0"
+                [maxFractionDigits]="2"
+                [min]="0"
+                placeholder="0"
+                styleClass="filter-inputnumber"
+              />
+            </p-inputgroup>
+          </div>
+          <div class="filter-inline-item">
+            <label class="filter-sublabel" for="maxValue">Max:</label>
+            <p-inputgroup styleClass="value-inputgroup">
+              <p-inputgroup-addon>₱</p-inputgroup-addon>
+              <p-inputnumber
+                inputId="maxValue"
+                [(ngModel)]="maxValue"
+                [useGrouping]="false"
+                [minFractionDigits]="0"
+                [maxFractionDigits]="2"
+                [min]="0"
+                placeholder="0"
+                styleClass="filter-inputnumber"
+              />
+            </p-inputgroup>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Reset Filter" [outlined]="true" (onClick)="onReset()" />
+      <p-button label="Apply Filter" severity="primary" (onClick)="onApply()" />
+    </div>
+  </ng-template>
+</p-dialog>

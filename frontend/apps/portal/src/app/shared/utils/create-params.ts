@@ -1,21 +1,28 @@
-﻿import {HttpParams} from '@angular/common/http';
+import {HttpParams} from '@angular/common/http';
 
 export function createParams(params?: object) {
   let httpParams = new HttpParams();
 
-  const entries = params ? Object.entries(params) : [];
+  function addParams(obj: object, prefix = '') {
+    const entries = Object.entries(obj);
+    entries.forEach(([key, value]) => {
+      if (value === undefined || value === null) return;
 
-  entries.forEach(([key, value]) => {
-    if (value === undefined || value === null) return;
+      const paramKey = prefix ? `${prefix}[${key}]` : key;
 
-    if (Array.isArray(value)) {
-      value.forEach((v) => {
-        httpParams = httpParams.append(`${key}[]`, String(v));
-      });
-    } else {
-      httpParams = httpParams.set(key, String(value));
-    }
-  });
+      if (Array.isArray(value)) {
+        value.forEach((v) => {
+          httpParams = httpParams.append(`${paramKey}[]`, String(v));
+        });
+      } else if (typeof value === 'object' && !(value instanceof Date)) {
+        addParams(value, paramKey);
+      } else {
+        httpParams = httpParams.set(paramKey, value instanceof Date ? value.toISOString() : String(value));
+      }
+    });
+  }
+
+  if (params) addParams(params);
 
   return httpParams;
 }

@@ -50,6 +50,7 @@ router.resource('categories', controllers.Categories).apiOnly().except(['update'
 router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
 router.patch('categories/:id/update-return-policy', [controllers.Categories, 'updateReturnPolicy'])
 router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
+router.patch('categories/:id/update-unit', [controllers.Categories, 'updateUnit'])
 router.get('/categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
 router
   .get('/categories/:slug', [controllers.Categories, 'showBySlug'])
@@ -111,9 +112,23 @@ router.patch('products/:product_id/variations/:id/set-availability', [
 
 // Inventory
 router.resource('warehouse.inventory', controllers.Inventories).apiOnly().only(['index', 'show'])
+router.patch('warehouse/:warehouse_id/inventory/:id/update-threshold', [
+  controllers.Inventories,
+  'updateThreshold',
+])
+router.patch('warehouse/:warehouse_id/inventory/:id/toggle-availability', [
+  controllers.Inventories,
+  'toggleAvailability',
+])
+router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
 
 // Budgeting
 router.resource('budgeting', controllers.Budgetings).apiOnly()
+
+// Address
+router.get('address/countries', [controllers.Addresses, 'getCountries'])
+router.get('address/cities/:id', [controllers.Addresses, 'getCities'])
+router.get('address/provinces/:id', [controllers.Addresses, 'getProvinces'])
 
 // Inventory orders
 router

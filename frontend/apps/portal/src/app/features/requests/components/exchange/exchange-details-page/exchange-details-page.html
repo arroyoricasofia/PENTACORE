@@ -1,1 +1,270 @@
-<p>exchange-details-page works!</p>
+<p-toast position="top-right" />
+<p-confirmDialog />
+
+<!-- Approve Dialog -->
+<p-dialog
+  [(visible)]="showApproveDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '420px' }"
+  [draggable]="false"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-icon icon-approve"><i class="pi pi-check"></i></span>
+      <span class="dialog-title">Approve Request</span>
+    </div>
+  </ng-template>
+
+  <div class="dialog-body">
+    <div class="dialog-field">
+      <label for="integeronly" class="field-label">Refund Amount</label>
+      <p-inputGroup>
+        <p-inputGroupAddon>₱</p-inputGroupAddon>
+        <p-inputnumber inputId="integeronly" [(ngModel)]="approveExchangeAmount" />
+      </p-inputGroup>
+    </div>
+    <div class="dialog-info-box info-green">
+      <p><strong>This action will:</strong></p>
+      <ul>
+        <li>Mark this request as Approved</li>
+        <li>Notify the customer via email</li>
+        <li>Process the exchange</li>
+      </ul>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Cancel" [text]="true" (click)="showApproveDialog = false" />
+      <p-button
+        label="Confirm Approval"
+        [style]="{ 'background-color': '#16a34a', 'border-color': '#16a34a', width: '180px' }"
+        (click)="confirmApprove()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Reject Dialog -->
+<p-dialog
+  [(visible)]="showRejectDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '420px' }"
+  [draggable]="false"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-icon icon-reject"><i class="pi pi-times"></i></span>
+      <span class="dialog-title">Reject Request</span>
+    </div>
+  </ng-template>
+
+  <div class="dialog-body">
+    <p class="field-label mb">Reason for Denial</p>
+    <textarea
+      pTextarea
+      [(ngModel)]="rejectReason"
+      rows="5"
+      class="w-full"
+      placeholder="Please provide a clear reason for denying the request. This will be sent to the customer."
+    ></textarea>
+    <div class="dialog-info-box info-red mt">
+      <p><strong>This action will:</strong></p>
+      <ul>
+        <li>Mark this request as Rejected</li>
+        <li>Send the denial reason to the customer</li>
+      </ul>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Cancel" [text]="true" (click)="showRejectDialog = false" />
+      <p-button
+        label="Confirm Rejection"
+        [style]="{ 'background-color': '#dc2626', 'border-color': '#dc2626', width: '180px' }"
+        (click)="confirmReject()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<div class="details-container">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="title-header">
+      <p-button
+        [text]="true"
+        icon="pi pi-angle-left"
+        [rounded]="true"
+        (click)="onBack()"
+        styleClass="btn-back"
+      />
+      <h1>Customer Request Details</h1>
+    </div>
+    <div class="header-meta">
+      <span class="type-badge badge-exchange">Exchange Item</span>
+      <span class="status-pill" [ngClass]="getStatusPillClass(selectedStatus)">{{
+        selectedStatus
+      }}</span>
+      <span class="submitted-date">Submitted {{ request.dateSubmitted }}</span>
+    </div>
+  </div>
+
+  <div class="details-layout">
+    <!-- LEFT COLUMN -->
+    <div class="left-column">
+      <!-- Customer Information -->
+      <div class="card">
+        <div class="headerContainer">
+          <h2 class="header">Customer Information</h2>
+        </div>
+        <div class="infoContainer">
+          <p class="customer-name">{{ request.customer.name }}</p>
+          <p><span class="label">Company Name: </span>{{ request.customer.company }}</p>
+          <p>
+            <span class="label">Email Address: </span>
+            <a [href]="'mailto:' + request.customer.email">{{ request.customer.email }}</a>
+          </p>
+          <p><span class="label">Phone Number: </span>{{ request.customer.phone }}</p>
+          <p class="label">Social Media and Website:</p>
+          <div class="social-links">
+            <span><i class="pi pi-facebook"></i> {{ request.customer.facebook }}</span>
+            <span><i class="pi pi-linkedin"></i> {{ request.customer.linkedin }}</span>
+            <span><i class="pi pi-globe"></i> {{ request.customer.website }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Related Order -->
+      <div class="card">
+        <div class="headerContainer">
+          <h2 class="header">Related Order</h2>
+        </div>
+        <div class="order-card">
+          <img [src]="request.order.imageUrl" [alt]="request.order.productName" class="order-img" />
+          <div class="order-info">
+            <p class="order-product">{{ request.order.productName }}</p>
+            <p class="order-id">Order ID: {{ request.order.orderId }}</p>
+            <p class="order-id">Quantity: {{ request.order.quantity }}</p>
+          </div>
+          <span class="order-price">Php {{ request.order.price | number: '1.2-2' }}</span>
+        </div>
+
+        <h2 class="card-title mt">Replacement Items</h2>
+        <div class="order-card">
+          <img
+            [src]="request.replacement.imageUrl"
+            [alt]="request.replacement.productName"
+            class="order-img"
+          />
+          <div class="order-info">
+            <p class="order-product">{{ request.replacement.productName }}</p>
+            <p class="order-id">{{ request.replacement.specs }}</p>
+            <p class="order-id">Quantity: {{ request.replacement.quantity }}</p>
+          </div>
+          <span class="order-price">Php {{ request.replacement.price | number: '1.2-2' }}</span>
+        </div>
+      </div>
+
+      <!-- Issue Details -->
+      <div class="card">
+        <div class="headerContainer">
+          <h2 class="header">Issue Details</h2>
+        </div>
+        <div class="detailsContainer">
+          <p class="label">Reason</p>
+          <span class="reason-badge">{{ request.issue.reason }}</span>
+          <p class="label mt">Description</p>
+          <div class="description-box">
+            <p>{{ request.issue.description }}</p>
+          </div>
+          <p class="label mt">Images</p>
+          <div class="image-grid">
+            @for (img of request.issue.images; track img) {
+              <div class="image-placeholder">
+                @if (img) {
+                  <img [src]="img" alt="Issue image" />
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-column">
+      <!-- Request Status -->
+      <div class="card">
+        <div class="headerContainer">
+          <h2 class="header">Request Status</h2>
+        </div>
+        <div class="statusContainer">
+          <label for="selectedStatus" class="label">Current Status</label>
+          <p-select
+            inputId="selectedStatus"
+            [(ngModel)]="selectedStatus"
+            [options]="statusOptions"
+            placeholder=" "
+            styleClass="w-full"
+          />
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="card">
+        <div class="headerContainer">
+          <h2 class="header">Actions</h2>
+        </div>
+        <div class="actionsContainer">
+          <p-button
+            label="Approve Request"
+            severity="success"
+            [style]="{ width: '100%' }"
+            (click)="onApprove()"
+          />
+          <p-button
+            label="Reject Request"
+            severity="danger"
+            [style]="{ width: '100%' }"
+            (click)="onReject()"
+          />
+        </div>
+      </div>
+
+      <!-- Refund Details -->
+      <div class="card">
+        <div class="headerContainer">
+          <h2 class="header">Refund Details</h2>
+        </div>
+
+        <div class="refund-amount-box">
+          <p class="label">Refund Amount</p>
+          <p class="refund-amount">₱ {{ request.refund.refundAmount | number: '1.2-2' }} Php.</p>
+        </div>
+
+        <div class="refund-amount-box">
+          <p class="label">Exchange Amount</p>
+          <p class="refund-amount">₱ {{ request.refund.exchangeAmount | number: '1.2-2' }} Php.</p>
+        </div>
+
+        <div class="refund-amount-box">
+          <p class="label">Refund to E-Wallet</p>
+          <p class="refund-amount">₱ {{ request.refund.eWalletAmount | number: '1.2-2' }} Php.</p>
+        </div>
+
+        <div class="refund-meta">
+          <span class="label">Original Payment Method</span>
+          <span>{{ request.refund.originalMethod }}</span>
+        </div>
+        <div class="refund-meta">
+          <span class="label">Refund Method</span>
+          <span>{{ request.refund.refundMethod }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

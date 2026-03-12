@@ -7,15 +7,13 @@ export const RETURNS_ROUTES: Routes = [
   {
     path: '',
     component: ReturnsPage,
-    children: [
-      {
-        path: ':return_id/details',
-        component: ReturnsDetailsPage,
-      },
-      {
-        path: ':return_id/timeline',
-        component: ReturnsTimelinePage,
-      },
-    ],
+  },
+  {
+    path: ':return_id/details',
+    component: ReturnsDetailsPage,
+  },
+  {
+    path: ':return_id/timeline',
+    component: ReturnsTimelinePage,
   },
 ];

@@ -1,1 +1,77 @@
-<p>chat-page works!</p>
+<div class="page-header">
+  <h2 class="title">CHAT</h2>
+</div>
+<div class="chat-wrapper">
+  <aside class="sidebar">
+    <div class="searchContainer">
+      <p-inputGroup class="search-wrapper">
+        <p-inputGroupAddon>
+          <i class="pi pi-search"></i>
+        </p-inputGroupAddon>
+        <p-autoComplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="filteredContacts"
+          (completeMethod)="onSearchComplete($event)"
+          placeholder="Search..."
+          styleClass="w-full"
+        />
+      </p-inputGroup>
+    </div>
+
+    <div class="contact-list">
+      @for (contact of contacts; track contact.name) {
+        <div
+          class="contact-card"
+          tabindex="0"
+          (click)="selectContact(contact)"
+          (keydown.enter)="selectContact(contact)"
+          [class.active]="selectedContact.name === contact.name"
+        >
+          <span class="contact-name">{{ contact.name }}</span>
+          <p class="contact-msg">{{ contact.lastMsg }}</p>
+        </div>
+      }
+    </div>
+  </aside>
+
+  <main class="chat-area">
+    <header class="chat-header">
+      <strong>{{ selectedContact.name }} </strong>
+    </header>
+
+    <div class="message-history">
+      @for (msg of messages; track msg.text) {
+        <div [ngClass]="{ 'msg-sent': msg.sent, 'msg-received': !msg.sent }" class="bubble">
+          <p class="message">{{ msg.text }}</p>
+        </div>
+      }
+    </div>
+
+    <footer class="chat-input-bar">
+      <div class="attachment-icons">
+        <p-button
+          icon="pi pi-file"
+          [rounded]="true"
+          [text]="true"
+          (click)="triggerAction('File')"
+        />
+        <p-button
+          icon="pi pi-image"
+          [rounded]="true"
+          [text]="true"
+          (click)="triggerAction('Image')"
+        />
+      </div>
+      <div class="input-wrapper">
+        <input
+          type="text"
+          [(ngModel)]="newMessage"
+          (keyup.enter)="sendMessage()"
+          placeholder="Write a message..."
+        />
+      </div>
+
+      <p-button icon="pi pi-send" severity="secondary" [rounded]="true" (click)="sendMessage()" />
+    </footer>
+  </main>
+</div>

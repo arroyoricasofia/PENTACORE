@@ -1,1 +1,107 @@
-<p>create-customer works!</p>
+<p-toast position="top-right" />
+<p-confirmDialog />
+
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [style]="{ width: '500px' }"
+  header="Create Guest Customer"
+>
+  <form [formGroup]="form" class="modal-body">
+    <div class="form-group">
+      <label for="customerName">Customer Name: <span class="required">*</span></label>
+      <div class="input-wrapper">
+        <input
+          id="customerName"
+          pInputText
+          formControlName="customerName"
+          [class.ng-invalid]="isInvalid('customerName')"
+        />
+        @if (isInvalid('customerName')) {
+          <small class="error-msg">{{ getError('customerName') }}</small>
+        }
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="companyName">Company Name:</label>
+      <div class="input-wrapper">
+        <input id="companyName" pInputText formControlName="companyName" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="emailAddress">Email Address: <span class="required">*</span></label>
+      <div class="input-wrapper">
+        <input
+          id="emailAddress"
+          pInputText
+          type="email"
+          formControlName="emailAddress"
+          [class.ng-invalid]="isInvalid('emailAddress')"
+        />
+        @if (isInvalid('emailAddress')) {
+          <small class="error-msg">{{ getError('emailAddress') }}</small>
+        }
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="phoneNumber">Phone Number: <span class="required">*</span></label>
+      <div class="input-wrapper">
+        <input
+          id="phoneNumber"
+          pInputText
+          type="tel"
+          formControlName="phoneNumber"
+          [class.ng-invalid]="isInvalid('phoneNumber')"
+        />
+        @if (isInvalid('phoneNumber')) {
+          <small class="error-msg">{{ getError('phoneNumber') }}</small>
+        }
+      </div>
+    </div>
+
+    <div class="form-group socials-group">
+      <label for="facebook">Socials:</label>
+      <div class="socials-inputs">
+        <div class="social-row">
+          <i class="pi pi-facebook social-icon"></i>
+          <div class="input-wrapper">
+            <input id="facebook" pInputText formControlName="facebook" placeholder="Facebook" />
+          </div>
+        </div>
+        <div class="social-row">
+          <i class="pi pi-linkedin social-icon"></i>
+          <div class="input-wrapper">
+            <input id="linkedin" pInputText formControlName="linkedin" placeholder="LinkedIn" />
+          </div>
+        </div>
+        <div class="social-row">
+          <i class="pi pi-globe social-icon"></i>
+          <div class="input-wrapper">
+            <input
+              id="website"
+              pInputText
+              formControlName="website"
+              placeholder="Website"
+              [class.ng-invalid]="isInvalid('website')"
+            />
+            @if (isInvalid('website')) {
+              <small class="error-msg">{{ getError('website') }}</small>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="modal-footer">
+      <p-button label="Cancel" [outlined]="true" (click)="cancel()" />
+      <p-button label="Create Customer" severity="primary" (click)="createCustomer()" />
+    </div>
+  </ng-template>
+</p-dialog>

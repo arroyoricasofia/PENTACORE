@@ -1,1 +1,67 @@
-<p>exchange-page works!</p>
+<div class="page-container">
+  <div class="exchangeToolbar">
+    <div class="searchContainer">
+      <p-inputGroup class="search-wrapper">
+        <p-inputGroupAddon>
+          <i class="pi pi-search"></i>
+        </p-inputGroupAddon>
+        <p-autoComplete
+          [(ngModel)]="searchValue"
+          [suggestions]="filteredSuggestions"
+          (completeMethod)="onSearchComplete($event)"
+          placeholder="Search..."
+          styleClass="w-full"
+        />
+      </p-inputGroup>
+    </div>
+
+    <div class="exchangeActions">
+      <p-button [outlined]="true" icon="pi pi-filter" label="Filter" (click)="onFilter()" />
+    </div>
+  </div>
+
+  <p-table [value]="orders" [tableStyle]="{ 'min-width': '60rem' }">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Order Number</th>
+        <th>Customer Name</th>
+        <th>Date Submitted</th>
+        <th class="col-center">Status</th>
+        <th class="col-center">Details</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-order>
+      <tr>
+        <td>
+          <span
+            [class.text-link]="order.isLink"
+            [tabindex]="order.isLink ? 0 : -1"
+            (click)="order.isLink ? onOrderClick(order.id) : null"
+            (keydown.enter)="order.isLink ? onOrderClick(order.id) : null"
+          >
+            {{ order.id }}
+          </span>
+        </td>
+        <td>{{ order.customer }}</td>
+        <td>{{ order.date }}</td>
+        <td class="col-center">
+          @if (order.status) {
+            <span class="badge" [ngClass]="getStatusClass(order.status)">
+              {{ order.status }}
+            </span>
+          }
+        </td>
+        <td class="col-center">
+          <p-button [text]="true" icon="pi pi-eye" (click)="viewDetails(order.id)" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="5" class="text-center">No records found.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

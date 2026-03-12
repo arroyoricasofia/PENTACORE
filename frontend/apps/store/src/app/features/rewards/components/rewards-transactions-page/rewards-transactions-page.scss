@@ -1,128 +1,163 @@
-// Colors from PentacoreTheme
-$blue-50: #f7fcff; // Page background
-$blue-100: #dbeafe; // Card border
-$green-50: #cbffde; // Badge background
-$green-100: #15845d; // Badge text
-$grey-500: #5a5a5a; // Secondary text
-$black-50: #000000; // Primary text
-$radius-lg: 0.5rem; // Standard radius
+// Theme Variables
+$blue-50: #f7fcff; // background
+$blue-100: #dbeafe; // borders
+$blue-700: #083d77; // general/header
+$green-50: #cbffde; // badge bg
+$green-100: #15845d; // badge font
+$yellow-200: #ffd803; // primary button
+$purple-200: #272343; // button text
+$grey-500: #5a5a5a; // secondary text
 
-.history-container {
+.header-nav {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  gap: 1rem;
+  margin-bottom: 10px;
+
+  .back-btn {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: var(--p-black-50);
+
+    i {
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+    }
+  }
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1;
+  }
+}
+// Shared Responsive Layouts
+.rewards-page-wrapper,
+.history-page-wrapper {
+  padding: 0.3rem;
+  background-color: $blue-50;
   min-height: 100vh;
-  padding: 1.5rem;
-  background-color: $blue-50; // Semantic background
-
-  @media (max-width: 600px) {
+  @media (max-width: 768px) {
     padding: 1rem;
   }
 }
 
-.header-section {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 2rem;
-
-  h1 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: $black-50;
-    margin: 0;
-  }
-
-  .back-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 1.2rem;
-    color: $black-50;
-    padding: 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+// Card Styling
+.card,
+.history-item-card {
+  background: #fff;
+  border: 1px solid $blue-100;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
 }
 
-.transaction-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.transaction-card {
+// Transaction Row (List Item)
+.transaction-row,
+.history-item-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #ffffff;
-  padding: 1.25rem;
-  border: 1px solid $blue-100; // Matches {blue.100}
-  border-radius: $radius-lg;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-  transition: transform 0.2s ease;
 
-  &:hover {
-    border-color: #d2e7ff; // {blue.300} suggestion for interactivity
-  }
-
-  .left-content {
+  .info-side,
+  .left-section {
     display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-
-    .icon {
-      font-size: 1.2rem;
-      margin-top: 0.2rem;
+    gap: 12px;
+    .label,
+    .title {
+      font-weight: 600;
+      margin: 0;
     }
-
-    .text-group {
-      display: flex;
-      flex-direction: column;
-
-      .type {
-        font-weight: 600;
-        font-size: 1.1rem;
-        color: $black-50;
-      }
-
-      .detail {
-        font-size: 0.85rem;
-        color: $grey-500; // {grey.500}
-      }
+    .subtext,
+    .subtitle {
+      font-size: 0.75rem;
+      color: $grey-500;
+      margin: 0;
     }
   }
+}
 
-  .right-content {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.4rem;
+// Status Badges
+.status-badge,
+.status-tag {
+  background: $green-50;
+  color: $green-100;
+  font-size: 0.65rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+}
 
-    .amount {
-      font-weight: 700;
-      font-size: 1.2rem;
-      color: $black-50;
-    }
+// Modal Styling
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 1rem;
+}
 
-    .status-badge {
-      background-color: $green-50; // {green.50}
-      color: $green-100; // {green.100}
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 0.25rem 0.6rem;
-      border-radius: 4px;
-      text-transform: uppercase;
-    }
-  }
+.modal-container {
+  background: #fff;
+  border-radius: 0.5rem;
+  width: 100%;
+  max-width: 450px;
+  overflow: hidden;
 
-  // Mobile specific adjustments
-  @media (max-width: 480px) {
+  .modal-header {
+    background: $blue-700;
+    color: #fff;
     padding: 1rem;
+  }
 
-    .left-content .text-group .type {
-      font-size: 1rem;
-    }
-    .right-content .amount {
-      font-size: 1.1rem;
+  .modal-body {
+    padding: 1.5rem;
+    input {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid $blue-700;
+      border-radius: 0.25rem;
     }
   }
+}
+
+// Theme Buttons
+.btn-primary {
+  background: $blue-700;
+  color: #fff;
+  border: none;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  font-weight: 700;
+}
+
+.btn-warning {
+  background: $yellow-200;
+  color: $purple-200;
+  border: none;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  font-weight: 700;
+}
+
+.btn-secondary,
+.btn-outline {
+  background: transparent;
+  border: 1px solid $blue-700;
+  color: $blue-700;
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+}
+
+.clickable {
+  cursor: pointer;
+}
+.text-center {
+  text-align: center;
 }

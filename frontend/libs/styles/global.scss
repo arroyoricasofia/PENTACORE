@@ -38,6 +38,46 @@
     font-weight: 700 !important;
   }
 
+  .p-chip.badge-green {
+    background-color: #cbffde !important;
+    color: #15845d !important;
+    font-weight: 700 !important;
+    padding: 0.25rem 0.5rem !important; // Make it smaller
+    font-size: 0.875rem !important;
+  }
+
+  .p-chip.badge-blue {
+    background-color: #dbeafe !important;
+    color: #1d4ed9 !important;
+    font-weight: 700 !important;
+    padding: 0.25rem 0.5rem !important; // Make it smaller
+    font-size: 0.875rem !important;
+  }
+
+  .p-chip.badge-orange {
+    background-color: #f6b482 !important;
+    color: #b34700 !important;
+    font-weight: 700 !important;
+    padding: 0.25rem 0.5rem !important; // Make it smaller
+    font-size: 0.875rem !important;
+  }
+
+  .p-chip.badge-purple {
+    background-color: #e7e6ff;
+    color: #4c4c79;
+    font-weight: 700 !important;
+    padding: 0.25rem 0.5rem !important; // Make it smaller
+    font-size: 0.875rem !important;
+  }
+
+  .p-chip.badge-yellow {
+    background-color: #fffc9e;
+    color: #a16207;
+    font-weight: 700 !important;
+    padding: 0.25rem 0.5rem !important; // Make it smaller
+    font-size: 0.875rem !important;
+  }
+
   p-button.btn-rounded .p-button {
     border-radius: 2rem !important;
   }

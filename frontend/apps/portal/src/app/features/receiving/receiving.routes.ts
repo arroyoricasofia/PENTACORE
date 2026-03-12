@@ -10,7 +10,8 @@ export const RECEIVING_ROUTES: Routes = [
   },
   {
     path: 'suppliers',
-    loadChildren: () => import('../../features/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
+    loadChildren: () =>
+      import('../../features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES),
   },
   {
     path: 'details',

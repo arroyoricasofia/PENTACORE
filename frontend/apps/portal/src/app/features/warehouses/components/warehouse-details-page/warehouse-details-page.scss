@@ -1,0 +1,155 @@
+.warehouseDetailsPage {
+  display: flex;
+  flex-direction: column;
+}
+
+// ── Header ─────────────────────────────────────────────────
+.pageHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+
+  .pageTitle {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+// ── Section Card ───────────────────────────────────────────
+.sectionCard {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.5rem;
+}
+
+.sectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--p-grey-50);
+
+  .sectionTitle {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+// ── Info Grid ──────────────────────────────────────────────
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem 1.5rem;
+  padding: 1rem;
+}
+
+.infoItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  .infoLabel {
+    font-size: 14px;
+    color: var(--p-grey-500);
+    font-weight: 400;
+  }
+
+  .infoValue {
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+// ── Status Badge ───────────────────────────────────────────
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  width: fit-content;
+
+  &.operational {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &.offline {
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+}
+
+// ── Staff List ─────────────────────────────────────────────
+.staffList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.5rem;
+}
+
+.staffCard {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  .staffCardTop {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+
+    .staffName {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+  }
+
+  .staffDate {
+    font-size: 0.78rem;
+    color: var(--p-grey-500);
+  }
+}
+
+// ── Role Badges ────────────────────────────────────────────
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+
+  &.badge-purple {
+    background: var(--p-purple-50);
+    color: var(--p-purple-100);
+  }
+
+  &.badge-blue {
+    background: var(--p-blue-100);
+    color: var(--p-blue-400);
+  }
+
+  &.badge-indigo {
+    background: #e0e7ff;
+    color: #4338ca;
+  }
+
+  &.badge-yellow {
+    background: var(--p-yellow-50);
+    color: var(--p-yellow-300);
+  }
+
+  &.badge-gray {
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+}

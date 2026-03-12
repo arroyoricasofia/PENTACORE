@@ -1,4 +1,4 @@
-﻿import logger from '@adonisjs/core/services/logger'
+import logger from '@adonisjs/core/services/logger'
 import {
   ProductIndexParams,
   ProductUpdateBasicInfoRequest,

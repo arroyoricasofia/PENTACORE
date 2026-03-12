@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { QuotationDetailsPage } from './quotation-details-page';
+import { provideRouter } from '@angular/router';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
 describe('QuotationDetailsPage', () => {
   let component: QuotationDetailsPage;
@@ -9,6 +11,7 @@ describe('QuotationDetailsPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [QuotationDetailsPage],
+      providers: [provideRouter([]), provideAnimationsAsync('noop')],
     }).compileComponents();
 
     fixture = TestBed.createComponent(QuotationDetailsPage);

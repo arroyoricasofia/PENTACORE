@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
@@ -56,6 +56,7 @@ interface ReceiveItem {
     SelectFromInventoryModal,
   ],
   providers: [ConfirmationService],
+
   templateUrl: './create-receiving-page.html',
   styleUrl: './create-receiving-page.scss',
 })
@@ -70,6 +71,7 @@ export class CreateReceivingPage implements OnInit {
   expectedArrival: Date | null = null;
   showSelectFromNeededModal = false;
   showSelectFromInventoryModal = false;
+  submitted = false;
 
   orderTypeOptions = [
     { label: 'Order', value: 'order' },
@@ -128,18 +130,58 @@ export class CreateReceivingPage implements OnInit {
     this.selectedSource = this.supplierOptions[0].value;
   }
 
+  // ── Validation helpers ──────────────────────────────────────
+
+  get isWarehouseInvalid(): boolean {
+    return this.submitted && !this.selectedWarehouse;
+  }
+
+  get isSourceInvalid(): boolean {
+    return this.submitted && !this.selectedSource;
+  }
+
+  get isArrivalInvalid(): boolean {
+    return this.submitted && !this.expectedArrival;
+  }
+
+  get isItemsEmpty(): boolean {
+    return this.submitted && this.items.length === 0;
+  }
+
+  isAmountInvalid(item: ReceiveItem): boolean {
+    return this.submitted && (!item.amount || item.amount <= 0);
+  }
+
+  get isPurchaseAmountInvalid(): boolean {
+    return (
+      this.submitted &&
+      this.orderType === 'order' &&
+      (!this.purchaseAmount || this.purchaseAmount <= 0)
+    );
+  }
+
+  get isFormValid(): boolean {
+    return (
+      !!this.selectedWarehouse &&
+      !!this.selectedSource &&
+      !!this.expectedArrival &&
+      (this.orderType !== 'order' || (!!this.purchaseAmount && this.purchaseAmount > 0)) &&
+      this.items.length > 0 &&
+      this.items.every(i => i.amount > 0)
+    );
+  }
+
+  // ── Actions ─────────────────────────────────────────────────
+
   setOrderType(type: OrderType): void {
     this.orderType = type;
     this.selectedSource =
       type === 'order' ? this.supplierOptions[0].value : this.warehouseSourceOptions[0].value;
   }
-
-  onAmountChange(): void {
-    // reactively update diff
-  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  onAmountChange(): void {}
 
   onSelectFromNeeded(): void {
-    console.log('Select from needed supplies');
     this.showSelectFromNeededModal = true;
   }
 
@@ -148,12 +190,10 @@ export class CreateReceivingPage implements OnInit {
   }
 
   onNeededAdded(selected: SupplyItem[]): void {
-    // Avoid duplicates by filtering out already-added items
-    const existingIds = new Set(this.items.map((i) => i.id));
-
+    const existingIds = new Set(this.items.map(i => i.id));
     const newItems: ReceiveItem[] = selected
-      .filter((i) => !existingIds.has(i.id))
-      .map((i) => ({
+      .filter(i => !existingIds.has(i.id))
+      .map(i => ({
         id: i.id,
         productName: i.productName,
         variant: i.variant,
@@ -163,18 +203,15 @@ export class CreateReceivingPage implements OnInit {
         currentSupply: i.currentStock,
         warehouseSupply: i.currentStock,
         supplyType: 'usable',
-        diff: i.currentStock,
       }));
-
     this.items = [...this.items, ...newItems];
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
-    const existingIds = new Set(this.items.map((i) => i.id));
-
+    const existingIds = new Set(this.items.map(i => i.id));
     const newItems: ReceiveItem[] = selected
-      .filter((i) => !existingIds.has(i.id))
-      .map((i) => ({
+      .filter(i => !existingIds.has(i.id))
+      .map(i => ({
         id: i.id,
         productName: i.productName,
         variant: i.variant,
@@ -184,9 +221,7 @@ export class CreateReceivingPage implements OnInit {
         currentSupply: i.currentStock,
         warehouseSupply: i.currentStock,
         supplyType: 'usable',
-        diff: i.currentStock - (i.orderAmount ?? 0),
       }));
-
     this.items = [...this.items, ...newItems];
   }
 
@@ -200,7 +235,7 @@ export class CreateReceivingPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.items = this.items.filter((i) => i.id !== id);
+        this.items = this.items.filter(i => i.id !== id);
       },
     });
   }
@@ -223,11 +258,14 @@ export class CreateReceivingPage implements OnInit {
   }
 
   onConfirm(): void {
+    this.submitted = true;
+    if (!this.isFormValid) return;
+
     console.log(this.orderType === 'order' ? 'Confirm Order' : 'Confirm Transfer');
-    this.router.navigate(['/receiving']);
+    this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
   }
 
-  navigateToReceiveDetails() {
+  navigateToReceiveDetails(): void {
     this.confirmationService.confirm({
       message: 'Are you sure you want to cancel? All unsaved changes will be lost.',
       header: 'Discard Changes',

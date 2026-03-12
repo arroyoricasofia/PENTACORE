@@ -1,1 +1,56 @@
-<p>feedback-page works!</p>
+<div class="feedback-container">
+  <header class="feedback-header">
+    <h1>WE VALUE YOUR FEEDBACK</h1>
+    <p>Help us improve your shopping experience here at <br /><strong>PENTACORE</strong></p>
+  </header>
+
+  <div class="feedback-card">
+    <div class="form-group">
+      <label for="name">Name</label>
+      <input type="text" id="name" class="p-inputtext" />
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" class="p-inputtext" />
+    </div>
+
+    <div class="form-group">
+      <label for="phone">Phone Number</label>
+      <input type="tel" id="phone" class="p-inputtext" />
+    </div>
+
+    <div class="form-group">
+      <label for="improve">What can we improve on? <span class="required">*</span></label>
+      <textarea id="improve" rows="6" class="p-inputtext"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="photo-upload">Add photos to help us understand more</label>
+      <input
+        type="file"
+        id="photo-upload"
+        accept="image/*"
+        multiple
+        style="display: none"
+        (change)="onFileChange($event)"
+      />
+      <div
+        class="upload-box"
+        (click)="onUploadClick()"
+        (keydown.enter)="onUploadClick()"
+        (keydown.space)="onUploadClick()"
+        role="button"
+        tabindex="0"
+        aria-label="Upload photos"
+      >
+        <i class="upload-icon">↑</i>
+        <span>Upload</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-submit" (click)="submitFeedback()">Submit Feedback</button>
+    </div>
+  </div>
+</div>

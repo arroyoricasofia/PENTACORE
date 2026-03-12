@@ -1,26 +1,29 @@
-<div class="history-container">
-  <header class="header-section">
-    <button class="back-btn" (click)="goBack()">
-      <i class="pi pi-chevron-left"></i>
-    </button>
-    <h1>Rewards History</h1>
+<div class="history-page-wrapper">
+  <header class="header-nav">
+    <p-button
+      icon="pi pi-angle-left"
+      [text]="true"
+      [rounded]="true"
+      (click)="navigateToPreviousPage()"
+    />
+    <h1>Transaction History</h1>
   </header>
 
-  <main class="transaction-list">
+  <div class="history-list">
     @for (item of transactions; track $index) {
-      <div class="transaction-card">
-        <div class="left-content">
-          <i class="pi pi-shopping-bag icon"></i>
-          <div class="text-group">
-            <span class="type">{{ item.type }}</span>
-            <span class="detail">{{ item.detail }}</span>
+      <div class="history-item-card">
+        <div class="left-section">
+          <i class="pi pi-shopping-bag"></i>
+          <div class="content">
+            <p class="title">{{ item.type }}</p>
+            <p class="subtitle">{{ item.detail }}</p>
           </div>
         </div>
-        <div class="right-content">
-          <span class="amount">{{ item.amount }}</span>
-          <span class="status-badge">{{ item.status }}</span>
+        <div class="right-section">
+          <p class="amount">{{ item.amount }}</p>
+          <span class="status-tag">{{ item.status }}</span>
         </div>
       </div>
     }
-  </main>
+  </div>
 </div>

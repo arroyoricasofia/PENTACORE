@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { BudgetingLayout } from './budgeting-layout';
+import { provideRouter } from '@angular/router';
 
 describe('BudgetingLayout', () => {
   let component: BudgetingLayout;
@@ -9,6 +10,7 @@ describe('BudgetingLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [BudgetingLayout],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(BudgetingLayout);

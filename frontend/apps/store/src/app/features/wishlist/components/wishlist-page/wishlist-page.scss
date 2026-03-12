@@ -1,0 +1,252 @@
+// ─── Page ─────────────────────────────────────────────────────────────────────
+.page-wrapper {
+  display: flex;
+  justify-content: center;
+  margin: auto;
+  flex-direction: column;
+  gap: 0.875rem;
+  max-width: 1200px;
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+// ─── Select All Bar ───────────────────────────────────────────────────────────
+.select-all-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.select-all-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.select-all-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #0a0a0a;
+  cursor: pointer;
+}
+
+.delete-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #cbd5e1;
+  cursor: not-allowed;
+  transition: color 0.15s;
+
+  &.active {
+    color: #dc2626;
+    cursor: pointer;
+
+    &:hover {
+      color: #b91c1c;
+    }
+  }
+
+  .pi {
+    font-size: 1rem;
+  }
+}
+
+// ─── Products ─────────────────────────────────────────────────────────────────
+.products-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.product-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+// ─── Product Header ───────────────────────────────────────────────────────────
+.product-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  gap: 1rem;
+}
+
+.product-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.product-image {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.product-name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: #0a0a0a;
+  cursor: pointer;
+  transition: color 0.15s;
+
+  &:hover {
+    color: #1e3a5f;
+  }
+}
+
+.product-variants {
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+.product-price {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #1e3a5f;
+}
+
+// ─── Product Actions ──────────────────────────────────────────────────────────
+.product-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.btn-view-variants {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.35rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0a0a0a;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+  white-space: nowrap;
+
+  &:hover {
+    background: #e2e8f0;
+  }
+  .pi {
+    font-size: 0.75rem;
+  }
+}
+
+.btn-view-details {
+  background: #fff;
+  border: 1.5px solid #0a0a0a;
+  border-radius: 999px;
+  padding: 0.4rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0a0a0a;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+  white-space: nowrap;
+
+  &:hover {
+    background: #f8fafc;
+  }
+}
+
+// ─── Variants ─────────────────────────────────────────────────────────────────
+.variants-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #e2e8f0;
+}
+
+.variant-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  gap: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.variant-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+}
+
+.variant-specs {
+  display: flex;
+  gap: 2rem;
+}
+
+.spec-col {
+  display: grid;
+  grid-template-rows: auto auto auto auto;
+  gap: 0.2rem;
+  min-width: 100px;
+}
+
+.spec-label {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.spec-value {
+  font-size: 0.9rem;
+  color: #0a0a0a;
+  font-weight: 500;
+  margin-bottom: 0.3rem;
+}
+
+// ─── Variant Right ────────────────────────────────────────────────────────────
+.variant-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}

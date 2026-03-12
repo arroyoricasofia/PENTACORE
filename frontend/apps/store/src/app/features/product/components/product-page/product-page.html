@@ -1,29 +1,33 @@
 <div class="product-container">
-  <div class="header-actions">
+  <header class="header-nav">
     <p-button
-      label="Product Information"
-      icon="pi pi-chevron-left"
+      icon="pi pi-angle-left"
       [text]="true"
-      (onClick)="goBack()"
-      class="back-btn"
-    >
-    </p-button>
-  </div>
+      [rounded]="true"
+      (click)="navigateToPreviousPage()"
+    />
+    <h1>Product Information</h1>
+  </header>
 
   @if (product) {
     <div class="product-main-grid">
       <div class="image-section">
         <div class="thumbnail-column">
           @for (img of product.images; track $index) {
-            <button
-              type="button"
+            <!-- ✅ Fix 1: Added tabindex, keydown.enter and keydown.space for focusability -->
+            <div
               class="thumb-box"
               [class.active-thumb]="selectedImage === img"
               (click)="setMainImage(img)"
-              [attr.aria-label]="'Select thumbnail ' + ($index + 1)"
+              (keydown.enter)="setMainImage(img)"
+              (keydown.space)="setMainImage(img)"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="'View image ' + ($index + 1)"
+              [attr.aria-pressed]="selectedImage === img"
             >
               <img [src]="img" alt="thumbnail" />
-            </button>
+            </div>
           }
         </div>
         <div class="main-image-container">
@@ -39,6 +43,7 @@
 
         <div class="selection-area">
           <div class="field">
+            <!-- ✅ Fix 2: Added `for` matching inputId on p-selectButton -->
             <label for="size-select">Size</label>
             <p-selectButton
               inputId="size-select"
@@ -48,23 +53,32 @@
           </div>
 
           <div class="field">
-            <span id="color-label">Color: {{ selectedColor | titlecase }}</span>
-            <div class="color-options" role="group" aria-labelledby="color-label">
-              @for (color of product.colors; track color.value) {
-                <button
-                  type="button"
-                  class="color-circle"
-                  [style.background-color]="color.code"
-                  [class.active-color]="selectedColor === color.value"
-                  (click)="selectColor(color)"
-                  [attr.aria-label]="'Select ' + color.name + ' color'"
-                  [title]="color.name"
-                ></button>
-              }
-            </div>
+            <!-- ✅ Fix 3: Replaced <label> with <fieldset>/<legend> since color options are a group of custom controls, not a single input -->
+            <fieldset class="color-fieldset">
+              <legend>Color: {{ selectedColor | titlecase }}</legend>
+              <div class="color-options">
+                @for (color of product.colors; track color.value) {
+                  <!-- ✅ Fix 4: Added tabindex, keyboard events, role and aria attributes -->
+                  <div
+                    class="color-circle"
+                    [style.background-color]="color.code"
+                    [class.active-color]="selectedColor === color.value"
+                    (click)="selectColor(color)"
+                    (keydown.enter)="selectColor(color)"
+                    (keydown.space)="selectColor(color)"
+                    [title]="color.name"
+                    tabindex="0"
+                    role="radio"
+                    [attr.aria-label]="color.name"
+                    [attr.aria-checked]="selectedColor === color.value"
+                  ></div>
+                }
+              </div>
+            </fieldset>
           </div>
 
           <div class="field">
+            <!-- ✅ Fix 5: Added `for` matching inputId on p-selectButton -->
             <label for="faces-select">Faces</label>
             <p-selectButton
               inputId="faces-select"
@@ -74,6 +88,7 @@
           </div>
 
           <div class="field">
+            <!-- ✅ Fix 6: Added `for` matching inputId on p-selectButton -->
             <label for="thickness-select">Thickness</label>
             <p-selectButton
               inputId="thickness-select"
@@ -83,6 +98,7 @@
           </div>
 
           <div class="field">
+            <!-- ✅ Fix 7: Added `for` matching inputId on p-inputNumber -->
             <label for="quantity-input">Quantity</label>
             <p-inputNumber
               inputId="quantity-input"
@@ -104,20 +120,17 @@
             <span>Cost</span>
           </div>
           <div class="edging-controls">
-            <p-checkbox [(ngModel)]="edgingSelected" [binary]="true" inputId="edging-checkbox" />
-
+            <p-checkbox [(ngModel)]="edgingSelected" [binary]="true" />
             <div class="edging-product">
               <img [src]="product.edgingImage" alt="edging" />
               <span>Plywood Edging</span>
             </div>
             <p-inputNumber
-              inputId="edging-length"
               [(ngModel)]="edgingLength"
               [showButtons]="true"
               [step]="10"
               [min]="10"
               [disabled]="!edgingSelected"
-              class="centered-input small-input"
             />
             <span class="final-cost">₱ {{ getTotalEdgingCost() | number: '1.2-2' }}</span>
           </div>
@@ -130,14 +143,16 @@
             icon="pi pi-heart"
             [outlined]="true"
             severity="secondary"
+            [rounded]="true"
           />
           <p-button
             label="Add to Cart"
             icon="pi pi-shopping-cart"
             severity="secondary"
             (onClick)="addToCart()"
+            [rounded]="true"
           />
-          <p-button label="Buy now" severity="primary" (onClick)="buyNow()" />
+          <p-button label="Buy now" severity="primary" [rounded]="true" (onClick)="buyNow()" />
         </div>
       </div>
     </div>

@@ -1,0 +1,294 @@
+// --------------------------------------------------------------------------
+// Base Variables
+// --------------------------------------------------------------------------
+$tablet-breakpoint: 768px;
+$mobile-breakpoint: 576px;
+
+.orders-container {
+  padding: 0.3rem;
+  max-width: 1300px;
+  margin: 0 auto;
+  color: var(--p-text-color);
+  background-color: var(--p-blue-50);
+  font-family: inherit;
+
+  @media screen and (max-width: $tablet-breakpoint) {
+    padding: 1rem;
+  }
+}
+
+// --------------------------------------------------------------------------
+// Global Card Style
+// --------------------------------------------------------------------------
+.info-card {
+  border: 1px solid var(--p-blue-600);
+  border-radius: var(--p-border-radius-lg);
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  background-color: var(--p-white-50);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+// --------------------------------------------------------------------------
+// Header Section
+// --------------------------------------------------------------------------
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+
+  .header-nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--p-black-50);
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 0.75rem;
+
+    ::ng-deep .p-button {
+      font-size: 0.9rem;
+      padding: 0.4rem 1rem;
+    }
+  }
+
+  @media screen and (max-width: $tablet-breakpoint) {
+    flex-direction: column;
+    align-items: stretch;
+    h1 {
+      text-align: center;
+    }
+    .action-buttons {
+      flex-direction: column;
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// Product Card
+// --------------------------------------------------------------------------
+.product-content {
+  display: flex;
+  gap: 1rem;
+
+  .product-img {
+    width: 90px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: var(--p-border-radius-sm);
+    border: 1px solid var(--p-grey-200);
+    flex-shrink: 0;
+  }
+
+  .product-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    .product-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+
+      h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin: 0;
+        line-height: 1.2;
+      }
+
+      .price {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--p-blue-700);
+        white-space: nowrap;
+      }
+    }
+
+    .attributes-grid {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+
+      .attr-col {
+        display: flex;
+        flex-direction: column;
+
+        .attr-label {
+          font-size: 0.75rem;
+          font-weight: 700;
+          margin-bottom: 0.15rem;
+          color: var(--p-grey-600);
+          text-transform: uppercase;
+        }
+
+        .attr-value {
+          font-size: 0.85rem;
+          color: var(--p-black-50);
+        }
+
+        // --- UPDATED QUANTITY STYLE ---
+        &.quantity-col {
+          // Switch to row to put them side-by-side
+          flex-direction: row;
+          align-items: center;
+          gap: 0.5rem;
+          margin-left: auto; // Keep aligned to right
+
+          .attr-label {
+            // Match the "Quantity:" look from your image
+            text-transform: none; // Remove uppercase
+            font-size: 1rem; // Larger font
+            color: var(--p-black-50); // Darker black
+            margin-bottom: 0; // Remove spacing
+          }
+
+          .attr-value {
+            font-size: 1rem;
+            color: var(--p-grey-500); // Lighter grey for the number
+            font-weight: 400;
+          }
+        }
+      }
+    }
+  }
+
+  @media screen and (max-width: $tablet-breakpoint) {
+    flex-direction: column;
+
+    .product-img {
+      width: 100%;
+      height: 180px;
+    }
+
+    .product-details .attributes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+
+      .attr-col.quantity-col {
+        grid-column: span 2;
+        border-top: 1px dashed var(--p-grey-300);
+        padding-top: 0.5rem;
+        // Maintain the row direction we set above
+        justify-content: space-between;
+        margin-left: 0;
+      }
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// Order Info Card
+// --------------------------------------------------------------------------
+.order-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  .info-group {
+    h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin: 0 0 0.25rem 0;
+      color: var(--p-grey-600);
+    }
+    p {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--p-black-50);
+    }
+  }
+
+  .timeline-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--p-black-50);
+
+    li {
+      margin-bottom: 0.15rem;
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// Bottom Section
+// --------------------------------------------------------------------------
+.bottom-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+
+  .customer-card,
+  .summary-card {
+    margin-bottom: 0;
+  }
+
+  h3 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin: 0 0 0.75rem 0;
+    color: var(--p-grey-600);
+  }
+
+  .customer-name {
+    text-transform: uppercase;
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+
+  p {
+    font-size: 0.875rem;
+  }
+
+  // Summary Specifics
+  .summary-card {
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.35rem;
+      font-size: 0.875rem;
+
+      &.total-row {
+        font-weight: 700;
+        margin-top: 0.5rem;
+        font-size: 1rem;
+        color: var(--p-blue-700);
+      }
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--p-grey-300);
+      margin: 0.5rem 0;
+    }
+
+    .paid-by {
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--p-grey-500);
+      font-style: italic;
+    }
+  }
+
+  @media screen and (max-width: $tablet-breakpoint) {
+    grid-template-columns: 1fr;
+  }
+}

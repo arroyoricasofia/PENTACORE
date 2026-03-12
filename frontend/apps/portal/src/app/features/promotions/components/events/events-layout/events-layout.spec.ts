@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EventsLayout } from './events-layout';
+import { provideRouter } from '@angular/router';
 
 describe('EventsLayout', () => {
   let component: EventsLayout;
@@ -9,6 +10,7 @@ describe('EventsLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EventsLayout],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EventsLayout);

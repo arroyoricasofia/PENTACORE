@@ -1,1 +1,130 @@
-<p>wallet-cash-in-page works!</p>
+<p-toast />
+
+<p-dialog
+  [(visible)]="visible"
+  (onHide)="onClose()"
+  [modal]="true"
+  [closable]="false"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="cash-in-dialog"
+  [style]="{ width: '480px' }"
+>
+  <ng-template pTemplate="header">
+    @if (step === 1) {
+      <div class="dialog-header">
+        <button class="close-btn" type="button" (click)="onClose()">
+          <i class="pi pi-times"></i>
+        </button>
+        <span class="dialog-title">Cash In</span>
+      </div>
+    } @else if (step === 2) {
+      <div class="dialog-header">
+        <button class="close-btn back" type="button" (click)="onBack()">
+          <i class="pi pi-angle-left"></i>
+        </button>
+        <span class="dialog-title">Select Cash In Method</span>
+      </div>
+    }
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    @if (step === 1) {
+      <div class="step-card" [formGroup]="amountForm">
+        <div class="amount-header">
+          <span class="amount-label">Cash in Amount(₱)</span>
+          <span class="amount-hint">Minimum amount: ₱ {{ MIN_AMOUNT | number }}</span>
+        </div>
+
+        <div class="amount-input-row">
+          <span class="peso-sign">₱</span>
+          <p-inputnumber
+            formControlName="amount"
+            [useGrouping]="true"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            [min]="0"
+            styleClass="amount-inputnumber"
+            inputStyleClass="amount-input-field"
+            placeholder="0"
+          />
+          @if (amount > 0) {
+            <p-button
+              icon="pi pi-times-circle"
+              [text]="true"
+              [rounded]="true"
+              (click)="onClearAmount()"
+            />
+          }
+        </div>
+
+        <div class="amount-divider"></div>
+
+        @if (isAmountInvalid()) {
+          <span class="error-msg">{{ getAmountError() }}</span>
+        }
+      </div>
+    } @else if (step === 2) {
+      <div class="step-card">
+        <div class="amount-summary">
+          <span class="summary-label">Cash in Amount(₱)</span>
+          <span class="summary-amount">₱ {{ amount | number: '1.2-2' }}</span>
+        </div>
+
+        <div class="methods-list">
+          @for (method of methods; track method.value) {
+            <div
+              class="method-row"
+              [class.selected]="selectedMethod === method.value"
+              role="button"
+              tabindex="0"
+              (click)="selectedMethod = method.value"
+              (keydown.enter)="selectedMethod = method.value"
+              (keydown.space)="selectedMethod = method.value"
+            >
+              <div class="method-info">
+                <span class="method-label">{{ method.label }}</span>
+                @if (method.icons.length > 0) {
+                  <div class="method-icons">
+                    @for (icon of method.icons; track icon) {
+                      <img
+                        [src]="icon"
+                        class="method-icon"
+                        [alt]="method.label"
+                        onerror="this.style.display = 'none'"
+                      />
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="method-radio">
+                @if (selectedMethod === method.value) {
+                  <div class="radio-selected">
+                    <div class="radio-dot"></div>
+                  </div>
+                } @else {
+                  <div class="radio-empty"></div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (methodSubmitted && !selectedMethod) {
+          <span class="error-msg">Please select a payment method.</span>
+        }
+      </div>
+    }
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      @if (step === 1) {
+        <p-button label="Proceed" styleClass="btn-proceed" (onClick)="onProceed()" />
+      } @else if (step === 2) {
+        <p-button label="Cash In" styleClass="btn-proceed" (onClick)="onCashIn()" />
+      }
+    </div>
+  </ng-template>
+</p-dialog>

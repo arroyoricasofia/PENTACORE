@@ -8,7 +8,8 @@ import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SplitButtonModule } from 'primeng/splitbutton';
-import { MenuItem } from 'primeng/api';
+import { ConfirmationService, MenuItem } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
 interface OrderInfo {
   customerName: string;
@@ -72,15 +73,19 @@ interface Warehouse {
     CheckboxModule,
     InputNumberModule,
     SplitButtonModule,
+    ConfirmDialogModule,
   ],
+  providers: [ConfirmationService],
   templateUrl: './releasing-details-page.html',
   styleUrl: './releasing-details-page.scss',
 })
 export class ReleasingDetailsPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private confirmationService = inject(ConfirmationService);
 
   orderId: string | null = null;
+  isReadOnly = false;
 
   forReleaseStyle = {
     backgroundColor: '#dcfce7',
@@ -182,6 +187,7 @@ export class ReleasingDetailsPage implements OnInit {
 
   ngOnInit(): void {
     this.orderId = this.route.snapshot.queryParamMap.get('id');
+    this.isReadOnly = this.route.snapshot.queryParamMap.get('mode') === 'view';
     // TODO: fetch order details by this.orderId
   }
 
@@ -202,11 +208,11 @@ export class ReleasingDetailsPage implements OnInit {
   }
 
   selectAll(): void {
-    this.releasingItems.forEach((item) => (item.selected = true));
+    this.releasingItems.forEach(item => (item.selected = true));
   }
 
   deselectAll(): void {
-    this.releasingItems.forEach((item) => (item.selected = false));
+    this.releasingItems.forEach(item => (item.selected = false));
   }
 
   onItemSelectionChange(item: ReleasingItem): void {
@@ -218,14 +224,23 @@ export class ReleasingDetailsPage implements OnInit {
   onReleaseImageUpload(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files) return;
-    Array.from(input.files).forEach((file) => {
+    Array.from(input.files).forEach(file => {
       this.releaseImages.push({ file, preview: URL.createObjectURL(file) });
     });
     input.value = '';
   }
 
   onCancel(): void {
-    this.router.navigate(['/releasing']);
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to leave? Any unsaved changes will be lost.',
+      header: 'Leave Page',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Leave',
+      rejectLabel: 'Stay',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.router.navigate(['/releasing']),
+    });
   }
 
   onConfirmRelease(): void {
@@ -240,6 +255,19 @@ export class ReleasingDetailsPage implements OnInit {
   }
 
   navigateToRelease(): void {
-    this.router.navigate(['/releasing']);
+    if (this.isReadOnly) {
+      this.router.navigate(['/releasing']);
+      return;
+    }
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to leave? Any unsaved changes will be lost.',
+      header: 'Leave Page',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Leave',
+      rejectLabel: 'Stay',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.router.navigate(['/releasing']),
+    });
   }
 }

@@ -1,0 +1,123 @@
+// ─── Dialog Overrides ─────────────────────────────────────────────────────────
+::ng-deep .add-funds-dialog {
+  &.p-dialog {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+
+    .p-dialog-header {
+      padding: 1.25rem 1.5rem 0.75rem;
+      border-bottom: none;
+    }
+
+    .p-dialog-content {
+      padding: 0.5rem 1.5rem 0.75rem;
+    }
+
+    .p-dialog-footer {
+      padding: 0.75rem 1.5rem 1.5rem;
+      border-top: none;
+    }
+  }
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.dialog-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+// ─── Form ─────────────────────────────────────────────────────────────────────
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.form-label {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  min-width: 160px;
+  text-align: left;
+}
+
+.error-row {
+  padding-left: 176px;
+}
+
+.error-msg {
+  font-size: 0.75rem;
+  color: var(--p-red-300);
+  font-weight: 500;
+}
+
+// ─── Inputs ───────────────────────────────────────────────────────────────────
+.form-input {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  font-family: inherit;
+  height: 2.5rem;
+  transition: border-color 0.15s;
+
+  &--full {
+    flex: 1;
+    width: 100%;
+  }
+}
+
+.input-error {
+  border-color: var(--p-red-300) !important;
+
+  &:focus {
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15) !important;
+  }
+}
+
+::ng-deep .field-invalid {
+  &.p-datepicker .p-inputtext {
+    border-color: var(--p-red-300) !important;
+  }
+
+  &.p-select {
+    border-color: var(--p-red-300) !important;
+  }
+}
+
+// ─── Amount InputGroup ────────────────────────────────────────────────────────
+
+::ng-deep .inputgroup-error.p-inputgroup {
+  .p-inputgroup-addon {
+    border-color: var(--p-red-300) !important;
+  }
+
+  .p-inputnumber .p-inputtext {
+    border-color: var(--p-red-300) !important;
+  }
+}
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+.dialog-footer {
+  display: flex;
+  justify-content: center;
+}

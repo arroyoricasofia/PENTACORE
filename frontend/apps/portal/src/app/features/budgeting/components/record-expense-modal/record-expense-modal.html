@@ -1,0 +1,127 @@
+<p-dialog
+  [(visible)]="visible"
+  (onHide)="onClose()"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="expense-dialog"
+  [style]="{ width: '560px' }"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-title">RECORD NEW EXPENSE</span>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <form [formGroup]="form" class="dialog-form">
+      <!-- Date -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="date">Date:</label>
+          <p-datepicker
+            inputId="date"
+            formControlName="date"
+            [showIcon]="true"
+            dateFormat="mm/dd/yy"
+            [invalid]="isInvalid('date')"
+            appendTo="body"
+          />
+        </div>
+        @if (isInvalid('date')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('date') }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Name of Expense -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="name">Name of Expense:</label>
+          <input
+            pInputText
+            id="name"
+            formControlName="name"
+            class="form-input form-input--full"
+            [invalid]="isInvalid('name')"
+          />
+        </div>
+        @if (isInvalid('name')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('name') }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Category -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="category">Category:</label>
+          <p-select
+            inputId="category"
+            formControlName="category"
+            [options]="categories"
+            optionLabel="label"
+            optionValue="value"
+            [style]="{ width: '260px' }"
+            [invalid]="isInvalid('category')"
+            appendTo="body"
+          />
+        </div>
+        @if (isInvalid('category')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('category') }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Cost Type -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="costType">Cost Type:</label>
+          <p-select
+            inputId="costType"
+            formControlName="costType"
+            [options]="costTypes"
+            optionLabel="label"
+            optionValue="value"
+            [style]="{ width: '260px' }"
+            appendTo="body"
+          />
+        </div>
+      </div>
+
+      <!-- Cost -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="cost">Cost:</label>
+          <p-inputgroup class="cost-inputgroup">
+            <p-inputgroup-addon>₱</p-inputgroup-addon>
+            <p-inputnumber
+              inputId="cost"
+              formControlName="cost"
+              styleClass="form-inputnumber"
+              [invalid]="isInvalid('cost')"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [useGrouping]="false"
+            />
+          </p-inputgroup>
+        </div>
+        @if (isInvalid('cost')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('cost') }}</span>
+          </div>
+        }
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Create New Expense" styleClass="btn-submit" (onClick)="onSubmit()" />
+    </div>
+  </ng-template>
+</p-dialog>

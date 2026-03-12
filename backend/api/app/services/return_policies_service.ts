@@ -9,7 +9,7 @@ import * as DOMPurify from 'isomorphic-dompurify'
 export default class ReturnPoliciesService {
   async getPolicies() {
     logger.info('fetching all return policies')
-    return ReturnPolicy.query().orderBy('name', 'asc').select('id', 'name')
+    return ReturnPolicy.query().orderBy('name', 'asc').select('id', 'name', 'content')
   }
 
   async getContent(id: number) {

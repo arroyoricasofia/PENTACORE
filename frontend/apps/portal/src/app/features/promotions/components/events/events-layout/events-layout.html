@@ -1,1 +1,27 @@
-<p>events-layout works!</p>
+<div class="eventsToolbar">
+  <div class="searchContainer">
+    <p-inputgroup>
+      <p-inputgroup-addon>
+        <i class="pi pi-search"></i>
+      </p-inputgroup-addon>
+      <p-autocomplete
+        placeholder="Search"
+        [suggestions]="suggestions"
+        (completeMethod)="onSearch($event)"
+      />
+    </p-inputgroup>
+  </div>
+  <div class="eventsActions">
+    <p-button label="Create New Event" (onClick)="onCreateEvent()" severity="primary" />
+  </div>
+</div>
+
+<p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+  <p-tablist>
+    <p-tab value="ongoing">Ongoing</p-tab>
+    <p-tab value="upcoming">Upcoming</p-tab>
+    <p-tab value="history">History</p-tab>
+  </p-tablist>
+</p-tabs>
+
+<router-outlet></router-outlet>

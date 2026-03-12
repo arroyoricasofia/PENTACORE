@@ -1,1 +1,142 @@
-<p>feedback-page works!</p>
+<p-toast position="top-right" />
+<p-dialog
+  [(visible)]="showFeedbackDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '520px' }"
+  [draggable]="false"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-icon">
+        <i class="pi pi-comment"></i>
+      </span>
+      <div>
+        <div class="dialog-title">Feedback Details</div>
+        <div class="dialog-subtitle">
+          {{ selectedFeedback?.customer }}
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  @if (selectedFeedback) {
+    <div class="dialog-body">
+      <div class="info-row">
+        <span class="field-label">Date Submitted</span>
+        <span class="field-value">{{ selectedFeedback.date || 'N/A' }}</span>
+      </div>
+
+      <div class="dialog-section">
+        <div class="section-title">Customer Information</div>
+        <div class="info-row">
+          <span class="field-label">Name</span>
+          <span class="field-value">{{ selectedFeedback.customer }}</span>
+        </div>
+        <div class="info-row">
+          <span class="field-label">Email</span>
+          <span class="field-value">{{ selectedFeedback.email || 'N/A' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="field-label">Phone</span>
+          <span class="field-value">{{ selectedFeedback.phone || 'N/A' }}</span>
+        </div>
+      </div>
+
+      <div class="dialog-section">
+        <div class="section-title">Feedback</div>
+        <p class="field-label" style="margin-bottom: 0.4rem">What can we improve on?</p>
+        <div class="description-box">
+          {{ selectedFeedback.feedback || 'No feedback provided.' }}
+        </div>
+      </div>
+
+      <div class="dialog-section">
+        <div class="section-title">Attached Photos</div>
+        <div class="image-grid">
+          @for (img of selectedFeedback.images || [null, null]; track img) {
+            <div class="image-placeholder">
+              @if (img) {
+                <img [src]="img" alt="Feedback photo" />
+              }
+              @if (!img) {
+                <span class="placeholder-label">No photo</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (selectedFeedback.isNew) {
+        <div class="new-badge-row">
+          <span class="badge-new"><i class="pi pi-info-circle"></i> New</span>
+          <span class="new-badge-text">This feedback has not been reviewed yet.</span>
+        </div>
+      }
+    </div>
+  }
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Close" [text]="true" (click)="showFeedbackDialog = false" />
+      <p-button label="Mark as Reviewed" severity="primary" (click)="markAsReviewed()" />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<div class="page-container">
+  <div class="feedbackToolbar">
+    <div class="searchContainer">
+      <p-inputGroup class="search-wrapper">
+        <p-inputGroupAddon>
+          <i class="pi pi-search"></i>
+        </p-inputGroupAddon>
+        <p-autoComplete
+          [(ngModel)]="searchValue"
+          [suggestions]="filteredSuggestions"
+          (completeMethod)="onSearchComplete($event)"
+          placeholder="Search..."
+          styleClass="w-full"
+        />
+      </p-inputGroup>
+    </div>
+    <div class="feedbackActions">
+      <p-button [outlined]="true" icon="pi pi-filter" label="Filter" (click)="onFilter()" />
+    </div>
+  </div>
+
+  <p-table [value]="orders" [tableStyle]="{ 'min-width': '60rem' }">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Order Number</th>
+        <th>Customer Name</th>
+        <th>Date Submitted</th>
+        <th class="col-center">Details</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-order>
+      <tr>
+        <td>
+          <span>
+            {{ order.id }}
+          </span>
+        </td>
+        <td>{{ order.customer }}</td>
+        <td>{{ order.date }}</td>
+        <td class="col-center">
+          @if (order.isNew) {
+            <span class="badge badge-new"> <i class="pi pi-info-circle"></i> New </span>
+          }
+          <p-button [text]="true" icon="pi pi-eye" (click)="onDetails(order)" />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4" class="text-center">No records found.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

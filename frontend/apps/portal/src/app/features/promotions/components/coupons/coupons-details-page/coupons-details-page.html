@@ -1,1 +1,120 @@
-<p>coupons-details-page works!</p>
+<div class="page-wrapper">
+  <div class="page-header">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
+    <h1 class="page-title">Coupon Information</h1>
+  </div>
+
+  <!-- Header -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="coupon-code">{{ coupon.code }}</h2>
+      <span class="status-badge" [ngClass]="coupon.status.toLowerCase()">
+        <span class="status-dot"></span>
+        {{ coupon.status }}
+      </span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Total Redemptions</span>
+        <span class="stat-value">{{ coupon.totalRedemptions }}</span>
+        <span class="stat-trend">↑ {{ coupon.totalRedemptionsTrend }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Savings</span>
+        <span class="stat-value">₱{{ coupon.totalSavings | number: '1.2-2' }}</span>
+        <span class="stat-trend">↑ {{ coupon.totalSavingsTrend }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Revenue Generated</span>
+        <span class="stat-value">₱{{ coupon.revenueGenerated | number: '1.2-2' }}</span>
+        <span class="stat-trend">↑ {{ coupon.revenueGeneratedTrend }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules and Configuration -->
+  <div class="rulesCard">
+    <div class="headerContainer">
+      <h2 class="header">Rules and Configuration</h2>
+    </div>
+    <div class="config-grid">
+      <span><strong>Coupon Type:</strong> {{ coupon.couponType }}</span>
+      <span
+        ><strong>Minimum Purchase Value:</strong> ₱{{
+          coupon.minimumPurchaseValue | number: '1.2-2'
+        }}</span
+      >
+      <span><strong>Discount Value:</strong> {{ coupon.discountValue }}</span>
+      <span><strong>Points Required:</strong> {{ coupon.pointsRequired }}</span>
+      <span></span><span></span>
+      <span><strong>Category:</strong> {{ coupon.category }}</span>
+      <span><strong>Validity:</strong> {{ coupon.validity }}</span>
+      <span><strong>Product:</strong> {{ coupon.product }}</span>
+      <span><strong>Visibility:</strong> {{ coupon.visibility }}</span>
+    </div>
+  </div>
+
+  <!-- Users with Active Coupon -->
+  <div class="usersCard">
+    <div class="headerContainer">
+      <h2 class="header">Users with Active Coupon</h2>
+    </div>
+    <p-table [value]="activeUsers">
+      <ng-template #header>
+        <tr>
+          <th>Customer Name</th>
+          <th>Email Address</th>
+          <th>Date Redeemed</th>
+          <th>Expiry Date</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-user>
+        <tr>
+          <td>{{ user.name }}</td>
+          <td>{{ user.email }}</td>
+          <td>{{ user.dateRedeemed }}</td>
+          <td>{{ user.expiryDate }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="4" class="empty-msg">No active users</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Usage History -->
+  <div class="usageCard">
+    <div class="headerContainer">
+      <h2 class="header">Usage History</h2>
+    </div>
+    <p-table [value]="usageHistory">
+      <ng-template #header>
+        <tr>
+          <th>Order ID</th>
+          <th>Customer Name</th>
+          <th>Order Total</th>
+          <th>Discount Given</th>
+          <th>Date Used</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-history>
+        <tr>
+          <td>{{ history.orderId }}</td>
+          <td>{{ history.customerName }}</td>
+          <td>{{ history.orderTotal }}</td>
+          <td>{{ history.discountGiven }}</td>
+          <td>{{ history.dateUsed }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="5" class="empty-msg">No usage history</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

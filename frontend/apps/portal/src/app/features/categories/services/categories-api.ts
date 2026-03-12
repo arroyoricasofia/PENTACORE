@@ -5,7 +5,7 @@ import {
   CategoryCreateRequest,
   CategoryUpdateReturnPolicyRequest,
 } from '@pentacore/validators';
-import { Category, SubCategory } from '@pentacore/models';
+import {Category, ProductUnit, SubCategory} from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -38,6 +38,10 @@ export class CategoriesApiService {
     return this.http.patch<Category>(`${this.base}/${id}/update-return-policy`, dto);
   }
 
+  updateUnit(id: number, dto: ProductUnit): Observable<{ measurement: ProductUnit }> {
+    return this.http.patch<{ measurement: ProductUnit }>(`${this.base}/${id}/update-unit`, { measurement: dto });
+  }
+
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
@@ -57,7 +61,9 @@ export class CategoriesApiService {
   }
 
   updateSubCategory(categoryId: number, id: number, name: string): Observable<SubCategory> {
-    return this.http.patch<SubCategory>(`${this.base}/${categoryId}/sub-categories/${id}`, { name });
+    return this.http.patch<SubCategory>(`${this.base}/${categoryId}/sub-categories/${id}`, {
+      name,
+    });
   }
 
   deleteSubCategory(categoryId: number, id: number): Observable<void> {

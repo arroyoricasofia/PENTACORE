@@ -1,0 +1,136 @@
+.page-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .page-title {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+.card {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+
+  .coupon-code {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+  }
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem;
+  border: 1px solid var(--p-grey-50);
+  border-radius: 8px;
+  text-align: center;
+
+  .stat-label {
+    font-size: 0.875rem;
+    color: var(--p-grey-700);
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  .stat-trend {
+    font-size: 0.75rem;
+    color: #6b7280;
+  }
+}
+
+.rulesCard,
+.usersCard,
+.usageCard {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 8px;
+}
+
+.headerContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--p-margin-md);
+  border-bottom: 1px solid var(--p-grey-50);
+}
+
+.header {
+  font-size: 18px;
+  font-weight: 600;
+  margin: var(--p-margin-md);
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  font-size: 16px;
+  padding: 0.5rem;
+}
+
+.empty-msg {
+  text-align: center;
+  padding: 1rem;
+  color: #9ca3af;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  &.active {
+    background-color: var(--p-green-50);
+    color: var(--p-green-100);
+    .status-dot {
+      background-color: #10b981;
+    }
+  }
+
+  &.disabled {
+    background-color: #e5e7eb;
+    color: #6b7280;
+    .status-dot {
+      background-color: #9ca3af;
+    }
+  }
+}

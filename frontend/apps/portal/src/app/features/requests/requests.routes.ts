@@ -7,44 +7,47 @@ export const REQUESTS_ROUTES: Routes = [
     component: RequestsPage,
     children: [
       {
+        path: 'refunds',
+        loadComponent: () =>
+          import('./components/refunds/refunds-page/refunds-page').then(m => m.RefundsPage),
+      },
+      {
+        path: 'exchange',
+        loadComponent: () =>
+          import('./components/exchange/exchange-page/exchange-page').then(m => m.ExchangePage),
+      },
+      {
+        path: 'feedback',
+        loadComponent: () =>
+          import('./components/feedback/feedback-page/feedback-page').then(m => m.FeedbackPage),
+      },
+      {
         path: '',
         redirectTo: 'refunds',
         pathMatch: 'full',
       },
-      {
-        path: 'refunds',
-        pathMatch: 'full',
-        loadChildren: () =>
-          import('./components/refunds/refunds-page/refunds-page').then((m) => m.RefundsPage),
-      },
-      {
-        path: 'exchange',
-        pathMatch: 'full',
-        loadChildren: () =>
-          import('./components/exchange/exchange-page/exchange-page').then((m) => m.ExchangePage),
-      },
-      {
-        path: 'feedback',
-        pathMatch: 'full',
-        loadChildren: () =>
-          import('./components/feedback/feedback-page/feedback-page').then((m) => m.FeedbackPage),
-      },
     ],
   },
   {
-    path: 'refunds',
-    loadChildren: () =>
-    import('./components/refunds/refunds.routes').then((m) => m.REFUNDS_ROUTES),
+    path: 'refunds/:request_id',
+    loadComponent: () =>
+      import('./components/shared/request-details-page/request-details-page').then(
+        m => m.RequestDetailsPage
+      ),
+    data: { type: 'refunds' },
   },
   {
-    path: 'exchange',
-    loadChildren: () =>
-    import('./components/exchange/exchange.routes').then((m) => m.EXCHANGE_ROUTES),
+    path: 'exchange/:exchange_id',
+    loadComponent: () =>
+      import('./components/exchange/exchange-details-page/exchange-details-page').then(
+        m => m.ExchangeDetailsPage
+      ),
   },
   {
-    path: 'feedback',
-    pathMatch: 'full',
-    loadChildren: () =>
-      import('./components/feedback/feedback.routes').then((m) => m.FEEDBACK_ROUTES),
+    path: 'feedback/:feedback_id',
+    loadComponent: () =>
+      import('./components/feedback/feedback-details-page/feedback-details-page').then(
+        m => m.FeedbackDetailsPage
+      ),
   },
 ];

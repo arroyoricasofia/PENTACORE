@@ -1,0 +1,257 @@
+// ─── Layout ───────────────────────────────────────────────────────────────────
+.budgeting-dashboard {
+  min-height: 100vh;
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+.dashboard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.time-range-btn {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  &:hover {
+    background: var(--p-grey-50);
+  }
+}
+
+// ─── KPI Section ──────────────────────────────────────────────────────────────
+.kpi-section {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 10px;
+  padding: 0.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi-card {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--p-grey-50);
+  border-radius: 8px;
+  margin: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kpi-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--p-grey-600);
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+.kpi-value {
+  font-size: 2rem;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0.2rem 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.15rem;
+}
+
+.kpi-prefix {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.kpi-change {
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+
+  &.positive {
+    color: var(--p-green-100);
+  }
+  &.negative {
+    color: var(--p-red-200);
+  }
+
+  .pi {
+    font-size: 0.7rem;
+  }
+}
+
+// ─── Tabs Section ─────────────────────────────────────────────────────────────
+.tabs-section {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.tabs-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+}
+
+// ─── PrimeNG Tabs Override ────────────────────────────────────────────────────
+::ng-deep .budgeting-tabs {
+  &.p-tabs {
+    background: transparent;
+    border: none;
+  }
+
+  .p-tablist {
+    background: transparent;
+    border: none;
+    padding: 0;
+
+    .p-tablist-tab-list {
+      background: transparent;
+      border: none;
+      gap: 0;
+    }
+
+    .p-tablist-active-bar {
+      display: none;
+    }
+  }
+
+  .p-tab {
+    border: none;
+    border-bottom: none;
+    border-radius: 0;
+    padding: 0.875rem 2rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    min-width: 140px;
+    text-align: center;
+
+    &:hover:not(.p-tab-active) {
+      background: #f1f5f9;
+    }
+
+    &.p-tab-active {
+      background: var(--p-blue-700);
+      color: #ffffff;
+    }
+  }
+}
+
+// ─── Table Card ───────────────────────────────────────────────────────────────
+.table-card {
+}
+
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.875rem;
+}
+
+.table-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+// ─── Filter Button ────────────────────────────────────────────────────────────
+::ng-deep .btn-filter.p-button {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 6px;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: none;
+
+  &:hover {
+    background: #f8fafc !important;
+    border-color: var(--p-grey-50) !important;
+  }
+
+  &:focus {
+    box-shadow: none;
+  }
+}
+
+// ─── Table Styles ─────────────────────────────────────────────────────────────
+::ng-deep .budgeting-table {
+  &.p-datatable {
+    border: 1px solid var(--p-grey-50);
+    border-radius: 8px;
+    overflow: hidden;
+
+    .p-datatable-thead > tr > th {
+      border: none;
+      border-bottom: 1px solid var(--p-grey-50);
+      padding: 0.75rem 1rem;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .p-datatable-tbody > tr {
+      &:hover {
+        background: #f8fafc;
+      }
+
+      > td {
+        border: none;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 0.75rem 1rem;
+        font-size: 0.8125rem;
+      }
+
+      &:last-child > td {
+        border-bottom: none;
+      }
+    }
+
+    .p-datatable-emptymessage td {
+      height: 300px;
+      border: none !important;
+      text-align: center;
+      color: var(--p-grey-50);
+      font-size: 0.875rem;
+    }
+  }
+}
+
+.empty-cell {
+  height: 300px;
+}

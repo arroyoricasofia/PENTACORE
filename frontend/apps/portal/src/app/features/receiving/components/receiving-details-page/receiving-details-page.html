@@ -114,11 +114,22 @@
 
   <div class="section confirmationSection">
     <div class="sectionTitle">Confirmation</div>
+
+    <!-- Validation summary banner — only after a failed submit attempt -->
+    @if (submitted && !isConfirmationValid) {
+      <div class="validationBanner">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>Please fill in all required fields before confirming.</span>
+      </div>
+    }
+
     <div class="confirmationBody">
       <div class="confirmationForm">
         <div class="formRow">
-          <div class="formField">
-            <label class="fieldLabel" for="arrival-date">Date of Arrival</label>
+          <div class="formField" [class.fieldError]="isFieldInvalid('arrivalDate')">
+            <label class="fieldLabel" for="arrival-date">
+              Date of Arrival <span class="required">*</span>
+            </label>
             <p-datepicker
               id="arrival-date"
               [(ngModel)]="confirmation.arrivalDate"
@@ -128,9 +139,14 @@
               placeholder="mm/dd/yyyy"
               styleClass="confirmDatepicker"
             />
+            @if (isFieldInvalid('arrivalDate')) {
+              <span class="errorMsg">Date of Arrival is required</span>
+            }
           </div>
-          <div class="formField">
-            <label class="fieldLabel" for="verification-date">Verification Date</label>
+          <div class="formField" [class.fieldError]="isFieldInvalid('verificationDate')">
+            <label class="fieldLabel" for="verification-date">
+              Verification Date <span class="required">*</span>
+            </label>
             <p-datepicker
               id="verification-date"
               [(ngModel)]="confirmation.verificationDate"
@@ -140,11 +156,16 @@
               placeholder="mm/dd/yyyy"
               styleClass="confirmDatepicker"
             />
+            @if (isFieldInvalid('verificationDate')) {
+              <span class="errorMsg">Verification Date is required</span>
+            }
           </div>
         </div>
         <div class="formRow">
-          <div class="formField fullWidth">
-            <label class="fieldLabel" for="assistant-admin">Assistant Administrator</label>
+          <div class="formField fullWidth" [class.fieldError]="isFieldInvalid('assistantAdmin')">
+            <label class="fieldLabel" for="assistant-admin">
+              Assistant Administrator <span class="required">*</span>
+            </label>
             <p-select
               id="assistant-admin"
               [options]="adminOptions"
@@ -155,9 +176,17 @@
               [disabled]="isViewOnly"
               styleClass="confirmSelect"
             />
+            @if (isFieldInvalid('assistantAdmin')) {
+              <span class="errorMsg">Assistant Administrator is required</span>
+            }
           </div>
-          <div class="formField fullWidth">
-            <label class="fieldLabel" for="warehouse-supervisor">Warehouse Supervisor</label>
+          <div
+            class="formField fullWidth"
+            [class.fieldError]="isFieldInvalid('warehouseSupervisor')"
+          >
+            <label class="fieldLabel" for="warehouse-supervisor">
+              Warehouse Supervisor <span class="required">*</span>
+            </label>
             <p-select
               id="warehouse-supervisor"
               [options]="supervisorOptions"
@@ -168,6 +197,9 @@
               [disabled]="isViewOnly"
               styleClass="confirmSelect"
             />
+            @if (isFieldInvalid('warehouseSupervisor')) {
+              <span class="errorMsg">Warehouse Supervisor is required</span>
+            }
           </div>
         </div>
         <div class="formField">

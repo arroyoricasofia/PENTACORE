@@ -1,4 +1,5 @@
-<!-- adjustments-page.html -->
+<p-toast />
+
 <div class="adjustmentsPage">
   <div class="pageTitle"><p>Adjustments</p></div>
 
@@ -95,7 +96,14 @@
     }
 
     @for (order of paginatedOrders; track order.id) {
-      <div class="orderCard">
+      <div
+        class="orderCard"
+        role="button"
+        tabindex="0"
+        (click)="onCardClick(order)"
+        (keydown.enter)="onCardClick(order)"
+        (keydown.space)="onCardClick(order)"
+      >
         <!-- Order Header Row -->
         <div class="orderRow">
           <div class="orderInfo">
@@ -120,7 +128,12 @@
             </div>
           </div>
 
-          <div class="orderActions">
+          <div
+            class="orderActions"
+            role="presentation"
+            (click)="$event.stopPropagation()"
+            (keydown)="$event.stopPropagation()"
+          >
             @if (order.status === 'forApproval') {
               <p-button
                 label="Review and Confirm"

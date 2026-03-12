@@ -9,7 +9,7 @@ import {
   beforeCreate,
 } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, HasManyThrough } from '@adonisjs/lucid/types/relations'
-import { Measurement } from '@pentacore/models'
+import { ProductUnit } from '@pentacore/models'
 import Attribute from '#models/attribute'
 import Product from '#models/product'
 import AttributeValue from '#models/attribute_value'
@@ -28,13 +28,13 @@ export default class Category extends BaseModel {
   declare slug: string
 
   @column()
-  declare measurement: Measurement
+  declare measurement: ProductUnit
 
   @column()
   declare path: string
 
   @column()
-  declare returnPolicyId: number
+  declare returnPolicyId: number | null
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime

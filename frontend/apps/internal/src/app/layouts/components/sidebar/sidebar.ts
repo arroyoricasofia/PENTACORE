@@ -51,11 +51,6 @@ export class Sidebar {
           routerLink: '/accounts',
         },
         {
-          label: 'Categories',
-          icon: 'pi pi-fw pi-tag',
-          routerLink: '/category',
-        },
-        {
           label: 'Roles Management',
           icon: 'pi pi-fw pi-sitemap',
           routerLink: '/roles',
@@ -92,7 +87,7 @@ export class Sidebar {
     }
 
     if (!this.isSidebarCollapsed && item.children) {
-      this.menuItems.forEach((menuItem) => {
+      this.menuItems.forEach(menuItem => {
         menuItem.isActive = menuItem === item;
       });
 

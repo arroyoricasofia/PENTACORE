@@ -1,11 +1,4 @@
-import {
-  Component,
-  effect,
-  inject,
-  input,
-  OnInit,
-  untracked,
-} from '@angular/core';
+import { Component, effect, inject, input, OnInit, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -78,8 +71,7 @@ export class InventoryPage implements OnInit {
       const p = this.page() ?? 1;
       const ps = this.page_size() ?? 10;
 
-      const statusArray: InventoryStatus[] =
-        Array.isArray(s) ? s : [];
+      const statusArray: InventoryStatus[] = Array.isArray(s) ? s : [];
 
       untracked(() => {
         this.store.patch({
@@ -93,9 +85,8 @@ export class InventoryPage implements OnInit {
         });
 
         this.inventorySearchQuery = q;
-        this.selectedStatus = statusArray.length === 1
-          ? statusArray[0]
-          : (statusArray.length === 0 ? 'all' : null);
+        this.selectedStatus =
+          statusArray.length === 1 ? statusArray[0] : statusArray.length === 0 ? 'all' : null;
       });
     });
   }
@@ -167,17 +158,23 @@ export class InventoryPage implements OnInit {
 
   onInventorySearch(event: AutoCompleteCompleteEvent): void {
     const q = event.query.toLowerCase();
+    const items = this.store.items() as {
+      variation?: {
+        product?: { name?: string };
+        sku?: string;
+      };
+    }[];
+
     this.inventorySearchSuggestions = [
       ...new Set(
-        this.store
-          .items()
+        items
           .filter(
-            (i) =>
+            i =>
               i.variation?.product?.name?.toLowerCase().includes(q) ||
-              i.variation?.sku?.toLowerCase().includes(q),
+              i.variation?.sku?.toLowerCase().includes(q)
           )
-          .flatMap((i) => [i.variation?.product?.name ?? '', i.variation?.sku ?? ''])
-          .filter(Boolean),
+          .flatMap(i => [i.variation?.product?.name ?? '', i.variation?.sku ?? ''])
+          .filter((s): s is string => Boolean(s))
       ),
     ];
   }
@@ -200,9 +197,7 @@ export class InventoryPage implements OnInit {
   onPageChange(event: PaginatorState): void {
     const newRows = event.rows ?? this.store.pageSize();
     const newPage =
-      event.first !== undefined && event.rows
-        ? Math.floor(event.first / event.rows) + 1
-        : 1;
+      event.first !== undefined && event.rows ? Math.floor(event.first / event.rows) + 1 : 1;
 
     this.router.navigate([], {
       relativeTo: this.route,
@@ -211,7 +206,15 @@ export class InventoryPage implements OnInit {
     });
   }
 
-  computeStatus(item: { isActive: boolean; good: number; semiDamaged: number; damaged: number; reserved: number; criticalLevel: number; lowStockLevel: number }): InventoryStatus {
+  computeStatus(item: {
+    isActive: boolean;
+    good: number;
+    semiDamaged: number;
+    damaged: number;
+    reserved: number;
+    criticalLevel: number;
+    lowStockLevel: number;
+  }): InventoryStatus {
     if (!item.isActive) return InventoryStatus.UNAVAILABLE;
     const available = item.good + item.semiDamaged + item.damaged - item.reserved;
     if (available <= 0) return InventoryStatus.OUT_OF_STOCK;
@@ -221,15 +224,21 @@ export class InventoryPage implements OnInit {
   }
 
   getStatusSeverity(
-    status: string,
+    status: string
   ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
     switch (status) {
-      case InventoryStatus.IN_STOCK: return 'success';
-      case InventoryStatus.OUT_OF_STOCK: return 'danger';
-      case InventoryStatus.LOW_STOCK: return 'warn';
-      case InventoryStatus.CRITICAL: return 'warn';
-      case InventoryStatus.UNAVAILABLE: return 'secondary';
-      default: return 'info';
+      case InventoryStatus.IN_STOCK:
+        return 'success';
+      case InventoryStatus.OUT_OF_STOCK:
+        return 'danger';
+      case InventoryStatus.LOW_STOCK:
+        return 'warn';
+      case InventoryStatus.CRITICAL:
+        return 'warn';
+      case InventoryStatus.UNAVAILABLE:
+        return 'secondary';
+      default:
+        return 'info';
     }
   }
 
@@ -261,7 +270,7 @@ export class InventoryPage implements OnInit {
     statuses: { key: string; name: string }[];
   }) {
     const categoryKey = filter.category?.key;
-    const statusKeys = filter.statuses?.map((s) => s.key).filter(Boolean) || [];
+    const statusKeys = filter.statuses?.map(s => s.key).filter(Boolean) || [];
 
     let categoryId = null;
     let subCategoryId = null;

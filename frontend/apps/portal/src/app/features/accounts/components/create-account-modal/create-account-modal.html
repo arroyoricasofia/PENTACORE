@@ -1,0 +1,192 @@
+<p-dialog
+  [(visible)]="visible"
+  (onHide)="onClose()"
+  [modal]="true"
+  [closable]="false"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="add-employee-dialog"
+  [style]="{ width: '520px' }"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <button class="close-btn" (click)="onClose()">
+        <i class="pi pi-times"></i>
+      </button>
+      <span class="dialog-title">{{ isEdit ? 'EDIT EMPLOYEE' : 'ADD NEW EMPLOYEE' }}</span>
+    </div>
+  </ng-template>
+
+  <ng-template pTemplate="content">
+    <form [formGroup]="form" class="dialog-form">
+      <!-- Personal Details -->
+      <div class="form-section">
+        <div class="section-title">PERSONAL DETAILS</div>
+
+        <!-- Full Name -->
+        <div class="form-field">
+          <div class="form-row">
+            <label class="form-label" for="fullName">Full Name:</label>
+            <input
+              pInputText
+              id="fullName"
+              formControlName="fullName"
+              class="form-input form-input--full"
+              [ngClass]="{ 'input-error': isInvalid('fullName') }"
+            />
+          </div>
+          @if (isInvalid('fullName')) {
+            <div class="error-row">
+              <span class="error-msg">{{ getError('fullName') }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Email -->
+        <div class="form-field">
+          <div class="form-row">
+            <label class="form-label" for="email">Email Address:</label>
+            <input
+              pInputText
+              id="email"
+              formControlName="email"
+              class="form-input form-input--full"
+              [ngClass]="{ 'input-error': isInvalid('email') }"
+            />
+          </div>
+          @if (isInvalid('email')) {
+            <div class="error-row">
+              <span class="error-msg">{{ getError('email') }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Password -->
+        @if (!isEdit) {
+          <div class="form-field">
+            <div class="form-row">
+              <label class="form-label" for="password">Password:</label>
+              <p-password
+                inputId="password"
+                formControlName="password"
+                styleClass="form-password"
+                [ngClass]="{ 'field-invalid': isInvalid('password') }"
+                [feedback]="false"
+                [toggleMask]="true"
+              />
+            </div>
+            @if (isInvalid('password')) {
+              <div class="error-row">
+                <span class="error-msg">{{ getError('password') }}</span>
+              </div>
+            }
+          </div>
+
+          <!-- Confirm Password -->
+          <div class="form-field">
+            <div class="form-row">
+              <label class="form-label" for="confirmPassword">Confirm Password:</label>
+              <p-password
+                inputId="confirmPassword"
+                formControlName="confirmPassword"
+                styleClass="form-password"
+                [ngClass]="{
+                  'field-invalid':
+                    isInvalid('confirmPassword') || isGroupInvalid('passwordMismatch'),
+                }"
+                [feedback]="false"
+                [toggleMask]="true"
+              />
+            </div>
+            @if (isInvalid('confirmPassword')) {
+              <div class="error-row">
+                <span class="error-msg">{{ getError('confirmPassword') }}</span>
+              </div>
+            }
+            @if (!isInvalid('confirmPassword') && isGroupInvalid('passwordMismatch')) {
+              <div class="error-row">
+                <span class="error-msg">Passwords do not match.</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- System Access and Roles -->
+      <div class="form-section">
+        <div class="section-title">SYSTEM ACCESS AND ROLES</div>
+
+        <!-- Assigned Role -->
+        <div class="form-field">
+          <div class="form-row">
+            <label class="form-label" for="assignedRole">Assigned Role:</label>
+            <p-select
+              inputId="assignedRole"
+              formControlName="assignedRole"
+              [options]="roleOptions"
+              optionLabel="label"
+              optionValue="value"
+              styleClass="form-select"
+              [style]="{ width: '220px' }"
+              [ngClass]="{ 'field-invalid': isInvalid('assignedRole') }"
+              placeholder=" "
+            />
+          </div>
+          @if (isInvalid('assignedRole')) {
+            <div class="error-row">
+              <span class="error-msg">{{ getError('assignedRole') }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Warehouse Access -->
+        <div class="form-field">
+          <div class="subsection-label">Warehouse Access:</div>
+          <div class="checkbox-grid">
+            @for (wh of warehouseOptions; track wh) {
+              <div class="checkbox-item">
+                <p-checkbox formControlName="warehouseAccess" [value]="wh" [inputId]="'wh-' + wh" />
+                <label [for]="'wh-' + wh" class="checkbox-label">{{ wh }}</label>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Account Status -->
+        <div class="form-field">
+          <div class="subsection-label">Account Status:</div>
+          <div class="radio-group">
+            <div class="radio-item">
+              <p-radiobutton
+                formControlName="accountStatus"
+                value="Active"
+                inputId="status-active"
+              />
+              <label for="status-active" class="radio-label">Active</label>
+            </div>
+            <div class="radio-item">
+              <p-radiobutton
+                formControlName="accountStatus"
+                value="Inactive"
+                inputId="status-inactive"
+              />
+              <label for="status-inactive" class="radio-label">Inactive</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button
+        [label]="isEdit ? 'Save Changes' : 'Create Employee'"
+        severity="primary"
+        (onClick)="onSubmit()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<p-confirmDialog />

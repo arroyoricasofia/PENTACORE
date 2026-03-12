@@ -1,1 +1,146 @@
-<p>categories-selector works!</p>
+<button class="burger-btn" (click)="toggleSidebar()">
+  <div class="bar"></div>
+  <div class="bar"></div>
+  <div class="bar"></div>
+</button>
+
+<!-- ✅ Fix 1: Added role, tabindex, and keyboard events to overlay div -->
+<div
+  class="mobile-overlay"
+  [class.active]="isSidebarOpen"
+  (click)="toggleSidebar()"
+  (keydown.enter)="toggleSidebar()"
+  (keydown.space)="toggleSidebar()"
+  role="button"
+  tabindex="0"
+  aria-label="Close sidebar"
+></div>
+
+<div class="category-wrapper" [class.open]="isSidebarOpen">
+  <div class="category-header">
+    <h2 class="title">Categories</h2>
+    <button class="close-btn" (click)="toggleSidebar()">&times;</button>
+  </div>
+
+  <ul class="category-list">
+    <li>
+      <!-- ✅ Fix 2: Added role, tabindex, keyboard events + replaced *ngIf with @if -->
+      <div
+        class="item-row active-header"
+        (click)="toggleCategory(0)"
+        (keydown.enter)="toggleCategory(0)"
+        (keydown.space)="toggleCategory(0)"
+        role="button"
+        tabindex="0"
+        [attr.aria-expanded]="isOpen[0]"
+      >
+        <span class="arrow-icon" [class.expanded]="isOpen[0]">
+          <svg width="14" height="14" viewBox="0 0 24 24">
+            <path d="M7 10l5 5 5-5z" fill="currentColor" />
+          </svg>
+        </span>
+        Marine Plywood
+      </div>
+
+      <!-- ✅ Fix 3: Replaced *ngIf with @if -->
+      @if (isOpen[0]) {
+        <ul class="category-list">
+          <li>
+            <!-- ✅ Fix 4: Added role, tabindex, keyboard events -->
+            <div
+              class="item-row sub-highlight"
+              (click)="toggleCategory(1)"
+              (keydown.enter)="toggleCategory(1)"
+              (keydown.space)="toggleCategory(1)"
+              role="button"
+              tabindex="0"
+              [attr.aria-expanded]="isOpen[1]"
+            >
+              <span class="arrow-icon" [class.expanded]="isOpen[1]">
+                <svg width="14" height="14" viewBox="0 0 24 24">
+                  <path d="M7 10l5 5 5-5z" fill="currentColor" />
+                </svg>
+              </span>
+              Melamine Laminated Marine Plywood
+            </div>
+
+            <!-- ✅ Fix 5: Replaced *ngIf with @if -->
+            @if (isOpen[1]) {
+              <ul class="category-list">
+                <!-- ✅ Fix 6: Added role, tabindex, keyboard events to <li> items -->
+                <li
+                  class="item-row plain-row indent-lg"
+                  [class.active-selection]="selectedCategory === 'Wood Grain'"
+                  (click)="selectCategory('Wood Grain')"
+                  (keydown.enter)="selectCategory('Wood Grain')"
+                  (keydown.space)="selectCategory('Wood Grain')"
+                  role="option"
+                  tabindex="0"
+                  [attr.aria-selected]="selectedCategory === 'Wood Grain'"
+                >
+                  Wood Grain
+                </li>
+
+                <li
+                  class="item-row plain-row indent-lg"
+                  [class.active-selection]="selectedCategory === 'Plain'"
+                  (click)="selectCategory('Plain')"
+                  (keydown.enter)="selectCategory('Plain')"
+                  (keydown.space)="selectCategory('Plain')"
+                  role="option"
+                  tabindex="0"
+                  [attr.aria-selected]="selectedCategory === 'Plain'"
+                >
+                  Plain
+                </li>
+              </ul>
+            }
+          </li>
+        </ul>
+      }
+    </li>
+
+    <!-- ✅ Fix 7: Replaced *ngFor with @for + added role, tabindex, keyboard events -->
+    @for (
+      cat of [
+        'Melamine Laminated Marine Plywood',
+        'PVC Board',
+        'Medium Density Fiberboard',
+        'HPL Laminate',
+      ];
+      track cat
+    ) {
+      <li
+        class="item-row plain-row"
+        [class.active-selection]="selectedCategory === cat"
+        (click)="selectCategory(cat)"
+        (keydown.enter)="selectCategory(cat)"
+        (keydown.space)="selectCategory(cat)"
+        role="option"
+        tabindex="0"
+        [attr.aria-selected]="selectedCategory === cat"
+      >
+        {{ cat }}
+      </li>
+    }
+
+    <!-- ✅ Fix 8: Added role, tabindex, keyboard events -->
+    <li
+      class="item-row plain-row"
+      [class.active-selection]="selectedCategory === 'PVC Edgeband'"
+      (click)="selectCategory('PVC Edgeband')"
+      (keydown.enter)="selectCategory('PVC Edgeband')"
+      (keydown.space)="selectCategory('PVC Edgeband')"
+      role="option"
+      tabindex="0"
+      [attr.aria-selected]="selectedCategory === 'PVC Edgeband'"
+    >
+      <span class="arrow-icon side-arrow">
+        <svg width="14" height="14" viewBox="0 0 24 24">
+          <path d="M7 10l5 5 5-5z" fill="currentColor" />
+        </svg>
+      </span>
+      PVC Edgeband
+    </li>
+  </ul>
+</div>
