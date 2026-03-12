@@ -16,7 +16,7 @@ export default class PurchaseOrder extends BaseModel {
   declare supplierId: string
 
   @column()
-  declare budgetingId: number
+  declare budgetingId: number | null
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime

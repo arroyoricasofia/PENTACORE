@@ -1,7 +1,8 @@
 ﻿import logger from '@adonisjs/core/services/logger'
 import SubCategory from '#models/sub_category'
-import { normalize } from '@pentacore/utils'
+import { createSlug } from '@pentacore/utils'
 import cache from '@adonisjs/cache/services/main'
+import Category from '#models/category'
 
 export default class SubCategoriesService {
   async getCategorySubCategories(categoryId: number) {
@@ -22,10 +23,11 @@ export default class SubCategoriesService {
 
   async createSubCategory(name: string, categoryId: number) {
     logger.info('Creating Sub Category', { name, categoryId })
+    const category = await Category.findOrFail(categoryId)
     const subCategory = await SubCategory.create({
       name: name,
       categoryId: categoryId,
-      slug: normalize(name),
+      slug: `${category.slug}-${createSlug(name)}`,
     })
 
     if (!subCategory) {

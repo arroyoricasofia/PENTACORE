@@ -91,9 +91,8 @@
               <div class="badges">
                 <span class="badge mainBadge">Main Category</span>
                 <span class="badge countBadge"
-                  >{{ category.subcategories.length }} Subcategories</span
+                  >{{ category.subCategories?.length || 0 }} Subcategories</span
                 >
-                <span class="badge countBadge">{{ category.productCount }} products</span>
               </div>
               <div
                 class="actions"
@@ -103,15 +102,6 @@
                 role="group"
               >
                 <p-button
-                  icon="pi pi-file-edit"
-                  [text]="true"
-                  [plain]="true"
-                  pTooltip="Edit Category"
-                  tooltipPosition="top"
-                  (onClick)="onEditCategory(category)"
-                  class="actionBtn"
-                />
-                <p-button
                   label="View Details"
                   [outlined]="true"
                   severity="secondary"
@@ -119,29 +109,26 @@
                   class="viewDetailsBtn"
                 />
                 <p-button
-                  icon="pi pi-trash"
+                  icon="pi pi-ellipsis-v"
                   [text]="true"
-                  severity="danger"
-                  pTooltip="Delete Category"
-                  tooltipPosition="left"
-                  (onClick)="onDeleteCategory(category)"
-                  class="deleteBtn"
+                  [plain]="true"
+                  (onClick)="toggleCategoryMenu($event, categoryMenu, category)"
+                  class="actionBtn"
                 />
               </div>
             </div>
           </div>
 
           <!-- Subcategories -->
-          @if (category.expanded && category.subcategories.length > 0) {
+          @if (category.expanded && category.subCategories && category.subCategories.length > 0) {
             <div class="subcategoriesList">
-              @for (sub of category.subcategories; track sub.id) {
+              @for (sub of category.subCategories; track sub.id) {
                 <div class="categoryRow subcategoryRow">
                   <div class="categoryLeft subcategoryLeft">
                     <span class="subcategoryName">{{ sub.name }}</span>
                   </div>
                   <div class="categoryRight">
                     <div class="badges">
-                      <span class="badge countBadge">{{ sub.productCount }} products</span>
                     </div>
                     <div
                       class="actions"
@@ -151,29 +138,11 @@
                       role="group"
                     >
                       <p-button
-                        icon="pi pi-file-edit"
+                        icon="pi pi-ellipsis-v"
                         [text]="true"
                         [plain]="true"
-                        pTooltip="Edit Subcategory"
-                        tooltipPosition="top"
-                        (onClick)="onEditSubcategory(sub)"
+                        (onClick)="toggleSubcategoryMenu($event, subcategoryMenu, sub, category)"
                         class="actionBtn"
-                      />
-                      <p-button
-                        label="View Details"
-                        [outlined]="true"
-                        severity="secondary"
-                        (onClick)="onViewSubcategory(sub)"
-                        class="viewDetailsBtn"
-                      />
-                      <p-button
-                        icon="pi pi-trash"
-                        [text]="true"
-                        severity="danger"
-                        pTooltip="Delete Subcategory"
-                        tooltipPosition="left"
-                        (onClick)="onDeleteSubcategory(sub, category)"
-                        class="deleteBtn"
                       />
                     </div>
                   </div>
@@ -186,4 +155,6 @@
     }
   </div>
   <p-confirmDialog />
+  <p-menu #categoryMenu [popup]="true" [model]="categoryMenuItems"></p-menu>
+  <p-menu #subcategoryMenu [popup]="true" [model]="subcategoryMenuItems"></p-menu>
 </div>

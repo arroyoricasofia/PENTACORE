@@ -36,6 +36,7 @@ export type ScannedRoutes = {
     'categories.update_name': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_return_policy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.update_unit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.show_by_slug': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'categories.sub_categories.index': { paramsTuple: [ParamValue]; params: {'category_id': ParamValue} }
@@ -233,6 +234,7 @@ export type ScannedRoutes = {
     'categories.update_name': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_return_policy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.update_unit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.sub_categories.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.values.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue,'id': ParamValue} }

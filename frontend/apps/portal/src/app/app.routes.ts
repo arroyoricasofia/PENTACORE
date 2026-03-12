@@ -45,6 +45,10 @@ export const routes: Routes = [
           import('./features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES),
       },
       {
+        path: 'suppliers',
+        loadChildren: () => import('./features/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
+      },
+      {
         path: 'releasing',
         loadChildren: () =>
           import('./features/releasing/releasing.routes').then(m => m.RELEASING_ROUTES),
@@ -69,11 +73,11 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/accounts/accounts.routes').then(m => m.ACCOUNTS_ROUTES),
       },
-      {
-        path: 'budgeting',
-        loadChildren: () =>
-          import('./features/budgeting/budgeting.routes').then(m => m.BUDGETING_ROUTES),
-      },
+      // {
+      //   path: 'budgeting',
+      //   loadChildren: () =>
+      //     import('./features/budgeting/budgeting.routes').then(m => m.BUDGETING_ROUTES),
+      // },
       {
         path: 'content-management',
         loadComponent: () =>

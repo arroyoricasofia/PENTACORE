@@ -124,11 +124,11 @@ export class Sidebar {
           icon: 'pi pi-fw pi-user',
           routerLink: '/accounts',
         },
-        {
-          label: 'Budgeting',
-          icon: 'pi pi-fw pi-dollar',
-          routerLink: '/budgeting',
-        },
+        // {
+        //   label: 'Budgeting',
+        //   icon: 'pi pi-fw pi-dollar',
+        //   routerLink: '/budgeting',
+        // },
         {
           label: 'Content Management',
           icon: 'pi pi-fw pi-file-edit',

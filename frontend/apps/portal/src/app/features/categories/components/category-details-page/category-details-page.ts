@@ -2,9 +2,19 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { EditorModule } from 'primeng/editor';
+import { FormsModule } from '@angular/forms';
+import { InputTextModule } from 'primeng/inputtext';
+import { FloatLabelModule } from 'primeng/floatlabel';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { MessageService } from 'primeng/api';
+import {
+  ReturnPolicyListModal,
+} from '../return-policy-list-modal/return-policy-list-modal';
+import { ReturnPolicyApiService } from '../../services/return-policy-api';
+import { ReturnPolicy } from '@pentacore/models';
 
 interface Subcategory {
   id: string;
@@ -28,12 +38,26 @@ interface CategoryDetail {
   lastModified: Date;
   subcategories: Subcategory[];
   variations: Variation[];
+  returnPolicyName?: string;
   returnPolicy: string;
 }
 
 @Component({
   selector: 'app-category-details-page',
-  imports: [ButtonModule, CommonModule, DatePipe, TagModule, TooltipModule, SkeletonModule],
+  imports: [
+    ButtonModule,
+    CommonModule,
+    DatePipe,
+    TagModule,
+    TooltipModule,
+    SkeletonModule,
+    EditorModule,
+    FormsModule,
+    InputTextModule,
+    FloatLabelModule,
+    ReturnPolicyListModal,
+  ],
+  providers: [MessageService],
   templateUrl: './category-details-page.html',
   styleUrl: './category-details-page.scss',
 })
@@ -41,9 +65,14 @@ export class CategoryDetailsPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
+  private returnPolicyApi = inject(ReturnPolicyApiService);
+  private messageService = inject(MessageService);
 
   isLoading = true;
   skeletonItems = Array(3); // 3 placeholder rows per section
+
+  showReturnPolicyDialog = false;
+  returnPolicies: ReturnPolicy[] = [];
 
   navigateToCategories() {
     this.router.navigate(['/category']);
@@ -144,8 +173,48 @@ export class CategoryDetailsPage implements OnInit {
     console.log('Delete variation:', variation.id);
   }
 
-  onEditReturnPolicy(): void {
-    console.log('Edit return policy');
+  loadReturnPolicies(): void {
+    this.returnPolicyApi.getAll().subscribe({
+      next: (policies: ReturnPolicy[]) => {
+        this.returnPolicies = policies;
+      },
+      error: (err: unknown) => {
+        console.error('Failed to load return policies', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load return policies',
+        });
+      },
+    });
+  }
+
+  openReturnPolicyDialog(): void {
+    if (this.returnPolicies.length === 0) {
+      this.loadReturnPolicies();
+    }
+    this.showReturnPolicyDialog = true;
+  }
+
+  onPolicySelected(policy: ReturnPolicy): void {
+    this.category.returnPolicyName = policy.name;
+    this.category.returnPolicy = policy.content;
+    this.saveReturnPolicy();
+  }
+
+  clearSelectedPolicy(): void {
+    this.category.returnPolicyName = '';
+    this.category.returnPolicy = '';
+    this.saveReturnPolicy();
+  }
+
+  onPolicyContentChange(_event: unknown): void {
+    // Optionally auto-save or debounce saving changes typed in the editor
+  }
+
+  private saveReturnPolicy(): void {
+    console.log('Saving return policy to API for category', this.categoryId, ':', this.category.returnPolicyName);
+    // TODO: Connect to backend service to update category return policy
   }
 
   getStatusStyle(status: string): Record<string, string> {

@@ -6,35 +6,58 @@ import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { EditorModule } from 'primeng/editor';
 import { TreeSelectModule } from 'primeng/treeselect';
-import { TreeNode } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
 import { ChipModule } from 'primeng/chip';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  ReturnPolicy,
-  ReturnPolicyListModal,
-} from '../return-policy-list-modal/return-policy-list-modal';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { RadioButtonModule } from 'primeng/radiobutton';
 import { SelectModule } from 'primeng/select';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { Measurement, ProductUnit } from '@pentacore/models';
+import { CategoryCreateRequest } from '@pentacore/validators';
+import { CategoriesApiService } from '../../services/categories-api';
+
+const productUnitOptions = Object.entries(ProductUnit).map(([key, value]) => ({
+  label: key.replace(/_/g, ' '),
+  value: value,
+}));
+
+const measurementAbbreviations: Record<string, string> = {
+  [Measurement.NONE]: '',
+  [Measurement.METERS]: 'm',
+  [Measurement.CENTIMETERS]: 'cm',
+  [Measurement.MILLIMETERS]: 'mm',
+  [Measurement.KILOMETERS]: 'km',
+  [Measurement.FEET]: 'ft',
+  [Measurement.INCHES]: 'in',
+  [Measurement.YARDS]: 'yd',
+  [Measurement.SQUARE_METERS]: 'sq m',
+  [Measurement.SQUARE_CENTIMETERS]: 'sq cm',
+  [Measurement.SQUARE_FEET]: 'sq ft',
+  [Measurement.SQUARE_INCHES]: 'sq in',
+  [Measurement.ACRES]: 'ac',
+  [Measurement.HECTARES]: 'ha',
+  [Measurement.KILOGRAMS]: 'kg',
+  [Measurement.GRAMS]: 'g',
+  [Measurement.MILLIGRAMS]: 'mg',
+  [Measurement.POUNDS]: 'lb',
+  [Measurement.OUNCES]: 'oz',
+  [Measurement.TONS]: 't',
+  [Measurement.LITERS]: 'L',
+  [Measurement.MILLILITERS]: 'mL',
+  [Measurement.CUBIC_METERS]: 'cu m',
+  [Measurement.CUBIC_FEET]: 'cu ft',
+  [Measurement.GALLONS]: 'gal',
+  [Measurement.FLUID_OUNCES]: 'fl oz',
+};
 
 interface Subcategory {
   id: string;
   name: string;
 }
-
-// Dimension type options
-export type DimensionType =
-  | 'none'
-  | 'width_height'
-  | 'length_height'
-  | 'width_length'
-  | 'width_length_height';
 
 interface VariationValue {
   id: string;
@@ -47,12 +70,7 @@ interface VariationAttribute {
   values: VariationValue[];
   newValue: string;
   isEditing?: boolean;
-  dimensionType: DimensionType;
-  // Dimension input fields
-  dimensionWidth?: number | null;
-  dimensionLength?: number | null;
-  dimensionHeight?: number | null;
-  unitOfMeasure: string;
+  measurement: Measurement;
 }
 
 @Component({
@@ -69,9 +87,7 @@ interface VariationAttribute {
     ChipModule,
     CardModule,
     ReactiveFormsModule,
-    ReturnPolicyListModal,
     InputNumberModule,
-    RadioButtonModule,
     SelectModule,
     ConfirmDialogModule,
     SkeletonModule,
@@ -83,11 +99,7 @@ interface VariationAttribute {
 })
 export class CreateCategory implements OnInit {
   categoryForm: FormGroup;
-  categories: TreeNode[] = [];
   attributes: VariationAttribute[] = [];
-  showAddAttributeDialog = false;
-  showReturnPolicyDialog = false;
-  returnPolicies: ReturnPolicy[] = [];
 
   isEditMode = false;
   isLoading = false;
@@ -97,46 +109,37 @@ export class CreateCategory implements OnInit {
   subcategories: Subcategory[] = [];
   newSubcategoryName = '';
 
-  categoryNames: { id: string; name: string }[] = [];
-  newCategoryName = '';
-
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private categoriesApi = inject(CategoriesApiService);
 
   private cdr = inject(ChangeDetectorRef);
 
-  dimensionTypeOptions: { label: string; value: DimensionType }[] = [
-    { label: 'No dimensional input', value: 'none' },
-    { label: 'Use dimensional input (Width × Height)', value: 'width_height' },
-    { label: 'Use dimensional input (Length × Height)', value: 'length_height' },
-    { label: 'Use dimensional input (Width × Length)', value: 'width_length' },
-    { label: 'Use dimensional input (Width × Length × Height)', value: 'width_length_height' },
-  ];
+  measurementOptions = Object.entries(Measurement).map(([key, value]) => {
+    const abbr = measurementAbbreviations[value];
+    const name = key.replace(/_/g, ' ').toLowerCase();
+    return {
+      label: abbr ? `${name} (${abbr})` : name,
+      value: value,
+    };
+  });
 
-  unitOptions = [
-    { label: 'None', value: 'none' },
-    { label: 'Feet (ft)', value: 'ft' },
-    { label: 'Meters (m)', value: 'm' },
-    { label: 'Inches (in)', value: 'in' },
-    { label: 'Centimeters (cm)', value: 'cm' },
-    { label: 'Millimeters (mm)', value: 'mm' },
-  ];
+  productUnitOptions = productUnitOptions.map(opt => ({
+    ...opt,
+    label: opt.label.toLowerCase()
+  }));
 
   constructor() {
     this.categoryForm = this.fb.group({
-      parentCategories: [null],
-      returnPolicyName: [''],
-      returnPolicy: [''],
+      categoryName: [''],
+      measurement: [ProductUnit.NONE],
     });
   }
 
   ngOnInit(): void {
-    this.loadCategories();
-    this.loadReturnPolicies();
-
     this.categoryId = this.route.snapshot.queryParamMap.get('id');
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
 
@@ -145,80 +148,20 @@ export class CreateCategory implements OnInit {
     } else {
       this.loadInitialAttributes();
     }
-
-    // When a parent category is selected, clear variations and policy data
-    this.categoryForm.get('parentCategories')?.valueChanges.subscribe((value) => {
-      if (value) {
-        this.attributes = [];
-        this.categoryForm.patchValue({ returnPolicyName: '', returnPolicy: '' });
-      }
-    });
-  }
-
-  loadCategories(): void {
-    this.categories = [
-      {
-        key: '0',
-        label: 'Category 1',
-        children: [
-          { key: '0-0', label: 'Subcategory 1-1' },
-          { key: '0-1', label: 'Subcategory 1-2' },
-        ],
-      },
-      {
-        key: '1',
-        label: 'Category 2',
-        children: [
-          { key: '1-0', label: 'Subcategory 2-1' },
-          { key: '1-1', label: 'Subcategory 2-2' },
-        ],
-      },
-    ];
   }
 
   loadCategory(): void {
+    // TODO: implement actual loading
     this.isLoading = true;
 
     setTimeout(() => {
-      this.categoryForm.patchValue({
-        returnPolicyName: '30-Day Return Policy',
-        returnPolicy: '',
-      });
-      this.categoryNames = [{ id: '1', name: 'Marine Plywood' }];
-      this.subcategories = [{ id: '1', name: 'Woodgrains' }];
-      this.loadInitialAttributes();
       this.isLoading = false;
       this.cdr.detectChanges();
-    }, 1500);
+    }, 500);
   }
 
   loadInitialAttributes(): void {
-    this.attributes = [
-      {
-        id: '1',
-        name: 'Size',
-        values: [{ id: '1', label: '4 × 8 ft' }],
-        newValue: '',
-        isEditing: true,
-        dimensionType: 'length_height',
-        unitOfMeasure: 'ft',
-        dimensionWidth: null,
-        dimensionLength: null,
-        dimensionHeight: null,
-      },
-      {
-        id: '2',
-        name: 'Faces',
-        values: [{ id: '1', label: 'Single' }],
-        newValue: '',
-        isEditing: false,
-        dimensionType: 'none',
-        unitOfMeasure: 'none',
-        dimensionWidth: null,
-        dimensionLength: null,
-        dimensionHeight: null,
-      },
-    ];
+    this.attributes = [];
   }
 
   addAttributeInline(): void {
@@ -228,11 +171,7 @@ export class CreateCategory implements OnInit {
       values: [],
       newValue: '',
       isEditing: true,
-      dimensionType: 'none',
-      unitOfMeasure: 'none',
-      dimensionWidth: null,
-      dimensionLength: null,
-      dimensionHeight: null,
+      measurement: Measurement.NONE,
     };
     this.attributes.push(newAttr);
   }
@@ -251,79 +190,24 @@ export class CreateCategory implements OnInit {
     this.attributes = this.attributes.filter((attr) => attr.id !== attributeId);
   }
 
-  /** Returns true if the selected dimensionType uses dimensional inputs */
-  isDimensional(attribute: VariationAttribute): boolean {
-    return attribute.dimensionType !== 'none';
-  }
-
-  /** Returns whether a given dimension axis is active for the attribute */
-  hasWidth(attr: VariationAttribute): boolean {
-    return ['width_height', 'width_length', 'width_length_height'].includes(attr.dimensionType);
-  }
-
-  hasLength(attr: VariationAttribute): boolean {
-    return ['length_height', 'width_length', 'width_length_height'].includes(attr.dimensionType);
-  }
-
-  hasHeight(attr: VariationAttribute): boolean {
-    return ['width_height', 'length_height', 'width_length_height'].includes(attr.dimensionType);
-  }
-
   addValue(attribute: VariationAttribute): void {
-    if (attribute.newValue.trim()) {
-      const unit = attribute.unitOfMeasure !== 'none' ? ` ${attribute.unitOfMeasure}` : '';
+    const rawVal = attribute.newValue.trim();
+    if (rawVal) {
       attribute.values.push({
         id: Date.now().toString(),
-        label: `${attribute.newValue.trim()}${unit}`,
+        label: rawVal,
       });
       attribute.newValue = '';
     }
   }
 
-  addDimensionalValue(attribute: VariationAttribute): void {
-    const parts: string[] = [];
-    if (this.hasWidth(attribute) && attribute.dimensionWidth)
-      parts.push(`${attribute.dimensionWidth}`);
-    if (this.hasLength(attribute) && attribute.dimensionLength)
-      parts.push(`${attribute.dimensionLength}`);
-    if (this.hasHeight(attribute) && attribute.dimensionHeight)
-      parts.push(`${attribute.dimensionHeight}`);
-
-    if (parts.length > 0) {
-      const unit = attribute.unitOfMeasure !== 'none' ? ` ${attribute.unitOfMeasure}` : '';
-      const label = parts.join(' × ') + unit;
-      attribute.values.push({ id: Date.now().toString(), label });
-      attribute.dimensionWidth = null;
-      attribute.dimensionLength = null;
-      attribute.dimensionHeight = null;
-    }
-  }
-
-  isDimensionalAddDisabled(attribute: VariationAttribute): boolean {
-    if (this.hasWidth(attribute) && !attribute.dimensionWidth) return true;
-    if (this.hasLength(attribute) && !attribute.dimensionLength) return true;
-    if (this.hasHeight(attribute) && !attribute.dimensionHeight) return true;
-    return false;
+  getFormattedValue(attribute: VariationAttribute, rawValue: string): string {
+    const abbr = measurementAbbreviations[attribute.measurement];
+    return abbr ? `${rawValue}${abbr}` : rawValue;
   }
 
   removeValue(attribute: VariationAttribute, valueId: string): void {
     attribute.values = attribute.values.filter((val) => val.id !== valueId);
-  }
-
-  get isSubcategory(): boolean {
-    return !!this.categoryForm.get('parentCategories')?.value;
-  }
-
-  addCategoryName(): void {
-    const name = this.newCategoryName.trim();
-    if (name && !this.categoryNames.find((c) => c.name.toLowerCase() === name.toLowerCase())) {
-      this.categoryNames.push({ id: Date.now().toString(), name });
-      this.newCategoryName = '';
-    }
-  }
-
-  removeCategoryName(id: string): void {
-    this.categoryNames = this.categoryNames.filter((c) => c.id !== id);
   }
 
   addSubcategory(): void {
@@ -336,53 +220,6 @@ export class CreateCategory implements OnInit {
 
   removeSubcategory(id: string): void {
     this.subcategories = this.subcategories.filter((s) => s.id !== id);
-  }
-
-  loadReturnPolicies(): void {
-    this.returnPolicies = [
-      {
-        id: '1',
-        name: '30-Day Return Policy',
-        content:
-          'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
-      },
-      {
-        id: '2',
-        name: '60-Day Return Policy',
-        content:
-          'Items can be returned within 60 days of purchase for a full refund. Products must be in original condition with tags attached.',
-      },
-      {
-        id: '3',
-        name: '90-Day Return Policy',
-        content:
-          'Items can be returned within 90 days of purchase for a full refund. Products must be in original condition with all original packaging.',
-      },
-      {
-        id: '4',
-        name: 'No Returns',
-        content:
-          'All sales are final. No returns, refunds, or exchanges will be accepted for products in this category.',
-      },
-    ];
-  }
-
-  openReturnPolicyDialog(): void {
-    this.showReturnPolicyDialog = true;
-  }
-
-  onPolicySelected(policy: ReturnPolicy): void {
-    this.categoryForm.patchValue({
-      returnPolicyName: policy.name,
-      returnPolicy: policy.content,
-    });
-  }
-
-  clearSelectedPolicy(): void {
-    this.categoryForm.patchValue({
-      returnPolicyName: '',
-      returnPolicy: '',
-    });
   }
 
   onCancel(): void {
@@ -402,35 +239,45 @@ export class CreateCategory implements OnInit {
     });
   }
 
-  get hasCategories(): boolean {
-    return this.categoryNames.length > 0;
+  get hasCategoryName(): boolean {
+    return !!this.categoryForm.get('categoryName')?.value?.trim();
   }
 
   onSubmit(): void {
-    if (this.categoryForm.valid && this.hasCategories) {
+    if (this.categoryForm.valid && this.hasCategoryName) {
+      const formValue = this.categoryForm.value;
       const formData = {
-        parentCategories: this.categoryForm.value.parentCategories,
-        categoryNames: this.categoryNames.map((c) => c.name),
-        ...(!this.isSubcategory && {
-          attributes: this.attributes.map((attr) => ({
-            name: attr.name,
-            dimensionType: attr.dimensionType,
-            unitOfMeasure: attr.unitOfMeasure,
-            values: attr.values.map((v) => v.label),
-          })),
-          returnPolicyName: this.categoryForm.value.returnPolicyName,
-          returnPolicy: this.categoryForm.value.returnPolicy,
-        }),
+        name: formValue.categoryName,
+        measurement: formValue.measurement,
+        subCategories: this.subcategories.length > 0 ? this.subcategories.map((s) => s.name) : undefined,
+        attributes: this.attributes.length > 0 ? this.attributes.map((attr) => ({
+          attributes: { [attr.name]: attr.values.map((v) => v.label) },
+          measurement: attr.measurement,
+        })) : undefined,
       };
 
       if (this.isEditMode) {
         console.log('Updating category:', this.categoryId);
         this.router.navigate(['/category'], { queryParams: { toast: 'updated' } });
       } else {
-        console.log('Creating categories:', formData);
-        this.router.navigate(['/category'], { queryParams: { toast: 'created' } });
+        this.isLoading = true;
+        this.categoriesApi.create(formData as unknown as CategoryCreateRequest).subscribe({
+          next: () => {
+            this.isLoading = false;
+            this.router.navigate(['/category'], { queryParams: { toast: 'created' } });
+          },
+          error: (err: unknown) => {
+            this.isLoading = false;
+            console.error('Failed to create category:', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to create category. Please try again.',
+            });
+            this.cdr.detectChanges();
+          },
+        });
       }
-      console.log('Form Data:', formData);
     }
   }
 }

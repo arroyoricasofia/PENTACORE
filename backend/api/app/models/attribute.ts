@@ -17,7 +17,7 @@ export default class Attribute extends BaseModel {
   declare categoryId: number
 
   @column()
-  declare measurement: Measurement
+  declare measurement: Measurement | null
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime

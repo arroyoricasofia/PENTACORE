@@ -24,6 +24,7 @@ export * from './enums/physical_count_report_status.js'
 export * from './enums/physical_count_variance_status.js'
 export * from './enums/stock_source_type.js'
 export * from './enums/product_status.js'
+export * from './enums/product_unit.js'
 
 
 // dtos

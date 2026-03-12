@@ -5,12 +5,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { RadioButtonModule } from 'primeng/radiobutton';
 
-export interface ReturnPolicy {
-  id: string;
-  name: string;
-  content: string;
-  description?: string;
-}
+import { ReturnPolicy } from '@pentacore/models';
 @Component({
   selector: 'app-return-policy-list-modal',
   imports: [DialogModule, ButtonModule, RadioButtonModule, CommonModule, FormsModule],
@@ -24,9 +19,9 @@ export class ReturnPolicyListModal {
   @Output() policySelected = new EventEmitter<ReturnPolicy>();
 
   selectedPolicy: ReturnPolicy | null = null;
-  expandedPolicyId: string | null = null;
+  expandedPolicyId: number | null = null;
 
-  toggleExpand(policyId: string, event: Event): void {
+  toggleExpand(policyId: number, event: Event): void {
     event.preventDefault();
     event.stopPropagation();
     this.expandedPolicyId = this.expandedPolicyId === policyId ? null : policyId;

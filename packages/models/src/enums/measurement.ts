@@ -1,13 +1,6 @@
 ﻿export enum Measurement {
     NONE = '',
 
-    // Count/Quantity
-    PIECES = 'pieces',
-    UNITS = 'units',
-    PAIRS = 'pairs',
-    SETS = 'sets',
-    DOZEN = 'dozen',
-
     // Length
     METERS = 'meters',
     CENTIMETERS = 'centimeters',

@@ -7,6 +7,7 @@ import {
 } from '@pentacore/validators'
 import { z } from 'zod'
 import logger from '@adonisjs/core/services/logger'
+import { ProductUnit } from '@pentacore/models'
 
 @inject()
 export default class CategoriesController {
@@ -20,10 +21,12 @@ export default class CategoriesController {
 
   async store({ request, response }: HttpContext) {
     logger.info('Creating new category', request.body())
-    const validateRequest = CategoryCreateRequestSchema.safeParse(request.body)
+    const validateRequest = CategoryCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
       logger.error('Failed to validate category creation request', validateRequest.error)
+      logger.info(validateRequest.error)
+      logger.info(request.body())
       return response.badRequest(validateRequest.error)
     }
 
@@ -47,7 +50,7 @@ export default class CategoriesController {
   async updateName({ params, request, response }: HttpContext) {
     logger.info('Fetching update name', request.body())
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
-    const validateRequest = z.string().min(1).safeParse(request.body.name)
+    const validateRequest = z.string().min(1).safeParse(request.body().name)
 
     if (!validateId.success) {
       logger.error('Failed to validate update name', validateId.error)
@@ -60,6 +63,32 @@ export default class CategoriesController {
     }
 
     const category = await this.categories.updateCategoryName(validateId.data, validateRequest.data)
+    return response.ok(category)
+  }
+
+  async updateUnit({ params, request, response }: HttpContext) {
+    logger.info('Updating category unit', request.body())
+    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
+    const validateRequest = z
+      .object({
+        measurement: z.enum(ProductUnit),
+      })
+      .safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.error('Failed to validate category update measurement: category ID', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.error('Failed to validate category update measurement: measurement', validateId.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const category = await this.categories.updateCategoryUnit(
+      validateId.data,
+      validateRequest.data.measurement
+    )
     return response.ok(category)
   }
 

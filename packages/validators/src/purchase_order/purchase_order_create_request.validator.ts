@@ -9,7 +9,7 @@ export const PurchaseOrderCreateRequestSchema = z.object({
     expectedDeliveryDate: z.coerce.date(),
     note: z.string().optional(),
     items: z.array(InventoryOrderItemRequestSchema),
-    budgetingRequest: BudgetingRequestSchema
+    budgetingRequest: BudgetingRequestSchema.optional()
 });
 
 export type PurchaseOrderCreateRequest = z.infer<typeof PurchaseOrderCreateRequestSchema>;

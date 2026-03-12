@@ -16,9 +16,9 @@ export default class extends BaseSchema {
       table
         .integer('budgeting_id')
         .unsigned()
-        .notNullable()
+        .nullable()
         .references('budgetings.id')
-        .onDelete('CASCADE')
+        .onDelete('SET NULL')
       table.timestamp('created_at')
       table.timestamp('updated_at')
     })

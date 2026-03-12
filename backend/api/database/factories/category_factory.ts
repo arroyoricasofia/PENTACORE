@@ -1,8 +1,8 @@
 import factory from '@adonisjs/lucid/factories'
 import Category from '#models/category'
-import { Measurement } from '@pentacore/models'
+import { ProductUnit } from '@pentacore/models'
 
-const measurements = Object.values(Measurement)
+const measurements = Object.values(ProductUnit)
 
 export const categoryNames = [
   'Marine Plywood',

@@ -2,7 +2,7 @@
 
 export interface PurchaseOrder {
     id: number
-    inventoryOrderId: string
+    inventoryOrderId: string | null
     supplierId: string
     budgetingId: number
     createdAt: string | null

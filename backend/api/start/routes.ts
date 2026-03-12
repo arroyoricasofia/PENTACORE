@@ -50,6 +50,7 @@ router.resource('categories', controllers.Categories).apiOnly().except(['update'
 router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
 router.patch('categories/:id/update-return-policy', [controllers.Categories, 'updateReturnPolicy'])
 router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
+router.patch('categories/:id/update-unit', [controllers.Categories, 'updateUnit'])
 router.get('/categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
 router
   .get('/categories/:slug', [controllers.Categories, 'showBySlug'])

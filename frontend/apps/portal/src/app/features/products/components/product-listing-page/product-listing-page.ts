@@ -1,5 +1,6 @@
 import { Component, inject, effect, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { TableModule } from 'primeng/table';
@@ -39,6 +40,7 @@ interface PriceEdit {
   styleUrl: './product-listing-page.scss',
 })
 export class ProductListingPage {
+  private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
   store = inject(ProductDetailStore);
@@ -188,13 +190,11 @@ export class ProductListingPage {
         this.imageUploading = false;
         // reset input so same file can be uploaded again if deleted
         this.fileInput.nativeElement.value = '';
-        this.cdr.markForCheck();
       },
       error: (err: unknown) => {
         console.error('Failed to upload image', err);
         this.imageUploading = false;
         this.fileInput.nativeElement.value = '';
-        this.cdr.markForCheck();
       },
     });
   }
@@ -364,6 +364,10 @@ export class ProductListingPage {
   //   });
   // }
 
+  onUploadImage(): void {
+    // TODO: wire up file upload / image API
+    console.log('Upload image');
+  }
 
   formatPrice(price: number | null | undefined): string {
     if (price == null) return '—';
