@@ -1,10 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { MessageModule } from 'primeng/message';
+import { AuthApi } from '../../services/auth-api/auth-api';
 
 @Component({
   selector: 'app-login-page',
@@ -15,6 +16,10 @@ import { MessageModule } from 'primeng/message';
 export class LoginPage {
   private router = inject(Router);
   private fb = inject(FormBuilder);
+  private authApiService = inject(AuthApi);
+
+  loading = signal(false);                      
+  serverError = signal<string | null>(null); 
 
   form: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -31,6 +36,19 @@ export class LoginPage {
   onLogin(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
-    this.router.navigate(['']);
+
+    this.loading.set(true);
+    this.serverError.set(null);
+
+    this.authApiService.login(this.form.value).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.router.navigate(['']);
+      },
+      error: (err: Error) => {
+        this.loading.set(false);
+        this.serverError.set(err.message);
+      },
+    });
   }
 }

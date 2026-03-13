@@ -120,7 +120,7 @@ export class AttributeSchema extends BaseModel {
   @column()
   declare name: string
   @column()
-  declare measurement: string
+  declare measurement: string | null
   @column()
   declare categoryId: number | null
   @column.dateTime({ autoCreate: true })
@@ -660,7 +660,6 @@ export class ProductSchema extends BaseModel {
     'createdAt',
     'updatedAt',
     'deletedAt',
-    'measurement',
     'defaultImage',
     'associatedVariationId',
     'thumbnailImageId',
@@ -685,8 +684,6 @@ export class ProductSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column.dateTime()
   declare deletedAt: DateTime | null
-  @column()
-  declare measurement: string
   @column()
   declare defaultImage: number | null
   @column()
@@ -727,7 +724,7 @@ export class PurchaseOrderSchema extends BaseModel {
   @column()
   declare supplierId: string
   @column()
-  declare budgetingId: number
+  declare budgetingId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

@@ -49,12 +49,13 @@
           inputStyleClass="w-full"
           [class.ng-invalid]="password?.invalid && password?.touched"
         />
-        @if (password?.touched && password?.hasError('required')) {
-          <p-message severity="error" size="small" variant="simple" text="Password is required" />
-        }
+        @if (serverError()) {
+  <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
+}
       </div>
 
-      <p-button label="Login" severity="primary" styleClass="w-full login-btn" type="submit" />
+      <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()"
+  [disabled]="loading()" />
     </form>
   </div>
 </div>
