@@ -89,38 +89,59 @@
   }
 
   <!-- Actual content -->
-  @if (!isLoading) {
+  @if (!isLoading && category) {
     <div class="section">
       <div class="sectionHeader">
         <span class="sectionTitle">Basic Information</span>
-        <p-button
-          icon="pi pi-pencil"
-          [text]="true"
-          [plain]="true"
-          pTooltip="Edit"
-          tooltipPosition="left"
-          (onClick)="onEditBasicInfo()"
-          class="editBtn"
-        />
+        <div style="display: flex; gap: 0.5rem">
+          @if (!isEditingName) {
+            <p-button
+              icon="pi pi-pencil"
+              [text]="true"
+              [plain]="true"
+              pTooltip="Edit Name"
+              tooltipPosition="left"
+              (onClick)="toggleEditName()"
+              class="editBtn"
+            />
+          }
+        </div>
       </div>
       <div class="sectionBody basicInfo">
-        <div class="infoField">
-          <span class="fieldLabel">Category Name</span>
-          <span class="fieldValue">{{ category.name }}</span>
-        </div>
-        @if (category.mainCategory) {
-          <div class="infoField">
-            <span class="fieldLabel">Main Category</span>
-            <span class="fieldValue">{{ category.mainCategory }}</span>
-          </div>
-        }
-        <div class="infoField">
-          <span class="fieldLabel">Created Date</span>
-          <span class="fieldValue">{{ category.createdDate | date: 'MM/dd/yyyy' }}</span>
-        </div>
-        <div class="infoField">
-          <span class="fieldLabel">Last Modified</span>
-          <span class="fieldValue">{{ category.lastModified | date: 'MM/dd/yyyy' }}</span>
+        <div class="infoField" style="align-items: flex-start;">
+          <span class="fieldLabel" style="margin-top: 0.5rem;">Category Name</span>
+
+          @if (isEditingName) {
+            <div style="display: flex; gap: 0.5rem; align-items: center">
+              <input
+                pInputText
+                type="text"
+                [(ngModel)]="editCategoryName"
+                placeholder="Enter category name"
+                style="min-width: 250px"
+                (keyup.enter)="onSaveCategoryName()"
+              />
+              <p-button
+                icon="pi pi-check"
+                severity="success"
+                [text]="true"
+                (onClick)="onSaveCategoryName()"
+                [disabled]="!editCategoryName.trim() || editCategoryName === category.name"
+                pTooltip="Save"
+                tooltipPosition="top"
+              />
+              <p-button
+                icon="pi pi-times"
+                severity="secondary"
+                [text]="true"
+                (onClick)="toggleEditName()"
+                pTooltip="Cancel"
+                tooltipPosition="top"
+              />
+            </div>
+          } @else {
+            <span class="fieldValue" style="font-weight: 500; font-size: 1.1rem">{{ category.name }}</span>
+          }
         </div>
       </div>
     </div>
@@ -132,111 +153,274 @@
         <p-button
           label="Add Subcategory"
           severity="primary"
-          (onClick)="onAddSubcategory()"
+          (onClick)="toggleAddSubcategoryForm()"
+          [disabled]="showAddSubcategoryForm"
           class="addBtn"
         />
       </div>
 
-      @if (category.subcategories.length === 0) {
+      @if (!category.subCategories || category.subCategories.length === 0) {
         <div class="emptyBody">
           <span class="emptyText">No subcategories added.</span>
         </div>
       } @else {
         <div class="itemList">
-          @for (sub of category.subcategories; track sub.id) {
+          <p-menu #subActionMenu [model]="subcategoryMenu" [popup]="true" appendTo="body" />
+          @for (sub of category.subCategories; track sub.id) {
             <div class="listRow">
-              <div class="listRowLeft">
-                <span class="listRowName">{{ sub.name }}</span>
-                <div class="listRowMeta">
-                  <span class="metaText">{{ sub.productCount }} products</span>
-                  <p-tag [value]="sub.status" [style]="getStatusStyle(sub.status)" />
-                </div>
+              <div class="listRowLeft" style="flex: 1;">
+                @if (editingSubcategoryId === sub.id) {
+                  <div style="display: flex; gap: 0.5rem; align-items: center; width: 100%;">
+                    <input
+                      pInputText
+                      type="text"
+                      [(ngModel)]="editSubcategoryName"
+                      placeholder="Enter subcategory name"
+                      style="flex: 1"
+                      (keyup.enter)="onSaveSubcategoryName(sub)"
+                    />
+                    <p-button
+                      icon="pi pi-check"
+                      severity="success"
+                      [text]="true"
+                      (onClick)="onSaveSubcategoryName(sub)"
+                      [disabled]="!editSubcategoryName.trim() || editSubcategoryName === sub.name"
+                      pTooltip="Save"
+                      tooltipPosition="top"
+                    />
+                    <p-button
+                      icon="pi pi-times"
+                      severity="secondary"
+                      [text]="true"
+                      (onClick)="toggleEditSubcategory(sub)"
+                      pTooltip="Cancel"
+                      tooltipPosition="top"
+                    />
+                  </div>
+                } @else {
+                  <span class="listRowName">{{ sub.name }}</span>
+                }
               </div>
               <div class="listRowActions">
-                <p-button
-                  icon="pi pi-pencil"
-                  [text]="true"
-                  [plain]="true"
-                  pTooltip="Edit"
-                  tooltipPosition="top"
-                  (onClick)="onEditSubcategory(sub)"
-                  class="actionBtn"
-                />
-                <p-button
-                  label="View Details"
-                  [outlined]="true"
-                  severity="secondary"
-                  (onClick)="onViewSubcategory(sub)"
-                  class="viewDetailsBtn"
-                />
-                <p-button
-                  icon="pi pi-trash"
-                  [text]="true"
-                  severity="danger"
-                  pTooltip="Delete"
-                  tooltipPosition="top"
-                  (onClick)="onDeleteSubcategory(sub)"
-                  class="deleteBtn"
-                />
+                @if (editingSubcategoryId !== sub.id) {
+                  <p-button
+                    icon="pi pi-ellipsis-v"
+                    [text]="true"
+                    [plain]="true"
+                    (onClick)="openSubcategoryMenu($event, sub, subActionMenu)"
+                    styleClass="p-button-rounded p-button-text p-button-secondary"
+                  />
+                }
               </div>
             </div>
           }
         </div>
       }
+
+      <!-- Add Subcategory Form -->
+      @if (showAddSubcategoryForm) {
+        <div class="listRow" style="background-color: #f9fafb; margin-top: 0.5rem; border-radius: 6px; padding: 0.75rem;">
+          <div style="display: flex; gap: 0.5rem; align-items: center; width: 100%;">
+            <input
+              pInputText
+              type="text"
+              [(ngModel)]="newSubcategoryName"
+              placeholder="Enter new subcategory name"
+              style="flex: 1"
+              (keyup.enter)="submitNewSubcategory()"
+            />
+            <p-button
+              icon="pi pi-check"
+              severity="success"
+              [text]="true"
+              (onClick)="submitNewSubcategory()"
+              [disabled]="!isNewSubcategoryNameValid"
+              pTooltip="Save"
+              tooltipPosition="top"
+            />
+            <p-button
+              icon="pi pi-times"
+              severity="secondary"
+              [text]="true"
+              (onClick)="toggleAddSubcategoryForm()"
+              pTooltip="Cancel"
+              tooltipPosition="top"
+            />
+          </div>
+        </div>
+      }
     </div>
 
-    <!-- Product Variations -->
+    <!-- Product Attributes -->
     <div class="section">
       <div class="sectionHeader">
-        <span class="sectionTitle">Product Variations</span>
+        <span class="sectionTitle">Product Attributes</span>
         <p-button
-          label="Add Variation"
+          label="Add Attribute"
           severity="primary"
-          (onClick)="onAddVariation()"
+          (onClick)="showAddAttributeForm = true"
+          [disabled]="showAddAttributeForm"
           class="addBtn"
         />
       </div>
 
-      @if (category.variations.length === 0) {
+      @if (!category.attributes || category.attributes.length === 0) {
         <div class="emptyBody">
-          <span class="emptyText">No variations added.</span>
+          <span class="emptyText">No attributes added.</span>
         </div>
       } @else {
         <div class="itemList">
-          @for (variation of category.variations; track variation.id) {
+          <p-menu #attrActionMenu [model]="attributeMenu" [popup]="true" appendTo="body" />
+          @for (attribute of category.attributes; track attribute.id) {
             <div class="listRow variationRow">
-              <div class="listRowLeft">
-                <span class="listRowName">{{ variation.name }}</span>
-                <span class="variationUnit">Unit: {{ variation.unit }}</span>
+              <div class="listRowLeft" style="flex: 1;">
+                @if (editingAttributeId === attribute.id) {
+                  <div style="display: flex; gap: 0.5rem; align-items: center; width: 100%; margin-bottom: 0.5rem;">
+                    <input
+                      pInputText
+                      type="text"
+                      [(ngModel)]="editAttributeName"
+                      placeholder="Enter attribute name"
+                      style="flex: 1"
+                      (keyup.enter)="onSaveAttributeName(attribute)"
+                    />
+                    <p-button
+                      icon="pi pi-check"
+                      severity="success"
+                      [text]="true"
+                      (onClick)="onSaveAttributeName(attribute)"
+                      [disabled]="!editAttributeName.trim() || editAttributeName === attribute.name"
+                      pTooltip="Save"
+                      tooltipPosition="top"
+                    />
+                    <p-button
+                      icon="pi pi-times"
+                      severity="secondary"
+                      [text]="true"
+                      (onClick)="toggleEditAttribute(attribute)"
+                      pTooltip="Cancel"
+                      tooltipPosition="top"
+                    />
+                  </div>
+                } @else {
+                  <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.25rem;">
+                    <span class="listRowName">{{ attribute.name }}</span>
+                    <span class="variationUnit">{{ attribute.measurement }}</span>
+                  </div>
+                }
                 <div class="chipList">
-                  @for (val of variation.values; track val) {
-                    <span class="chip">{{ val }}</span>
+                  @for (val of attribute.values; track val.id) {
+                    <span class="chip">{{ val.value }}</span>
                   }
                 </div>
               </div>
               <div class="listRowActions">
-                <p-button
-                  icon="pi pi-pencil"
-                  [text]="true"
-                  [plain]="true"
-                  pTooltip="Edit"
-                  tooltipPosition="top"
-                  (onClick)="onEditVariation(variation)"
-                  class="actionBtn"
-                />
-                <p-button
-                  icon="pi pi-trash"
-                  [text]="true"
-                  severity="danger"
-                  pTooltip="Delete"
-                  tooltipPosition="top"
-                  (onClick)="onDeleteVariation(variation)"
-                  class="deleteBtn"
-                />
+                @if (editingAttributeId !== attribute.id) {
+                  <p-button
+                    icon="pi pi-ellipsis-v"
+                    [text]="true"
+                    [plain]="true"
+                    (onClick)="openAttributeMenu($event, attribute, attrActionMenu)"
+                    styleClass="p-button-rounded p-button-text p-button-secondary"
+                  />
+                }
               </div>
             </div>
           }
         </div>
+      }
+
+      <!-- Add Attribute Form -->
+      @if (showAddAttributeForm) {
+        <p-card class="attribute-card" [dt]="{ borderRadius: '6px' }" styleClass="mt-3">
+          <ng-template pTemplate="content">
+            <!-- Attribute header: name input -->
+            <div class="attribute-header" style="margin-bottom: 1rem;">
+              <input
+                pInputText
+                type="text"
+                id="new-attribute-name-input"
+                [(ngModel)]="newAttributeName"
+                class="attribute-name-input"
+                placeholder="Attribute Name"
+                style="width: 100%; max-width: 400px;"
+              />
+            </div>
+
+            <!-- Measurement dropdown -->
+            <div class="measurement-section" style="margin-bottom: 1rem;">
+              <div class="measurement-field" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <label class="fieldLabel" for="new-measurement-select" style="font-size: 0.875rem; font-weight: 500; color: #374151;">Measurement</label>
+                <p-select
+                  id="new-measurement-select"
+                  [options]="measurementOptions"
+                  [(ngModel)]="newAttributeMeasurement"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Select Measurement"
+                  [style]="{ width: '100%', maxWidth: '200px' }"
+                  appendTo="body"
+                />
+              </div>
+            </div>
+
+            <!-- Values section -->
+            <div class="values-section">
+              <span class="values-label" style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem;">Available Values:</span>
+              @if (newAttributeValues.length > 0) {
+                <div class="values-list" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                  @for (v of newAttributeValues; track v.id) {
+                    <p-chip
+                      [label]="getFormattedValue(v.rawValue, newAttributeMeasurement)"
+                      [removable]="true"
+                      (onRemove)="removeNewAttributeValue(v.id)"
+                    />
+                  }
+                </div>
+              }
+
+              <!-- Plain text input row -->
+              <div class="add-value-row" style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1.5rem;">
+                <input
+                  pInputText
+                  type="text"
+                  id="new-value-input"
+                  [(ngModel)]="newAttributeCurrentValue"
+                  placeholder="Add value"
+                  (keyup.enter)="addNewAttributeValue()"
+                  class="value-input"
+                  style="flex: 1; max-width: 300px;"
+                />
+                <p-button
+                  label="Add"
+                  severity="primary"
+                  size="small"
+                  type="button"
+                  (onClick)="addNewAttributeValue()"
+                  [disabled]="!newAttributeCurrentValue.trim()"
+                />
+              </div>
+            </div>
+
+            <!-- Form actions -->
+            <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+              <p-button
+                label="Cancel"
+                severity="secondary"
+                [outlined]="true"
+                type="button"
+                (onClick)="cancelAddAttribute()"
+              />
+              <p-button
+                label="Save Attribute"
+                severity="primary"
+                type="button"
+                [disabled]="!newAttributeName.trim() || newAttributeValues.length === 0"
+                (onClick)="submitNewAttribute()"
+              />
+            </div>
+          </ng-template>
+        </p-card>
       }
     </div>
 
@@ -249,44 +433,101 @@
             >Set a return policy for products under this category</span
           >
         </div>
-        <p-button
-          label="Select from Existing Policies"
-          severity="contrast"
-          type="button"
-          (onClick)="openReturnPolicyDialog()"
-        />
+        <div style="display: flex; gap: 0.5rem; align-items: center">
+          <p-button
+            label="Select Policy"
+            severity="secondary"
+            [outlined]="true"
+            type="button"
+            (onClick)="openReturnPolicyDialog()"
+            [disabled]="returnPolicyMode !== 'view'"
+          />
+          <p-button
+            label="Create New Policy"
+            severity="primary"
+            type="button"
+            (onClick)="startCreatePolicy()"
+            [disabled]="returnPolicyMode !== 'view'"
+          />
+        </div>
       </div>
 
       <div class="sectionBody returnPolicyBody">
-        <div class="selectedPolicyInput card mb-3" style="padding: 1rem; border: 1px solid #e5e7eb; border-radius: 6px">
-          <label for="selectedPolicyName" style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem">Selected Policy Name</label>
-          <div style="display: flex; gap: 0.5rem; width: 100%">
-            <input
-              id="selectedPolicyName"
-              pInputText
-              [value]="category.returnPolicyName || ''"
-              readonly
-              [placeholder]="category.returnPolicyName ? '' : 'No policy selected'"
-              style="width: 100%"
-            />
-            @if (category.returnPolicyName) {
-              <p-button
-                icon="pi pi-times"
-                [text]="true"
-                severity="secondary"
-                (onClick)="clearSelectedPolicy()"
-                pTooltip="Clear policy"
-              />
+        @if (returnPolicyMode === 'view') {
+          <div class="selectedPolicyInput card mb-3" style="padding: 1rem; border: 1px solid #e5e7eb; border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
+            <div style="flex: 1;">
+              <span style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem">Assigned Policy</span>
+              <span style="font-size: 1rem; color: #111827;">{{ category.returnPolicy?.name || 'No policy assigned' }}</span>
+            </div>
+            @if (category.returnPolicy) {
+              <div style="display: flex; gap: 0.5rem;">
+                <p-menu #policyMenu [model]="returnPolicyMenu" [popup]="true" appendTo="body" />
+                <p-button
+                  icon="pi pi-ellipsis-v"
+                  [text]="true"
+                  [plain]="true"
+                  (onClick)="policyMenu.toggle($event)"
+                  styleClass="p-button-rounded p-button-text p-button-secondary"
+                />
+              </div>
             }
           </div>
-        </div>
 
-        <div class="editorContainer">
-          <p-editor [(ngModel)]="category.returnPolicy" (onTextChange)="onPolicyContentChange($event)" />
-        </div>
+          <div class="editorContainer">
+            @if (category.returnPolicy) {
+              <p-editor [(ngModel)]="category.returnPolicy.content" [readonly]="true">
+                <ng-template pTemplate="header">
+                  <!-- Empty header to hide toolbar in readonly mode -->
+                </ng-template>
+              </p-editor>
+            } @else {
+              <div style="padding: 2rem; text-align: center; color: #6b7280; border: 1px dashed #d1d5db; border-radius: 6px;">
+                No return policy assigned. Please select or create one.
+              </div>
+            }
+          </div>
+        } @else {
+          <!-- Create / Edit Mode -->
+          <div class="editPolicyCard" style="border: 1px solid #e5e7eb; border-radius: 6px; padding: 1rem; background-color: #f9fafb;">
+            <div style="margin-bottom: 1rem;">
+              <label for="draftPolicyName" style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem">Policy Name</label>
+              <input
+                id="draftPolicyName"
+                pInputText
+                [(ngModel)]="draftPolicyName"
+                placeholder="Enter policy name"
+                style="width: 100%"
+              />
+            </div>
+
+            <div class="editorContainer" style="margin-bottom: 1rem;">
+              <p style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem">Policy Content</p>
+              <p-editor [(ngModel)]="draftPolicyContent" [style]="{ height: '250px' }"></p-editor>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+              <p-button
+                label="Cancel"
+                severity="secondary"
+                [outlined]="true"
+                type="button"
+                (onClick)="cancelPolicyEdit()"
+              />
+              <p-button
+                [label]="returnPolicyMode === 'create' ? 'Create & Assign Policy' : 'Save Changes'"
+                severity="primary"
+                type="button"
+                [disabled]="!draftPolicyName.trim() || !draftPolicyContent.trim()"
+                (onClick)="savePolicy()"
+              />
+            </div>
+          </div>
+        }
       </div>
     </div>
   }
+
+  <p-confirmDialog [style]="{ width: '450px' }" />
 
   <app-return-policy-list-modal
     [(visible)]="showReturnPolicyDialog"

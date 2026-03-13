@@ -16,7 +16,7 @@ import { ConfirmationService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import { Measurement, ProductUnit } from '@pentacore/models';
+import {Measurement, MeasurementAbbreviations, ProductUnit} from '@pentacore/models';
 import { CategoryCreateRequest } from '@pentacore/validators';
 import { CategoriesApiService } from '../../services/categories-api';
 
@@ -24,35 +24,6 @@ const productUnitOptions = Object.entries(ProductUnit).map(([key, value]) => ({
   label: key.replace(/_/g, ' '),
   value: value,
 }));
-
-const measurementAbbreviations: Record<string, string> = {
-  [Measurement.NONE]: '',
-  [Measurement.METERS]: 'm',
-  [Measurement.CENTIMETERS]: 'cm',
-  [Measurement.MILLIMETERS]: 'mm',
-  [Measurement.KILOMETERS]: 'km',
-  [Measurement.FEET]: 'ft',
-  [Measurement.INCHES]: 'in',
-  [Measurement.YARDS]: 'yd',
-  [Measurement.SQUARE_METERS]: 'sq m',
-  [Measurement.SQUARE_CENTIMETERS]: 'sq cm',
-  [Measurement.SQUARE_FEET]: 'sq ft',
-  [Measurement.SQUARE_INCHES]: 'sq in',
-  [Measurement.ACRES]: 'ac',
-  [Measurement.HECTARES]: 'ha',
-  [Measurement.KILOGRAMS]: 'kg',
-  [Measurement.GRAMS]: 'g',
-  [Measurement.MILLIGRAMS]: 'mg',
-  [Measurement.POUNDS]: 'lb',
-  [Measurement.OUNCES]: 'oz',
-  [Measurement.TONS]: 't',
-  [Measurement.LITERS]: 'L',
-  [Measurement.MILLILITERS]: 'mL',
-  [Measurement.CUBIC_METERS]: 'cu m',
-  [Measurement.CUBIC_FEET]: 'cu ft',
-  [Measurement.GALLONS]: 'gal',
-  [Measurement.FLUID_OUNCES]: 'fl oz',
-};
 
 interface Subcategory {
   id: string;
@@ -69,7 +40,6 @@ interface VariationAttribute {
   name: string;
   values: VariationValue[];
   newValue: string;
-  isEditing?: boolean;
   measurement: Measurement;
 }
 
@@ -119,7 +89,7 @@ export class CreateCategory implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   measurementOptions = Object.entries(Measurement).map(([key, value]) => {
-    const abbr = measurementAbbreviations[value];
+    const abbr = MeasurementAbbreviations[value];
     const name = key.replace(/_/g, ' ').toLowerCase();
     return {
       label: abbr ? `${name} (${abbr})` : name,
@@ -135,29 +105,13 @@ export class CreateCategory implements OnInit {
   constructor() {
     this.categoryForm = this.fb.group({
       categoryName: [''],
-      measurement: [ProductUnit.NONE],
+      measurement: [ProductUnit.PIECES],
     });
   }
 
   ngOnInit(): void {
     this.categoryId = this.route.snapshot.queryParamMap.get('id');
-    this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
-
-    if (this.isEditMode && this.categoryId) {
-      this.loadCategory();
-    } else {
-      this.loadInitialAttributes();
-    }
-  }
-
-  loadCategory(): void {
-    // TODO: implement actual loading
-    this.isLoading = true;
-
-    setTimeout(() => {
-      this.isLoading = false;
-      this.cdr.detectChanges();
-    }, 500);
+    this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit'
   }
 
   loadInitialAttributes(): void {
@@ -167,23 +121,12 @@ export class CreateCategory implements OnInit {
   addAttributeInline(): void {
     const newAttr: VariationAttribute = {
       id: Date.now().toString(),
-      name: 'New Attribute',
+      name: '',
       values: [],
       newValue: '',
-      isEditing: true,
       measurement: Measurement.NONE,
     };
     this.attributes.push(newAttr);
-  }
-
-  toggleEditName(attribute: VariationAttribute) {
-    attribute.isEditing = !attribute.isEditing;
-    if (attribute.isEditing) {
-      setTimeout(() => {
-        const input = document.querySelector(`#name-input-${attribute.id}`) as HTMLInputElement;
-        input?.focus();
-      }, 0);
-    }
   }
 
   removeAttribute(attributeId: string): void {
@@ -202,7 +145,7 @@ export class CreateCategory implements OnInit {
   }
 
   getFormattedValue(attribute: VariationAttribute, rawValue: string): string {
-    const abbr = measurementAbbreviations[attribute.measurement];
+    const abbr = MeasurementAbbreviations[attribute.measurement];
     return abbr ? `${rawValue}${abbr}` : rawValue;
   }
 
@@ -243,8 +186,21 @@ export class CreateCategory implements OnInit {
     return !!this.categoryForm.get('categoryName')?.value?.trim();
   }
 
+  get hasValidAttributes(): boolean {
+    return this.attributes.every((attr) => attr.values.length > 0);
+  }
+
   onSubmit(): void {
-    if (this.categoryForm.valid && this.hasCategoryName) {
+    if (!this.hasValidAttributes) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Validation Error',
+        detail: 'Every attribute must have at least one value.',
+      });
+      return;
+    }
+
+    if (this.categoryForm.valid && this.hasCategoryName && this.hasValidAttributes) {
       const formValue = this.categoryForm.value;
       const formData = {
         name: formValue.categoryName,

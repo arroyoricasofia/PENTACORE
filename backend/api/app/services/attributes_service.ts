@@ -6,35 +6,37 @@ import logger from '@adonisjs/core/services/logger'
 import Attribute from '#models/attribute'
 import AttributeValue from '#models/attribute_value'
 import db from '@adonisjs/lucid/services/db'
+import { MeasurementAbbreviations } from '@pentacore/models'
+import Category from '#models/category'
 
 export default class AttributesService {
-  async createAttributes(request: AttributeCreateRequest) {
-    const attributeNames = Object.keys(request.attributes)
+  async createAttributes(categoryId: number, request: AttributeCreateRequest) {
+    const attributeName = Object.keys(request.attributes)[0]
 
-    logger.info('creating attributes', { names: attributeNames })
+    logger.info('creating attribute', { names: attributeName })
 
-    const attributes = await Attribute.createMany(
-      attributeNames.map((name) => ({
-        name,
-        measurement: request.measurement,
-      }))
-    )
-    logger.info('attributes created', { attributes })
+    const category = await Category.findOrFail(categoryId)
 
-    const attributeValuesData = attributes.flatMap((attribute, index) => {
-      const values = request.attributes[attributeNames[index]] ?? []
-      return values.map((value) => ({
-        attributeId: attribute.id,
-        value,
-      }))
+    const attribute = await category.related('attributes').create({
+      name: attributeName,
+      measurement: request.measurement,
     })
+    logger.info('attribute created', { attribute })
+
+    const values = request.attributes[attributeName] ?? []
+    const abbr = MeasurementAbbreviations[request.measurement]
+    const attributeValuesData = values.map((value) => ({
+      attributeId: attribute.id,
+      value: value + abbr,
+    }))
 
     if (attributeValuesData.length > 0) {
       await AttributeValue.createMany(attributeValuesData)
     }
 
-    logger.info('attribute values created for', { attributes })
-    return attributes
+    logger.info('attribute values created for', { attribute })
+
+    return Attribute.query().where('id', attribute.id).preload('values').preload('values')
   }
 
   async updateAttribute(attributeId: number, request: VariationAttributeUpdateRequest) {
@@ -143,11 +145,11 @@ export default class AttributesService {
       .preload('values')
       .firstOrFail()
 
-    await attribute.softDelete()
+    await attribute.delete()
     logger.info('attribute deleted', { attributeId })
 
-    await Promise.all(attribute.values.map((av) => av.softDelete()))
-    logger.info('attribute values soft deleted for attribute', { attributeId })
+    await Promise.all(attribute.values.map((av) => av.delete()))
+    logger.info('attribute values deleted for attribute', { attributeId })
     return true
   }
 }

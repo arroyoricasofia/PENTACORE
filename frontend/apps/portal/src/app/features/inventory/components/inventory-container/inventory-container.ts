@@ -23,7 +23,7 @@ export class InventoryContainer implements OnInit {
     { label: 'Inventory',               routePath: 'inventory' },
     { label: 'Inventory Movements',     routePath: 'movements' },
     { label: 'Warehouse Configuration', routePath: 'configuration' },
-    { label: 'Stock Count Reporting',   routePath: 'counting' },
+    // { label: 'Stock Count Reporting',   routePath: 'counting' },
   ];
 
   ngOnInit(): void {

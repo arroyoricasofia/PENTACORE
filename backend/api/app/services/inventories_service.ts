@@ -183,79 +183,39 @@ export default class InventoriesService {
   }
 
   async getStockMovements(request: StockMovementIndexRequest) {
-    logger.info(`Fetching stock movements for`, {
-      page: request.page,
-      pageSize: request.pageSize,
-      warehouseId: request.warehouseId,
-      query: request.query,
-      category: request.category,
-      subCategory: request.subCategory,
-      dateFrom: request.date?.fromDate,
-      dateTo: request.date?.toDate,
-    })
-
-    const needsProductJoin = !!(request.category || request.subCategory || request.query)
-
     const query = StockMovement.query()
-      .preload('variation', (variationQuery) => {
-        variationQuery
-          .select('id', 'name', 'sku', 'productId')
-          .preload('product', (productQuery) => {
-            productQuery.select('id', 'name', 'categoryId', 'subCategoryId')
-          })
+      .select('stock_movements.*')
+      .join('variations', 'variations.id', 'stock_movements.variation_id')
+      .join('products', 'products.id', 'variations.product_id')
+      .join('warehouses', 'warehouses.id', 'stock_movements.warehouse_id')
+      .preload('variation', (q) => {
+        q.select('id', 'name', 'sku', 'product_id').preload('product', (pq) =>
+          pq.select('id', 'name', 'category_id', 'sub_category_id')
+        )
       })
-      .preload('warehouse', (warehouseQuery) => {
-        warehouseQuery.select('id', 'name')
-      })
+      .preload('warehouse', (q) => q.select('id', 'name'))
       .orderBy('stock_movements.created_at', 'desc')
 
-    if (needsProductJoin) {
-      query
-        .join('variations', 'variations.id', 'stock_movements.variation_id')
-        .join('products', 'products.id', 'variations.product_id')
-        .select('stock_movements.*')
-    }
+    if (request.warehouseId) query.where('stock_movements.warehouse_id', request.warehouseId)
 
-    if (request.warehouseId) {
-      logger.info(`Filtering stock movements by warehouse_id: ${request.warehouseId}`)
-      query.where('stock_movements.warehouse_id', request.warehouseId)
-    }
-
-    if (request.query) {
-      logger.info(`Filtering stock movements by query: "${request.query}"`)
-      query.where((builder) => {
-        builder
+    if (request.query)
+      query.where((b) =>
+        b
           .whereILike('variations.sku', `%${request.query}%`)
           .orWhereILike('variations.name', `%${request.query}%`)
           .orWhereILike('products.name', `%${request.query}%`)
-      })
-    }
+      )
 
-    if (request.category) {
-      logger.info(`Filtering stock movements by category_id: ${request.category}`)
-      query.where('products.category_id', request.category)
-    }
+    if (request.category) query.where('products.category_id', request.category)
 
-    if (request.subCategory) {
-      logger.info(`Filtering stock movements by sub_category_id: ${request.subCategory}`)
-      query.where('products.sub_category_id', request.subCategory)
-    }
+    if (request.subCategory) query.where('products.sub_category_id', request.subCategory)
 
-    if (request.date?.fromDate) {
-      logger.info(`Filtering stock movements from date: ${request.date.fromDate}`)
-      query.where('created_at', '>=', request.date.fromDate)
-    }
+    if (request.date?.fromDate)
+      query.where('stock_movements.created_at', '>=', request.date.fromDate)
 
-    if (request.date?.toDate) {
-      logger.info(`Filtering stock movements to date: ${request.date.toDate}`)
-      query.where('created_at', '<=', request.date.toDate)
-    }
+    if (request.date?.toDate) query.where('stock_movements.created_at', '<=', request.date.toDate)
 
-    logger.info('Applying pagination to stock movements query')
-    const paginated = await query.paginate(request.page, request.pageSize)
-
-    logger.info(`Stock movements fetched successfully, total: ${paginated.total}`)
-    return paginated
+    return query.paginate(request.page, request.pageSize)
   }
 
   async updateThreshold(

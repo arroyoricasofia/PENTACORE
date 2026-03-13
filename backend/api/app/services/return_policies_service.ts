@@ -48,7 +48,7 @@ export default class ReturnPoliciesService {
     }
     policy.merge({
       name: request.name ?? policy.name,
-      content: request.content ? DOMPurify.sanitize(policy.content) : policy.content,
+      content: request.content ? DOMPurify.sanitize(request.content) : policy.content,
     })
     await policy.save()
     logger.info('return policy updated successfully', { id })

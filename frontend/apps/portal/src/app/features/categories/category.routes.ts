@@ -9,7 +9,7 @@ export const CATEGORY_ROUTES: Routes = [
     component: CategoriesPage,
   },
   {
-    path: 'details',
+    path: ':category-id/details',
     component: CategoryDetailsPage,
   },
   {
