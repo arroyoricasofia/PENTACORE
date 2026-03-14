@@ -8,8 +8,10 @@ export type ScannedRoutes = {
     'auth.register': { paramsTuple?: []; params?: {} }
     'auth.login': { paramsTuple?: []; params?: {} }
     'auth.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'auth.status': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.change_password': { paramsTuple?: []; params?: {} }
+    'auth.me': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }
@@ -121,6 +123,8 @@ export type ScannedRoutes = {
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'auth.status': { paramsTuple?: []; params?: {} }
+    'auth.me': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }
@@ -160,6 +164,8 @@ export type ScannedRoutes = {
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'auth.status': { paramsTuple?: []; params?: {} }
+    'auth.me': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }

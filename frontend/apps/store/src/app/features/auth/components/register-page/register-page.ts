@@ -1,15 +1,15 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
-
-// --- PrimeNG Imports ---
+import {Router, RouterModule} from '@angular/router';
+import { RegisterRequest } from '@pentacore/validators';
 import { MenubarModule } from 'primeng/menubar';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DividerModule } from 'primeng/divider';
 import { DialogModule } from 'primeng/dialog';
+import { AuthApiService } from '../../services/auth-api';
 
 @Component({
   selector: 'app-register-page',
@@ -29,21 +29,27 @@ import { DialogModule } from 'primeng/dialog';
   styleUrl: './register-page.scss',
 })
 export class RegisterPage {
+  private router = inject(Router);
+  private auth = inject(AuthApiService);
+
   registrationData = {
     lastName: '',
     firstName: '',
     email: '',
     password: '',
     confirmPassword: '',
+    rememberMe: false,
     agreeToTerms: false,
   };
 
   submitted = false; // Tracks if button was clicked
+  loading = false;
+  errorMessage = '';
 
   onCreateAccount() {
     this.submitted = true;
+    this.errorMessage = '';
 
-    // 1. Check for Empty Fields
     if (
       !this.registrationData.firstName ||
       !this.registrationData.lastName ||
@@ -51,10 +57,9 @@ export class RegisterPage {
       !this.registrationData.password ||
       !this.registrationData.confirmPassword
     ) {
-      return; // HTML will show "Required" errors
+      return;
     }
 
-    // 2. Check Password Match
     if (this.registrationData.password !== this.registrationData.confirmPassword) {
       return; // HTML will show "Passwords do not match"
     }
@@ -65,6 +70,24 @@ export class RegisterPage {
       return;
     }
 
-    console.log('Registration Successful:', this.registrationData);
+    const payload: RegisterRequest = {
+      firstName: this.registrationData.firstName,
+      lastName: this.registrationData.lastName,
+      email: this.registrationData.email,
+      password: this.registrationData.password,
+      rememberMe: this.registrationData.rememberMe,
+    };
+
+    this.loading = true;
+    this.auth.register(payload).subscribe({
+      next: () => {
+        this.loading = false;
+        this.router.navigate(['dashboard']);
+      },
+      error: (error: { message?: string }) => {
+        this.loading = false;
+        this.errorMessage = error?.message ?? 'Registration failed. Please try again.';
+      },
+    });
   }
 }

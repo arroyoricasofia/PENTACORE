@@ -25,7 +25,9 @@ export default class AuthController {
 
     const user = await this.users.registerCustomer(validateRequest.data)
 
-    await auth.use('web').login(user)
+    await auth.use('web').login(user, validateRequest.data.rememberMe)
+
+    logger.info(`User ${user.normalizedUsername} registered successfully`)
     response.created({
       message: 'User registered successfully',
       user: user.serialize({
@@ -48,16 +50,31 @@ export default class AuthController {
       validateRequest.data.password
     )
 
-    await auth.use('web').login(user)
+    await auth.use('web').login(user, validateRequest.data.rememberMe)
 
     user.lastLoginAt = DateTime.now()
     await user.save()
 
+    logger.info(`User ${user.normalizedUsername} logged in`)
     response.ok({ message: 'User logged in successfully', user })
+  }
+
+  async me({ auth }: HttpContext) {
+    const user = auth.use('web').getUserOrFail()
+    logger.info(`Refreshing token for ${user.normalizedUsername}`)
+    return user
   }
 
   async redirect({ ally, params }: HttpContext) {
     return ally.use(params.provider).redirect()
+  }
+
+  async status({ auth }: HttpContext) {
+    const user = await auth.use('web').check() // never throws
+    return {
+      authenticated: auth.use('web').isAuthenticated,
+      user: user ? auth.use('web').user : null,
+    }
   }
 
   async callback({ ally, params, response }: HttpContext) {
@@ -77,6 +94,7 @@ export default class AuthController {
 
     const providerUser = await provider.user()
 
+    logger.info(`Providing callback for ${providerUser.name}`)
     response.ok({
       message: 'Successfully retrieved user social information',
       userSso: {
@@ -93,8 +111,11 @@ export default class AuthController {
   }
 
   async logout({ response, auth }: HttpContext) {
+    logger.info('logout requested')
+
     await auth.use('web').logout()
 
+    logger.info(`User logged out`)
     response.ok({ message: 'User logged out successfully' })
   }
 
@@ -109,7 +130,7 @@ export default class AuthController {
 
     const success = await this.users.changePassword(auth.user!.email, validateRequest.data)
     if (success) {
-      logger.info('Successfully changed password')
+      logger.info('Successfully changed password', auth.user!.normalizedUsername)
       return response.noContent()
     } else {
       logger.error('Unsuccessfully changed password')
@@ -126,7 +147,9 @@ export default class AuthController {
       return response.badRequest('Invalid change password')
     }
 
+    logger.info('restoring user', validateId.data)
     await this.users.restore(validateId.data)
+    logger.info('successfully restored user', validateId.data)
     return response.noContent()
   }
 }

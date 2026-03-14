@@ -31,6 +31,7 @@ export * from './enums/product_unit.js'
 
 // dtos
 export type { Product } from './Dtos/product/product.dto.js'
+export type { Sso } from './Dtos/auth/sso.dto.js'
 export type { Variation } from './Dtos/variation/variation.dto.js'
 export type { Attribute } from './Dtos/attribute/attribute.dto.js'
 export type { AttributeValue } from './Dtos/attribute-value/attribute-value.dto.js'

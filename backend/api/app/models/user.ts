@@ -22,14 +22,13 @@ import Adjustment from '#models/adjustment'
 import CustomerProfile from '#models/customer_profile'
 import PhysicalCountReport from '#models/physical_count_report'
 import InventoryOrder from '#models/inventory_order'
+import { DbRememberMeTokensProvider } from '@adonisjs/auth/session'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
 })
 
 export default class User extends compose(BaseModel, AuthFinder) {
-  static selfAssignPrimaryKey = true
-
   @column({ isPrimary: true })
   declare id: string
 
@@ -190,4 +189,6 @@ export default class User extends compose(BaseModel, AuthFinder) {
     foreignKey: 'verifiedBy',
   })
   declare verifiedInventoryOrders: HasMany<typeof InventoryOrder>
+
+  static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

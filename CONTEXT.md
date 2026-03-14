@@ -6,10 +6,13 @@ This is a monorepo containing a full-stack ERP and E-commerce solution.
 - **Root:** Configuration files, documentation, and tooling.
 - **`backend/`**: AdonisJS v7 API (Node.js + TypeScript).
 - **`frontend/`**: Angular v21+ Single Page Application.
+  - **Store**: E Commerce Store
+  - **Portal**: ERP Portal
+  - **Internal**: Root Admin Tools
 - **`packages/`**: Shared libraries and utilities.
-  - Validators: Zod validators used by backend and used by frontend for sending requests
-  - Models: Enums and response DTOs
-  - Utils: Utility functions
+  - **Validators/**: Zod validators used by backend and used by frontend for sending requests
+  - **Models/**: Enums and response DTOs
+  - **Utils/**: Utility functions
 - **`docs/`**: Project documentation (VitePress).
 
 ## Technology Stack

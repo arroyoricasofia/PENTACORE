@@ -742,6 +742,23 @@ export class RateLimitSchema extends BaseModel {
   declare expire: bigint | number | null
 }
 
+export class RememberMeTokenSchema extends BaseModel {
+  static $columns = ['id', 'tokenableId', 'hash', 'createdAt', 'updatedAt', 'expiresAt'] as const
+  $columns = RememberMeTokenSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare tokenableId: string
+  @column()
+  declare hash: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime
+}
+
 export class ReturnPolicySchema extends BaseModel {
   static $columns = ['id', 'name', 'content', 'createdAt', 'updatedAt'] as const
   $columns = ReturnPolicySchema.$columns

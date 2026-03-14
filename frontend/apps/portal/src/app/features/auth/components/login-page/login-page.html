@@ -1,6 +1,6 @@
 <div class="loginPage">
   <div class="visitStoreContainer">
-    <a href="http://localhost:4200/">
+    <a href="http://localhost:4200/" class="no-underline">
       <i class="pi pi-angle-left"></i>
       <span>Visit store page</span>
     </a>
@@ -24,11 +24,11 @@
           formControlName="email"
           type="email"
           class="w-full"
-          [class.ng-invalid]="email?.invalid && email?.touched"
+          [class.ng-invalid]="emailControl.invalid && emailControl.touched"
         />
-        @if (email?.touched && email?.hasError('required')) {
+        @if (emailControl.touched && emailControl.hasError('required')) {
           <p-message severity="error" size="small" variant="simple" text="Email is required" />
-        } @else if (email?.touched && email?.hasError('email')) {
+        } @else if (emailControl.touched && emailControl.hasError('email')) {
           <p-message
             severity="error"
             size="small"
@@ -47,8 +47,17 @@
           [toggleMask]="true"
           styleClass="w-full"
           inputStyleClass="w-full"
-          [class.ng-invalid]="password?.invalid && password?.touched"
+          [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
         />
+        <div class="rememberMeRow">
+          <p-checkbox
+            inputId="remember-me"
+            name="rememberMe"
+            [binary]="true"
+            formControlName="rememberMe"
+          />
+          <label for="remember-me">Remember me</label>
+        </div>
         @if (serverError()) {
   <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
 }
