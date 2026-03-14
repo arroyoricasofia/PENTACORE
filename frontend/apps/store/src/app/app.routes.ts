@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
-import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
 import { AuthLayout } from './layouts/main/auth-layout/auth-layout';
 import { MainLayout } from './layouts/main/main-layout/main-layout';
+import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
 
 export const routes: Routes = [
   {
