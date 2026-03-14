@@ -1,0 +1,98 @@
+// 1. IMPORTS
+import { computed, inject } from '@angular/core';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
+import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import { tapResponse } from '@ngrx/operators';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  pipe,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { ShopApi } from '../services/shop-api';
+import { Product, Meta, ProductStatus } from '@pentacore/models';
+import { ProductIndexParamsRaw } from '@pentacore/validators';
+
+export interface ProductsState {
+  products: Product[];
+  meta: Meta | null;
+  loading: boolean;
+  query: string;
+  category: string | null;
+  subCategory: string | null;
+  page: number;
+  pageSize: number;
+  status: ProductStatus[]
+}
+
+const initialState: ProductsState = {
+  products: [],
+  meta: null,
+  loading: false,
+  query: '',
+  category: null,
+  subCategory: null,
+  page: 1,
+  pageSize: 10,
+  status: [] as ProductStatus[]
+};
+
+export const ProductsStore = signalStore(
+  { providedIn: 'root' },
+  withState<ProductsState>(initialState),
+
+  withComputed((store) => ({
+    apiParams: computed((): ProductIndexParamsRaw => ({
+      page: store.page() ?? 1,
+      query: store.query() || undefined,
+      category: store.category() ?? undefined,
+      sub_category: store.subCategory() ?? undefined,
+      page_size: store.pageSize() ?? 10,
+      status: store.status()?.length ? store.status() : undefined
+    })),
+
+    hasProducts: computed(() => store.products().length > 0),
+    totalRecords: computed(() => store.meta()?.total ?? 0),
+  })),
+
+  withMethods((store, api = inject(ShopApi)) => ({
+    setQuery: (query: string) => patchState(store, { query, page: 1 }),
+    setCategory: (category: string | null) => patchState(store, { category, subCategory: null, page: 1 }),
+    setSubCategory: (subCategory: string | null) => patchState(store, { subCategory, page: 1 }),
+    setPage: (page: number) => patchState(store, { page }),
+    setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
+    resetFilters: () => patchState(store, { ...initialState }),
+
+    load: rxMethod<ProductIndexParamsRaw>(
+      pipe(
+        debounceTime(250),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        tap(() => patchState(store, { loading: true })),
+        switchMap((params) =>
+          api.getAll(params).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, { 
+                  products: response.products ?? [], 
+                  meta: response.meta, 
+                  loading: false 
+                });
+              },
+              error: (err) => {
+                console.error('[ProductsStore] API error:', err);
+                patchState(store, { loading: false });
+              },
+            })
+          )
+        )
+      )
+    ),
+  }))
+);

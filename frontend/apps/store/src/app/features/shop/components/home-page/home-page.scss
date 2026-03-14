@@ -1,23 +1,53 @@
 /* =========================================
-   LOADING & ANIMATIONS
+   SKELETON STATE
    ========================================= */
-.loading-state {
+.skeleton-state {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 60vh;
-  color: var(--p-grey-500);
-  gap: 1rem;
+  min-height: 100%;
 
-  i {
-    color: var(--p-blue-700);
+  /* Hero skeleton: match the hero section sizing */
+  .hero-section .hero-image {
+    aspect-ratio: 3 / 1;
+
+    ::ng-deep .p-skeleton {
+      height: 100% !important;
+      display: block;
+    }
   }
 }
 
-.content-fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
+/* Spacing between skeleton rows in product details */
+::ng-deep .skel-row {
+  display: block;
+  margin-bottom: 0.75rem !important;
 }
+
+/* Skeleton product card: mirrors real card but no hover effects */
+.skeleton-card {
+  cursor: default;
+  pointer-events: none;
+
+  &:hover {
+    transform: none;
+    box-shadow: none;
+    background-color: transparent;
+  }
+
+  .product-details {
+    justify-content: flex-start;
+    padding-top: 0.5rem;
+  }
+}
+
+/* Sidebar skeleton header spacing */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
 
 @keyframes fadeIn {
   from {
@@ -107,7 +137,6 @@
 
     h3 {
       font-size: 1.1rem;
-      margin-bottom: 1rem;
       font-weight: 700;
       color: var(--p-text-color);
     }
@@ -262,6 +291,31 @@
         width: fit-content;
       }
     }
+  }
+}
+
+.no-products {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  color: var(--p-grey-500);
+  text-align: center;
+  background-color: var(--p-white-50);
+  border-radius: var(--p-border-radius-md);
+  border: 1px solid var(--p-grey-100);
+  
+  i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: var(--p-grey-300);
+  }
+  
+  p {
+    font-size: 1.1rem;
+    margin: 0;
+    font-weight: 500;
   }
 }
 
