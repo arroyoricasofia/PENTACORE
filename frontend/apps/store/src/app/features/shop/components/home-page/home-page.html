@@ -1,8 +1,42 @@
 <div class="page-container">
-  @if (isLoading) {
-    <div class="loading-state">
-      <i class="pi pi-spin pi-spinner" style="font-size: 2.5rem"></i>
-      <p>Loading catalog...</p>
+  @if (store.loading()) {
+     <div class="skeleton-state">
+
+      <section class="hero-section">
+        <div class="hero-image">
+          <p-skeleton width="100%" height="100%" borderRadius="12px" styleClass="hero-skeleton" />
+        </div>
+      </section>
+
+      <main class="main-layout">
+
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <p-skeleton width="8rem" height="1.5rem" />
+          </div>
+          <div class="category-menu" style="padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+            @for (item of skeletonItems; track item) {
+              <p-skeleton width="100%" height="2.5rem" borderRadius="4px" />
+            }
+          </div>
+        </aside>
+
+        <div class="product-grid">
+          @for (item of skeletonItems; track item) {
+            <div class="product-card skeleton-card">
+              <p-skeleton width="200px" height="200px" borderRadius="8px" />
+              <div class="product-details">
+                <p-skeleton width="60%" height="1.5rem" class="mb-2" styleClass="skel-row" />
+                <p-skeleton width="30%" height="1rem" styleClass="skel-row" />
+                <p-skeleton width="40%" height="1rem" styleClass="skel-row" />
+                <p-skeleton width="20%" height="1rem" styleClass="skel-row" />
+                <p-skeleton width="8rem" height="2rem" borderRadius="6px" styleClass="skel-row" />
+              </div>
+            </div>
+          }
+        </div>
+
+      </main>
     </div>
   } @else {
     <div class="content-fade-in">
@@ -29,22 +63,39 @@
 
       <main class="main-layout">
         <aside class="sidebar">
-          <h3>Categories</h3>
+          <div class="sidebar-header">
+            <h3>Categories</h3>
+            <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()"/>
+          </div>
           <div class="category-menu">
-            @for (cat of categories; track cat.name) {
+            @for (cat of categories; track cat.id) {
               <div class="menu-item">
-                <div class="menu-header" [class.active]="cat.name === 'Marine Plywood'">
+                <div 
+                  class="menu-header" 
+                  [class.active]="store.category() === cat.slug"
+                  (click)="onCategorySelect(cat)"
+                  (keydown.enter)="onCategorySelect(cat)"
+                  tabindex="0"
+                  role="button"
+                >
                   <span>{{ cat.name }}</span>
-                  @if (cat.subcategories && cat.subcategories.length > 0) {
+                  @if (cat.subCategories && cat.subCategories.length > 0) {
                     <i class="pi pi-angle-down"></i>
                   }
                 </div>
 
-                @if (cat.expanded && cat.subcategories.length > 0) {
+                @if (store.category() === cat.slug && cat.subCategories && cat.subCategories.length > 0) {
                   <div class="submenu">
-                    @for (sub of cat.subcategories; track sub) {
-                      <div class="submenu-item" [class.selected]="sub.includes('Melamine')">
-                        {{ sub }}
+                    @for (sub of cat.subCategories; track sub.id) {
+                      <div 
+                        class="submenu-item" 
+                        [class.selected]="store.subCategory() === sub.slug"
+                        (click)="onSubCategorySelect(sub); $event.stopPropagation()"
+                        (keydown.enter)="onSubCategorySelect(sub); $event.stopPropagation()"
+                        tabindex="0"
+                        role="button" 
+                      >
+                        {{ sub.name }}
                       </div>
                     }
                   </div>
@@ -55,7 +106,7 @@
         </aside>
 
         <div class="product-grid">
-          @for (product of products; track product.name) {
+          @for (product of store.products(); track product.id) {
             <div
               class="product-card"
               (click)="viewProduct(product)"
@@ -64,28 +115,30 @@
               role="button"
             >
               <div class="product-image">
-                <img [src]="product.image" [alt]="product.name" />
+                <img [src]="product.thumbnail?.imageUrl || 'assets/placeholder.png'" [alt]="product.name" />
               </div>
 
               <div class="product-details">
                 <h2>{{ product.name }}</h2>
 
                 <div class="pricing">
-                  <span class="srp"
-                    >SRP: <s>Php {{ product.srp | number: '1.2-2' }}</s></span
-                  >
-                  <span class="price">Php {{ product.price | number: '1.2-2' }}</span>
+                  @if (product.defaultVariation?.srp) {
+                    <span class="srp"
+                      >SRP: <s>Php {{ product.defaultVariation!.srp | number: '1.2-2' }}</s></span
+                    >
+                  }
+                  <span class="price">Php {{ (product.defaultVariation?.price ?? 0) | number: '1.2-2' }}</span>
                 </div>
 
-                <div class="stock-display" [class.out-of-stock]="product.stock === 0">
+                <div class="stock-display" [class.out-of-stock]="(product.activeVariations ?? 0) === 0">
                   <i
                     class="pi"
-                    [class.pi-check-circle]="product.stock > 0"
-                    [class.pi-times-circle]="product.stock === 0"
+                    [class.pi-check-circle]="(product.activeVariations ?? 0) > 0"
+                    [class.pi-times-circle]="(product.activeVariations ?? 0) === 0"
                   ></i>
 
-                  @if (product.stock > 0) {
-                    <span>{{ product.stock }} items available</span>
+                  @if ((product.activeVariations ?? 0) > 0) {
+                    <span>In Stock</span>
                   } @else {
                     <span>Out of Stock</span>
                   }
@@ -96,9 +149,15 @@
                   class="p-button-outlined variant-btn"
                   (click)="$event.stopPropagation()"
                 >
-                  Choose Variant
+                  View Details
                 </button>
               </div>
+            </div>
+          } @empty {
+            <div class="no-products">
+              <i class="pi pi-search" style="font-size: 2rem"></i>
+              <p>No products found matching your criteria.</p>
+              <p-button label="Clear Filters" [outlined]="true" (click)="store.resetFilters()" />
             </div>
           }
         </div>
