@@ -29,7 +29,6 @@ export interface AdjustmentOrder {
   id: string;
   orderId: string;
   warehouse: string;
-  requestedBy: string;
   date: Date;
   status: AdjustmentStatus;
   items: AdjustmentItem[];
@@ -107,7 +106,6 @@ export class AdjustmentsPage implements OnInit {
       id: '1',
       orderId: 'ADJ-2025-4234',
       warehouse: 'Warehouse A',
-      requestedBy: 'Asst. Admin A',
       date: new Date('2025-12-20'),
       status: 'forApproval',
       expanded: true,
@@ -148,7 +146,6 @@ export class AdjustmentsPage implements OnInit {
       id: '2',
       orderId: 'ADJ-2025-4234',
       warehouse: 'Warehouse A',
-      requestedBy: 'Asst. Admin A',
       date: new Date('2025-12-20'),
       status: 'forApproval',
       expanded: false,
@@ -189,7 +186,6 @@ export class AdjustmentsPage implements OnInit {
       id: '3',
       orderId: 'ADJ-2025-4234',
       warehouse: 'Warehouse A',
-      requestedBy: 'Asst. Admin A',
       date: new Date('2025-12-19'),
       status: 'cancelled',
       expanded: false,
@@ -210,7 +206,6 @@ export class AdjustmentsPage implements OnInit {
       id: '4',
       orderId: 'ADJ-2025-4234',
       warehouse: 'Warehouse A',
-      requestedBy: 'Asst. Admin A',
       date: new Date('2025-12-18'),
       status: 'approved',
       expanded: false,
@@ -231,7 +226,6 @@ export class AdjustmentsPage implements OnInit {
       id: '5',
       orderId: 'ADJ-2025-4234',
       warehouse: 'Warehouse A',
-      requestedBy: 'Asst. Admin A',
       date: new Date('2025-12-18'),
       status: 'approved',
       expanded: false,

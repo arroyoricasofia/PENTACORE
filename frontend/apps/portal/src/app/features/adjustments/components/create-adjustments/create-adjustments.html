@@ -28,45 +28,9 @@
             <span class="error-msg"> Warehouse is required </span>
           }
         </div>
-
-        <div class="fieldGroup">
-          <label class="fieldLabel" for="requestDate"
-            >Request Date <span class="required">*</span></label
-          >
-          <p-datepicker
-            inputId="requestDate"
-            [(ngModel)]="requestDate"
-            [iconDisplay]="'input'"
-            [showIcon]="true"
-            styleClass="formDatepicker"
-            [invalid]="isRequestDateInvalid"
-          />
-          @if (isRequestDateInvalid) {
-            <span class="error-msg"> Request Date is required </span>
-          }
-        </div>
       </div>
 
       <div class="formCol">
-        <div class="fieldGroup">
-          <label class="fieldLabel" for="assistantAdmin"
-            >Assistant Administrator <span class="required">*</span></label
-          >
-          <p-select
-            inputId="assistantAdmin"
-            [options]="assistantAdminOptions"
-            [(ngModel)]="assistantAdmin"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select Assistant Admin"
-            styleClass="formSelect"
-            [invalid]="isAssistantAdminInvalid"
-          />
-          @if (isAssistantAdminInvalid) {
-            <span class="error-msg"> Assistant Administrator is required </span>
-          }
-        </div>
-
         <div class="fieldGroup">
           <label class="fieldLabel" for="warehouseSupervisor"
             >Warehouse Supervisor <span class="required">*</span></label

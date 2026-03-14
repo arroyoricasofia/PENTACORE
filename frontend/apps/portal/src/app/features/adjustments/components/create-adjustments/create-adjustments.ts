@@ -63,8 +63,6 @@ export class CreateAdjustments {
   showAttachmentsModal = false;
 
   selectedWarehouse = '';
-  requestDate: Date | null = null;
-  assistantAdmin = '';
   warehouseSupervisor = '';
   reasonForTransfer = '';
 
@@ -72,12 +70,6 @@ export class CreateAdjustments {
     { label: 'Warehouse A', value: 'warehouse-a' },
     { label: 'Warehouse B', value: 'warehouse-b' },
     { label: 'Warehouse C', value: 'warehouse-c' },
-  ];
-
-  assistantAdminOptions = [
-    { label: 'Asst. Admin A', value: 'asst-admin-a' },
-    { label: 'Asst. Admin B', value: 'asst-admin-b' },
-    { label: 'Asst. Admin C', value: 'asst-admin-c' },
   ];
 
   warehouseSupervisorOptions = [
@@ -104,14 +96,6 @@ export class CreateAdjustments {
     return this.submitted && !this.selectedWarehouse;
   }
 
-  get isRequestDateInvalid(): boolean {
-    return this.submitted && !this.requestDate;
-  }
-
-  get isAssistantAdminInvalid(): boolean {
-    return this.submitted && !this.assistantAdmin;
-  }
-
   get isWarehouseSupervisorInvalid(): boolean {
     return this.submitted && !this.warehouseSupervisor;
   }
@@ -127,8 +111,6 @@ export class CreateAdjustments {
   get isFormValid(): boolean {
     return (
       !!this.selectedWarehouse &&
-      !!this.requestDate &&
-      !!this.assistantAdmin &&
       !!this.warehouseSupervisor &&
       !!this.reasonForTransfer.trim() &&
       this.adjustmentItems.length > 0
@@ -286,10 +268,7 @@ export class CreateAdjustments {
       warehouse:
         this.warehouseOptions.find(w => w.value === this.selectedWarehouse)?.label ??
         this.selectedWarehouse,
-      requestedBy:
-        this.assistantAdminOptions.find(a => a.value === this.assistantAdmin)?.label ??
-        this.assistantAdmin,
-      date: this.requestDate ?? new Date(),
+      date: new Date(),
       status: 'forApproval' as const,
       expanded: false,
       items: this.adjustmentItems.map(item => ({
@@ -313,8 +292,6 @@ export class CreateAdjustments {
   private buildPayload() {
     return {
       warehouse: this.selectedWarehouse,
-      requestDate: this.requestDate,
-      assistantAdmin: this.assistantAdmin,
       warehouseSupervisor: this.warehouseSupervisor,
       reasonForTransfer: this.reasonForTransfer,
       items: this.adjustmentItems,

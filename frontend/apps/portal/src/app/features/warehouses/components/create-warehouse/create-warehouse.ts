@@ -8,6 +8,11 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
+import { WarehouseApiService } from '../../services/warehouse-api';
+import { AccountsApiService } from '../../../accounts/services/accounts-api';
+import { AddressApiService } from '../../../../shared/services/address-api';
+import { User } from '@pentacore/models';
+import { forkJoin } from 'rxjs';
 
 interface StaffMember {
   id: string;
@@ -34,28 +39,32 @@ export class CreateWarehouse implements OnInit {
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private route = inject(ActivatedRoute);
+  private warehouseApi = inject(WarehouseApiService);
+  private accountsApi = inject(AccountsApiService);
+  private addressApi = inject(AddressApiService);
 
   isEditMode = false;
   warehouseId: string | null = null;
+
   // Form fields
   warehouseName = '';
   streetAddress = '';
   city = '';
   country = '';
   province = '';
-  selectedStatus = 'operational';
+  selectedStatus = true;
+
+  employees: User[] = [];
 
   statusOptions = [
-    { label: 'Operational', value: 'operational' },
-    { label: 'Offline', value: 'offline' },
+    { label: 'Operational', value: true },
+    { label: 'Offline', value: false },
   ];
 
-  staffList: StaffMember[] = [
-    { id: '1', name: '', role: '' },
-    { id: '2', name: '', role: '' },
-  ];
+  staffList: StaffMember[] = [];
+  originalStaffIds: string[] = [];
 
-  private nextStaffId = 3;
+  private nextStaffId = 0;
   submitted = false;
 
   // Validation getters
@@ -88,40 +97,45 @@ export class CreateWarehouse implements OnInit {
     this.warehouseId = this.route.snapshot.queryParamMap.get('id');
     this.isEditMode = !!this.warehouseId;
 
-    if (this.isEditMode) {
-      this.loadWarehouse(this.warehouseId!);
-    }
+    this.loadInitialData();
   }
 
-  private loadWarehouse(_id: string): void {
-    // TODO: replace with real API call
-    const mock = {
-      name: 'Warehouse A',
-      streetAddress: '123 Street name',
-      city: 'Mandaluyong',
-      country: 'Philippines',
-      province: 'Metro Manila',
-      status: 'operational',
-      staff: [
-        { id: '1', name: 'juan-dela-cruz', role: 'supervisor' },
-        { id: '2', name: 'maria-santos', role: 'asst-admin' },
-      ],
-    };
-
-    this.warehouseName = mock.name;
-    this.streetAddress = mock.streetAddress;
-    this.city = mock.city;
-    this.country = mock.country;
-    this.province = mock.province;
-    this.selectedStatus = mock.status;
-    this.staffList = mock.staff;
+  private loadInitialData(): void {
+    this.accountsApi.getAll().subscribe((employees) => {
+      this.employees = employees;
+      if (this.isEditMode) {
+        this.loadWarehouse(this.warehouseId!);
+      }
+    });
   }
 
-  staffNameOptions = [
-    { label: 'Juan Dela Cruz', value: 'juan-dela-cruz' },
-    { label: 'Maria Santos', value: 'maria-santos' },
-    { label: 'Pedro Reyes', value: 'pedro-reyes' },
-  ];
+  private loadWarehouse(id: string): void {
+    this.warehouseApi.get(id).subscribe((data: any) => {
+      const w = data.warehouse;
+      const staff = data.staff;
+
+      this.warehouseName = w.name;
+      this.selectedStatus = w.isActive;
+      this.streetAddress = w.address?.addressLine || '';
+      this.country = w.address?.countryId?.toString() || '';
+      this.city = w.address?.cityId?.toString() || '';
+      this.province = w.address?.provinceId?.toString() || '';
+
+      this.staffList = staff.map((s: any) => ({
+        id: s.id,
+        name: s.id, // The name select binds to staff.name in HTML
+        role: 'supervisor', // Placeholder role
+      }));
+      this.originalStaffIds = this.staffList.map((s) => s.id);
+    });
+  }
+
+  get staffNameOptions() {
+    return this.employees.map((e) => ({
+      label: `${e.firstName} ${e.lastName}`,
+      value: e.id,
+    }));
+  }
 
   staffRoleOptions = [
     { label: 'Warehouse Supervisor', value: 'supervisor' },
@@ -131,11 +145,12 @@ export class CreateWarehouse implements OnInit {
   ];
 
   addStaff(): void {
-    this.staffList.push({ id: String(this.nextStaffId++), name: '', role: '' });
+    const id = `temp-${this.nextStaffId++}`;
+    this.staffList.push({ id, name: '', role: '' });
   }
 
   removeStaff(id: string): void {
-    this.staffList = this.staffList.filter(s => s.id !== id);
+    this.staffList = this.staffList.filter((s) => s.id !== id);
   }
 
   private confirmLeave(destination: () => void): void {
@@ -163,6 +178,59 @@ export class CreateWarehouse implements OnInit {
     this.submitted = true;
     if (!this.isFormValid) return;
 
+    const addressDto = {
+      addressLine: this.streetAddress,
+      country: Number.parseInt(this.country, 10),
+      city: Number.parseInt(this.city, 10),
+      province: Number.parseInt(this.province, 10),
+    };
+
+    const warehouseDto = {
+      name: this.warehouseName,
+      isActive: this.selectedStatus,
+      address: addressDto,
+    };
+
+    if (this.isEditMode) {
+      this.warehouseApi.update(this.warehouseId!, warehouseDto).subscribe((updatedWarehouse) => {
+        this.updateStaff(updatedWarehouse.id);
+      });
+    } else {
+      this.warehouseApi.create(warehouseDto).subscribe((newWarehouse) => {
+        this.updateStaff(newWarehouse.id);
+      });
+    }
+  }
+
+  private updateStaff(warehouseId: string): void {
+    // In original HTML, staff.name was used for the User ID selection
+    const currentStaffIds = this.staffList.map((s) => s.name).filter((id) => !!id && !id.startsWith('temp-'));
+    const staffChanges: { id: string; action: 'add' | 'remove' }[] = [];
+
+    // Staff to add
+    currentStaffIds.forEach((id) => {
+      if (!this.originalStaffIds.includes(id)) {
+        staffChanges.push({ id, action: 'add' });
+      }
+    });
+
+    // Staff to remove
+    this.originalStaffIds.forEach((id) => {
+      if (!currentStaffIds.includes(id)) {
+        staffChanges.push({ id, action: 'remove' });
+      }
+    });
+
+    if (staffChanges.length > 0) {
+      this.warehouseApi.assignStaff(warehouseId, staffChanges).subscribe(() => {
+        this.finalizeSave();
+      });
+    } else {
+      this.finalizeSave();
+    }
+  }
+
+  private finalizeSave(): void {
     this.router.navigate(['/warehouses'], {
       queryParams: { toast: this.isEditMode ? 'updated' : 'created' },
     });

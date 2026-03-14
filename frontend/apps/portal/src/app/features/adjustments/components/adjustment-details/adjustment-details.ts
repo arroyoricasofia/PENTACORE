@@ -29,10 +29,8 @@ interface AdjustmentAttachment {
 interface AdjustmentOrder {
   id: string;
   warehouse: string;
-  assistantAdmin: string;
   warehouseSupervisor: string;
   reasonForTransfer: string;
-  requestDate: Date;
   status: 'pending' | 'approved' | 'rejected';
   actionedBy?: string;
   actionedAt?: Date;
@@ -58,10 +56,8 @@ export class AdjustmentDetails implements OnInit {
   order: AdjustmentOrder = {
     id: 'ADJ-2025-4234',
     warehouse: 'Warehouse A',
-    assistantAdmin: 'Warehouse Admin A',
     warehouseSupervisor: 'Warehouse Supervisor A',
     reasonForTransfer: 'text',
-    requestDate: new Date('2025-12-20'),
     status: 'pending',
     items: [
       {
