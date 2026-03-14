@@ -7,6 +7,7 @@ import db from '@adonisjs/lucid/services/db'
 import cache from '@adonisjs/cache/services/main'
 import { inject } from '@adonisjs/core'
 import { ProductUnit } from '@pentacore/models/enums/product_unit.js'
+import { MeasurementAbbreviations } from '@pentacore/models'
 
 @inject()
 export default class CategoriesService {
@@ -42,16 +43,19 @@ export default class CategoriesService {
         .preload('subCategories', (subQuery) => {
           subQuery.select('id', 'name', 'categoryId').orderBy('id', 'asc')
         })
+        .preload('returnPolicy')
         .firstOrFail()
     } else {
       category = await Category.query()
         .where('id', id)
         .withScopes((scopes) => scopes.ignoreDeleted)
         .preload('attributes', (attrQuery) => {
-          attrQuery.select('id', 'name', 'measurement', 'categoryId').orderBy('id', 'asc')
-          attrQuery.preload('values', (valQuery) => {
-            valQuery.select('id', 'value').orderBy('id', 'asc')
-          })
+          attrQuery
+            .select('id', 'name', 'measurement', 'categoryId')
+            .orderBy('id', 'asc')
+            .preload('values', (valQuery) => {
+              valQuery.select('id', 'value').orderBy('id', 'asc')
+            })
         })
         .preload('subCategories', (subQuery) => {
           subQuery.select('id', 'name', 'categoryId').orderBy('id', 'asc')
@@ -78,6 +82,7 @@ export default class CategoriesService {
         throw new Error('policy not found')
       }
     }
+
     try {
       if (request.returnPolicy) {
         policy = await this.returnPolicy.createPolicy(request.returnPolicy)
@@ -105,10 +110,11 @@ export default class CategoriesService {
               },
               { client: trx }
             )
+            const abbr = MeasurementAbbreviations[attr.measurement]
             for (const val of Object.values(attr.attributes)[0]) {
               await attribute.related('values').create(
                 {
-                  value: val,
+                  value: val + ' ' + abbr,
                 },
                 { client: trx }
               )
@@ -172,11 +178,7 @@ export default class CategoriesService {
   async updateCategoryReturnPolicy(id: number, returnPolicy: number | ReturnPolicyCreateRequest) {
     logger.info('changing return policy', { category: id, returnPolicy: returnPolicy })
     let policy: ReturnPolicy | null = null
-    const category = await Category.query().where('id', id).first()
-    if (!category) {
-      logger.error('category not found', id)
-      throw new Error('category not found')
-    }
+    const category = await Category.findOrFail(id)
 
     if (typeof returnPolicy === 'number') {
       policy = await ReturnPolicy.find(returnPolicy)

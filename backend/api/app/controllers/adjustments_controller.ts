@@ -137,7 +137,10 @@ export default class AdjustmentsController {
     }
 
     try {
-      const approvedAdjustment = await this.adjustments.approveAdjustment(params.id, auth.user!.id)
+      const approvedAdjustment = await this.adjustments.approveAdjustment(
+        validateId.data,
+        auth.user!.id
+      )
 
       logger.info('successfully approved adjustment request', approvedAdjustment)
       return response.ok(approvedAdjustment)
@@ -157,7 +160,10 @@ export default class AdjustmentsController {
     }
 
     try {
-      const rejectedAdjustment = await this.adjustments.rejectAdjustment(params.id, auth.user!.id)
+      const rejectedAdjustment = await this.adjustments.rejectAdjustment(
+        validateId.data,
+        auth.user!.id
+      )
 
       logger.info('successfully rejected adjustment request', rejectedAdjustment)
       return response.ok(rejectedAdjustment)

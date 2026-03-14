@@ -1,53 +1,39 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { EditorModule } from 'primeng/editor';
+import { ChipModule } from 'primeng/chip';
 import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { SelectModule } from 'primeng/select';
+import {Menu, MenuModule} from 'primeng/menu';
+import { ReturnPolicyListModal } from '../return-policy-list-modal/return-policy-list-modal';
 import {
-  ReturnPolicyListModal,
-} from '../return-policy-list-modal/return-policy-list-modal';
+  Attribute,
+  Category,
+  ReturnPolicy,
+  SubCategory,
+  Measurement,
+  MeasurementAbbreviations,
+} from '@pentacore/models';
+import { CategoriesApiService } from '../../services/categories-api';
 import { ReturnPolicyApiService } from '../../services/return-policy-api';
-import { ReturnPolicy } from '@pentacore/models';
-
-interface Subcategory {
-  id: string;
-  name: string;
-  productCount: number;
-  status: 'Active' | 'Inactive';
-}
-
-interface Variation {
-  id: string;
-  name: string;
-  unit: string;
-  values: string[];
-}
-
-interface CategoryDetail {
-  id: string;
-  name: string;
-  mainCategory?: string;
-  createdDate: Date;
-  lastModified: Date;
-  subcategories: Subcategory[];
-  variations: Variation[];
-  returnPolicyName?: string;
-  returnPolicy: string;
-}
+import { AttributeApiService } from '../../services/attribute-api';
+import {Card} from 'primeng/card';
+import {AttributeCreateRequest} from '@pentacore/validators';
 
 @Component({
   selector: 'app-category-details-page',
   imports: [
     ButtonModule,
     CommonModule,
-    DatePipe,
     TagModule,
     TooltipModule,
     SkeletonModule,
@@ -56,8 +42,13 @@ interface CategoryDetail {
     InputTextModule,
     FloatLabelModule,
     ReturnPolicyListModal,
+    ConfirmDialogModule,
+    SelectModule,
+    MenuModule,
+    ChipModule,
+    Card,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './category-details-page.html',
   styleUrl: './category-details-page.scss',
 })
@@ -65,11 +56,14 @@ export class CategoryDetailsPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
+  private categoriesApi = inject(CategoriesApiService);
   private returnPolicyApi = inject(ReturnPolicyApiService);
+  private attributeApi = inject(AttributeApiService);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
 
   isLoading = true;
-  skeletonItems = Array(3); // 3 placeholder rows per section
+  skeletonItems = Array(3);
 
   showReturnPolicyDialog = false;
   returnPolicies: ReturnPolicy[] = [];
@@ -78,100 +72,465 @@ export class CategoryDetailsPage implements OnInit {
     this.router.navigate(['/category']);
   }
 
-  categoryId: string | null = null;
-  isSubcategory = false;
+  categorySlug: string | null = null;
+  category: Category | null = null;
 
-  category: CategoryDetail = {
-    id: '1',
-    name: 'Marine Plywood',
-    createdDate: new Date(),
-    lastModified: new Date(),
-    subcategories: [
-      { id: 's1', name: 'Plain Colors', productCount: 10, status: 'Active' },
-      { id: 's2', name: 'Woodgrains', productCount: 10, status: 'Inactive' },
-    ],
-    variations: [
-      { id: 'v1', name: 'Size', unit: 'feet (ft)', values: ['4" x 8"'] },
-      { id: 'v2', name: 'Thickness', unit: 'Millimeters (mm)', values: ['8 mm', '12 mm', '16 mm'] },
-    ],
-    returnPolicy: '',
-  };
+  isEditingName = false;
+  editCategoryName = '';
+  editingSubcategoryId: number | null = null;
+  editSubcategoryName = '';
+  editingAttributeId: number | null = null;
+  editAttributeName = '';
+
+  // New Attribute Form state
+  showAddAttributeForm = false;
+  newAttributeName = '';
+  newAttributeMeasurement: Measurement = Measurement.NONE;
+  newAttributeValues: { id: string; rawValue: string }[] = [];
+  newAttributeCurrentValue = '';
+
+  measurementOptions = Object.entries(Measurement).map(([key, value]) => {
+    const abbr = MeasurementAbbreviations[value];
+    const name = key.replace(/_/g, ' ').toLowerCase();
+    return {
+      label: abbr ? `${name} (${abbr})` : name,
+      value: value,
+    };
+  });
+
+  getFormattedValue(rawValue: string, measurement: Measurement | string): string {
+    const abbr = MeasurementAbbreviations[measurement as string];
+    return abbr ? `${rawValue} ${abbr}` : rawValue;
+  }
 
   ngOnInit(): void {
-    this.categoryId = this.route.snapshot.queryParamMap.get('id');
-    this.isSubcategory = this.route.snapshot.queryParamMap.get('type') === 'sub';
+    this.categorySlug = this.route.snapshot.paramMap.get('category-id');
 
-    this.loadCategory();
+    if (this.categorySlug) {
+      this.loadCategory(this.categorySlug);
+    }
   }
 
-  private loadCategory(): void {
+  private loadCategory(slug: string): void {
     this.isLoading = true;
-
-    // Replace this timeout with your actual API call.
-    // Set isLoading = false once the data is ready.
-    setTimeout(() => {
-      if (this.isSubcategory) {
-        this.category = {
-          id: 's1',
-          name: 'Woodgrains',
-          mainCategory: 'Marine Plywood',
-          createdDate: new Date(),
-          lastModified: new Date(),
-          subcategories: [],
-          variations: [],
-          returnPolicy: '',
-        };
-      }
-      // TODO: fetch real category by this.categoryId
-
-      this.isLoading = false;
-      this.cdr.detectChanges();
-    }, 1500);
-  }
-
-  onEditBasicInfo(): void {
-    this.router.navigate(['/category/create'], {
-      queryParams: { id: this.categoryId, mode: 'edit' },
+    this.categoriesApi.get(slug).subscribe({
+      next: data => {
+        this.category = data;
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error('Failed to load category', err);
+        this.isLoading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load category details',
+        });
+        this.cdr.detectChanges();
+      },
     });
   }
 
-  onAddSubcategory(): void {
-    this.router.navigate(['/category/create'], {
-      queryParams: { parentId: this.categoryId },
+  toggleEditName(): void {
+    if (!this.category) return;
+    this.isEditingName = !this.isEditingName;
+    if (this.isEditingName) {
+      this.editCategoryName = this.category.name;
+    }
+  }
+
+  onSaveCategoryName(): void {
+    if (!this.category || !this.category.id) return;
+
+    const newName = this.editCategoryName.trim();
+    if (!newName || newName === this.category.name) {
+      this.toggleEditName();
+      return;
+    }
+
+    // Do not set isLoading here to avoid resetting UI state during save
+    this.categoriesApi.updateName(this.category.id, newName).subscribe({
+      next: updatedCategory => {
+        this.category!.name = updatedCategory.name;
+        this.category!.updatedAt = updatedCategory.updatedAt;
+        if (updatedCategory.slug !== this.categorySlug) {
+          // update URL to reflect new slug, without reloading the page data
+          this.categorySlug = updatedCategory.slug;
+          this.router.navigate(['/category', this.categorySlug, 'details'], { replaceUrl: true });
+        }
+        this.isEditingName = false;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Category name updated',
+        });
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update category name',
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  showAddSubcategoryForm = false;
+  newSubcategoryName = '';
+
+  toggleAddSubcategoryForm(): void {
+    this.showAddSubcategoryForm = !this.showAddSubcategoryForm;
+    if (!this.showAddSubcategoryForm) {
+      this.newSubcategoryName = '';
+    }
+  }
+
+  get isNewSubcategoryNameValid(): boolean {
+    const name = this.newSubcategoryName.trim().toLowerCase();
+    if (!name) return false;
+    if (!this.category?.subCategories) return true;
+    return !this.category.subCategories.some(sub => sub.name.toLowerCase() === name);
+  }
+
+  submitNewSubcategory(): void {
+    if (!this.category || !this.category.id) return;
+    const name = this.newSubcategoryName.trim();
+    if (!this.isNewSubcategoryNameValid) return;
+
+    this.categoriesApi.createSubCategory(this.category.id, name).subscribe({
+      next: createdSub => {
+        if (!this.category!.subCategories) {
+          this.category!.subCategories = [];
+        }
+        this.category!.subCategories.push(createdSub);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Subcategory created successfully',
+        });
+        this.toggleAddSubcategoryForm();
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to create subcategory',
+        });
+        this.cdr.detectChanges();
+      },
     });
   }
 
   onAddVariation(): void {
+    if (!this.category) return;
     this.router.navigate(['/category/create'], {
-      queryParams: { id: this.categoryId, mode: 'edit' },
+      queryParams: { id: this.category.id, mode: 'edit' },
     });
   }
 
-  onEditSubcategory(sub: Subcategory): void {
-    this.router.navigate(['/category/create'], {
-      queryParams: { id: sub.id, mode: 'edit' },
+  toggleEditSubcategory(sub: SubCategory): void {
+    if (this.editingSubcategoryId === sub.id) {
+      // Cancel edit
+      this.editingSubcategoryId = null;
+      this.editSubcategoryName = '';
+    } else {
+      // Start edit
+      this.editingSubcategoryId = sub.id;
+      this.editSubcategoryName = sub.name;
+    }
+  }
+
+  onSaveSubcategoryName(sub: SubCategory): void {
+    if (!this.category || !this.category.id) return;
+
+    const newName = this.editSubcategoryName.trim();
+    if (!newName || newName === sub.name) {
+      this.toggleEditSubcategory(sub);
+      return;
+    }
+
+    // We do not set isLoading here to avoid reloading the whole page state and making the UI jump
+    this.categoriesApi.updateSubCategory(this.category.id, sub.id, newName).subscribe({
+      next: updatedSub => {
+        sub.name = updatedSub.name;
+        sub.updatedAt = updatedSub.updatedAt;
+        sub.slug = updatedSub.slug;
+        this.editingSubcategoryId = null;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Subcategory name updated',
+        });
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update subcategory name',
+        });
+        this.cdr.detectChanges();
+      },
     });
   }
 
-  onViewSubcategory(sub: Subcategory): void {
-    this.router.navigate(['/category/details'], {
-      queryParams: { id: sub.id, type: 'sub' },
+  onViewSubcategory(sub: SubCategory): void {
+    this.router.navigate([`/category/${sub.slug}/details`]);
+  }
+
+  onDeleteSubcategory(sub: SubCategory): void {
+    if (!this.category || !this.category.id) return;
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete the subcategory <strong>${sub.name}</strong>?`,
+      header: 'Delete Subcategory',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.categoriesApi.deleteSubCategory(this.category!.id, sub.id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'Subcategory deleted successfully',
+            });
+            if (this.category && this.category.subCategories) {
+              this.category.subCategories = this.category.subCategories.filter(
+                s => s.id !== sub.id
+              );
+              this.cdr.detectChanges();
+            }
+          },
+          error: err => {
+            console.error(err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to delete subcategory',
+            });
+            this.cdr.detectChanges();
+          },
+        });
+      },
     });
   }
 
-  onDeleteSubcategory(sub: Subcategory): void {
-    console.log('Delete subcategory:', sub.id);
+  selectedSubcategory: SubCategory | null = null;
+  subcategoryMenu: MenuItem[] = [
+    {
+      label: 'Edit Name',
+      icon: 'pi pi-pencil',
+      command: () => {
+        if (this.selectedSubcategory) this.toggleEditSubcategory(this.selectedSubcategory);
+      },
+    },
+    {
+      label: 'Delete',
+      icon: 'pi pi-trash',
+      styleClass: 'menu-danger',
+      command: () => {
+        if (this.selectedSubcategory) this.onDeleteSubcategory(this.selectedSubcategory);
+      },
+    },
+  ];
+
+  openSubcategoryMenu(event: Event, sub: SubCategory, menu: Menu): void {
+    this.selectedSubcategory = sub;
+    menu.toggle(event);
   }
 
-  onEditVariation(variation: Variation): void {
-    this.router.navigate(['/category/create'], {
-      queryParams: { id: variation.id, mode: 'edit' },
+  toggleEditAttribute(attribute: Attribute): void {
+    if (this.editingAttributeId === attribute.id) {
+      // Cancel edit
+      this.editingAttributeId = null;
+      this.editAttributeName = '';
+    } else {
+      // Start edit — only the name is editable inline; measurement is set at creation
+      this.editingAttributeId = attribute.id;
+      this.editAttributeName = attribute.name;
+    }
+  }
+
+  onSaveAttributeName(attribute: Attribute): void {
+    if (!this.category || !this.category.id) return;
+
+    const newName = this.editAttributeName.trim();
+    if (!newName || newName === attribute.name) {
+      this.toggleEditAttribute(attribute);
+      return;
+    }
+
+    // Do not set isLoading here to avoid reloading the whole page state and making the UI jump
+    this.attributeApi
+      .update(this.category.id, attribute.id, {
+        name: newName,
+        // Keep the existing measurement — measurement is not editable inline
+        measurement: attribute.measurement,
+        attributeValues:
+          attribute.values?.map(v => ({ id: v.id, action: 'update' as const, value: v.value })) ||
+          [],
+      })
+      .subscribe({
+        next: updatedAttribute => {
+          if (this.category?.attributes) {
+            const idx = this.category.attributes.findIndex(a => a.id === attribute.id);
+            if (idx !== -1) {
+              this.category.attributes[idx] = {
+                ...this.category.attributes[idx],
+                ...updatedAttribute,
+              };
+            }
+          }
+          this.editingAttributeId = null;
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Attribute updated',
+          });
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          console.error(err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to update attribute',
+          });
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  onDeleteAttribute(attribute: Attribute): void {
+    if (!this.category || !this.category.id) return;
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete the attribute <strong>${attribute.name}</strong>?`,
+      header: 'Delete Attribute',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.attributeApi.delete(this.category!.id, attribute.id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'Attribute deleted successfully',
+            });
+            if (this.category && this.category.attributes) {
+              this.category.attributes = this.category.attributes.filter(
+                a => a.id !== attribute.id
+              );
+              this.cdr.detectChanges();
+            }
+          },
+          error: err => {
+            console.error(err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to delete attribute',
+            });
+            this.cdr.detectChanges();
+          },
+        });
+      },
     });
   }
 
-  onDeleteVariation(variation: Variation): void {
-    console.log('Delete variation:', variation.id);
+  selectedAttribute: Attribute | null = null;
+  attributeMenu: MenuItem[] = [
+    {
+      label: 'Edit',
+      icon: 'pi pi-pencil',
+      command: () => {
+        if (this.selectedAttribute) this.toggleEditAttribute(this.selectedAttribute);
+      },
+    },
+    {
+      label: 'Delete',
+      icon: 'pi pi-trash',
+      styleClass: 'menu-danger',
+      command: () => {
+        if (this.selectedAttribute) this.onDeleteAttribute(this.selectedAttribute);
+      },
+    },
+  ];
+
+  openAttributeMenu(event: Event, attribute: Attribute, menu: Menu): void {
+    this.selectedAttribute = attribute;
+    menu.toggle(event);
   }
+
+  addNewAttributeValue(): void {
+    const rawVal = this.newAttributeCurrentValue.trim();
+    if (!rawVal) return;
+    this.newAttributeValues.push({ id: Date.now().toString(), rawValue: rawVal });
+    this.newAttributeCurrentValue = '';
+  }
+
+  removeNewAttributeValue(id: string): void {
+    this.newAttributeValues = this.newAttributeValues.filter(v => v.id !== id);
+  }
+
+  cancelAddAttribute(): void {
+    this.showAddAttributeForm = false;
+    this.newAttributeName = '';
+    this.newAttributeMeasurement = Measurement.NONE;
+    this.newAttributeValues = [];
+    this.newAttributeCurrentValue = '';
+  }
+
+  submitNewAttribute(): void {
+    if (!this.category || !this.category.id) return;
+    const name = this.newAttributeName.trim();
+    if (!name || this.newAttributeValues.length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation',
+        detail: 'Attribute must have a name and at least one value.',
+      });
+      return;
+    }
+    const dto: AttributeCreateRequest = {
+      attributes: { [name]: this.newAttributeValues.map(v => v.rawValue) },
+      measurement: this.newAttributeMeasurement,
+    };
+    this.attributeApi.create(this.category.id, dto).subscribe({
+      next: createdAttributes => {
+        this.category!.attributes = [...(this.category!.attributes || []), ...createdAttributes];
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: `Attribute "${name}" created.`,
+        });
+        this.cancelAddAttribute();
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to create attribute.',
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  // ─── Return Policy State & Actions ────────────────────────────────────────
+
+  returnPolicyMode: 'view' | 'edit' | 'create' = 'view';
+  draftPolicyName = '';
+  draftPolicyContent = '';
 
   loadReturnPolicies(): void {
     this.returnPolicyApi.getAll().subscribe({
@@ -193,45 +552,184 @@ export class CategoryDetailsPage implements OnInit {
     if (this.returnPolicies.length === 0) {
       this.loadReturnPolicies();
     }
-    this.showReturnPolicyDialog = true;
+    // Defer opening the dialog to avoid ExpressionChangedAfterItHasBeenCheckedError
+    setTimeout(() => {
+      this.showReturnPolicyDialog = true;
+      this.cdr.detectChanges();
+    });
   }
 
   onPolicySelected(policy: ReturnPolicy): void {
-    this.category.returnPolicyName = policy.name;
-    this.category.returnPolicy = policy.content;
+    if (!this.category) return;
+    this.category.returnPolicyId = policy.id;
+    this.category.returnPolicy = policy;
     this.saveReturnPolicy();
   }
+
+  returnPolicyMenu: MenuItem[] = [
+    {
+      label: 'Edit',
+      icon: 'pi pi-pencil',
+      command: () => this.startEditPolicy(),
+    },
+    {
+      label: 'Clear',
+      icon: 'pi pi-times',
+      styleClass: 'menu-danger',
+      command: () => this.clearSelectedPolicy(),
+    },
+  ];
 
   clearSelectedPolicy(): void {
-    this.category.returnPolicyName = '';
-    this.category.returnPolicy = '';
-    this.saveReturnPolicy();
+    if (!this.category) return;
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to clear the return policy for this category?',
+      header: 'Clear Policy',
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        this.categoriesApi
+          .updateReturnPolicy(this.category!.id, { returnPolicyId: null })
+          .subscribe({
+            next: () => {
+              this.category!.returnPolicyId = null;
+              this.category!.returnPolicy = null;
+              this.returnPolicyMode = 'view';
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Success',
+                detail: 'Return policy cleared',
+              });
+              this.cdr.detectChanges();
+            },
+            error: err => {
+              console.error(err);
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'Failed to clear return policy',
+              });
+              this.cdr.detectChanges();
+            },
+          });
+      },
+    });
   }
 
-  onPolicyContentChange(_event: unknown): void {
-    // Optionally auto-save or debounce saving changes typed in the editor
+  startCreatePolicy(): void {
+    this.returnPolicyMode = 'create';
+    this.draftPolicyName = '';
+    this.draftPolicyContent = '';
+  }
+
+  startEditPolicy(): void {
+    if (!this.category?.returnPolicy) return;
+    this.returnPolicyMode = 'edit';
+    this.draftPolicyName = this.category.returnPolicy.name;
+    this.draftPolicyContent = this.category.returnPolicy.content;
+  }
+
+  cancelPolicyEdit(): void {
+    this.returnPolicyMode = 'view';
+    this.draftPolicyName = '';
+    this.draftPolicyContent = '';
+  }
+
+  savePolicy(): void {
+    if (!this.category || !this.category.id) return;
+
+    const name = this.draftPolicyName.trim();
+    const content = this.draftPolicyContent.trim();
+
+    if (!name || !content) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation',
+        detail: 'Policy name and content are required.',
+      });
+      return;
+    }
+
+    if (this.returnPolicyMode === 'create') {
+      // Create new policy and assign it to this category
+      this.categoriesApi
+        .updateReturnPolicy(this.category.id, {
+          returnPolicy: { name, content },
+        })
+        .subscribe({
+          next: updatedCategory => {
+            this.category!.returnPolicyId = updatedCategory.returnPolicyId;
+            this.category!.returnPolicy = updatedCategory.returnPolicy;
+            this.returnPolicyMode = 'view';
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'New return policy created and assigned.',
+            });
+
+            // Refresh the policy list so the new policy is available next time
+            this.loadReturnPolicies();
+            this.cdr.detectChanges();
+          },
+          error: err => {
+            console.error(err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to create return policy.',
+            });
+            this.cdr.detectChanges();
+          },
+        });
+    } else if (this.returnPolicyMode === 'edit') {
+      // Update existing policy via Return Policy API
+      if (!this.category.returnPolicy) return;
+      console.log('Updating policy:', { name, content });
+      this.returnPolicyApi.update(this.category.returnPolicy.id, { name, content }).subscribe({
+        next: updatedPolicy => {
+          this.category!.returnPolicy!.name = updatedPolicy.name;
+          this.category!.returnPolicy!.content = updatedPolicy.content;
+          this.returnPolicyMode = 'view';
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Return policy updated.',
+          });
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          console.error(err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to update return policy.',
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    }
   }
 
   private saveReturnPolicy(): void {
-    console.log('Saving return policy to API for category', this.categoryId, ':', this.category.returnPolicyName);
-    // TODO: Connect to backend service to update category return policy
-  }
+    if (!this.category || !this.category.id) return;
 
-  getStatusStyle(status: string): Record<string, string> {
-    const base = {
-      fontSize: '0.72rem',
-      padding: '0.2rem 0.65rem',
-      borderRadius: '1rem',
-      fontWeight: '500',
-      border: 'none',
-    };
-    switch (status) {
-      case 'Active':
-        return { ...base, backgroundColor: '#cbffde', color: '#15845d' };
-      case 'Inactive':
-        return { ...base, backgroundColor: '#d8d9dc', color: '#374151' };
-      default:
-        return base;
-    }
+    const payload = { returnPolicyId: this.category.returnPolicyId };
+
+    this.categoriesApi.updateReturnPolicy(this.category.id, payload).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Return policy updated',
+        });
+      },
+      error: err => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update return policy',
+        });
+      },
+    });
   }
 }

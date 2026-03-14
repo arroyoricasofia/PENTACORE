@@ -1,0 +1,64 @@
+﻿import {computed, inject, Injectable, PLATFORM_ID, signal} from '@angular/core'
+import {of, switchMap, tap} from 'rxjs'
+import { User } from '@pentacore/models'
+import { LoginRequest, RegisterRequest } from '@pentacore/validators'
+import {AuthApiService} from '../../features/auth/services/auth-api';
+import {isPlatformBrowser} from '@angular/common';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private platformId = inject(PLATFORM_ID)
+
+  private authApi = inject(AuthApiService)
+
+  private _currentUser = signal<User | null>(null)
+
+  currentUser = this._currentUser.asReadonly()
+  isLoggedIn = computed(() => this._currentUser() !== null)
+  isEmailVerified = computed(() => this._currentUser()?.isEmailVerified ?? false)
+  userType = computed(() => this._currentUser()?.userType ?? null)
+  fullName = computed(() => {
+    const u = this._currentUser()
+    return u ? `${u.firstName} ${u.lastName}` : null
+  })
+
+  initApp() {
+    if (!isPlatformBrowser(this.platformId)) return of(null)
+    return this.authApi.getCsrfToken().pipe(
+      switchMap(() => this.checkAuth())
+    )
+  }
+
+  checkAuth() {
+    return this.authApi.status().pipe(
+      tap(({ authenticated, user }) => {
+        this._currentUser.set(authenticated ? user : null)
+      })
+    )
+  }
+
+  login(dto: LoginRequest) {
+    return this.authApi.login(dto).pipe(
+      tap(({ user }) => this._currentUser.set(user))
+    )
+  }
+
+  register(dto: RegisterRequest) {
+    return this.authApi.register(dto).pipe(
+      tap(({ user }) => this._currentUser.set(user))
+    )
+  }
+
+  logout() {
+    return this.authApi.logout().pipe(
+      tap(() => this._currentUser.set(null))
+    )
+  }
+
+  hasRole(...roles: string[]) {
+    return computed(() => {
+      const type = this._currentUser()?.userType
+      return type ? roles.includes(type) : false
+    })
+  }
+}

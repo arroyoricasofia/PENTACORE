@@ -154,7 +154,7 @@
       <div class="productProperties card">
         <div class="headerContainer">
           <div>
-            <p class="header">Product Variations</p>
+            <p class="header">Category Attributes</p>
             <p class="subheader">
               Define variation attributes for products in this category and set their available
               values
@@ -181,26 +181,10 @@
                   [id]="'name-input-' + attribute.id"
                   [(ngModel)]="attribute.name"
                   [ngModelOptions]="{ standalone: true }"
-                  [readOnly]="!attribute.isEditing"
-                  [class.attribute-name-readonly]="!attribute.isEditing"
                   class="attribute-name-input"
-                  placeholder="Variation Name"
-                  (blur)="attribute.isEditing && toggleEditName(attribute)"
-                  (keyup.enter)="attribute.isEditing && toggleEditName(attribute)"
+                  placeholder="Attribute Name"
                 />
                 <div class="attribute-actions">
-                  @if (!attribute.isEditing) {
-                    <p-button
-                      icon="pi pi-file-edit"
-                      size="small"
-                      type="button"
-                      [text]="true"
-                      severity="contrast"
-                      (onClick)="toggleEditName(attribute)"
-                      pTooltip="Edit name"
-                      tooltipPosition="top"
-                    />
-                  }
                   <p-button
                     label="Remove"
                     severity="danger"

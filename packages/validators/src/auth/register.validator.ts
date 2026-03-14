@@ -5,6 +5,7 @@ export const RegisterRequestSchema = z.object({
     lastName: z.string(),
     email: z.email(),
     password: z.string(),
+    rememberMe: z.coerce.boolean().optional().default(false),
 })
 
 export type RegisterRequest = z.infer<typeof RegisterRequestSchema>

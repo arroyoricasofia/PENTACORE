@@ -5,6 +5,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   return next(
     req.clone({
       url: `${environment.apiUrl}/${req.url}`,
+      withCredentials: true
     }),
   );
 };

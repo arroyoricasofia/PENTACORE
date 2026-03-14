@@ -15,12 +15,17 @@ import { controllers } from '#generated/controllers'
 router.post('/register', [controllers.Auth, 'register'])
 router.post('/login', [controllers.Auth, 'login'])
 router.post('/restore/:id', [controllers.Auth, 'restore'])
+router.get('/auth/status', [controllers.Auth, 'status'])
+router.get('/csrf-token', async ({ response }) => {
+  return response.noContent()
+})
 
 // Auth (requires session)
 router
   .group(() => {
     router.post('/logout', [controllers.Auth, 'logout'])
     router.patch('/change-password', [controllers.Auth, 'changePassword'])
+    router.get('/me', [controllers.Auth, 'me'])
   })
   .use(middleware.auth())
 

@@ -1,8 +1,26 @@
 import { Routes } from '@angular/router';
 import { PortalLayout } from './layouts/portal-layout/portal-layout';
 import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
+import {authGuard} from './core/guards/auth-guard';
+import {inject} from '@angular/core';
+import {AuthService} from './core/services/auth-service';
 
 export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: () => {
+      const auth = inject(AuthService)
+      const user = auth.currentUser()
+
+      if (!auth.isLoggedIn()) return '/auth/login'
+
+      if (user?.roles?.some(r => r.roleName === 'admin')) return '/dashboard'
+      if (user?.roles?.some(r => r.roleName === 'staff')) return '/orders'
+
+      return '/dashboard'
+    },
+  },
   {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
@@ -10,6 +28,7 @@ export const routes: Routes = [
   {
     path: '',
     component: PortalLayout,
+    canActivate: [authGuard],
     children: [
       {
         path: 'dashboard',
@@ -43,10 +62,6 @@ export const routes: Routes = [
         path: 'suppliers',
         loadChildren: () =>
           import('./features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES),
-      },
-      {
-        path: 'suppliers',
-        loadChildren: () => import('./features/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
       },
       {
         path: 'releasing',
@@ -117,26 +132,22 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/settings/settings.routes').then(m => m.SETTINGS_ROUTES),
       },
+    ],
+  },
+  {
+    path: 'error',
+    children: [
       {
-        path: 'error',
-        children: [
-          {
-            path: '404',
-            component: NotFound,
-          },
-          {
-            path: '500',
-            component: ServerError,
-          },
-          {
-            path: 'unauthorized',
-            component: Unauthorized,
-          },
-        ],
+        path: '404',
+        component: NotFound,
       },
       {
-        path: '**',
-        redirectTo: '/error/404',
+        path: '500',
+        component: ServerError,
+      },
+      {
+        path: 'unauthorized',
+        component: Unauthorized,
       },
     ],
   },

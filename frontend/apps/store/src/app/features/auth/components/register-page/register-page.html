@@ -116,8 +116,22 @@
         </span>
       </div>
 
+      <div class="terms">
+        <p-checkbox [binary]="true" [(ngModel)]="registrationData.rememberMe"></p-checkbox>
+        <span>Remember me on this device</span>
+      </div>
+
+      @if (errorMessage) {
+        <small class="p-error">{{ errorMessage }}</small>
+      }
+
       <div class="create-btn">
-        <p-button label="Create Account" (onClick)="onCreateAccount()"></p-button>
+        <p-button
+          label="Create Account"
+          [disabled]="loading"
+          [loading]="loading"
+          (onClick)="onCreateAccount()"
+        ></p-button>
       </div>
 
       <div class="login-link">Already have an account? <a routerLink="../login">Login</a></div>

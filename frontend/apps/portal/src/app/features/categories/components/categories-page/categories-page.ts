@@ -13,10 +13,10 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { MessageService, MenuItem } from 'primeng/api';
-import { MenuModule, Menu } from 'primeng/menu';
+import { MenuModule } from 'primeng/menu';
 import { ActivatedRoute } from '@angular/router';
 import { CategoriesApiService } from '../../services/categories-api';
-import { Category, SubCategory } from '@pentacore/models';
+import { Category } from '@pentacore/models';
 
 export type AppCategory = Category & {
   expanded?: boolean;
@@ -151,73 +151,11 @@ export class CategoriesPage implements OnInit {
   categoryMenuItems: MenuItem[] = [];
   subcategoryMenuItems: MenuItem[] = [];
 
-  toggleCategoryMenu(event: Event, menu: Menu, category: AppCategory) {
-    this.categoryMenuItems = [
-      {
-        label: 'Delete Category',
-        icon: 'pi pi-trash',
-        command: () => {
-          this.onDeleteCategory(category);
-        },
-      },
-    ];
-    menu.toggle(event);
-  }
-
-  toggleSubcategoryMenu(event: Event, menu: Menu, sub: SubCategory, category: AppCategory) {
-    this.subcategoryMenuItems = [
-      {
-        label: 'Delete Subcategory',
-        icon: 'pi pi-trash',
-        command: () => {
-          this.onDeleteSubcategory(sub, category);
-        },
-      },
-    ];
-    menu.toggle(event);
-  }
-
   toggleCategory(category: AppCategory): void {
     category.expanded = !category.expanded;
   }
 
   onViewCategory(category: AppCategory): void {
-    this.router.navigate(['/category/details'], { queryParams: { id: category.id } });
-  }
-
-  onViewSubcategory(sub: SubCategory): void {
-    this.router.navigate(['/category/details'], { queryParams: { id: sub.id, type: 'sub' } });
-  }
-
-  onDeleteCategory(category: AppCategory): void {
-    this.confirmationService.confirm({
-      message: `Are you sure you want to delete <strong>${category.name}</strong>? This category and its subcategories will be deleted permanently. This action cannot be undone.`,
-      header: 'Delete Category',
-      icon: 'pi pi-trash',
-      acceptLabel: 'Yes, delete',
-      rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => {
-        this.categories = this.categories.filter((c) => c.id !== category.id);
-        this.applyFilters();
-      },
-    });
-  }
-
-  onDeleteSubcategory(sub: SubCategory, category: AppCategory): void {
-    this.confirmationService.confirm({
-      message: `Are you sure you want to delete <strong>${sub.name}</strong>? This action cannot be undone.`,
-      header: 'Delete Subcategory',
-      icon: 'pi pi-trash',
-      acceptLabel: 'Yes, delete',
-      rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => {
-        category.subCategories = category.subCategories?.filter((s) => s.id !== sub.id) || [];
-        this.applyFilters();
-      },
-    });
+    this.router.navigate([`/category/${category.slug}/details`], { queryParams: { id: category.id } });
   }
 }

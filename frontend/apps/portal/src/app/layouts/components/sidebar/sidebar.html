@@ -57,27 +57,28 @@
     <ul>
       <li>
         <a
+          class="sidebar-footer-action"
           [routerLink]="['/settings']"
           routerLinkActive="active-route"
           [routerLinkActiveOptions]="{ exact: false }"
         >
           <i class="pi pi-fw pi-cog"></i>
           @if (!isSidebarCollapsed) {
-            <p>Settings</p>
+            <span class="sidebar-footer-text">Settings</span>
           }
         </a>
       </li>
       <li>
-        <a
-          [routerLink]="['/auth/login']"
-          routerLinkActive="active-route"
-          [routerLinkActiveOptions]="{ exact: false }"
+        <button
+          class="sidebar-footer-action"
+          type="button"
+          (click)="onLogout()"
         >
           <i class="pi pi-fw pi-sign-out"></i>
           @if (!isSidebarCollapsed) {
-            <p>Log out</p>
+            <span class="sidebar-footer-text">Log out</span>
           }
-        </a>
+        </button>
       </li>
     </ul>
   </div>
