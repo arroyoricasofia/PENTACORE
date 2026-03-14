@@ -1,7 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import ReturnPoliciesService from '#services/return_policies_service'
-import { ReturnPolicyCreateRequestSchema } from '@pentacore/validators'
+import {
+  ReturnPolicyCreateRequestSchema,
+  ReturnPolicyUpdateRequestSchema,
+} from '@pentacore/validators'
 import { z } from 'zod'
 import logger from '@adonisjs/core/services/logger'
 
@@ -40,7 +43,7 @@ export default class ReturnPoliciesController {
   }
 
   async update({ params, request, response }: HttpContext) {
-    logger.info('Creating a new return policy with data: %o', request.body())
+    logger.info('Updating return policy with data: %o', request.body())
     const validateId = z.coerce.number().parse(params.id)
 
     if (!validateId) {
@@ -48,7 +51,7 @@ export default class ReturnPoliciesController {
       return response.badRequest({ error: 'Invalid ID' })
     }
 
-    const validateRequest = ReturnPolicyCreateRequestSchema.safeParse(request.body())
+    const validateRequest = ReturnPolicyUpdateRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
       return response.badRequest(validateRequest.error)
     }

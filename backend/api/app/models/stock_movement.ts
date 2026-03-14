@@ -36,7 +36,7 @@ export default class StockMovement extends BaseModel {
   @column()
   declare referenceId: string
 
-  @column.dateTime({ autoCreate: true, serializeAs: null })
+  @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
   @belongsTo(() => Variation)

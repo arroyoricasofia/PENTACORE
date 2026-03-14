@@ -5,7 +5,7 @@ import {
   VariationAttributeUpdateRequest,
 } from '@pentacore/validators';
 import { Attribute } from '@pentacore/models';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -19,8 +19,10 @@ export class AttributeApiService {
     return id !== undefined ? `${base}/${id}` : base;
   }
 
-  create(categoryId: number, dto: AttributeCreateRequest): Observable<Attribute> {
-    return this.http.post<Attribute>(this.url(categoryId), dto);
+  create(categoryId: number, dto: AttributeCreateRequest): Observable<Attribute[]> {
+    return this.http.post<{ attribute: Attribute[] }>(this.url(categoryId), dto).pipe(
+      map(response => response.attribute)
+    );
   }
 
   update(categoryId: number, id: number, dto: VariationAttributeUpdateRequest): Observable<Attribute> {

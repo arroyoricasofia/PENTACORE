@@ -75,6 +75,19 @@
   }
 }
 
+.rememberMeRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+
+  label {
+    margin: 0;
+    cursor: pointer;
+    line-height: 1;
+  }
+}
+
 ::ng-deep {
   .login-btn {
     width: 100%;

@@ -1,6 +1,4 @@
 ﻿export enum ProductUnit {
-    NONE = '',
-
     // Count/Quantity
     PIECES = 'pieces',
     UNITS = 'units',

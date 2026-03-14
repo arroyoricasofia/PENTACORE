@@ -30,7 +30,7 @@ export default class Attribute extends BaseModel {
 
   @beforeFind()
   static ignoreDeleted(query: ModelQueryBuilderContract<typeof Attribute>) {
-    query.whereNull('deleted_at')
+    query.whereNull('deletedAt')
   }
 
   public async softDelete() {
