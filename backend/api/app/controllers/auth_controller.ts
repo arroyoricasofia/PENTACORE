@@ -10,6 +10,9 @@ import {
 import { inject } from '@adonisjs/core'
 import { AuthService } from '#services/auth_service'
 import { z } from 'zod'
+import { PROVIDER, UserType } from '@pentacore/models'
+import env from '#start/env'
+import { getNames, getRefreshToken } from '#helpers/providers_helper'
 
 @inject()
 export default class AuthController {
@@ -41,6 +44,7 @@ export default class AuthController {
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
+      logger.info(validateRequest.error)
       logger.error('Invalid login request', validateRequest.error)
       return response.badRequest('Invalid login request')
     }
@@ -59,26 +63,29 @@ export default class AuthController {
     response.ok({ message: 'User logged in successfully', user })
   }
 
-  async me({ auth }: HttpContext) {
-    const user = auth.use('web').getUserOrFail()
-    logger.info(`Refreshing token for ${user.normalizedUsername}`)
-    return user
-  }
+  async redirect({ ally, params, response }: HttpContext) {
+    logger.info('logging in redirect to the user', { provider: params.provider })
+    const validateParams = z.enum(PROVIDER).safeParse(params.provider)
 
-  async redirect({ ally, params }: HttpContext) {
-    return ally.use(params.provider).redirect()
-  }
-
-  async status({ auth }: HttpContext) {
-    const user = await auth.use('web').check() // never throws
-    return {
-      authenticated: auth.use('web').isAuthenticated,
-      user: user ? auth.use('web').user : null,
+    if (!validateParams.success) {
+      logger.error('Invalid provider', validateParams.error)
+      return response.badRequest({ message: 'Invalid provider' })
     }
+
+    return ally.use(validateParams.data).redirect()
   }
 
-  async callback({ ally, params, response }: HttpContext) {
-    const provider = ally.use(params.provider)
+  async callback({ ally, auth, params, response }: HttpContext) {
+    logger.info('logging in redirect to the user', { provider: params.provider })
+    const validateParams = z.enum(PROVIDER).safeParse(params.provider)
+
+    if (!validateParams.success) {
+      logger.error('Invalid provider', validateParams.error)
+      return response.badRequest({ message: 'Invalid provider' })
+    }
+
+    const providerName = validateParams.data
+    const provider = ally.use(providerName)
 
     if (provider.accessDenied()) {
       return 'You have cancelled the login process'
@@ -93,21 +100,57 @@ export default class AuthController {
     }
 
     const providerUser = await provider.user()
+    const { firstName, lastName } = getNames(providerName, providerUser.original)
+    const refreshToken = getRefreshToken(providerUser.token)
+
+    const user = await User.firstOrCreate(
+      { email: providerUser.email! },
+      {
+        email: providerUser.email!,
+        firstName,
+        lastName,
+        isEmailVerified: providerUser.emailVerificationState === 'verified',
+        userType: UserType.CUSTOMER,
+        password: null,
+        contactNo: null,
+      }
+    )
+
+    await user.related('providers').updateOrCreate(
+      { providerName, userId: user.id },
+      {
+        userProviderId: providerUser.id,
+        providerName,
+        isEmailVerified: providerUser.emailVerificationState === 'verified',
+        name: providerUser.name ?? null,
+        avatarUrl: providerUser.avatarUrl ?? null,
+        accessToken: providerUser.token.token,
+        refreshToken,
+        expiresAt: providerUser.token.expiresAt
+          ? DateTime.fromJSDate(providerUser.token.expiresAt)
+          : null,
+        revokedAt: null,
+      }
+    )
+
+    await auth.use('web').login(user, true)
 
     logger.info(`Providing callback for ${providerUser.name}`)
-    response.ok({
-      message: 'Successfully retrieved user social information',
-      userSso: {
-        userProviderId: providerUser.id,
-        providerName: params.provider,
-        email: providerUser.email,
-        isEmailVerified: providerUser.emailVerificationState,
-        name: providerUser.name,
-        avatarUrl: providerUser.avatarUrl,
-        accessToken: providerUser.token.token,
-        expiresAt: providerUser.token.expiresAt,
-      },
-    })
+    return response.redirect(env.get('FRONTEND_URL') + '/')
+  }
+
+  async me({ auth }: HttpContext) {
+    const user = auth.use('web').getUserOrFail()
+    logger.info(`Refreshing token for ${user.normalizedUsername}`)
+    return user
+  }
+
+  async status({ auth }: HttpContext) {
+    const user = await auth.use('web').check() // never throws
+    return {
+      authenticated: auth.use('web').isAuthenticated,
+      user: user ? auth.use('web').user : null,
+    }
   }
 
   async logout({ response, auth }: HttpContext) {

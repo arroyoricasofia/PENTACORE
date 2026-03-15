@@ -1,6 +1,6 @@
 import { BaseModel, beforeCreate, belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
-import { ProviderName } from '@pentacore/models'
+import { PROVIDER } from '@pentacore/models'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
 import User from './user.js'
@@ -18,7 +18,7 @@ export default class OAuthProvider extends BaseModel {
   declare userProviderId: string
 
   @column()
-  declare providerName: ProviderName
+  declare providerName: PROVIDER
 
   @column()
   declare isEmailVerified: boolean

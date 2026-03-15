@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import {Router, RouterLink, RouterOutlet} from '@angular/router';
 import { Menubar } from 'primeng/menubar';
 import { PrimeTemplate } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
+import {AuthService} from '../../../core/services/auth-service';
 
 @Component({
   selector: 'app-auth-layout',
@@ -12,8 +13,16 @@ import { Dialog } from 'primeng/dialog';
 })
 export class AuthLayout {
   displayContact = false;
+  protected auth = inject(AuthService)
+  private router = inject(Router)
 
   showContactDialog() {
     this.displayContact = true;
+  }
+
+  onLogout() {
+    this.auth.logout().subscribe(() => {
+      this.router.navigate(['auth/login']);
+    });
   }
 }

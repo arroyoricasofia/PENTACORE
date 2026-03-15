@@ -1,15 +1,16 @@
-import { Component, inject } from '@angular/core';
+import {Component, inject, signal} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router, RouterModule} from '@angular/router';
-import { RegisterRequest } from '@pentacore/validators';
 import { MenubarModule } from 'primeng/menubar';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DividerModule } from 'primeng/divider';
 import { DialogModule } from 'primeng/dialog';
-import { AuthApiService } from '../../services/auth-api';
+import {AuthService} from '../../../../core/services/auth-service';
+import {Message} from 'primeng/message';
+import {Password} from 'primeng/password';
 
 @Component({
   selector: 'app-register-page',
@@ -24,69 +25,70 @@ import { AuthApiService } from '../../services/auth-api';
     CheckboxModule,
     DividerModule,
     DialogModule,
+    Message,
+    Password,
+    ReactiveFormsModule,
   ],
   templateUrl: './register-page.html',
   styleUrl: './register-page.scss',
 })
 export class RegisterPage {
   private router = inject(Router);
-  private auth = inject(AuthApiService);
+  private fb = inject(FormBuilder);
+  protected auth = inject(AuthService);
 
-  registrationData = {
-    lastName: '',
-    firstName: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    rememberMe: false,
-    agreeToTerms: false,
-  };
+  loading = signal(false);
+  serverError = signal<string | null>(null);
+  form: FormGroup<{
+    firstName: FormControl<string>;
+    lastName: FormControl<string>;
+    email: FormControl<string>;
+    password: FormControl<string>;
+    agreeToTerms: FormControl<boolean>;
+  }> = this.fb.nonNullable.group({
+    firstName: ['', [Validators.required]],
+    lastName: ['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
+    agreeToTerms: [false, [Validators.requiredTrue]],
+  });
 
-  submitted = false; // Tracks if button was clicked
-  loading = false;
-  errorMessage = '';
+  get firstNameControl(): FormControl<string> {
+    return this.form.controls.firstName;
+  }
+  get lastNameControl(): FormControl<string> {
+    return this.form.controls.lastName;
+  }
+  get emailControl(): FormControl<string> {
+    return this.form.controls.email;
+  }
+  get passwordControl(): FormControl<string> {
+    return this.form.controls.password;
+  }
+  get agreeToTermsControl(): FormControl<boolean> {
+    return this.form.controls.agreeToTerms;
+  }
 
-  onCreateAccount() {
-    this.submitted = true;
-    this.errorMessage = '';
+  onRegister(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
 
-    if (
-      !this.registrationData.firstName ||
-      !this.registrationData.lastName ||
-      !this.registrationData.email ||
-      !this.registrationData.password ||
-      !this.registrationData.confirmPassword
-    ) {
-      return;
-    }
+    this.loading.set(true);
+    this.serverError.set(null);
 
-    if (this.registrationData.password !== this.registrationData.confirmPassword) {
-      return; // HTML will show "Passwords do not match"
-    }
+    const { ...payload } = this.form.getRawValue()
 
-    // 3. Check Terms
-    if (!this.registrationData.agreeToTerms) {
-      alert('Please agree to the Terms of Service.');
-      return;
-    }
-
-    const payload: RegisterRequest = {
-      firstName: this.registrationData.firstName,
-      lastName: this.registrationData.lastName,
-      email: this.registrationData.email,
-      password: this.registrationData.password,
-      rememberMe: this.registrationData.rememberMe,
-    };
-
-    this.loading = true;
-    this.auth.register(payload).subscribe({
+    this.auth.register({
+      ...payload,
+      rememberMe: true
+    }).subscribe({
       next: () => {
-        this.loading = false;
-        this.router.navigate(['dashboard']);
+        this.loading.set(false);
+        this.router.navigate(['']);
       },
-      error: (error: { message?: string }) => {
-        this.loading = false;
-        this.errorMessage = error?.message ?? 'Registration failed. Please try again.';
+      error: () => {
+        this.loading.set(false);
+        this.serverError.set('An Error Occurred, please try again');
       },
     });
   }

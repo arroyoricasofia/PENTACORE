@@ -1,9 +1,9 @@
 import factory from '@adonisjs/lucid/factories'
 import OAuthProvider from '#models/o_auth_provider'
-import { ProviderName } from '@pentacore/models'
+import { PROVIDER } from '@pentacore/models'
 import { UserFactory } from './user_factory.js'
 
-const providers = Object.values(ProviderName)
+const providers = Object.values(PROVIDER)
 
 export const OAuthProviderFactory = factory
   .define(OAuthProvider, ({ faker }) => {

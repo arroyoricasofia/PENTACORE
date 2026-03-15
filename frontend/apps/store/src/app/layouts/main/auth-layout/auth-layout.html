@@ -2,8 +2,20 @@
   <p-menubar>
     <ng-template pTemplate="end">
       <div class="right-links">
-        <a routerLink="/about" class="nav-item">ABOUT US</a>
-        <button type="button" (click)="showContactDialog()" class="nav-item">CONTACT US</button>
+        @if (this.auth.isLoggedIn()) {
+          <button class="nav-item" type="button" (click)="onLogout()">LOG OUT</button>
+          <a routerLink="/feedback" class="nav-item">FEEDBACK</a>
+          <a routerLink="/about" class="nav-item">ABOUT US</a>
+          <button type="button" (click)="showContactDialog()" class="nav-item">CONTACT US</button>
+          <a routerLink="/" class="nav-item">STORE</a>
+          <a routerLink="/" class="nav-item">MY ORDERS</a>
+          <a routerLink="/" class="nav-item">REWARDS</a>
+          <a routerLink="/" class="nav-item">{{ this.auth.formattedName() }}</a>
+        } @else {
+          <a routerLink="/" class="nav-item">STORE</a>
+          <a routerLink="/about" class="nav-item">ABOUT US</a>
+          <button type="button" (click)="showContactDialog()" class="nav-item">CONTACT US</button>
+        }
       </div>
     </ng-template>
   </p-menubar>

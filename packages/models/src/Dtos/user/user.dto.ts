@@ -9,8 +9,9 @@ export interface User {
     isEmailVerified: boolean
     emailVerifiedAt: string | null
     userType: UserType
-    firstName: string
-    lastName: string
+    firstName: string | null
+    lastName: string | null
+    name: string | null
     normalizedUsername: string
     contactNo: string | null
     warehouseScope: WarehouseScope | null
