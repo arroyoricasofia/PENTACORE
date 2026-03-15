@@ -23,12 +23,15 @@ import CustomerProfile from '#models/customer_profile'
 import PhysicalCountReport from '#models/physical_count_report'
 import InventoryOrder from '#models/inventory_order'
 import { DbRememberMeTokensProvider } from '@adonisjs/auth/session'
+import { normalize } from '@pentacore/utils'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
 })
 
 export default class User extends compose(BaseModel, AuthFinder) {
+  static selfAssignPrimaryKey = true
+
   @column({ isPrimary: true })
   declare id: string
 
@@ -92,11 +95,16 @@ export default class User extends compose(BaseModel, AuthFinder) {
   }
 
   @hasMany(() => OAuthProvider)
-  declare oAuthProviders: HasMany<typeof OAuthProvider>
+  declare providers: HasMany<typeof OAuthProvider>
 
   @beforeCreate()
   static assignUuid(user: User) {
     user.id = randomUUID()
+  }
+
+  @beforeCreate()
+  static assignNormalizedName(user: User) {
+    user.normalizedUsername = normalize(user.firstName, user.lastName)
   }
 
   @manyToMany(() => Role, {

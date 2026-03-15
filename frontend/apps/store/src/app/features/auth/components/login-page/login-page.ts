@@ -1,8 +1,7 @@
-import { Component, inject, OnInit } from '@angular/core';
+import {Component, inject, signal} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Title } from '@angular/platform-browser';
-import { RouterModule } from '@angular/router';
+import {FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
+import {Router, RouterModule} from '@angular/router';
 
 // --- PrimeNG Imports ---
 import { MenubarModule } from 'primeng/menubar';
@@ -10,6 +9,9 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
+import {AuthService} from '../../../../core/services/auth-service';
+import {Message} from 'primeng/message';
+import {Password} from 'primeng/password';
 
 @Component({
   selector: 'app-login-page',
@@ -23,46 +25,55 @@ import { DialogModule } from 'primeng/dialog';
     ButtonModule,
     CheckboxModule,
     DialogModule,
+    Message,
+    Password,
+    ReactiveFormsModule,
   ],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
-export class LoginPage implements OnInit {
-  private titleService = inject(Title);
-  loginData = { email: '', password: '', rememberMe: false };
-  displayContact = false;
+export class LoginPage {
+  private router = inject(Router);
+  private fb = inject(FormBuilder);
+  protected auth = inject(AuthService);
 
-  // Validation Variables
-  errorMessage = ''; // For "User not found" or "Wrong password"
-  submitted = false;
+  loading = signal(false);
+  serverError = signal<string | null>(null);
 
-  onLogin() {
-    this.submitted = true;
-    this.errorMessage = ''; // Reset error
+  form: FormGroup<{
+    email: FormControl<string>;
+    password: FormControl<string>;
+    rememberMe: FormControl<boolean>;
+  }> = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
+    rememberMe: [false],
+  });
 
-    // 1. Basic Validation (Empty fields)
-    if (!this.loginData.email || !this.loginData.password) {
-      return; // The HTML will show the "required" errors automatically
-    }
-
-    // 2. Simulate Backend Validation
-    // In a real app, this is where you call your AuthService
-    if (this.loginData.email !== 'admin@pentacore.com') {
-      this.errorMessage = 'User not found. Please register.';
-      return;
-    }
-
-    if (this.loginData.password !== '12345') {
-      this.errorMessage = 'Wrong password. Please try again.';
-      return;
-    }
-
-    // 3. Success
-    console.log('Login Successful!', this.loginData);
+  get emailControl(): FormControl<string> {
+    return this.form.controls.email;
+  }
+  get passwordControl(): FormControl<string> {
+    return this.form.controls.password;
   }
 
-  showContactDialog() {
-    this.displayContact = true;
+  onLogin(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+
+    this.loading.set(true);
+    this.serverError.set(null);
+
+    this.auth.login(this.form.getRawValue()).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.router.navigate(['dashboard']);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.serverError.set('An Error Occurred, please try again');
+      },
+    });
   }
 
   ngOnInit() {

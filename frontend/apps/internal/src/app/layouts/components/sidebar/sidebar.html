@@ -68,16 +68,16 @@
         </a>
       </li>
       <li>
-        <a
-          [routerLink]="['/login']"
-          routerLinkActive="active-route"
-          [routerLinkActiveOptions]="{ exact: false }"
+        <button
+          class="sidebar-footer-action"
+          type="button"
+          (click)="onLogout()"
         >
           <i class="pi pi-fw pi-sign-out"></i>
           @if (!isSidebarCollapsed) {
             <p>Log out</p>
           }
-        </a>
+        </button>
       </li>
     </ul>
   </div>

@@ -4,6 +4,7 @@ import { User } from '@pentacore/models'
 import { LoginRequest, RegisterRequest } from '@pentacore/validators'
 import {AuthApiService} from '../../features/auth/services/auth-api';
 import {isPlatformBrowser} from '@angular/common';
+import {environment} from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -20,6 +21,10 @@ export class AuthService {
   fullName = computed(() => {
     const u = this._currentUser()
     return u ? `${u.firstName} ${u.lastName}` : null
+  })
+  formattedName = computed(() => {
+    const u = this._currentUser()
+    return u ? `${u.lastName}, ${u.firstName}` : null
   })
 
   initApp() {
@@ -47,6 +52,10 @@ export class AuthService {
     return this.authApi.register(dto).pipe(
       tap(({ user }) => this._currentUser.set(user))
     )
+  }
+
+  loginWithProvider(provider: 'google' | 'facebook') {
+    window.location.href = `${environment.apiUrl}/${provider}/redirect`
   }
 
   logout() {

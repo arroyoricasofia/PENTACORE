@@ -18,120 +18,99 @@
 
       <div class="form-stack">
         <div class="input-wrapper">
-          <input
-            type="text"
-            pInputText
-            placeholder="First name"
-            [(ngModel)]="registrationData.firstName"
-            #fname="ngModel"
-            required
-            [ngClass]="{ 'ng-invalid ng-dirty': submitted && fname.invalid }"
-          />
-          @if (submitted && fname.errors?.['required']) {
-            <small class="p-error">First name is required</small>
-          }
+          <form [formGroup]="form" (ngSubmit)="onRegister()">
+            <div class="name-column">
+              <div class="loginField">
+                <label for="firstName">First Name</label>
+                <input
+                  id="firstName"
+                  pInputText
+                  formControlName="firstName"
+                  type="text"
+                  class="w-full"
+                  [class.ng-invalid]="firstNameControl.invalid && firstNameControl.touched"
+                />
+                @if (firstNameControl.touched && firstNameControl.hasError('required')) {
+                  <p-message severity="error" size="small" variant="simple" text="First Name is required" />
+                }
+              </div>
+
+              <div class="loginField">
+                <label for="lastName">Last Name</label>
+                <input
+                  id="lastName"
+                  pInputText
+                  formControlName="lastName"
+                  type="text"
+                  class="w-full"
+                  [class.ng-invalid]="lastNameControl.invalid && lastNameControl.touched"
+                />
+                @if (lastNameControl.touched && lastNameControl.hasError('required')) {
+                  <p-message severity="error" size="small" variant="simple" text="Last Name is required" />
+                }
+              </div>
+            </div>
+
+            <div class="loginField">
+              <label for="email">Email</label>
+              <input
+                id="email"
+                pInputText
+                formControlName="email"
+                type="email"
+                class="w-full"
+                [class.ng-invalid]="emailControl.invalid && emailControl.touched"
+              />
+              @if (emailControl.touched && emailControl.hasError('required')) {
+                <p-message severity="error" size="small" variant="simple" text="Email is required" />
+              } @else if (emailControl.touched && emailControl.hasError('email')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Enter a valid email address"
+                />
+              }
+            </div>
+
+            <div class="loginField">
+              <label for="password">Password</label>
+              <p-password
+                id="password"
+                formControlName="password"
+                [feedback]="true"
+                [toggleMask]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
+              />
+              @if (passwordControl.touched && passwordControl.hasError('required')) {
+                <p-message severity="error" size="small" variant="simple" text="Password is required" />
+              }
+              <div class="rememberMeRow" style="margin-top: 1rem;">
+                <p-checkbox
+                  inputId="agreeToTerms"
+                  formControlName="agreeToTerms"
+                  [binary]="true"
+                ></p-checkbox>
+                <label for="agreeToTerms">
+                  I agree to the <a routerLink="/terms" style="font-weight: bold; text-decoration: underline;">Terms and Conditions</a> and <a routerLink="/privacy" style="font-weight: bold; text-decoration: underline;">Privacy Policy</a>
+                </label>
+              </div>
+              @if (agreeToTermsControl.touched && agreeToTermsControl.invalid) {
+                <p-message severity="error" size="small" variant="simple" text="You must agree to the terms and conditions" />
+              }
+            </div>
+              @if (serverError()) {
+                <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
+              }
+
+            <div class="create-btn" style="margin-top: 1.5rem;">
+              <p-button label="Create Account" severity="primary" [rounded]="true" type="submit" [loading]="loading()"
+                        [disabled]="loading()" styleClass="w-full" />
+            </div>
+          </form>
         </div>
-
-        <div class="input-wrapper">
-          <input
-            type="text"
-            pInputText
-            placeholder="Last name"
-            [(ngModel)]="registrationData.lastName"
-            #lname="ngModel"
-            required
-            [ngClass]="{ 'ng-invalid ng-dirty': submitted && lname.invalid }"
-          />
-          @if (submitted && lname.errors?.['required']) {
-            <small class="p-error">Last name is required</small>
-          }
-        </div>
-
-        <div class="input-wrapper">
-          <input
-            type="email"
-            pInputText
-            placeholder="Email"
-            [(ngModel)]="registrationData.email"
-            #email="ngModel"
-            required
-            email
-            [ngClass]="{ 'ng-invalid ng-dirty': submitted && email.invalid }"
-          />
-          @if (submitted && email.errors?.['required']) {
-            <small class="p-error">Email is required</small>
-          }
-          @if (submitted && email.errors?.['email']) {
-            <small class="p-error">Invalid email format</small>
-          }
-        </div>
-
-        <div class="input-wrapper">
-          <input
-            type="password"
-            pInputText
-            placeholder="Password"
-            [(ngModel)]="registrationData.password"
-            #pass="ngModel"
-            required
-            [ngClass]="{ 'ng-invalid ng-dirty': submitted && pass.invalid }"
-          />
-          @if (submitted && pass.errors?.['required']) {
-            <small class="p-error">Password is required</small>
-          }
-        </div>
-
-        <div class="input-wrapper">
-          <input
-            type="password"
-            pInputText
-            placeholder="Confirm password"
-            [(ngModel)]="registrationData.confirmPassword"
-            #confirm="ngModel"
-            required
-            [ngClass]="{
-              'ng-invalid ng-dirty':
-                submitted &&
-                (confirm.invalid || registrationData.password !== registrationData.confirmPassword),
-            }"
-          />
-          @if (submitted && confirm.errors?.['required']) {
-            <small class="p-error">Confirm password</small>
-          }
-          @if (
-            submitted &&
-            !confirm.errors?.['required'] &&
-            registrationData.password !== registrationData.confirmPassword
-          ) {
-            <small class="p-error">Passwords do not match</small>
-          }
-        </div>
-      </div>
-
-      <div class="terms">
-        <p-checkbox [binary]="true" [(ngModel)]="registrationData.agreeToTerms"></p-checkbox>
-        <span>
-          By continuing, you agree to our <a href="#">Terms of Service</a> and
-          <a href="#">Privacy Policy</a>.
-        </span>
-      </div>
-
-      <div class="terms">
-        <p-checkbox [binary]="true" [(ngModel)]="registrationData.rememberMe"></p-checkbox>
-        <span>Remember me on this device</span>
-      </div>
-
-      @if (errorMessage) {
-        <small class="p-error">{{ errorMessage }}</small>
-      }
-
-      <div class="create-btn">
-        <p-button
-          label="Create Account"
-          [disabled]="loading"
-          [loading]="loading"
-          (onClick)="onCreateAccount()"
-        ></p-button>
       </div>
 
       <div class="login-link">Already have an account? <a routerLink="../login">Login</a></div>
@@ -140,8 +119,12 @@
         <div class="divider-line"></div>
         <span class="continue-text">Continue with</span>
         <div class="social-buttons">
-          <button pButton class="social-btn-mini"><i class="pi pi-facebook"></i> Facebook</button>
-          <button pButton class="social-btn-mini"><i class="pi pi-google"></i> Google</button>
+          <button pButton class="social-btn-mini" (click)="auth.loginWithProvider('facebook')">
+            <i class="pi pi-facebook"></i> Facebook
+          </button>
+          <button pButton class="social-btn-mini" (click)="auth.loginWithProvider('google')">
+            <i class="pi pi-google"></i> Google
+          </button>
         </div>
       </div>
     </div>

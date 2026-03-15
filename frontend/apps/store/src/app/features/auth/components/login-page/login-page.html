@@ -17,66 +17,70 @@
       </div>
 
       <div class="social-stack">
-        <button pButton class="social-btn-full">
+        <button pButton class="social-btn-full" (click)="auth.loginWithProvider('facebook')">
           <i class="pi pi-facebook"></i>
           <span>Continue with Facebook</span>
         </button>
 
-        <button pButton class="social-btn-full">
+        <button pButton class="social-btn-full" (click)="auth.loginWithProvider('google')">
           <i class="pi pi-google"></i>
           <span>Continue with Google</span>
         </button>
       </div>
 
       <div class="form-stack">
-        <div class="input-wrapper">
-          <input
-            type="email"
-            pInputText
-            placeholder="Email"
-            [(ngModel)]="loginData.email"
-            #email="ngModel"
-            required
-            email
-            [ngClass]="{ 'ng-invalid ng-dirty': submitted && email.invalid }"
-          />
-          @if (submitted && email.errors?.['required']) {
-            <small class="p-error">Email is required.</small>
-          }
-          @if (submitted && email.errors?.['email']) {
-            <small class="p-error">Please enter a valid email address.</small>
-          }
-        </div>
+        <form [formGroup]="form" (ngSubmit)="onLogin()">
+          <div class="loginField">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              pInputText
+              formControlName="email"
+              type="email"
+              class="w-full"
+              [class.ng-invalid]="emailControl.invalid && emailControl.touched"
+            />
+            @if (emailControl.touched && emailControl.hasError('required')) {
+              <p-message severity="error" size="small" variant="simple" text="Email is required" />
+            } @else if (emailControl.touched && emailControl.hasError('email')) {
+              <p-message
+                severity="error"
+                size="small"
+                variant="simple"
+                text="Enter a valid email address"
+              />
+            }
+          </div>
 
-        <div class="input-wrapper">
-          <input
-            type="password"
-            pInputText
-            placeholder="Password"
-            [(ngModel)]="loginData.password"
-            #password="ngModel"
-            required
-            [ngClass]="{ 'ng-invalid ng-dirty': submitted && password.invalid }"
-          />
-          @if (submitted && password.errors?.['required']) {
-            <small class="p-error">Password is required.</small>
-          }
-        </div>
+          <div class="loginField">
+            <label for="password">Password</label>
+            <p-password
+              id="password"
+              formControlName="password"
+              [feedback]="false"
+              [toggleMask]="true"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
+            />
+            <div class="rememberMeRow">
+              <p-checkbox
+                inputId="remember-me"
+                name="rememberMe"
+                [binary]="true"
+                formControlName="rememberMe"
+              />
+              <label for="remember-me">Remember me</label>
+            </div>
+            @if (serverError()) {
+              <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
+            }
+          </div>
+
+          <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()"
+                    [disabled]="loading()" />
+        </form>
       </div>
-
-      @if (errorMessage) {
-        <div class="global-error"><i class="pi pi-exclamation-circle"></i> {{ errorMessage }}</div>
-      }
-
-      <div class="terms">
-        <p-checkbox [binary]="true" [(ngModel)]="loginData.rememberMe"></p-checkbox>
-        <span class="remember-text">Remember me.</span>
-      </div>
-
-      <div class="create-btn">
-        <p-button label="Log in" (onClick)="onLogin()"></p-button>
-      </div>
-
       <div class="login-link">Don't have an account? <a routerLink="../register">Register</a></div>
     </div>
   </div>

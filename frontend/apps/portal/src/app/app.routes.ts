@@ -4,6 +4,7 @@ import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
 import {authGuard} from './core/guards/auth-guard';
 import {inject} from '@angular/core';
 import {AuthService} from './core/services/auth-service';
+import {authPagesGuard} from './core/guards/auth-pages-guard';
 
 export const routes: Routes = [
   {
@@ -24,6 +25,7 @@ export const routes: Routes = [
   {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
+    canActivate: [authPagesGuard]
   },
   {
     path: '',
@@ -62,6 +64,10 @@ export const routes: Routes = [
         path: 'suppliers',
         loadChildren: () =>
           import('./features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES),
+      },
+      {
+        path: 'suppliers',
+        loadChildren: () => import('./features/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
       },
       {
         path: 'releasing',

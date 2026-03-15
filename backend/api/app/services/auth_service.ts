@@ -1,7 +1,6 @@
 ﻿import { type ChangePasswordRequest, type RegisterRequest } from '@pentacore/validators'
 import User from '#models/user'
 import { UserType } from '@pentacore/models'
-import { normalize } from '@pentacore/utils'
 import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import hash from '@adonisjs/core/services/hash'
@@ -22,7 +21,6 @@ export class AuthService {
       email: request.email,
       password: request.password,
       userType: UserType.CUSTOMER,
-      normalizedUsername: normalize(request.firstName, request.lastName),
       lastLoginAt: DateTime.now(),
     })
 

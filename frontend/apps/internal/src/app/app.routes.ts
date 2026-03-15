@@ -1,12 +1,32 @@
 import { Routes } from '@angular/router';
 import { NotFound, ServerError } from '@pentacore/ui';
 import { InternalLayout } from './layouts/internal-layout/internal-layout';
+import {authGuard} from './core/guards/auth-guard';
+import {authPagesGuard} from './core/guards/auth-pages-guard';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
+    canActivate: [authPagesGuard]
+  },
+  {
+    path: '404',
+    component: NotFound,
+  },
+  {
+    path: '500',
+    component: ServerError,
+  },
+  {
     path: '',
     component: InternalLayout,
+    canActivate: [authGuard],
     children: [
+      { path: '',
+        pathMatch: 'full',
+        redirectTo: 'dashboard'
+      },
       {
         path: 'audit-logs',
         loadChildren: () =>
@@ -45,27 +65,14 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/accounts/accounts.routes').then(m => m.ACCOUNTS_ROUTES),
       },
-    ],
-  },
-  {
-    path: 'login',
-    loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
-  },
-  {
-    path: 'error',
-    children: [
       {
         path: '404',
         component: NotFound,
-      },
-      {
-        path: '500',
-        component: ServerError,
       },
     ],
   },
   {
     path: '**',
-    redirectTo: '/error/404',
+    redirectTo: '/404',
   },
 ];

@@ -1,6 +1,7 @@
 import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import {AuthService} from '../../../core/services/auth-service';
 
 interface MenuItem {
   icon: string;
@@ -21,6 +22,8 @@ export class Sidebar {
   @Input() isSidebarCollapsed = false;
   @Output() sidebarToggle = new EventEmitter<void>();
   isCollapsed = false;
+
+  private auth = inject(AuthService);
 
   private router = inject(Router);
 
@@ -96,6 +99,9 @@ export class Sidebar {
   }
 
   onLogout() {
-    this.router.navigate(['/login']);
+    this.auth.logout().subscribe({
+      next: () => this.router.navigate(['/login']),
+      error: () => this.router.navigate(['/login']),
+    })
   }
 }
