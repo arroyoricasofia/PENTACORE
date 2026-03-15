@@ -15,14 +15,14 @@
             <p-skeleton width="8rem" height="1.5rem" />
           </div>
           <div class="category-menu" style="padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
-            @for (item of skeletonItems; track item) {
+            @for (item of skeletonItems; track $index) {
               <p-skeleton width="100%" height="2.5rem" borderRadius="4px" />
             }
           </div>
         </aside>
 
         <div class="product-grid">
-          @for (item of skeletonItems; track item) {
+          @for (item of skeletonItems; track $index) {
             <div class="product-card skeleton-card">
               <p-skeleton width="200px" height="200px" borderRadius="8px" />
               <div class="product-details">
@@ -144,13 +144,6 @@
                   }
                 </div>
 
-                <button
-                  pButton
-                  class="p-button-outlined variant-btn"
-                  (click)="$event.stopPropagation()"
-                >
-                  View Details
-                </button>
               </div>
             </div>
           } @empty {

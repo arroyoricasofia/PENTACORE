@@ -6,10 +6,8 @@ import { ProductIndexParamsRaw } from '@pentacore/validators';
 import { createParams } from '../../../shared/utils/create-params';
 
 interface ProductPageResponse {
-    data: {
-        meta: Meta;
-        data: Product[];
-    }
+    meta: Meta;
+    data: Product[];
 }
 
 @Injectable({
@@ -23,6 +21,6 @@ export class ShopApi {
     const httpParams = createParams(params);
     return this.http
       .get<ProductPageResponse>(this.base, { params: httpParams })
-      .pipe(map(res => ({ products: res.data.data ?? [], meta: res.data.meta })));
+      .pipe(map(res => ({ products: res.data ?? [], meta: res.meta })));
   }
 }

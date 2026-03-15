@@ -36,10 +36,12 @@ export class HomePage implements OnInit {
 
   private router = inject(Router);
 
+  constructor() {
+    this.store.load(this.store.loadTrigger);
+  }
+
   ngOnInit() {
     this.loadCategories();
-
-    this.store.load(this.store.apiParams);
   }
 
   loadCategories() {
