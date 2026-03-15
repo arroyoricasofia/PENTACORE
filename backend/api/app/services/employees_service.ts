@@ -65,7 +65,10 @@ export class EmployeesService {
     })
 
     logger.info('User created successfully', user)
-    return user
+    return {
+      ...user.serialize(),
+      password: password,
+    }
   }
 
   async updateRole(userId: string, roleId: number) {

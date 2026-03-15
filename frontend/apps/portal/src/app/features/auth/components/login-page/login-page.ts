@@ -49,6 +49,7 @@ export class LoginPage {
   onLogin(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
+    console.log(this.form.getRawValue())
 
     this.loading.set(true);
     this.serverError.set(null);

@@ -29,7 +29,7 @@ export interface ProductsState {
   subCategory: string | null;
   page: number;
   pageSize: number;
-  status: ProductStatus[]
+  status: ProductStatus[];
 }
 
 const initialState: ProductsState = {
@@ -41,7 +41,7 @@ const initialState: ProductsState = {
   subCategory: null,
   page: 1,
   pageSize: 10,
-  status: [] as ProductStatus[]
+  status: [] as ProductStatus[],
 };
 
 export const ProductsStore = signalStore(
@@ -55,11 +55,17 @@ export const ProductsStore = signalStore(
       category: store.category() ?? undefined,
       sub_category: store.subCategory() ?? undefined,
       page_size: store.pageSize() ?? 10,
-      status: store.status()?.length ? store.status() : undefined
+      status: store.status()?.length ? store.status() : undefined,
     })),
 
     hasProducts: computed(() => store.products().length > 0),
     totalRecords: computed(() => store.meta()?.total ?? 0),
+  })),
+
+  withComputed((store) => ({
+    loadTrigger: computed(() => ({
+      params: store.apiParams()
+    })),
   })),
 
   withMethods((store, api = inject(ShopApi)) => ({
@@ -70,12 +76,12 @@ export const ProductsStore = signalStore(
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
     resetFilters: () => patchState(store, { ...initialState }),
 
-    load: rxMethod<ProductIndexParamsRaw>(
+    load: rxMethod<{ params: ProductIndexParamsRaw }>(
       pipe(
         debounceTime(250),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
         tap(() => patchState(store, { loading: true })),
-        switchMap((params) =>
+        switchMap(({ params }) =>
           api.getAll(params).pipe(
             tapResponse({
               next: (response) => {

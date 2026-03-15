@@ -9,100 +9,128 @@
     <h1>Product Information</h1>
   </header>
 
-  @if (product) {
+  @if (store.loading()) {
+    <div class="product-main-grid skeleton-grid">
+      <div class="image-section">
+        <div class="thumbnail-column">
+          <p-skeleton width="60px" height="60px" borderRadius="4px" />
+          <p-skeleton width="60px" height="60px" borderRadius="4px" />
+          <p-skeleton width="60px" height="60px" borderRadius="4px" />
+        </div>
+        <div class="main-image-container">
+          <p-skeleton width="100%" height="500px" borderRadius="8px" />
+        </div>
+      </div>
+
+      <div class="info-section">
+        <p-skeleton width="40%" height="1rem" styleClass="mb-3" />
+        <p-skeleton width="80%" height="2.5rem" styleClass="mb-2" />
+        <p-skeleton width="20%" height="1.2rem" styleClass="mb-4" />
+        <p-skeleton width="30%" height="2rem" styleClass="mb-4" />
+        
+        <div class="selection-area">
+          <div class="field">
+            <p-skeleton width="20%" height="1rem" styleClass="mb-2" />
+            <div class="flex gap-2">
+              <p-skeleton width="4rem" height="2rem" borderRadius="4px" />
+              <p-skeleton width="4rem" height="2rem" borderRadius="4px" />
+              <p-skeleton width="4rem" height="2rem" borderRadius="4px" />
+            </div>
+          </div>
+          <div class="field">
+            <p-skeleton width="20%" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="12rem" height="2.5rem" borderRadius="4px" />
+          </div>
+        </div>
+
+        <div class="edgebanding-section">
+          <p-skeleton width="30%" height="1.5rem" styleClass="mb-3" />
+          <div class="edging-card skeleton-edging">
+             <div class="flex align-items-center gap-3">
+               <p-skeleton width="20px" height="20px" />
+               <p-skeleton width="60px" height="60px" borderRadius="4px" />
+               <p-skeleton width="50%" height="1.2rem" />
+             </div>
+             <div class="mt-3 grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+               <p-skeleton width="100%" height="2.5rem" />
+               <p-skeleton width="100%" height="2.5rem" />
+               <p-skeleton width="100%" height="1.5rem" />
+               <p-skeleton width="100%" height="1.5rem" />
+             </div>
+          </div>
+        </div>
+
+        <div class="button-actions">
+          <p-skeleton width="12rem" height="3rem" borderRadius="24px" />
+          <p-skeleton width="12rem" height="3rem" borderRadius="24px" />
+          <p-skeleton width="12rem" height="3rem" borderRadius="24px" />
+        </div>
+      </div>
+    </div>
+  } @else if (store.error()) {
+    <div class="error-container">
+      <p class="error-message">{{ store.error() }}</p>
+      <p-button label="Go Back" (click)="navigateToPreviousPage()" />
+    </div>
+  } @else if (store.product(); as product) {
     <div class="product-main-grid">
       <div class="image-section">
         <div class="thumbnail-column">
           @for (img of product.images; track $index) {
-            <!-- ✅ Fix 1: Added tabindex, keydown.enter and keydown.space for focusability -->
             <div
               class="thumb-box"
-              [class.active-thumb]="selectedImage === img"
+              [class.active-thumb]="(selectedImage || product.images[0]) === img"
               (click)="setMainImage(img)"
               (keydown.enter)="setMainImage(img)"
               (keydown.space)="setMainImage(img)"
               tabindex="0"
               role="button"
               [attr.aria-label]="'View image ' + ($index + 1)"
-              [attr.aria-pressed]="selectedImage === img"
+              [attr.aria-pressed]="(selectedImage || product.images[0]) === img"
             >
               <img [src]="img" alt="thumbnail" />
             </div>
           }
         </div>
         <div class="main-image-container">
-          <img [src]="selectedImage" alt="Main Product" class="fit-image" />
+          <img [src]="selectedImage || product.images[0]" alt="Main Product" class="fit-image" />
         </div>
       </div>
 
       <div class="info-section">
+        @if (product.viewerCount) {
+          <p class="viewer-count">
+            <i class="pi pi-users mr-2"></i>
+            {{ product.viewerCount }} customers are currently viewing this product
+          </p>
+        }
         <h1 class="product-title">{{ product.name }}</h1>
-        <p class="stock-status">{{ product.stock }} stocks available</p>
-        <h2 class="price-tag">Php {{ product.price | number: '1.2-2' }}</h2>
-        <p class="description-text">{{ product.description }}</p>
-
+        <p class="stock-status">{{ store.currentStock() }} stocks available</p>
+        <h2 class="price-tag">Php {{ (store.totalPrice() - store.totalEdgebandingCost()) / store.quantity() | number: '1.2-2' }}</h2>
+        
         <div class="selection-area">
-          <div class="field">
-            <!-- ✅ Fix 2: Added `for` matching inputId on p-selectButton -->
-            <label for="size-select">Size</label>
-            <p-selectButton
-              inputId="size-select"
-              [options]="product.sizes"
-              [(ngModel)]="selectedSize"
-            />
-          </div>
-
-          <div class="field">
-            <!-- ✅ Fix 3: Replaced <label> with <fieldset>/<legend> since color options are a group of custom controls, not a single input -->
-            <fieldset class="color-fieldset">
-              <legend>Color: {{ selectedColor | titlecase }}</legend>
-              <div class="color-options">
-                @for (color of product.colors; track color.value) {
-                  <!-- ✅ Fix 4: Added tabindex, keyboard events, role and aria attributes -->
-                  <div
-                    class="color-circle"
-                    [style.background-color]="color.code"
-                    [class.active-color]="selectedColor === color.value"
-                    (click)="selectColor(color)"
-                    (keydown.enter)="selectColor(color)"
-                    (keydown.space)="selectColor(color)"
-                    [title]="color.name"
-                    tabindex="0"
-                    role="radio"
-                    [attr.aria-label]="color.name"
-                    [attr.aria-checked]="selectedColor === color.value"
-                  ></div>
+          @for (attr of product.attributes; track attr.name) {
+            <div class="field">
+              <label for="attr.name">{{ attr.name }}</label>
+              <div class="attribute-options">
+                @for (val of attr.values; track val) {
+                  <p-button 
+                    [label]="val" 
+                    [outlined]="store.selectedAttributes()[attr.name] !== val"
+                    (click)="store.setAttribute(attr.name, val)"
+                    size="small"
+                  />
                 }
               </div>
-            </fieldset>
-          </div>
+            </div>
+          }
 
           <div class="field">
-            <!-- ✅ Fix 5: Added `for` matching inputId on p-selectButton -->
-            <label for="faces-select">Faces</label>
-            <p-selectButton
-              inputId="faces-select"
-              [options]="product.faces"
-              [(ngModel)]="selectedFace"
-            />
-          </div>
-
-          <div class="field">
-            <!-- ✅ Fix 6: Added `for` matching inputId on p-selectButton -->
-            <label for="thickness-select">Thickness</label>
-            <p-selectButton
-              inputId="thickness-select"
-              [options]="product.thickness"
-              [(ngModel)]="selectedThickness"
-            />
-          </div>
-
-          <div class="field">
-            <!-- ✅ Fix 7: Added `for` matching inputId on p-inputNumber -->
             <label for="quantity-input">Quantity</label>
             <p-inputNumber
               inputId="quantity-input"
-              [(ngModel)]="quantity"
+              [ngModel]="store.quantity()"
+              (ngModelChange)="store.setQuantity($event)"
               [showButtons]="true"
               buttonLayout="horizontal"
               class="centered-input"
@@ -113,28 +141,52 @@
           </div>
         </div>
 
-        <div class="edging-card">
-          <div class="edging-labels">
-            <span>Edging:</span>
-            <span>Length (Meters)</span>
-            <span>Cost</span>
-          </div>
-          <div class="edging-controls">
-            <p-checkbox [(ngModel)]="edgingSelected" [binary]="true" />
-            <div class="edging-product">
-              <img [src]="product.edgingImage" alt="edging" />
-              <span>Plywood Edging</span>
+        <div class="edgebanding-section">
+          <h3>Edgeband Options</h3>
+          @for (option of product.edgebanding; track option.id) {
+            <div class="edging-card">
+              <div class="edging-labels">
+                <span>Edging</span>
+                <span>Length (Meters)</span>
+                <span>Qty</span>
+                <span>In Stock</span>
+                <span>Cost</span>
+              </div>
+              <div class="edging-controls">
+                <p-checkbox 
+                  [ngModel]="store.selectedEdgebanding().includes(option)" 
+                  (ngModelChange)="store.toggleEdgebanding(option)"
+                  [binary]="true" 
+                />
+                <div class="edging-product">
+                  <img [src]="option.image" [alt]="option.name" />
+                  <span>{{ option.name }}</span>
+                </div>
+                <p-select
+                  [fluid]="true"
+                  [options]="availableLengths"
+                  [ngModel]="store.edgebandingLengths()[option.id] || option.length"
+                  (ngModelChange)="store.setEdgebandingLength(option.id, $event)"
+                  optionLabel="label"
+                  optionValue="value"
+                  [disabled]="!store.selectedEdgebanding().includes(option)"
+                  placeholder="Select Length"
+                />
+                <p-inputNumber
+                  [fluid]="true"
+                  [ngModel]="store.edgebandingQuantities()[option.id] || 1"
+                  (ngModelChange)="store.setEdgebandingQuantity(option.id, $event)"
+                  [showButtons]="true"
+                  [min]="1"
+                  [disabled]="!store.selectedEdgebanding().includes(option)"
+                />
+                <div class="stock-info">
+                  {{ option.stockMeters }}
+                </div>
+                <span class="final-cost">₱ {{ ((store.edgebandingLengths()[option.id] || option.length) * option.costPerUnit * (store.edgebandingQuantities()[option.id] || 1)) | number: '1.2-2' }}</span>
+              </div>
             </div>
-            <p-inputNumber
-              [(ngModel)]="edgingLength"
-              [showButtons]="true"
-              [step]="10"
-              [min]="10"
-              [disabled]="!edgingSelected"
-            />
-            <span class="final-cost">₱ {{ getTotalEdgingCost() | number: '1.2-2' }}</span>
-          </div>
-          <div class="stock-sub">In Stock: 500 meters</div>
+          }
         </div>
 
         <div class="button-actions">
@@ -144,6 +196,7 @@
             [outlined]="true"
             severity="secondary"
             [rounded]="true"
+            (onClick)="addToWishlist()"
           />
           <p-button
             label="Add to Cart"
@@ -158,21 +211,27 @@
     </div>
 
     <div class="details-tabs">
-      <p-tabs value="0">
+      <p-tabs [value]="store.activeTab() === 'description' ? '0' : '1'">
         <p-tablist>
-          <p-tab value="0">Description</p-tab>
-          <p-tab value="1">Return Policies</p-tab>
+          <p-tab value="0" (click)="store.setActiveTab('description')">Description</p-tab>
+          <p-tab value="1" (click)="store.setActiveTab('returnPolicies')">Return Policies</p-tab>
         </p-tablist>
 
         <p-tabpanels>
           <p-tabpanel value="0">
-            <div class="tab-body">{{ product.description }}</div>
+            <div class="tab-body" [innerHTML]="product.description"></div>
           </p-tabpanel>
           <p-tabpanel value="1">
             <div class="tab-body">Standard return policies apply.</div>
           </p-tabpanel>
         </p-tabpanels>
       </p-tabs>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <i class="pi pi-search" style="font-size: 3rem; color: #ccc; margin-bottom: 1rem;"></i>
+      <p>Product information could not be loaded.</p>
+      <p-button label="Return to Shop" (click)="navigateToPreviousPage()" [text]="true" />
     </div>
   }
 </div>
