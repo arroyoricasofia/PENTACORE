@@ -17,38 +17,39 @@ export default class InventorySnapshotService {
   ) {
     logger.info('Create new snapshot', { warehouseId, date: date.toISO() })
     const snapshotDate = date.startOf('day')
+    const snapshotDateSQL = snapshotDate.toSQLDate()
 
-    const jsDate = date.toJSDate()
-
-    const existing = await InventorySnapshot.query()
-      .where('warehouse_id', warehouseId)
-      .where('snapshotDate', jsDate)
-      .first()
-
-    if (existing) {
-      logger.warn(
-        `Snapshot already exists for warehouse ${warehouseId} on ${snapshotDate.toISODate()}`
-      )
-      return existing
+    if (!snapshotDateSQL) {
+      throw new Error(`Invalid snapshot date for warehouse ${warehouseId}`)
     }
 
     const stocks = await WarehouseStock.query().where('warehouse_id', warehouseId)
 
     const snapshot = await db.transaction(async (trx) => {
-      const newSnapshot = await InventorySnapshot.create(
-        {
-          warehouseId,
-          snapshotDate,
-        },
-        { client: trx }
+      const result = await trx.rawQuery(
+        `INSERT INTO inventory_snapshots (warehouse_id, snapshot_date, time, created_at, updated_at)
+       VALUES (?, ?, ?, NOW(), NOW())
+       ON CONFLICT (warehouse_id, snapshot_date, time) DO NOTHING
+       RETURNING id`,
+        [warehouseId, snapshotDateSQL, time]
       )
+
+      if (result.rows.length === 0) {
+        logger.warn(`Snapshot already exists for warehouse ${warehouseId} on ${snapshotDateSQL}`)
+        return InventorySnapshot.query()
+          .where('warehouse_id', warehouseId)
+          .where('snapshot_date', snapshotDateSQL)
+          .where('time', time)
+          .firstOrFail()
+      }
+
+      const newSnapshot = await InventorySnapshot.findOrFail(result.rows[0].id, { client: trx })
 
       const items = stocks.map((stock) => ({
         snapshotId: newSnapshot.id,
         variationId: stock.variationId,
         good: stock.good,
         semiDamaged: stock.semiDamaged,
-        time: time,
         damaged: stock.damaged,
         reserved: stock.reserved,
         criticalLevel: stock.criticalLevel,
@@ -63,29 +64,33 @@ export default class InventorySnapshotService {
       return newSnapshot
     })
 
-    logger.info(`Created snapshot for warehouse ${warehouseId} on ${snapshotDate.toISODate()}`)
+    logger.info(`Created snapshot for warehouse ${warehouseId} on ${snapshotDateSQL}`)
+
     if (time === InventoryReportTime.OPENING) {
       logger.info(
-        `Emitting opening snapshot created event for warehouse ${warehouseId} on ${snapshotDate.toISODate()}`
+        `Emitting opening snapshot created event for warehouse ${warehouseId} on ${snapshotDateSQL}`
       )
       await emitter.emit('inventory:opening_inventory_snapshot_created', snapshot)
     } else {
       logger.info(
-        `Emitting closing snapshot created event for warehouse ${warehouseId} on ${snapshotDate.toISODate()}`
+        `Emitting closing snapshot created event for warehouse ${warehouseId} on ${snapshotDateSQL}`
       )
       await emitter.emit('inventory:closing_snapshot_created', snapshot)
     }
+
     return snapshot
   }
 
   async createDailySnapshots(time: InventoryReportTime) {
     const warehouses = await Warehouse.query().select('id')
-    const date = DateTime.now().set({
-      hour: time === InventoryReportTime.OPENING ? 7 : 17,
-      minute: 0,
-      second: 0,
-      millisecond: 0,
-    })
+    const date = DateTime.now()
+      .startOf('day')
+      .set({
+        hour: time === InventoryReportTime.OPENING ? 7 : 17,
+        minute: 0,
+        second: 0,
+        millisecond: 0,
+      })
 
     logger.info(`Creating inventory snapshots for ${warehouses.length} warehouses`, date)
 
@@ -94,11 +99,13 @@ export default class InventorySnapshotService {
     )
 
     const successful = results.filter((r) => r.status === 'fulfilled').length
-    const failed = results.filter((r) => r.status === 'rejected').length
+    const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
 
-    logger.info(`Daily snapshots completed: ${successful} successful, ${failed} failed`, date)
+    failed.forEach((r) => logger.error(`Snapshot creation failed: ${r.reason}`))
 
-    return { successful, failed }
+    logger.info(`Daily snapshots completed: ${successful} successful, ${failed.length} failed`)
+
+    return { successful, failed: failed.length }
   }
 
   async getStockAtDate(
@@ -128,9 +135,8 @@ export default class InventorySnapshotService {
 
     const snapshot = await InventorySnapshot.query()
       .where('warehouse_id', warehouseId)
-      .where('snapshot_date', dateString)
-      .orderBy('date', 'desc')
-      .preload('items')
+      .where('time', request.time ?? InventoryReportTime.CLOSING)
+      .orderBy('time', 'desc')
       .firstOrFail()
 
     const query = InventorySnapshotItem.query()
