@@ -1,6 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 
@@ -71,6 +72,7 @@ export interface CreateOrderPayload {
   styleUrl: './checkout-page.scss',
 })
 export class CheckoutPage implements OnInit {
+  private titleService = inject(Title);
   // --- UI STATE ---
   isLoading = false;
   isSubmitting = false;
@@ -110,6 +112,7 @@ export class CheckoutPage implements OnInit {
   private http = inject(HttpClient);
 
   ngOnInit() {
+    this.titleService.setTitle('Checkout');
     this.loadMockData();
   }
 

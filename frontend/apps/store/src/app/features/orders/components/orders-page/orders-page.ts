@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -25,7 +26,8 @@ export interface Order {
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
 })
-export class OrdersPage {
+export class OrdersPage implements OnInit {
+  private titleService = inject(Title);
   private router = inject(Router);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
@@ -112,5 +114,9 @@ export class OrdersPage {
   onFilter(): void {
     // Open filter modal — stub for now
     console.log('Filter clicked');
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Orders');
   }
 }

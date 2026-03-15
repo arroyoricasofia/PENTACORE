@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { BadgeModule } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
 
@@ -20,7 +21,8 @@ export interface PaymentCard {
   templateUrl: './payment-options-page.html',
   styleUrls: ['./payment-options-page.scss'],
 })
-export class PaymentOptionsPage {
+export class PaymentOptionsPage implements OnInit {
+  private titleService = inject(Title);
   private fb = inject(FormBuilder);
 
   showModal = false;
@@ -112,4 +114,8 @@ export class PaymentOptionsPage {
   cards: PaymentCard[] = [
     /* unchanged */
   ];
+
+  ngOnInit() {
+    this.titleService.setTitle('Payment Options');
+  }
 }

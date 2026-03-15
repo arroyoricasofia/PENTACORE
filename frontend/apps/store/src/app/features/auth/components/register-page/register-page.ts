@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import {Router, RouterModule} from '@angular/router';
 import { RegisterRequest } from '@pentacore/validators';
 import { MenubarModule } from 'primeng/menubar';
@@ -28,7 +29,8 @@ import { AuthApiService } from '../../services/auth-api';
   templateUrl: './register-page.html',
   styleUrl: './register-page.scss',
 })
-export class RegisterPage {
+export class RegisterPage implements OnInit {
+  private titleService = inject(Title);
   private router = inject(Router);
   private auth = inject(AuthApiService);
 
@@ -89,5 +91,9 @@ export class RegisterPage {
         this.errorMessage = error?.message ?? 'Registration failed. Please try again.';
       },
     });
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Register');
   }
 }

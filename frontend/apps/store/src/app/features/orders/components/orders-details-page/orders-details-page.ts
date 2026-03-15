@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 
 @Component({
@@ -8,7 +9,8 @@ import { ButtonModule } from 'primeng/button';
   templateUrl: './orders-details-page.html',
   styleUrl: './orders-details-page.scss',
 })
-export class OrdersDetailsPage {
+export class OrdersDetailsPage implements OnInit {
+  private titleService = inject(Title);
   private location = inject(Location);
   mockOrder = {
     id: 'ORD-2026-001',
@@ -55,5 +57,9 @@ export class OrdersDetailsPage {
 
   navigateToPreviousPage() {
     this.location.back();
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Order Details');
   }
 }

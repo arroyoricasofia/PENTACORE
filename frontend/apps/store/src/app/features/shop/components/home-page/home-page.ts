@@ -1,6 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { CarouselModule } from 'primeng/carousel';
@@ -19,6 +20,7 @@ import { SkeletonModule } from 'primeng/skeleton';
   styleUrl: './home-page.scss',
 })
 export class HomePage implements OnInit {
+  private titleService = inject(Title);
   readonly store = inject(ProductsStore);
   readonly categoryApi = inject(ShopCategoryApi);
   skeletonItems = Array(5).fill(0);
@@ -37,6 +39,7 @@ export class HomePage implements OnInit {
   private router = inject(Router);
 
   ngOnInit() {
+    this.titleService.setTitle('Home');
     this.loadCategories();
 
     this.store.load(this.store.apiParams);

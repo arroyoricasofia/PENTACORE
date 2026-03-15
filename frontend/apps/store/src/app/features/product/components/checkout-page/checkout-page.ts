@@ -1,6 +1,7 @@
 import { CommonModule, Location } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 
@@ -62,6 +63,7 @@ export interface Promo {
   styleUrl: './checkout-page.scss',
 })
 export class CheckoutPage implements OnInit {
+  private titleService = inject(Title);
   private location = inject(Location);
 
   // --- VISIBILITY STATES ---
@@ -151,6 +153,7 @@ export class CheckoutPage implements OnInit {
   promoSearch = '';
 
   ngOnInit() {
+    this.titleService.setTitle('Checkout');
     this.loadMockData();
   }
 

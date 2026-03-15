@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { RouterModule } from '@angular/router';
 
 // --- PrimeNG Imports ---
@@ -26,7 +27,8 @@ import { DialogModule } from 'primeng/dialog';
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
+  private titleService = inject(Title);
   loginData = { email: '', password: '', rememberMe: false };
   displayContact = false;
 
@@ -61,5 +63,9 @@ export class LoginPage {
 
   showContactDialog() {
     this.displayContact = true;
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Login');
   }
 }

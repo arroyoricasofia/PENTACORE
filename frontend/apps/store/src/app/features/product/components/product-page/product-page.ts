@@ -3,6 +3,7 @@ import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { Title } from '@angular/platform-browser';
 
 // PrimeNG Imports
 import { ButtonModule } from 'primeng/button';
@@ -44,6 +45,7 @@ export type ProductColor = Product['colors'][number];
   styleUrl: './product-page.scss',
 })
 export class ProductPage implements OnInit {
+  private titleService = inject(Title);
   private http = inject(HttpClient);
   private location = inject(Location);
   private route = inject(ActivatedRoute);
@@ -65,6 +67,7 @@ export class ProductPage implements OnInit {
   edgingCostPerMeter = 18.0;
 
   ngOnInit() {
+    this.titleService.setTitle('Product');
     const productId = this.route.snapshot.paramMap.get('id') || 'default-id';
     this.loadProductData(productId);
   }

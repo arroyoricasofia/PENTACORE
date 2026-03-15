@@ -1,6 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 
@@ -22,11 +23,13 @@ export interface CartItem {
   styleUrl: './cart-page.scss', // ✅ Removed duplicate styleUrl
 })
 export class CartPage implements OnInit {
+  private titleService = inject(Title);
   selectAll = false;
   cartItems: CartItem[] = [];
   private location = inject(Location);
 
   ngOnInit(): void {
+    this.titleService.setTitle('Cart');
     this.fetchCartData();
   }
 
