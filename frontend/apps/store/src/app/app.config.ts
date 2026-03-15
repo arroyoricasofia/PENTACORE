@@ -4,7 +4,12 @@ import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { PentacoreTheme } from '@pentacore/theme';
-import {provideHttpClient, withInterceptors, withXsrfConfiguration} from '@angular/common/http';
+import {
+  provideHttpClient,
+  withFetch,
+  withInterceptors,
+  withXsrfConfiguration,
+} from '@angular/common/http';
 import { apiInterceptor } from './core/interceptors/api-interceptor';
 import {apiResponseInterceptor} from './core/interceptors/api-response-interceptor';
 import {AuthService} from './core/services/auth-service';
@@ -23,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(
+      withFetch(),
       withInterceptors([apiInterceptor, apiResponseInterceptor]),
       withXsrfConfiguration({
         cookieName: 'XSRF-TOKEN',

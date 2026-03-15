@@ -160,17 +160,39 @@
     padding: 0rem 0.3rem;
   }
 
-  a {
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    margin: 0;
+    padding: 0;
+  }
+
+  a,
+  .sidebar-footer-action {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    width: 100%;
     padding: 0.5rem 0.5rem;
+    color: #ecf0f1;
+    text-decoration: none;
+    background: transparent;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 
     i {
       font-size: 20px;
     }
 
-    p {
+    p,
+    .sidebar-footer-text {
+      margin: 0;
       font-weight: 500;
     }
 

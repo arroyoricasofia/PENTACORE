@@ -5,13 +5,13 @@ const allyConfig = defineConfig({
   facebook: services.facebook({
     clientId: env.get('FACEBOOK_CLIENT_ID'),
     clientSecret: env.get('FACEBOOK_CLIENT_SECRET'),
-    callbackUrl: 'http://localhost:3333/facebook/callback',
+    callbackUrl: env.get('FACEBOOK_CLIENT_CALLBACK_URL') || '',
     scopes: ['public_profile', 'email'],
   }),
   google: services.google({
     clientId: env.get('GOOGLE_CLIENT_ID'),
     clientSecret: env.get('GOOGLE_CLIENT_SECRET'),
-    callbackUrl: 'http://localhost:3333/google/callback',
+    callbackUrl: env.get('GOOGLE_CLIENT_CALLBACK_URL') || '',
     scopes: ['userinfo.profile', 'userinfo.email'],
   }),
 })

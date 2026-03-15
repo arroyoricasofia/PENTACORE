@@ -44,11 +44,4 @@ export class AuthService {
       tap(() => this._currentUser.set(null))
     )
   }
-
-  hasRole(...roles: string[]) {
-    return computed(() => {
-      const type = this._currentUser()?.userType
-      return type ? roles.includes(type) : false
-    })
-  }
 }

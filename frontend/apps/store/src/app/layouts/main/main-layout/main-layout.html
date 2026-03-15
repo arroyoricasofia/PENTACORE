@@ -1,4 +1,8 @@
 <div class="main-content">
-  <app-guest-header></app-guest-header>
+  @if(this.auth.isLoggedIn()) {
+    <app-registered-header></app-registered-header>
+  } @else {
+    <app-guest-header></app-guest-header>
+  }
   <router-outlet></router-outlet>
 </div>
