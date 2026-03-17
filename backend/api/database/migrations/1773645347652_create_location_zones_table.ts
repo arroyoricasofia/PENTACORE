@@ -1,13 +1,17 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
 export default class extends BaseSchema {
-  protected tableName = 'cities'
+  protected tableName = 'location_zones'
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.increments('id')
-      table.integer('country_id').references('countries.id').notNullable()
-      table.string('city_name', 100).notNullable()
+      table.string('province').notNullable()
+      table.string('city').notNullable()
+      table.boolean('is_active').notNullable().defaultTo(true)
+
+      table.timestamp('created_at')
+      table.timestamp('updated_at')
     })
   }
 

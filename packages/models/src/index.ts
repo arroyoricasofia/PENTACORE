@@ -2,6 +2,7 @@
 export * from './enums/provider_name.js'
 export * from './enums/provider.js'
 export * from './enums/user_type.js'
+export * from './enums/customer_order_status.js'
 export * from './enums/address_type.js'
 export * from './enums/adjustment_status.js'
 export * from './enums/delivery_method.js'

@@ -15,6 +15,7 @@ export default class extends BaseSchema {
       table.string('first_name').notNullable()
       table.string('last_name').notNullable()
       table.string('contact_no').nullable()
+      table.string('avatar_url').nullable()
       table.boolean('is_active').notNullable().defaultTo(true)
       table.timestamp('last_login_at', { useTz: true }).nullable()
       table.timestamp('created_at', { useTz: true }).notNullable()
