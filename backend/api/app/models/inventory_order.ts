@@ -23,6 +23,9 @@ export default class InventoryOrder extends BaseModel {
   declare id: string
 
   @column()
+  declare name: string
+
+  @column()
   declare type: InventoryOrderType
 
   @column()

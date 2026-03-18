@@ -1,4 +1,4 @@
-﻿import { inject } from '@adonisjs/core'
+import { inject } from '@adonisjs/core'
 import StocksService from '#services/stocks_service'
 import {
   ConfirmInventoryOrderItem,
@@ -76,12 +76,13 @@ export default class InventoryOrdersService {
     type: InventoryOrderType,
     expectedDeliveryDate: Date,
     items: InventoryOrderItemRequest[],
+    name: string | undefined = undefined,
     note?: string,
     warehouseId?: string,
     transaction?: TransactionClientContract
   ) {
     logger.info(
-      `Creating inventory order of type ${type} with expected delivery date ${expectedDeliveryDate} and items:`,
+      `Creating inventory order ${name || ''} of type ${type} with expected delivery date ${expectedDeliveryDate} and items:`,
       items
     )
     const trx = transaction || (await db.transaction())
@@ -92,6 +93,7 @@ export default class InventoryOrdersService {
         status: InventoryOrderStatus.PENDING,
         expectedDeliveryDate,
         warehouseId,
+        name,
         note,
         createdBy,
       },
@@ -99,18 +101,13 @@ export default class InventoryOrdersService {
     )
 
     try {
-      const attachData = items.reduce(
-        (acc, item) => {
-          acc[item.variationId] = {
-            supply: item.supply,
-            expected_amount: item.amount,
-          }
-          return acc
-        },
-        {} as Record<number, any>
-      )
+      const itemsData = items.map((item) => ({
+        variationId: item.variationId,
+        supply: item.supply,
+        expectedAmount: item.amount,
+      }))
 
-      await order.useTransaction(trx).related('variations').attach(attachData)
+      await order.useTransaction(trx).related('items').createMany(itemsData)
 
       if (!transaction) {
         await trx.commit()
@@ -143,6 +140,12 @@ export default class InventoryOrdersService {
 
     const order = await InventoryOrder.findOrFail(inventoryOrderId)
     try {
+      if (order.type === InventoryOrderType.PURCHASE) {
+        await order.load('purchaseOrder')
+      } else {
+        await order.load('transferOrder')
+      }
+
       const source: BatchSource =
         order.type === InventoryOrderType.PURCHASE
           ? { supplierId: order.purchaseOrder.supplierId }
@@ -308,10 +311,34 @@ export default class InventoryOrdersService {
       throw new Error('Cannot delete a completed inventory order')
     }
 
+    const trx = await db.transaction()
+
     try {
-      await order.delete()
+      if (order.type === InventoryOrderType.TRANSFER) {
+        const transferOrder = await order
+          .related('transferOrder')
+          .query()
+          .select('id', 'fromWarehouseId')
+          .firstOrFail()
+
+        await order.load('items')
+
+        logger.info('Unreserving stock from origin warehouse before cancellation')
+        for (const item of order.items) {
+          await this.stocks.unreserveStock(
+            transferOrder.fromWarehouseId,
+            item.variationId,
+            item.expectedAmount,
+            trx
+          )
+        }
+      }
+
+      await order.useTransaction(trx).delete()
+      await trx.commit()
       logger.info(`Inventory order with ID ${inventoryOrderId} deleted successfully`)
     } catch (error) {
+      await trx.rollback()
       logger.error(`Error deleting inventory order with ID ${inventoryOrderId}:`, error)
       throw error
     }
