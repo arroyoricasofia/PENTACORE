@@ -38,11 +38,13 @@ export class HomePage implements OnInit {
 
   private router = inject(Router);
 
+  constructor() {
+    this.store.load(this.store.loadTrigger);
+  }
+
   ngOnInit() {
     this.titleService.setTitle('Home');
     this.loadCategories();
-
-    this.store.load(this.store.apiParams);
   }
 
   loadCategories() {

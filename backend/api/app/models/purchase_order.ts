@@ -24,7 +24,7 @@ export default class PurchaseOrder extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
-  @belongsTo(() => InventoryOrder, { foreignKey: 'warehouseOrderNumber' })
+  @belongsTo(() => InventoryOrder)
   declare inventoryOrder: BelongsTo<typeof InventoryOrder>
 
   @belongsTo(() => Supplier, { foreignKey: 'supplierId' })

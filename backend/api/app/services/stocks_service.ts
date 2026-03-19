@@ -1,4 +1,4 @@
-﻿import { inject } from '@adonisjs/core'
+import { inject } from '@adonisjs/core'
 import { StockMovementReference, StockMovementTransaction, SupplyType } from '@pentacore/models'
 import WarehouseStock from '#models/warehouse_stock'
 import StockMovement from '#models/stock_movement'
@@ -68,6 +68,77 @@ export default class StocksService {
       }
     } catch (error) {
       logger.error('Error updating stock', { warehouseId, variationId, supply, quantity, error })
+      if (!transaction) {
+        await trx.rollback()
+      }
+      throw error
+    }
+  }
+
+  async reserveStock(
+    warehouseId: string,
+    variationId: number,
+    quantity: number,
+    transaction?: TransactionClientContract
+  ) {
+    logger.info('Reserving stock', { warehouseId, variationId, quantity })
+    const trx = transaction ?? (await db.transaction())
+
+    const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
+    const available = stock.good + stock.semiDamaged + stock.damaged - stock.reserved
+
+    if (available < quantity) {
+      if (!transaction) await trx.rollback()
+      throw new Error(
+        `Insufficient available stock to reserve: warehouseId=${warehouseId} variationId=${variationId} ` +
+          `available=${available} requested=${quantity}`
+      )
+    }
+
+    try {
+      stock.useTransaction(trx).reserved += quantity
+      await stock.save()
+
+      if (!transaction) {
+        await trx.commit()
+      }
+    } catch (error) {
+      logger.error('Error reserving stock', { warehouseId, variationId, quantity, error })
+      if (!transaction) {
+        await trx.rollback()
+      }
+      throw error
+    }
+  }
+
+  async unreserveStock(
+    warehouseId: string,
+    variationId: number,
+    quantity: number,
+    transaction?: TransactionClientContract
+  ) {
+    logger.info('Unreserving stock', { warehouseId, variationId, quantity })
+    const trx = transaction ?? (await db.transaction())
+
+    const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
+
+    if (stock.reserved < quantity) {
+      if (!transaction) await trx.rollback()
+      throw new Error(
+        `Cannot unreserve more stock than is currently reserved: warehouseId=${warehouseId} variationId=${variationId} ` +
+          `reserved=${stock.reserved} requested=${quantity}`
+      )
+    }
+
+    try {
+      stock.useTransaction(trx).reserved -= quantity
+      await stock.save()
+
+      if (!transaction) {
+        await trx.commit()
+      }
+    } catch (error) {
+      logger.error('Error unreserving stock', { warehouseId, variationId, quantity, error })
       if (!transaction) {
         await trx.rollback()
       }

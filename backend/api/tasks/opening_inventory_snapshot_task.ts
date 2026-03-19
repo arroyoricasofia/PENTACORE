@@ -12,7 +12,7 @@ export default class OpeningInventorySnapshotTask {
   constructor() {
     this.snapshotService = new InventorySnapshotService()
     this.job = new CronJob(
-      '00 7 * * *',
+      '0 7 * * *',
       async () => {
         await this.run()
       },

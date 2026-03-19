@@ -1,0 +1,182 @@
+import { computed, inject } from '@angular/core';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
+import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import { tapResponse } from '@ngrx/operators';
+import { pipe, switchMap, tap } from 'rxjs';
+import {
+  ProductsApi,
+  ProductDetailResponse,
+  EdgebandingOption,
+} from '../services/products-api';
+import { AttributeValue } from '@pentacore/models'; // ✅
+
+export interface ProductState {
+  product: ProductDetailResponse | null;
+  selectedAttributes: Record<string, string>;
+  quantity: number;
+  selectedEdgebanding: EdgebandingOption[];
+  edgebandingLengths: Record<number, number>;
+  edgebandingQuantities: Record<number, number>;
+  activeTab: 'description' | 'returnPolicies';
+  loading: boolean;
+  error: string | null;
+}
+
+const initialState: ProductState = {
+  product: null,
+  selectedAttributes: {},
+  quantity: 1,
+  selectedEdgebanding: [],
+  edgebandingLengths: {},
+  edgebandingQuantities: {},
+  activeTab: 'description',
+  loading: false,
+  error: null,
+};
+
+export const ProductStore = signalStore(
+  { providedIn: 'root' },
+  withState<ProductState>(initialState),
+
+  withComputed((store) => ({
+    currentVariation: computed(() => {
+      const product = store.product();
+      if (!product || !product.variations) return null;
+
+      const selected = store.selectedAttributes();
+
+      return product.variations.find(v => {
+        return Object.entries(selected).every(([attrName, attrValue]) => {
+          return v.attributeValues?.some((av: AttributeValue) => // ✅
+            av.attribute?.name === attrName && av.value === attrValue
+          );
+        });
+      }) || null;
+    }),
+
+    totalEdgebandingCost: computed(() => {
+      const selected = store.selectedEdgebanding();
+      const lengths = store.edgebandingLengths();
+      const quantities = store.edgebandingQuantities();
+      return selected.reduce((total, option) => {
+        const length = lengths[option.id] || option.length;
+        const qty = quantities[option.id] || 1;
+        return total + length * option.costPerUnit * qty;
+      }, 0);
+    }),
+  })),
+
+  withComputed((store) => ({
+    currentStock: computed(() => {
+      const v = store.currentVariation();
+      if (v) return 700;
+      const p = store.product();
+      return p?.stock || 0;
+    }),
+    totalPrice: computed(() => {
+      const p = store.product();
+      if (!p) return 0;
+      const v = store.currentVariation();
+      const price = (v ? v.price : p.price) ?? 0;
+      return price * store.quantity() + store.totalEdgebandingCost();
+    }),
+  })),
+
+  withMethods((store, api = inject(ProductsApi)) => ({
+    setAttribute: (attributeName: string, value: string) => {
+      patchState(store, (state) => ({
+        selectedAttributes: { ...state.selectedAttributes, [attributeName]: value },
+      }));
+    },
+
+    setQuantity: (quantity: number) => {
+      patchState(store, { quantity });
+    },
+
+    toggleEdgebanding: (option: EdgebandingOption) => {
+      patchState(store, (state) => {
+        const isSelected = state.selectedEdgebanding.some((o) => o.id === option.id);
+        let currentSelected = [...state.selectedEdgebanding];
+        const currentLengths = { ...state.edgebandingLengths };
+        const currentQuantities = { ...state.edgebandingQuantities };
+
+        if (isSelected) {
+          currentSelected = currentSelected.filter((o) => o.id !== option.id);
+          delete currentLengths[option.id];
+          delete currentQuantities[option.id];
+        } else {
+          currentSelected.push(option);
+          currentLengths[option.id] = option.length;
+          currentQuantities[option.id] = 1;
+        }
+
+        return {
+          selectedEdgebanding: currentSelected,
+          edgebandingLengths: currentLengths,
+          edgebandingQuantities: currentQuantities,
+        };
+      });
+    },
+
+    setEdgebandingLength: (id: number, length: number) => {
+      patchState(store, (state) => ({
+        edgebandingLengths: { ...state.edgebandingLengths, [id]: length },
+      }));
+    },
+
+    setEdgebandingQuantity: (id: number, quantity: number) => {
+      patchState(store, (state) => ({
+        edgebandingQuantities: { ...state.edgebandingQuantities, [id]: quantity },
+      }));
+    },
+
+    setActiveTab: (tab: 'description' | 'returnPolicies') => {
+      patchState(store, { activeTab: tab });
+    },
+
+    resetState: () => patchState(store, { ...initialState }),
+
+    loadProduct: rxMethod<string | number>(
+      pipe(
+        tap((id) => {
+          console.log('[ProductStore] Loading product:', id);
+          patchState(store, { loading: true, error: null });
+        }),
+        switchMap((id) =>
+          api.getProduct(id).pipe(
+            tapResponse({
+              next: (response) => {
+                console.log('[ProductStore] Product loaded successfully:', response.name);
+                const initialAttributes: Record<string, string> = {};
+                response.attributes?.forEach((attr) => {
+                  if (attr.values.length > 0) {
+                    initialAttributes[attr.name] = attr.values[0];
+                  }
+                });
+                patchState(store, {
+                  product: response,
+                  selectedAttributes: initialAttributes,
+                  loading: false,
+                });
+              },
+              error: (err: unknown) => { // ✅
+                console.error('[ProductStore] API error:', err);
+                const errorMessage =
+                  err instanceof Error
+                    ? err.message
+                    : (err as { error?: { message?: string } })?.error?.message ?? 'Failed to load product';
+                patchState(store, { error: errorMessage, loading: false });
+              },
+            })
+          )
+        )
+      )
+    ),
+  }))
+);

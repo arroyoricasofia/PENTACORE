@@ -31,6 +31,7 @@ export default class PurchaseOrdersService {
         InventoryOrderType.PURCHASE,
         request.expectedDeliveryDate,
         request.items,
+        request.name,
         request.note,
         request.warehouseId,
         trx
@@ -101,7 +102,7 @@ export default class PurchaseOrdersService {
     const purchaseOrder = await inventoryOrder
       .related('purchaseOrder')
       .query()
-      .select('id', 'supplierid')
+      .select('id', 'supplierId')
       .firstOrFail()
 
     purchaseOrder.supplierId = supplierId
