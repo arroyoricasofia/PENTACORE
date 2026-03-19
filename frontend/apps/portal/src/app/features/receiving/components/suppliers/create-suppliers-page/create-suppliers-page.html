@@ -27,14 +27,14 @@
         </label>
         <p-inputnumber
           id="supplier-phone"
-          formControlName="phone"
+          formControlName="phone_number"
           [useGrouping]="false"
           inputStyleClass="fieldInput"
-          [invalid]="supplierForm.get('phone')?.invalid && supplierForm.get('phone')?.touched"
-          (onBlur)="supplierForm.get('phone')?.markAsTouched()"
+          [invalid]="supplierForm.get('phone_number')?.invalid && supplierForm.get('phone_number')?.touched"
+          (onBlur)="supplierForm.get('phone_number')?.markAsTouched()"
         />
         @if (
-          supplierForm.get('phone')?.touched && supplierForm.get('phone')?.hasError('required')
+          supplierForm.get('phone_number')?.touched && supplierForm.get('phone_number')?.hasError('required')
         ) {
           <span class="errorMsg">Phone Number is required</span>
         }

@@ -76,42 +76,50 @@
         </tr>
       </thead>
       <tbody>
-        @if (filteredItems.length === 0) {
+        @if (loading) {
+          <tr>
+            <td colspan="7" class="emptyState">
+              <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+              <p>Loading inventory...</p>
+            </td>
+          </tr>
+        } @else if (filteredItems.length === 0) {
           <tr>
             <td colspan="7" class="emptyState">No items found.</td>
           </tr>
-        }
-        @for (item of filteredItems; track item.id) {
-          <tr class="tableRow" [ngClass]="getRowClass(item.status)">
-            <td class="checkCol">
-              <p-checkbox [(ngModel)]="item.selected" [binary]="true" (onChange)="onItemSelect()" />
-            </td>
-            <td class="colProduct">
-              <p class="itemName">{{ item.productName }}</p>
-              <p class="itemVariant">{{ item.variant }}</p>
-              <p class="itemSku">{{ item.sku }}</p>
-            </td>
-            <td class="colAlert">{{ item.alertLevel }} units</td>
-            <td class="colStock">{{ item.currentStock }}</td>
-            <td class="colOrder">
-              @if (item.orderAmount) {
-                <span
-                  [class.orderAmountCritical]="item.status === 'critical'"
-                  [class.orderAmountLow]="item.status === 'low'"
-                >
-                  {{ item.orderAmount }} units
+        } @else {
+          @for (item of filteredItems; track item.id) {
+            <tr class="tableRow" [ngClass]="getRowClass(item.status)">
+              <td class="checkCol">
+                <p-checkbox [(ngModel)]="item.selected" [binary]="true" (onChange)="onItemSelect()" />
+              </td>
+              <td class="colProduct">
+                <p class="itemName">{{ item.productName }}</p>
+                <p class="itemVariant">{{ item.variant }}</p>
+                <p class="itemSku">{{ item.sku }}</p>
+              </td>
+              <td class="colAlert">{{ item.alertLevel }} units</td>
+              <td class="colStock">{{ item.currentStock }}</td>
+              <td class="colOrder">
+                @if (item.orderAmount) {
+                  <span
+                    [class.orderAmountCritical]="item.status === 'critical'"
+                    [class.orderAmountLow]="item.status === 'low'"
+                  >
+                    {{ item.orderAmount }} units
+                  </span>
+                } @else {
+                  <span class="noAmount">–</span>
+                }
+              </td>
+              <td class="colStatus">
+                <span class="statusText" [ngClass]="getStatusClass(item.status)">
+                  {{ getStatusLabel(item.status) }}
                 </span>
-              } @else {
-                <span class="noAmount">–</span>
-              }
-            </td>
-            <td class="colStatus">
-              <span class="statusText" [ngClass]="getStatusClass(item.status)">
-                {{ getStatusLabel(item.status) }}
-              </span>
-            </td>
-            <td class="colUnit">{{ item.unit }}</td>
-          </tr>
+              </td>
+              <td class="colUnit">{{ item.unit }}</td>
+            </tr>
+          }
         }
       </tbody>
     </table>

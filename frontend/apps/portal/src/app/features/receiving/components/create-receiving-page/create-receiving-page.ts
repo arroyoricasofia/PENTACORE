@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DatePickerModule } from 'primeng/datepicker';
@@ -11,6 +11,7 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { ToastModule } from 'primeng/toast';
 import {
   SelectFromNeededModal,
   SupplyItem,
@@ -20,6 +21,16 @@ import {
   SelectFromInventoryModal,
 } from '../select-from-inventory-modal/select-from-inventory-modal';
 
+import { PurchaseOrderApiService } from '../../services/purchase-order-api';
+import { TransferOrderApiService } from '../../services/transfer-order-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { SupplierApiService } from '../../../suppliers/services/supplier-api';
+import { InventoryApiService } from '../../../inventory/services/inventory-api';
+
+import { SupplyType } from '@pentacore/models';
+import { PurchaseOrderCreateRequest, TransferOrderCreateRequest } from '@pentacore/validators';
+import { forkJoin, map } from 'rxjs';
+
 export type OrderType = 'order' | 'transfer';
 
 interface SelectOption {
@@ -28,7 +39,7 @@ interface SelectOption {
 }
 
 interface ReceiveItem {
-  id: string;
+  id: string; // Used as variationId
   productName: string;
   variant: string;
   sku: string;
@@ -36,11 +47,13 @@ interface ReceiveItem {
   unit: string;
   currentSupply: number;
   warehouseSupply: number;
-  supplyType: string;
+  supplyType: SupplyType;
+  isDisabled: boolean;
 }
 
 @Component({
   selector: 'app-create-receiving-page',
+  standalone: true,
   imports: [
     CommonModule,
     FormsModule,
@@ -52,82 +65,127 @@ interface ReceiveItem {
     ConfirmDialogModule,
     SelectButtonModule,
     DatePickerModule,
+    ToastModule,
     SelectFromNeededModal,
     SelectFromInventoryModal,
   ],
-  providers: [ConfirmationService],
-
+  providers: [ConfirmationService, MessageService],
   templateUrl: './create-receiving-page.html',
   styleUrl: './create-receiving-page.scss',
 })
 export class CreateReceivingPage implements OnInit {
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
+
+  private purchaseOrderApi = inject(PurchaseOrderApiService);
+  private transferOrderApi = inject(TransferOrderApiService);
+  private warehouseApi = inject(WarehouseApiService);
+  private supplierApi = inject(SupplierApiService);
+  private inventoryApi = inject(InventoryApiService);
 
   orderType: OrderType = 'order';
-  selectedWarehouse = 'warehouse-a';
-  selectedSource = '';
+  
+  private _selectedWarehouse = '';
+  get selectedWarehouse(): string { return this._selectedWarehouse; }
+  set selectedWarehouse(val: string) {
+    this._selectedWarehouse = val;
+    this.updateWarehouseSourceOptions();
+    if (this.orderType === 'transfer' && this.selectedSource === val) {
+      this.selectedSource = '';
+    }
+    this.refreshStockLevels();
+  }
+
+  private _selectedSource = '';
+  get selectedSource(): string { return this._selectedSource; }
+  set selectedSource(val: string) {
+    this._selectedSource = val;
+    this.refreshStockLevels();
+  }
+
   purchaseAmount: number | null = null;
   expectedArrival: Date | null = null;
   showSelectFromNeededModal = false;
   showSelectFromInventoryModal = false;
   submitted = false;
+  isSubmitting = false;
 
-  orderTypeOptions = [
-    { label: 'Order', value: 'order' },
-    { label: 'Transfer', value: 'transfer' },
-  ];
+  get orderTypeOptions() {
+    return [
+      { label: 'Order', value: 'order' },
+      { label: 'Transfer', value: 'transfer' },
+    ];
+  }
 
-  warehouseOptions: SelectOption[] = [
-    { label: 'Warehouse A', value: 'warehouse-a' },
-    { label: 'Warehouse B', value: 'warehouse-b' },
-    { label: 'Warehouse C', value: 'warehouse-c' },
-  ];
+  warehouseOptions: SelectOption[] = [];
+  supplierOptions: SelectOption[] = [];
+  warehouseSourceOptions: SelectOption[] = [];
 
-  supplierOptions: SelectOption[] = [
-    { label: 'China', value: 'China' },
-    { label: 'Local Supplier', value: 'Local Supplier' },
-    { label: 'Imported', value: 'Imported' },
-  ];
+  get supplyTypeOptions(): { label: string; value: SupplyType }[] {
+    return Object.entries(SupplyType).map(([key, value]) => ({
+      label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
+      value: value as SupplyType,
+    }));
+  }
 
-  warehouseSourceOptions: SelectOption[] = [
-    { label: 'Warehouse B', value: 'Warehouse B' },
-    { label: 'Warehouse C', value: 'Warehouse C' },
-  ];
-
-  supplyTypeOptions: SelectOption[] = [
-    { label: 'Usable Stock', value: 'usable' },
-    { label: 'Damaged', value: 'damaged' },
-    { label: 'Semi Damaged', value: 'semi-damaged' },
-  ];
-
-  items: ReceiveItem[] = [
-    {
-      id: '1',
-      productName: 'Oak Marine Plywood',
-      variant: '4 x 8 ft · Oak · 1/4 6mm',
-      sku: 'MP01-4XB-OAK-6MM',
-      amount: 50,
-      unit: 'Pieces (pcs)',
-      currentSupply: 850,
-      warehouseSupply: 850,
-      supplyType: 'usable',
-    },
-    {
-      id: '2',
-      productName: 'Oak Marine Plywood',
-      variant: '4 x 8 ft · Oak · 1/4 6mm',
-      sku: 'MP01-4XB-OAK-6MM',
-      amount: 50,
-      unit: 'Feet (ft)',
-      currentSupply: 850,
-      warehouseSupply: 850,
-      supplyType: 'usable',
-    },
-  ];
+  items: ReceiveItem[] = [];
 
   ngOnInit(): void {
-    this.selectedSource = this.supplierOptions[0].value;
+    this.loadOptions();
+  }
+
+  loadOptions(): void {
+    this.warehouseApi.getAll().subscribe({
+      next: (warehouses) => {
+        this.warehouseOptions = warehouses.map(w => ({ label: w.name, value: w.id as string }));
+        this.updateWarehouseSourceOptions();
+      },
+      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load warehouses.' })
+    });
+
+    this.supplierApi.getAll().subscribe({
+      next: (suppliers) => {
+        this.supplierOptions = suppliers.map(s => ({ label: s.name, value: s.id as string }));
+      },
+      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load suppliers.' })
+    });
+  }
+
+  updateWarehouseSourceOptions(): void {
+    if (!this.selectedWarehouse) {
+      this.warehouseSourceOptions = [...this.warehouseOptions];
+    } else {
+      this.warehouseSourceOptions = this.warehouseOptions.filter(w => w.value !== this.selectedWarehouse);
+    }
+  }
+
+  refreshStockLevels(): void {
+    if (this.orderType === 'transfer' && this.selectedSource && this.items.length > 0) {
+      const requests = this.items.map(item =>
+        this.inventoryApi.get(this.selectedSource, Number(item.id)).pipe(
+          map(inv => ({
+            id: item.id,
+            available: inv.good + inv.semiDamaged + inv.damaged - inv.reserved
+          }))
+        )
+      );
+
+      forkJoin(requests).subscribe(results => {
+        this.items = this.items.map(item => {
+          const res = results.find(r => r.id === item.id);
+          if (res) {
+            return {
+              ...item,
+              warehouseSupply: res.available,
+              isDisabled: res.available === 0,
+              amount: res.available < item.amount ? res.available : item.amount
+            };
+          }
+          return item;
+        });
+      });
+    }
   }
 
   // ── Validation helpers ──────────────────────────────────────
@@ -149,7 +207,7 @@ export class CreateReceivingPage implements OnInit {
   }
 
   isAmountInvalid(item: ReceiveItem): boolean {
-    return this.submitted && (!item.amount || item.amount <= 0);
+    return this.submitted && (!item.amount || item.amount <= 0 || (this.orderType === 'transfer' && item.amount > item.warehouseSupply));
   }
 
   get isPurchaseAmountInvalid(): boolean {
@@ -167,7 +225,7 @@ export class CreateReceivingPage implements OnInit {
       !!this.expectedArrival &&
       (this.orderType !== 'order' || (!!this.purchaseAmount && this.purchaseAmount > 0)) &&
       this.items.length > 0 &&
-      this.items.every(i => i.amount > 0)
+      this.items.every(i => i.amount > 0 && (this.orderType !== 'transfer' || i.amount <= i.warehouseSupply))
     );
   }
 
@@ -175,9 +233,11 @@ export class CreateReceivingPage implements OnInit {
 
   setOrderType(type: OrderType): void {
     this.orderType = type;
-    this.selectedSource =
-      type === 'order' ? this.supplierOptions[0].value : this.warehouseSourceOptions[0].value;
+    this.selectedSource = ''; // Reset source on type change
+    this.purchaseAmount = null; // Reset purchase amount
+    this.items = []; // Clear items to re-validate stock for new source type
   }
+
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   onAmountChange(): void {}
 
@@ -202,9 +262,11 @@ export class CreateReceivingPage implements OnInit {
         unit: i.unit,
         currentSupply: i.currentStock,
         warehouseSupply: i.currentStock,
-        supplyType: 'usable',
+        supplyType: SupplyType.GOOD,
+        isDisabled: false,
       }));
     this.items = [...this.items, ...newItems];
+    this.refreshStockLevels();
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
@@ -220,9 +282,11 @@ export class CreateReceivingPage implements OnInit {
         unit: i.unit,
         currentSupply: i.currentStock,
         warehouseSupply: i.currentStock,
-        supplyType: 'usable',
+        supplyType: SupplyType.GOOD,
+        isDisabled: false,
       }));
     this.items = [...this.items, ...newItems];
+    this.refreshStockLevels();
   }
 
   removeItem(id: string): void {
@@ -241,16 +305,7 @@ export class CreateReceivingPage implements OnInit {
   }
 
   onCancel(): void {
-    this.confirmationService.confirm({
-      message: 'Are you sure you want to cancel? All unsaved changes will be lost.',
-      header: 'Discard Changes',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Yes, discard',
-      rejectLabel: 'Keep editing',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['/receiving']),
-    });
+    this.navigateToReceiveDetails();
   }
 
   onSave(): void {
@@ -261,8 +316,53 @@ export class CreateReceivingPage implements OnInit {
     this.submitted = true;
     if (!this.isFormValid) return;
 
-    console.log(this.orderType === 'order' ? 'Confirm Order' : 'Confirm Transfer');
-    this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+    this.isSubmitting = true;
+
+    const itemsPayload = this.items.map(item => ({
+      variation_id: Number(item.id),
+      requested_quantity: item.amount,
+      supply_type: item.supplyType,
+    }));
+
+    if (this.orderType === 'order') {
+      const payload: any = {
+        name: '', 
+        supplier_id: this.selectedSource,
+        warehouse_id: this.selectedWarehouse,
+        expected_delivery_date: this.expectedArrival as Date,
+        items: itemsPayload,
+      };
+
+      this.purchaseOrderApi.create(payload as PurchaseOrderCreateRequest).subscribe({
+        next: () => {
+          this.isSubmitting = false;
+          this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+        },
+        error: () => {
+          this.isSubmitting = false;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create purchase order.' });
+        }
+      });
+    } else {
+      const payload: any = {
+        name: '',
+        source_warehouse_id: this.selectedSource,
+        destination_warehouse_id: this.selectedWarehouse,
+        expected_delivery_date: this.expectedArrival as Date,
+        items: itemsPayload,
+      };
+
+      this.transferOrderApi.create(payload as TransferOrderCreateRequest).subscribe({
+        next: () => {
+          this.isSubmitting = false;
+          this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+        },
+        error: () => {
+          this.isSubmitting = false;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create transfer order.' });
+        }
+      });
+    }
   }
 
   navigateToReceiveDetails(): void {

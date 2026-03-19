@@ -10,13 +10,8 @@ import { TableModule } from 'primeng/table';
 import { ActivatedRoute } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
-
-export interface Supplier {
-  id: string;
-  name: string;
-  phone: string;
-  email: string;
-}
+import { SupplierApiService } from '../../../../suppliers/services/supplier-api';
+import { Supplier } from '@pentacore/models';
 
 @Component({
   selector: 'app-suppliers-page',
@@ -38,23 +33,16 @@ export class SuppliersPage implements OnInit {
   private router = inject(Router);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
+  private supplierApi = inject(SupplierApiService);
 
   searchQuery = '';
   searchSuggestions: string[] = [];
 
-  suppliers: Supplier[] = [
-    { id: '1', name: 'Acme Corp', phone: '555-123-4667', email: '' },
-    { id: '2', name: 'Beta Supplies', phone: '555-987-4643', email: '' },
-    { id: '3', name: 'Beta Lumber', phone: '555-987-4643', email: 'sales@betsupplies' },
-    { id: '4', name: 'Gamma Traders', phone: '555-456-7890', email: 'sales@gammagoods' },
-    { id: '5', name: 'Household Wood Industries', phone: '555-387-5806', email: 'sales@household' },
-    { id: '6', name: 'MSCS Wood Corp.', phone: '555-819-4570', email: 'sales@mscs' },
-  ];
-
+  suppliers: Supplier[] = [];
   filteredSuppliers: Supplier[] = [];
 
   ngOnInit(): void {
-    this.filteredSuppliers = [...this.suppliers];
+    this.loadSuppliers();
 
     const toast = this.route.snapshot.queryParamMap.get('toast');
     if (toast) {
@@ -79,13 +67,20 @@ export class SuppliersPage implements OnInit {
     }
   }
 
+  loadSuppliers(): void {
+    this.supplierApi.getAll().subscribe((suppliers: Supplier[]) => {
+      this.suppliers = suppliers;
+      this.filteredSuppliers = [...this.suppliers];
+    });
+  }
+
   onSearch(event: AutoCompleteCompleteEvent): void {
     const q = event.query.toLowerCase();
     const matches = new Set<string>();
     this.suppliers.forEach((s) => {
       if (s.name.toLowerCase().includes(q)) matches.add(s.name);
-      if (s.email.toLowerCase().includes(q)) matches.add(s.email);
-      if (s.phone.toLowerCase().includes(q)) matches.add(s.phone);
+      if (s.email?.toLowerCase().includes(q)) matches.add(s.email);
+      if (s.phoneNumber?.toLowerCase().includes(q)) matches.add(s.phoneNumber);
     });
     this.searchSuggestions = Array.from(matches);
     this.searchQuery = event.query;
@@ -101,8 +96,8 @@ export class SuppliersPage implements OnInit {
     this.filteredSuppliers = this.suppliers.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q) ||
-        s.phone.toLowerCase().includes(q),
+        s.email?.toLowerCase().includes(q) ||
+        s.phoneNumber?.toLowerCase().includes(q),
     );
   }
 

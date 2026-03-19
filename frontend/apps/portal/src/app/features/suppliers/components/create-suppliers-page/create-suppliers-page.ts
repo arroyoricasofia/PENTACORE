@@ -12,10 +12,9 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
-import { SupplierApiService } from '../../services/supplier-api';
+import { SupplierApiService, CreateSupplierRequestRaw, UpdateSupplierRequestRaw } from '../../services/supplier-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { City, Country, Province } from '@pentacore/models';
-import { CreateSupplierRequest } from '@pentacore/validators';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -162,11 +161,12 @@ export class CreateSuppliersPage implements OnInit {
     this.isSubmitting = true;
     const formValue = this.supplierForm.value;
 
-    const payload: CreateSupplierRequest = {
+    const payload: any = {
       name: formValue.name,
+      email: formValue.email || undefined,
+      phone_number: formValue.phone || undefined,
+      address: undefined,
     };
-    if (formValue.email) payload.email = formValue.email;
-    if (formValue.phone) payload.phoneNumber = formValue.phone;
 
     // Check if address explicitly has values before attaching
     const addr = formValue.address;
@@ -180,7 +180,7 @@ export class CreateSuppliersPage implements OnInit {
     }
 
     if (this.isEditMode && this.supplierId) {
-      this.supplierApi.update(this.supplierId, payload).subscribe({
+      this.supplierApi.update(this.supplierId, payload as UpdateSupplierRequestRaw).subscribe({
         next: () => {
           this.messageService.add({
             severity: 'success',
@@ -239,4 +239,3 @@ export class CreateSuppliersPage implements OnInit {
     }
   }
 }
-
