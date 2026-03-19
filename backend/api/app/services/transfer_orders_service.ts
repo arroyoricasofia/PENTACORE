@@ -31,6 +31,7 @@ export default class TransferOrdersService {
         InventoryOrderType.TRANSFER,
         request.expectedDeliveryDate,
         request.items,
+        request.name,
         request.note,
         request.warehouseId,
         trx
@@ -43,6 +44,11 @@ export default class TransferOrdersService {
         },
         { client: trx }
       )
+
+      logger.info('Reserving stock from origin warehouse')
+      for (const item of request.items) {
+        await this.stocks.reserveStock(request.fromWarehouseId, item.variationId, item.amount, trx)
+      }
 
       await trx.commit()
       logger.info('Transfer order created successfully', transferOrder)
@@ -64,7 +70,7 @@ export default class TransferOrdersService {
     const transferOrder = await inventoryOrder
       .related('transferOrder')
       .query()
-      .select('id')
+      .select('id', 'fromWarehouseId')
       .firstOrFail()
 
     try {
@@ -79,6 +85,17 @@ export default class TransferOrdersService {
         request.note,
         trx
       )
+
+      logger.info('unreserving stock from origin warehouse')
+      await inventoryOrder.load('items')
+      for (const item of inventoryOrder.items) {
+        await this.stocks.unreserveStock(
+          transferOrder.fromWarehouseId,
+          item.variationId,
+          item.expectedAmount,
+          trx
+        )
+      }
 
       logger.info('reducing stocks from origin warehouse')
       const items = await normalizeConfirmItems(request.items)
