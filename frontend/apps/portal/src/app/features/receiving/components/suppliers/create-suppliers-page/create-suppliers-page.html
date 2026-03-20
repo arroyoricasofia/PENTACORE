@@ -27,14 +27,14 @@
         </label>
         <p-inputnumber
           id="supplier-phone"
-          formControlName="phone_number"
+          formControlName="phoneNumber"
           [useGrouping]="false"
           inputStyleClass="fieldInput"
-          [invalid]="supplierForm.get('phone_number')?.invalid && supplierForm.get('phone_number')?.touched"
-          (onBlur)="supplierForm.get('phone_number')?.markAsTouched()"
+          [invalid]="supplierForm.get('phoneNumber')?.invalid && supplierForm.get('phoneNumber')?.touched"
+          (onBlur)="supplierForm.get('phoneNumber')?.markAsTouched()"
         />
         @if (
-          supplierForm.get('phone_number')?.touched && supplierForm.get('phone_number')?.hasError('required')
+          supplierForm.get('phoneNumber')?.touched && supplierForm.get('phoneNumber')?.hasError('required')
         ) {
           <span class="errorMsg">Phone Number is required</span>
         }
@@ -52,6 +52,46 @@
         @if (supplierForm.get('email')?.touched && supplierForm.get('email')?.hasError('email')) {
           <span class="errorMsg">Please enter a valid email address</span>
         }
+      </div>
+
+      <!-- Address (optional) -->
+      <div formGroupName="address">
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-address">Address Line</label>
+          <input
+            id="supplier-address"
+            pInputText
+            formControlName="addressLine"
+            class="fieldInput"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-country">Country</label>
+          <p-inputnumber
+            id="supplier-country"
+            formControlName="country"
+            [useGrouping]="false"
+            inputStyleClass="fieldInput"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-city">City</label>
+          <p-inputnumber
+            id="supplier-city"
+            formControlName="city"
+            [useGrouping]="false"
+            inputStyleClass="fieldInput"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-province">Province</label>
+          <p-inputnumber
+            id="supplier-province"
+            formControlName="province"
+            [useGrouping]="false"
+            inputStyleClass="fieldInput"
+          />
+        </div>
       </div>
     </div>
 

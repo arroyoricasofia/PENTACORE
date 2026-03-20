@@ -14,10 +14,10 @@
           [(ngModel)]="searchQuery"
           [suggestions]="searchSuggestions"
           (completeMethod)="onSearch($event)"
-          (onSelect)="applyFilters()"
+          (onSelect)="onSearchSelect()"
           (onClear)="onSearchClear()"
           [showClear]="true"
-          placeholder="Search Purchase Order and Transfer Order"
+          placeholder="Search by warehouse or reason"
           [fluid]="true"
           appendTo="body"
         />
@@ -30,24 +30,15 @@
         label="Filter"
         severity="secondary"
         [outlined]="true"
-        (onClick)="onFilter()"
         class="filterBtn"
       />
-
-      <p-button
-        [label]="'Sort By: ' + selectedSort"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="sortMenu.toggle($event)"
-      />
-      <p-menu #sortMenu [model]="sortMenuItems" [popup]="true" />
 
       <p-select
         [options]="warehouseOptions"
         [(ngModel)]="selectedWarehouse"
         optionLabel="label"
         optionValue="value"
-        (ngModelChange)="applyFilters()"
+        (ngModelChange)="onWarehouseChange()"
         class="warehouseSelect"
       >
         <ng-template #selectedItem let-item>
@@ -70,9 +61,6 @@
           (click)="setTab(tab.value)"
         >
           <span class="tabLabel">{{ tab.label }}</span>
-          <span class="tabCount" [class.activeCount]="activeTab === tab.value">{{
-            tab.count
-          }}</span>
         </button>
       }
     </div>
@@ -86,104 +74,89 @@
     />
   </div>
 
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div style="text-align: center; padding: 3rem;">
+      <p-progressSpinner styleClass="w-4rem h-4rem" strokeWidth="4" animationDuration=".5s"></p-progressSpinner>
+      <div style="margin-top: 1rem; color: #64748b; font-size: 0.875rem;">Loading adjustments...</div>
+    </div>
+  }
+
   <!-- Orders List -->
-  <div class="ordersList">
-    @if (paginatedOrders.length === 0) {
-      <div class="emptyState">
-        <i class="pi pi-inbox emptyIcon"></i>
-        <p>No adjustments found.</p>
-      </div>
-    }
+  @if (!isLoading) {
+    <div class="ordersList">
+      @if (displayedAdjustments.length === 0) {
+        <div class="emptyState">
+          <i class="pi pi-inbox emptyIcon"></i>
+          <p>No adjustments found.</p>
+        </div>
+      }
 
-    @for (order of paginatedOrders; track order.id) {
-      <div
-        class="orderCard"
-        role="button"
-        tabindex="0"
-        (click)="onCardClick(order)"
-        (keydown.enter)="onCardClick(order)"
-        (keydown.space)="onCardClick(order)"
-      >
-        <!-- Order Header Row -->
-        <div class="orderRow">
-          <div class="orderInfo">
-            <p class="orderId">{{ order.orderId }}</p>
-            <p class="warehouseName">{{ order.warehouse }}</p>
-            <p class="adjustmentCount">{{ order.items.length }} Adjustments</p>
-          </div>
+      @for (adjustment of displayedAdjustments; track adjustment.id) {
+        <div
+          class="orderCard"
+          role="button"
+          tabindex="0"
+          (click)="onViewDetails(adjustment)"
+          (keydown.enter)="onViewDetails(adjustment)"
+          (keydown.space)="onViewDetails(adjustment)"
+        >
+          <div class="orderRow">
+            <div class="orderInfo">
+              <p class="orderId">{{ adjustment.id | slice:0:13 }}...</p>
+              <p class="warehouseName">{{ adjustment.warehouse?.name ?? 'N/A' }}</p>
+              <p class="adjustmentCount">{{ adjustment.reason || 'No reason' }}</p>
+            </div>
 
-          <div class="orderDate">
-            <i class="pi pi-calendar calIcon"></i>
-            <span>{{ getDateLabel(order) }}</span>
-          </div>
+            <div class="orderDate">
+              <i class="pi pi-calendar calIcon"></i>
+              <span>{{ getDateLabel(adjustment) }}</span>
+            </div>
 
-          <div class="orderStatus">
-            <div class="statusChip" [ngClass]="getStatusClass(order.status)">
-              <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
-              <span>{{ getStatusLabel(order.status) }}</span>
+            <div class="orderStatus">
+              <div class="statusChip" [ngClass]="getStatusClass(adjustment.status)">
+                <span class="statusDot" [ngClass]="getDotClass(adjustment.status)"></span>
+                <span>{{ getStatusLabel(adjustment.status) }}</span>
+              </div>
+            </div>
+
+            <div
+              class="orderActions"
+              role="presentation"
+              (click)="$event.stopPropagation()"
+              (keydown)="$event.stopPropagation()"
+            >
+              @if (adjustment.status === 'pending') {
+                <p-button
+                  label="Review and Confirm"
+                  (onClick)="onViewDetails(adjustment)"
+                  class="reviewBtn"
+                  severity="secondary"
+                  size="small"
+                />
+              } @else {
+                <p-button
+                  label="Details"
+                  severity="secondary"
+                  [outlined]="true"
+                  (onClick)="onViewDetails(adjustment)"
+                  size="small"
+                />
+              }
             </div>
           </div>
-
-          <div
-            class="orderActions"
-            role="presentation"
-            (click)="$event.stopPropagation()"
-            (keydown)="$event.stopPropagation()"
-          >
-            @if (order.status === 'forApproval') {
-              <p-button
-                label="Review and Confirm"
-                (onClick)="onReviewAndConfirm(order)"
-                class="reviewBtn"
-                severity="secondary"
-                size="small"
-              />
-            } @else {
-              <p-button
-                label="Details"
-                severity="secondary"
-                [outlined]="true"
-                (onClick)="onViewDetails(order)"
-                size="small"
-              />
-            }
-          </div>
         </div>
+      }
+    </div>
 
-        <!-- Expanded Items (only for forApproval first card) -->
-        @if (order.expanded && order.items.length > 0) {
-          <div class="itemsList">
-            @for (item of order.items; track item.id) {
-              <div class="itemRow" [ngClass]="getItemRowClass(item.adjustment)">
-                <span class="itemName">
-                  {{ item.productName }}
-                  <span class="itemMeta"> - {{ item.variant }}</span>
-                  @if (item.type) {
-                    <span class="itemMeta"> - {{ item.type }}</span>
-                  }
-                </span>
-                <span
-                  class="itemAdjustment"
-                  [ngClass]="item.adjustment > 0 ? 'adjPositive' : 'adjNegative'"
-                >
-                  {{ item.adjustment > 0 ? '+' + item.adjustment : item.adjustment }}
-                </span>
-                <span class="itemSku">{{ item.sku }}</span>
-                <span class="itemQty">{{ item.quantity }} {{ item.unit }}</span>
-              </div>
-            }
-          </div>
-        }
-      </div>
+    @if (meta) {
+      <p-paginator
+        [rows]="meta.perPage"
+        [totalRecords]="meta.total"
+        [first]="(meta.currentPage - 1) * meta.perPage"
+        (onPageChange)="onPageChange($event)"
+        styleClass="adjustmentsPaginator"
+      />
     }
-  </div>
-
-  <p-paginator
-    [rows]="pageSize"
-    [totalRecords]="filteredOrders.length"
-    [rowsPerPageOptions]="[5, 10, 20]"
-    [first]="currentPage * pageSize"
-    (onPageChange)="onPageChange($event)"
-    styleClass="adjustmentsPaginator"
-  />
+  }
 </div>

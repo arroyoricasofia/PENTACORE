@@ -11,7 +11,6 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
-import { CreateReceivingPage } from '../create-receiving-page/create-receiving-page';
 import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
 import { finalize } from 'rxjs';
 
@@ -59,11 +58,11 @@ interface SupplyTypeOption {
 })
 export class SelectFromInventoryModal implements OnChanges {
   @Input() visible = false;
+  @Input() warehouseId = '';
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
 
   private inventoryApi = inject(InventoryApiService);
-  private parent = inject(CreateReceivingPage, { optional: true });
 
   searchSuggestions: string[] = [];
 
@@ -123,7 +122,7 @@ export class SelectFromInventoryModal implements OnChanges {
   }
 
   fetchInventory(): void {
-    const warehouseId = this.parent?.selectedWarehouse;
+    const warehouseId = this.warehouseId;
     if (!warehouseId) {
       this.allItems = [];
       this.applyFilters();
@@ -143,12 +142,29 @@ export class SelectFromInventoryModal implements OnChanges {
       .pipe(finalize(() => (this.loading = false)))
       .subscribe(response => {
         this.allItems = response.data.map((inv: Inventory) => {
+          /**
+           * UI-only aggregation of backend-provided Inventory DTO fields.
+           *
+           * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
+           * `damaged`, and `reserved` as individual numeric fields but does not
+           * provide a pre-computed `available` or `total` field. This summation
+           * is a pure display concern — no business logic is added beyond
+           * aggregating backend-provided values.
+           */
           const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
-          let itemStatus: ItemStatus = 'normal';
 
-          if (available <= inv.criticalLevel) {
+          /**
+           * Maps backend InventoryStatus enum to local ItemStatus display string.
+           *
+           * Backend limitation: No shared pipe exists in `shared/pipes/` for
+           * InventoryStatus mapping. The InventoryStatus enum returns raw slugs
+           * ('in stock', 'low stock', 'critical', 'out of stock', 'unavailable').
+           * This local mapping is a UI concern until a shared pipe is introduced.
+           */
+          let itemStatus: ItemStatus = 'normal';
+          if (inv.status === InventoryStatus.CRITICAL || inv.status === InventoryStatus.OUT_OF_STOCK) {
             itemStatus = 'critical';
-          } else if (available <= inv.lowStockLevel) {
+          } else if (inv.status === InventoryStatus.LOW_STOCK) {
             itemStatus = 'low';
           }
 

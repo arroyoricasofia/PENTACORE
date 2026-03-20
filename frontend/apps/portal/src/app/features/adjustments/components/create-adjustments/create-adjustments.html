@@ -20,9 +20,10 @@
             [(ngModel)]="selectedWarehouse"
             optionLabel="label"
             optionValue="value"
-            placeholder="Warehouse A"
+            placeholder="Select Warehouse"
             styleClass="formSelect"
             [invalid]="isWarehouseInvalid"
+            [loading]="isLoadingWarehouses"
           />
           @if (isWarehouseInvalid) {
             <span class="error-msg"> Warehouse is required </span>
@@ -44,6 +45,7 @@
             placeholder="Select Warehouse Supervisor"
             styleClass="formSelect"
             [invalid]="isWarehouseSupervisorInvalid"
+            [loading]="isLoadingSupervisors"
           />
           @if (isWarehouseSupervisorInvalid) {
             <span class="error-msg"> Warehouse Supervisor is required </span>
@@ -89,10 +91,8 @@
       <ng-template #header>
         <tr>
           <th>Product</th>
-          <th>Stock</th>
+          <th>Stock Type</th>
           <th>Adjustment Amount</th>
-          <th>Unit</th>
-          <th>Updated Amount</th>
           <th></th>
         </tr>
       </ng-template>
@@ -113,34 +113,15 @@
               optionLabel="label"
               optionValue="value"
               styleClass="stockSelect"
-              (ngModelChange)="recalculate(item)"
             />
           </td>
           <td>
-            <div class="adjustmentInput">
-              <button class="adjBtn" (click)="decrement(item)">−</button>
-              <span class="adjValue" [ngClass]="item.adjustment >= 0 ? 'adjPos' : 'adjNeg'">
-                {{ item.adjustment >= 0 ? '+' + item.adjustment : item.adjustment }}
-              </span>
-              <button class="adjBtn" (click)="increment(item)">+</button>
-            </div>
-          </td>
-          <td>
-            <span class="unitText">{{ item.unit }}</span>
-          </td>
-          <td>
-            <span
-              class="updatedAmount"
-              [ngClass]="
-                item.updatedAmount > item.currentStock
-                  ? 'amountPos'
-                  : item.updatedAmount < item.currentStock
-                    ? 'amountNeg'
-                    : ''
-              "
-            >
-              {{ item.updatedAmount }}
-            </span>
+            <input
+              type="number"
+              [(ngModel)]="item.adjustment"
+              class="adjustmentNumberInput"
+              placeholder="0"
+            />
           </td>
           <td>
             <p-button
@@ -157,7 +138,7 @@
 
       <ng-template #footer>
         <tr>
-          <td colspan="6" class="addItemRow">
+          <td colspan="4" class="addItemRow">
             <div class="add-item-wrap">
               <p-select
                 [options]="productOptions"
@@ -168,6 +149,7 @@
                 styleClass="chooseItemSelect"
                 (ngModelChange)="onProductSelected($event)"
                 [showClear]="true"
+                [loading]="isLoadingProducts"
               />
               @if (isItemsEmpty) {
                 <span class="error-msg"> At least one adjustment item is required </span>
@@ -214,9 +196,11 @@
   <div class="footerBar">
     <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
     <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />
-    <p-button label="Create Request" severity="primary" (onClick)="onCreateRequest()" />
+    <p-button label="Create Request" severity="primary" (onClick)="onCreateRequest()" [loading]="isSubmitting" />
   </div>
 </div>
+
+<p-toast />
 
 <app-add-attachments-modal
   [(visible)]="showAttachmentsModal"

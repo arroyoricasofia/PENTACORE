@@ -112,7 +112,7 @@
         <!-- Order Info -->
         <div class="orderInfo">
           <p class="orderId">{{ order.id }}</p>
-          <p class="warehouseName">{{ order.warehouse?.name || 'Unknown Warehouse' }}</p>
+          <p class="warehouseName">{{ getSourceLabel(order) }} → {{ order.warehouse?.name || 'Unknown Warehouse' }}</p>
           <p class="arrivalDate">
             <i class="pi pi-calendar calendarIcon"></i>
             {{
@@ -125,16 +125,11 @@
         </div>
 
         <!-- Items & Units -->
-        <div class="orderStats">
-          <div class="statGroup">
-            <span class="statLabel">Items</span>
-            <span class="statValue">- Products</span>
-          </div>
-          <div class="statGroup">
-            <span class="statLabel">Units</span>
-            <span class="statValue">- Units</span>
-          </div>
-        </div>
+        <!--
+          NOTE: The InventoryOrder DTO does not expose pre-computed item count
+          or unit count summary fields. These stats are omitted until the
+          backend provides the relevant metadata in its response.
+        -->
 
         <!-- Status Badge -->
         <div class="statusBadge">
@@ -170,7 +165,7 @@
   </div>
   <p-paginator
     [rows]="pageSize"
-    [totalRecords]="tabs[0].count"
+    [totalRecords]="totalRecords"
     [rowsPerPageOptions]="[20]"
     [first]="currentPage * pageSize"
     (onPageChange)="onPageChange($event)"

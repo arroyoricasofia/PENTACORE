@@ -1,118 +1,156 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { Adjustment, AdjustmentStatus, SupplyType, User, Variation } from '@pentacore/models';
+import { AdjustmentApiService } from '../../services/adjustment-api';
 
-interface AdjustmentDetailItem {
-  id: string;
-  productName: string;
-  variant: string;
-  sku: string;
-  stockType: string;
-  adjustment: number;
-  unit: string;
-  currentStock: number;
-  updatedAmount: number;
+/**
+ * BACKEND LIMITATION — Pivot Field Names (`__pivot_supply`, `__pivot_quantity`):
+ *
+ * The `Adjustment` model (backend/api/app/models/adjustment.ts) defines a
+ * `@manyToMany(() => Variation)` relationship with `pivotColumns: ['supply', 'quantity']`.
+ * AdonisJS Lucid serializes ManyToMany pivot columns with a `__pivot_` prefix on
+ * each related Variation JSON object. No separate `AdjustmentItem` DTO exists in
+ * `packages/models/src/Dtos/adjustment/` — only `adjustment.dto.ts` is present.
+ * The pivot data is therefore only accessible through `__pivot_supply` and
+ * `__pivot_quantity` on each item in the serialized response.
+ *
+ * RECOMMENDED BACKEND WORK: Create a dedicated `AdjustmentItem` DTO in
+ * `packages/models/` with clean field names (`supply`, `quantity`, `variationId`)
+ * and a custom serializer in the backend service to flatten pivot columns.
+ *
+ * BACKEND LIMITATION — Source Order:
+ *
+ * The `Adjustment` model does not define a relationship to `InventoryOrder`,
+ * `PurchaseOrder`, or `TransferOrder`. The `AdjustmentsService.getAdjustmentDetails()`
+ * method only preloads: `supervisor`, `warehouse`, `creator`, `completer`, and
+ * `items` (with product). The `Adjustment` DTO (`packages/models/src/Dtos/
+ * adjustment/adjustment.dto.ts`) has no source order field. Source order
+ * information is unavailable until the backend adds this relationship and
+ * exposes it in the DTO.
+ *
+ * RECOMMENDED BACKEND WORK: Add a `belongsTo` or `hasOne` relationship from
+ * `Adjustment` to `InventoryOrder` and expose it in the `Adjustment` DTO.
+ */
+interface AdjustmentItemVariation extends Variation {
+  /** AdonisJS pivot column — no AdjustmentItem DTO provides a cleaner name */
+  __pivot_supply: SupplyType;
+  /** AdonisJS pivot column — no AdjustmentItem DTO provides a cleaner name */
+  __pivot_quantity: number;
 }
 
-interface AdjustmentAttachment {
-  id: string;
-  name: string;
-  meta: string;
-  type: 'image' | 'document' | 'order';
-  orderId?: string;
+/** The backend `getAdjustmentDetails()` preloads `items` but the
+ *  shared Adjustment DTO doesn't declare that field. This local
+ *  extension models the actual API response shape.
+ */
+interface AdjustmentWithItems extends Adjustment {
+  items?: AdjustmentItemVariation[];
 }
 
-interface AdjustmentOrder {
-  id: string;
-  warehouse: string;
-  warehouseSupervisor: string;
-  reasonForTransfer: string;
-  status: 'pending' | 'approved' | 'rejected';
-  actionedBy?: string;
-  actionedAt?: Date;
-  actionRemarks?: string;
-  items: AdjustmentDetailItem[];
-  attachments: AdjustmentAttachment[];
+/**
+ * Maps a SupplyType enum value to its human-readable label.
+ *
+ * BACKEND LIMITATION — No Shared Pipe: The `shared/pipes/` directory contains
+ * only `.gitkeep` — no shared pipe or utility exists anywhere in the portal
+ * codebase for SupplyType-to-label mapping. The `SupplyType` enum values are
+ * raw slugs ('good', 'semi_damaged', 'damaged') that are not display-friendly.
+ * This local function is a temporary UI concern until a shared `SupplyTypePipe`
+ * is created in `shared/pipes/` and adopted across all features.
+ */
+function getSupplyLabel(value: string): string {
+  switch (value) {
+    case SupplyType.GOOD: return 'Usable Supply';
+    case SupplyType.SEMI_DAMAGED: return 'Semi Damaged';
+    case SupplyType.DAMAGED: return 'Damaged';
+    default: return value;
+  }
 }
 
 @Component({
   selector: 'app-adjustment-details',
   standalone: true,
-  imports: [CommonModule, DatePipe, FormsModule, ButtonModule, TableModule, TextareaModule],
+  imports: [CommonModule, FormsModule, ButtonModule, TableModule, TextareaModule, ProgressSpinnerModule, ToastModule],
+  providers: [MessageService],
   templateUrl: './adjustment-details.html',
   styleUrl: './adjustment-details.scss',
 })
 export class AdjustmentDetails implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private adjustmentApi = inject(AdjustmentApiService);
+  private messageService = inject(MessageService);
 
+  adjustment: AdjustmentWithItems | null = null;
+  isLoading = false;
+  isSubmitting = false;
   remarks = '';
   selectedAction: 'accept' | 'reject' | null = null;
 
-  order: AdjustmentOrder = {
-    id: 'ADJ-2025-4234',
-    warehouse: 'Warehouse A',
-    warehouseSupervisor: 'Warehouse Supervisor A',
-    reasonForTransfer: 'text',
-    status: 'pending',
-    items: [
-      {
-        id: '1',
-        productName: 'Oak Marine Plywood',
-        variant: '4 x 8 ft - Oak - 1/4 6mm',
-        sku: 'MP01-4X8-OAK-6MM',
-        stockType: 'Semi Damaged',
-        adjustment: -1,
-        unit: 'Pieces (pcs)',
-        currentStock: 8,
-        updatedAmount: 7,
-      },
-      {
-        id: '2',
-        productName: 'Oak Marine Plywood',
-        variant: '4 x 8 ft - Oak - 1/4 6mm',
-        sku: 'MP01-4X8-OAK-6MM',
-        stockType: 'Usable Supply',
-        adjustment: +1,
-        unit: 'Pieces (pcs)',
-        currentStock: 1500,
-        updatedAmount: 1501,
-      },
-    ],
-    attachments: [
-      { id: '1', name: 'delacruz_payment.jpg', meta: '250 kb', type: 'image' },
-      { id: '2', name: 'TO-2025-123', meta: 'Order ID:', type: 'document', orderId: 'TO-2025-123' },
-      { id: '3', name: 'ORDER #1243', meta: 'Order ID:', type: 'order', orderId: 'ORDER #1243' },
-      { id: '4', name: 'PO-2025-123', meta: 'Order ID:', type: 'document', orderId: 'PO-2025-123' },
-    ],
-  };
-
   get isPending(): boolean {
-    return this.order.status === 'pending';
+    return this.adjustment?.status === AdjustmentStatus.PENDING;
+  }
+
+  get items(): AdjustmentItemVariation[] {
+    return this.adjustment?.items ?? [];
   }
 
   ngOnInit(): void {
     const id = this.route.snapshot.queryParamMap.get('id');
-    const status = this.route.snapshot.queryParamMap.get('status') as
-      | AdjustmentOrder['status']
-      | null;
 
     if (id) {
-      // TODO: load order by id from service
-      console.log('Loading order:', id);
-    }
-
-    // Apply status from navigation — makes page read-only if already approved/rejected
-    if (status) {
-      this.order.status = status;
+      this.loadAdjustment(id);
     }
   }
 
-  getFileIcon(type: AdjustmentAttachment['type']): string {
+  loadAdjustment(id: string): void {
+    this.isLoading = true;
+    this.adjustmentApi.get(id).subscribe({
+      next: (adjustment) => {
+        this.adjustment = adjustment as AdjustmentWithItems;
+        this.isLoading = false;
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load adjustment details',
+          life: 4000,
+        });
+        this.isLoading = false;
+      },
+    });
+  }
+
+  // ── Item helpers ──────────────────────────────────────────
+  getItemProductName(item: AdjustmentItemVariation): string {
+    return item.product?.name ?? 'Unknown Product';
+  }
+
+  getItemVariant(item: AdjustmentItemVariation): string {
+    return item.name ?? '';
+  }
+
+  getItemSku(item: AdjustmentItemVariation): string {
+    return item.sku ?? 'N/A';
+  }
+
+  getItemSupply(item: AdjustmentItemVariation): string {
+    return getSupplyLabel(item.__pivot_supply ?? '');
+  }
+
+  getItemQuantity(item: AdjustmentItemVariation): number {
+    return item.__pivot_quantity ?? 0;
+  }
+
+  // ── File icon helper ──────────────────────────────────────
+  getFileIcon(type: string): string {
     switch (type) {
       case 'image':
         return 'pi pi-image';
@@ -123,20 +161,54 @@ export class AdjustmentDetails implements OnInit {
     }
   }
 
+  // ── User display name ─────────────────────────────────────
+  getUserName(user: User | null): string {
+    if (!user) return '';
+    if (user.name) return user.name;
+    if (user.firstName || user.lastName) {
+      return `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+    }
+    return user.email ?? '';
+  }
+
+  // ── Actions ───────────────────────────────────────────────
   onAccept(): void {
     this.selectedAction = 'accept';
   }
+
   onReject(): void {
     this.selectedAction = 'reject';
   }
 
   onConfirm(): void {
-    const toastParam = this.selectedAction === 'accept' ? 'accepted' : 'rejected';
-    this.router.navigate(['/adjustments'], {
-      queryParams: {
-        toast: toastParam,
-        updatedId: this.order.id,
-        updatedStatus: this.selectedAction === 'accept' ? 'approved' : 'cancelled',
+    if (!this.adjustment || !this.selectedAction) return;
+
+    this.isSubmitting = true;
+    const id = this.adjustment.id;
+    const apiCall = this.selectedAction === 'accept'
+      ? this.adjustmentApi.approve(id)
+      : this.adjustmentApi.reject(id);
+
+    apiCall.subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        const toastParam = this.selectedAction === 'accept' ? 'accepted' : 'rejected';
+        this.router.navigate(['/adjustments'], {
+          queryParams: {
+            toast: toastParam,
+            updatedId: this.adjustment!.id,
+            updatedStatus: this.selectedAction === 'accept' ? 'approved' : 'cancelled',
+          },
+        });
+      },
+      error: () => {
+        this.isSubmitting = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: `Failed to ${this.selectedAction === 'accept' ? 'approve' : 'reject'} adjustment`,
+          life: 4000,
+        });
       },
     });
   }

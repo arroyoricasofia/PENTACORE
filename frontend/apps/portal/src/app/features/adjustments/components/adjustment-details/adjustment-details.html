@@ -4,199 +4,165 @@
     <h1 class="pageTitle">Adjustments</h1>
   </div>
 
-  <div class="sectionCard">
-    <div class="sectionHeader">
-      <h2 class="sectionTitle">Adjustment Request Information</h2>
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div style="text-align: center; padding: 3rem;">
+      <p-progressSpinner styleClass="w-4rem h-4rem" strokeWidth="4" animationDuration=".5s"></p-progressSpinner>
+      <div style="margin-top: 1rem; color: #64748b; font-size: 0.875rem;">Loading adjustment details...</div>
     </div>
-    <div class="infoGrid">
-      <div class="infoBlock">
-        <span class="infoLabel">Warehouse</span>
-        <span class="infoValue">{{ order.warehouse }}</span>
-      </div>
-      <div class="infoBlock">
-        <span class="infoLabel">Reason For Transfer</span>
-        <span class="infoValue">{{ order.reasonForTransfer }}</span>
-      </div>
-      <div class="infoBlock">
-        <span class="infoLabel">Warehouse Supervisor</span>
-        <span class="infoValue">{{ order.warehouseSupervisor }}</span>
-      </div>
-    </div>
-  </div>
+  }
 
-  <div class="sectionCard">
-    <div class="sectionHeader">
-      <h2 class="sectionTitle">Adjustments</h2>
+  <!-- Content -->
+  @if (!isLoading && adjustment) {
+    <div class="sectionCard">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Adjustment Request Information</h2>
+      </div>
+      <div class="infoGrid">
+        <div class="infoBlock">
+          <span class="infoLabel">Warehouse</span>
+          <span class="infoValue">{{ adjustment.warehouse?.name ?? 'N/A' }}</span>
+        </div>
+        <div class="infoBlock">
+          <span class="infoLabel">Reason For Transfer</span>
+          <span class="infoValue">{{ adjustment.reason || 'N/A' }}</span>
+        </div>
+        <div class="infoBlock">
+          <span class="infoLabel">Warehouse Supervisor</span>
+          <span class="infoValue">{{ getUserName(adjustment.supervisor) || 'N/A' }}</span>
+        </div>
+      </div>
     </div>
-    <p-table [value]="order.items" styleClass="detailsTable">
-      <ng-template #header>
-        <tr>
-          <th>Product</th>
-          <th>Stock</th>
-          <th>Adjustment Amount</th>
-          <th>Unit</th>
-          <th>Updated Amount</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-item>
-        <tr>
-          <td>
-            <div class="productCell">
-              <span class="productName">{{ item.productName }}</span>
-              <span class="productMeta">{{ item.variant }}</span>
-              <span class="productSku">{{ item.sku }}</span>
-            </div>
-          </td>
-          <td>{{ item.stockType }}</td>
-          <td>
-            <span [ngClass]="item.adjustment >= 0 ? 'adjPos' : 'adjNeg'">
-              {{ item.adjustment >= 0 ? '+' + item.adjustment : item.adjustment }}
-            </span>
-          </td>
-          <td>{{ item.unit }}</td>
-          <td>
-            <span
-              [ngClass]="
-                item.updatedAmount > item.currentStock
-                  ? 'adjPos'
-                  : item.updatedAmount < item.currentStock
-                    ? 'adjNeg'
-                    : ''
+
+    <div class="sectionCard">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Adjustments</h2>
+      </div>
+      <p-table [value]="items" styleClass="detailsTable">
+        <ng-template #header>
+          <tr>
+            <th>Product</th>
+            <th>Stock</th>
+            <th>Adjustment Amount</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-item>
+          <tr>
+            <td>
+              <div class="productCell">
+                <span class="productName">{{ getItemProductName(item) }}</span>
+                <span class="productMeta">{{ getItemVariant(item) }}</span>
+                <span class="productSku">{{ getItemSku(item) }}</span>
+              </div>
+            </td>
+            <td>{{ getItemSupply(item) }}</td>
+            <td>
+              <span [ngClass]="getItemQuantity(item) >= 0 ? 'adjPos' : 'adjNeg'">
+                {{ getItemQuantity(item) >= 0 ? '+' + getItemQuantity(item) : getItemQuantity(item) }}
+              </span>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <!-- Actions -->
+    <div class="sectionCard">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Actions</h2>
+      </div>
+
+      <!-- ── PENDING: interactive ── -->
+      @if (isPending) {
+        <div class="actionsBody">
+          <div class="actionButtons">
+            <p-button
+              label="Accept"
+              [styleClass]="
+                selectedAction === 'accept'
+                  ? 'acceptBtn active'
+                  : selectedAction === 'reject'
+                    ? 'acceptBtn dimmed'
+                    : 'acceptBtn'
               "
-            >
-              {{ item.updatedAmount }}
-            </span>
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  </div>
-
-  <div class="sectionCard">
-    <div class="sectionHeader">
-      <h2 class="sectionTitle">Attachments</h2>
-    </div>
-    <div class="attachmentsList">
-      @for (file of order.attachments; track file.id) {
-        <div class="attachmentCard">
-          <div class="attachmentIcon">
-            <i [class]="getFileIcon(file.type)"></i>
+              icon="pi pi-check"
+              (onClick)="onAccept()"
+            />
+            <p-button
+              label="Reject"
+              [styleClass]="
+                selectedAction === 'reject'
+                  ? 'rejectBtn active'
+                  : selectedAction === 'accept'
+                    ? 'rejectBtn dimmed'
+                    : 'rejectBtn'
+              "
+              icon="pi pi-times"
+              (onClick)="onReject()"
+            />
+            @if (selectedAction) {
+              <div
+                class="selectedBadge"
+                [ngClass]="selectedAction === 'accept' ? 'badgeAccept' : 'badgeReject'"
+              >
+                <i
+                  [class]="selectedAction === 'accept' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+                ></i>
+                <span>Marked as {{ selectedAction === 'accept' ? 'Accepted' : 'Rejected' }}</span>
+              </div>
+            }
           </div>
-          <div class="attachmentInfo">
-            <span class="attachmentName">{{ file.name }}</span>
-            <span class="attachmentMeta"
-              >{{ file.meta }}{{ file.orderId ? ' ' + file.orderId : '' }}</span
-            >
+          <div class="remarksField">
+            <label class="remarksLabel" for="remarks">Remarks</label>
+            <textarea
+              pTextarea
+              [(ngModel)]="remarks"
+              placeholder="Enter here"
+              class="remarksTextarea"
+              rows="4"
+            ></textarea>
+          </div>
+        </div>
+      }
+
+      <!-- ── RESOLVED: read-only ── -->
+      @if (!isPending) {
+        <div class="resolvedBody">
+          <!-- Status banner -->
+          <div
+            class="resolvedBanner"
+            [ngClass]="adjustment.status === 'approved' ? 'bannerApproved' : 'bannerRejected'"
+          >
+            <div class="bannerIcon">
+              <i
+                [class]="adjustment.status === 'approved' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+              ></i>
+            </div>
+            <div class="bannerInfo">
+              <span class="bannerTitle">{{
+                adjustment.status === 'approved' ? 'Adjustment Approved' : 'Adjustment Rejected'
+              }}</span>
+              <span class="bannerMeta">
+                by {{ getUserName(adjustment.completer) }}
+              </span>
+            </div>
           </div>
         </div>
       }
     </div>
-  </div>
 
-  <!-- Actions -->
-  <div class="sectionCard">
-    <div class="sectionHeader">
-      <h2 class="sectionTitle">Actions</h2>
-    </div>
-
-    <!-- ── PENDING: interactive ── -->
     @if (isPending) {
-      <div class="actionsBody">
-        <div class="actionButtons">
-          <p-button
-            label="Accept"
-            [styleClass]="
-              selectedAction === 'accept'
-                ? 'acceptBtn active'
-                : selectedAction === 'reject'
-                  ? 'acceptBtn dimmed'
-                  : 'acceptBtn'
-            "
-            icon="pi pi-check"
-            (onClick)="onAccept()"
-          />
-          <p-button
-            label="Reject"
-            [styleClass]="
-              selectedAction === 'reject'
-                ? 'rejectBtn active'
-                : selectedAction === 'accept'
-                  ? 'rejectBtn dimmed'
-                  : 'rejectBtn'
-            "
-            icon="pi pi-times"
-            (onClick)="onReject()"
-          />
-          @if (selectedAction) {
-            <div
-              class="selectedBadge"
-              [ngClass]="selectedAction === 'accept' ? 'badgeAccept' : 'badgeReject'"
-            >
-              <i
-                [class]="selectedAction === 'accept' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
-              ></i>
-              <span>Marked as {{ selectedAction === 'accept' ? 'Accepted' : 'Rejected' }}</span>
-            </div>
-          }
-        </div>
-        <div class="remarksField">
-          <label class="remarksLabel" for="remarks">Remarks</label>
-          <textarea
-            pTextarea
-            [(ngModel)]="remarks"
-            placeholder="Enter here"
-            class="remarksTextarea"
-            rows="4"
-          ></textarea>
-        </div>
+      <div class="footerBar">
+        <p-button
+          label="Confirm"
+          severity="primary"
+          (onClick)="onConfirm()"
+          [disabled]="!selectedAction || isSubmitting"
+          [loading]="isSubmitting"
+        />
       </div>
     }
-
-    <!-- ── RESOLVED: read-only ── -->
-    @if (!isPending) {
-      <div class="resolvedBody">
-        <!-- Status banner -->
-        <div
-          class="resolvedBanner"
-          [ngClass]="order.status === 'approved' ? 'bannerApproved' : 'bannerRejected'"
-        >
-          <div class="bannerIcon">
-            <i
-              [class]="order.status === 'approved' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
-            ></i>
-          </div>
-          <div class="bannerInfo">
-            <span class="bannerTitle">{{
-              order.status === 'approved' ? 'Adjustment Approved' : 'Adjustment Rejected'
-            }}</span>
-            <span class="bannerMeta">
-              by {{ order.actionedBy }}
-              @if (order.actionedAt) {
-                · {{ order.actionedAt | date: 'MMM d, y, h:mm a' }}
-              }
-            </span>
-          </div>
-        </div>
-
-        <!-- Remarks read-only -->
-        @if (order.actionRemarks) {
-          <div class="resolvedRemarks">
-            <span class="resolvedRemarksLabel">Remarks</span>
-            <p class="resolvedRemarksText">{{ order.actionRemarks }}</p>
-          </div>
-        }
-      </div>
-    }
-  </div>
-
-  @if (isPending) {
-    <div class="footerBar">
-      <p-button
-        label="Confirm"
-        severity="primary"
-        (onClick)="onConfirm()"
-        [disabled]="!selectedAction"
-      />
-    </div>
   }
 </div>
+
+<p-toast />

@@ -13,7 +13,7 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { InventoryOrder, InventoryOrderStatus } from '@pentacore/models';
+import { InventoryOrder, InventoryOrderStatus, InventoryOrderType } from '@pentacore/models';
 import { InventoryOrderIndexRequestRaw } from '@pentacore/validators';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -58,8 +58,14 @@ export class ReceivingPage implements OnInit, OnDestroy {
 
   pageSize = 20; // Backend limits to 20
   currentPage = 0;
+  /**
+   * Backend limitation: `InventoryOrdersService.inventoryOrdersIndex()`
+   * returns a plain array with no total count metadata. The paginator's
+   * totalRecords is estimated: if the backend returned a full page (20 items),
+   * we assume at least one more page exists.
+   */
+  totalRecords = 0;
   paginatedOrders: InventoryOrder[] = [];
-  allLoadedOrders: InventoryOrder[] = []; // Used for local tab counts if we fetch all or just keep track
 
   sortMenuItems: MenuItem[] = [
     {
@@ -95,6 +101,10 @@ export class ReceivingPage implements OnInit, OnDestroy {
     { label: 'Completed', value: 'completed', count: 0 },
     { label: 'Cancelled', value: 'cancelled', count: 0 },
   ];
+
+  /** NOTE: Backend `InventoryOrderApiService.getAll()` returns a plain `InventoryOrder[]`
+   * with no pre-computed per-status count metadata. Tab counts are intentionally
+   * not displayed until the backend provides summary data in its response. */
 
   ngOnInit(): void {
     this.loadWarehouses();
@@ -153,23 +163,19 @@ export class ReceivingPage implements OnInit, OnDestroy {
       params.warehouse_id = this.selectedWarehouse;
     }
 
-    this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((response: any) => {
-      const orders = (response as any).data || response;
+    this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((orders: InventoryOrder[]) => {
       this.paginatedOrders = orders;
-      this.updateTabCounts(orders);
+      /**
+       * Estimate total records for the paginator since the backend does not
+       * return a total count. If a full page was returned, assume at least
+       * one more page exists. Otherwise the current offset + count is the end.
+       */
+      if (orders.length === this.pageSize) {
+        this.totalRecords = (this.currentPage + 2) * this.pageSize;
+      } else {
+        this.totalRecords = this.currentPage * this.pageSize + orders.length;
+      }
     });
-  }
-
-  updateTabCounts(orders: InventoryOrder[]): void {
-    if (this.activeTab === 'all' && this.selectedWarehouse === 'all') {
-       this.allLoadedOrders = orders;
-       this.tabs = [
-         { label: 'All', value: 'all', count: orders.length },
-         { label: 'Pending', value: 'pending', count: orders.filter(o => o.status === InventoryOrderStatus.PENDING).length },
-         { label: 'Completed', value: 'completed', count: orders.filter(o => o.status === InventoryOrderStatus.COMPLETED).length },
-         { label: 'Cancelled', value: 'cancelled', count: orders.filter(o => o.status === InventoryOrderStatus.CANCELLED).length },
-       ];
-    }
   }
 
   applyFilters(): void {
@@ -191,9 +197,8 @@ export class ReceivingPage implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  onFilter(): void {
-    console.log('Open filter modal');
-  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  onFilter(): void {}
 
   onSuppliers(): void {
     this.router.navigate(['/receiving/suppliers']);
@@ -213,6 +218,12 @@ export class ReceivingPage implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Maps InventoryOrderStatus enum to display labels.
+   * NOTE: No shared pipe exists in `shared/pipes/` for this mapping.
+   * The InventoryOrderStatus enum returns raw slugs ('pending', 'shipped', etc.).
+   * This remains a local UI concern until a shared pipe is introduced.
+   */
   getStatusLabel(status: InventoryOrderStatus): string {
     switch (status) {
       case InventoryOrderStatus.PENDING:
@@ -226,6 +237,34 @@ export class ReceivingPage implements OnInit, OnDestroy {
       default:
         return status as string;
     }
+  }
+
+  /**
+   * Returns the order type label ('Purchase Order' or 'Transfer Order').
+   * NOTE: No shared pipe exists for InventoryOrderType mapping.
+   */
+  getOrderTypeLabel(order: InventoryOrder): string {
+    switch (order.type) {
+      case InventoryOrderType.PURCHASE:
+        return 'Purchase Order';
+      case InventoryOrderType.TRANSFER:
+        return 'Transfer Order';
+      default:
+        return order.type;
+    }
+  }
+
+  /**
+   * Returns the source label for the order in the list view.
+   *
+   * Backend limitation: `inventoryOrdersIndex` only preloads `warehouse`.
+   * Neither `purchaseOrder` (with supplier) nor `transferOrder` (with
+   * fromWarehouse) are preloaded in the index query. Source info is only
+   * available on the detail (`show`) endpoint. This method renders the
+   * order type as context until the backend adds source preloads to the index.
+   */
+  getSourceLabel(order: InventoryOrder): string {
+    return this.getOrderTypeLabel(order);
   }
 
   getStatusClass(status: InventoryOrderStatus): string {

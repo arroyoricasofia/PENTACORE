@@ -12,7 +12,8 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
-import { SupplierApiService, CreateSupplierRequestRaw, UpdateSupplierRequestRaw } from '../../services/supplier-api';
+import { SupplierApiService } from '../../services/supplier-api';
+import { UpdateSupplierRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { City, Country, Province } from '@pentacore/models';
 
@@ -180,7 +181,7 @@ export class CreateSuppliersPage implements OnInit {
     }
 
     if (this.isEditMode && this.supplierId) {
-      this.supplierApi.update(this.supplierId, payload as UpdateSupplierRequestRaw).subscribe({
+      this.supplierApi.update(this.supplierId, payload as UpdateSupplierRequest).subscribe({
         next: () => {
           this.messageService.add({
             severity: 'success',

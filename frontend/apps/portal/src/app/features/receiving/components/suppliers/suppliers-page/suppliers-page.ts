@@ -74,6 +74,14 @@ export class SuppliersPage implements OnInit {
     });
   }
 
+  /**
+   * Builds autocomplete suggestions from local Supplier DTO data.
+   *
+   * Backend limitation: `SuppliersIndexRequestSchemaRaw` only accepts `page`
+   * and `include_deleted` — no `search`/`query` parameter. Autocomplete
+   * suggestions are derived client-side from the already-fetched supplier list.
+   * All accessed fields (`name`, `email`, `phoneNumber`) are valid Supplier DTO properties.
+   */
   onSearch(event: AutoCompleteCompleteEvent): void {
     const q = event.query.toLowerCase();
     const matches = new Set<string>();
@@ -87,6 +95,17 @@ export class SuppliersPage implements OnInit {
     this.applyFilters();
   }
 
+  /**
+   * Temporary client-side search filter.
+   *
+   * Backend limitation: `SuppliersIndexRequestSchemaRaw` only accepts `page`
+   * and `include_deleted` — no `search`/`query` parameter is exposed. This
+   * client-side filtering is a workaround until the backend adds search support
+   * to the suppliers index endpoint. All filtered fields (`name`, `email`,
+   * `phoneNumber`) are valid properties of the `Supplier` DTO
+   * (packages/models/src/Dtos/supplier/supplier.dto.ts). No business logic
+   * is applied — this is a simple string-includes match for display purposes.
+   */
   applyFilters(): void {
     const q = (typeof this.searchQuery === 'string' ? this.searchQuery : '').toLowerCase();
     if (!q.trim()) {

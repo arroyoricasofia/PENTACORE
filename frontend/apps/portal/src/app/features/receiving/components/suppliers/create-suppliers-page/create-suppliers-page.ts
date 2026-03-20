@@ -7,7 +7,8 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { SupplierApiService, CreateSupplierRequestRaw, UpdateSupplierRequestRaw } from '../../../../suppliers/services/supplier-api';
+import { SupplierApiService } from '../../../../suppliers/services/supplier-api';
+import { CreateSupplierRequest, UpdateSupplierRequest } from '@pentacore/validators';
 import { Supplier } from '@pentacore/models';
 import { ToastModule } from 'primeng/toast';
 
@@ -47,8 +48,14 @@ export class CreateSuppliersPage implements OnInit {
 
     this.supplierForm = this.fb.group({
       name: ['', Validators.required],
-      phone_number: [null, Validators.required],
+      phoneNumber: [null, Validators.required],
       email: ['', Validators.email],
+      address: this.fb.group({
+        addressLine: [''],
+        country: [null],
+        city: [null],
+        province: [null],
+      }),
     });
 
     if (this.isEditMode && this.supplierId) {
@@ -62,8 +69,16 @@ export class CreateSuppliersPage implements OnInit {
       next: (supplier: Supplier) => {
         this.supplierForm.patchValue({
           name: supplier.name,
-          phone_number: supplier.phoneNumber,
+          phoneNumber: supplier.phoneNumber,
           email: supplier.email,
+          ...(supplier.address ? {
+            address: {
+              addressLine: supplier.address.addressLine ?? '',
+              country: supplier.address.countryId ?? null,
+              city: supplier.address.cityId ?? null,
+              province: supplier.address.provinceId ?? null,
+            },
+          } : {}),
         });
         this.isLoading = false;
       },
@@ -84,14 +99,20 @@ export class CreateSuppliersPage implements OnInit {
     const formValue = this.supplierForm.value;
 
     if (this.isEditMode && this.supplierId) {
-      const payload: any = {
+      const addr = formValue.address;
+      const payload: UpdateSupplierRequest = {
         name: formValue.name,
-        phone_number: formValue.phone_number?.toString(),
+        phoneNumber: formValue.phoneNumber?.toString(),
         email: formValue.email || undefined,
-        address: undefined,
+        address: addr?.addressLine ? {
+          addressLine: addr.addressLine,
+          country: Number(addr.country),
+          city: Number(addr.city),
+          province: Number(addr.province),
+        } : undefined,
       };
 
-      this.supplierApi.update(this.supplierId, payload as UpdateSupplierRequestRaw).subscribe({
+      this.supplierApi.update(this.supplierId, payload).subscribe({
         next: () => {
           this.isSubmitting = false;
           this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'updated' } });
@@ -102,14 +123,20 @@ export class CreateSuppliersPage implements OnInit {
         }
       });
     } else {
-      const payload: any = {
+      const addr = formValue.address;
+      const payload: CreateSupplierRequest = {
         name: formValue.name,
-        phone_number: formValue.phone_number?.toString(),
-        email: formValue.email || '',
-        address: { addressLine: '', country: 0, city: 0, province: 0 },
+        phoneNumber: formValue.phoneNumber?.toString(),
+        email: formValue.email || undefined,
+        address: addr?.addressLine ? {
+          addressLine: addr.addressLine,
+          country: Number(addr.country),
+          city: Number(addr.city),
+          province: Number(addr.province),
+        } : undefined,
       };
 
-      this.supplierApi.create(payload as CreateSupplierRequestRaw).subscribe({
+      this.supplierApi.create(payload).subscribe({
         next: () => {
           this.isSubmitting = false;
           this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'created' } });

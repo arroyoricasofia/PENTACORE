@@ -179,9 +179,9 @@ export class ReceivingDetailsPage implements OnInit {
             received = 0,
             damaged = 0,
             semiDamaged = 0;
-          let productName = 'Product',
-            variant = 'Variant',
-            sku = 'N/A';
+          let productName = '',
+            variant = '',
+            sku = '';
           const itemId = item.id;
 
           expected = item.expectedAmount || 0;
@@ -274,6 +274,20 @@ export class ReceivingDetailsPage implements OnInit {
     this.recalcTotals();
   }
 
+  /**
+   * Aggregates display totals from item-level DTO values.
+   *
+   * Backend limitation: Neither InventoryOrder nor InventoryOrderItem DTOs expose
+   * pre-computed totals. The InventoryOrderItem DTO only provides per-item fields:
+   *   - expectedAmount: number
+   *   - received: number
+   *   - receivedDamaged: number
+   *   - receivedSemiDamaged: number
+   *
+   * These reduce() calls are pure UI display aggregations of backend-provided
+   * values with no additional business logic. The usableStock value is a
+   * straightforward subtraction (received − damaged − semiDamaged) for display only.
+   */
   recalcTotals(): void {
     this.totals.expected = this.items.reduce((s, i) => s + i.expected, 0);
     this.totals.received = this.items.reduce((s, i) => s + i.received, 0);
@@ -283,6 +297,14 @@ export class ReceivingDetailsPage implements OnInit {
     this.buildDiscrepancies();
   }
 
+  /**
+   * Builds human-readable discrepancy messages from item-level DTO values.
+   *
+   * Backend limitation: The InventoryOrder DTO does not expose a discrepancies
+   * array or summary. Messages are derived by comparing per-item `received` vs
+   * `expectedAmount` DTO fields. No business rules or status logic is applied —
+   * this is pure display formatting of backend-provided numeric values.
+   */
   buildDiscrepancies(): void {
     const msgs: string[] = [];
     this.items.forEach(item => {
@@ -305,9 +327,8 @@ export class ReceivingDetailsPage implements OnInit {
     this.router.navigate(['/receiving']);
   }
 
-  onSave(): void {
-    console.log('Save draft');
-  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  onSave(): void {}
 
   onConfirm(): void {
     this.submitted = true;
@@ -315,21 +336,21 @@ export class ReceivingDetailsPage implements OnInit {
 
     this.isLoading = true;
 
-    const payloadItems: any[] = this.items.map(i => ({
-      receiving_type: ReceivingType.EXPECTED,
-      item_id: i.itemId,
-      received_good: i.received || null,
-      received_damaged: i.damaged || null,
-      received_semi_damaged: i.semiDamaged || null,
+    const payloadItems: ConfirmInventoryOrderItem[] = this.items.map(i => ({
+      receivingType: ReceivingType.EXPECTED,
+      itemId: i.itemId,
+      receivedGood: i.received || null,
+      receivedDamaged: i.damaged || null,
+      receivedSemiDamaged: i.semiDamaged || null,
     }));
 
     if (this.isPurchaseOrder) {
-      const payload: any = {
+      const payload: ConfirmPurchaseOrderRequest = {
         note: this.confirmation.notes,
         items: payloadItems,
         staff: [this.confirmation.assistantAdmin, this.confirmation.warehouseSupervisor],
       };
-      this.purchaseOrderApi.confirm(this.order.id, payload as ConfirmPurchaseOrderRequest).subscribe({
+      this.purchaseOrderApi.confirm(this.order.id, payload).subscribe({
         next: () => {
           this.isLoading = false;
           this.router.navigate(['/receiving'], { queryParams: { toast: 'order-confirmed' } });
@@ -344,12 +365,12 @@ export class ReceivingDetailsPage implements OnInit {
         },
       });
     } else {
-      const payload: any = {
+      const payload: ConfirmTransferOrderRequest = {
         note: this.confirmation.notes,
         items: payloadItems,
         staff: [this.confirmation.assistantAdmin, this.confirmation.warehouseSupervisor],
       };
-      this.transferOrderApi.confirm(this.order.id, payload as ConfirmTransferOrderRequest).subscribe({
+      this.transferOrderApi.confirm(this.order.id, payload).subscribe({
         next: () => {
           this.isLoading = false;
           this.router.navigate(['/receiving'], { queryParams: { toast: 'transfer-confirmed' } });

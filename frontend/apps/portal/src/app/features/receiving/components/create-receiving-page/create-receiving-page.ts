@@ -27,7 +27,7 @@ import { WarehouseApiService } from '../../../warehouses/services/warehouse-api'
 import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 
-import { SupplyType } from '@pentacore/models';
+import { InventoryOrderType, SupplyType } from '@pentacore/models';
 import { PurchaseOrderCreateRequest, TransferOrderCreateRequest } from '@pentacore/validators';
 import { forkJoin, map } from 'rxjs';
 
@@ -111,22 +111,51 @@ export class CreateReceivingPage implements OnInit {
   submitted = false;
   isSubmitting = false;
 
-  get orderTypeOptions() {
-    return [
-      { label: 'Order', value: 'order' },
-      { label: 'Transfer', value: 'transfer' },
-    ];
+  /**
+   * Maps InventoryOrderType enum values to display labels.
+   * NOTE: No shared pipe exists in `shared/pipes/` for this mapping.
+   * The InventoryOrderType enum returns raw slugs ('purchase', 'transfer').
+   * This remains a local UI concern until a shared pipe is introduced.
+   */
+  get orderTypeOptions(): { label: string; value: OrderType }[] {
+    return Object.values(InventoryOrderType).map(type => ({
+      label: this.getOrderTypeLabel(type),
+      value: type === InventoryOrderType.PURCHASE ? 'order' : 'transfer',
+    }));
+  }
+
+  private getOrderTypeLabel(type: InventoryOrderType): string {
+    switch (type) {
+      case InventoryOrderType.PURCHASE: return 'Purchase';
+      case InventoryOrderType.TRANSFER: return 'Transfer';
+      default: return type;
+    }
   }
 
   warehouseOptions: SelectOption[] = [];
   supplierOptions: SelectOption[] = [];
   warehouseSourceOptions: SelectOption[] = [];
 
+  /**
+   * Maps SupplyType enum values to display labels.
+   * NOTE: No shared pipe exists in `shared/pipes/` for this mapping.
+   * The SupplyType enum returns raw slugs ('good', 'semi damaged', 'damaged').
+   * This remains a local UI concern until a shared pipe is introduced.
+   */
   get supplyTypeOptions(): { label: string; value: SupplyType }[] {
-    return Object.entries(SupplyType).map(([key, value]) => ({
-      label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
-      value: value as SupplyType,
+    return Object.values(SupplyType).map(type => ({
+      label: this.getSupplyTypeLabel(type),
+      value: type,
     }));
+  }
+
+  private getSupplyTypeLabel(type: SupplyType): string {
+    switch (type) {
+      case SupplyType.GOOD: return 'Good';
+      case SupplyType.SEMI_DAMAGED: return 'Semi Damaged';
+      case SupplyType.DAMAGED: return 'Damaged';
+      default: return type;
+    }
   }
 
   items: ReceiveItem[] = [];
@@ -160,13 +189,23 @@ export class CreateReceivingPage implements OnInit {
     }
   }
 
+  /**
+   * Refreshes warehouse supply levels for transfer order items.
+   * NOTE: The Inventory DTO provides good, semiDamaged, damaged, and reserved
+   * fields but no pre-computed available field. The aggregation below is a
+   * pure UI display concern using DTO values directly.
+   */
+  private computeAvailableStock(inv: { good: number; semiDamaged: number; damaged: number; reserved: number }): number {
+    return inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+  }
+
   refreshStockLevels(): void {
     if (this.orderType === 'transfer' && this.selectedSource && this.items.length > 0) {
       const requests = this.items.map(item =>
         this.inventoryApi.get(this.selectedSource, Number(item.id)).pipe(
           map(inv => ({
             id: item.id,
-            available: inv.good + inv.semiDamaged + inv.damaged - inv.reserved
+            available: this.computeAvailableStock(inv)
           }))
         )
       );
@@ -308,9 +347,8 @@ export class CreateReceivingPage implements OnInit {
     this.navigateToReceiveDetails();
   }
 
-  onSave(): void {
-    console.log('Save draft');
-  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  onSave(): void {}
 
   onConfirm(): void {
     this.submitted = true;
@@ -319,21 +357,21 @@ export class CreateReceivingPage implements OnInit {
     this.isSubmitting = true;
 
     const itemsPayload = this.items.map(item => ({
-      variation_id: Number(item.id),
-      requested_quantity: item.amount,
-      supply_type: item.supplyType,
+      variationId: Number(item.id),
+      amount: item.amount,
+      supply: item.supplyType,
     }));
 
     if (this.orderType === 'order') {
-      const payload: any = {
-        name: '', 
-        supplier_id: this.selectedSource,
-        warehouse_id: this.selectedWarehouse,
-        expected_delivery_date: this.expectedArrival as Date,
+      const payload: PurchaseOrderCreateRequest = {
+        name: '',
+        supplierId: this.selectedSource,
+        warehouseId: this.selectedWarehouse,
+        expectedDeliveryDate: this.expectedArrival as Date,
         items: itemsPayload,
       };
 
-      this.purchaseOrderApi.create(payload as PurchaseOrderCreateRequest).subscribe({
+      this.purchaseOrderApi.create(payload).subscribe({
         next: () => {
           this.isSubmitting = false;
           this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
@@ -344,15 +382,15 @@ export class CreateReceivingPage implements OnInit {
         }
       });
     } else {
-      const payload: any = {
+      const payload: TransferOrderCreateRequest = {
         name: '',
-        source_warehouse_id: this.selectedSource,
-        destination_warehouse_id: this.selectedWarehouse,
-        expected_delivery_date: this.expectedArrival as Date,
+        fromWarehouseId: this.selectedSource,
+        warehouseId: this.selectedWarehouse,
+        expectedDeliveryDate: this.expectedArrival as Date,
         items: itemsPayload,
       };
 
-      this.transferOrderApi.create(payload as TransferOrderCreateRequest).subscribe({
+      this.transferOrderApi.create(payload).subscribe({
         next: () => {
           this.isSubmitting = false;
           this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });

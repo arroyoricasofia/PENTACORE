@@ -171,7 +171,7 @@
                 [showButtons]="true"
                 [min]="0"
                 [max]="orderType === 'transfer' ? item.warehouseSupply : undefined"
-                [disabled]="item.isDisabled ?? false"
+                [disabled]="item.isDisabled"
                 size="small"
                 (ngModelChange)="onAmountChange()"
                 inputStyleClass="amountInput"
@@ -276,12 +276,14 @@
 
 <app-select-from-needed-modal
   [visible]="showSelectFromNeededModal"
+  [warehouseId]="selectedWarehouse"
   (visibleChange)="showSelectFromNeededModal = $event"
   (itemsSelected)="onNeededAdded($event)"
 />
 
 <app-select-from-inventory-modal
   [visible]="showSelectFromInventoryModal"
+  [warehouseId]="selectedWarehouse"
   (visibleChange)="showSelectFromInventoryModal = $event"
   (itemsSelected)="onInventoryAdded($event)"
 />
