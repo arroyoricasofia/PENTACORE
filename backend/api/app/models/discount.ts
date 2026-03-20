@@ -1,4 +1,3 @@
 import { DiscountSchema } from '#database/schema'
 
-export default class Discount extends DiscountSchema {
-}
+export default class Discount extends DiscountSchema {}
