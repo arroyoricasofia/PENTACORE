@@ -12,6 +12,8 @@ import Warehouse from '#models/warehouse'
 import WarehouseStock from '#models/warehouse_stock'
 import InventoryOrderItem from '#models/inventory_order_item'
 import PhysicalCountVariance from '#models/physical_count_variance'
+import CustomerOrder from '#models/customer_order'
+import CartItem from '#models/cart_item'
 
 export default class Variation extends BaseModel {
   @column({ isPrimary: true })
@@ -108,6 +110,25 @@ export default class Variation extends BaseModel {
   })
   declare attributeValues: ManyToMany<typeof AttributeValue>
 
+  @manyToMany(() => CustomerOrder, {
+    pivotTable: 'customer_order_items',
+    localKey: 'id',
+    pivotForeignKey: 'variation_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'customer_order_id',
+    pivotColumns: [
+      'quantity',
+      'unit_price',
+      'subtotal',
+      'discount_total',
+      'total_amount',
+      'supply',
+      'released_quantity',
+    ],
+    pivotTimestamps: true,
+  })
+  declare customerOrders: ManyToMany<typeof CustomerOrder>
+
   @manyToMany(() => InventoryOrder, {
     pivotTable: 'inventory_order_items',
     localKey: 'id',
@@ -168,6 +189,9 @@ export default class Variation extends BaseModel {
 
   @hasMany(() => InventoryOrderItem)
   declare inventoryOrderItems: HasMany<typeof InventoryOrderItem>
+
+  @hasMany(() => CartItem)
+  declare cartItems: HasMany<typeof CartItem>
 
   @hasMany(() => PhysicalCountVariance)
   declare variances: HasMany<typeof PhysicalCountVariance>

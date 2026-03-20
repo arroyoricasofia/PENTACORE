@@ -29,11 +29,13 @@ export * from './enums/physical_count_variance_status.js'
 export * from './enums/stock_source_type.js'
 export * from './enums/product_status.js'
 export * from './enums/product_unit.js'
+export * from './enums/coupon_type.js'
 
 
 // dtos
 export type { Product } from './Dtos/product/product.dto.js'
 export type { Sso } from './Dtos/auth/sso.dto.js'
+export type { Psgc } from './Dtos/address/psgc.dto.js'
 export type { Variation } from './Dtos/variation/variation.dto.js'
 export type { Attribute } from './Dtos/attribute/attribute.dto.js'
 export type { AttributeValue } from './Dtos/attribute-value/attribute-value.dto.js'

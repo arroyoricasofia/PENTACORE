@@ -12,4 +12,14 @@ export default class CustomersController {
   async update({}: HttpContext) {}
 
   async destroy({}: HttpContext) {}
+
+  async showAddresses({}: HttpContext) {}
+
+  async updateAddress({}: HttpContext) {}
+
+  async storeAddress({}: HttpContext) {}
+
+  async setShippingAddress({}: HttpContext) {}
+
+  async setBillingAddress({}: HttpContext) {}
 }

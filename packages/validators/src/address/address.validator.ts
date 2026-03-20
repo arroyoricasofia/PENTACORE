@@ -1,12 +1,13 @@
 ﻿import { z } from 'zod'
 
 export const AddressDtoSchema = z.object({
-  addressLine: z.string(),
-  city: z.string(),
-  province: z.string().optional(),
-  barangay:z.string().optional(),
-  street: z.string().optional(),
-  postalCode: z.coerce.number()
+  userId: z.string(),
+  cityMunicipality: z.string().trim(),
+  province: z.string().trim(),
+  barangay: z.string().trim().nullable(),
+  street: z.string().trim().optional(),
+  postalCode: z.string(),
+  countryId: z.coerce.number().positive(),
 })
 
 export type AddressDto = z.infer<typeof AddressDtoSchema>

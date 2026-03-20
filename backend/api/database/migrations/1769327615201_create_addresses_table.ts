@@ -7,14 +7,16 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.uuid('id').primary()
       table.uuid('user_id').references('users.id').nullable()
+      table.integer('country_id').references('countries.id').notNullable()
       table.string('address_line').notNullable()
       table.string('city_municipality').notNullable()
-      table.string('province').nullable()
+      table.string('city_municipality_code').notNullable()
+      table.string('province').notNullable()
+      table.string('province_code').notNullable()
       table.string('barangay').nullable()
+      table.string('barangay_code').nullable()
       table.string('street').nullable()
-      table.integer('postal_code').notNullable()
-
-      table.integer('country_id').references('countries.id').notNullable()
+      table.integer('postal_code').nullable()
 
       table.timestamp('created_at', { useTz: true }).notNullable()
     })

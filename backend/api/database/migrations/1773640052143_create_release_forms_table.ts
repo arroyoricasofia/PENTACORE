@@ -6,6 +6,7 @@ export default class extends BaseSchema {
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.uuid('id').primary()
+      table.uuid('order_id').references('customer_orders.id').nullable()
       table.integer('release_number').notNullable().unique()
       table.uuid('warehouse_id').references('warehouses.id').nullable()
       table.uuid('released_by').references('users.id').notNullable()

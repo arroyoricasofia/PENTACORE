@@ -11,7 +11,7 @@ export default class extends BaseSchema {
 
   async down() {
     this.schema.table('users', (table) => {
-      table.dropColumn('normalized_username')
+      table.dropColumns('normalized_username', 'warehouse_scope')
     })
   }
 }
