@@ -41,11 +41,18 @@
       <span class="table-label">EMPLOYEES</span>
     </div>
 
+    @if (store.error()) {
+      <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-3" />
+    }
+
     <p-table
-      [value]="filteredEmployees"
+      [value]="store.accounts()"
       [paginator]="true"
-      [rows]="10"
-      [rowsPerPageOptions]="[10, 20]"
+      [rows]="store.pageSize()"
+      [totalRecords]="store.totalRecords()"
+      [lazy]="true"
+      (onPage)="onPageChange($event)"
+      [loading]="store.loading()"
       [rowHover]="true"
       styleClass="p-datatable-sm"
     >
@@ -65,14 +72,18 @@
 
       <ng-template #body let-employee>
         <tr>
-          <td>{{ employee.name }}</td>
+          <td>{{ employee.name || employee.email }}</td>
           <td>{{ employee.email }}</td>
-          <td>{{ employee.role }}</td>
+          <td>{{ (employee.roles && employee.roles[0]?.roleName) || 'N/A' }}</td>
           <td style="text-align: center">
-            <p-tag [value]="employee.status" [style]="getStatusStyle(employee.status)"></p-tag>
+            @if (employee.isActive !== undefined) {
+              <p-tag [value]="employee.isActive ? 'Active' : 'Deactivated'" [style]="getStatusStyle(employee.isActive)"></p-tag>
+            } @else {
+              <p-tag value="N/A" severity="secondary"></p-tag>
+            }
           </td>
-          <td>{{ employee.dateAdded }}</td>
-          <td>{{ employee.lastLogin }}</td>
+          <td>{{ (employee.createdAt | date:'yyyy-MM-dd') || 'N/A' }}</td>
+          <td>{{ (employee.lastLoginAt | date:'yyyy-MM-dd HH:mm') || 'N/A' }}</td>
           <td class="action-col">
             <p-button
               icon="pi pi-ellipsis-v"

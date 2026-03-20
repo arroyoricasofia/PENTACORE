@@ -11,22 +11,16 @@ import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
+import { TablePageEvent } from 'primeng/table';
 import { FormsModule } from '@angular/forms';
-import { AddEmployeeDialog, NewEmployeeForm } from '../add-employee-dialog/add-employee-dialog';
+import { AddEmployeeDialog, EmployeeData } from '../add-employee-dialog/add-employee-dialog';
+import { CreateAccountResponse } from '../../services/accounts-create-api';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { AccountsFilterModal, AccountFilter } from '../accounts-filter-modal/accounts-filter-modal';
-
-type EmployeeStatus = 'Active' | 'Inactive' | 'Deactivated';
-
-interface Employee {
-  name: string;
-  email: string;
-  role: string;
-  status: EmployeeStatus;
-  dateAdded: string;
-  lastLogin: string;
-}
+import { AccountsStore } from '../../store/accounts.store';
+import { User } from '@pentacore/models';
 
 @Component({
   selector: 'app-accounts-page',
@@ -46,6 +40,7 @@ interface Employee {
     FormsModule,
     AddEmployeeDialog,
     ToastModule,
+    MessageModule,
     ConfirmDialogModule,
     AccountsFilterModal,
   ],
@@ -54,56 +49,48 @@ interface Employee {
   styleUrl: './accounts-page.scss',
 })
 export class AccountsPage implements OnInit {
-  employees: Employee[] = [];
-  filteredEmployees: Employee[] = [];
+  readonly store = inject(AccountsStore);
+  
   actionItems: MenuItem[] = [];
-
   searchQuery = '';
   searchSuggestions: string[] = [];
 
   showAddEmployeeDialog = false;
   dialogMode: 'create' | 'edit' = 'create';
-  selectedEmployee: Employee | null = null;
+  selectedEmployee: EmployeeData | null = null;
 
   showFilterDialog = false;
 
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
+
+
   ngOnInit() {
-    const statuses: EmployeeStatus[] = ['Active', 'Inactive', 'Deactivated'];
-
-    const roles = ['Sales Manager', 'Admin', 'Assistant Admin', 'Owner', 'System Admin'];
-
-    this.employees = Array.from({ length: 20 }).map((_, i) => ({
-      name: `Employee Name ${i + 1}`,
-      email: `user${i + 1}@pentacore.com`,
-      role: roles[i % roles.length],
-      status: statuses[i % 3],
-      dateAdded: '2026-02-17',
-      lastLogin: i % 2 === 1 ? 'N/A' : '2026-02-17 10:00 AM',
-    }));
-
-    this.filteredEmployees = [...this.employees];
+    this.store.load(this.store.apiParams());
   }
 
-  buildActionItems(employee: Employee): MenuItem[] {
-    const isDeactivated = employee.status === 'Deactivated';
+  buildActionItems(employee: User): MenuItem[] {
+    const isDeactivated = !employee.isActive;
+    const hasId = !!employee.id;
     return [
       {
         label: 'Edit Details',
         icon: 'pi pi-pencil',
+        disabled: !hasId,
         command: () => this.editEmployee(employee),
       },
       {
         label: isDeactivated ? 'Activate' : 'Deactivate',
         icon: isDeactivated ? 'pi pi-user-plus' : 'pi pi-user-minus',
+        disabled: !hasId,
         command: () => this.toggleEmployeeStatus(employee),
       },
     ];
   }
-  toggleEmployeeStatus(employee: Employee): void {
-    const isDeactivated = employee.status === 'Deactivated';
+
+  toggleEmployeeStatus(employee: User): void {
+    const isDeactivated = !employee.isActive;
     this.confirmationService.confirm({
       message: `Are you sure you want to ${isDeactivated ? 'activate' : 'deactivate'} ${employee.name}?`,
       header: isDeactivated ? 'Activate Account' : 'Deactivate Account',
@@ -112,11 +99,16 @@ export class AccountsPage implements OnInit {
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: isDeactivated ? 'p-button-success' : 'p-button-danger',
       accept: () => {
-        employee.status = isDeactivated ? 'Active' : 'Deactivated';
+        if (isDeactivated) {
+          this.store.reactivate(employee.id);
+        } else {
+          this.store.deactivate(employee.id);
+        }
+        
         this.messageService.add({
           severity: isDeactivated ? 'success' : 'warn',
           summary: isDeactivated ? 'Account Activated' : 'Account Deactivated',
-          detail: `${employee.name} has been ${isDeactivated ? 'activated' : 'deactivated'}.`,
+          detail: `${employee.name} status update initiated.`,
           life: 4000,
         });
       },
@@ -124,31 +116,11 @@ export class AccountsPage implements OnInit {
   }
 
   onSearch(event: AutoCompleteCompleteEvent): void {
-    const query = event.query.toLowerCase();
-    this.searchSuggestions = [
-      ...new Set(
-        this.employees
-          .filter(
-            (e) =>
-              e.name.toLowerCase().includes(query) ||
-              e.email.toLowerCase().includes(query) ||
-              e.role.toLowerCase().includes(query),
-          )
-          .map((e) => e.name),
-      ),
-    ];
+    this.store.setSearch(event.query);
   }
 
   applyFilters(): void {
-    const q = this.searchQuery.toLowerCase();
-    this.filteredEmployees = q
-      ? this.employees.filter(
-          (e) =>
-            e.name.toLowerCase().includes(q) ||
-            e.email.toLowerCase().includes(q) ||
-            e.role.toLowerCase().includes(q),
-        )
-      : [...this.employees];
+    this.store.setSearch(this.searchQuery);
   }
 
   onOpenFilter(): void {
@@ -156,23 +128,23 @@ export class AccountsPage implements OnInit {
   }
 
   onFilterApplied(filter: AccountFilter): void {
-    let result = [...this.employees];
-
-    if (filter.roles.length) {
-      result = result.filter((e) => filter.roles.includes(e.role));
-    }
-    if (filter.accountStatus) {
-      result = result.filter((e) => e.status === filter.accountStatus);
-    }
-    if (filter.sortBy === 'name_asc') result.sort((a, b) => a.name.localeCompare(b.name));
-    if (filter.sortBy === 'name_desc') result.sort((a, b) => b.name.localeCompare(a.name));
-
-    this.filteredEmployees = result;
+    this.store.setStatus(filter.accountStatus);
+    // Assuming roles in AccountFilter maps to number array or needs conversion
+    // For now, setting status to show integration
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
-    this.applyFilters();
+    this.store.setSearch('');
+  }
+
+  onPageChange(event: TablePageEvent): void {
+    const rows = event.rows ?? 20;
+    const first = event.first ?? 0;
+    const pageIndex = Math.floor(first / rows);
+
+    this.store.setPage(pageIndex + 1);
+    this.store.setPageSize(rows);
   }
 
   onCreateEmployees(): void {
@@ -181,50 +153,50 @@ export class AccountsPage implements OnInit {
     this.showAddEmployeeDialog = true;
   }
 
-  editEmployee(employee: Employee): void {
+  editEmployee(employee: User): void {
     this.dialogMode = 'edit';
-    this.selectedEmployee = employee;
+    this.selectedEmployee = {
+      id: employee.id,
+      name: employee.name ?? undefined,
+      email: employee.email ?? undefined,
+      role: employee.roles?.[0]?.roleName ?? undefined,
+      status: employee.isActive ? 'Active' : 'Deactivated',
+    };
     this.showAddEmployeeDialog = true;
   }
 
-  deactivateEmployee(employee: Employee): void {
-    console.log('Deactivate', employee);
-  }
-
-  onEmployeeCreated(employee: NewEmployeeForm): void {
+  onEmployeeCreated(employee: CreateAccountResponse): void {
     this.messageService.add({
       severity: 'success',
       summary: 'Account Created',
-      detail: `${employee.fullName} has been added successfully.`,
+      detail: `${employee.name} has been added successfully.`,
       life: 4000,
     });
+    this.store.setPage(1);
+    this.store.reload();
   }
 
-  onEmployeeUpdated(employee: NewEmployeeForm): void {
+  onEmployeeUpdated(employee: CreateAccountResponse): void {
     this.messageService.add({
       severity: 'success',
       summary: 'Account Updated',
-      detail: `${employee.fullName} has been updated successfully.`,
+      detail: `${employee.name} has been updated successfully.`,
       life: 4000,
     });
+    this.store.reload();
   }
 
-  getStatusStyle(status: string): Record<string, string> {
+  getStatusStyle(isActive: boolean): Record<string, string> {
     const baseStyle = {
       fontSize: '0.75rem',
       padding: '0.35rem 0.75rem',
       borderRadius: '1rem',
       fontWeight: '500',
     };
-    switch (status) {
-      case 'Active':
-        return { ...baseStyle, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
-      case 'Inactive':
-        return { ...baseStyle, backgroundColor: '#EEF7FF', color: '#a9a9a9', border: 'none' };
-      case 'Deactivated':
-        return { ...baseStyle, backgroundColor: '#ffc4c4', color: '#b91c1c', border: 'none' };
-      default:
-        return baseStyle;
+    if (isActive) {
+      return { ...baseStyle, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
+    } else {
+      return { ...baseStyle, backgroundColor: '#ffc4c4', color: '#b91c1c', border: 'none' };
     }
   }
 }
