@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
+import { ChatsService } from '#services/chats_service'
 
 @inject()
 export default class ChatsController {

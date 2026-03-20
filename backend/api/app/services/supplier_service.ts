@@ -17,8 +17,6 @@ export default class SupplerService {
 
     const suppliers = Supplier.query().preload('address', (a) => {
       a.preload('country')
-      a.preload('province')
-      a.preload('city')
     })
 
     if (request.includeDeleted) {
@@ -37,8 +35,6 @@ export default class SupplerService {
       .where('id', id)
       .preload('address', (a) => {
         a.preload('country')
-        a.preload('province')
-        a.preload('city')
       })
       .firstOrFail()
 

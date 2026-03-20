@@ -25,22 +25,25 @@ export default class Address extends BaseModel {
   declare cityMunicipality: string
 
   @column()
-  declare cityMunicipalityCode: string
+  declare cityMunicipalityCode: string | null
 
   @column()
   declare province: string
 
   @column()
-  declare provinceCode: string
+  declare provinceCode: string | null
 
   @column()
   declare barangay: string
 
   @column()
-  declare barangayCode: string
+  declare barangayCode: string | null
 
   @column()
   declare street: string
+
+  @column()
+  declare postalCode: string
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime

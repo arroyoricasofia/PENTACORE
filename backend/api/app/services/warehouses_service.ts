@@ -34,7 +34,7 @@ export default class WarehousesService {
     return warehouses
   }
 
-  async createWarehouse(request: WarehouseCreateRequest, address: number) {
+  async createWarehouse(request: WarehouseCreateRequest, address: string) {
     logger.info('creating warehouse', { request })
     const trx = await db.transaction()
     try {
@@ -83,7 +83,7 @@ export default class WarehousesService {
     return { warehouse: warehouse, staff: staff }
   }
 
-  async updateWarehouse(id: string, data: Partial<WarehouseCreateRequest>, address?: number) {
+  async updateWarehouse(id: string, data: Partial<WarehouseCreateRequest>, address?: string) {
     logger.info('WarehousesService updateWarehouse called', { id, data })
     const warehouse = await Warehouse.findOrFail(id)
     try {
