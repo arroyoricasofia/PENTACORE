@@ -2,6 +2,7 @@
 export * from './enums/provider_name.js'
 export * from './enums/provider.js'
 export * from './enums/user_type.js'
+export * from './enums/customer_order_status.js'
 export * from './enums/address_type.js'
 export * from './enums/adjustment_status.js'
 export * from './enums/delivery_method.js'
@@ -28,11 +29,14 @@ export * from './enums/physical_count_variance_status.js'
 export * from './enums/stock_source_type.js'
 export * from './enums/product_status.js'
 export * from './enums/product_unit.js'
+export * from './enums/coupon_type.js'
 
 
 // dtos
 export type { Product } from './Dtos/product/product.dto.js'
 export type { Sso } from './Dtos/auth/sso.dto.js'
+export type { Psgc } from './Dtos/address/psgc.dto.js'
+export type { PsgcCityMunicipality } from './Dtos/address/psgc-city-municipality.dto.js'
 export type { Variation } from './Dtos/variation/variation.dto.js'
 export type { Attribute } from './Dtos/attribute/attribute.dto.js'
 export type { AttributeValue } from './Dtos/attribute-value/attribute-value.dto.js'

@@ -2,8 +2,6 @@
 import Address from '#models/address'
 import logger from '@adonisjs/core/services/logger'
 import Country from '#models/country'
-import Province from '#models/province'
-import City from '#models/city'
 
 export class AddressService {
   async getCountries() {
@@ -11,25 +9,17 @@ export class AddressService {
     return await Country.all()
   }
 
-  async getCities(countryId: number) {
-    logger.info('fetching cities for province', countryId)
-
-    return City.query().where('countryId', countryId)
-  }
-
-  async getProvinces(cityId: number) {
-    logger.info('fetching provinces for country', cityId)
-
-    return Province.query().where('cityId', cityId)
-  }
-
   async createAddress(request: AddressDto) {
     logger.info(`Creating new address`, { request })
     const address = await Address.create({
       addressLine: request.addressLine,
-      cityId: request.city,
-      countryId: request.country,
-      provinceId: request.province,
+      province: request.province,
+      provinceCode: request.provinceCode,
+      cityMunicipality: request.cityMunicipality,
+      cityMunicipalityCode: request.cityMunicipalityCode,
+      barangay: request.barangayCode,
+      barangayCode: request.barangayCode,
+      postalCode: request.postalCode,
     })
 
     if (!address) {
@@ -41,15 +31,10 @@ export class AddressService {
 
   async fetchAddressById(id: number) {
     logger.info('fetching address with id', { addressId: id })
-    return await Address.query()
-      .where('id', id)
-      .preload('country')
-      .preload('province')
-      .preload('city')
-      .firstOrFail()
+    return await Address.query().where('id', id).preload('country').firstOrFail()
   }
 
-  async updateAddress(id: number, request: AddressUpdateRequest) {
+  async updateAddress(id: string, request: AddressUpdateRequest) {
     const address = await Address.find(id)
     logger.info('updating address with id', { addressId: id })
     if (!address) {
@@ -57,10 +42,15 @@ export class AddressService {
     }
     try {
       address.merge({
+        countryId: request.countryId ?? address.countryId,
         addressLine: request.addressLine ?? address.addressLine,
-        cityId: request.city ?? address.cityId,
-        countryId: request.country ?? address.countryId,
-        provinceId: request.province ?? address.provinceId,
+        province: request.province ?? address.province,
+        provinceCode: request.provinceCode ?? address.provinceCode,
+        cityMunicipality: request.cityMunicipality ?? address.cityMunicipality,
+        cityMunicipalityCode: request.cityMunicipalityCode ?? address.cityMunicipalityCode,
+        barangay: request.barangayCode ?? address.barangay,
+        barangayCode: request.barangayCode ?? address.barangayCode,
+        postalCode: request.postalCode ?? address.postalCode,
       })
       await address.save()
       logger.info('address updated', { addressId: address.id })

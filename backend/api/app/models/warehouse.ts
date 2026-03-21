@@ -19,6 +19,8 @@ import PhysicalCountReport from '#models/physical_count_report'
 import InventoryOrder from '#models/inventory_order'
 import Variation from '#models/variation'
 import WarehouseStock from '#models/warehouse_stock'
+import ReleaseForm from '#models/release_form'
+import CustomerOrder from '#models/customer_order'
 
 export default class Warehouse extends BaseModel {
   static selfAssignPrimaryKey = true
@@ -30,7 +32,7 @@ export default class Warehouse extends BaseModel {
   declare name: string
 
   @column()
-  declare addressId: number
+  declare addressId: string
 
   @column()
   declare isActive: boolean
@@ -117,6 +119,12 @@ export default class Warehouse extends BaseModel {
 
   @hasMany(() => InventoryOrder)
   declare inventoryOrders: HasMany<typeof InventoryOrder>
+
+  @hasMany(() => CustomerOrder)
+  declare customerOrders: HasMany<typeof CustomerOrder>
+
+  @hasMany(() => ReleaseForm)
+  declare releaseForms: HasMany<typeof ReleaseForm>
 
   @hasMany(() => PhysicalCountReport)
   declare physicalCountReports: HasMany<typeof PhysicalCountReport>

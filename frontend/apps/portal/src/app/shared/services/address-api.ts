@@ -1,24 +1,29 @@
 ﻿import { inject, Injectable } from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {City, Country, Province} from '@pentacore/models';
-import {Observable} from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import {Country, Psgc, PsgcCityMunicipality} from '@pentacore/models';
+import { Observable } from 'rxjs';
+import {environment} from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AddressApiService {
   private http = inject(HttpClient);
-  private base = 'address';
+  private base = 'https://psgc.cloud/api/v2';
 
   getCountries(): Observable<Country[]> {
-    return this.http.get<Country[]>(`${this.base}/countries`);
+    return this.http.get<Country[]>(`${environment.apiUrl}/countries`);
   }
 
-  getCities(countryId: number): Observable<City[]> {
-    return this.http.get<City[]>(`${this.base}/cities/${countryId}`);
+  getProvinces(): Observable<Psgc[]> {
+    return this.http.get<Psgc[]>(`${this.base}/provinces`);
   }
 
-  getProvinces(cityId: number): Observable<Province[]> {
-    return this.http.get<Province[]>(`${this.base}/provinces/${cityId}`);
+  getCitiesMunicipalities(provinceCode: string): Observable<PsgcCityMunicipality[]> {
+    return this.http.get<PsgcCityMunicipality[]>(`${this.base}/provinces/${provinceCode}/cities-municipalities`);
+  }
+
+  getBarangays(cityMunicipalityCode: string): Observable<Psgc[]> {
+    return this.http.get<Psgc[]>(`${this.base}/cities-municipalities/${cityMunicipalityCode}/barangays`);
   }
 }

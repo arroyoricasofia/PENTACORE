@@ -1,54 +1,77 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo, manyToMany, hasOne } from '@adonisjs/lucid/orm'
-import type { BelongsTo, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
+import { BaseModel, column, belongsTo, hasOne, beforeCreate } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasOne } from '@adonisjs/lucid/types/relations'
 import Country from '#models/country'
-import City from '#models/city'
-import Province from '#models/province'
 import User from '#models/user'
 import Supplier from '#models/supplier'
 import Warehouse from '#models/warehouse'
+import { randomUUID } from 'node:crypto'
 
 export default class Address extends BaseModel {
+  static selfAssignPrimaryKey = true
   @column({ isPrimary: true })
-  declare id: number
-
-  @column()
-  declare addressLine: string
+  declare id: string
 
   @column()
   declare countryId: number
 
   @column()
-  declare cityId: number
+  declare userId: string
 
   @column()
-  declare provinceId: number
+  declare addressLine: string
+
+  @column()
+  declare cityMunicipality: string
+
+  @column()
+  declare cityMunicipalityCode: string | null
+
+  @column()
+  declare province: string
+
+  @column()
+  declare provinceCode: string | null
+
+  @column()
+  declare barangay: string
+
+  @column()
+  declare barangayCode: string | null
+
+  @column()
+  declare street: string
+
+  @column()
+  declare postalCode: string
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
+  @beforeCreate()
+  static assignUuid(user: User) {
+    user.id = randomUUID()
+  }
+
   @belongsTo(() => Country)
   declare country: BelongsTo<typeof Country>
 
-  @belongsTo(() => City)
-  declare city: BelongsTo<typeof City>
+  // @manyToMany(() => User, {
+  //   pivotTable: 'user_addresses',
+  //   localKey: 'id',
+  //   pivotForeignKey: 'address_id',
+  //   relatedKey: 'id',
+  //   pivotRelatedForeignKey: 'user_id',
+  //   pivotColumns: ['address_type'],
+  //   pivotTimestamps: {
+  //     createdAt: true,
+  //     updatedAt: false,
+  //   },
+  // })
+  // declare users: ManyToMany<typeof User>
 
-  @belongsTo(() => Province)
-  declare province: BelongsTo<typeof Province>
-
-  @manyToMany(() => User, {
-    pivotTable: 'user_addresses',
-    localKey: 'id',
-    pivotForeignKey: 'address_id',
-    relatedKey: 'id',
-    pivotRelatedForeignKey: 'user_id',
-    pivotColumns: ['address_type'],
-    pivotTimestamps: {
-      createdAt: true,
-      updatedAt: false,
-    },
-  })
-  declare users: ManyToMany<typeof User>
+  @hasOne(() => User)
+  declare user: HasOne<typeof User>
 
   @hasOne(() => Supplier)
   declare supplier: HasOne<typeof Supplier>

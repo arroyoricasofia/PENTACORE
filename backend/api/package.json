@@ -75,6 +75,7 @@
     "@adonisjs/session": "^8.0.0",
     "@adonisjs/shield": "^9.0.0",
     "@adonisjs/static": "^2.0.0",
+    "@adonisjs/transmit": "3.0.1-next.1",
     "@opentelemetry/exporter-logs-otlp-http": "^0.212.0",
     "@pentacore/models": "workspace:*",
     "@pentacore/utils": "workspace:*",

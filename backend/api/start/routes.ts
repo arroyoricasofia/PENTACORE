@@ -132,8 +132,6 @@ router.resource('budgeting', controllers.Budgetings).apiOnly()
 
 // Address
 router.get('address/countries', [controllers.Addresses, 'getCountries'])
-router.get('address/cities/:id', [controllers.Addresses, 'getCities'])
-router.get('address/provinces/:id', [controllers.Addresses, 'getProvinces'])
 
 router
   .group(() => {

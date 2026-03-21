@@ -21,7 +21,7 @@ export default class Supplier extends BaseModel {
   declare phoneNumber: string | null
 
   @column()
-  declare addressId: number | null
+  declare addressId: string | null
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
