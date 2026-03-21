@@ -31,6 +31,15 @@ export default class SupplerService {
     return paginatedSuppliers
   }
 
+  public async getSuppliersNames() {
+    logger.info(`Fetching suppliersNames`)
+
+    const suppliers = await Supplier.query().select('id', 'name')
+
+    logger.info('Successfully retrieved suppliers names')
+    return suppliers
+  }
+
   public async getSupplierById(id: string) {
     logger.info('Fetching supplier with id', { id })
     const supplier = await Supplier.query()

@@ -60,15 +60,27 @@
         <div class="detailRow">
           <span class="detailLabel">Source:</span>
           <div class="field-wrap">
+            @if (orderType === 'order') {
             <p-select
-              [options]="orderType === 'order' ? supplierOptions : warehouseSourceOptions"
+              [options]="supplierOptions"
               [(ngModel)]="selectedSource"
               optionLabel="label"
               optionValue="value"
-              placeholder="Select source"
+              placeholder="Select supplier"
               class="detailSelect"
               [invalid]="isSourceInvalid"
             />
+            } @else {
+            <p-select
+              [options]="warehouseSourceOptions"
+              [(ngModel)]="selectedSource"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select warehouse source"
+              class="detailSelect"
+              [invalid]="isSourceInvalid"
+            />
+            }
             @if (isSourceInvalid) {
             <span class="error-msg">
               <i class="pi pi-exclamation-circle"></i> Source is required
@@ -77,28 +89,6 @@
           </div>
         </div>
 
-        @if (orderType === 'order') {
-        <div class="detailRow">
-          <span class="detailLabel">Purchase Amount:</span>
-          <div class="field-wrap">
-            <p-inputgroup styleClass="p-inputtext-sm detailInputGroup">
-              <p-inputgroup-addon>₱</p-inputgroup-addon>
-              <p-inputnumber
-                [(ngModel)]="purchaseAmount"
-                [min]="0"
-                [minFractionDigits]="2"
-                [invalid]="isPurchaseAmountInvalid"
-              />
-            </p-inputgroup>
-            @if (isPurchaseAmountInvalid) {
-            <span class="error-msg">
-              <i class="pi pi-exclamation-circle"></i> Purchase Amount is
-              required
-            </span>
-            }
-          </div>
-        </div>
-        }
 
         <div class="detailRow">
           <span class="detailLabel">Expected date of Arrival:</span>

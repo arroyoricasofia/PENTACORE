@@ -104,7 +104,6 @@ export class CreateReceivingPage implements OnInit {
     this.refreshStockLevels();
   }
 
-  purchaseAmount: number | null = null;
   expectedArrival: Date | null = null;
   showSelectFromNeededModal = false;
   showSelectFromInventoryModal = false;
@@ -173,9 +172,10 @@ export class CreateReceivingPage implements OnInit {
       error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load warehouses.' })
     });
 
-    this.supplierApi.getAll().subscribe({
-      next: (suppliers) => {
-        this.supplierOptions = suppliers.map(s => ({ label: s.name, value: s.id as string }));
+    this.supplierApi.getNames().subscribe({
+      next: (response: any) => {
+        const names: { id: string; name: string }[] = Array.isArray(response) ? response : response.data ?? [];
+        this.supplierOptions = names.map(s => ({ label: s.name, value: s.id }));
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load suppliers.' })
     });
@@ -249,20 +249,11 @@ export class CreateReceivingPage implements OnInit {
     return this.submitted && (!item.amount || item.amount <= 0 || (this.orderType === 'transfer' && item.amount > item.warehouseSupply));
   }
 
-  get isPurchaseAmountInvalid(): boolean {
-    return (
-      this.submitted &&
-      this.orderType === 'order' &&
-      (!this.purchaseAmount || this.purchaseAmount <= 0)
-    );
-  }
-
   get isFormValid(): boolean {
     return (
       !!this.selectedWarehouse &&
       !!this.selectedSource &&
       !!this.expectedArrival &&
-      (this.orderType !== 'order' || (!!this.purchaseAmount && this.purchaseAmount > 0)) &&
       this.items.length > 0 &&
       this.items.every(i => i.amount > 0 && (this.orderType !== 'transfer' || i.amount <= i.warehouseSupply))
     );
@@ -273,7 +264,6 @@ export class CreateReceivingPage implements OnInit {
   setOrderType(type: OrderType): void {
     this.orderType = type;
     this.selectedSource = ''; // Reset source on type change
-    this.purchaseAmount = null; // Reset purchase amount
     this.items = []; // Clear items to re-validate stock for new source type
   }
 

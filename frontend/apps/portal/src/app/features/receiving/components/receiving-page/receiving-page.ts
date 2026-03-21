@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -48,6 +48,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private apiService = inject(InventoryOrderApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
 
   searchQuery = '';
@@ -146,6 +147,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
           { label: 'All Warehouses', value: 'all' },
           ...warehouses.map(w => ({ label: w.name, value: w.id as string }))
         ];
+        this.cdr.detectChanges();
       }
     });
   }
@@ -175,6 +177,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
       } else {
         this.totalRecords = this.currentPage * this.pageSize + orders.length;
       }
+      this.cdr.detectChanges();
     });
   }
 

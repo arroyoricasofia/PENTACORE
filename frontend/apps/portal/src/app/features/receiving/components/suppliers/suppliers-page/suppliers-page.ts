@@ -68,8 +68,8 @@ export class SuppliersPage implements OnInit {
   }
 
   loadSuppliers(): void {
-    this.supplierApi.getAll().subscribe((suppliers: Supplier[]) => {
-      this.suppliers = suppliers;
+    this.supplierApi.getAll().subscribe((response) => {
+      this.suppliers = response.suppliers;
       this.filteredSuppliers = [...this.suppliers];
     });
   }
