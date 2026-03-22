@@ -5,7 +5,7 @@ import {ProductUnit} from "@pentacore/models";
 
 export const CategoryCreateRequestSchema = z.object({
   name: z.string(),
-  measurement: z.nativeEnum(ProductUnit),
+  measurement: z.enum(ProductUnit),
   returnPolicyId: z.coerce.number().optional().nullable(),
   returnPolicy: ReturnPolicyCreateRequestSchema.optional().nullable(),
   attributes: AttributeCreateRequestSchema.optional().array().nullable(),

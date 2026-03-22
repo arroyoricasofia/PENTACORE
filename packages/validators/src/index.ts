@@ -101,3 +101,6 @@ export * from './adjustment_item/adjustment_item_create_request.validator.js'
 export * from './supplier/suppliers_index_request.validator.js'
 export * from './supplier/create_supplier_request.validator.js'
 export * from './supplier/update_supplier_request.validator.js'
+
+// customer order release
+export * from './customer_order_release/customer_order_release_index.validator.js'
