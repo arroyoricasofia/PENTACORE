@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
-  CreateSupplierRequest,
+  CreateSupplierRequestRaw,
   SuppliersIndexRequestRaw,
   UpdateSupplierRequest,
 } from '@pentacore/validators';
@@ -36,7 +36,7 @@ export class SupplierApiService {
     return this.http.get<Supplier>(`${this.base}/${id}`);
   }
 
-  create(dto: CreateSupplierRequest): Observable<Supplier> {
+  create(dto: CreateSupplierRequestRaw): Observable<Supplier> {
     return this.http.post<Supplier>(this.base, dto);
   }
 

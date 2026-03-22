@@ -13,10 +13,9 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
 import { SupplierApiService } from '../../services/supplier-api';
-import { UpdateSupplierRequest } from '@pentacore/validators';
+import {CreateSupplierRequestRaw, UpdateSupplierRequest} from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
-import { CreateSupplierRequest } from '@pentacore/validators';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -163,7 +162,7 @@ export class CreateSuppliersPage implements OnInit {
     this.isSubmitting = true;
     const formValue = this.supplierForm.value;
 
-    const payload: CreateSupplierRequest = {
+    const payload: CreateSupplierRequestRaw = {
       name: formValue.name,
       email: formValue.email || undefined,
       phone_number: formValue.phone || undefined,

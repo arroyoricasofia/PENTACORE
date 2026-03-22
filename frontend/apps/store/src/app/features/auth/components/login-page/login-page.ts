@@ -12,6 +12,7 @@ import { DialogModule } from 'primeng/dialog';
 import {AuthService} from '../../../../core/services/auth-service';
 import {Message} from 'primeng/message';
 import {Password} from 'primeng/password';
+import {Title} from '@angular/platform-browser';
 
 @Component({
   selector: 'app-login-page',
@@ -33,6 +34,7 @@ import {Password} from 'primeng/password';
   styleUrl: './login-page.scss',
 })
 export class LoginPage implements OnInit{
+  private titleService = inject(Title);
   private router = inject(Router);
   private fb = inject(FormBuilder);
   protected auth = inject(AuthService);
