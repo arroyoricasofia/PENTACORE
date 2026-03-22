@@ -12,6 +12,7 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { SupplierApiService } from '../../../../suppliers/services/supplier-api';
 import { Supplier } from '@pentacore/models';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-suppliers-page',
@@ -40,6 +41,7 @@ export class SuppliersPage implements OnInit {
 
   suppliers: Supplier[] = [];
   filteredSuppliers: Supplier[] = [];
+  loading = false;
 
   ngOnInit(): void {
     this.loadSuppliers();
@@ -68,10 +70,13 @@ export class SuppliersPage implements OnInit {
   }
 
   loadSuppliers(): void {
-    this.supplierApi.getAll().subscribe((response) => {
-      this.suppliers = response.suppliers;
-      this.filteredSuppliers = [...this.suppliers];
-    });
+    this.loading = true;
+    this.supplierApi.getAll()
+      .pipe(finalize(() => (this.loading = false)))
+      .subscribe((response) => {
+        this.suppliers = response.suppliers;
+        this.filteredSuppliers = [...this.suppliers];
+      });
   }
 
   /**

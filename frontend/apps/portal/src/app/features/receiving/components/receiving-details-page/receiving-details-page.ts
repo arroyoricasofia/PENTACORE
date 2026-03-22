@@ -137,7 +137,7 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.orderId = this.route.snapshot.queryParamMap.get('id');
+    this.orderId = this.route.snapshot.paramMap.get('id');
     this.isViewOnly = this.route.snapshot.queryParamMap.get('view') === 'true';
 
     this.loadStaffOptions();
@@ -220,17 +220,9 @@ export class ReceivingDetailsPage implements OnInit {
         };
 
         if (this.isPurchaseOrder && order.purchaseOrder) {
-          this.supplierApi.get(order.purchaseOrder.supplierId).subscribe({
-            next: supplier => {
-              if (this.order) this.order.source = supplier.name;
-            },
-          });
+          if (this.order) this.order.source = (order.purchaseOrder as any).supplier?.name || order.purchaseOrder.supplierId;
         } else if (!this.isPurchaseOrder && order.transferOrder) {
-          this.warehouseApi.get(order.transferOrder.fromWarehouseId).subscribe({
-            next: warehouse => {
-              if (this.order) this.order.source = warehouse.name;
-            },
-          });
+          if (this.order) this.order.source = order.transferOrder.fromWarehouse?.name || order.transferOrder.fromWarehouseId;
         } else {
           if (this.order) this.order.source = 'Unknown Source';
         }
@@ -337,6 +329,7 @@ export class ReceivingDetailsPage implements OnInit {
     this.isLoading = true;
 
     const payloadItems: ConfirmInventoryOrderItem[] = this.items.map(i => ({
+      // Hardcoded to EXPECTED. Blind receiving is not yet supported in the current workflow.
       receivingType: ReceivingType.EXPECTED,
       itemId: i.itemId,
       receivedGood: i.received || null,

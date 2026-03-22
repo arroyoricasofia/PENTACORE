@@ -12,6 +12,8 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { ToastModule } from 'primeng/toast';
+import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import {
   SelectFromNeededModal,
   SupplyItem,
@@ -66,6 +68,8 @@ interface ReceiveItem {
     SelectButtonModule,
     DatePickerModule,
     ToastModule,
+    InputTextModule,
+    TextareaModule,
     SelectFromNeededModal,
     SelectFromInventoryModal,
   ],
@@ -103,6 +107,9 @@ export class CreateReceivingPage implements OnInit {
     this._selectedSource = val;
     this.refreshStockLevels();
   }
+
+  orderName = '';
+  orderNote = '';
 
   expectedArrival: Date | null = null;
   showSelectFromNeededModal = false;
@@ -191,9 +198,8 @@ export class CreateReceivingPage implements OnInit {
 
   /**
    * Refreshes warehouse supply levels for transfer order items.
-   * NOTE: The Inventory DTO provides good, semiDamaged, damaged, and reserved
-   * fields but no pre-computed available field. The aggregation below is a
-   * pure UI display concern using DTO values directly.
+   * UI-only display aggregation of raw DTO fields. 
+   * The backend Inventory DTO does not expose a pre-computed available stock field.
    */
   private computeAvailableStock(inv: { good: number; semiDamaged: number; damaged: number; reserved: number }): number {
     return inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
@@ -237,6 +243,10 @@ export class CreateReceivingPage implements OnInit {
     return this.submitted && !this.selectedSource;
   }
 
+  get isNameInvalid(): boolean {
+    return this.submitted && !this.orderName.trim();
+  }
+
   get isArrivalInvalid(): boolean {
     return this.submitted && !this.expectedArrival;
   }
@@ -254,6 +264,7 @@ export class CreateReceivingPage implements OnInit {
       !!this.selectedWarehouse &&
       !!this.selectedSource &&
       !!this.expectedArrival &&
+      !!this.orderName.trim() &&
       this.items.length > 0 &&
       this.items.every(i => i.amount > 0 && (this.orderType !== 'transfer' || i.amount <= i.warehouseSupply))
     );
@@ -354,17 +365,22 @@ export class CreateReceivingPage implements OnInit {
 
     if (this.orderType === 'order') {
       const payload: PurchaseOrderCreateRequest = {
-        name: '',
+        name: this.orderName,
         supplierId: this.selectedSource,
         warehouseId: this.selectedWarehouse,
         expectedDeliveryDate: this.expectedArrival as Date,
+        note: this.orderNote || undefined,
         items: itemsPayload,
       };
 
       this.purchaseOrderApi.create(payload).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSubmitting = false;
-          this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+          if (res && res.id) {
+            this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+          } else {
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Invalid response from server.' });
+          }
         },
         error: () => {
           this.isSubmitting = false;
@@ -373,17 +389,22 @@ export class CreateReceivingPage implements OnInit {
       });
     } else {
       const payload: TransferOrderCreateRequest = {
-        name: '',
+        name: this.orderName,
         fromWarehouseId: this.selectedSource,
         warehouseId: this.selectedWarehouse,
         expectedDeliveryDate: this.expectedArrival as Date,
+        note: this.orderNote || undefined,
         items: itemsPayload,
       };
 
       this.transferOrderApi.create(payload).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSubmitting = false;
-          this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+          if (res && res.id) {
+            this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+          } else {
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Invalid response from server.' });
+          }
         },
         error: () => {
           this.isSubmitting = false;

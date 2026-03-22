@@ -51,6 +51,18 @@
           }
         </div>
       </div>
+
+      <div class="formRow">
+        <span class="formLabel">Reference Name:</span>
+        <div class="field-wrap">
+          <input pInputText [(ngModel)]="orderName" class="w-full" [ngClass]="{'ng-invalid': isNameInvalid, 'ng-dirty': isNameInvalid}" placeholder="Enter order name" />
+          @if (isNameInvalid) {
+          <span class="error-msg">
+            <i class="pi pi-exclamation-circle"></i> Reference Name is required
+          </span>
+          }
+        </div>
+      </div>
     </div>
 
     <div class="detailsCard">
@@ -107,6 +119,13 @@
               required
             </span>
             }
+          </div>
+        </div>
+
+        <div class="detailRow">
+          <span class="detailLabel">Note:</span>
+          <div class="field-wrap">
+            <textarea pTextarea [(ngModel)]="orderNote" rows="3" class="w-full" placeholder="Optional note..."></textarea>
           </div>
         </div>
       </div>

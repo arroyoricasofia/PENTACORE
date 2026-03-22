@@ -13,17 +13,18 @@ import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
 import { finalize } from 'rxjs';
 
-export type SupplyItemStatus = 'normal' | 'low' | 'critical';
-
 export interface SupplyItem {
   id: string;
   productName: string;
   variant: string;
   sku: string;
   currentStock: number;
-  status: SupplyItemStatus;
+  status: InventoryStatus;
   unit: string;
   selected: boolean;
+  variationId?: number;
+  amount?: number;
+  supply?: SupplyType;
 }
 
 @Component({
@@ -115,19 +116,10 @@ export class SelectFromNeededModal implements OnChanges {
           const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
 
           /**
-           * Maps backend InventoryStatus enum to local SupplyItemStatus display string.
-           *
-           * Backend limitation: No shared pipe exists in `shared/pipes/` for
-           * InventoryStatus mapping. The InventoryStatus enum returns raw slugs
-           * ('in stock', 'low stock', 'critical', 'out of stock', 'unavailable').
-           * This local mapping is a UI concern until a shared pipe is introduced.
+           * Maps backend InventoryStatus enum directly.
+           * Based on requirements, the display must use the exact enum values.
            */
-          let itemStatus: SupplyItemStatus = 'normal';
-          if (inv.status === InventoryStatus.CRITICAL || inv.status === InventoryStatus.OUT_OF_STOCK) {
-            itemStatus = 'critical';
-          } else if (inv.status === InventoryStatus.LOW_STOCK) {
-            itemStatus = 'low';
-          }
+          const itemStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.LOW_STOCK;
 
           return {
             id: inv.variationId.toString(),
@@ -219,16 +211,22 @@ export class SelectFromNeededModal implements OnChanges {
   }
 
   onAddSelected(): void {
-    const selected = this.allItems.filter(i => i.selected);
+    const selected = this.allItems.filter(i => i.selected).map(i => ({
+      ...i,
+      variationId: Number(i.id),
+      amount: 0,
+      supply: this.selectedSupplyType as SupplyType
+    }));
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
   }
 
-  getRowClass(status: SupplyItemStatus): string {
+  getRowClass(status: InventoryStatus): string {
     switch (status) {
-      case 'critical':
+      case InventoryStatus.CRITICAL:
+      case InventoryStatus.OUT_OF_STOCK:
         return 'rowCritical';
-      case 'low':
+      case InventoryStatus.LOW_STOCK:
         return 'rowLow';
       default:
         return '';

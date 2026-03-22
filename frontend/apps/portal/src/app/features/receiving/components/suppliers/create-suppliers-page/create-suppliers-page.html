@@ -27,14 +27,14 @@
         </label>
         <p-inputnumber
           id="supplier-phone"
-          formControlName="phoneNumber"
+          formControlName="phone_number"
           [useGrouping]="false"
           inputStyleClass="fieldInput"
-          [invalid]="supplierForm.get('phoneNumber')?.invalid && supplierForm.get('phoneNumber')?.touched"
-          (onBlur)="supplierForm.get('phoneNumber')?.markAsTouched()"
+          [invalid]="supplierForm.get('phone_number')?.invalid && supplierForm.get('phone_number')?.touched"
+          (onBlur)="supplierForm.get('phone_number')?.markAsTouched()"
         />
         @if (
-          supplierForm.get('phoneNumber')?.touched && supplierForm.get('phoneNumber')?.hasError('required')
+          supplierForm.get('phone_number')?.touched && supplierForm.get('phone_number')?.hasError('required')
         ) {
           <span class="errorMsg">Phone Number is required</span>
         }
@@ -76,20 +76,20 @@
         </div>
         <div class="formField">
           <label class="fieldLabel" for="supplier-city">City</label>
-          <p-inputnumber
+          <input
             id="supplier-city"
+            pInputText
             formControlName="city"
-            [useGrouping]="false"
-            inputStyleClass="fieldInput"
+            class="fieldInput"
           />
         </div>
         <div class="formField">
           <label class="fieldLabel" for="supplier-province">Province</label>
-          <p-inputnumber
+          <input
             id="supplier-province"
+            pInputText
             formControlName="province"
-            [useGrouping]="false"
-            inputStyleClass="fieldInput"
+            class="fieldInput"
           />
         </div>
       </div>

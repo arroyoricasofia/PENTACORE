@@ -103,8 +103,8 @@
               <td class="colOrder">
                 @if (item.orderAmount) {
                   <span
-                    [class.orderAmountCritical]="item.status === 'critical'"
-                    [class.orderAmountLow]="item.status === 'low'"
+                    [class.orderAmountCritical]="item.status === InventoryStatus.CRITICAL"
+                    [class.orderAmountLow]="item.status === InventoryStatus.LOW_STOCK"
                   >
                     {{ item.orderAmount }} units
                   </span>

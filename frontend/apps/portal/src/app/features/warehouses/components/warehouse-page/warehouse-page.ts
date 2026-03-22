@@ -80,7 +80,11 @@ export class WarehousePage implements OnInit {
         id: w.id,
         name: w.name,
         code: w.id.substring(0, 8).toUpperCase(),
-        address: w.address?.addressLine || 'No Address',
+        address: w.address
+          ? [w.address.street, w.address.cityMunicipality, w.address.province]
+              .filter(Boolean)
+              .join(', ')
+          : 'No Address',
         status: w.isActive ? 'Operational' : 'Offline',
         releases: 0, // Placeholder
       }));

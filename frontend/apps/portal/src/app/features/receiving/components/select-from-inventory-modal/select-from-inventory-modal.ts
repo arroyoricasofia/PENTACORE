@@ -14,8 +14,6 @@ import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
 import { finalize } from 'rxjs';
 
-export type ItemStatus = 'normal' | 'low' | 'critical';
-
 export interface InventoryItem {
   id: string; // The variation ID for the receiving page
   productName: string;
@@ -24,9 +22,12 @@ export interface InventoryItem {
   alertLevel: number;
   currentStock: number;
   orderAmount: number | null;
-  status: ItemStatus;
+  status: InventoryStatus;
   unit: string;
   selected: boolean;
+  variationId?: number;
+  amount?: number;
+  supply?: SupplyType;
 }
 
 interface StatusTab {
@@ -63,6 +64,8 @@ export class SelectFromInventoryModal implements OnChanges {
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
 
   private inventoryApi = inject(InventoryApiService);
+
+  readonly InventoryStatus = InventoryStatus;
 
   searchSuggestions: string[] = [];
 
@@ -154,19 +157,10 @@ export class SelectFromInventoryModal implements OnChanges {
           const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
 
           /**
-           * Maps backend InventoryStatus enum to local ItemStatus display string.
-           *
-           * Backend limitation: No shared pipe exists in `shared/pipes/` for
-           * InventoryStatus mapping. The InventoryStatus enum returns raw slugs
-           * ('in stock', 'low stock', 'critical', 'out of stock', 'unavailable').
-           * This local mapping is a UI concern until a shared pipe is introduced.
+           * Maps backend InventoryStatus enum directly.
+           * Based on requirements, the display must use the exact enum values.
            */
-          let itemStatus: ItemStatus = 'normal';
-          if (inv.status === InventoryStatus.CRITICAL || inv.status === InventoryStatus.OUT_OF_STOCK) {
-            itemStatus = 'critical';
-          } else if (inv.status === InventoryStatus.LOW_STOCK) {
-            itemStatus = 'low';
-          }
+          const itemStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.IN_STOCK;
 
           return {
             id: inv.variationId.toString(),
@@ -235,41 +229,41 @@ export class SelectFromInventoryModal implements OnChanges {
   }
 
   onAddSelected(): void {
-    const selected = this.allItems.filter(i => i.selected);
+    const selected = this.allItems.filter(i => i.selected).map(i => ({
+      ...i,
+      variationId: Number(i.id),
+      amount: i.orderAmount || 0,
+      supply: this.selectedSupplyType as SupplyType
+    }));
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
   }
 
-  getRowClass(status: ItemStatus): string {
+  getRowClass(status: InventoryStatus): string {
     switch (status) {
-      case 'critical':
+      case InventoryStatus.CRITICAL:
+      case InventoryStatus.OUT_OF_STOCK:
         return 'rowCritical';
-      case 'low':
+      case InventoryStatus.LOW_STOCK:
         return 'rowLow';
       default:
         return '';
     }
   }
 
-  getStatusClass(status: ItemStatus): string {
+  getStatusClass(status: InventoryStatus): string {
     switch (status) {
-      case 'critical':
+      case InventoryStatus.CRITICAL:
+      case InventoryStatus.OUT_OF_STOCK:
         return 'statusCritical';
-      case 'low':
+      case InventoryStatus.LOW_STOCK:
         return 'statusLow';
       default:
         return 'statusNormal';
     }
   }
 
-  getStatusLabel(status: ItemStatus): string {
-    switch (status) {
-      case 'critical':
-        return 'Critical';
-      case 'low':
-        return 'Low Stock';
-      default:
-        return 'Normal';
-    }
+  getStatusLabel(status: InventoryStatus): string {
+    return status;
   }
 }

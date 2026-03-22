@@ -11,6 +11,7 @@ import { SupplierApiService } from '../../../../suppliers/services/supplier-api'
 import { CreateSupplierRequest, UpdateSupplierRequest } from '@pentacore/validators';
 import { Supplier } from '@pentacore/models';
 import { ToastModule } from 'primeng/toast';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -48,13 +49,13 @@ export class CreateSuppliersPage implements OnInit {
 
     this.supplierForm = this.fb.group({
       name: ['', Validators.required],
-      phoneNumber: [null, Validators.required],
+      phone_number: [null, Validators.required],
       email: ['', Validators.email],
       address: this.fb.group({
         addressLine: [''],
         country: [null],
-        city: [null],
-        province: [null],
+        city: [''],
+        province: [''],
       }),
     });
 
@@ -65,25 +66,25 @@ export class CreateSuppliersPage implements OnInit {
 
   loadSupplier(): void {
     this.isLoading = true;
-    this.supplierApi.get(this.supplierId!).subscribe({
+    this.supplierApi.get(this.supplierId!)
+      .pipe(finalize(() => (this.isLoading = false)))
+      .subscribe({
       next: (supplier: Supplier) => {
         this.supplierForm.patchValue({
           name: supplier.name,
-          phoneNumber: supplier.phoneNumber,
+          phone_number: supplier.phoneNumber,
           email: supplier.email,
           ...(supplier.address ? {
             address: {
-              addressLine: supplier.address.addressLine ?? '',
+              addressLine: supplier.address.street ?? '',
               country: supplier.address.countryId ?? null,
-              city: supplier.address.cityId ?? null,
-              province: supplier.address.provinceId ?? null,
+              city: supplier.address.cityMunicipality ?? null,
+              province: supplier.address.province ?? null,
             },
           } : {}),
         });
-        this.isLoading = false;
       },
       error: () => {
-        this.isLoading = false;
         this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load supplier details.' });
       }
     });
@@ -98,51 +99,48 @@ export class CreateSuppliersPage implements OnInit {
     this.isSubmitting = true;
     const formValue = this.supplierForm.value;
 
-    if (this.isEditMode && this.supplierId) {
-      const addr = formValue.address;
-      const payload: UpdateSupplierRequest = {
-        name: formValue.name,
-        phoneNumber: formValue.phoneNumber?.toString(),
-        email: formValue.email || undefined,
-        address: addr?.addressLine ? {
-          addressLine: addr.addressLine,
-          country: Number(addr.country),
-          city: Number(addr.city),
-          province: Number(addr.province),
-        } : undefined,
-      };
+    const addr = formValue.address;
+    const commonPayload = {
+      name: formValue.name,
+      email: formValue.email || undefined,
+      phone_number: formValue.phone_number?.toString(),
+      phoneNumber: formValue.phone_number?.toString(),
+      address: addr?.addressLine ? {
+        userId: 'system',
+        addressLine: addr.addressLine,
+        countryId: Number(addr.country),
+        cityMunicipality: addr.city,
+        province: addr.province,
+      } : undefined,
+    };
 
-      this.supplierApi.update(this.supplierId, payload).subscribe({
-        next: () => {
-          this.isSubmitting = false;
-          this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'updated' } });
+    if (this.isEditMode && this.supplierId) {
+      const payload: UpdateSupplierRequest = commonPayload;
+
+      this.supplierApi.update(this.supplierId, payload)
+        .pipe(finalize(() => (this.isSubmitting = false)))
+        .subscribe({
+        next: (res) => {
+          if (res && res.id) {
+            this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'updated' } });
+          }
         },
         error: () => {
-          this.isSubmitting = false;
           this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update supplier.' });
         }
       });
     } else {
-      const addr = formValue.address;
-      const payload: CreateSupplierRequest = {
-        name: formValue.name,
-        phoneNumber: formValue.phoneNumber?.toString(),
-        email: formValue.email || undefined,
-        address: addr?.addressLine ? {
-          addressLine: addr.addressLine,
-          country: Number(addr.country),
-          city: Number(addr.city),
-          province: Number(addr.province),
-        } : undefined,
-      };
+      const payload: CreateSupplierRequest = commonPayload;
 
-      this.supplierApi.create(payload).subscribe({
-        next: () => {
-          this.isSubmitting = false;
-          this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'created' } });
+      this.supplierApi.create(payload)
+        .pipe(finalize(() => (this.isSubmitting = false)))
+        .subscribe({
+        next: (res) => {
+          if (res && res.id) {
+            this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'created' } });
+          }
         },
         error: () => {
-          this.isSubmitting = false;
           this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create supplier.' });
         }
       });

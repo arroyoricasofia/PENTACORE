@@ -106,8 +106,8 @@ export class CreateSuppliersPage implements OnInit {
     this.provinces = [];
 
     if (countryId) {
-      this.addressApi.getCities(countryId).subscribe({
-        next: (data: City[]) => {
+      this.addressApi.getCitiesMunicipalities(String(countryId)).subscribe({
+        next: (data: any) => {
           this.cities = data;
           addressGroup.get('city')?.enable();
         },
@@ -124,8 +124,8 @@ export class CreateSuppliersPage implements OnInit {
     this.provinces = [];
 
     if (cityId) {
-      this.addressApi.getProvinces(cityId).subscribe({
-        next: (data: Province[]) => {
+      this.addressApi.getProvinces().subscribe({
+        next: (data: any) => {
           this.provinces = data;
           addressGroup.get('province')?.enable();
         },
