@@ -35,11 +35,11 @@ export class AddressSchema extends BaseModel {
   @column()
   declare cityMunicipality: string
   @column()
-  declare cityMunicipalityCode: string
+  declare cityMunicipalityCode: string | null
   @column()
   declare province: string
   @column()
-  declare provinceCode: string
+  declare provinceCode: string | null
   @column()
   declare barangay: string | null
   @column()
@@ -47,7 +47,7 @@ export class AddressSchema extends BaseModel {
   @column()
   declare street: string | null
   @column()
-  declare postalCode: number | null
+  declare postalCode: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 }
@@ -467,6 +467,7 @@ export class CustomerOrderSchema extends BaseModel {
     'customerEmail',
     'customerPhone',
     'shippingAddress',
+    'warehouseId',
     'billingAddress',
     'totalAmount',
     'subtotal',
@@ -489,6 +490,8 @@ export class CustomerOrderSchema extends BaseModel {
   declare customerPhone: string | null
   @column()
   declare shippingAddress: string | null
+  @column()
+  declare warehouseId: string
   @column()
   declare billingAddress: string | null
   @column()
@@ -1082,6 +1085,7 @@ export class RateLimitSchema extends BaseModel {
 export class ReleaseFormSchema extends BaseModel {
   static $columns = [
     'id',
+    'orderId',
     'releaseNumber',
     'warehouseId',
     'releasedBy',
@@ -1091,6 +1095,8 @@ export class ReleaseFormSchema extends BaseModel {
   $columns = ReleaseFormSchema.$columns
   @column({ isPrimary: true })
   declare id: string
+  @column()
+  declare orderId: string | null
   @column()
   declare releaseNumber: number
   @column()
