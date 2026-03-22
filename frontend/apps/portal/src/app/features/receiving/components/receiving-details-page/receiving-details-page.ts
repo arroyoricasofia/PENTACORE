@@ -220,6 +220,15 @@ export class ReceivingDetailsPage implements OnInit {
         };
 
         if (this.isPurchaseOrder && order.purchaseOrder) {
+          /**
+           * DTO gap: The PurchaseOrder DTO (purchase-order.dto.ts) declares
+           * `supplierId: string` but does NOT include a nested `supplier`
+           * object. The backend's `getInventoryOrder` service may preload
+           * the supplier relationship, so the JSON response can contain
+           * `supplier.name` at runtime. The `as any` cast bridges this
+           * DTO gap. Falls back to the raw `supplierId` if the supplier
+           * relationship was not preloaded.
+           */
           if (this.order) this.order.source = (order.purchaseOrder as any).supplier?.name || order.purchaseOrder.supplierId;
         } else if (!this.isPurchaseOrder && order.transferOrder) {
           if (this.order) this.order.source = order.transferOrder.fromWarehouse?.name || order.transferOrder.fromWarehouseId;
@@ -230,12 +239,17 @@ export class ReceivingDetailsPage implements OnInit {
         this.recalcTotals();
         this.isLoading = false;
       },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load order details',
-        });
+      error: (err) => {
+        const status = err?.status;
+        let detail = 'Failed to load order details.';
+        if (status === 401 || status === 403) {
+          detail = 'You are not authorized to view this order.';
+        } else if (status === 404) {
+          detail = 'Order not found.';
+        } else if (status >= 500) {
+          detail = 'A server error occurred. Please try again later.';
+        }
+        this.messageService.add({ severity: 'error', summary: 'Error', detail });
         this.isLoading = false;
       },
     });
@@ -348,13 +362,18 @@ export class ReceivingDetailsPage implements OnInit {
           this.isLoading = false;
           this.router.navigate(['/receiving'], { queryParams: { toast: 'order-confirmed' } });
         },
-        error: () => {
+        error: (err) => {
           this.isLoading = false;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to confirm purchase order',
-          });
+          const status = err?.status;
+          let detail = 'Failed to confirm purchase order.';
+          if (status === 401 || status === 403) {
+            detail = 'You are not authorized to confirm this order.';
+          } else if (status === 422) {
+            detail = err?.error?.message || 'Validation failed. Please check the form.';
+          } else if (status >= 500) {
+            detail = 'A server error occurred. Please try again later.';
+          }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
         },
       });
     } else {
@@ -368,13 +387,18 @@ export class ReceivingDetailsPage implements OnInit {
           this.isLoading = false;
           this.router.navigate(['/receiving'], { queryParams: { toast: 'transfer-confirmed' } });
         },
-        error: () => {
+        error: (err) => {
           this.isLoading = false;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to confirm transfer order',
-          });
+          const status = err?.status;
+          let detail = 'Failed to confirm transfer order.';
+          if (status === 401 || status === 403) {
+            detail = 'You are not authorized to confirm this transfer.';
+          } else if (status === 422) {
+            detail = err?.error?.message || 'Validation failed. Please check the form.';
+          } else if (status >= 500) {
+            detail = 'A server error occurred. Please try again later.';
+          }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
         },
       });
     }

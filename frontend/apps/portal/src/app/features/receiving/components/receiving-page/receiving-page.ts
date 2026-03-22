@@ -57,14 +57,8 @@ export class ReceivingPage implements OnInit, OnDestroy {
   selectedSort = 'Date';
   selectedWarehouse = 'all';
 
-  pageSize = 20; // Backend limits to 20
+  pageSize = 20;
   currentPage = 0;
-  /**
-   * Backend limitation: `InventoryOrdersService.inventoryOrdersIndex()`
-   * returns a plain array with no total count metadata. The paginator's
-   * totalRecords is estimated: if the backend returned a full page (20 items),
-   * we assume at least one more page exists.
-   */
   totalRecords = 0;
   paginatedOrders: InventoryOrder[] = [];
 
@@ -102,6 +96,12 @@ export class ReceivingPage implements OnInit, OnDestroy {
     { label: 'Completed', value: 'completed', count: 0 },
     { label: 'Cancelled', value: 'cancelled', count: 0 },
   ];
+
+  /**
+   * Expose InventoryOrderStatus enum to the template so HTML can reference
+   * enum constants (e.g. `OrderStatus.PENDING`) instead of string literals.
+   */
+  readonly OrderStatus = InventoryOrderStatus;
 
   /** NOTE: Backend `InventoryOrderApiService.getAll()` returns a plain `InventoryOrder[]`
    * with no pre-computed per-status count metadata. Tab counts are intentionally
@@ -165,17 +165,9 @@ export class ReceivingPage implements OnInit, OnDestroy {
       params.warehouse_id = this.selectedWarehouse;
     }
 
-    this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((orders: InventoryOrder[]) => {
-      this.paginatedOrders = orders;
-      /**
-       * Backend limitation: the backend response is a plain array without metadata.
-       * Local pagination estimation is retained only as a documented workaround.
-       */
-      if (orders.length === this.pageSize) {
-        this.totalRecords = (this.currentPage + 2) * this.pageSize;
-      } else {
-        this.totalRecords = this.currentPage * this.pageSize + orders.length;
-      }
+    this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((response) => {
+      this.paginatedOrders = response.data;
+      this.totalRecords = response.meta.total;
       this.cdr.detectChanges();
     });
   }
@@ -221,20 +213,30 @@ export class ReceivingPage implements OnInit, OnDestroy {
   }
 
   /**
-   * Maps InventoryOrderStatus enum to display labels.
+   * Maps InventoryOrderStatus enum to human-readable display labels.
    * NOTE: No shared pipe exists in `shared/pipes/` for this mapping.
-   * Based on requirements, the display must use the exact enum values.
+   * Uses the exact enum values from `packages/models/src/Enums/inventory_order_status.ts`.
    */
   getStatusLabel(status: InventoryOrderStatus): string {
-    return status;
+    switch (status) {
+      case InventoryOrderStatus.PENDING: return 'Pending';
+      case InventoryOrderStatus.SHIPPED: return 'For Arrival';
+      case InventoryOrderStatus.COMPLETED: return 'Completed';
+      case InventoryOrderStatus.CANCELLED: return 'Cancelled';
+      default: return status;
+    }
   }
 
   /**
    * Returns the order type label ('Purchase Order' or 'Transfer Order').
-   * Based on requirements, the display must use the exact enum values.
+   * Uses the exact enum values from `packages/models/src/Enums/inventory_order_type.ts`.
    */
   getOrderTypeLabel(order: InventoryOrder): string {
-    return order.type;
+    switch (order.type) {
+      case InventoryOrderType.PURCHASE: return 'Purchase Order';
+      case InventoryOrderType.TRANSFER: return 'Transfer Order';
+      default: return order.type;
+    }
   }
 
   /**

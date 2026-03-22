@@ -67,29 +67,52 @@
         </div>
         <div class="formField">
           <label class="fieldLabel" for="supplier-country">Country</label>
-          <p-inputnumber
+          <p-select
             id="supplier-country"
             formControlName="country"
-            [useGrouping]="false"
-            inputStyleClass="fieldInput"
-          />
-        </div>
-        <div class="formField">
-          <label class="fieldLabel" for="supplier-city">City</label>
-          <input
-            id="supplier-city"
-            pInputText
-            formControlName="city"
-            class="fieldInput"
+            [options]="countries"
+            optionLabel="name"
+            placeholder="Select a Country"
+            styleClass="fieldInput"
+            [filter]="true"
           />
         </div>
         <div class="formField">
           <label class="fieldLabel" for="supplier-province">Province</label>
-          <input
+          <p-select
             id="supplier-province"
-            pInputText
             formControlName="province"
-            class="fieldInput"
+            [options]="provinces"
+            optionLabel="name"
+            placeholder="Select a Province"
+            styleClass="fieldInput"
+            [filter]="true"
+            (onChange)="onProvinceChange()"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-city">City</label>
+          <p-select
+            id="supplier-city"
+            formControlName="city"
+            [options]="cities"
+            optionLabel="name"
+            placeholder="Select a City/Municipality"
+            styleClass="fieldInput"
+            [filter]="true"
+            (onChange)="onCityChange()"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-barangay">Barangay</label>
+          <p-select
+            id="supplier-barangay"
+            formControlName="barangay"
+            [options]="barangays"
+            optionLabel="name"
+            placeholder="Select a Barangay"
+            styleClass="fieldInput"
+            [filter]="true"
           />
         </div>
       </div>

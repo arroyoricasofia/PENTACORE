@@ -49,8 +49,8 @@ export default class Address extends BaseModel {
   declare createdAt: DateTime
 
   @beforeCreate()
-  static assignUuid(user: User) {
-    user.id = randomUUID()
+  static assignUuid(address: Address) {
+    address.id = randomUUID()
   }
 
   @belongsTo(() => Country)

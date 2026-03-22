@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnChanges, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -26,6 +26,7 @@ export interface InventoryItem {
   unit: string;
   selected: boolean;
   variationId?: number;
+  inventoryId: number;
   amount?: number;
   supply?: SupplyType;
 }
@@ -64,6 +65,7 @@ export class SelectFromInventoryModal implements OnChanges {
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
 
   private inventoryApi = inject(InventoryApiService);
+  private cdr = inject(ChangeDetectorRef);
 
   readonly InventoryStatus = InventoryStatus;
 
@@ -98,21 +100,17 @@ export class SelectFromInventoryModal implements OnChanges {
   selectedCount = 0;
   loading = false;
 
-  get statusTabs(): StatusTab[] {
-    return [
-      { label: 'All', value: 'all' },
-      { label: 'Normal', value: InventoryStatus.IN_STOCK },
-      { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
-      { label: 'Critical', value: InventoryStatus.CRITICAL },
-    ];
-  }
+  readonly statusTabs: StatusTab[] = [
+    { label: 'All', value: 'all' },
+    { label: 'Normal', value: InventoryStatus.IN_STOCK },
+    { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
+    { label: 'Critical', value: InventoryStatus.CRITICAL },
+  ];
 
-  get supplyTypeOptions(): SupplyTypeOption[] {
-    return Object.entries(SupplyType).map(([key, value]) => ({
-      label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
-      value: value as string,
-    }));
-  }
+  readonly supplyTypeOptions: SupplyTypeOption[] = Object.entries(SupplyType).map(([key, value]) => ({
+    label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
+    value: value as string,
+  }));
 
   allItems: InventoryItem[] = [];
   filteredItems: InventoryItem[] = [];
@@ -142,40 +140,50 @@ export class SelectFromInventoryModal implements OnChanges {
         time: InventoryReportTime.CLOSING,
         status: statusFilter,
       })
-      .pipe(finalize(() => (this.loading = false)))
-      .subscribe(response => {
-        this.allItems = response.data.map((inv: Inventory) => {
-          /**
-           * UI-only aggregation of backend-provided Inventory DTO fields.
-           *
-           * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
-           * `damaged`, and `reserved` as individual numeric fields but does not
-           * provide a pre-computed `available` or `total` field. This summation
-           * is a pure display concern — no business logic is added beyond
-           * aggregating backend-provided values.
-           */
-          const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+      .subscribe({
+        next: response => {
+          this.allItems = response.data.map((inv: Inventory) => {
+            /**
+             * UI-only aggregation of backend-provided Inventory DTO fields.
+             *
+             * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
+             * `damaged`, and `reserved` as individual numeric fields but does not
+             * provide a pre-computed `available` or `total` field. This summation
+             * is a pure display concern — no business logic is added beyond
+             * aggregating backend-provided values.
+             */
+            const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
 
-          /**
-           * Maps backend InventoryStatus enum directly.
-           * Based on requirements, the display must use the exact enum values.
-           */
-          const itemStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.IN_STOCK;
+            /**
+             * Maps backend InventoryStatus enum directly.
+             * Based on requirements, the display must use the exact enum values.
+             */
+            const itemStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.IN_STOCK;
 
-          return {
-            id: inv.variationId.toString(),
-            productName: inv.variation?.product?.name || 'Unknown Product',
-            variant: inv.variation?.name || 'Unknown Variant',
-            sku: inv.variation?.sku || 'N/A',
-            alertLevel: inv.lowStockLevel,
-            currentStock: available,
-            orderAmount: null,
-            status: itemStatus,
-            unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
-            selected: false,
-          };
-        });
-        this.applyFilters();
+            return {
+              id: inv.variationId.toString(),
+              variationId: inv.variationId,
+              inventoryId: inv.id,
+              productName: inv.variation?.product?.name || 'Unknown Product',
+              variant: inv.variation?.name || 'Unknown Variant',
+              sku: inv.variation?.sku || 'N/A',
+              alertLevel: inv.lowStockLevel,
+              currentStock: available,
+              orderAmount: null,
+              status: itemStatus,
+              unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
+              selected: false,
+            };
+          });
+          this.applyFilters();
+          this.updateCount();
+          this.loading = false;
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        }
       });
   }
 

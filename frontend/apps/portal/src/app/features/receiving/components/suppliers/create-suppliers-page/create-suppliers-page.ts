@@ -8,10 +8,14 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SupplierApiService } from '../../../../suppliers/services/supplier-api';
-import { CreateSupplierRequest, UpdateSupplierRequest } from '@pentacore/validators';
-import { Supplier } from '@pentacore/models';
+import { CreateSupplierRequestRaw, UpdateSupplierRequest } from '@pentacore/validators';
+import { Supplier, Country, Psgc, PsgcCityMunicipality, User } from '@pentacore/models';
 import { ToastModule } from 'primeng/toast';
+import { SelectModule } from 'primeng/select';
 import { finalize } from 'rxjs';
+import { AddressApiService } from '../../../../../shared/services/address-api';
+import { AuthService } from '../../../../../core/services/auth-service';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -23,6 +27,7 @@ import { finalize } from 'rxjs';
     ConfirmDialogModule,
     InputNumberModule,
     ToastModule,
+    SelectModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './create-suppliers-page.html',
@@ -35,11 +40,18 @@ export class CreateSuppliersPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private supplierApi = inject(SupplierApiService);
+  private addressApi = inject(AddressApiService);
+  private authService = inject(AuthService);
 
   isEditMode = false;
   supplierId: string | null = null;
   isSubmitting = false;
   isLoading = false;
+
+  countries: Country[] = [];
+  provinces: Psgc[] = [];
+  cities: PsgcCityMunicipality[] = [];
+  barangays: Psgc[] = [];
 
   supplierForm!: FormGroup;
 
@@ -54,10 +66,14 @@ export class CreateSuppliersPage implements OnInit {
       address: this.fb.group({
         addressLine: [''],
         country: [null],
-        city: [''],
-        province: [''],
+        province: [null],
+        city: [null],
+        barangay: [null],
       }),
     });
+
+    this.loadCountries();
+    this.loadProvinces();
 
     if (this.isEditMode && this.supplierId) {
       this.loadSupplier();
@@ -78,8 +94,15 @@ export class CreateSuppliersPage implements OnInit {
             address: {
               addressLine: supplier.address.street ?? '',
               country: supplier.address.countryId ?? null,
-              city: supplier.address.cityMunicipality ?? null,
-              province: supplier.address.province ?? null,
+              province: supplier.address.province 
+                ? { name: supplier.address.province } 
+                : null,
+              city: supplier.address.cityMunicipality 
+                ? { name: supplier.address.cityMunicipality } 
+                : null,
+              barangay: (supplier.address as unknown as { barangay?: string }).barangay
+                ? { name: (supplier.address as unknown as { barangay?: string }).barangay }
+                : null,
             },
           } : {}),
         });
@@ -88,6 +111,43 @@ export class CreateSuppliersPage implements OnInit {
         this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load supplier details.' });
       }
     });
+  }
+
+  loadCountries(): void {
+    this.addressApi.getCountries().subscribe({
+      next: (countries) => (this.countries = countries),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load countries.',
+        });
+      },
+    });
+  }
+
+  loadProvinces(): void {
+    this.addressApi.getProvinces().subscribe((p) => (this.provinces = p));
+  }
+
+  onProvinceChange(): void {
+    const province = this.supplierForm.get('address.province')?.value;
+    this.supplierForm.get('address.city')?.reset();
+    this.supplierForm.get('address.barangay')?.reset();
+    this.cities = [];
+    this.barangays = [];
+    if (province?.code) {
+      this.addressApi.getCitiesMunicipalities(province.code).subscribe((c) => (this.cities = c));
+    }
+  }
+
+  onCityChange(): void {
+    const city = this.supplierForm.get('address.city')?.value;
+    this.supplierForm.get('address.barangay')?.reset();
+    this.barangays = [];
+    if (city?.code) {
+      this.addressApi.getBarangays(city.code).subscribe((b) => (this.barangays = b));
+    }
   }
 
   onSubmit(): void {
@@ -100,49 +160,94 @@ export class CreateSuppliersPage implements OnInit {
     const formValue = this.supplierForm.value;
 
     const addr = formValue.address;
-    const commonPayload = {
+    const currentUser = this.authService.currentUser();
+    
+    // Address Validation: All-or-nothing logic for required address fields
+    const hasAddressInput = !!(addr?.addressLine || addr?.country || addr?.province || addr?.city);
+    const isAddressComplete = !!(addr?.addressLine && addr?.country && addr?.province && addr?.city && currentUser?.id);
+
+    if (hasAddressInput && !isAddressComplete) {
+      this.isSubmitting = false;
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Incomplete Address',
+        detail: 'Please complete all required address fields (Country, Province, City, and Address Line) or leave them all empty.',
+      });
+      return;
+    }
+
+    const commonPayload: CreateSupplierRequestRaw = {
       name: formValue.name,
       email: formValue.email || undefined,
       phone_number: formValue.phone_number?.toString(),
-      phoneNumber: formValue.phone_number?.toString(),
-      address: addr?.addressLine ? {
-        userId: 'system',
-        addressLine: addr.addressLine,
-        countryId: Number(addr.country),
-        cityMunicipality: addr.city,
-        province: addr.province,
+      address: isAddressComplete ? {
+        userId: currentUser!.id,
+        addressLine: addr.addressLine as string,
+        countryId: typeof addr.country === 'object' ? Number(addr.country.id) : Number(addr.country),
+        province: typeof addr.province === 'object' ? (addr.province.name as string) : (addr.province as string),
+        provinceCode: typeof addr.province === 'object' ? (addr.province.code as string) : undefined,
+        cityMunicipality: typeof addr.city === 'object' ? (addr.city.name as string) : (addr.city as string),
+        cityMunicipalityCode: typeof addr.city === 'object' ? (addr.city.code as string) : undefined,
+        barangay: typeof addr.barangay === 'object' ? (addr.barangay.name as string) : (addr.barangay || undefined),
+        barangayCode: typeof addr.barangay === 'object' ? (addr.barangay.code as string) : undefined,
       } : undefined,
     };
 
     if (this.isEditMode && this.supplierId) {
-      const payload: UpdateSupplierRequest = commonPayload;
-
-      this.supplierApi.update(this.supplierId, payload)
+      this.supplierApi.update(this.supplierId, commonPayload as unknown as UpdateSupplierRequest)
         .pipe(finalize(() => (this.isSubmitting = false)))
         .subscribe({
-        next: (res) => {
-          if (res && res.id) {
-            this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'updated' } });
+          next: (res) => {
+            if (res && res.id) {
+              this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'updated' } });
+            }
+          },
+          error: (err: HttpErrorResponse) => {
+            console.error('Supplier update failed:', err.error);
+            this.handleApiError(err, 'update');
           }
-        },
-        error: () => {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update supplier.' });
-        }
-      });
+        });
     } else {
-      const payload: CreateSupplierRequest = commonPayload;
-
-      this.supplierApi.create(payload)
+      this.supplierApi.create(commonPayload)
         .pipe(finalize(() => (this.isSubmitting = false)))
         .subscribe({
-        next: (res) => {
-          if (res && res.id) {
-            this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'created' } });
+          next: (res) => {
+            if (res && res.id) {
+              this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'created' } });
+            }
+          },
+          error: (err: HttpErrorResponse) => {
+            console.error('Supplier creation failed:', err.error);
+            this.handleApiError(err, 'create');
           }
-        },
-        error: () => {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create supplier.' });
-        }
+        });
+    }
+  }
+
+  private handleApiError(err: HttpErrorResponse, action: 'create' | 'update'): void {
+    if (err.status === 400 || err.status === 422) {
+      // AdonisJS/Zod error format: issues array
+      const issues = err.error?.issues || err.error?.errors;
+      if (Array.isArray(issues)) {
+        issues.forEach((issue: any) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Validation Error',
+            detail: issue.message || `${issue.path?.join(' ')} is invalid`,
+          });
+        });
+      } else {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Validation Error',
+          detail: err.error?.message || `Failed to ${action} supplier. Please check the form.`,
+        });
+      }
+    } else {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: `Failed to ${action} supplier. Internal server error.`,
       });
     }
   }

@@ -69,6 +69,23 @@ export class SuppliersPage implements OnInit {
     }
   }
 
+  /**
+   * Loads all suppliers from the API.
+   *
+   * The `supplierApi.getAll()` response includes `{ suppliers, meta }` where `meta`
+   * contains server-side pagination data (total, currentPage, etc.). However,
+   * `meta` is intentionally unused here because:
+   *
+   *  1. `SuppliersIndexRequestSchemaRaw` (packages/validators/src/supplier/
+   *     suppliers_index_request.validator.ts) does not support a `query`/`search`
+   *     parameter, so search filtering must be done client-side.
+   *  2. Client-side search filtering requires all suppliers in memory, making
+   *     server-side pagination incompatible with the current search UX.
+   *  3. The `p-table` component handles client-side pagination over `filteredSuppliers`.
+   *
+   * TODO: Once the backend adds search support to the suppliers index endpoint,
+   * switch to server-side pagination using `meta.total` and pass `page` params.
+   */
   loadSuppliers(): void {
     this.loading = true;
     this.supplierApi.getAll()
@@ -82,10 +99,15 @@ export class SuppliersPage implements OnInit {
   /**
    * Builds autocomplete suggestions from local Supplier DTO data.
    *
-   * Backend limitation: `SuppliersIndexRequestSchemaRaw` only accepts `page`
-   * and `include_deleted` — no `search`/`query` parameter. Autocomplete
-   * suggestions are derived client-side from the already-fetched supplier list.
-   * All accessed fields (`name`, `email`, `phoneNumber`) are valid Supplier DTO properties.
+   * Backend limitation: `SuppliersIndexRequestSchemaRaw`
+   * (packages/validators/src/supplier/suppliers_index_request.validator.ts)
+   * only accepts `page` and `include_deleted` — no `search`/`query` parameter.
+   * Autocomplete suggestions are derived client-side from the already-fetched
+   * supplier list. All accessed fields (`name`, `email`, `phoneNumber`) are
+   * valid Supplier DTO properties (packages/models/src/Dtos/supplier/supplier.dto.ts).
+   *
+   * TODO: Once the backend adds a `query` parameter to SuppliersIndexRequestSchemaRaw,
+   * replace this with a server-side search call.
    */
   onSearch(event: AutoCompleteCompleteEvent): void {
     const q = event.query.toLowerCase();
@@ -103,13 +125,19 @@ export class SuppliersPage implements OnInit {
   /**
    * Temporary client-side search filter.
    *
-   * Backend limitation: `SuppliersIndexRequestSchemaRaw` only accepts `page`
-   * and `include_deleted` — no `search`/`query` parameter is exposed. This
-   * client-side filtering is a workaround until the backend adds search support
-   * to the suppliers index endpoint. All filtered fields (`name`, `email`,
-   * `phoneNumber`) are valid properties of the `Supplier` DTO
-   * (packages/models/src/Dtos/supplier/supplier.dto.ts). No business logic
-   * is applied — this is a simple string-includes match for display purposes.
+   * Backend limitation: `SuppliersIndexRequestSchemaRaw`
+   * (packages/validators/src/supplier/suppliers_index_request.validator.ts)
+   * only accepts `page` and `include_deleted` — no `search`/`query` parameter
+   * is exposed. This client-side filtering is a workaround until the backend
+   * adds search support to the suppliers index endpoint.
+   *
+   * All filtered fields (`name`, `email`, `phoneNumber`) are valid properties
+   * of the `Supplier` DTO (packages/models/src/Dtos/supplier/supplier.dto.ts).
+   * No business logic is applied — this is a simple string-includes match for
+   * display purposes.
+   *
+   * TODO: Replace with server-side filtering once `SuppliersIndexRequestSchemaRaw`
+   * supports a `query` parameter.
    */
   applyFilters(): void {
     const q = (typeof this.searchQuery === 'string' ? this.searchQuery : '').toLowerCase();

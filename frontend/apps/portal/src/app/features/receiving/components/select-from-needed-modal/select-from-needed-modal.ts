@@ -51,6 +51,12 @@ export class SelectFromNeededModal implements OnChanges {
 
   private inventoryApi = inject(InventoryApiService);
 
+  /**
+   * Expose InventoryStatus enum to the template so HTML can reference
+   * enum constants (e.g. `InventoryStatus.LOW_STOCK`) instead of string literals.
+   */
+  readonly InventoryStatus = InventoryStatus;
+
   searchQuery = '';
   searchSuggestions: string[] = [];
   activeStatus = 'all';
