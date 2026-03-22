@@ -1,5 +1,4 @@
 ﻿import { z } from 'zod';
-import {BudgetingRequestSchema} from "../budgeting/budgeting_request.validator.js";
 import {InventoryOrderItemRequestSchema} from "../inventory_order/inventory_order_item.validator.js";
 
 export const PurchaseOrderCreateRequestSchema = z.object({

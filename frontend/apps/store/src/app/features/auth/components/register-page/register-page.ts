@@ -1,5 +1,4 @@
 import {Component, inject, OnInit, signal} from '@angular/core';
-import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import {FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router, RouterModule} from '@angular/router';
@@ -12,6 +11,7 @@ import { DialogModule } from 'primeng/dialog';
 import {AuthService} from '../../../../core/services/auth-service';
 import {Message} from 'primeng/message';
 import {Password} from 'primeng/password';
+import {Title} from '@angular/platform-browser';
 
 @Component({
   selector: 'app-register-page',

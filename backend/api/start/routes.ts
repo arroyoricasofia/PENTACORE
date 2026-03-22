@@ -28,6 +28,9 @@ router
     router.get('/me', [controllers.Auth, 'me'])
   })
   .use(middleware.auth())
+router.get('/auth/reset-password-email/:email', [controllers.Auth, 'sendResetPasswordEmail'])
+router.patch('/auth/reset-password', [controllers.Auth, 'resetPassword'])
+router.get('/auth//validate-reset-token', [controllers.Auth, 'validateResetToken'])
 
 // Social auth
 router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
@@ -35,6 +38,17 @@ router.get('/:provider/callback', [controllers.Auth, 'callback'])
 
 // Customers
 router.resource('customers', controllers.Customers).apiOnly().except(['store'])
+router.get('customers/:id/addresses', [controllers.Customers, 'showAddresses'])
+router.post('customers/:id/addresses', [controllers.Customers, 'storeAddress'])
+router.patch('customers/:id/addresses/:address_id', [controllers.Customers, 'updateAddress'])
+router.patch('customers/:id/set-shipping-address/:address_id', [
+  controllers.Customers,
+  'setShippingAddress',
+])
+router.patch('customers/:id/set-billing-address/:address_id', [
+  controllers.Customers,
+  'setBillingAddress',
+])
 
 // Employees
 router.resource('employees', controllers.Employees).apiOnly().except(['update'])
@@ -43,6 +57,7 @@ router.patch('employees/:id/update-warehouse-permission', [
   controllers.Employees,
   'updateWarehousePermission',
 ])
+router.patch('employees/:id/reset-password', [controllers.Employees, 'resetPassword'])
 
 // Warehouses
 router.resource('warehouses', controllers.Warehouses).apiOnly()

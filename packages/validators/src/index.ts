@@ -9,6 +9,8 @@ export * from './employees/employee_index_request.validator.js'
 export * from './employees/employee_update_warehouse_scope_request.validator.js'
 
 // customers
+export * from './customers/customers_index_request.validator.js'
+export * from './customers/update_customer_request.validator.js'
 
 // address
 export * from './address/address.validator.js'

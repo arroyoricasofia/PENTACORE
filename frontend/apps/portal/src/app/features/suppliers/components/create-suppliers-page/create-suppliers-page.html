@@ -97,37 +97,37 @@
         </div>
 
         <div class="field col-6">
-          <label for="city">City</label>
-          <p-select
-            id="city"
-            [options]="cities"
-            formControlName="city"
-            optionLabel="cityName"
-            optionValue="id"
-            placeholder="Select a City"
-            styleClass="w-full"
-            [filter]="true"
-            (onChange)="onCityChange($event.value)"
-          ></p-select>
-          @if (supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched) {
-            <small class="p-error block mt-1">City is required.</small>
-          }
-        </div>
-
-        <div class="field col-6">
           <label for="province">Province / State</label>
           <p-select
             id="province"
             [options]="provinces"
             formControlName="province"
-            optionLabel="provinceName"
-            optionValue="id"
+            optionLabel="name"
+            optionValue="code"
             placeholder="Select a Province"
             styleClass="w-full"
             [filter]="true"
+            (onChange)="onProvinceChange($event.value)"
           ></p-select>
           @if (supplierForm.get('address.province')?.invalid && supplierForm.get('address.province')?.touched) {
             <small class="p-error block mt-1">Province is required.</small>
+          }
+        </div>
+
+        <div class="field col-6">
+          <label for="city">City</label>
+          <p-select
+            id="city"
+            [options]="cities"
+            formControlName="city"
+            optionLabel="name"
+            optionValue="name"
+            placeholder="Select a City"
+            styleClass="w-full"
+            [filter]="true"
+          ></p-select>
+          @if (supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched) {
+            <small class="p-error block mt-1">City is required.</small>
           }
         </div>
 

@@ -91,73 +91,112 @@
             </div>
           </div>
 
-          <!-- Password -->
+          <!-- Password Section — CREATE MODE -->
           @if (!isEditMode) {
+            <!-- Password Mode Toggle -->
             <div class="dialog-field">
-              <label for="empPassword">Password <span class="required">*</span></label>
-              <div class="input-wrapper">
-                <p-password
-                  id="empPassword"
-                  formControlName="password"
-                  placeholder="Enter password"
-                  [feedback]="false"
-                  [toggleMask]="true"
-                  styleClass="w-full"
-                  inputStyleClass="w-full"
-                  [class.ng-invalid]="password?.invalid && password?.touched"
-                />
-                @if (password?.touched && password?.hasError('required')) {
-                  <p-message
-                    severity="error"
-                    size="small"
-                    variant="simple"
-                    text="Password is required"
+              <span>Password Mode</span>
+              <div class="status-radio-group">
+                <div class="status-radio-option">
+                  <p-radiobutton
+                    name="passwordModeToggle"
+                    value="manual"
+                    [ngModel]="passwordMode()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="onPasswordModeChange($event)"
+                    inputId="pwModeManual"
                   />
-                } @else if (password?.touched && password?.hasError('minlength')) {
-                  <p-message
-                    severity="error"
-                    size="small"
-                    variant="simple"
-                    text="Password must be at least 8 characters"
+                  <label for="pwModeManual">Set Manually</label>
+                </div>
+                <div class="status-radio-option">
+                  <p-radiobutton
+                    name="passwordModeToggle"
+                    value="system"
+                    [ngModel]="passwordMode()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="onPasswordModeChange($event)"
+                    inputId="pwModeSystem"
                   />
-                }
+                  <label for="pwModeSystem">System Generated</label>
+                </div>
               </div>
             </div>
 
-            <div class="dialog-field">
-              <label for="confirmPassword">Confirm Password <span class="required">*</span></label>
-              <div class="input-wrapper">
-                <p-password
-                  id="confirmPassword"
-                  formControlName="confirmPassword"
-                  placeholder="Confirm password"
-                  [feedback]="false"
-                  [toggleMask]="true"
-                  styleClass="w-full"
-                  inputStyleClass="w-full"
-                  [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched"
-                />
-                @if (confirmPassword?.touched && confirmPassword?.hasError('required')) {
-                  <p-message
-                    severity="error"
-                    size="small"
-                    variant="simple"
-                    text="Please confirm your password"
+            @if (passwordMode() === 'manual') {
+              <div class="dialog-field">
+                <label for="empPassword">Password <span class="required">*</span></label>
+                <div class="input-wrapper">
+                  <p-password
+                    id="empPassword"
+                    formControlName="password"
+                    placeholder="Enter password"
+                    [feedback]="false"
+                    [toggleMask]="true"
+                    styleClass="w-full"
+                    inputStyleClass="w-full"
+                    [class.ng-invalid]="password?.invalid && password?.touched"
                   />
-                } @else if (
-                  confirmPassword?.touched && confirmPassword?.hasError('passwordMismatch')
-                ) {
-                  <p-message
-                    severity="error"
-                    size="small"
-                    variant="simple"
-                    text="Passwords do not match"
-                  />
-                }
+                  @if (password?.touched && password?.hasError('required')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      text="Password is required"
+                    />
+                  } @else if (password?.touched && password?.hasError('minlength')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      text="Password must be at least 8 characters"
+                    />
+                  }
+                </div>
               </div>
-            </div>
+
+              <div class="dialog-field">
+                <label for="confirmPassword">Confirm Password <span class="required">*</span></label>
+                <div class="input-wrapper">
+                  <p-password
+                    id="confirmPassword"
+                    formControlName="confirmPassword"
+                    placeholder="Confirm password"
+                    [feedback]="false"
+                    [toggleMask]="true"
+                    styleClass="w-full"
+                    inputStyleClass="w-full"
+                    [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched"
+                  />
+                  @if (confirmPassword?.touched && confirmPassword?.hasError('required')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      text="Please confirm your password"
+                    />
+                  } @else if (
+                    confirmPassword?.touched && confirmPassword?.hasError('passwordMismatch')
+                  ) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      text="Passwords do not match"
+                    />
+                  }
+                </div>
+              </div>
+            } @else {
+              <p-message
+                severity="info"
+                size="small"
+                variant="simple"
+                text="A password will be generated and emailed to the employee."
+              />
+            }
           }
 
+          <!-- Password Section — EDIT MODE -->
           @if (isEditMode) {
             <div
               class="change-password-toggle"
@@ -276,26 +315,52 @@
             </div>
           </div>
 
-          <!-- Warehouse Access -->
+          <!-- Warehouse Scope -->
           <div class="dialog-field">
-            <span>Warehouse Access</span>
-            <div class="warehouse-grid">
-              @for (wh of warehouseOptions; track wh.value) {
-                <div class="warehouse-option">
-                  <p-checkbox
-                    formControlName="warehouseAccess"
-                    [value]="wh.value"
-                    [inputId]="'wh-' + wh.value"
-                  />
-                  <label [for]="'wh-' + wh.value">{{ wh.label }}</label>
-                </div>
-              }
+            <label for="warehouseScope">Warehouse Scope</label>
+            <div class="status-radio-group">
+              <div class="status-radio-option">
+                <p-radiobutton
+                  formControlName="warehouseScope"
+                  name="warehouseScope"
+                  value="all"
+                  inputId="scopeAll"
+                />
+                <label for="scopeAll">All Warehouse</label>
+              </div>
+              <div class="status-radio-option">
+                <p-radiobutton
+                  formControlName="warehouseScope"
+                  name="warehouseScope"
+                  value="specific"
+                  inputId="scopeSpecific"
+                />
+                <label for="scopeSpecific">Specific Warehouse</label>
+              </div>
             </div>
           </div>
 
+          <!-- Warehouse Access (conditional) -->
+          @if (warehouseScope?.value === 'specific') {
+            <div class="dialog">
+              <label for="warehouseAccess" class="warehouseAccess">Warehouse Access</label>
+              <div class="warehouse-grid">
+                @for (wh of warehouseOptions(); track wh.value) {
+                  <div class="warehouse-option">
+                    <p-checkbox
+                      formControlName="warehouseAccess"
+                      [value]="wh.value"
+                      [inputId]="'wh-' + wh.value"
+                    />
+                    <label [for]="'wh-' + wh.value">{{ wh.label }}</label>
+                  </div>
+                }
+              </div>
+            </div>
+          }
           <!-- Account Status -->
           <div class="dialog-field">
-            <span>Account Status <span class="required">*</span></span>
+            <label for="accountStatus">Account Status <span class="required">*</span></label>
             <div class="status-radio-group">
               <div class="status-radio-option">
                 <p-radiobutton
@@ -321,6 +386,13 @@
       </div>
     </form>
 
+    <!-- Error Message -->
+    @if (submitError()) {
+      <div class="dialog-section">
+        <p-message severity="error" [text]="submitError()!" styleClass="w-full" />
+      </div>
+    }
+
     <ng-template pTemplate="footer">
       <div class="dialog-footer">
         <p-button
@@ -328,6 +400,8 @@
           severity="primary"
           styleClass="w-full"
           (click)="onSubmit()"
+          [loading]="submitting()"
+          [disabled]="submitting()"
         />
       </div>
     </ng-template>

@@ -13,9 +13,9 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
 import { SupplierApiService } from '../../services/supplier-api';
-import { UpdateSupplierRequest } from '@pentacore/validators';
+import {CreateSupplierRequestRaw, UpdateSupplierRequest} from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
-import { City, Country, Province } from '@pentacore/models';
+import { Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -47,8 +47,8 @@ export class CreateSuppliersPage implements OnInit {
   isSubmitting = false;
 
   countries: Country[] = [];
-  cities: City[] = [];
-  provinces: Province[] = [];
+  provinces: Psgc[] = [];
+  cities: PsgcCityMunicipality[] = [];
 
   ngOnInit(): void {
     this.supplierId = this.route.snapshot.queryParamMap.get('id');
@@ -60,8 +60,8 @@ export class CreateSuppliersPage implements OnInit {
       email: ['', [Validators.email]],
       address: this.fb.group({
         country: [{ value: null, disabled: false }],
-        city: [{ value: null, disabled: true }],
         province: [{ value: null, disabled: true }],
+        city: [{ value: null, disabled: true }],
         addressLine: [''],
       }),
     });
@@ -106,30 +106,30 @@ export class CreateSuppliersPage implements OnInit {
     this.provinces = [];
 
     if (countryId) {
-      this.addressApi.getCitiesMunicipalities(String(countryId)).subscribe({
-        next: (data: any) => {
-          this.cities = data;
-          addressGroup.get('city')?.enable();
-        },
-        error: (err: unknown) => console.error('Failed to load cities', err),
-      });
-    }
-  }
-
-  onCityChange(cityId: number | null): void {
-    const addressGroup = this.supplierForm.get('address') as FormGroup;
-    // Reset province
-    addressGroup.patchValue({ province: null });
-    addressGroup.get('province')?.disable();
-    this.provinces = [];
-
-    if (cityId) {
       this.addressApi.getProvinces().subscribe({
-        next: (data: any) => {
+        next: (data: Psgc[]) => {
           this.provinces = data;
           addressGroup.get('province')?.enable();
         },
         error: (err: unknown) => console.error('Failed to load provinces', err),
+      });
+    }
+  }
+
+  onProvinceChange(provinceCode: string | null): void {
+    const addressGroup = this.supplierForm.get('address') as FormGroup;
+    // Reset city
+    addressGroup.patchValue({ city: null });
+    addressGroup.get('city')?.disable();
+    this.cities = [];
+
+    if (provinceCode) {
+      this.addressApi.getCitiesMunicipalities(provinceCode).subscribe({
+        next: (data: PsgcCityMunicipality[]) => {
+          this.cities = data;
+          addressGroup.get('city')?.enable();
+        },
+        error: (err: unknown) => console.error('Failed to load cities', err),
       });
     }
   }
@@ -162,7 +162,7 @@ export class CreateSuppliersPage implements OnInit {
     this.isSubmitting = true;
     const formValue = this.supplierForm.value;
 
-    const payload: any = {
+    const payload: CreateSupplierRequestRaw = {
       name: formValue.name,
       email: formValue.email || undefined,
       phone_number: formValue.phone || undefined,
@@ -173,8 +173,9 @@ export class CreateSuppliersPage implements OnInit {
     const addr = formValue.address;
     if (addr && addr.country && addr.city && addr.province && addr.addressLine) {
       payload.address = {
-        country: addr.country,
-        city: addr.city,
+        userId: '', // Required by schema, typically overwritten backend-side
+        countryId: addr.country,
+        cityMunicipality: addr.city,
         province: addr.province,
         addressLine: addr.addressLine,
       };

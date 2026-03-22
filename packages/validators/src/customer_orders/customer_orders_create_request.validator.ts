@@ -1,7 +1,7 @@
-﻿import { z } from 'zod';
+﻿import { z } from 'zod'
 
-export const CustomerOrderCreateRequestSchema = z.object({});
+export const CustomerOrderCreateRequestSchema = z.object({
 
-export type CustomerOrderCreateRequest = z.infer<
-  typeof CustomerOrderCreateRequestSchema
->;
+})
+
+export type CustomerOrderCreateRequest = z.infer<typeof CustomerOrderCreateRequestSchema>
