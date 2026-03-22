@@ -73,9 +73,18 @@
         </tr>
       </ng-template>
       <ng-template #emptymessage>
-        <tr>
-          <td colspan="4" class="emptyState">No suppliers found.</td>
-        </tr>
+        @if (loading) {
+          <tr>
+            <td colspan="4" class="emptyState">
+              <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+              <p>Loading suppliers...</p>
+            </td>
+          </tr>
+        } @else {
+          <tr>
+            <td colspan="4" class="emptyState">No suppliers found.</td>
+          </tr>
+        }
       </ng-template>
     </p-table>
   </div>

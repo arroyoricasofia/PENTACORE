@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnChanges, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -14,8 +14,6 @@ import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
 import { finalize } from 'rxjs';
 
-export type ItemStatus = 'normal' | 'low' | 'critical';
-
 export interface InventoryItem {
   id: string; // The variation ID for the receiving page
   productName: string;
@@ -24,9 +22,13 @@ export interface InventoryItem {
   alertLevel: number;
   currentStock: number;
   orderAmount: number | null;
-  status: ItemStatus;
+  status: InventoryStatus;
   unit: string;
   selected: boolean;
+  variationId?: number;
+  inventoryId: number;
+  amount?: number;
+  supply?: SupplyType;
 }
 
 interface StatusTab {
@@ -63,6 +65,9 @@ export class SelectFromInventoryModal implements OnChanges {
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
 
   private inventoryApi = inject(InventoryApiService);
+  private cdr = inject(ChangeDetectorRef);
+
+  readonly InventoryStatus = InventoryStatus;
 
   searchSuggestions: string[] = [];
 
@@ -95,21 +100,17 @@ export class SelectFromInventoryModal implements OnChanges {
   selectedCount = 0;
   loading = false;
 
-  get statusTabs(): StatusTab[] {
-    return [
-      { label: 'All', value: 'all' },
-      { label: 'Normal', value: InventoryStatus.IN_STOCK },
-      { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
-      { label: 'Critical', value: InventoryStatus.CRITICAL },
-    ];
-  }
+  readonly statusTabs: StatusTab[] = [
+    { label: 'All', value: 'all' },
+    { label: 'Normal', value: InventoryStatus.IN_STOCK },
+    { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
+    { label: 'Critical', value: InventoryStatus.CRITICAL },
+  ];
 
-  get supplyTypeOptions(): SupplyTypeOption[] {
-    return Object.entries(SupplyType).map(([key, value]) => ({
-      label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
-      value: value as string,
-    }));
-  }
+  readonly supplyTypeOptions: SupplyTypeOption[] = Object.entries(SupplyType).map(([key, value]) => ({
+    label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
+    value: value as string,
+  }));
 
   allItems: InventoryItem[] = [];
   filteredItems: InventoryItem[] = [];
@@ -139,49 +140,50 @@ export class SelectFromInventoryModal implements OnChanges {
         time: InventoryReportTime.CLOSING,
         status: statusFilter,
       })
-      .pipe(finalize(() => (this.loading = false)))
-      .subscribe(response => {
-        this.allItems = response.data.map((inv: Inventory) => {
-          /**
-           * UI-only aggregation of backend-provided Inventory DTO fields.
-           *
-           * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
-           * `damaged`, and `reserved` as individual numeric fields but does not
-           * provide a pre-computed `available` or `total` field. This summation
-           * is a pure display concern — no business logic is added beyond
-           * aggregating backend-provided values.
-           */
-          const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+      .subscribe({
+        next: response => {
+          this.allItems = response.data.map((inv: Inventory) => {
+            /**
+             * UI-only aggregation of backend-provided Inventory DTO fields.
+             *
+             * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
+             * `damaged`, and `reserved` as individual numeric fields but does not
+             * provide a pre-computed `available` or `total` field. This summation
+             * is a pure display concern — no business logic is added beyond
+             * aggregating backend-provided values.
+             */
+            const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
 
-          /**
-           * Maps backend InventoryStatus enum to local ItemStatus display string.
-           *
-           * Backend limitation: No shared pipe exists in `shared/pipes/` for
-           * InventoryStatus mapping. The InventoryStatus enum returns raw slugs
-           * ('in stock', 'low stock', 'critical', 'out of stock', 'unavailable').
-           * This local mapping is a UI concern until a shared pipe is introduced.
-           */
-          let itemStatus: ItemStatus = 'normal';
-          if (inv.status === InventoryStatus.CRITICAL || inv.status === InventoryStatus.OUT_OF_STOCK) {
-            itemStatus = 'critical';
-          } else if (inv.status === InventoryStatus.LOW_STOCK) {
-            itemStatus = 'low';
-          }
+            /**
+             * Maps backend InventoryStatus enum directly.
+             * Based on requirements, the display must use the exact enum values.
+             */
+            const itemStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.IN_STOCK;
 
-          return {
-            id: inv.variationId.toString(),
-            productName: inv.variation?.product?.name || 'Unknown Product',
-            variant: inv.variation?.name || 'Unknown Variant',
-            sku: inv.variation?.sku || 'N/A',
-            alertLevel: inv.lowStockLevel,
-            currentStock: available,
-            orderAmount: null,
-            status: itemStatus,
-            unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
-            selected: false,
-          };
-        });
-        this.applyFilters();
+            return {
+              id: inv.variationId.toString(),
+              variationId: inv.variationId,
+              inventoryId: inv.id,
+              productName: inv.variation?.product?.name || 'Unknown Product',
+              variant: inv.variation?.name || 'Unknown Variant',
+              sku: inv.variation?.sku || 'N/A',
+              alertLevel: inv.lowStockLevel,
+              currentStock: available,
+              orderAmount: null,
+              status: itemStatus,
+              unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
+              selected: false,
+            };
+          });
+          this.applyFilters();
+          this.updateCount();
+          this.loading = false;
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        }
       });
   }
 
@@ -235,41 +237,41 @@ export class SelectFromInventoryModal implements OnChanges {
   }
 
   onAddSelected(): void {
-    const selected = this.allItems.filter(i => i.selected);
+    const selected = this.allItems.filter(i => i.selected).map(i => ({
+      ...i,
+      variationId: Number(i.id),
+      amount: i.orderAmount || 0,
+      supply: this.selectedSupplyType as SupplyType
+    }));
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
   }
 
-  getRowClass(status: ItemStatus): string {
+  getRowClass(status: InventoryStatus): string {
     switch (status) {
-      case 'critical':
+      case InventoryStatus.CRITICAL:
+      case InventoryStatus.OUT_OF_STOCK:
         return 'rowCritical';
-      case 'low':
+      case InventoryStatus.LOW_STOCK:
         return 'rowLow';
       default:
         return '';
     }
   }
 
-  getStatusClass(status: ItemStatus): string {
+  getStatusClass(status: InventoryStatus): string {
     switch (status) {
-      case 'critical':
+      case InventoryStatus.CRITICAL:
+      case InventoryStatus.OUT_OF_STOCK:
         return 'statusCritical';
-      case 'low':
+      case InventoryStatus.LOW_STOCK:
         return 'statusLow';
       default:
         return 'statusNormal';
     }
   }
 
-  getStatusLabel(status: ItemStatus): string {
-    switch (status) {
-      case 'critical':
-        return 'Critical';
-      case 'low':
-        return 'Low Stock';
-      default:
-        return 'Normal';
-    }
+  getStatusLabel(status: InventoryStatus): string {
+    return status;
   }
 }

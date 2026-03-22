@@ -12,6 +12,8 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { ToastModule } from 'primeng/toast';
+import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import {
   SelectFromNeededModal,
   SupplyItem,
@@ -39,7 +41,8 @@ interface SelectOption {
 }
 
 interface ReceiveItem {
-  id: string; // Used as variationId
+  variationId: number;
+  inventoryId: number;
   productName: string;
   variant: string;
   sku: string;
@@ -66,6 +69,8 @@ interface ReceiveItem {
     SelectButtonModule,
     DatePickerModule,
     ToastModule,
+    InputTextModule,
+    TextareaModule,
     SelectFromNeededModal,
     SelectFromInventoryModal,
   ],
@@ -103,6 +108,9 @@ export class CreateReceivingPage implements OnInit {
     this._selectedSource = val;
     this.refreshStockLevels();
   }
+
+  orderName = '';
+  orderNote = '';
 
   expectedArrival: Date | null = null;
   showSelectFromNeededModal = false;
@@ -190,10 +198,14 @@ export class CreateReceivingPage implements OnInit {
   }
 
   /**
-   * Refreshes warehouse supply levels for transfer order items.
-   * NOTE: The Inventory DTO provides good, semiDamaged, damaged, and reserved
-   * fields but no pre-computed available field. The aggregation below is a
-   * pure UI display concern using DTO values directly.
+   * Computes available stock as: good + semiDamaged + damaged - reserved.
+   *
+   * This is a UI-only display aggregation of raw DTO fields because the
+   * Inventory DTO (packages/models/src/Dtos/inventory/inventory.dto.ts)
+   * does not expose a pre-computed available total. The four individual
+   * numeric fields — good, semiDamaged, damaged, reserved — are summed
+   * here purely for display; no business logic is added beyond what the
+   * backend already provides.
    */
   private computeAvailableStock(inv: { good: number; semiDamaged: number; damaged: number; reserved: number }): number {
     return inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
@@ -202,9 +214,9 @@ export class CreateReceivingPage implements OnInit {
   refreshStockLevels(): void {
     if (this.orderType === 'transfer' && this.selectedSource && this.items.length > 0) {
       const requests = this.items.map(item =>
-        this.inventoryApi.get(this.selectedSource, Number(item.id)).pipe(
+        this.inventoryApi.get(this.selectedSource, item.inventoryId).pipe(
           map(inv => ({
-            id: item.id,
+            inventoryId: item.inventoryId,
             available: this.computeAvailableStock(inv)
           }))
         )
@@ -212,7 +224,7 @@ export class CreateReceivingPage implements OnInit {
 
       forkJoin(requests).subscribe(results => {
         this.items = this.items.map(item => {
-          const res = results.find(r => r.id === item.id);
+          const res = results.find(r => r.inventoryId === item.inventoryId);
           if (res) {
             return {
               ...item,
@@ -237,6 +249,10 @@ export class CreateReceivingPage implements OnInit {
     return this.submitted && !this.selectedSource;
   }
 
+  get isNameInvalid(): boolean {
+    return this.submitted && !this.orderName.trim();
+  }
+
   get isArrivalInvalid(): boolean {
     return this.submitted && !this.expectedArrival;
   }
@@ -254,6 +270,7 @@ export class CreateReceivingPage implements OnInit {
       !!this.selectedWarehouse &&
       !!this.selectedSource &&
       !!this.expectedArrival &&
+      !!this.orderName.trim() &&
       this.items.length > 0 &&
       this.items.every(i => i.amount > 0 && (this.orderType !== 'transfer' || i.amount <= i.warehouseSupply))
     );
@@ -279,11 +296,12 @@ export class CreateReceivingPage implements OnInit {
   }
 
   onNeededAdded(selected: SupplyItem[]): void {
-    const existingIds = new Set(this.items.map(i => i.id));
+    const existingIds = new Set(this.items.map(i => i.variationId));
     const newItems: ReceiveItem[] = selected
-      .filter(i => !existingIds.has(i.id))
+      .filter(i => !existingIds.has(i.variationId || Number(i.id)))
       .map(i => ({
-        id: i.id,
+        variationId: i.variationId || Number(i.id),
+        inventoryId: -1, // Not used for needed items (placeholder as needed items don't have stock records yet)
         productName: i.productName,
         variant: i.variant,
         sku: i.sku,
@@ -299,11 +317,12 @@ export class CreateReceivingPage implements OnInit {
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
-    const existingIds = new Set(this.items.map(i => i.id));
+    const existingIds = new Set(this.items.map(i => i.variationId));
     const newItems: ReceiveItem[] = selected
-      .filter(i => !existingIds.has(i.id))
+      .filter(i => !existingIds.has(i.variationId || Number(i.id)))
       .map(i => ({
-        id: i.id,
+        variationId: i.variationId || Number(i.id),
+        inventoryId: i.inventoryId,
         productName: i.productName,
         variant: i.variant,
         sku: i.sku,
@@ -318,7 +337,7 @@ export class CreateReceivingPage implements OnInit {
     this.refreshStockLevels();
   }
 
-  removeItem(id: string): void {
+  removeItem(variationId: number): void {
     this.confirmationService.confirm({
       message: 'Are you sure you want to remove this item?',
       header: 'Remove Item',
@@ -328,7 +347,7 @@ export class CreateReceivingPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.items = this.items.filter(i => i.id !== id);
+        this.items = this.items.filter(i => i.variationId !== variationId);
       },
     });
   }
@@ -342,53 +361,86 @@ export class CreateReceivingPage implements OnInit {
 
   onConfirm(): void {
     this.submitted = true;
-    if (!this.isFormValid) return;
+    if (!this.isFormValid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please complete all required fields and ensure items are valid.',
+      });
+      return;
+    }
 
     this.isSubmitting = true;
 
     const itemsPayload = this.items.map(item => ({
-      variationId: Number(item.id),
+      variationId: item.variationId,
       amount: item.amount,
       supply: item.supplyType,
     }));
 
     if (this.orderType === 'order') {
       const payload: PurchaseOrderCreateRequest = {
-        name: '',
+        name: this.orderName,
         supplierId: this.selectedSource,
         warehouseId: this.selectedWarehouse,
         expectedDeliveryDate: this.expectedArrival as Date,
+        note: this.orderNote || undefined,
         items: itemsPayload,
       };
 
       this.purchaseOrderApi.create(payload).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSubmitting = false;
-          this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+          if (res && res.id) {
+            this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Invalid response from server.',
+            });
+          }
         },
-        error: () => {
+        error: (error) => {
           this.isSubmitting = false;
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create purchase order.' });
-        }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: error.error?.message || 'Failed to create purchase order.',
+          });
+        },
       });
     } else {
       const payload: TransferOrderCreateRequest = {
-        name: '',
+        name: this.orderName,
         fromWarehouseId: this.selectedSource,
         warehouseId: this.selectedWarehouse,
         expectedDeliveryDate: this.expectedArrival as Date,
+        note: this.orderNote || undefined,
         items: itemsPayload,
       };
 
       this.transferOrderApi.create(payload).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSubmitting = false;
-          this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+          if (res && res.id) {
+            this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+          } else {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Invalid response from server.',
+            });
+          }
         },
-        error: () => {
+        error: (error) => {
           this.isSubmitting = false;
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create transfer order.' });
-        }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: error.error?.message || 'Failed to create transfer order.',
+          });
+        },
       });
     }
   }

@@ -57,14 +57,8 @@ export class ReceivingPage implements OnInit, OnDestroy {
   selectedSort = 'Date';
   selectedWarehouse = 'all';
 
-  pageSize = 20; // Backend limits to 20
+  pageSize = 20;
   currentPage = 0;
-  /**
-   * Backend limitation: `InventoryOrdersService.inventoryOrdersIndex()`
-   * returns a plain array with no total count metadata. The paginator's
-   * totalRecords is estimated: if the backend returned a full page (20 items),
-   * we assume at least one more page exists.
-   */
   totalRecords = 0;
   paginatedOrders: InventoryOrder[] = [];
 
@@ -102,6 +96,12 @@ export class ReceivingPage implements OnInit, OnDestroy {
     { label: 'Completed', value: 'completed', count: 0 },
     { label: 'Cancelled', value: 'cancelled', count: 0 },
   ];
+
+  /**
+   * Expose InventoryOrderStatus enum to the template so HTML can reference
+   * enum constants (e.g. `OrderStatus.PENDING`) instead of string literals.
+   */
+  readonly OrderStatus = InventoryOrderStatus;
 
   /** NOTE: Backend `InventoryOrderApiService.getAll()` returns a plain `InventoryOrder[]`
    * with no pre-computed per-status count metadata. Tab counts are intentionally
@@ -165,18 +165,9 @@ export class ReceivingPage implements OnInit, OnDestroy {
       params.warehouse_id = this.selectedWarehouse;
     }
 
-    this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((orders: InventoryOrder[]) => {
-      this.paginatedOrders = orders;
-      /**
-       * Estimate total records for the paginator since the backend does not
-       * return a total count. If a full page was returned, assume at least
-       * one more page exists. Otherwise the current offset + count is the end.
-       */
-      if (orders.length === this.pageSize) {
-        this.totalRecords = (this.currentPage + 2) * this.pageSize;
-      } else {
-        this.totalRecords = this.currentPage * this.pageSize + orders.length;
-      }
+    this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((response) => {
+      this.paginatedOrders = response.data;
+      this.totalRecords = response.meta.total;
       this.cdr.detectChanges();
     });
   }
@@ -222,38 +213,29 @@ export class ReceivingPage implements OnInit, OnDestroy {
   }
 
   /**
-   * Maps InventoryOrderStatus enum to display labels.
+   * Maps InventoryOrderStatus enum to human-readable display labels.
    * NOTE: No shared pipe exists in `shared/pipes/` for this mapping.
-   * The InventoryOrderStatus enum returns raw slugs ('pending', 'shipped', etc.).
-   * This remains a local UI concern until a shared pipe is introduced.
+   * Uses the exact enum values from `packages/models/src/Enums/inventory_order_status.ts`.
    */
   getStatusLabel(status: InventoryOrderStatus): string {
     switch (status) {
-      case InventoryOrderStatus.PENDING:
-        return 'Pending';
-      case InventoryOrderStatus.SHIPPED:
-        return 'Shipped';
-      case InventoryOrderStatus.COMPLETED:
-        return 'Completed';
-      case InventoryOrderStatus.CANCELLED:
-        return 'Cancelled';
-      default:
-        return status as string;
+      case InventoryOrderStatus.PENDING: return 'Pending';
+      case InventoryOrderStatus.SHIPPED: return 'For Arrival';
+      case InventoryOrderStatus.COMPLETED: return 'Completed';
+      case InventoryOrderStatus.CANCELLED: return 'Cancelled';
+      default: return status;
     }
   }
 
   /**
    * Returns the order type label ('Purchase Order' or 'Transfer Order').
-   * NOTE: No shared pipe exists for InventoryOrderType mapping.
+   * Uses the exact enum values from `packages/models/src/Enums/inventory_order_type.ts`.
    */
   getOrderTypeLabel(order: InventoryOrder): string {
     switch (order.type) {
-      case InventoryOrderType.PURCHASE:
-        return 'Purchase Order';
-      case InventoryOrderType.TRANSFER:
-        return 'Transfer Order';
-      default:
-        return order.type;
+      case InventoryOrderType.PURCHASE: return 'Purchase Order';
+      case InventoryOrderType.TRANSFER: return 'Transfer Order';
+      default: return order.type;
     }
   }
 
@@ -263,11 +245,16 @@ export class ReceivingPage implements OnInit, OnDestroy {
    * Backend limitation: `inventoryOrdersIndex` only preloads `warehouse`.
    * Neither `purchaseOrder` (with supplier) nor `transferOrder` (with
    * fromWarehouse) are preloaded in the index query. Source info is only
-   * available on the detail (`show`) endpoint. This method renders the
-   * order type as context until the backend adds source preloads to the index.
+   * available on the detail (`show`) endpoint. This method attempts to read
+   * the correct fields from the InventoryOrder DTO directly.
    */
   getSourceLabel(order: InventoryOrder): string {
-    return this.getOrderTypeLabel(order);
+    if (order.type === InventoryOrderType.PURCHASE) {
+      return (order.purchaseOrder as any)?.supplier?.name || order.purchaseOrder?.supplierId || order.type;
+    } else if (order.type === InventoryOrderType.TRANSFER) {
+      return order.transferOrder?.fromWarehouse?.name || order.transferOrder?.fromWarehouseId || order.type;
+    }
+    return 'Unknown Source';
   }
 
   getStatusClass(status: InventoryOrderStatus): string {

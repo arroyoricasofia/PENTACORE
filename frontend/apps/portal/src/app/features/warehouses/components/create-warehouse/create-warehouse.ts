@@ -13,6 +13,7 @@ import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { User } from '@pentacore/models';
 import { forkJoin } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface StaffMember {
   id: string;
@@ -42,6 +43,7 @@ export class CreateWarehouse implements OnInit {
   private warehouseApi = inject(WarehouseApiService);
   private accountsApi = inject(AccountsApiService);
   private addressApi = inject(AddressApiService);
+  private authService = inject(AuthService);
 
   isEditMode = false;
   warehouseId: string | null = null;
@@ -179,10 +181,11 @@ export class CreateWarehouse implements OnInit {
     if (!this.isFormValid) return;
 
     const addressDto = {
+      userId: this.authService.currentUser()?.id || 'system',
       addressLine: this.streetAddress,
-      country: Number.parseInt(this.country, 10),
-      city: Number.parseInt(this.city, 10),
-      province: Number.parseInt(this.province, 10),
+      countryId: Number.parseInt(this.country, 10),
+      cityMunicipality: this.city,
+      province: this.province,
     };
 
     const warehouseDto = {

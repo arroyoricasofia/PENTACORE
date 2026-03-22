@@ -137,7 +137,7 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.orderId = this.route.snapshot.queryParamMap.get('id');
+    this.orderId = this.route.snapshot.paramMap.get('id');
     this.isViewOnly = this.route.snapshot.queryParamMap.get('view') === 'true';
 
     this.loadStaffOptions();
@@ -220,17 +220,18 @@ export class ReceivingDetailsPage implements OnInit {
         };
 
         if (this.isPurchaseOrder && order.purchaseOrder) {
-          this.supplierApi.get(order.purchaseOrder.supplierId).subscribe({
-            next: supplier => {
-              if (this.order) this.order.source = supplier.name;
-            },
-          });
+          /**
+           * DTO gap: The PurchaseOrder DTO (purchase-order.dto.ts) declares
+           * `supplierId: string` but does NOT include a nested `supplier`
+           * object. The backend's `getInventoryOrder` service may preload
+           * the supplier relationship, so the JSON response can contain
+           * `supplier.name` at runtime. The `as any` cast bridges this
+           * DTO gap. Falls back to the raw `supplierId` if the supplier
+           * relationship was not preloaded.
+           */
+          if (this.order) this.order.source = (order.purchaseOrder as any).supplier?.name || order.purchaseOrder.supplierId;
         } else if (!this.isPurchaseOrder && order.transferOrder) {
-          this.warehouseApi.get(order.transferOrder.fromWarehouseId).subscribe({
-            next: warehouse => {
-              if (this.order) this.order.source = warehouse.name;
-            },
-          });
+          if (this.order) this.order.source = order.transferOrder.fromWarehouse?.name || order.transferOrder.fromWarehouseId;
         } else {
           if (this.order) this.order.source = 'Unknown Source';
         }
@@ -238,12 +239,17 @@ export class ReceivingDetailsPage implements OnInit {
         this.recalcTotals();
         this.isLoading = false;
       },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load order details',
-        });
+      error: (err) => {
+        const status = err?.status;
+        let detail = 'Failed to load order details.';
+        if (status === 401 || status === 403) {
+          detail = 'You are not authorized to view this order.';
+        } else if (status === 404) {
+          detail = 'Order not found.';
+        } else if (status >= 500) {
+          detail = 'A server error occurred. Please try again later.';
+        }
+        this.messageService.add({ severity: 'error', summary: 'Error', detail });
         this.isLoading = false;
       },
     });
@@ -337,6 +343,7 @@ export class ReceivingDetailsPage implements OnInit {
     this.isLoading = true;
 
     const payloadItems: ConfirmInventoryOrderItem[] = this.items.map(i => ({
+      // Hardcoded to EXPECTED. Blind receiving is not yet supported in the current workflow.
       receivingType: ReceivingType.EXPECTED,
       itemId: i.itemId,
       receivedGood: i.received || null,
@@ -355,13 +362,18 @@ export class ReceivingDetailsPage implements OnInit {
           this.isLoading = false;
           this.router.navigate(['/receiving'], { queryParams: { toast: 'order-confirmed' } });
         },
-        error: () => {
+        error: (err) => {
           this.isLoading = false;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to confirm purchase order',
-          });
+          const status = err?.status;
+          let detail = 'Failed to confirm purchase order.';
+          if (status === 401 || status === 403) {
+            detail = 'You are not authorized to confirm this order.';
+          } else if (status === 422) {
+            detail = err?.error?.message || 'Validation failed. Please check the form.';
+          } else if (status >= 500) {
+            detail = 'A server error occurred. Please try again later.';
+          }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
         },
       });
     } else {
@@ -375,13 +387,18 @@ export class ReceivingDetailsPage implements OnInit {
           this.isLoading = false;
           this.router.navigate(['/receiving'], { queryParams: { toast: 'transfer-confirmed' } });
         },
-        error: () => {
+        error: (err) => {
           this.isLoading = false;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to confirm transfer order',
-          });
+          const status = err?.status;
+          let detail = 'Failed to confirm transfer order.';
+          if (status === 401 || status === 403) {
+            detail = 'You are not authorized to confirm this transfer.';
+          } else if (status === 422) {
+            detail = err?.error?.message || 'Validation failed. Please check the form.';
+          } else if (status >= 500) {
+            detail = 'A server error occurred. Please try again later.';
+          }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
         },
       });
     }

@@ -116,7 +116,7 @@
           <p class="arrivalDate">
             <i class="pi pi-calendar calendarIcon"></i>
             {{
-              order.status === 'completed' || order.status === 'cancelled'
+              order.status === OrderStatus.COMPLETED || order.status === OrderStatus.CANCELLED
                 ? 'Date of arrival: '
                 : 'Expected date of arrival: '
             }}
@@ -141,7 +141,7 @@
 
         <!-- Actions -->
         <div class="orderActions">
-          @if (order.status === 'pending' || order.status === 'shipped') {
+          @if (order.status === OrderStatus.PENDING || order.status === OrderStatus.SHIPPED) {
             <p-button
               label="Review and Confirm"
               severity="primary"
