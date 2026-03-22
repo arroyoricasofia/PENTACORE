@@ -1,9 +1,163 @@
-﻿export class CustomersService {
-  async customersIndex() {}
+import User from '#models/user'
+import Address from '#models/address'
+import logger from '@adonisjs/core/services/logger'
+import { inject } from '@adonisjs/core'
+import { UserType } from '@pentacore/models'
+import type {
+  CustomerIndexRequest,
+  UpdateCustomerRequest,
+  AddressDto,
+  AddressUpdateRequest,
+} from '@pentacore/validators'
+import { AddressService } from '#services/address_service'
+import db from '@adonisjs/lucid/services/db'
 
-  async updateInfo() {}
+@inject()
+export class CustomersService {
+  constructor(protected addressService: AddressService) {}
 
-  async getCustomer() {}
+  async customersIndex(request: CustomerIndexRequest) {
+    logger.info(`Fetching customers`, request)
 
-  async deleteCustomer() {}
+    const customersQuery = User.query()
+      .where('userType', UserType.CUSTOMER)
+      .preload('customerProfile')
+      .preload('addresses')
+
+    const paginatedCustomers = await customersQuery.paginate(request.page, 10)
+
+    logger.info('retrieved customers', paginatedCustomers)
+    return paginatedCustomers
+  }
+
+  async getCustomer(id: string) {
+    logger.info('Fetching customer with id', { id })
+    const customer = await User.query()
+      .where('id', id)
+      .where('userType', UserType.CUSTOMER)
+      .preload('customerProfile', (profile) => {
+        profile.preload('shippingAddress')
+        profile.preload('billingAddress')
+      })
+      .preload('addresses', (address) => {
+        address.preload('country')
+      })
+      .firstOrFail()
+
+    logger.info('retrieved customer', customer)
+    return customer
+  }
+
+  async updateInfo(id: string, data: UpdateCustomerRequest) {
+    logger.info('Updating customer profile', { id, data })
+    const customer = await User.query()
+      .where('id', id)
+      .where('userType', UserType.CUSTOMER)
+      .preload('customerProfile')
+      .firstOrFail()
+
+    if (customer.customerProfile) {
+      if (data.companyName !== undefined) {
+        customer.customerProfile.companyName = data.companyName
+      }
+      if (data.defaultDeliveryMethod !== undefined) {
+        customer.customerProfile.defaultDeliveryMethod = data.defaultDeliveryMethod
+      }
+      if (data.defaultPaymentMethod !== undefined) {
+        customer.customerProfile.defaultPaymentMethod = data.defaultPaymentMethod
+      }
+      await customer.customerProfile.save()
+    }
+
+    logger.info('customer profile updated', { id })
+    return customer.customerProfile
+  }
+
+  async deleteCustomer(id: string) {
+    logger.info('Deleting customer with id', { id })
+    const customer = await User.query()
+      .where('id', id)
+      .where('userType', UserType.CUSTOMER)
+      .firstOrFail()
+
+    await customer.softDelete()
+  }
+
+  async getCustomerAddresses(userId: string) {
+    logger.info('Fetching addresses for customer', { userId })
+    await User.query().where('id', userId).where('userType', UserType.CUSTOMER).firstOrFail()
+
+    const addresses = await Address.query().where('userId', userId).preload('country')
+    logger.info('retrieved customer addresses', { userId, count: addresses.length })
+    return addresses
+  }
+
+  async createCustomerAddress(userId: string, data: AddressDto) {
+    logger.info('Creating address for customer', { userId, data })
+    await User.query().where('id', userId).where('userType', UserType.CUSTOMER).firstOrFail()
+
+    const trx = await db.transaction()
+    try {
+      const address = await this.addressService.createAddress(data)
+      address.useTransaction(trx)
+      address.userId = userId
+      await address.save()
+      await trx.commit()
+
+      logger.info('customer address created', { addressId: address.id })
+      return address
+    } catch (error) {
+      logger.error('Error creating customer address', { error })
+      await trx.rollback()
+      throw error
+    }
+  }
+
+  async updateCustomerAddress(userId: string, addressId: string, data: AddressUpdateRequest) {
+    logger.info('Updating customer address', { userId, addressId, data })
+    // Verify ownership
+    await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
+
+    return await this.addressService.updateAddress(addressId, data)
+  }
+
+  async setDefaultShippingAddress(userId: string, addressId: string) {
+    logger.info('Setting default shipping address', { userId, addressId })
+    const customer = await User.query()
+      .where('id', userId)
+      .where('userType', UserType.CUSTOMER)
+      .preload('customerProfile')
+      .firstOrFail()
+
+    // Verify ownership before setting
+    await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
+
+    if (customer.customerProfile) {
+      customer.customerProfile.defaultShippingAddressId = addressId
+      await customer.customerProfile.save()
+    }
+
+    logger.info('default shipping address set', { userId, addressId })
+    return customer.customerProfile
+  }
+
+  async setDefaultBillingAddress(userId: string, addressId: string) {
+    logger.info('Setting default billing address', { userId, addressId })
+    const customer = await User.query()
+      .where('id', userId)
+      .where('userType', UserType.CUSTOMER)
+      .preload('customerProfile')
+      .firstOrFail()
+
+    // Verify ownership before setting
+    await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
+
+    if (customer.customerProfile) {
+      customer.customerProfile.defaultBillingAddressId = addressId
+      await customer.customerProfile.save()
+    }
+
+    logger.info('default billing address set', { userId, addressId })
+    return customer.customerProfile
+  }
 }

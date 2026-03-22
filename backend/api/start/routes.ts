@@ -35,6 +35,17 @@ router.get('/:provider/callback', [controllers.Auth, 'callback'])
 
 // Customers
 router.resource('customers', controllers.Customers).apiOnly().except(['store'])
+router.get('customers/:id/addresses', [controllers.Customers, 'showAddresses'])
+router.post('customers/:id/addresses', [controllers.Customers, 'storeAddress'])
+router.patch('customers/:id/addresses/:address_id', [controllers.Customers, 'updateAddress'])
+router.patch('customers/:id/set-shipping-address/:address_id', [
+  controllers.Customers,
+  'setShippingAddress',
+])
+router.patch('customers/:id/set-billing-address/:address_id', [
+  controllers.Customers,
+  'setBillingAddress',
+])
 
 // Employees
 router.resource('employees', controllers.Employees).apiOnly().except(['update'])
