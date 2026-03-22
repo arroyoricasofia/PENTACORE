@@ -152,10 +152,8 @@
   }
 }
 
-:deep(.formSelect),
-:deep(.formDatepicker) {
-  .p-select,
-  .p-datepicker-input-icon-container {
+:deep(.formSelect) {
+  .p-select {
     border-radius: 6px;
     font-size: 0.875rem;
     min-width: 160px;

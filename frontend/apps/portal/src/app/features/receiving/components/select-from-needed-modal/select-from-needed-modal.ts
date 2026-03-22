@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnChanges } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -8,6 +8,10 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
+
+import { InventoryApiService } from '../../../inventory/services/inventory-api';
+import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
+import { finalize } from 'rxjs';
 
 export type SupplyItemStatus = 'normal' | 'low' | 'critical';
 
@@ -21,6 +25,7 @@ export interface SupplyItem {
   unit: string;
   selected: boolean;
 }
+
 @Component({
   selector: 'app-select-from-needed-modal',
   imports: [
@@ -39,8 +44,11 @@ export interface SupplyItem {
 })
 export class SelectFromNeededModal implements OnChanges {
   @Input() visible = false;
+  @Input() warehouseId = '';
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() itemsSelected = new EventEmitter<SupplyItem[]>();
+
+  private inventoryApi = inject(InventoryApiService);
 
   searchQuery = '';
   searchSuggestions: string[] = [];
@@ -48,69 +56,93 @@ export class SelectFromNeededModal implements OnChanges {
   selectedSupplyType = 'usable';
   allSelected = false;
   selectedCount = 0;
+  loading = false;
 
-  statusTabs = [
-    { label: 'All', value: 'all' },
-    { label: 'Normal', value: 'normal' },
-    { label: 'Low Stock', value: 'low' },
-    { label: 'Critical', value: 'critical' },
-  ];
+  get statusTabs() {
+    return [
+      { label: 'All', value: 'all' },
+      { label: 'Normal', value: InventoryStatus.IN_STOCK },
+      { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
+      { label: 'Critical', value: InventoryStatus.CRITICAL },
+    ];
+  }
 
-  supplyTypeOptions = [
-    { label: 'Usable', value: 'usable' },
-    { label: 'Semi Damaged', value: 'semi-damaged' },
-    { label: 'Damaged', value: 'damaged' },
-  ];
+  get supplyTypeOptions() {
+    return Object.entries(SupplyType).map(([key, value]) => ({
+      label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
+      value: value as string,
+    }));
+  }
 
-  allItems: SupplyItem[] = [
-    {
-      id: '1',
-      productName: 'Oak Marine Plywood',
-      variant: '4 × 8 ft · Oak · 1/4 6mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      currentStock: 8,
-      status: 'critical',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '2',
-      productName: 'Oak Marine Plywood',
-      variant: '4 × 8 ft · Oak · 1/4 6mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      currentStock: 8,
-      status: 'critical',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '3',
-      productName: 'Oak Marine Plywood',
-      variant: '4 × 8 ft · Oak · 1/4 6mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      currentStock: 45,
-      status: 'low',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '4',
-      productName: 'Oak Marine Plywood',
-      variant: '4 × 8 ft · Oak · 1/4 6mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      currentStock: 45,
-      status: 'low',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-  ];
-
+  allItems: SupplyItem[] = [];
   filteredItems: SupplyItem[] = [];
 
   ngOnChanges(): void {
     if (this.visible) {
       this.resetModal();
+      this.fetchNeededItems();
     }
+  }
+
+  fetchNeededItems(): void {
+    const warehouseId = this.warehouseId;
+    if (!warehouseId) {
+      this.allItems = [];
+      this.applyFilters();
+      return;
+    }
+
+    this.loading = true;
+    this.inventoryApi
+      .getAll(warehouseId, {
+        page: 1,
+        page_size: 100,
+        time: InventoryReportTime.CLOSING,
+        status: [InventoryStatus.LOW_STOCK, InventoryStatus.CRITICAL],
+      })
+      .pipe(finalize(() => (this.loading = false)))
+      .subscribe(response => {
+        this.allItems = response.data.map((inv: Inventory) => {
+          /**
+           * UI-only aggregation of backend-provided Inventory DTO fields.
+           *
+           * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
+           * `damaged`, and `reserved` as individual numeric fields but does not
+           * provide a pre-computed `available` or `total` field. This summation
+           * is a pure display concern — no business logic is added beyond
+           * aggregating backend-provided values.
+           */
+          const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+
+          /**
+           * Maps backend InventoryStatus enum to local SupplyItemStatus display string.
+           *
+           * Backend limitation: No shared pipe exists in `shared/pipes/` for
+           * InventoryStatus mapping. The InventoryStatus enum returns raw slugs
+           * ('in stock', 'low stock', 'critical', 'out of stock', 'unavailable').
+           * This local mapping is a UI concern until a shared pipe is introduced.
+           */
+          let itemStatus: SupplyItemStatus = 'normal';
+          if (inv.status === InventoryStatus.CRITICAL || inv.status === InventoryStatus.OUT_OF_STOCK) {
+            itemStatus = 'critical';
+          } else if (inv.status === InventoryStatus.LOW_STOCK) {
+            itemStatus = 'low';
+          }
+
+          return {
+            id: inv.variationId.toString(),
+            productName: inv.variation?.product?.name || 'Unknown Product',
+            variant: inv.variation?.name || 'Unknown Variant',
+            sku: inv.variation?.sku || 'N/A',
+            currentStock: available,
+            status: itemStatus,
+            unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
+            selected: false,
+          };
+        });
+
+        this.applyFilters();
+      });
   }
 
   resetModal(): void {

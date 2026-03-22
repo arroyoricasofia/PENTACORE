@@ -181,6 +181,10 @@ export default class AuthController {
     }
   }
 
+  async sendChangePasswordEmail({ request, params, response }: HttpContext) {
+    logger.info()
+  }
+
   async restore({ params, response }: HttpContext) {
     logger.info('restoring user', params.id)
     const validateId = z.uuid().safeParse(params.id)

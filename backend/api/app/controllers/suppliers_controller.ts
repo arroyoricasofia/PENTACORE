@@ -18,12 +18,21 @@ export default class SuppliersController {
     const validateParams = SuppliersIndexRequestSchema.safeParse(request.qs())
 
     if (!validateParams.success) {
+      logger.info(validateParams.error)
       logger.error('Invalid parameters for SuppliersController index', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
     const suppliers = await this.suppliers.getSuppliers(validateParams.data)
     logger.info('SuppliersController index succeeded')
+    return response.ok({ data: suppliers })
+  }
+
+  async indexNames({ response }: HttpContext) {
+    logger.info('SuppliersController index names called')
+
+    const suppliers = await this.suppliers.getSuppliersNames()
+    logger.info('SuppliersController indexNames succeeded')
     return response.ok({ data: suppliers })
   }
 

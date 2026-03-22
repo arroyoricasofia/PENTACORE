@@ -115,6 +115,7 @@ export type ScannedRoutes = {
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.store': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
+    'suppliers.index_names': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -159,6 +160,7 @@ export type ScannedRoutes = {
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
+    'suppliers.index_names': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
@@ -200,6 +202,7 @@ export type ScannedRoutes = {
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
+    'suppliers.index_names': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }

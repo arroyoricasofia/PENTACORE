@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
+import { Title } from '@angular/platform-browser';
 import { Router, ActivatedRoute } from '@angular/router'; // 1. Import ActivatedRoute
 
 @Component({
@@ -11,7 +12,8 @@ import { Router, ActivatedRoute } from '@angular/router'; // 1. Import Activated
   templateUrl: './returns-page.html',
   styleUrl: './returns-page.scss',
 })
-export class ReturnsPage {
+export class ReturnsPage implements OnInit {
+  private titleService = inject(Title);
   requests = [
     {
       id: 'REQ-2026-001',
@@ -31,5 +33,9 @@ export class ReturnsPage {
     // This tells Angular: "Take current URL, add the ID, then add '/details'"
     // Result: /account/returns/REQ-2026-001/details
     this.router.navigate([returnId, 'details'], { relativeTo: this.route });
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Returns');
   }
 }

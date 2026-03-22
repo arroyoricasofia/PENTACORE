@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnChanges } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -10,10 +10,14 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 
+import { InventoryApiService } from '../../../inventory/services/inventory-api';
+import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
+import { finalize } from 'rxjs';
+
 export type ItemStatus = 'normal' | 'low' | 'critical';
 
 export interface InventoryItem {
-  id: string;
+  id: string; // The variation ID for the receiving page
   productName: string;
   variant: string;
   sku: string;
@@ -54,8 +58,11 @@ interface SupplyTypeOption {
 })
 export class SelectFromInventoryModal implements OnChanges {
   @Input() visible = false;
+  @Input() warehouseId = '';
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
+
+  private inventoryApi = inject(InventoryApiService);
 
   searchSuggestions: string[] = [];
 
@@ -86,77 +93,96 @@ export class SelectFromInventoryModal implements OnChanges {
   selectedSupplyType = 'usable';
   allSelected = false;
   selectedCount = 0;
+  loading = false;
 
-  statusTabs: StatusTab[] = [
-    { label: 'All', value: 'all' },
-    { label: 'Normal', value: 'normal' },
-    { label: 'Low Stock', value: 'low' },
-    { label: 'Critical', value: 'critical' },
-  ];
+  get statusTabs(): StatusTab[] {
+    return [
+      { label: 'All', value: 'all' },
+      { label: 'Normal', value: InventoryStatus.IN_STOCK },
+      { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
+      { label: 'Critical', value: InventoryStatus.CRITICAL },
+    ];
+  }
 
-  supplyTypeOptions: SupplyTypeOption[] = [
-    { label: 'Usable', value: 'usable' },
-    { label: 'Semi Damaged', value: 'semi-damaged' },
-    { label: 'Damaged', value: 'damaged' },
-  ];
+  get supplyTypeOptions(): SupplyTypeOption[] {
+    return Object.entries(SupplyType).map(([key, value]) => ({
+      label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
+      value: value as string,
+    }));
+  }
 
-  allItems: InventoryItem[] = [
-    {
-      id: '1',
-      productName: 'Oak Marine Plywood',
-      variant: '4 × 8 ft · Oak · 1/4 6mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      alertLevel: 100,
-      currentStock: 850,
-      orderAmount: null,
-      status: 'normal',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '2',
-      productName: 'Marino Marine Plywood',
-      variant: '4 × 8 ft · Marino · 1/4 6mm',
-      sku: 'MP01-4X8-MARINO-6MM',
-      alertLevel: 30,
-      currentStock: 8,
-      orderAmount: 22,
-      status: 'critical',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '3',
-      productName: 'Walnut Marine Plywood',
-      variant: '4 × 8 ft · Walnut · 1/4 6mm',
-      sku: 'MP01-4X8-WALNUT-6MM',
-      alertLevel: 50,
-      currentStock: 45,
-      orderAmount: 5,
-      status: 'low',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '4',
-      productName: 'Black Walnut Marine Plywood',
-      variant: '4 × 8 ft · Black Walnut · 1/4 6mm',
-      sku: 'MP01-4X8-BLACKWALNUT-6MM',
-      alertLevel: 50,
-      currentStock: 45,
-      orderAmount: 2,
-      status: 'low',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-  ];
-
+  allItems: InventoryItem[] = [];
   filteredItems: InventoryItem[] = [];
 
   ngOnChanges(): void {
     if (this.visible) {
       this.resetModal();
+      this.fetchInventory();
     }
+  }
+
+  fetchInventory(): void {
+    const warehouseId = this.warehouseId;
+    if (!warehouseId) {
+      this.allItems = [];
+      this.applyFilters();
+      return;
+    }
+
+    const statusFilter = this.activeStatus !== 'all' ? [this.activeStatus as InventoryStatus] : undefined;
+
+    this.loading = true;
+    this.inventoryApi
+      .getAll(warehouseId, {
+        page: 1,
+        page_size: 100,
+        time: InventoryReportTime.CLOSING,
+        status: statusFilter,
+      })
+      .pipe(finalize(() => (this.loading = false)))
+      .subscribe(response => {
+        this.allItems = response.data.map((inv: Inventory) => {
+          /**
+           * UI-only aggregation of backend-provided Inventory DTO fields.
+           *
+           * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
+           * `damaged`, and `reserved` as individual numeric fields but does not
+           * provide a pre-computed `available` or `total` field. This summation
+           * is a pure display concern — no business logic is added beyond
+           * aggregating backend-provided values.
+           */
+          const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+
+          /**
+           * Maps backend InventoryStatus enum to local ItemStatus display string.
+           *
+           * Backend limitation: No shared pipe exists in `shared/pipes/` for
+           * InventoryStatus mapping. The InventoryStatus enum returns raw slugs
+           * ('in stock', 'low stock', 'critical', 'out of stock', 'unavailable').
+           * This local mapping is a UI concern until a shared pipe is introduced.
+           */
+          let itemStatus: ItemStatus = 'normal';
+          if (inv.status === InventoryStatus.CRITICAL || inv.status === InventoryStatus.OUT_OF_STOCK) {
+            itemStatus = 'critical';
+          } else if (inv.status === InventoryStatus.LOW_STOCK) {
+            itemStatus = 'low';
+          }
+
+          return {
+            id: inv.variationId.toString(),
+            productName: inv.variation?.product?.name || 'Unknown Product',
+            variant: inv.variation?.name || 'Unknown Variant',
+            sku: inv.variation?.sku || 'N/A',
+            alertLevel: inv.lowStockLevel,
+            currentStock: available,
+            orderAmount: null,
+            status: itemStatus,
+            unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
+            selected: false,
+          };
+        });
+        this.applyFilters();
+      });
   }
 
   resetModal(): void {
@@ -179,9 +205,7 @@ export class SelectFromInventoryModal implements OnChanges {
         item.sku.toLowerCase().includes(q) ||
         item.variant.toLowerCase().includes(q);
 
-      const matchesStatus = this.activeStatus === 'all' || item.status === this.activeStatus;
-
-      return matchesSearch && matchesStatus;
+      return matchesSearch;
     });
 
     this.updateSelectAll();
@@ -189,7 +213,7 @@ export class SelectFromInventoryModal implements OnChanges {
 
   setStatus(status: string): void {
     this.activeStatus = status;
-    this.applyFilters();
+    this.fetchInventory();
   }
 
   onSelectAll(): void {

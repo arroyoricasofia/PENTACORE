@@ -9,264 +9,309 @@
     <p>Receiving Details</p>
   </div>
 
-  <div class="section infoSection">
-    <div class="sectionTitle">
-      {{ isPurchaseOrder ? 'Purchase Information' : 'Transfer Information' }}
+  @if (order) {
+    <div class="section infoSection">
+      <div class="sectionTitle">
+        {{ isPurchaseOrder ? 'Purchase Information' : 'Transfer Information' }}
+      </div>
+      <div class="infoBody">
+        <div class="infoLeft">
+          <p class="infoOrderId">{{ order.orderId }}</p>
+          <p class="infoSource">Source: {{ order.source }}</p>
+          <p class="infoArrival">
+            <i class="pi pi-calendar"></i>
+            Expected date of arrival: {{ order.expectedArrival | date: 'MMM dd, yyyy' }}
+          </p>
+        </div>
+        <div class="infoStats">
+          <div class="statGroup">
+            <span class="statLabel">Items</span>
+            <span class="statValue">{{ order.itemCount }} Products</span>
+          </div>
+          <div class="statGroup">
+            <span class="statLabel">Units</span>
+            <span class="statValue">{{ order.unitCount }} Units</span>
+          </div>
+        </div>
+        <div class="infoStatus">
+          <div class="statusChip">
+            <span class="statusDot"></span>
+            <span>For Arrival</span>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="infoBody">
-      <div class="infoLeft">
-        <p class="infoOrderId">{{ order.orderId }}</p>
-        <p class="infoSource">Source: {{ order.source }}</p>
-        <p class="infoArrival">
-          <i class="pi pi-calendar"></i>
-          Expected date of arrival: {{ order.expectedArrival | date: 'MMM dd, yyyy' }}
-        </p>
-      </div>
-      <div class="infoStats">
-        <div class="statGroup">
-          <span class="statLabel">Items</span>
-          <span class="statValue">{{ order.itemCount }} Products</span>
-        </div>
-        <div class="statGroup">
-          <span class="statLabel">Units</span>
-          <span class="statValue">{{ order.unitCount }} Units</span>
-        </div>
-      </div>
-      <div class="infoStatus">
-        <div class="statusChip">
-          <span class="statusDot"></span>
-          <span>For Arrival</span>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div class="section verificationSection">
-    <div class="sectionTitle">Items Verification</div>
-    <table class="verificationTable">
-      <thead>
-        <tr class="tableHeaderRow">
-          <th class="colProduct">Product</th>
-          <th class="colExpected">Expected</th>
-          <th class="colReceived">Received</th>
-          <th class="colDifference">Difference</th>
-          <th class="colDamaged">Damaged</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (item of items; track item.id) {
-          <tr class="tableRow" [ngClass]="getRowClass(item)">
-            <td class="colProduct">
-              <p class="itemName">{{ item.productName }}</p>
-              <p class="itemVariant">{{ item.variant }}</p>
-              <p class="itemSku">{{ item.sku }}</p>
-            </td>
-            <td class="colExpected">
-              <span class="expectedQty">{{ item.expected }}</span>
-            </td>
-            <td class="colReceived">
-              <p-inputnumber
-                [(ngModel)]="item.received"
-                [showButtons]="true"
-                [min]="0"
-                size="small"
-                inputStyleClass="receivedInput"
-                [disabled]="isViewOnly"
-                (ngModelChange)="onReceivedChange()"
-              />
-            </td>
-            <td class="colDifference">
-              <span class="diffValue" [ngClass]="getDiffClass(item)">
-                {{ getDifference(item) }}
-              </span>
-            </td>
-            <td class="colDamaged">
-              <div class="damagedGroup">
-                <label class="damagedLabel" for="damaged-{{ item.id }}">Damaged:</label>
-                <p-inputnumber
-                  id="damaged-{{ item.id }}"
-                  [(ngModel)]="item.damaged"
-                  [showButtons]="true"
-                  [min]="0"
-                  size="small"
-                  inputStyleClass="damagedInput"
-                  [disabled]="isViewOnly"
-                  (ngModelChange)="recalcTotals()"
-                />
-                <label class="damagedLabel" for="semiDamaged-{{ item.id }}">Semi Damaged:</label>
-                <p-inputnumber
-                  id="semiDamaged-{{ item.id }}"
-                  [(ngModel)]="item.semiDamaged"
-                  [showButtons]="true"
-                  [min]="0"
-                  size="small"
-                  inputStyleClass="damagedInput"
-                  [disabled]="isViewOnly"
-                  (ngModelChange)="recalcTotals()"
-                />
-              </div>
-            </td>
+    <div class="section verificationSection">
+      <div class="sectionTitle">Items Verification</div>
+      <table class="verificationTable">
+        <thead>
+          <tr class="tableHeaderRow">
+            <th class="colProduct">Product</th>
+            <th class="colExpected">Expected</th>
+            <th class="colReceived">Received</th>
+            <th class="colDifference">Difference</th>
+            <th class="colDamaged">Damaged</th>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (item of items; track item.id) {
+            <tr class="tableRow" [ngClass]="getRowClass(item)">
+              <td class="colProduct">
+                <p class="itemName">{{ item.productName }}</p>
+                <p class="itemVariant">{{ item.variant }}</p>
+                <p class="itemSku">{{ item.sku }}</p>
+              </td>
+              <td class="colExpected">
+                <span class="expectedQty">{{ item.expected }}</span>
+              </td>
+              <td class="colReceived">
+                <p-inputnumber
+                  [(ngModel)]="item.received"
+                  [showButtons]="true"
+                  [min]="0"
+                  size="small"
+                  inputStyleClass="receivedInput"
+                  [disabled]="isViewOnly"
+                  (ngModelChange)="onReceivedChange()"
+                />
+              </td>
+              <td class="colDifference">
+                <span class="diffValue" [ngClass]="getDiffClass(item)">
+                  {{ getDifference(item) }}
+                </span>
+              </td>
+              <td class="colDamaged">
+                <div class="damagedGroup">
+                  <label class="damagedLabel" for="damaged-{{ item.id }}">Damaged:</label>
+                  <p-inputnumber
+                    id="damaged-{{ item.id }}"
+                    [(ngModel)]="item.damaged"
+                    [showButtons]="true"
+                    [min]="0"
+                    size="small"
+                    inputStyleClass="damagedInput"
+                    [disabled]="isViewOnly"
+                    (ngModelChange)="recalcTotals()"
+                  />
+                  <label class="damagedLabel" for="semiDamaged-{{ item.id }}">Semi Damaged:</label>
+                  <p-inputnumber
+                    id="semiDamaged-{{ item.id }}"
+                    [(ngModel)]="item.semiDamaged"
+                    [showButtons]="true"
+                    [min]="0"
+                    size="small"
+                    inputStyleClass="damagedInput"
+                    [disabled]="isViewOnly"
+                    (ngModelChange)="recalcTotals()"
+                  />
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
 
-  <div class="section confirmationSection">
-    <div class="sectionTitle">Confirmation</div>
+    <div class="section confirmationSection">
+      <div class="sectionTitle">Confirmation</div>
 
-    <!-- Validation summary banner — only after a failed submit attempt -->
-    @if (submitted && !isConfirmationValid) {
-      <div class="validationBanner">
-        <i class="pi pi-exclamation-circle"></i>
-        <span>Please fill in all required fields before confirming.</span>
-      </div>
-    }
-
-    <div class="confirmationBody">
-      <div class="confirmationForm">
-        <div class="formRow">
-          <div class="formField" [class.fieldError]="isFieldInvalid('arrivalDate')">
-            <label class="fieldLabel" for="arrival-date">
-              Date of Arrival <span class="required">*</span>
-            </label>
-            <p-datepicker
-              id="arrival-date"
-              [(ngModel)]="confirmation.arrivalDate"
-              [showIcon]="true"
-              [iconDisplay]="'input'"
-              [disabled]="isViewOnly"
-              placeholder="mm/dd/yyyy"
-              styleClass="confirmDatepicker"
-            />
-            @if (isFieldInvalid('arrivalDate')) {
-              <span class="errorMsg">Date of Arrival is required</span>
-            }
-          </div>
-          <div class="formField" [class.fieldError]="isFieldInvalid('verificationDate')">
-            <label class="fieldLabel" for="verification-date">
-              Verification Date <span class="required">*</span>
-            </label>
-            <p-datepicker
-              id="verification-date"
-              [(ngModel)]="confirmation.verificationDate"
-              [showIcon]="true"
-              [iconDisplay]="'input'"
-              [disabled]="isViewOnly"
-              placeholder="mm/dd/yyyy"
-              styleClass="confirmDatepicker"
-            />
-            @if (isFieldInvalid('verificationDate')) {
-              <span class="errorMsg">Verification Date is required</span>
-            }
-          </div>
+      <!-- Validation summary banner — only after a failed submit attempt -->
+      @if (submitted && !isConfirmationValid) {
+        <div class="validationBanner">
+          <i class="pi pi-exclamation-circle"></i>
+          <span>Please fill in all required fields before confirming.</span>
         </div>
-        <div class="formRow">
-          <div class="formField fullWidth" [class.fieldError]="isFieldInvalid('assistantAdmin')">
-            <label class="fieldLabel" for="assistant-admin">
-              Assistant Administrator <span class="required">*</span>
-            </label>
-            <p-select
-              id="assistant-admin"
-              [options]="adminOptions"
-              [(ngModel)]="confirmation.assistantAdmin"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Select administrator"
-              [disabled]="isViewOnly"
-              styleClass="confirmSelect"
-            />
-            @if (isFieldInvalid('assistantAdmin')) {
-              <span class="errorMsg">Assistant Administrator is required</span>
-            }
-          </div>
-          <div
-            class="formField fullWidth"
-            [class.fieldError]="isFieldInvalid('warehouseSupervisor')"
-          >
-            <label class="fieldLabel" for="warehouse-supervisor">
-              Warehouse Supervisor <span class="required">*</span>
-            </label>
-            <p-select
-              id="warehouse-supervisor"
-              [options]="supervisorOptions"
-              [(ngModel)]="confirmation.warehouseSupervisor"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Select supervisor"
-              [disabled]="isViewOnly"
-              styleClass="confirmSelect"
-            />
-            @if (isFieldInvalid('warehouseSupervisor')) {
-              <span class="errorMsg">Warehouse Supervisor is required</span>
-            }
-          </div>
-        </div>
-        <div class="formField">
-          <label class="fieldLabel" for="verification-notes">Verification Notes</label>
-          <textarea
-            id="verification-notes"
-            [(ngModel)]="confirmation.notes"
-            placeholder="Enter notes here"
-            class="notesInput"
-            rows="4"
-            [disabled]="isViewOnly"
-          ></textarea>
-        </div>
-      </div>
+      }
 
-      <!-- Right: Totals + Discrepancies -->
-      <div class="confirmationRight">
-        <div class="totalsRow">
-          <div class="totalItem">
-            <span class="totalLabel">Expected</span>
-            <span class="totalValue">{{ totals.expected }} Units</span>
-          </div>
-          <div class="totalItem">
-            <span class="totalLabel">Received</span>
-            <span class="totalValue">{{ totals.received }} Units</span>
-          </div>
-          <div class="totalItem">
-            <span class="totalLabel">Damaged</span>
-            <span class="totalValue">{{ totals.damaged }} Units</span>
-          </div>
-          <div class="totalItem">
-            <span class="totalLabel">Semi Damaged</span>
-            <span class="totalValue">{{ totals.semiDamaged }} Units</span>
-          </div>
-          <div class="totalItem">
-            <span class="totalLabel">Usable Stock</span>
-            <span class="totalValue">{{ totals.usableStock }} Units</span>
-          </div>
-        </div>
-
-        @if (discrepancies.length > 0) {
-          <div class="discrepancyBox">
-            <div class="discrepancyHeader">
-              <i class="pi pi-exclamation-triangle discIcon"></i>
-              <span class="discTitle">Discrepancies Detected</span>
-            </div>
-            <ul class="discrepancyList">
-              @for (msg of discrepancies; track $index) {
-                <li>{{ msg }}</li>
+      <div class="confirmationBody">
+        <div class="confirmationForm">
+          <div class="formRow">
+            <div class="formField" [class.fieldError]="isFieldInvalid('arrivalDate')">
+              <label class="fieldLabel" for="arrival-date">
+                Date of Arrival <span class="required">*</span>
+              </label>
+              <p-datepicker
+                id="arrival-date"
+                [(ngModel)]="confirmation.arrivalDate"
+                [showIcon]="true"
+                [iconDisplay]="'input'"
+                [disabled]="isViewOnly"
+                placeholder="mm/dd/yyyy"
+                styleClass="confirmDatepicker"
+              />
+              @if (isFieldInvalid('arrivalDate')) {
+                <span class="errorMsg">Date of Arrival is required</span>
               }
-            </ul>
+            </div>
+            <div class="formField" [class.fieldError]="isFieldInvalid('verificationDate')">
+              <label class="fieldLabel" for="verification-date">
+                Verification Date <span class="required">*</span>
+              </label>
+              <p-datepicker
+                id="verification-date"
+                [(ngModel)]="confirmation.verificationDate"
+                [showIcon]="true"
+                [iconDisplay]="'input'"
+                [disabled]="isViewOnly"
+                placeholder="mm/dd/yyyy"
+                styleClass="confirmDatepicker"
+              />
+              @if (isFieldInvalid('verificationDate')) {
+                <span class="errorMsg">Verification Date is required</span>
+              }
+            </div>
           </div>
-        }
+          <div class="formRow">
+            <div class="formField fullWidth" [class.fieldError]="isFieldInvalid('assistantAdmin')">
+              <label class="fieldLabel" for="assistant-admin">
+                Assistant Administrator <span class="required">*</span>
+              </label>
+              <p-select
+                id="assistant-admin"
+                [options]="adminOptions"
+                [(ngModel)]="confirmation.assistantAdmin"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select administrator"
+                [disabled]="isViewOnly"
+                styleClass="confirmSelect"
+              />
+              @if (isFieldInvalid('assistantAdmin')) {
+                <span class="errorMsg">Assistant Administrator is required</span>
+              }
+            </div>
+            <div
+              class="formField fullWidth"
+              [class.fieldError]="isFieldInvalid('warehouseSupervisor')"
+            >
+              <label class="fieldLabel" for="warehouse-supervisor">
+                Warehouse Supervisor <span class="required">*</span>
+              </label>
+              <p-select
+                id="warehouse-supervisor"
+                [options]="supervisorOptions"
+                [(ngModel)]="confirmation.warehouseSupervisor"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select supervisor"
+                [disabled]="isViewOnly"
+                styleClass="confirmSelect"
+              />
+              @if (isFieldInvalid('warehouseSupervisor')) {
+                <span class="errorMsg">Warehouse Supervisor is required</span>
+              }
+            </div>
+          </div>
+          <div class="formField">
+            <label class="fieldLabel" for="verification-notes">Verification Notes</label>
+            <textarea
+              id="verification-notes"
+              [(ngModel)]="confirmation.notes"
+              placeholder="Enter notes here"
+              class="notesInput"
+              rows="4"
+              [disabled]="isViewOnly"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Right: Totals + Discrepancies -->
+        <div class="confirmationRight">
+          <div class="totalsRow">
+            <div class="totalItem">
+              <span class="totalLabel">Expected</span>
+              <span class="totalValue">{{ totals.expected }} Units</span>
+            </div>
+            <div class="totalItem">
+              <span class="totalLabel">Received</span>
+              <span class="totalValue">{{ totals.received }} Units</span>
+            </div>
+            <div class="totalItem">
+              <span class="totalLabel">Damaged</span>
+              <span class="totalValue">{{ totals.damaged }} Units</span>
+            </div>
+            <div class="totalItem">
+              <span class="totalLabel">Semi Damaged</span>
+              <span class="totalValue">{{ totals.semiDamaged }} Units</span>
+            </div>
+            <div class="totalItem">
+              <span class="totalLabel">Usable Stock</span>
+              <span class="totalValue">{{ totals.usableStock }} Units</span>
+            </div>
+          </div>
+
+          @if (discrepancies.length > 0) {
+            <div class="discrepancyBox">
+              <div class="discrepancyHeader">
+                <i class="pi pi-exclamation-triangle discIcon"></i>
+                <span class="discTitle">Discrepancies Detected</span>
+              </div>
+              <ul class="discrepancyList">
+                @for (msg of discrepancies; track $index) {
+                  <li>{{ msg }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="formFooter">
-    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-    @if (!isViewOnly) {
-      <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />
-      <p-button
-        [label]="isPurchaseOrder ? 'Confirm Order' : 'Confirm Transfer'"
-        severity="primary"
-        (onClick)="onConfirm()"
-        class="confirmBtn"
-      />
-    }
-  </div>
+    <div class="formFooter">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+      @if (!isViewOnly) {
+        <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />
+        <p-button
+          [label]="isPurchaseOrder ? 'Confirm Order' : 'Confirm Transfer'"
+          severity="primary"
+          (onClick)="onConfirm()"
+          class="confirmBtn"
+        />
+      }
+    </div>
+  } @else {
+    <!-- Skeleton loader -->
+    <div class="section infoSection">
+      <div class="sectionTitle"><p-skeleton width="15rem" height="1.5rem" /></div>
+      <div class="infoBody">
+        <div class="infoLeft">
+          <p-skeleton width="10rem" height="1.5rem" styleClass="mb-2" />
+          <p-skeleton width="12rem" height="1.2rem" styleClass="mb-2" />
+          <p-skeleton width="14rem" height="1.2rem" />
+        </div>
+        <div class="infoStats">
+          <div class="statGroup">
+            <p-skeleton width="4rem" height="1rem" styleClass="mb-1" />
+            <p-skeleton width="6rem" height="1.5rem" />
+          </div>
+          <div class="statGroup">
+            <p-skeleton width="4rem" height="1rem" styleClass="mb-1" />
+            <p-skeleton width="6rem" height="1.5rem" />
+          </div>
+        </div>
+        <div class="infoStatus">
+          <p-skeleton width="8rem" height="2rem" borderRadius="16px" />
+        </div>
+      </div>
+    </div>
+    
+    <div class="section verificationSection">
+      <div class="sectionTitle"><p-skeleton width="12rem" height="1.5rem" /></div>
+      <p-skeleton width="100%" height="15rem" />
+    </div>
+    
+    <div class="section confirmationSection">
+      <div class="sectionTitle"><p-skeleton width="10rem" height="1.5rem" /></div>
+      <div style="margin-top: 1rem;"><p-skeleton width="100%" height="20rem" /></div>
+    </div>
+    
+    <div class="formFooter" style="display: flex; gap: 1rem; justify-content: flex-end; width: 100%;">
+      <p-skeleton width="6rem" height="2.5rem" />
+      @if (!isViewOnly) {
+        <p-skeleton width="6rem" height="2.5rem" />
+        <p-skeleton width="10rem" height="2.5rem" />
+      }
+    </div>
+  }
 </div>

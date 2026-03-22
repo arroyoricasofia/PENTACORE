@@ -17,8 +17,8 @@
       <input
         type="text"
         [(ngModel)]="searchQuery"
-        (ngModelChange)="applyFilters()"
-        placeholder="Search by Order ID, Transfer ID..."
+        (ngModelChange)="applySearch()"
+        placeholder="Search by Order ID..."
         class="searchInput"
       />
     </div>
@@ -38,43 +38,50 @@
 
     <!-- Orders List -->
     <div class="ordersList">
-      @for (order of filteredOrders; track order.id) {
-        <div
-          class="orderCard"
-          role="button"
-          tabindex="0"
-          [class.selected]="isSelected(order.id)"
-          (click)="toggleOrder(order)"
-          (keydown.enter)="toggleOrder(order)"
-          (keydown.space)="toggleOrder(order)"
-        >
-          <div class="orderIcon">
-            <i class="pi pi-file-edit"></i>
-          </div>
-          <div class="orderInfo">
-            <div class="orderTitleRow">
-              <span class="orderId">{{ order.id }}</span>
-              @if (order.status) {
-                <span class="statusChip" [ngClass]="getStatusClass(order.status)">
-                  <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
-                  {{ order.status }}
-                </span>
-              }
-            </div>
-            <div class="orderMeta">
-              <span>{{ order.type }}</span>
-              <span>{{ order.date }}</span>
-              <span>{{ order.warehouse }}</span>
-            </div>
-          </div>
-          @if (isSelected(order.id)) {
-            <i class="pi pi-check-circle selectedIcon"></i>
-          }
+      @if (isLoading) {
+        <div class="loadingState" style="text-align: center; padding: 2rem;">
+          <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" animationDuration=".5s"></p-progressSpinner>
+          <div style="margin-top: 1rem; color: #64748b; font-size: 0.875rem;">Fetching orders...</div>
         </div>
-      }
+      } @else {
+        @for (order of filteredOrders; track order.id) {
+          <div
+            class="orderCard"
+            role="button"
+            tabindex="0"
+            [class.selected]="isSelected(order.id)"
+            (click)="toggleOrder(order)"
+            (keydown.enter)="toggleOrder(order)"
+            (keydown.space)="toggleOrder(order)"
+          >
+            <div class="orderIcon">
+              <i class="pi pi-file-edit"></i>
+            </div>
+            <div class="orderInfo">
+              <div class="orderTitleRow">
+                <span class="orderId">{{ order.id }}</span>
+                @if (order.status) {
+                  <span class="statusChip" [ngClass]="getStatusClass(order.status)">
+                    <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+                    {{ order.status }}
+                  </span>
+                }
+              </div>
+              <div class="orderMeta">
+                <span>{{ order.type }}</span>
+                <span>{{ order.date }}</span>
+                <span>{{ order.warehouse }}</span>
+              </div>
+            </div>
+            @if (isSelected(order.id)) {
+              <i class="pi pi-check-circle selectedIcon"></i>
+            }
+          </div>
+        }
 
-      @if (filteredOrders.length === 0) {
-        <div class="emptyState">No orders found.</div>
+        @if (filteredOrders.length === 0) {
+          <div class="emptyState">No orders found.</div>
+        }
       }
     </div>
   </div>
@@ -88,7 +95,7 @@
           label="Attach Selected"
           severity="primary"
           (onClick)="onAttach()"
-          [disabled]="selectedOrders.length === 0"
+          [disabled]="selectedOrders.length === 0 || isLoading"
         />
       </div>
     </div>

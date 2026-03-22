@@ -133,24 +133,27 @@ router.resource('budgeting', controllers.Budgetings).apiOnly()
 // Address
 router.get('address/countries', [controllers.Addresses, 'getCountries'])
 
-// Inventory orders
-router
-  .resource('inventory-orders', controllers.InventoryOrders)
-  .apiOnly()
-  .only(['index', 'show', 'destroy'])
-
-// Inventory order items
-router
-  .resource('inventory-orders.items', controllers.InventoryOrderItems)
-  .apiOnly()
-  .only(['store', 'update', 'destroy'])
-
-// Purchase orders
-router.resource('purchase-orders', controllers.PurchaseOrders).apiOnly().only(['store', 'update'])
-router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
-
 router
   .group(() => {
+    // Inventory orders
+    router
+      .resource('inventory-orders', controllers.InventoryOrders)
+      .apiOnly()
+      .only(['index', 'show', 'destroy'])
+
+    // Inventory order items
+    router
+      .resource('inventory-orders.items', controllers.InventoryOrderItems)
+      .apiOnly()
+      .only(['store', 'update', 'destroy'])
+
+    // Purchase orders
+    router
+      .resource('purchase-orders', controllers.PurchaseOrders)
+      .apiOnly()
+      .only(['store', 'update'])
+    router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
+
     // Transfer orders
     router
       .resource('transfer-orders', controllers.TransferOrders)
@@ -172,4 +175,5 @@ router
   .only(['index', 'store', 'show'])
 
 // Supplier
+router.get('suppliers/names', [controllers.Suppliers, 'indexNames'])
 router.resource('suppliers', controllers.Suppliers).apiOnly()

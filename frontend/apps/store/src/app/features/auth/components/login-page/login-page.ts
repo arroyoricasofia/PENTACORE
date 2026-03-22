@@ -75,4 +75,8 @@ export class LoginPage {
       },
     });
   }
+
+  ngOnInit() {
+    this.titleService.setTitle('Login');
+  }
 }

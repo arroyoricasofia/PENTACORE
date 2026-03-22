@@ -1,8 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
@@ -15,6 +14,7 @@ import {
   WarehouseFilterModal,
   WarehouseFilters,
 } from '../warehouse-filter-modal/warehouse-filter-modal';
+import { WarehouseApiService } from '../../services/warehouse-api';
 
 export interface Warehouse {
   id: string;
@@ -46,42 +46,18 @@ export class WarehousePage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private warehouseApi = inject(WarehouseApiService);
 
   showFilterModal = false;
 
   searchQuery = '';
 
-  warehouses: Warehouse[] = [
-    {
-      id: '1',
-      name: 'Warehouse A',
-      code: 'WH-01 Mandaluyong',
-      address: '123 Street name, City, Philippines',
-      status: 'Operational',
-      releases: 245,
-    },
-    {
-      id: '2',
-      name: 'Warehouse B',
-      code: 'WH-02 Bulacan',
-      address: '123 Street name, City, Philippines',
-      status: 'Operational',
-      releases: 312,
-    },
-    {
-      id: '3',
-      name: 'Warehouse C',
-      code: 'WH-03 Manila',
-      address: '123 Street name, City, Philippines',
-      status: 'Offline',
-      releases: 0,
-    },
-  ];
+  warehouses: Warehouse[] = [];
 
   filteredWarehouses: Warehouse[] = [];
 
   ngOnInit(): void {
-    this.applyFilters();
+    this.loadWarehouses();
 
     const toast = this.route.snapshot.queryParamMap.get('toast');
     if (toast === 'created' || toast === 'updated') {
@@ -98,6 +74,20 @@ export class WarehousePage implements OnInit {
     }
   }
 
+  loadWarehouses(): void {
+    this.warehouseApi.getAll().subscribe((data) => {
+      this.warehouses = data.map((w) => ({
+        id: w.id,
+        name: w.name,
+        code: w.id.substring(0, 8).toUpperCase(),
+        address: w.address?.addressLine || 'No Address',
+        status: w.isActive ? 'Operational' : 'Offline',
+        releases: 0, // Placeholder
+      }));
+      this.applyFilters();
+    });
+  }
+
   searchSuggestions: string[] = [];
 
   onSearch(event: { query: string }): void {
@@ -105,7 +95,7 @@ export class WarehousePage implements OnInit {
 
     // Build suggestions from name, code, and address fields
     const matches = new Set<string>();
-    this.warehouses.forEach(w => {
+    this.warehouses.forEach((w) => {
       if (w.name.toLowerCase().includes(q)) matches.add(w.name);
       if (w.code.toLowerCase().includes(q)) matches.add(w.code);
       if (w.address.toLowerCase().includes(q)) matches.add(w.address);
@@ -126,7 +116,7 @@ export class WarehousePage implements OnInit {
       return;
     }
     this.filteredWarehouses = this.warehouses.filter(
-      w =>
+      (w) =>
         w.name.toLowerCase().includes(q) ||
         w.code.toLowerCase().includes(q) ||
         w.address.toLowerCase().includes(q)
@@ -160,3 +150,4 @@ export class WarehousePage implements OnInit {
     });
   }
 }
+

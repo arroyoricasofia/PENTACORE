@@ -100,7 +100,7 @@
 
   <!-- Orders List -->
   <div class="ordersList">
-    @if (filteredOrders.length === 0) {
+    @if (paginatedOrders.length === 0) {
       <div class="emptyState">
         <i class="pi pi-inbox emptyIcon"></i>
         <p>No orders found.</p>
@@ -111,8 +111,8 @@
       <div class="orderRow">
         <!-- Order Info -->
         <div class="orderInfo">
-          <p class="orderId">{{ order.orderId }}</p>
-          <p class="warehouseName">{{ order.warehouse }}</p>
+          <p class="orderId">{{ order.id }}</p>
+          <p class="warehouseName">{{ getSourceLabel(order) }} → {{ order.warehouse?.name || 'Unknown Warehouse' }}</p>
           <p class="arrivalDate">
             <i class="pi pi-calendar calendarIcon"></i>
             {{
@@ -120,21 +120,16 @@
                 ? 'Date of arrival: '
                 : 'Expected date of arrival: '
             }}
-            {{ order.expectedArrival | date: 'MMM dd, yyyy' }}
+            {{ order.expectedDeliveryDate | date: 'MMM dd, yyyy' }}
           </p>
         </div>
 
         <!-- Items & Units -->
-        <div class="orderStats">
-          <div class="statGroup">
-            <span class="statLabel">Items</span>
-            <span class="statValue">{{ order.itemCount }} Products</span>
-          </div>
-          <div class="statGroup">
-            <span class="statLabel">Units</span>
-            <span class="statValue">{{ order.unitCount }} Units</span>
-          </div>
-        </div>
+        <!--
+          NOTE: The InventoryOrder DTO does not expose pre-computed item count
+          or unit count summary fields. These stats are omitted until the
+          backend provides the relevant metadata in its response.
+        -->
 
         <!-- Status Badge -->
         <div class="statusBadge">
@@ -146,7 +141,7 @@
 
         <!-- Actions -->
         <div class="orderActions">
-          @if (order.status === 'forArrival') {
+          @if (order.status === 'pending' || order.status === 'shipped') {
             <p-button
               label="Review and Confirm"
               severity="primary"
@@ -170,8 +165,8 @@
   </div>
   <p-paginator
     [rows]="pageSize"
-    [totalRecords]="filteredOrders.length"
-    [rowsPerPageOptions]="[5, 10, 20]"
+    [totalRecords]="totalRecords"
+    [rowsPerPageOptions]="[20]"
     [first]="currentPage * pageSize"
     (onPageChange)="onPageChange($event)"
     styleClass="receivingPaginator"

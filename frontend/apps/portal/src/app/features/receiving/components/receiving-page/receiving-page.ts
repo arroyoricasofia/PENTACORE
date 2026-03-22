@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,24 +11,18 @@ import { MenuItem, MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
-
-export type OrderStatus = 'forArrival' | 'pending' | 'completed' | 'cancelled';
-
-export interface ReceivingOrder {
-  id: string;
-  orderId: string;
-  warehouse: string;
-  expectedArrival: Date;
-  itemCount: number;
-  unitCount: number;
-  status: OrderStatus;
-}
+import { InventoryOrderApiService } from '../../services/inventory-order-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { InventoryOrder, InventoryOrderStatus, InventoryOrderType } from '@pentacore/models';
+import { InventoryOrderIndexRequestRaw } from '@pentacore/validators';
+import { Subject, takeUntil } from 'rxjs';
 
 interface StatusTab {
   label: string;
   value: string;
   count: number;
 }
+
 @Component({
   selector: 'app-receiving-page',
   imports: [
@@ -48,20 +42,31 @@ interface StatusTab {
   templateUrl: './receiving-page.html',
   styleUrl: './receiving-page.scss',
 })
-export class ReceivingPage implements OnInit {
+export class ReceivingPage implements OnInit, OnDestroy {
   private router = inject(Router);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
+  private apiService = inject(InventoryOrderApiService);
+  private warehouseApi = inject(WarehouseApiService);
+  private cdr = inject(ChangeDetectorRef);
+  private destroy$ = new Subject<void>();
 
   searchQuery = '';
   searchSuggestions: string[] = [];
   activeTab = 'all';
   selectedSort = 'Date';
-  selectedWarehouse = 'All Warehouses';
+  selectedWarehouse = 'all';
 
-  pageSize = 10;
+  pageSize = 20; // Backend limits to 20
   currentPage = 0;
-  paginatedOrders: ReceivingOrder[] = [];
+  /**
+   * Backend limitation: `InventoryOrdersService.inventoryOrdersIndex()`
+   * returns a plain array with no total count metadata. The paginator's
+   * totalRecords is estimated: if the backend returned a full page (20 items),
+   * we assume at least one more page exists.
+   */
+  totalRecords = 0;
+  paginatedOrders: InventoryOrder[] = [];
 
   sortMenuItems: MenuItem[] = [
     {
@@ -88,82 +93,23 @@ export class ReceivingPage implements OnInit {
   ];
 
   warehouseOptions = [
-    { label: 'All Warehouses', value: 'All Warehouses' },
-    { label: 'Warehouse A', value: 'Warehouse A' },
-    { label: 'Warehouse B', value: 'Warehouse B' },
+    { label: 'All Warehouses', value: 'all' },
   ];
 
-  allOrders: ReceivingOrder[] = [
-    {
-      id: '1',
-      orderId: 'PO-2025-4234',
-      warehouse: 'Warehouse A',
-      expectedArrival: new Date('2025-12-20'),
-      itemCount: 12,
-      unitCount: 145,
-      status: 'forArrival',
-    },
-    {
-      id: '2',
-      orderId: 'PO-2025-4234',
-      warehouse: 'Warehouse B',
-      expectedArrival: new Date('2025-12-20'),
-      itemCount: 12,
-      unitCount: 145,
-      status: 'forArrival',
-    },
-    {
-      id: '3',
-      orderId: 'TO-2025-5936',
-      warehouse: 'Warehouse A',
-      expectedArrival: new Date('2025-12-20'),
-      itemCount: 12,
-      unitCount: 145,
-      status: 'cancelled',
-    },
-    {
-      id: '4',
-      orderId: 'TO-2025-5936',
-      warehouse: 'Warehouse B',
-      expectedArrival: new Date('2025-12-20'),
-      itemCount: 12,
-      unitCount: 145,
-      status: 'completed',
-    },
-    {
-      id: '5',
-      orderId: 'TO-2025-5936',
-      warehouse: 'Warehouse A',
-      expectedArrival: new Date('2025-12-20'),
-      itemCount: 12,
-      unitCount: 145,
-      status: 'completed',
-    },
-    {
-      id: '6',
-      orderId: 'TO-2025-5936',
-      warehouse: 'Warehouse B',
-      expectedArrival: new Date('2025-12-20'),
-      itemCount: 12,
-      unitCount: 145,
-      status: 'completed',
-    },
-    {
-      id: '7',
-      orderId: 'TO-2025-5936',
-      warehouse: 'Warehouse A',
-      expectedArrival: new Date('2025-12-20'),
-      itemCount: 12,
-      unitCount: 145,
-      status: 'completed',
-    },
+  tabs: StatusTab[] = [
+    { label: 'All', value: 'all', count: 0 },
+    { label: 'Pending', value: 'pending', count: 0 },
+    { label: 'Completed', value: 'completed', count: 0 },
+    { label: 'Cancelled', value: 'cancelled', count: 0 },
   ];
 
-  filteredOrders: ReceivingOrder[] = [];
-  tabs: StatusTab[] = [];
+  /** NOTE: Backend `InventoryOrderApiService.getAll()` returns a plain `InventoryOrder[]`
+   * with no pre-computed per-status count metadata. Tab counts are intentionally
+   * not displayed until the backend provides summary data in its response. */
 
   ngOnInit(): void {
-    this.applyFilters();
+    this.loadWarehouses();
+    this.loadData();
 
     const messages: Record<string, { severity: string; summary: string; detail: string }> = {
       created: {
@@ -189,62 +135,55 @@ export class ReceivingPage implements OnInit {
     }
   }
 
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  loadWarehouses(): void {
+    this.warehouseApi.getAll().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (warehouses) => {
+        this.warehouseOptions = [
+          { label: 'All Warehouses', value: 'all' },
+          ...warehouses.map(w => ({ label: w.name, value: w.id as string }))
+        ];
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadData(): void {
+    const params: InventoryOrderIndexRequestRaw = {
+      page: this.currentPage + 1,
+    };
+
+    if (this.activeTab !== 'all') {
+      params.status = this.activeTab as InventoryOrderStatus;
+    }
+
+    if (this.selectedWarehouse !== 'all') {
+      params.warehouse_id = this.selectedWarehouse;
+    }
+
+    this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((orders: InventoryOrder[]) => {
+      this.paginatedOrders = orders;
+      /**
+       * Estimate total records for the paginator since the backend does not
+       * return a total count. If a full page was returned, assume at least
+       * one more page exists. Otherwise the current offset + count is the end.
+       */
+      if (orders.length === this.pageSize) {
+        this.totalRecords = (this.currentPage + 2) * this.pageSize;
+      } else {
+        this.totalRecords = this.currentPage * this.pageSize + orders.length;
+      }
+      this.cdr.detectChanges();
+    });
+  }
+
   applyFilters(): void {
-    const q = (typeof this.searchQuery === 'string' ? this.searchQuery : '').toLowerCase();
-    let result = [...this.allOrders];
-
-    if (q.trim()) {
-      result = result.filter(
-        o => o.orderId.toLowerCase().includes(q) || o.warehouse.toLowerCase().includes(q)
-      );
-    }
-
-    if (this.selectedWarehouse !== 'All Warehouses') {
-      result = result.filter(o => o.warehouse === this.selectedWarehouse);
-    }
-
-    // Sort
-    if (this.selectedSort === 'Date') {
-      result.sort((a, b) => b.expectedArrival.getTime() - a.expectedArrival.getTime());
-    } else if (this.selectedSort === 'Order ID') {
-      result.sort((a, b) => a.orderId.localeCompare(b.orderId));
-    } else if (this.selectedSort === 'Warehouse') {
-      result.sort((a, b) => a.warehouse.localeCompare(b.warehouse));
-    }
-
-    // Build tab counts from full unfiltered list
-    const all = this.allOrders;
-    this.tabs = [
-      { label: 'All', value: 'all', count: all.length },
-      {
-        label: 'Pending',
-        value: 'pending',
-        count: all.filter(o => o.status === 'forArrival').length,
-      },
-      {
-        label: 'Completed',
-        value: 'completed',
-        count: all.filter(o => o.status === 'completed').length,
-      },
-      {
-        label: 'Cancelled',
-        value: 'cancelled',
-        count: all.filter(o => o.status === 'cancelled').length,
-      },
-    ];
-
-    // Filter by tab
-    if (this.activeTab === 'pending') {
-      result = result.filter(o => o.status === 'forArrival');
-    } else if (this.activeTab === 'completed') {
-      result = result.filter(o => o.status === 'completed');
-    } else if (this.activeTab === 'cancelled') {
-      result = result.filter(o => o.status === 'cancelled');
-    }
-
-    this.filteredOrders = result;
     this.currentPage = 0;
-    this.updatePagination();
+    this.loadData();
   }
 
   setTab(tab: string): void {
@@ -253,15 +192,7 @@ export class ReceivingPage implements OnInit {
   }
 
   onSearch(event: AutoCompleteCompleteEvent): void {
-    const q = event.query.toLowerCase();
-    const matches = new Set<string>();
-    this.allOrders.forEach(o => {
-      if (o.orderId.toLowerCase().includes(q)) matches.add(o.orderId);
-      if (o.warehouse.toLowerCase().includes(q)) matches.add(o.warehouse);
-    });
-    this.searchSuggestions = Array.from(matches);
     this.searchQuery = event.query;
-    this.applyFilters();
   }
 
   onSearchClear(): void {
@@ -269,9 +200,8 @@ export class ReceivingPage implements OnInit {
     this.applyFilters();
   }
 
-  onFilter(): void {
-    console.log('Open filter modal');
-  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  onFilter(): void {}
 
   onSuppliers(): void {
     this.router.navigate(['/receiving/suppliers']);
@@ -281,64 +211,98 @@ export class ReceivingPage implements OnInit {
     this.router.navigate(['/receiving/create']);
   }
 
-  onReviewAndConfirm(order: ReceivingOrder): void {
+  onReviewAndConfirm(order: InventoryOrder): void {
     this.router.navigate(['/receiving/details'], { queryParams: { id: order.id } });
   }
 
-  onViewDetails(order: ReceivingOrder): void {
+  onViewDetails(order: InventoryOrder): void {
     this.router.navigate(['/receiving/details'], {
-      queryParams: { id: order.id, view: 'true' }, // ✅ add view flag
+      queryParams: { id: order.id, view: 'true' },
     });
   }
 
-  getStatusLabel(status: OrderStatus): string {
+  /**
+   * Maps InventoryOrderStatus enum to display labels.
+   * NOTE: No shared pipe exists in `shared/pipes/` for this mapping.
+   * The InventoryOrderStatus enum returns raw slugs ('pending', 'shipped', etc.).
+   * This remains a local UI concern until a shared pipe is introduced.
+   */
+  getStatusLabel(status: InventoryOrderStatus): string {
     switch (status) {
-      case 'forArrival':
-        return 'For Arrival';
-      case 'pending':
+      case InventoryOrderStatus.PENDING:
         return 'Pending';
-      case 'completed':
+      case InventoryOrderStatus.SHIPPED:
+        return 'Shipped';
+      case InventoryOrderStatus.COMPLETED:
         return 'Completed';
-      case 'cancelled':
+      case InventoryOrderStatus.CANCELLED:
         return 'Cancelled';
+      default:
+        return status as string;
     }
   }
 
-  getStatusClass(status: OrderStatus): string {
+  /**
+   * Returns the order type label ('Purchase Order' or 'Transfer Order').
+   * NOTE: No shared pipe exists for InventoryOrderType mapping.
+   */
+  getOrderTypeLabel(order: InventoryOrder): string {
+    switch (order.type) {
+      case InventoryOrderType.PURCHASE:
+        return 'Purchase Order';
+      case InventoryOrderType.TRANSFER:
+        return 'Transfer Order';
+      default:
+        return order.type;
+    }
+  }
+
+  /**
+   * Returns the source label for the order in the list view.
+   *
+   * Backend limitation: `inventoryOrdersIndex` only preloads `warehouse`.
+   * Neither `purchaseOrder` (with supplier) nor `transferOrder` (with
+   * fromWarehouse) are preloaded in the index query. Source info is only
+   * available on the detail (`show`) endpoint. This method renders the
+   * order type as context until the backend adds source preloads to the index.
+   */
+  getSourceLabel(order: InventoryOrder): string {
+    return this.getOrderTypeLabel(order);
+  }
+
+  getStatusClass(status: InventoryOrderStatus): string {
     switch (status) {
-      case 'forArrival':
-        return 'statusForArrival';
-      case 'pending':
+      case InventoryOrderStatus.PENDING:
         return 'statusPending';
-      case 'completed':
+      case InventoryOrderStatus.SHIPPED:
+        return 'statusForArrival';
+      case InventoryOrderStatus.COMPLETED:
         return 'statusCompleted';
-      case 'cancelled':
+      case InventoryOrderStatus.CANCELLED:
         return 'statusCancelled';
+      default:
+        return '';
     }
   }
 
-  getDotClass(status: OrderStatus): string {
+  getDotClass(status: InventoryOrderStatus): string {
     switch (status) {
-      case 'forArrival':
-        return 'dotGreen';
-      case 'pending':
+      case InventoryOrderStatus.PENDING:
         return 'dotYellow';
-      case 'completed':
+      case InventoryOrderStatus.SHIPPED:
+        return 'dotGreen';
+      case InventoryOrderStatus.COMPLETED:
         return 'dotGrey';
-      case 'cancelled':
+      case InventoryOrderStatus.CANCELLED:
         return 'dotRed';
+      default:
+        return '';
     }
-  }
-
-  // Add these two methods
-  updatePagination(): void {
-    const start = this.currentPage * this.pageSize;
-    this.paginatedOrders = this.filteredOrders.slice(start, start + this.pageSize);
   }
 
   onPageChange(event: PaginatorState): void {
     this.currentPage = event.page ?? 0;
-    this.pageSize = event.rows ?? 10;
-    this.updatePagination();
+    this.pageSize = event.rows ?? 20;
+    this.loadData();
   }
 }

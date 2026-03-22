@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 
 @Component({
@@ -10,7 +11,8 @@ import { ButtonModule } from 'primeng/button';
   templateUrl: './rewards-transactions-page.html',
   styleUrl: './rewards-transactions-page.scss',
 })
-export class RewardsTransactionsPage {
+export class RewardsTransactionsPage implements OnInit {
+  private titleService = inject(Title);
   transactions = new Array(5).fill({
     type: 'Purchase',
     detail: '150 points used on 19 Dec 22:00',
@@ -22,5 +24,9 @@ export class RewardsTransactionsPage {
 
   navigateToPreviousPage() {
     this.router.navigate(['/account/rewards']);
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Rewards Transactions');
   }
 }

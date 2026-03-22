@@ -32,7 +32,8 @@ import {Password} from 'primeng/password';
   templateUrl: './register-page.html',
   styleUrl: './register-page.scss',
 })
-export class RegisterPage {
+export class RegisterPage implements OnInit {
+  private titleService = inject(Title);
   private router = inject(Router);
   private fb = inject(FormBuilder);
   protected auth = inject(AuthService);
@@ -91,5 +92,9 @@ export class RegisterPage {
         this.serverError.set('An Error Occurred, please try again');
       },
     });
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Register');
   }
 }

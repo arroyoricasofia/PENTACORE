@@ -45,9 +45,9 @@
             </ng-template>
           </p-select>
           @if (isWarehouseInvalid) {
-            <span class="error-msg">
-              <i class="pi pi-exclamation-circle"></i> Warehouse is required
-            </span>
+          <span class="error-msg">
+            <i class="pi pi-exclamation-circle"></i> Warehouse is required
+          </span>
           }
         </div>
       </div>
@@ -60,44 +60,35 @@
         <div class="detailRow">
           <span class="detailLabel">Source:</span>
           <div class="field-wrap">
+            @if (orderType === 'order') {
             <p-select
-              [options]="orderType === 'order' ? supplierOptions : warehouseSourceOptions"
+              [options]="supplierOptions"
               [(ngModel)]="selectedSource"
               optionLabel="label"
               optionValue="value"
-              placeholder="Select source"
+              placeholder="Select supplier"
               class="detailSelect"
               [invalid]="isSourceInvalid"
             />
+            } @else {
+            <p-select
+              [options]="warehouseSourceOptions"
+              [(ngModel)]="selectedSource"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select warehouse source"
+              class="detailSelect"
+              [invalid]="isSourceInvalid"
+            />
+            }
             @if (isSourceInvalid) {
-              <span class="error-msg">
-                <i class="pi pi-exclamation-circle"></i> Source is required
-              </span>
+            <span class="error-msg">
+              <i class="pi pi-exclamation-circle"></i> Source is required
+            </span>
             }
           </div>
         </div>
 
-        @if (orderType === 'order') {
-          <div class="detailRow">
-            <span class="detailLabel">Purchase Amount:</span>
-            <div class="field-wrap">
-              <p-inputgroup styleClass="p-inputtext-sm detailInputGroup">
-                <p-inputgroup-addon>₱</p-inputgroup-addon>
-                <p-inputnumber
-                  [(ngModel)]="purchaseAmount"
-                  [min]="0"
-                  [minFractionDigits]="2"
-                  [invalid]="isPurchaseAmountInvalid"
-                />
-              </p-inputgroup>
-              @if (isPurchaseAmountInvalid) {
-                <span class="error-msg">
-                  <i class="pi pi-exclamation-circle"></i> Purchase Amount is required
-                </span>
-              }
-            </div>
-          </div>
-        }
 
         <div class="detailRow">
           <span class="detailLabel">Expected date of Arrival:</span>
@@ -111,9 +102,10 @@
               [invalid]="isArrivalInvalid"
             />
             @if (isArrivalInvalid) {
-              <span class="error-msg">
-                <i class="pi pi-exclamation-circle"></i> Expected arrival date is required
-              </span>
+            <span class="error-msg">
+              <i class="pi pi-exclamation-circle"></i> Expected arrival date is
+              required
+            </span>
             }
           </div>
         </div>
@@ -142,76 +134,84 @@
             {{ orderType === 'order' ? 'Order Amount' : 'Transfer Amount' }}
           </th>
           @if (orderType === 'transfer') {
-            <th class="colSupply">Supply</th>
+          <th class="colSupply">Supply</th>
           }
           <th class="colUnit">Unit</th>
           <th class="colCurrentSupply">Current Supply</th>
           @if (orderType === 'transfer') {
-            <th class="colWarehouseSupply">{{ selectedSource || 'Warehouse' }} Supply</th>
+          <th class="colWarehouseSupply">
+            {{ selectedSource || 'Warehouse' }} Supply
+          </th>
           }
           <th class="colActions"></th>
         </tr>
       </thead>
       <tbody>
         @for (item of items; track item.id) {
-          <tr class="tableRow">
-            <td class="colProduct">
-              <p class="itemName">{{ item.productName }}</p>
-              <p class="itemVariant">{{ item.variant }}</p>
-              <p class="itemSku">{{ item.sku }}</p>
-            </td>
-            <td class="colAmount">
-              <div class="amount-field">
-                <p-inputnumber
-                  [(ngModel)]="item.amount"
-                  [showButtons]="true"
-                  [min]="0"
-                  size="small"
-                  (ngModelChange)="onAmountChange()"
-                  inputStyleClass="amountInput"
-                  [invalid]="isAmountInvalid(item)"
-                />
-                @if (isAmountInvalid(item)) {
-                  <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Required </span>
-                }
-              </div>
-            </td>
-            @if (orderType === 'transfer') {
-              <td class="colSupply">
-                <p-select
-                  [options]="supplyTypeOptions"
-                  [(ngModel)]="item.supplyType"
-                  optionLabel="label"
-                  optionValue="value"
-                  size="small"
-                  class="supplySelect"
-                />
-              </td>
-            }
-            <td class="colUnit">{{ item.unit }}</td>
-            <td class="colCurrentSupply">{{ item.currentSupply }}</td>
-            @if (orderType === 'transfer') {
-              <td class="colWarehouseSupply">
-                <div class="warehouseSupplyCell">
-                  <span>{{ item.warehouseSupply }}</span>
-                  @if (item.warehouseSupply - item.amount < 0) {
-                    <span class="supplyDiff negative">{{
-                      item.warehouseSupply - item.amount
-                    }}</span>
-                  }
-                </div>
-              </td>
-            }
-            <td class="colActions">
-              <p-button
-                icon="pi pi-trash"
-                [text]="true"
-                severity="danger"
+        <tr class="tableRow">
+          <td class="colProduct">
+            <p class="itemName">{{ item.productName }}</p>
+            <p class="itemVariant">{{ item.variant }}</p>
+            <p class="itemSku">{{ item.sku }}</p>
+          </td>
+          <td class="colAmount">
+            <div class="amount-field">
+              <p-inputnumber
+                [(ngModel)]="item.amount"
+                [showButtons]="true"
+                [min]="0"
+                [max]="orderType === 'transfer' ? item.warehouseSupply : undefined"
+                [disabled]="item.isDisabled"
                 size="small"
-                (onClick)="removeItem(item.id)"
+                (ngModelChange)="onAmountChange()"
+                inputStyleClass="amountInput"
+                [invalid]="isAmountInvalid(item)"
               />
-            </td>
-          </tr>
+              @if (isAmountInvalid(item)) {
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i>
+                {{ (orderType === 'transfer' && item.amount >
+                item.warehouseSupply) ? 'Exceeds stock' : 'Required' }}
+              </span>
+              }
+            </div>
+          </td>
+          @if (orderType === 'transfer') {
+          <td class="colSupply">
+            <p-select
+              [options]="supplyTypeOptions"
+              [(ngModel)]="item.supplyType"
+              optionLabel="label"
+              optionValue="value"
+              size="small"
+              class="supplySelect"
+            />
+          </td>
+          }
+          <td class="colUnit">{{ item.unit }}</td>
+          <td class="colCurrentSupply">{{ item.currentSupply }}</td>
+          @if (orderType === 'transfer') {
+          <td class="colWarehouseSupply">
+            <div class="warehouseSupplyCell">
+              <span>{{ item.warehouseSupply }}</span>
+              @if (item.warehouseSupply - item.amount < 0) {
+              <span class="supplyDiff negative"
+                >{{ item.warehouseSupply - item.amount }}</span
+              >
+              }
+            </div>
+          </td>
+          }
+          <td class="colActions">
+            <p-button
+              icon="pi pi-trash"
+              [text]="true"
+              severity="danger"
+              size="small"
+              (onClick)="removeItem(item.id)"
+            />
+          </td>
+        </tr>
         }
 
         <tr class="chooseItemRow">
@@ -226,9 +226,10 @@
                 class="chooseItemBtn"
               />
               @if (isItemsEmpty) {
-                <span class="error-msg">
-                  <i class="pi pi-exclamation-circle"></i> At least one item is required
-                </span>
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i> At least one item is
+                required
+              </span>
               }
             </div>
           </td>
@@ -242,8 +243,18 @@
   </div>
 
   <div class="formFooter">
-    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-    <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="onCancel()"
+    />
+    <p-button
+      label="Save"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="onSave()"
+    />
     <p-button
       [label]="orderType === 'order' ? 'Confirm Order' : 'Confirm Transfer'"
       severity="primary"
@@ -255,12 +266,14 @@
 
 <app-select-from-needed-modal
   [visible]="showSelectFromNeededModal"
+  [warehouseId]="selectedWarehouse"
   (visibleChange)="showSelectFromNeededModal = $event"
   (itemsSelected)="onNeededAdded($event)"
 />
 
 <app-select-from-inventory-modal
   [visible]="showSelectFromInventoryModal"
+  [warehouseId]="selectedWarehouse"
   (visibleChange)="showSelectFromInventoryModal = $event"
   (itemsSelected)="onInventoryAdded($event)"
 />
