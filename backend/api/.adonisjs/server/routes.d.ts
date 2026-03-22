@@ -14,6 +14,7 @@ export type ScannedRoutes = {
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
     'auth.reset_password': { paramsTuple?: []; params?: {} }
+    'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }
@@ -31,6 +32,7 @@ export type ScannedRoutes = {
     'employees.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.update_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'role_id': ParamValue} }
     'employees.update_warehouse_permission': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.store': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -132,7 +134,7 @@ export type ScannedRoutes = {
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
-    'auth.reset_password': { paramsTuple?: []; params?: {} }
+    'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }
@@ -175,7 +177,7 @@ export type ScannedRoutes = {
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
-    'auth.reset_password': { paramsTuple?: []; params?: {} }
+    'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }
@@ -241,12 +243,14 @@ export type ScannedRoutes = {
   }
   PATCH: {
     'auth.change_password': { paramsTuple?: []; params?: {} }
+    'auth.reset_password': { paramsTuple?: []; params?: {} }
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.update_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customers.set_shipping_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customers.set_billing_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'employees.update_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'role_id': ParamValue} }
     'employees.update_warehouse_permission': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.assign_staff': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

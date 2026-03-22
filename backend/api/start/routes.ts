@@ -57,7 +57,7 @@ router.patch('employees/:id/update-warehouse-permission', [
   controllers.Employees,
   'updateWarehousePermission',
 ])
-router.patch('employees/:id/reset-password', [controllers.Employees, 'updateRole'])
+router.patch('employees/:id/reset-password', [controllers.Employees, 'resetPassword'])
 
 // Warehouses
 router.resource('warehouses', controllers.Warehouses).apiOnly()

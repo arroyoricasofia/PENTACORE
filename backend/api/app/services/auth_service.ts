@@ -91,7 +91,7 @@ export class AuthService {
     await mail.send((message) => {
       message
         .to(email)
-        .from('onboarding@resend.dev')
+        .from(env.get('MAIL_FROM_ADDRESS'))
         .subject('Reset your password')
         .html(
           `<p>Click <a href="${resetUrl}">here</a> to reset your password. Link expires in 1 hour.</p>`
