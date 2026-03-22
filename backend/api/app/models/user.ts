@@ -83,6 +83,12 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column.dateTime({ serializeAs: null })
   public deletedAt?: DateTime | null
 
+  @column()
+  declare passwordResetToken: string | null
+
+  @column.dateTime()
+  declare passwordResetTokenExpiresAt: DateTime | null
+
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')
   })

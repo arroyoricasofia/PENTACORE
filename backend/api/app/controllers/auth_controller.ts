@@ -181,8 +181,55 @@ export default class AuthController {
     }
   }
 
-  async sendChangePasswordEmail({ request, params, response }: HttpContext) {
-    logger.info()
+  async sendResetPasswordEmail({ params, response }: HttpContext) {
+    logger.info('Sending change password email to user', params.email)
+    const validateEmail = z.email().safeParse(params.email)
+
+    if (!validateEmail.success) {
+      logger.error('Invalid change password request', validateEmail.error)
+      return response.badRequest('Invalid change password')
+    }
+
+    await this.users.sendResetPasswordEmail(validateEmail.data)
+    logger.info('Successfully sent change password email to user', validateEmail.data)
+    return response.noContent()
+  }
+
+  async resetPassword({ request, response }: HttpContext) {
+    const { token, password } = request.only(['token', 'password'])
+
+    const user = await User.findByOrFail('passwordResetToken', token)
+
+    if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < DateTime.now()) {
+      return response.badRequest({ message: 'Token has expired' })
+    }
+
+    user.password = password
+    user.passwordResetToken = null
+    user.passwordResetTokenExpiresAt = null
+    await user.save()
+
+    return response.ok({ message: 'Password reset successfully' })
+  }
+
+  async validateResetToken({ request, response }: HttpContext) {
+    const token = request.qs().token as string
+
+    if (!token) {
+      return response.badRequest({ message: 'Token is required' })
+    }
+
+    const user = await User.findBy('passwordResetToken', token)
+
+    if (!user) {
+      return response.notFound({ message: 'Invalid token' })
+    }
+
+    if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < DateTime.now()) {
+      return response.gone({ message: 'Token has expired' })
+    }
+
+    return response.ok({ message: 'Token is valid' })
   }
 
   async restore({ params, response }: HttpContext) {

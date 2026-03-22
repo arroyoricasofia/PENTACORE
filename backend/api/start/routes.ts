@@ -28,6 +28,9 @@ router
     router.get('/me', [controllers.Auth, 'me'])
   })
   .use(middleware.auth())
+router.get('/auth/reset-password-email/:email', [controllers.Auth, 'sendResetPasswordEmail'])
+router.patch('/auth/reset-password', [controllers.Auth, 'resetPassword'])
+router.get('/auth//validate-reset-token', [controllers.Auth, 'validateResetToken'])
 
 // Social auth
 router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
@@ -43,6 +46,7 @@ router.patch('employees/:id/update-warehouse-permission', [
   controllers.Employees,
   'updateWarehousePermission',
 ])
+router.patch('employees/:id/reset-password', [controllers.Employees, 'updateRole'])
 
 // Warehouses
 router.resource('warehouses', controllers.Warehouses).apiOnly()
