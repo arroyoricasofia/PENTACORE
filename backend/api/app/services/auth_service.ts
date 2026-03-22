@@ -1,5 +1,6 @@
-﻿import { type ChangePasswordRequest, type RegisterRequest } from '@pentacore/validators'
+import { type ChangePasswordRequest, type RegisterRequest } from '@pentacore/validators'
 import User from '#models/user'
+import CustomerProfile from '#models/customer_profile'
 import { UserType } from '@pentacore/models'
 import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
@@ -28,6 +29,8 @@ export class AuthService {
     })
 
     await registerUser.save()
+
+    await CustomerProfile.create({ userId: registerUser.id })
 
     logger.info('user successfully created')
     return registerUser
