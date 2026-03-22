@@ -1,4 +1,4 @@
-import {Component, inject, signal} from '@angular/core';
+import {Component, inject, OnInit, signal} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router, RouterModule} from '@angular/router';
@@ -32,7 +32,7 @@ import {Password} from 'primeng/password';
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
-export class LoginPage {
+export class LoginPage implements OnInit{
   private router = inject(Router);
   private fb = inject(FormBuilder);
   protected auth = inject(AuthService);
@@ -69,6 +69,7 @@ export class LoginPage {
         this.loading.set(false);
         this.router.navigate(['dashboard']);
       },
+
       error: () => {
         this.loading.set(false);
         this.serverError.set('An Error Occurred, please try again');
