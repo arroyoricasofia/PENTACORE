@@ -1,4 +1,5 @@
 import User from '#models/user'
+import CustomerProfile from '#models/customer_profile'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
@@ -115,6 +116,8 @@ export default class AuthController {
         contactNo: null,
       }
     )
+
+    await CustomerProfile.firstOrCreate({ userId: user.id }, { userId: user.id })
 
     await user.related('providers').updateOrCreate(
       { providerName, userId: user.id },
