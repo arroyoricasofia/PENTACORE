@@ -1,13 +1,23 @@
 import { CustomerOrderSchema } from '#database/schema'
 import Variation from '#models/variation'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
-import { belongsTo, hasMany, manyToMany } from '@adonisjs/lucid/orm'
+import ReleaseForm from '#models/release_form'
+import { belongsTo, computed, hasMany, manyToMany } from '@adonisjs/lucid/orm'
 import CustomerOrderItem from '#models/customer_order_item'
 import CustomerCoupon from '#models/customer_coupon'
 import Warehouse from '#models/warehouse'
 import OrderStatusHistory from '#models/order_status_history'
+import { CustomerOrderStatus } from '@pentacore/models/enums/customer_order_status.js'
 
 export default class CustomerOrder extends CustomerOrderSchema {
+  @computed()
+  get status(): CustomerOrderStatus | null {
+    if (!this.statusHistory || this.statusHistory.length === 0) return null
+
+    return this.statusHistory.sort((a, b) => b.createdAt!.toMillis() - a.createdAt!.toMillis())[0]
+      .status as CustomerOrderStatus
+  }
+
   @manyToMany(() => Variation, {
     pivotTable: 'customer_order_items',
     localKey: 'id',
@@ -31,7 +41,10 @@ export default class CustomerOrder extends CustomerOrderSchema {
   declare items: HasMany<typeof CustomerOrderItem>
 
   @hasMany(() => OrderStatusHistory)
-  declare statuses: HasMany<typeof OrderStatusHistory>
+  declare statusHistory: HasMany<typeof OrderStatusHistory>
+
+  @hasMany(() => ReleaseForm)
+  declare releaseForms: HasMany<typeof ReleaseForm>
 
   @belongsTo(() => CustomerCoupon, {
     foreignKey: 'customer_coupon_id',

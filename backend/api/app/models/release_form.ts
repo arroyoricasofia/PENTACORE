@@ -1,8 +1,9 @@
 import { ReleaseFormSchema } from '#database/schema'
-import { belongsTo } from '@adonisjs/lucid/orm'
+import { belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import CustomerOrder from '#models/customer_order'
-import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Warehouse from '#models/warehouse'
+import ReleaseItem from '#models/release_item'
 
 export default class ReleaseForm extends ReleaseFormSchema {
   @belongsTo(() => CustomerOrder, {
@@ -12,4 +13,7 @@ export default class ReleaseForm extends ReleaseFormSchema {
 
   @belongsTo(() => Warehouse)
   declare warehouse: BelongsTo<typeof Warehouse>
+
+  @hasMany(() => ReleaseItem)
+  declare items: HasMany<typeof ReleaseItem>
 }

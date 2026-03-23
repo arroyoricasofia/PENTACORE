@@ -31,6 +31,7 @@ export * from './enums/stock_source_type.js'
 export * from './enums/product_status.js'
 export * from './enums/product_unit.js'
 export * from './enums/coupon_type.js'
+export * from './enums/warehouse_release_queue_status.js'
 
 
 // dtos
