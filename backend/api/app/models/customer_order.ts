@@ -8,6 +8,7 @@ import CustomerCoupon from '#models/customer_coupon'
 import Warehouse from '#models/warehouse'
 import OrderStatusHistory from '#models/order_status_history'
 import { CustomerOrderStatus } from '@pentacore/models/enums/customer_order_status.js'
+import User from '#models/user'
 
 export default class CustomerOrder extends CustomerOrderSchema {
   @computed()
@@ -58,4 +59,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
 
   @belongsTo(() => Warehouse)
   declare warehouse: BelongsTo<typeof Warehouse>
+
+  @belongsTo(() => User)
+  declare customer: BelongsTo<typeof User>
 }

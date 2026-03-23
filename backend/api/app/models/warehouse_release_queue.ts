@@ -18,6 +18,9 @@ export default class WarehouseReleaseQueue extends WarehouseReleaseQueueSchema {
   @belongsTo(() => Warehouse)
   declare warehouse: BelongsTo<typeof Warehouse>
 
-  @belongsTo(() => CustomerOrder)
+  @belongsTo(() => CustomerOrder, {
+    foreignKey: 'customerOrderTrackingId',
+    localKey: 'trackingIdNumber',
+  })
   declare order: BelongsTo<typeof CustomerOrder>
 }

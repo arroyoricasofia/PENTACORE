@@ -186,6 +186,30 @@ router
     router.patch('cart/increment/:id', [controllers.CustomerCartItems, 'increment'])
     router.patch('cart/decrement/:id', [controllers.CustomerCartItems, 'decrement'])
     router.patch('cart/check/:id', [controllers.CustomerCartItems, 'check'])
+
+    // Customer Order Releases
+    router
+      .resource('releasing', controllers.CustomerOrderReleases)
+      .apiOnly()
+      .only(['index', 'store'])
+    router.get('releasing/order/:id', [controllers.CustomerOrderReleases, 'getOrderReleases'])
+    router.get('releasing/:id/pdf', [controllers.CustomerOrderReleases, 'getReleaseForm'])
+
+    // Warehouse Release Queue
+    router.get('releasing/queue/stream/:id', [controllers.CustomerOrderReleases, 'stream'])
+    router.post('releasing/queue/:id/add/:warehouse_id', [
+      controllers.CustomerOrderReleases,
+      'addToQueue',
+    ])
+    router.patch('releasing/queue/:id/begin', [
+      controllers.CustomerOrderReleases,
+      'beginProcessing',
+    ])
+    router.patch('releasing/queue/:id/cancel-processing', [
+      controllers.CustomerOrderReleases,
+      'cancelProcessing',
+    ])
+    router.patch('releasing/queue/:id/cancel', [controllers.CustomerOrderReleases, 'cancelQueue'])
   })
   .use(middleware.auth())
 

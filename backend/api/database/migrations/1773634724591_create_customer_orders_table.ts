@@ -12,7 +12,7 @@ export default class extends BaseSchema {
       table.string('customer_email').nullable()
       table.string('customer_phone').nullable()
       table.string('shipping_address').nullable()
-      table.uuid('warehouse_id').references('warehouses.id').notNullable()
+      table.uuid('warehouse_id').references('warehouses.id').nullable()
       table.string('billing_address').nullable()
       table.decimal('total_amount', 10, 2).notNullable()
       table.decimal('subtotal', 10, 2).notNullable()

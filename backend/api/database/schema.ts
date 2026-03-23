@@ -496,7 +496,7 @@ export class CustomerOrderSchema extends BaseModel {
   @column()
   declare shippingAddress: string | null
   @column()
-  declare warehouseId: string
+  declare warehouseId: string | null
   @column()
   declare billingAddress: string | null
   @column()
@@ -1098,6 +1098,7 @@ export class ReleaseFormSchema extends BaseModel {
     'releaseNumber',
     'warehouseId',
     'releasedBy',
+    'checkedBy',
     'notes',
     'createdAt',
   ] as const
@@ -1114,6 +1115,8 @@ export class ReleaseFormSchema extends BaseModel {
   declare warehouseId: string | null
   @column()
   declare releasedBy: string
+  @column()
+  declare checkedBy: string | null
   @column()
   declare notes: string | null
   @column.dateTime({ autoCreate: true })
@@ -1496,7 +1499,7 @@ export class WarehouseReleaseQueueSchema extends BaseModel {
   static $columns = [
     'id',
     'warehouseId',
-    'customerOrderId',
+    'customerOrderTrackingId',
     'position',
     'status',
     'startedAt',
@@ -1510,7 +1513,7 @@ export class WarehouseReleaseQueueSchema extends BaseModel {
   @column()
   declare warehouseId: string
   @column()
-  declare customerOrderId: string
+  declare customerOrderTrackingId: number
   @column()
   declare position: number
   @column()

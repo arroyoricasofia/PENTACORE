@@ -10,7 +10,7 @@ export default class extends BaseSchema {
       table.uuid('order_id').references('customer_orders.id').onDelete('CASCADE')
       table.integer('variation_id').references('variations.id').onDelete('CASCADE')
       table.enum('supply', Object.values(SupplyType)).notNullable().defaultTo(SupplyType.GOOD)
-      table.integer('quantity').notNullable()
+      table.integer('quantity').unsigned().notNullable()
       table.integer('released_quantity').notNullable().defaultTo(0)
       table.decimal('unit_price', 10, 2).notNullable()
       table.decimal('subtotal', 10, 2).notNullable() // total before discount

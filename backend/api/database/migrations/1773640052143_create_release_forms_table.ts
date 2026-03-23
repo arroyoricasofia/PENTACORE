@@ -15,6 +15,7 @@ export default class extends BaseSchema {
       table.integer('release_number').notNullable().unique()
       table.uuid('warehouse_id').references('warehouses.id').nullable()
       table.uuid('released_by').references('users.id').notNullable()
+      table.uuid('checked_by').references('users.id').nullable()
       table.string('notes').nullable()
       table.timestamp('created_at')
     })
