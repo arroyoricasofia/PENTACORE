@@ -359,6 +359,8 @@ export class CouponSchema extends BaseModel {
   @column()
   declare couponType: string
   @column()
+  declare name: string
+  @column()
   declare code: string
   @column.date()
   declare validityStart: DateTime

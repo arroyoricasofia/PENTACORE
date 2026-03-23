@@ -55,6 +55,7 @@ export class ValueCouponsService {
         baseUpdates.maximumDiscount =
           request.maximumDiscount === null ? null : request.maximumDiscount.toString()
       }
+      if (request.name !== undefined) baseUpdates.name = request.name
 
       if (Object.keys(baseUpdates).length > 0) {
         coupon.useTransaction(trx)

@@ -37,6 +37,7 @@ export class PercentageCouponsService {
         baseUpdates.maximumDiscount =
           request.maximumDiscount === null ? null : request.maximumDiscount.toFixed(2)
       }
+      if (request.name !== undefined) baseUpdates.name = request.name
 
       if (Object.keys(baseUpdates).length > 0) {
         coupon.useTransaction(trx)

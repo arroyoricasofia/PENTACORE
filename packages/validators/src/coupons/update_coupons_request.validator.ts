@@ -1,6 +1,7 @@
 ﻿import { z } from 'zod'
 
 const UpdateBaseCouponSchema = z.object({
+    name: z.string().optional(),
     validityStart: z.coerce.date().optional(),
     validityEnd: z.coerce.date().optional(),
     minimumPurchaseAmount: z.number().nonnegative().optional(),
