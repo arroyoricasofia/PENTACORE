@@ -38,12 +38,19 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex-wrap: wrap;
 
   .filterLabel {
     font-size: 16px;
     font-weight: 500;
     white-space: nowrap;
     min-width: 140px;
+  }
+
+  .errorMsg {
+    width: 100%;
+    font-size: 0.75rem;
+    color: var(--p-red-500);
   }
 
   ::ng-deep .filterSelect {

@@ -5,9 +5,14 @@ import {
   InventoryOrderItemRequest,
   UpdateInventoryOrderItemRequest,
 } from '@pentacore/validators';
-import { InventoryOrder, InventoryOrderItem } from '@pentacore/models';
+import { InventoryOrder, InventoryOrderItem, Meta } from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
+
+interface InventoryOrderIndexResponse {
+  data: InventoryOrder[];
+  meta: Meta;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -18,9 +23,9 @@ export class InventoryOrderApiService {
 
   // ─── Inventory Orders ─────────────────────────────────────────────────────
 
-  getAll(params?: InventoryOrderIndexRequestRaw): Observable<InventoryOrder[]> {
+  getAll(params?: InventoryOrderIndexRequestRaw): Observable<InventoryOrderIndexResponse> {
     const httpParams = createParams(params);
-    return this.http.get<InventoryOrder[]>(this.base, { params: httpParams });
+    return this.http.get<InventoryOrderIndexResponse>(this.base, { params: httpParams });
   }
 
   get(id: string): Observable<InventoryOrder> {

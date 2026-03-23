@@ -52,11 +52,36 @@
           #fileInput
           type="file"
           [multiple]="true"
-          accept="image/*"
+          accept=".jpg,.jpeg,.png,.gif,.bmp,.webp,.svg,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
           style="display: none"
           (change)="onFileInputChange($event)"
         />
       </div>
+
+      <!-- Error Message -->
+      @if (errorMessage) {
+        <p class="errorMsg">{{ errorMessage }}</p>
+      }
+
+      <!-- Selected Files List -->
+      @if (selectedFiles.length > 0) {
+        <div class="selectedFilesList">
+          @for (file of selectedFiles; track file.name; let i = $index) {
+            <div class="selectedFileCard">
+              <div class="selectedFileIcon">
+                <i [class]="getFileIcon(file.fileType)"></i>
+              </div>
+              <div class="selectedFileInfo">
+                <span class="selectedFileName">{{ file.name }}</span>
+                <span class="selectedFileMeta">{{ file.size }}</span>
+              </div>
+              <button class="selectedFileRemove" (click)="removeSelectedFile(i)">
+                <i class="pi pi-times"></i>
+              </button>
+            </div>
+          }
+        </div>
+      }
     }
 
     <!-- Link Option -->
@@ -78,6 +103,24 @@
       </div>
     </div>
   </div>
+
+  <ng-template #footer>
+    <div class="modalFooter">
+      @if (selectedType === 'image' && selectedFiles.length > 0) {
+        <span class="selectedCount">{{ selectedFiles.length }} file(s) selected</span>
+      }
+      <div class="footerActions">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button
+          label="Confirm"
+          severity="primary"
+          (onClick)="confirmAttachments()"
+          [disabled]="selectedFiles.length === 0 || isProcessing"
+          [loading]="isProcessing"
+        />
+      </div>
+    </div>
+  </ng-template>
 </p-dialog>
 
 <app-select-orders-modal

@@ -9,12 +9,7 @@ export default class extends BaseSchema {
       table.string('name').notNullable()
       table.string('email').nullable()
       table.string('phone_number').nullable()
-      table
-        .integer('address_id')
-        .unsigned()
-        .references('id')
-        .inTable('addresses')
-        .onDelete('SET NULL')
+      table.uuid('address_id').references('addresses.id').onDelete('SET NULL')
       table.timestamp('created_at')
       table.timestamp('updated_at')
       table.timestamp('deleted_at').nullable()

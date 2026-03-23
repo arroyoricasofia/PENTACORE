@@ -27,7 +27,6 @@ export default class InventoryOrdersService {
     logger.info('Fetching inventory orders with filters:', request)
     const query = InventoryOrder.query()
     const pageSize = 20
-    const offset = (request.page - 1) * pageSize
     query
       .orderByRaw(
         `
@@ -41,8 +40,6 @@ export default class InventoryOrdersService {
       `
       )
       .orderBy('created_at', 'desc')
-      .offset(offset)
-      .limit(pageSize)
 
     if (request.type) {
       query.where('type', request.type)
@@ -62,8 +59,17 @@ export default class InventoryOrdersService {
     }
 
     try {
-      const orders = await query.preload('warehouse')
-      logger.info('Inventory orders fetched successfully:', orders)
+      const orders = await query
+        .preload('warehouse')
+        .preload('purchaseOrder', (poQuery) => {
+          poQuery.preload('supplier')
+        })
+        .preload('transferOrder', (toQuery) => {
+          toQuery.preload('fromWarehouse')
+        })
+        .paginate(request.page, pageSize)
+
+      logger.info('Inventory orders fetched successfully')
       return orders
     } catch (error) {
       logger.error('Error fetching inventory orders:', error)

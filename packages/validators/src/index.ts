@@ -9,6 +9,8 @@ export * from './employees/employee_index_request.validator.js'
 export * from './employees/employee_update_warehouse_scope_request.validator.js'
 
 // customers
+export * from './customers/customers_index_request.validator.js'
+export * from './customers/update_customer_request.validator.js'
 
 // address
 export * from './address/address.validator.js'
@@ -51,6 +53,7 @@ export * from './shared/warehouse_variation_config.request.validator.js'
 export * from './shared/uuid.validator.js'
 export * from './shared/id.validator.js'
 export * from './shared/date_range_request.validator.js'
+export * from './shared/page_request.validator.js'
 
 // inventory_order
 export * from './inventory_order/inventory_order_item.validator.js'
@@ -99,3 +102,18 @@ export * from './adjustment_item/adjustment_item_create_request.validator.js'
 export * from './supplier/suppliers_index_request.validator.js'
 export * from './supplier/create_supplier_request.validator.js'
 export * from './supplier/update_supplier_request.validator.js'
+
+// customer order release
+export * from './customer_order_release/customer_order_release_index.validator.js'
+export * from './customer_order_release/create_customer_order_release_request.validator.js'
+
+// customer orders
+export * from './customer_orders/customer_orders_index_request.validator.js'
+export * from './customer_orders/customer_orders_create_request.validator.js'
+
+// customer cart items
+export * from './customer_cart_items/add_cart_item_request.validator.js'
+
+// coupons
+export * from './coupons/create_coupon_request.validator.js'
+export * from './coupons/update_coupons_request.validator.js'

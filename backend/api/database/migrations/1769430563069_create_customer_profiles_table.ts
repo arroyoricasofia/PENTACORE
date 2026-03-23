@@ -11,6 +11,8 @@ export default class extends BaseSchema {
       table.string('company_name')
       table.enum('default_delivery_method', Object.values(DeliveryMethod))
       table.enum('default_payment_method', Object.values(PaymentMethod))
+      table.uuid('default_shipping_address_id').references('addresses.id')
+      table.uuid('default_billing_address_id').references('addresses.id')
       table.timestamp('created_at', { useTz: true }).notNullable()
       table.timestamp('updated_at', { useTz: true }).notNullable()
     })

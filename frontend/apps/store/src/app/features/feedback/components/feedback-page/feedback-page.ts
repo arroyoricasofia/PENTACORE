@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-feedback-page',
@@ -7,7 +8,8 @@ import { Component } from '@angular/core';
   templateUrl: './feedback-page.html',
   styleUrl: './feedback-page.scss',
 })
-export class FeedbackPage {
+export class FeedbackPage implements OnInit {
+  private titleService = inject(Title);
   onUploadClick(): void {
     const input = document.getElementById('photo-upload') as HTMLInputElement;
     input?.click();
@@ -23,5 +25,9 @@ export class FeedbackPage {
   submitFeedback(): void {
     // handle submission
     console.log('Feedback submitted');
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Feedback');
   }
 }

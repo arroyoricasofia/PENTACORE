@@ -78,18 +78,19 @@
 
       <div class="grid-layout">
         <div class="field col-12">
-          <label for="country">Country</label>
+          <p id="countryLabel">Country</p>
           <p-select
-            id="country"
+            inputId="country"
             [options]="countries"
             formControlName="country"
             optionLabel="name"
             optionValue="id"
             placeholder="Select a Country"
-            styleClass="w-full"
+            class="w-full"
             [filter]="true"
             [showClear]="true"
             (onChange)="onCountryChange($event.value)"
+            ariaLabelledBy="countryLabel"
           ></p-select>
           @if (supplierForm.get('address.country')?.invalid && supplierForm.get('address.country')?.touched) {
             <small class="p-error block mt-1">Country is required.</small>
@@ -97,37 +98,39 @@
         </div>
 
         <div class="field col-6">
-          <label for="city">City</label>
+          <p id="provinceLabel">Province / State</p>
           <p-select
-            id="city"
-            [options]="cities"
-            formControlName="city"
-            optionLabel="cityName"
-            optionValue="id"
-            placeholder="Select a City"
-            styleClass="w-full"
+            inputId="province"
+            [options]="provinces"
+            formControlName="province"
+            optionLabel="name"
+            optionValue="code"
+            placeholder="Select a Province"
+            class="w-full"
             [filter]="true"
-            (onChange)="onCityChange($event.value)"
+            (onChange)="onProvinceChange($event.value)"
+            ariaLabelledBy="provinceLabel"
           ></p-select>
-          @if (supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched) {
-            <small class="p-error block mt-1">City is required.</small>
+          @if (supplierForm.get('address.province')?.invalid && supplierForm.get('address.province')?.touched) {
+            <small class="p-error block mt-1">Province is required.</small>
           }
         </div>
 
         <div class="field col-6">
-          <label for="province">Province / State</label>
+          <p id="cityLabel">City</p>
           <p-select
-            id="province"
-            [options]="provinces"
-            formControlName="province"
-            optionLabel="provinceName"
-            optionValue="id"
-            placeholder="Select a Province"
-            styleClass="w-full"
+            inputId="city"
+            [options]="cities"
+            formControlName="city"
+            optionLabel="name"
+            optionValue="name"
+            placeholder="Select a City"
+            class="w-full"
             [filter]="true"
+            ariaLabelledBy="cityLabel"
           ></p-select>
-          @if (supplierForm.get('address.province')?.invalid && supplierForm.get('address.province')?.touched) {
-            <small class="p-error block mt-1">Province is required.</small>
+          @if (supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched) {
+            <small class="p-error block mt-1">City is required.</small>
           }
         </div>
 

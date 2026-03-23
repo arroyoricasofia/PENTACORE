@@ -56,6 +56,10 @@ jobs:
       FACEBOOK_CLIENT_SECRET: ${{ secrets.FACEBOOK_CLIENT_SECRET }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      MAIL_MAILER:  ${{ secrets.MAIL_MAILER }}
+      MAIL_FROM_NAME:  ${{ secrets.MAIL_FROM_NAME }}
+      MAIL_FROM_ADDRESS:  ${{ secrets.MAIL_FROM_ADDRESS }}
       APP_NAME: Pentacore
       APP_VERSION: 0.0.0
       APP_ENV: staging

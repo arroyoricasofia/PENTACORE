@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { FormsModule } from '@angular/forms';
@@ -44,7 +45,8 @@ export interface WishlistProduct {
   templateUrl: './wishlist-page.html',
   styleUrl: './wishlist-page.scss',
 })
-export class WishlistPage {
+export class WishlistPage implements OnInit {
+  private titleService = inject(Title);
   products: WishlistProduct[] = [
     {
       id: 'p1',
@@ -160,5 +162,9 @@ export class WishlistPage {
 
   goBack(): void {
     this.router.navigate(['']);
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Wishlist');
   }
 }

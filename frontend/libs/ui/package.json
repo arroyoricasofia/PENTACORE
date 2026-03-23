@@ -5,7 +5,8 @@
     "@angular/cdk": "21.0.0",
     "@angular/common": "^21.1.0",
     "@angular/core": "^21.1.0",
-    "@pentacore/models": "^0.0.0"
+    "@pentacore/models": "^0.0.0",
+    "@adonisjs/transmit-client": "^1.1.0"
   },
   "dependencies": {
     "@pentacore/models": "workspace:*",

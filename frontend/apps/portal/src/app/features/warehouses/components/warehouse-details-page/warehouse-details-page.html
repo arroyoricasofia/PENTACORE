@@ -85,9 +85,11 @@
               staff.role
             }}</span>
           </div>
-          <span class="staffDate">Date added {{ staff.dateAdded | date: 'MM/dd/yyyy' }}</span>
+          <span class="staffDate">Date added {{ staff.dateAdded ? (staff.dateAdded | date: 'MM/dd/yyyy') : 'N/A' }}</span>
         </div>
       }
     </div>
   </div>
 </div>
+
+<p-toast></p-toast>

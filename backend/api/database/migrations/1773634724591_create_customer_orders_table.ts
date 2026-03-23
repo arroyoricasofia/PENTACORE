@@ -1,0 +1,33 @@
+import { BaseSchema } from '@adonisjs/lucid/schema'
+import { DeliveryMethod } from '@pentacore/models'
+
+export default class extends BaseSchema {
+  protected tableName = 'customer_orders'
+
+  async up() {
+    this.schema.createTable(this.tableName, (table) => {
+      table.uuid('id').primary()
+      table.increments('tracking_id_number', { primaryKey: false }).notNullable()
+      table.uuid('user_id').references('users.id').onDelete('SET NULL')
+      table.string('customer_email').nullable()
+      table.string('customer_phone').nullable()
+      table.string('shipping_address').nullable()
+      table.uuid('warehouse_id').references('warehouses.id').nullable()
+      table.string('billing_address').nullable()
+      table.decimal('total_amount', 10, 2).notNullable()
+      table.decimal('subtotal', 10, 2).notNullable()
+      table.decimal('discount_total', 10, 2).nullable()
+      table.decimal('shipping_amount', 10, 2).nullable()
+      table.enum('shipping_method', Object.values(DeliveryMethod)).notNullable()
+      table.integer('customer_coupon_id').references('customer_coupons.id').nullable()
+      table.string('coupon_code').nullable()
+
+      table.timestamp('created_at')
+      table.timestamp('updated_at')
+    })
+  }
+
+  async down() {
+    this.schema.dropTable(this.tableName)
+  }
+}

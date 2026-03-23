@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, OnChanges } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -10,19 +10,24 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 
-export type ItemStatus = 'normal' | 'low' | 'critical';
+import { InventoryApiService } from '../../../inventory/services/inventory-api';
+import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
 
 export interface InventoryItem {
-  id: string;
+  id: string; // The variation ID for the receiving page
   productName: string;
   variant: string;
   sku: string;
   alertLevel: number;
   currentStock: number;
   orderAmount: number | null;
-  status: ItemStatus;
+  status: InventoryStatus;
   unit: string;
   selected: boolean;
+  variationId?: number;
+  inventoryId: number;
+  amount?: number;
+  supply?: SupplyType;
 }
 
 interface StatusTab {
@@ -54,8 +59,14 @@ interface SupplyTypeOption {
 })
 export class SelectFromInventoryModal implements OnChanges {
   @Input() visible = false;
+  @Input() warehouseId = '';
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
+
+  private inventoryApi = inject(InventoryApiService);
+  private cdr = inject(ChangeDetectorRef);
+
+  readonly InventoryStatus = InventoryStatus;
 
   searchSuggestions: string[] = [];
 
@@ -86,77 +97,93 @@ export class SelectFromInventoryModal implements OnChanges {
   selectedSupplyType = 'usable';
   allSelected = false;
   selectedCount = 0;
+  loading = false;
 
-  statusTabs: StatusTab[] = [
+  readonly statusTabs: StatusTab[] = [
     { label: 'All', value: 'all' },
-    { label: 'Normal', value: 'normal' },
-    { label: 'Low Stock', value: 'low' },
-    { label: 'Critical', value: 'critical' },
+    { label: 'Normal', value: InventoryStatus.IN_STOCK },
+    { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
+    { label: 'Critical', value: InventoryStatus.CRITICAL },
   ];
 
-  supplyTypeOptions: SupplyTypeOption[] = [
-    { label: 'Usable', value: 'usable' },
-    { label: 'Semi Damaged', value: 'semi-damaged' },
-    { label: 'Damaged', value: 'damaged' },
-  ];
+  readonly supplyTypeOptions: SupplyTypeOption[] = Object.entries(SupplyType).map(([key, value]) => ({
+    label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
+    value: value as string,
+  }));
 
-  allItems: InventoryItem[] = [
-    {
-      id: '1',
-      productName: 'Oak Marine Plywood',
-      variant: '4 × 8 ft · Oak · 1/4 6mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      alertLevel: 100,
-      currentStock: 850,
-      orderAmount: null,
-      status: 'normal',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '2',
-      productName: 'Marino Marine Plywood',
-      variant: '4 × 8 ft · Marino · 1/4 6mm',
-      sku: 'MP01-4X8-MARINO-6MM',
-      alertLevel: 30,
-      currentStock: 8,
-      orderAmount: 22,
-      status: 'critical',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '3',
-      productName: 'Walnut Marine Plywood',
-      variant: '4 × 8 ft · Walnut · 1/4 6mm',
-      sku: 'MP01-4X8-WALNUT-6MM',
-      alertLevel: 50,
-      currentStock: 45,
-      orderAmount: 5,
-      status: 'low',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-    {
-      id: '4',
-      productName: 'Black Walnut Marine Plywood',
-      variant: '4 × 8 ft · Black Walnut · 1/4 6mm',
-      sku: 'MP01-4X8-BLACKWALNUT-6MM',
-      alertLevel: 50,
-      currentStock: 45,
-      orderAmount: 2,
-      status: 'low',
-      unit: 'Pieces (pcs)',
-      selected: false,
-    },
-  ];
-
+  allItems: InventoryItem[] = [];
   filteredItems: InventoryItem[] = [];
 
   ngOnChanges(): void {
     if (this.visible) {
       this.resetModal();
+      this.fetchInventory();
     }
+  }
+
+  fetchInventory(): void {
+    const warehouseId = this.warehouseId;
+    if (!warehouseId) {
+      this.allItems = [];
+      this.applyFilters();
+      return;
+    }
+
+    const statusFilter = this.activeStatus !== 'all' ? [this.activeStatus as InventoryStatus] : undefined;
+
+    this.loading = true;
+    this.inventoryApi
+      .getAll(warehouseId, {
+        page: 1,
+        page_size: 100,
+        time: InventoryReportTime.CLOSING,
+        status: statusFilter,
+      })
+      .subscribe({
+        next: response => {
+          this.allItems = response.data.map((inv: Inventory) => {
+            /**
+             * UI-only aggregation of backend-provided Inventory DTO fields.
+             *
+             * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
+             * `damaged`, and `reserved` as individual numeric fields but does not
+             * provide a pre-computed `available` or `total` field. This summation
+             * is a pure display concern — no business logic is added beyond
+             * aggregating backend-provided values.
+             */
+            const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+
+            /**
+             * Maps backend InventoryStatus enum directly.
+             * Based on requirements, the display must use the exact enum values.
+             */
+            const itemStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.IN_STOCK;
+
+            return {
+              id: inv.variationId.toString(),
+              variationId: inv.variationId,
+              inventoryId: inv.id,
+              productName: inv.variation?.product?.name || 'Unknown Product',
+              variant: inv.variation?.name || 'Unknown Variant',
+              sku: inv.variation?.sku || 'N/A',
+              alertLevel: inv.lowStockLevel,
+              currentStock: available,
+              orderAmount: null,
+              status: itemStatus,
+              unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
+              selected: false,
+            };
+          });
+          this.applyFilters();
+          this.updateCount();
+          this.loading = false;
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        }
+      });
   }
 
   resetModal(): void {
@@ -179,9 +206,7 @@ export class SelectFromInventoryModal implements OnChanges {
         item.sku.toLowerCase().includes(q) ||
         item.variant.toLowerCase().includes(q);
 
-      const matchesStatus = this.activeStatus === 'all' || item.status === this.activeStatus;
-
-      return matchesSearch && matchesStatus;
+      return matchesSearch;
     });
 
     this.updateSelectAll();
@@ -189,7 +214,7 @@ export class SelectFromInventoryModal implements OnChanges {
 
   setStatus(status: string): void {
     this.activeStatus = status;
-    this.applyFilters();
+    this.fetchInventory();
   }
 
   onSelectAll(): void {
@@ -211,41 +236,41 @@ export class SelectFromInventoryModal implements OnChanges {
   }
 
   onAddSelected(): void {
-    const selected = this.allItems.filter(i => i.selected);
+    const selected = this.allItems.filter(i => i.selected).map(i => ({
+      ...i,
+      variationId: Number(i.id),
+      amount: i.orderAmount || 0,
+      supply: this.selectedSupplyType as SupplyType
+    }));
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
   }
 
-  getRowClass(status: ItemStatus): string {
+  getRowClass(status: InventoryStatus): string {
     switch (status) {
-      case 'critical':
+      case InventoryStatus.CRITICAL:
+      case InventoryStatus.OUT_OF_STOCK:
         return 'rowCritical';
-      case 'low':
+      case InventoryStatus.LOW_STOCK:
         return 'rowLow';
       default:
         return '';
     }
   }
 
-  getStatusClass(status: ItemStatus): string {
+  getStatusClass(status: InventoryStatus): string {
     switch (status) {
-      case 'critical':
+      case InventoryStatus.CRITICAL:
+      case InventoryStatus.OUT_OF_STOCK:
         return 'statusCritical';
-      case 'low':
+      case InventoryStatus.LOW_STOCK:
         return 'statusLow';
       default:
         return 'statusNormal';
     }
   }
 
-  getStatusLabel(status: ItemStatus): string {
-    switch (status) {
-      case 'critical':
-        return 'Critical';
-      case 'low':
-        return 'Low Stock';
-      default:
-        return 'Normal';
-    }
+  getStatusLabel(status: InventoryStatus): string {
+    return status;
   }
 }

@@ -1,4 +1,4 @@
-import { computed, inject } from '@angular/core';
+import { computed, inject, Injector } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -88,7 +88,7 @@ export const ProductStore = signalStore(
     }),
   })),
 
-  withMethods((store, api = inject(ProductsApi)) => ({
+  withMethods((store, api = inject(ProductsApi), injector = inject(Injector)) => ({
     setAttribute: (attributeName: string, value: string) => {
       patchState(store, (state) => ({
         selectedAttributes: { ...state.selectedAttributes, [attributeName]: value },
@@ -176,7 +176,8 @@ export const ProductStore = signalStore(
             })
           )
         )
-      )
+      ),
+      { injector }
     ),
   }))
 );

@@ -36,17 +36,11 @@ export default class PurchaseOrdersService {
         request.warehouseId,
         trx
       )
-      let budgeting = null
-
-      if (request.budgetingRequest) {
-        budgeting = await this.budgeting.createBudgetingAudit(request.budgetingRequest, trx)
-      }
 
       const purchaseOrder = await PurchaseOrder.create(
         {
           inventoryOrderId: order.id,
           supplierId: request.supplierId,
-          budgetingId: budgeting?.id,
         },
         { client: trx }
       )

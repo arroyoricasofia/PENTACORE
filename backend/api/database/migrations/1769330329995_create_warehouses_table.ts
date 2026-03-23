@@ -7,7 +7,7 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.uuid('id').primary()
       table.string('name').notNullable().unique()
-      table.integer('address_id').references('addresses.id').onDelete('CASCADE')
+      table.uuid('address_id').references('addresses.id').onDelete('CASCADE')
       table.boolean('is_active').defaultTo(true)
       table.timestamp('created_at')
       table.timestamp('updated_at')

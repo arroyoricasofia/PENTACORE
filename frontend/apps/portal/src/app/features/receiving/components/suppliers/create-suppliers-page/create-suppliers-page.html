@@ -27,14 +27,14 @@
         </label>
         <p-inputnumber
           id="supplier-phone"
-          formControlName="phone"
+          formControlName="phone_number"
           [useGrouping]="false"
           inputStyleClass="fieldInput"
-          [invalid]="supplierForm.get('phone')?.invalid && supplierForm.get('phone')?.touched"
-          (onBlur)="supplierForm.get('phone')?.markAsTouched()"
+          [invalid]="supplierForm.get('phone_number')?.invalid && supplierForm.get('phone_number')?.touched"
+          (onBlur)="supplierForm.get('phone_number')?.markAsTouched()"
         />
         @if (
-          supplierForm.get('phone')?.touched && supplierForm.get('phone')?.hasError('required')
+          supplierForm.get('phone_number')?.touched && supplierForm.get('phone_number')?.hasError('required')
         ) {
           <span class="errorMsg">Phone Number is required</span>
         }
@@ -52,6 +52,69 @@
         @if (supplierForm.get('email')?.touched && supplierForm.get('email')?.hasError('email')) {
           <span class="errorMsg">Please enter a valid email address</span>
         }
+      </div>
+
+      <!-- Address (optional) -->
+      <div formGroupName="address">
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-address">Address Line</label>
+          <input
+            id="supplier-address"
+            pInputText
+            formControlName="addressLine"
+            class="fieldInput"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-country">Country</label>
+          <p-select
+            id="supplier-country"
+            formControlName="country"
+            [options]="countries"
+            optionLabel="name"
+            placeholder="Select a Country"
+            styleClass="fieldInput"
+            [filter]="true"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-province">Province</label>
+          <p-select
+            id="supplier-province"
+            formControlName="province"
+            [options]="provinces"
+            optionLabel="name"
+            placeholder="Select a Province"
+            styleClass="fieldInput"
+            [filter]="true"
+            (onChange)="onProvinceChange()"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-city">City</label>
+          <p-select
+            id="supplier-city"
+            formControlName="city"
+            [options]="cities"
+            optionLabel="name"
+            placeholder="Select a City/Municipality"
+            styleClass="fieldInput"
+            [filter]="true"
+            (onChange)="onCityChange()"
+          />
+        </div>
+        <div class="formField">
+          <label class="fieldLabel" for="supplier-barangay">Barangay</label>
+          <p-select
+            id="supplier-barangay"
+            formControlName="barangay"
+            [options]="barangays"
+            optionLabel="name"
+            placeholder="Select a Barangay"
+            styleClass="fieldInput"
+            [filter]="true"
+          />
+        </div>
       </div>
     </div>
 

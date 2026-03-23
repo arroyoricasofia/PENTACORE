@@ -1,7 +1,5 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { CountryFactory } from '#database/factories/country_factory'
-import { CityFactory } from '#database/factories/city_factory'
-import { ProvinceFactory } from '#database/factories/province_factory'
 import { AddressFactory } from '#database/factories/address_factory'
 import { ReturnPolicyFactory } from '#database/factories/return_policy_factory'
 import { CategoryFactory, categoryNames } from '#database/factories/category_factory'
@@ -46,24 +44,10 @@ export default class MainSeeder extends BaseSeeder {
       CountryFactory.merge({ countryCode: 'AU' }).create(),
     ])
 
-    const cities = await Promise.all(
-      Array.from({ length: 20 }, (_, i) =>
-        CityFactory.merge({ countryId: countries[i % countries.length].id }).create()
-      )
-    )
-
-    const provinces = await Promise.all(
-      Array.from({ length: 30 }, (_, i) =>
-        ProvinceFactory.merge({ cityId: cities[i % cities.length].id }).create()
-      )
-    )
-
     const addresses = await Promise.all(
       Array.from({ length: 30 }, (_, i) =>
         AddressFactory.merge({
           countryId: countries[i % countries.length].id,
-          cityId: cities[i % cities.length].id,
-          provinceId: provinces[i % provinces.length].id,
         }).create()
       )
     )
@@ -120,14 +104,6 @@ export default class MainSeeder extends BaseSeeder {
     for (const user of allUsers) {
       const role = roles[Math.floor(Math.random() * roles.length)]
       await user.related('roles').attach([role.id])
-    }
-
-    // Attach addresses to users
-    for (const user of allUsers.slice(0, 20)) {
-      const address = addresses[Math.floor(Math.random() * addresses.length)]
-      await user.related('addresses').attach({
-        [address.id]: { address_type: 'billing' },
-      })
     }
 
     // -------------------------------------------------------

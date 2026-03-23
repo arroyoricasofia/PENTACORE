@@ -93,6 +93,19 @@ export default class EmployeesController {
     return response.ok(employee)
   }
 
+  async resetPassword({ params, response }: HttpContext) {
+    logger.info('resetting employee password', { params })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('invalid user Id', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const password = await this.employees.resetPassword(validateId.data)
+    return response.ok(password)
+  }
+
   async destroy({ params, response }: HttpContext) {
     logger.info('retrieving employee', params)
     const validateId = z.uuid().safeParse(params.id)

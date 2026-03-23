@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-coupons-page',
@@ -8,7 +9,8 @@ import { CommonModule } from '@angular/common';
   templateUrl: './coupons-page.html',
   styleUrl: './coupons-page.scss',
 })
-export class CouponsPage {
+export class CouponsPage implements OnInit {
+  private titleService = inject(Title);
   activeCoupons = [
     { code: 'MARINE10', discount: '10% OFF', min: '4,000.00', date: 'Dec 31, 2026' },
     { code: 'MARINE20', discount: '20% OFF', min: '4,000.00', date: 'Dec 31, 2026' },
@@ -24,5 +26,9 @@ export class CouponsPage {
 
   onAction(msg: string) {
     alert(`⚠️ Coupon activated!\n\n${msg}`);
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Coupons');
   }
 }

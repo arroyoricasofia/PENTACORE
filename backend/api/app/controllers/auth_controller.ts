@@ -1,4 +1,5 @@
 import User from '#models/user'
+import CustomerProfile from '#models/customer_profile'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
@@ -116,6 +117,8 @@ export default class AuthController {
       }
     )
 
+    await CustomerProfile.firstOrCreate({ userId: user.id }, { userId: user.id })
+
     await user.related('providers').updateOrCreate(
       { providerName, userId: user.id },
       {
@@ -179,6 +182,57 @@ export default class AuthController {
       logger.error('Unsuccessfully changed password')
       return response.internalServerError('Unsuccessfully changed password')
     }
+  }
+
+  async sendResetPasswordEmail({ params, response }: HttpContext) {
+    logger.info('Sending change password email to user', params.email)
+    const validateEmail = z.email().safeParse(params.email)
+
+    if (!validateEmail.success) {
+      logger.error('Invalid change password request', validateEmail.error)
+      return response.badRequest('Invalid change password')
+    }
+
+    await this.users.sendResetPasswordEmail(validateEmail.data)
+    logger.info('Successfully sent change password email to user', validateEmail.data)
+    return response.noContent()
+  }
+
+  async resetPassword({ request, response }: HttpContext) {
+    const { token, password } = request.only(['token', 'password'])
+
+    const user = await User.findByOrFail('passwordResetToken', token)
+
+    if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < DateTime.now()) {
+      return response.badRequest({ message: 'Token has expired' })
+    }
+
+    user.password = password
+    user.passwordResetToken = null
+    user.passwordResetTokenExpiresAt = null
+    await user.save()
+
+    return response.ok({ message: 'Password reset successfully' })
+  }
+
+  async validateResetToken({ request, response }: HttpContext) {
+    const token = request.qs().token as string
+
+    if (!token) {
+      return response.badRequest({ message: 'Token is required' })
+    }
+
+    const user = await User.findBy('passwordResetToken', token)
+
+    if (!user) {
+      return response.notFound({ message: 'Invalid token' })
+    }
+
+    if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < DateTime.now()) {
+      return response.gone({ message: 'Token has expired' })
+    }
+
+    return response.ok({ message: 'Token is valid' })
   }
 
   async restore({ params, response }: HttpContext) {

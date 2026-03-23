@@ -5,11 +5,19 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.increments('id')
-      table.string('address_line').notNullable()
+      table.uuid('id').primary()
+      table.uuid('user_id').references('users.id').nullable()
       table.integer('country_id').references('countries.id').notNullable()
-      table.integer('city_id').references('cities.id').notNullable()
-      table.integer('province_id').references('provinces.id').notNullable()
+      table.string('address_line').notNullable()
+      table.string('city_municipality').notNullable()
+      table.string('city_municipality_code').nullable()
+      table.string('province').notNullable()
+      table.string('province_code').nullable()
+      table.string('barangay').nullable()
+      table.string('barangay_code').nullable()
+      table.string('street').nullable()
+      table.string('postal_code').nullable()
+
       table.timestamp('created_at', { useTz: true }).notNullable()
     })
   }

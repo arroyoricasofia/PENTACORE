@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 import { AttributeCreateRequestSchema } from '../variation_attribute/variation_attributes_request.validator.js'
 import { ReturnPolicyCreateRequestSchema } from "../return_policy/return_policy_create.request.validator.js";
 import {ProductUnit} from "@pentacore/models";
