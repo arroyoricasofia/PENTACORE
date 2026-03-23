@@ -9,6 +9,7 @@ export default class extends BaseSchema {
       table.uuid('id').primary()
       table.enum('coupon_type', Object.values(CouponType)).notNullable()
       table.string('code').notNullable()
+      table.string('name').notNullable().defaultTo('')
       table.date('validity_start').notNullable()
       table.date('validity_end').notNullable()
       table.decimal('minimum_purchase_amount', 10, 2).notNullable()

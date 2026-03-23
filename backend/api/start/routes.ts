@@ -198,3 +198,8 @@ router
 // Supplier
 router.get('suppliers/names', [controllers.Suppliers, 'indexNames'])
 router.resource('suppliers', controllers.Suppliers).apiOnly()
+
+// Coupons
+router.resource('coupons', controllers.Coupons).apiOnly().except(['update', 'show'])
+router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])
+router.resource('percentage-coupons', controllers.PercentageCoupons).apiOnly().only(['update', 'show'])

@@ -53,6 +53,7 @@ export * from './shared/warehouse_variation_config.request.validator.js'
 export * from './shared/uuid.validator.js'
 export * from './shared/id.validator.js'
 export * from './shared/date_range_request.validator.js'
+export * from './shared/page_request.validator.js'
 
 // inventory_order
 export * from './inventory_order/inventory_order_item.validator.js'
@@ -107,3 +108,7 @@ export * from './customer_order_release/customer_order_release_index.validator.j
 
 // customer cart items
 export * from './customer_cart_items/add_cart_item_request.validator.js'
+
+// coupons
+export * from './coupons/create_coupon_request.validator.js'
+export * from './coupons/update_coupons_request.validator.js'
