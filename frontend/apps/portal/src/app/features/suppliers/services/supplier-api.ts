@@ -28,8 +28,8 @@ export class SupplierApiService {
       .pipe(map(res => ({ suppliers: res.data, meta: res.meta })));
   }
 
-  getNames(): Observable<{ id: string; name: string }> {
-    return this.http.get<{ id: string; name: string }>(`${this.base}/names`)
+  getNames(): Observable<{ data: { id: string; name: string }[] }> {
+    return this.http.get<{ data: { id: string; name: string }[] }>(`${this.base}/names`)
   }
 
   get(id: string): Observable<Supplier> {

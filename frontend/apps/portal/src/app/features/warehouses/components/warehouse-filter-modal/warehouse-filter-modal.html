@@ -15,7 +15,7 @@
 
   <div class="filterBody">
     <div class="filterRow">
-      <label class="filterLabel" for="sortBy">Sort By:</label>
+      <label class="filterLabel" id="sortByLabel">Sort By:</label>
       <p-select
         inputId="sortBy"
         [options]="sortByOptions"
@@ -25,11 +25,12 @@
         placeholder=""
         styleClass="filterSelect"
         [showClear]="true"
+        ariaLabelledBy="sortByLabel"
       />
     </div>
 
     <div class="filterRow">
-      <label class="filterLabel" for="warehouseStatus">Warehouse Status:</label>
+      <label class="filterLabel" id="warehouseStatusLabel">Warehouse Status:</label>
       <p-select
         inputId="warehouseStatus"
         [options]="statusOptions"
@@ -39,34 +40,47 @@
         placeholder=""
         styleClass="filterSelect"
         [showClear]="true"
+        ariaLabelledBy="warehouseStatusLabel"
       />
     </div>
 
     <div class="filterRow">
-      <label class="filterLabel" for="managedBy">Managed By:</label>
+      <label class="filterLabel" id="managedByLabel">Managed By:</label>
+      @if (staffError) {
+        <small class="errorMsg">{{ staffError }}</small>
+      }
       <p-select
         inputId="managedBy"
         [options]="managedByOptions"
         [(ngModel)]="filters.managedBy"
         optionLabel="label"
         optionValue="value"
-        placeholder=""
+        [placeholder]="isLoadingStaff ? 'Loading…' : ''"
         styleClass="filterSelect filterSelectMid"
         [showClear]="true"
+        [filter]="true"
+        [disabled]="isLoadingStaff"
+        ariaLabelledBy="managedByLabel"
       />
     </div>
 
     <div class="filterRow">
-      <label class="filterLabel" for="location">Location:</label>
+      <label class="filterLabel" id="locationLabel">Location:</label>
+      @if (locationError) {
+        <small class="errorMsg">{{ locationError }}</small>
+      }
       <p-select
         inputId="location"
         [options]="locationOptions"
         [(ngModel)]="filters.location"
         optionLabel="label"
         optionValue="value"
-        placeholder=""
+        [placeholder]="isLoadingLocations ? 'Loading…' : ''"
         styleClass="filterSelect filterSelectMid"
         [showClear]="true"
+        [filter]="true"
+        [disabled]="isLoadingLocations"
+        ariaLabelledBy="locationLabel"
       />
     </div>
 

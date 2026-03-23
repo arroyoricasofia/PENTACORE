@@ -119,6 +119,12 @@ export type ScannedRoutes = {
     'adjustments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cart.index': { paramsTuple?: []; params?: {} }
+    'cart.store': { paramsTuple?: []; params?: {} }
+    'cart.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_cart_items.increment': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_cart_items.decrement': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_cart_items.check': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.store': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
@@ -128,6 +134,13 @@ export type ScannedRoutes = {
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.index': { paramsTuple?: []; params?: {} }
+    'coupons.store': { paramsTuple?: []; params?: {} }
+    'coupons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -166,11 +179,15 @@ export type ScannedRoutes = {
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cart.index': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'suppliers.index_names': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.index': { paramsTuple?: []; params?: {} }
+    'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -209,11 +226,15 @@ export type ScannedRoutes = {
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cart.index': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'suppliers.index_names': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.index': { paramsTuple?: []; params?: {} }
+    'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   POST: {
     'auth.register': { paramsTuple?: []; params?: {} }
@@ -238,8 +259,10 @@ export type ScannedRoutes = {
     'transfer_orders.store': { paramsTuple?: []; params?: {} }
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
+    'cart.store': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.store': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
+    'coupons.store': { paramsTuple?: []; params?: {} }
   }
   PATCH: {
     'auth.change_password': { paramsTuple?: []; params?: {} }
@@ -284,7 +307,12 @@ export type ScannedRoutes = {
     'adjustments.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_cart_items.increment': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_cart_items.decrement': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_cart_items.check': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PUT: {
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -301,6 +329,8 @@ export type ScannedRoutes = {
     'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -318,7 +348,9 @@ export type ScannedRoutes = {
     'inventory_orders.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory_orders.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'inventory_order_id': ParamValue,'id': ParamValue} }
     'adjustments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'cart.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -47,6 +47,7 @@ export class WarehousePage implements OnInit {
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
   private warehouseApi = inject(WarehouseApiService);
+  private cdr = inject(ChangeDetectorRef);
 
   showFilterModal = false;
 
@@ -89,6 +90,7 @@ export class WarehousePage implements OnInit {
         releases: 0, // Placeholder
       }));
       this.applyFilters();
+      this.cdr.detectChanges();
     });
   }
 

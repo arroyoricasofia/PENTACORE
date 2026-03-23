@@ -9,7 +9,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SupplierApiService } from '../../../../suppliers/services/supplier-api';
 import { CreateSupplierRequestRaw, UpdateSupplierRequest } from '@pentacore/validators';
-import { Supplier, Country, Psgc, PsgcCityMunicipality, User } from '@pentacore/models';
+import { Supplier, Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
 import { ToastModule } from 'primeng/toast';
 import { SelectModule } from 'primeng/select';
 import { finalize } from 'rxjs';
@@ -229,7 +229,7 @@ export class CreateSuppliersPage implements OnInit {
       // AdonisJS/Zod error format: issues array
       const issues = err.error?.issues || err.error?.errors;
       if (Array.isArray(issues)) {
-        issues.forEach((issue: any) => {
+        issues.forEach((issue: { message?: string; path?: (string | number)[] }) => {
           this.messageService.add({
             severity: 'error',
             summary: 'Validation Error',

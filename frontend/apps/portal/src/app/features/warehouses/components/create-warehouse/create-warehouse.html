@@ -1,4 +1,5 @@
 <p-confirmDialog />
+<p-toast></p-toast>
 
 <div class="createWarehousePage">
   <div class="pageHeader">
@@ -49,14 +50,17 @@
       </div>
 
       <div class="fieldGroup">
-        <label class="fieldLabel" for="city">City <span class="required">*</span></label>
-        <input
-          pInputText
-          id="city"
-          [(ngModel)]="city"
-          placeholder="Enter city"
-          class="formInput"
-          [class.input-invalid]="isCityInvalid"
+        <label class="fieldLabel" id="cityLabel">City <span class="required">*</span></label>
+        <p-select
+          inputId="city"
+          [options]="cities"
+          [(ngModel)]="selectedCityName"
+          optionLabel="name"
+          optionValue="name"
+          placeholder="Select a city"
+          styleClass="formSelect"
+          [filter]="true"
+          ariaLabelledBy="cityLabel"
         />
         @if (isCityInvalid) {
           <span class="errorMsg">City is required</span>
@@ -64,14 +68,19 @@
       </div>
 
       <div class="fieldGroup">
-        <label class="fieldLabel" for="country">Country <span class="required">*</span></label>
-        <input
-          pInputText
-          id="country"
-          [(ngModel)]="country"
-          placeholder="Enter country"
-          class="formInput"
-          [class.input-invalid]="isCountryInvalid"
+        <label class="fieldLabel" id="countryLabel">Country <span class="required">*</span></label>
+        <p-select
+          inputId="country"
+          [options]="countries"
+          [(ngModel)]="selectedCountryId"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="Select a country"
+          styleClass="formSelect"
+          [filter]="true"
+          [showClear]="true"
+          (onChange)="onCountryChange($event.value)"
+          ariaLabelledBy="countryLabel"
         />
         @if (isCountryInvalid) {
           <span class="errorMsg">Country is required</span>
@@ -79,7 +88,7 @@
       </div>
 
       <div class="fieldGroup">
-        <label class="fieldLabel" for="selectedStatus"
+        <label class="fieldLabel" id="statusLabel"
           >Status <span class="required">*</span></label
         >
         <p-select
@@ -89,17 +98,23 @@
           optionLabel="label"
           optionValue="value"
           styleClass="formSelect"
+          ariaLabelledBy="statusLabel"
         />
       </div>
 
       <div class="fieldGroup">
-        <label class="fieldLabel" for="province">Province</label>
-        <input
-          pInputText
-          id="province"
-          [(ngModel)]="province"
-          placeholder="Enter province"
-          class="formInput"
+        <label class="fieldLabel" id="provinceLabel">Province</label>
+        <p-select
+          inputId="province"
+          [options]="provinces"
+          [(ngModel)]="selectedProvinceCode"
+          optionLabel="name"
+          optionValue="code"
+          placeholder="Select a province"
+          styleClass="formSelect"
+          [filter]="true"
+          (onChange)="onProvinceChange($event.value)"
+          ariaLabelledBy="provinceLabel"
         />
       </div>
     </div>
@@ -164,7 +179,7 @@
 
   <!-- Footer -->
   <div class="footerBar">
-    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-    <p-button label="Save" severity="primary" (onClick)="onSave()" />
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" [disabled]="isSubmitting" />
+    <p-button label="Save" severity="primary" (onClick)="onSave()" [loading]="isSubmitting" />
   </div>
 </div>

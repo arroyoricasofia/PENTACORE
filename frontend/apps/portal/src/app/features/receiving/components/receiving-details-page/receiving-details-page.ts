@@ -18,7 +18,7 @@ import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
-import { InventoryOrder, InventoryOrderItem, InventoryOrderType, ReceivingType, Variation } from '@pentacore/models';
+import { InventoryOrder, InventoryOrderItem, InventoryOrderType, ReceivingType, Variation, PurchaseOrder, Supplier } from '@pentacore/models';
 import {
   ConfirmPurchaseOrderRequest,
   ConfirmTransferOrderRequest,
@@ -229,7 +229,7 @@ export class ReceivingDetailsPage implements OnInit {
            * DTO gap. Falls back to the raw `supplierId` if the supplier
            * relationship was not preloaded.
            */
-          if (this.order) this.order.source = (order.purchaseOrder as any).supplier?.name || order.purchaseOrder.supplierId;
+          if (this.order) this.order.source = (order.purchaseOrder as PurchaseOrder & { supplier?: Supplier }).supplier?.name || order.purchaseOrder.supplierId;
         } else if (!this.isPurchaseOrder && order.transferOrder) {
           if (this.order) this.order.source = order.transferOrder.fromWarehouse?.name || order.transferOrder.fromWarehouseId;
         } else {

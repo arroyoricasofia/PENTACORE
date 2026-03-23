@@ -13,7 +13,7 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { InventoryOrder, InventoryOrderStatus, InventoryOrderType } from '@pentacore/models';
+import { InventoryOrder, InventoryOrderStatus, InventoryOrderType, PurchaseOrder, Supplier } from '@pentacore/models';
 import { InventoryOrderIndexRequestRaw } from '@pentacore/validators';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -250,7 +250,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
    */
   getSourceLabel(order: InventoryOrder): string {
     if (order.type === InventoryOrderType.PURCHASE) {
-      return (order.purchaseOrder as any)?.supplier?.name || order.purchaseOrder?.supplierId || order.type;
+      return (order.purchaseOrder as PurchaseOrder & { supplier?: Supplier })?.supplier?.name || order.purchaseOrder?.supplierId || order.type;
     } else if (order.type === InventoryOrderType.TRANSFER) {
       return order.transferOrder?.fromWarehouse?.name || order.transferOrder?.fromWarehouseId || order.type;
     }

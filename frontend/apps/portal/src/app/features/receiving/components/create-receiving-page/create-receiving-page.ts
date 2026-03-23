@@ -181,8 +181,8 @@ export class CreateReceivingPage implements OnInit {
     });
 
     this.supplierApi.getNames().subscribe({
-      next: (response: any) => {
-        const names: { id: string; name: string }[] = Array.isArray(response) ? response : response.data ?? [];
+      next: (response) => {
+        const names = response.data || [];
         this.supplierOptions = names.map(s => ({ label: s.name, value: s.id }));
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load suppliers.' })

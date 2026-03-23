@@ -78,9 +78,9 @@
 
       <div class="grid-layout">
         <div class="field col-12">
-          <label for="country">Country</label>
+          <label id="countryLabel">Country</label>
           <p-select
-            id="country"
+            inputId="country"
             [options]="countries"
             formControlName="country"
             optionLabel="name"
@@ -90,6 +90,7 @@
             [filter]="true"
             [showClear]="true"
             (onChange)="onCountryChange($event.value)"
+            ariaLabelledBy="countryLabel"
           ></p-select>
           @if (supplierForm.get('address.country')?.invalid && supplierForm.get('address.country')?.touched) {
             <small class="p-error block mt-1">Country is required.</small>
@@ -97,9 +98,9 @@
         </div>
 
         <div class="field col-6">
-          <label for="province">Province / State</label>
+          <label id="provinceLabel">Province / State</label>
           <p-select
-            id="province"
+            inputId="province"
             [options]="provinces"
             formControlName="province"
             optionLabel="name"
@@ -108,6 +109,7 @@
             styleClass="w-full"
             [filter]="true"
             (onChange)="onProvinceChange($event.value)"
+            ariaLabelledBy="provinceLabel"
           ></p-select>
           @if (supplierForm.get('address.province')?.invalid && supplierForm.get('address.province')?.touched) {
             <small class="p-error block mt-1">Province is required.</small>
@@ -115,9 +117,9 @@
         </div>
 
         <div class="field col-6">
-          <label for="city">City</label>
+          <label id="cityLabel">City</label>
           <p-select
-            id="city"
+            inputId="city"
             [options]="cities"
             formControlName="city"
             optionLabel="name"
@@ -125,6 +127,7 @@
             placeholder="Select a City"
             styleClass="w-full"
             [filter]="true"
+            ariaLabelledBy="cityLabel"
           ></p-select>
           @if (supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched) {
             <small class="p-error block mt-1">City is required.</small>
