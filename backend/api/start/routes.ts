@@ -180,6 +180,12 @@ router
     router.resource('adjustments', controllers.Adjustments).apiOnly()
     router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
     router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
+
+    // Customer Cart Items
+    router.resource('cart', controllers.CustomerCartItems).apiOnly().except(['update', 'show'])
+    router.patch('cart/increment/:id', [controllers.CustomerCartItems, 'increment'])
+    router.patch('cart/decrement/:id', [controllers.CustomerCartItems, 'decrement'])
+    router.patch('cart/check/:id', [controllers.CustomerCartItems, 'check'])
   })
   .use(middleware.auth())
 

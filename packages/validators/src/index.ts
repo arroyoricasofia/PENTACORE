@@ -104,3 +104,6 @@ export * from './supplier/update_supplier_request.validator.js'
 
 // customer order release
 export * from './customer_order_release/customer_order_release_index.validator.js'
+
+// customer cart items
+export * from './customer_cart_items/add_cart_item_request.validator.js'
