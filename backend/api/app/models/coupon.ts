@@ -1,6 +1,6 @@
 import { CouponSchema } from '#database/schema'
-import { hasMany, manyToMany } from '@adonisjs/lucid/orm'
-import type { HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
+import { hasOne, manyToMany } from '@adonisjs/lucid/orm'
+import type { HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import User from '#models/user'
 import PercentageCoupon from '#models/percentage_coupon'
 import ValueCoupon from '#models/value_coupon'
@@ -16,9 +16,9 @@ export default class Coupon extends CouponSchema {
   })
   declare customers: ManyToMany<typeof User>
 
-  @hasMany(() => PercentageCoupon)
-  declare percentageCoupons: HasMany<typeof PercentageCoupon>
+  @hasOne(() => PercentageCoupon)
+  declare percentageCoupon: HasOne<typeof PercentageCoupon>
 
-  @hasMany(() => ValueCoupon)
-  declare valueCoupons: HasMany<typeof ValueCoupon>
+  @hasOne(() => ValueCoupon)
+  declare valueCoupon: HasOne<typeof ValueCoupon>
 }

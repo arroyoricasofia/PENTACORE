@@ -14,7 +14,7 @@ export class ValueCouponsService {
     const coupon = await Coupon.query()
       .where('id', couponId)
       .andWhere('couponType', CouponType.VALUE)
-      .preload('valueCoupons')
+      .preload('valueCoupon')
       .firstOrFail()
     logger.info('Retrieved value coupon with ID: %s', couponId)
 
@@ -30,11 +30,11 @@ export class ValueCouponsService {
       const reqIncrementReq =
         request.incrementRequired !== undefined
           ? request.incrementRequired
-          : (coupon.valueCoupons?.[0]?.incrementRequired ?? null)
+          : (coupon.valueCoupon?.incrementRequired ?? null)
       const reqIncrementVal =
         request.incrementValue !== undefined
           ? request.incrementValue
-          : (coupon.valueCoupons?.[0]?.incrementValue ?? null)
+          : (coupon.valueCoupon?.incrementValue ?? null)
 
       if ((reqIncrementReq === null) !== (reqIncrementVal === null)) {
         throw new Error(
@@ -74,7 +74,7 @@ export class ValueCouponsService {
           request.incrementValue === null ? null : request.incrementValue.toString()
       }
 
-      const valueCoupon = coupon.valueCoupons?.[0]
+      const valueCoupon = coupon.valueCoupon
       if (Object.keys(valueUpdates).length > 0 && valueCoupon) {
         valueCoupon.useTransaction(trx)
         valueCoupon.merge(valueUpdates)
@@ -82,7 +82,7 @@ export class ValueCouponsService {
       }
     })
 
-    await coupon.load('valueCoupons')
+    await coupon.load('valueCoupon')
     logger.info('Successfully updated value coupon with ID: %s', couponId)
 
     return coupon

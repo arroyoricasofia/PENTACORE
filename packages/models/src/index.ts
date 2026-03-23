@@ -71,3 +71,6 @@ export type * from './Dtos/physical-count-report/physical-count-report-item.dto.
 export type * from './Dtos/physical-count-report/physical-count-variance.dto.js'
 export type * from './Dtos/budgeting/budgeting.dto.js'
 export type * from './Dtos/shared/meta.dto.js'
+export type * from './Dtos/coupon/coupon.dto.js'
+export type * from './Dtos/percentage-coupon/percentage-coupon.dto.js'
+export type * from './Dtos/value-coupon/value-coupon.dto.js'

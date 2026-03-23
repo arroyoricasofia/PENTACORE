@@ -13,7 +13,7 @@ export class PercentageCouponsService {
     const coupon = await Coupon.query()
       .where('id', couponId)
       .andWhere('couponType', CouponType.PERCENTAGE)
-      .preload('percentageCoupons')
+      .preload('percentageCoupon')
       .firstOrFail()
     logger.info('Retrieved percentage coupon with ID: %s', couponId)
 
@@ -45,7 +45,7 @@ export class PercentageCouponsService {
         await coupon.save()
       }
 
-      const percentageCoupon = coupon.percentageCoupons?.[0]
+      const percentageCoupon = coupon.percentageCoupon
       if (request.percentage !== undefined && percentageCoupon) {
         percentageCoupon.useTransaction(trx)
         percentageCoupon.merge({ percentage: request.percentage.toFixed(2) })
@@ -53,7 +53,7 @@ export class PercentageCouponsService {
       }
     })
 
-    await coupon.load('percentageCoupons')
+    await coupon.load('percentageCoupon')
     logger.info('Successfully updated percentage coupon with ID: %s', couponId)
 
     return coupon

@@ -10,8 +10,8 @@ export class CouponsService {
     logger.info('fetching coupons', { request })
 
     const query = Coupon.query()
-      .preload('percentageCoupons')
-      .preload('valueCoupons')
+      .preload('percentageCoupon')
+      .preload('valueCoupon')
       .orderBy('createdAt', 'desc')
 
     if (request.query) {
@@ -59,7 +59,7 @@ export class CouponsService {
       )
 
       if (request.couponType === CouponType.VALUE) {
-        await coupon.related('valueCoupons').create(
+        await coupon.related('valueCoupon').create(
           {
             value: request.value.toString(),
             incrementRequired:
@@ -74,7 +74,7 @@ export class CouponsService {
           { client: trx }
         )
       } else {
-        await coupon.related('percentageCoupons').create(
+        await coupon.related('percentageCoupon').create(
           {
             percentage: request.percentage.toString(),
           },
@@ -82,8 +82,8 @@ export class CouponsService {
         )
       }
 
-      await coupon.load('valueCoupons')
-      await coupon.load('percentageCoupons')
+      await coupon.load('valueCoupon')
+      await coupon.load('percentageCoupon')
 
       await trx.commit()
       logger.info('Coupon created successfully', { couponId: coupon.id })
