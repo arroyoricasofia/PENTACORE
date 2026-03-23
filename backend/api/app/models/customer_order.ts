@@ -18,6 +18,11 @@ export default class CustomerOrder extends CustomerOrderSchema {
       .status as CustomerOrderStatus
   }
 
+  @computed()
+  get trackingId(): string {
+    return `PO-${String(this.trackingIdNumber).padStart(6, '0')}`
+  }
+
   @manyToMany(() => Variation, {
     pivotTable: 'customer_order_items',
     localKey: 'id',

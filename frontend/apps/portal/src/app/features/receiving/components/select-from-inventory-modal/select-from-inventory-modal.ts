@@ -12,7 +12,6 @@ import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocompl
 
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
-import { finalize } from 'rxjs';
 
 export interface InventoryItem {
   id: string; // The variation ID for the receiving page

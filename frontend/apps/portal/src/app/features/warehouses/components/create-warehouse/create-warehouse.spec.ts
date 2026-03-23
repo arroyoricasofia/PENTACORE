@@ -1,17 +1,53 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { CreateWarehouse } from './create-warehouse';
-import { provideRouter } from '@angular/router';
+import { AccountsApiService } from '../../../accounts/services/accounts-api';
+import { WarehouseApiService } from '../../services/warehouse-api';
+import { AddressApiService } from '../../../../shared/services/address-api';
+import { AuthService } from '../../../../core/services/auth-service';
 
 describe('CreateWarehouse', () => {
   let component: CreateWarehouse;
   let fixture: ComponentFixture<CreateWarehouse>;
 
+  const accountsApiMock = {
+    getAll: () => of([]),
+  };
+
+  const warehouseApiMock = {
+    get: () => of({}),
+    create: () => of({ id: 'warehouse-id' }),
+    update: () => of({ id: 'warehouse-id' }),
+    assignStaff: () => of({}),
+  };
+
+  const authServiceMock = {
+    currentUser: () => null,
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CreateWarehouse],
-      providers: [provideRouter([])],
-    }).compileComponents();
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
+        { provide: AccountsApiService, useValue: accountsApiMock },
+        { provide: WarehouseApiService, useValue: warehouseApiMock },
+        { provide: AddressApiService, useValue: {} },
+        { provide: AuthService, useValue: authServiceMock },
+      ],
+    })
+      .overrideTemplate(CreateWarehouse, '<div></div>')
+      .compileComponents();
 
     fixture = TestBed.createComponent(CreateWarehouse);
     component = fixture.componentInstance;

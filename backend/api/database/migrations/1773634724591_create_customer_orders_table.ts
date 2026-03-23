@@ -7,6 +7,7 @@ export default class extends BaseSchema {
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.uuid('id').primary()
+      table.increments('tracking_id_number', { primaryKey: false }).notNullable()
       table.uuid('user_id').references('users.id').onDelete('SET NULL')
       table.string('customer_email').nullable()
       table.string('customer_phone').nullable()

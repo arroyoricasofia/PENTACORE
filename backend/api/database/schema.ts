@@ -350,10 +350,12 @@ export class CustomerOrderItemSchema extends BaseModel {
 }
 
 export class CustomerOrderSchema extends BaseModel {
-  static $columns = ['id', 'userId', 'customerEmail', 'customerPhone', 'shippingAddress', 'warehouseId', 'billingAddress', 'totalAmount', 'subtotal', 'discountTotal', 'shippingAmount', 'shippingMethod', 'customerCouponId', 'couponCode', 'createdAt', 'updatedAt'] as const
+  static $columns = ['id', 'trackingIdNumber', 'userId', 'customerEmail', 'customerPhone', 'shippingAddress', 'warehouseId', 'billingAddress', 'totalAmount', 'subtotal', 'discountTotal', 'shippingAmount', 'shippingMethod', 'customerCouponId', 'couponCode', 'createdAt', 'updatedAt'] as const
   $columns = CustomerOrderSchema.$columns
   @column({ isPrimary: true })
   declare id: string
+  @column()
+  declare trackingIdNumber: number
   @column()
   declare userId: string | null
   @column()
@@ -828,12 +830,14 @@ export class RateLimitSchema extends BaseModel {
 }
 
 export class ReleaseFormSchema extends BaseModel {
-  static $columns = ['id', 'orderId', 'releaseNumber', 'warehouseId', 'releasedBy', 'notes', 'createdAt'] as const
+  static $columns = ['id', 'orderId', 'status', 'releaseNumber', 'warehouseId', 'releasedBy', 'notes', 'createdAt'] as const
   $columns = ReleaseFormSchema.$columns
   @column({ isPrimary: true })
   declare id: string
   @column()
   declare orderId: string | null
+  @column()
+  declare status: string
   @column()
   declare releaseNumber: number
   @column()
@@ -1140,6 +1144,29 @@ export class VariationSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column.dateTime()
   declare deletedAt: DateTime | null
+}
+
+export class WarehouseReleaseQueueSchema extends BaseModel {
+  static $columns = ['id', 'warehouseId', 'customerOrderId', 'position', 'status', 'startedAt', 'completedAt', 'createdAt', 'updatedAt'] as const
+  $columns = WarehouseReleaseQueueSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare warehouseId: string
+  @column()
+  declare customerOrderId: string
+  @column()
+  declare position: number
+  @column()
+  declare status: string | null
+  @column.dateTime()
+  declare startedAt: DateTime | null
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class WarehouseScopeSchema extends BaseModel {

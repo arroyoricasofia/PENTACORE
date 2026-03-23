@@ -90,7 +90,7 @@ export class CreateReceivingPage implements OnInit {
   private inventoryApi = inject(InventoryApiService);
 
   orderType: OrderType = 'order';
-  
+
   private _selectedWarehouse = '';
   get selectedWarehouse(): string { return this._selectedWarehouse; }
   set selectedWarehouse(val: string) {
