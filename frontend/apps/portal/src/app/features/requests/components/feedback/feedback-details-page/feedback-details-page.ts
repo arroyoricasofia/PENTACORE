@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -8,4 +9,10 @@ import { CommonModule } from '@angular/common';
   templateUrl: './feedback-details-page.html',
   styleUrl: './feedback-details-page.scss',
 })
-export class FeedbackDetailsPage {}
+export class FeedbackDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Feedback Details | Pentacore');
+  }
+}

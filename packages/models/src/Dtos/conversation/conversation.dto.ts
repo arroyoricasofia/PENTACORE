@@ -10,6 +10,7 @@ export interface ConversationDto {
     channelConversationId: string | null
     priority: string
     status: ConversationStatus
+    unreadCount: number
     createdAt: string
     updatedAt: string
 }

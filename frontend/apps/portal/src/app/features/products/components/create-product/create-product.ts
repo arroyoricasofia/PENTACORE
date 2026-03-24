@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule } from '@angular/forms';
@@ -46,6 +47,8 @@ export interface ProductVariation {
   styleUrl: './create-product.scss',
 })
 export class CreateProduct implements OnInit {
+  private titleService = inject(Title);
+
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -83,6 +86,7 @@ export class CreateProduct implements OnInit {
   private originalAttrValues: Record<number, number> = {};
 
   ngOnInit(): void {
+    this.titleService.setTitle('Create Product | Pentacore');
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
     this.productId = this.route.snapshot.queryParamMap.get('id');
     

@@ -40,6 +40,7 @@ export * from './enums/conversation_status.js'
 
 // dtos
 export type * from './Dtos/product/product.dto.js'
+export type * from './Dtos/sales/sales_index.dto.js'
 export type * from './Dtos/auth/sso.dto.js'
 export type * from './Dtos/address/psgc.dto.js'
 export type * from './Dtos/address/psgc-city-municipality.dto.js'

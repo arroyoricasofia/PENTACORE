@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -52,6 +53,8 @@ function dateRangeValidator(startKey: string, endKey: string) {
   styleUrl: './create-event-page.scss',
 })
 export class CreateEventPage implements OnInit {
+  private titleService = inject(Title);
+
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
@@ -91,6 +94,7 @@ export class CreateEventPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Create Event | Pentacore');
     this.mode = (this.route.snapshot.queryParamMap.get('mode') as 'create' | 'edit') ?? 'create';
     this.eventId = this.route.snapshot.queryParamMap.get('id');
     this.form = this.fb.group(

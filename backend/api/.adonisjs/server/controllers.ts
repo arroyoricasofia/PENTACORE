@@ -34,6 +34,7 @@ export const controllers = {
   Products: () => import('#controllers/products_controller'),
   PurchaseOrders: () => import('#controllers/purchase_orders_controller'),
   ReturnPolicies: () => import('#controllers/return_policies_controller'),
+  Sales: () => import('#controllers/sales_controller'),
   SubCategories: () => import('#controllers/sub_categories_controller'),
   Suppliers: () => import('#controllers/suppliers_controller'),
   TransferOrders: () => import('#controllers/transfer_orders_controller'),

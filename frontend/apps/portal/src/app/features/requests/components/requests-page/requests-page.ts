@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -12,11 +13,14 @@ import { filter } from 'rxjs';
   styleUrl: './requests-page.scss',
 })
 export class RequestsPage implements OnInit {
+  private titleService = inject(Title);
+
   // Set the default active tab to match your wireframe
   activeTab = 'Refunds';
   private router = inject(Router);
 
   ngOnInit() {
+    this.titleService.setTitle('Requests | Pentacore');
     this.setActiveTab(this.router.url);
 
     this.router.events

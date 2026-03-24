@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TableModule } from 'primeng/table';
@@ -37,7 +38,13 @@ interface Coupon {
   templateUrl: './coupons-page.html',
   styleUrl: './coupons-page.scss',
 })
-export class CouponsPage {
+export class CouponsPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Coupons | Pentacore');
+  }
+
   private router = inject(Router);
 
   coupons: Coupon[] = [

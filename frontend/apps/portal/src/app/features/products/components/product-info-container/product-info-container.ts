@@ -1,4 +1,5 @@
-import { Component, inject, input } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, input, OnInit } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, Router } from '@angular/router';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { ButtonModule } from 'primeng/button';
@@ -12,7 +13,13 @@ import { ProductDetailStore } from '../../store/product-detail.store';
   templateUrl: './product-info-container.html',
   styleUrl: './product-info-container.scss',
 })
-export class ProductInfoContainer {
+export class ProductInfoContainer implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Product Info | Pentacore');
+  }
+
   private router = inject(Router);
   store = inject(ProductDetailStore);
 

@@ -16,6 +16,7 @@ import { inject } from '@adonisjs/core'
 import { type MultipartFile } from '@adonisjs/core/bodyparser'
 import transmit from '@adonisjs/transmit/services/main'
 import User from '#models/user'
+import { DateTime } from 'luxon'
 
 @inject()
 export default class MessagesService {
@@ -23,6 +24,26 @@ export default class MessagesService {
     protected attachments: AttachmentsService,
     protected facebook: FacebookService
   ) {}
+
+  async markAsRead(conversationId: string) {
+    logger.info('Marking messages as read in conversation %s', conversationId)
+
+    const updated = await Message.query()
+      .where('conversationId', conversationId)
+      .where('direction', MessageDirection.INBOUND)
+      .where('isRead', false)
+      .update({ isRead: true, readAt: DateTime.now().toSQL() })
+
+    logger.info('Marked %d messages as read in conversation %s', updated[0], conversationId)
+
+    transmit.broadcast(`conversations/${conversationId}/messages`, {
+      type: 'read_receipt',
+      conversationId,
+      readAt: DateTime.now().toISO(),
+    })
+
+    return { conversationId, markedCount: updated[0] }
+  }
 
   async list(conversationId: string, page: number) {
     logger.info('Fetching messages for conversation %s, page %d', conversationId, page)
@@ -161,6 +182,8 @@ export default class MessagesService {
       direction: message.direction as MessageDirection,
       channelMessageId: message.channelMessageId,
       body: message.body,
+      isRead: false,
+      readAt: null,
       createdAt: message.createdAt?.toISO() ?? '',
       attachments: attachments.map((a) => ({
         id: a.id,

@@ -1,4 +1,5 @@
-import { Component, inject, effect, ChangeDetectorRef } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, effect, ChangeDetectorRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -39,7 +40,13 @@ interface PriceEdit {
   templateUrl: './product-listing-page.html',
   styleUrl: './product-listing-page.scss',
 })
-export class ProductListingPage {
+export class ProductListingPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Product Listing | Pentacore');
+  }
+
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);

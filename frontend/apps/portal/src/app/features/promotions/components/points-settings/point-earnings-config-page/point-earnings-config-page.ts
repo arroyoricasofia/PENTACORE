@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -23,6 +24,8 @@ import { ConfirmationService } from 'primeng/api';
   styleUrl: './point-earnings-config-page.scss',
 })
 export class PointEarningsConfigPage implements OnInit {
+  private titleService = inject(Title);
+
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -39,6 +42,7 @@ export class PointEarningsConfigPage implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Point Earnings Config | Pentacore');
     this.mode = (this.route.snapshot.queryParamMap.get('mode') as 'create' | 'view') ?? 'create';
 
     this.form = this.fb.group({

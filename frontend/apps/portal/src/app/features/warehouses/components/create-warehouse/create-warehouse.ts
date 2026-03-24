@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -39,6 +40,8 @@ interface StaffMember {
   styleUrl: './create-warehouse.scss',
 })
 export class CreateWarehouse implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -105,6 +108,7 @@ export class CreateWarehouse implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Create Warehouse | Pentacore');
     this.warehouseId = this.route.snapshot.queryParamMap.get('id');
     this.isEditMode = !!this.warehouseId;
 

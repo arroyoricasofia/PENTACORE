@@ -83,6 +83,13 @@ export class ChatApiService {
     return this.http.post<MessageDto>(`${this.base}/${conversationId}/messages`, formData);
   }
 
+  markAsRead(conversationId: string): Observable<{ conversationId: string; markedCount: number }> {
+    return this.http.patch<{ conversationId: string; markedCount: number }>(
+      `${this.base}/${conversationId}/messages/read`,
+      {}
+    );
+  }
+
   // ─── Attachments ────────────────────────────────────────────
 
   uploadAttachment(messageId: string, file: File): Observable<AttachmentDto> {

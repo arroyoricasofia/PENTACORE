@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -36,6 +37,8 @@ import { InputNumberModule } from 'primeng/inputnumber';
   styleUrl: './exchange-details-page.scss',
 })
 export class ExchangeDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -96,6 +99,7 @@ export class ExchangeDetailsPage implements OnInit {
   };
 
   ngOnInit() {
+    this.titleService.setTitle('Exchange Details | Pentacore');
     this.exchangeId = this.route.snapshot.paramMap.get('exchange_id');
     this.selectedStatus = 'Ongoing';
     this.approveExchangeAmount = this.request.refund.refundAmount;

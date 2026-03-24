@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, Input, Output, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -35,6 +36,8 @@ type FilterTab = 'All' | 'Already Linked' | 'Unlinked';
   styleUrl: './link-coupons-modal.scss',
 })
 export class LinkCouponsModal implements OnInit {
+  private titleService = inject(Title);
+
   @Input() visible = false;
   @Input() linkedCouponCodes: string[] = [];
   @Output() visibleChange = new EventEmitter<boolean>();
@@ -105,6 +108,7 @@ export class LinkCouponsModal implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Link Coupons | Pentacore');
     this.selectedCodes = [...this.linkedCouponCodes];
   }
 

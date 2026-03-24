@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -34,6 +35,8 @@ import { HttpErrorResponse } from '@angular/common/http';
   styleUrl: './create-suppliers-page.scss',
 })
 export class CreateSuppliersPage implements OnInit {
+  private titleService = inject(Title);
+
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private fb = inject(FormBuilder);
@@ -56,6 +59,7 @@ export class CreateSuppliersPage implements OnInit {
   supplierForm!: FormGroup;
 
   ngOnInit(): void {
+    this.titleService.setTitle('Create Supplier | Pentacore');
     this.supplierId = this.route.snapshot.queryParamMap.get('id');
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
 

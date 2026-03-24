@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -7,7 +8,7 @@ import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocompl
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { Router } from '@angular/router';
-import { inject } from '@angular/core';
+
 
 @Component({
   selector: 'app-exchange-page',
@@ -23,7 +24,13 @@ import { inject } from '@angular/core';
   templateUrl: './exchange-page.html',
   styleUrl: './exchange-page.scss',
 })
-export class ExchangePage {
+export class ExchangePage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Exchange | Pentacore');
+  }
+
   private router = inject(Router);
 
   orders = [

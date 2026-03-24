@@ -1,11 +1,5 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  inject,
-  input,
-  OnInit,
-  ViewChild,
-} from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { ChangeDetectorRef, Component, inject, input, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgClass } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -59,6 +53,8 @@ interface StockCount {
   styleUrl: './physical-counts-page.scss',
 })
 export class PhysicalCountsPage implements OnInit {
+  private titleService = inject(Title);
+
   private cdr = inject(ChangeDetectorRef);
 
   // Passed via URL (set by InventoryContainer)
@@ -104,6 +100,7 @@ export class PhysicalCountsPage implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Physical Counts | Pentacore');
     // TODO: replace with real API call once PhysicalCountsApiService is available.
     this.stockCount = [
       {

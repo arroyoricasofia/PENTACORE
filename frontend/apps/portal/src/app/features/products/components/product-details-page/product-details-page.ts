@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, computed, inject, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
@@ -37,7 +38,13 @@ interface VariantEditDraft {
   templateUrl: './product-details-page.html',
   styleUrl: './product-details-page.scss',
 })
-export class ProductDetailsPage {
+export class ProductDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Product Details | Pentacore');
+  }
+
   store = inject(ProductDetailStore);
   location = inject(Location);
   private confirmationService = inject(ConfirmationService);

@@ -252,6 +252,10 @@ router
     // Messages
     router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
     router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
+    router.patch('/conversations/:conversation_id/messages/read', [
+      controllers.Messages,
+      'markAsRead',
+    ])
 
     // Attachments
     router.post('/messages/:message_id/attachments', [controllers.Attachments, 'store'])
@@ -261,3 +265,6 @@ router
 // Facebook Webhooks (public)
 router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
+
+// Sales
+router.get('/sales', [controllers.Sales, 'index']).use(middleware.auth())

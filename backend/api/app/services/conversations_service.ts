@@ -7,6 +7,7 @@ import {
   ConversationChannel,
   ConversationPriority,
   ConversationStatus,
+  MessageDirection,
   type ConversationDto,
 } from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
@@ -18,7 +19,12 @@ export default class ConversationsService {
   async list(request: ConversationsIndexRequest) {
     logger.info('Fetching conversations list', request)
 
-    const query = Conversation.query().orderBy('updated_at', 'desc').preload('customer')
+    const query = Conversation.query()
+      .orderBy('updated_at', 'desc')
+      .preload('customer')
+      .withCount('messages', (q) => {
+        q.where('is_read', false).where('direction', MessageDirection.INBOUND).as('unreadCount')
+      })
 
     if (request.channel) {
       query.where('channel', request.channel)
@@ -40,6 +46,9 @@ export default class ConversationsService {
     const conversation = await Conversation.query()
       .where('id', conversationId)
       .preload('customer')
+      .withCount('messages', (q) => {
+        q.where('is_read', false).where('direction', MessageDirection.INBOUND).as('unreadCount')
+      })
       .firstOrFail()
 
     logger.info('Successfully fetched conversation %s', conversationId)
@@ -97,6 +106,7 @@ export default class ConversationsService {
       channelConversationId: conversation.channelConversationId,
       priority: conversation.priority ?? ConversationPriority.NORMAL,
       status: (conversation.status as ConversationStatus) ?? ConversationStatus.OPEN,
+      unreadCount: 0,
       createdAt: conversation.createdAt?.toISO() ?? '',
       updatedAt: conversation.updatedAt?.toISO() ?? '',
     }

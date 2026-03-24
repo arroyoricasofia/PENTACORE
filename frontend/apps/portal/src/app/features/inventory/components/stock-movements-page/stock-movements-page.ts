@@ -1,9 +1,5 @@
-import {
-  Component,
-  effect,
-  inject,
-  OnInit,
-} from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, effect, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -43,6 +39,8 @@ import { StockMovementStore } from '../../store/stock-movement.store';
   styleUrl: './stock-movements-page.scss',
 })
 export class StockMovementsPage implements OnInit {
+  private titleService = inject(Title);
+
   readonly store = inject(StockMovementStore);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -63,6 +61,7 @@ export class StockMovementsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Stock Movements | Pentacore');
     // Read route query params to sync store state and local inputs
     this.route.queryParamMap.subscribe((params) => {
       const warehouseId = params.get('warehouse_id');

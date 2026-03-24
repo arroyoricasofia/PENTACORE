@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -43,6 +44,8 @@ interface StatusTab {
   styleUrl: './receiving-page.scss',
 })
 export class ReceivingPage implements OnInit, OnDestroy {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
@@ -108,6 +111,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
    * not displayed until the backend provides summary data in its response. */
 
   ngOnInit(): void {
+    this.titleService.setTitle('Receiving | Pentacore');
     this.loadWarehouses();
     this.loadData();
 

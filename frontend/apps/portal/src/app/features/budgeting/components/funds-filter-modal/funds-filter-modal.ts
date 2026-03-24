@@ -1,4 +1,5 @@
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, inject, Input, Output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -35,7 +36,13 @@ export interface FundsFilterValues {
   templateUrl: './funds-filter-modal.html',
   styleUrl: './funds-filter-modal.scss',
 })
-export class FundsFilterModal {
+export class FundsFilterModal implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Funds | Pentacore');
+  }
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<FundsFilterValues>();

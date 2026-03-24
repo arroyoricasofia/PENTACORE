@@ -9,6 +9,8 @@ export interface MessageDto {
     direction: MessageDirection
     channelMessageId: string | null
     body: string | null
+    isRead: boolean
+    readAt: string | null
     createdAt: string
     attachments: AttachmentDto[]
     [key: string]: any

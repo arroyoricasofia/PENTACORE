@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -35,6 +36,8 @@ import { ToastModule } from 'primeng/toast';
   styleUrl: './request-details-page.scss',
 })
 export class RequestDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -86,6 +89,7 @@ export class RequestDetailsPage implements OnInit {
   };
 
   ngOnInit() {
+    this.titleService.setTitle('Request Details | Pentacore');
     this.requestId = this.route.snapshot.paramMap.get('request_id');
     this.selectedStatus = this.request.status;
   }

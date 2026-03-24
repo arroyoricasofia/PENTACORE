@@ -126,3 +126,6 @@ export * from './conversations/conversations_index_request.validator.js'
 
 // facebook webhooks
 export * from './facebook_webhook/facebook_webhook.validator.js'
+
+// Sales
+export * from './sales/sales_index_request.validator.js'

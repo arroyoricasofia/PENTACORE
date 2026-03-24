@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   AbstractControl,
@@ -36,7 +37,13 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
 })
-export class SettingsPage {
+export class SettingsPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Settings | Pentacore');
+  }
+
   private fb = inject(FormBuilder);
 
   activeSection = 'profile';

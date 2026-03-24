@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,6 +54,8 @@ import {AttributeCreateRequest} from '@pentacore/validators';
   styleUrl: './category-details-page.scss',
 })
 export class CategoryDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
@@ -104,6 +107,7 @@ export class CategoryDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Category Details | Pentacore');
     this.categorySlug = this.route.snapshot.paramMap.get('category-id');
 
     if (this.categorySlug) {

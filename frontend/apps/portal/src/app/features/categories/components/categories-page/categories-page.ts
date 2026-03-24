@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -43,6 +44,8 @@ export type AppCategory = Category & {
   styleUrl: './categories-page.scss',
 })
 export class CategoriesPage implements OnInit {
+  private titleService = inject(Title);
+
   private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
   private messageService = inject(MessageService);
@@ -86,6 +89,7 @@ export class CategoriesPage implements OnInit {
   filteredCategories: AppCategory[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Categories | Pentacore');
     this.loadCategories();
 
     const toast = this.route.snapshot.queryParamMap.get('toast');
