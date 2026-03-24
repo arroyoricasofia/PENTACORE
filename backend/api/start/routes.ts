@@ -238,3 +238,26 @@ router
   .resource('percentage-coupons', controllers.PercentageCoupons)
   .apiOnly()
   .only(['update', 'show'])
+
+// Conversations
+router
+  .group(() => {
+    router
+      .resource('conversations', controllers.Conversations)
+      .apiOnly()
+      .only(['index', 'show', 'store'])
+    router.patch('conversations/:id/close', [controllers.Conversations, 'close'])
+    router.get('conversations/:id/stream', [controllers.Conversations, 'stream'])
+
+    // Messages
+    router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
+    router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
+
+    // Attachments
+    router.post('/messages/:message_id/attachments', [controllers.Attachments, 'store'])
+  })
+  .use(middleware.auth())
+
+// Facebook Webhooks (public)
+router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
+router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])

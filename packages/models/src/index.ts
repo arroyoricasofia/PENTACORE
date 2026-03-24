@@ -32,6 +32,10 @@ export * from './enums/product_status.js'
 export * from './enums/product_unit.js'
 export * from './enums/coupon_type.js'
 export * from './enums/warehouse_release_queue_status.js'
+export * from './enums/conversation_priority.js'
+export * from './enums/message_direction.js'
+export * from './enums/conversation_channel.js'
+export * from './enums/conversation_status.js'
 
 
 // dtos
@@ -79,3 +83,6 @@ export type * from './Dtos/releasing/customer-order-item.dto.js'
 export type * from './Dtos/releasing/release-form.dto.js'
 export type * from './Dtos/releasing/release-item.dto.js'
 export type * from './Dtos/releasing/warehouse-release-queue.dto.js'
+export type * from './Dtos/conversation/attachment.dto.js'
+export type * from './Dtos/conversation/conversation.dto.js'
+export type * from './Dtos/conversation/message.dto.js'

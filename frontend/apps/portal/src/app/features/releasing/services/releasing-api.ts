@@ -12,7 +12,6 @@ import {
 } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
-import { environment } from '../../../../environments/environment';
 
 interface ReleasingPageResponse {
   data: ReleaseForm[];
@@ -48,7 +47,7 @@ export class ReleasingApiService {
   // Queue Management
   getQueueStream(warehouseId: string): Observable<WarehouseReleaseQueueDto[]> {
     return new Observable(observer => {
-      const es = new EventSource(`${environment.apiUrl}/queue/stream/${warehouseId}`, { withCredentials: true })
+      const es = new EventSource(`${this.base}/queue/stream/${warehouseId}`, { withCredentials: true })
 
       es.onmessage = (event) => observer.next(JSON.parse(event.data))
       es.onerror = (err) => observer.error(err)

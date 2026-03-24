@@ -50,6 +50,9 @@ export default await Env.create(new URL('../', import.meta.url), {
   */
   FACEBOOK_CLIENT_ID: Env.schema.string(),
   FACEBOOK_CLIENT_SECRET: Env.schema.string(),
+  FACEBOOK_VERIFY_TOKEN: Env.schema.string(),
+  FACEBOOK_PAGE_ACCESS_TOKEN: Env.schema.string(),
+  FACEBOOK_APP_SECRET: Env.schema.string(),
   GOOGLE_CLIENT_ID: Env.schema.string(),
   GOOGLE_CLIENT_SECRET: Env.schema.string(),
 
