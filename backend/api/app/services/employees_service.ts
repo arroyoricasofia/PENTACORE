@@ -194,4 +194,32 @@ export class EmployeesService {
 
     await employee.softDelete()
   }
+
+  async setActive(userId: string) {
+    logger.info('Setting employee as active', userId)
+
+    const employee = await User.query()
+      .where('id', userId)
+      .andWhere('userType', UserType.EMPLOYEE)
+      .firstOrFail()
+
+    employee.isActive = true
+    employee.save()
+
+    logger.info('successfully set user %s  as active', userId)
+  }
+
+  async setInactive(userId: string) {
+    logger.info('Setting employee as inactive', userId)
+
+    const employee = await User.query()
+      .where('id', userId)
+      .andWhere('userType', UserType.EMPLOYEE)
+      .firstOrFail()
+
+    employee.isActive = false
+    employee.save()
+
+    logger.info('successfully set user %s  as inactive', userId)
+  }
 }

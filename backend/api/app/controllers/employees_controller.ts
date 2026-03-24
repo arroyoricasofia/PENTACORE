@@ -118,4 +118,30 @@ export default class EmployeesController {
     await this.employees.deleteEmployee(validateId.data)
     return response.noContent()
   }
+
+  async setActive({ params, response }: HttpContext) {
+    logger.info('received request to set user as active', params.is)
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('invalid retrieve request', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    await this.employees.setActive(validateId.data)
+    return response.noContent()
+  }
+
+  async setInactive({ params, response }: HttpContext) {
+    logger.info('received request to set user as inactive', params.id)
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('invalid retrieve request', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    await this.employees.setInactive(validateId.data)
+    return response.noContent()
+  }
 }
