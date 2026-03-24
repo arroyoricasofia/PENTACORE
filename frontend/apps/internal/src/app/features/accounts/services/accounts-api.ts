@@ -28,7 +28,7 @@ export class AccountsApi {
       if (request.limit)  params = params.set('limit',  String(request.limit));
       if (request.search) params = params.set('search', request.search);
       if (request.status) params = params.set('status', request.status);
-      
+
       // Essential params the backend schema strictly requires for filtering
       if (request.role && request.role.length) {
         request.role.forEach((r) => {
@@ -58,5 +58,13 @@ export class AccountsApi {
 
   reactivateAccount(id: string): Observable<void> {
     return this.http.patch<void>(`employees/${id}/reactivate`, {});
+  }
+
+  setActive(id: string): Observable<void> {
+    return this.http.patch<void>(`employees/${id}/set-active`, {});
+  }
+
+  setInactive(id: string): Observable<void> {
+    return this.http.patch<void>(`employees/${id}/set-inactive`, {});
   }
 }

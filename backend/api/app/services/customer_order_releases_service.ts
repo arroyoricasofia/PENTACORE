@@ -9,6 +9,7 @@ import {
   WarehouseReleaseQueueStatus,
   SupplyType,
   CustomerOrderReleaseStatus,
+  type WarehouseReleaseQueueDto,
 } from '@pentacore/models'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
 import WarehouseStock from '#models/warehouse_stock'
@@ -375,7 +376,7 @@ export class CustomerOrderReleasesService {
     logger.info('successfully skipped queue for %d', queueId)
   }
 
-  async getQueue(warehouseId: string) {
+  async getQueue(warehouseId: string): Promise<WarehouseReleaseQueueDto[]> {
     logger.info('Retrieving warehouse queue for %s', warehouseId)
 
     const queue = await WarehouseReleaseQueue.query()
@@ -387,6 +388,16 @@ export class CustomerOrderReleasesService {
       .orderBy('position', 'asc')
 
     logger.info('Successfully retrieved warehouse queue for %s', warehouseId)
-    return queue
+    return queue.map((entry) => ({
+      id: entry.id,
+      warehouseId: entry.warehouseId,
+      customerOrderTrackingId: entry.customerOrderTrackingId,
+      status: entry.status as WarehouseReleaseQueueStatus,
+      position: entry.position,
+      startedAt: entry.startedAt?.toISO() ?? null,
+      completedAt: entry.completedAt?.toISO() ?? null,
+      createdAt: entry.createdAt?.toISO() ?? '',
+      updatedAt: entry.updatedAt?.toISO() ?? '',
+    }))
   }
 }

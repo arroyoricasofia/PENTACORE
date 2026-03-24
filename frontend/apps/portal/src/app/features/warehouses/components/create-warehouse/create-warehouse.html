@@ -50,7 +50,7 @@
       </div>
 
       <div class="fieldGroup">
-        <label class="fieldLabel" id="cityLabel">City <span class="required">*</span></label>
+        <p class="fieldLabel" id="cityLabel">City <span class="required">*</span></p>
         <p-select
           inputId="city"
           [options]="cities"
@@ -58,7 +58,7 @@
           optionLabel="name"
           optionValue="name"
           placeholder="Select a city"
-          styleClass="formSelect"
+          class="formSelect"
           [filter]="true"
           ariaLabelledBy="cityLabel"
         />
@@ -68,7 +68,7 @@
       </div>
 
       <div class="fieldGroup">
-        <label class="fieldLabel" id="countryLabel">Country <span class="required">*</span></label>
+        <p class="fieldLabel" id="countryLabel">Country <span class="required">*</span></p>
         <p-select
           inputId="country"
           [options]="countries"
@@ -76,7 +76,7 @@
           optionLabel="name"
           optionValue="id"
           placeholder="Select a country"
-          styleClass="formSelect"
+          class="formSelect"
           [filter]="true"
           [showClear]="true"
           (onChange)="onCountryChange($event.value)"
@@ -88,8 +88,8 @@
       </div>
 
       <div class="fieldGroup">
-        <label class="fieldLabel" id="statusLabel"
-          >Status <span class="required">*</span></label
+        <p class="fieldLabel" id="statusLabel"
+          >Status <span class="required">*</span></p
         >
         <p-select
           inputId="selectedStatus"
@@ -97,13 +97,13 @@
           [(ngModel)]="selectedStatus"
           optionLabel="label"
           optionValue="value"
-          styleClass="formSelect"
+          class="formSelect"
           ariaLabelledBy="statusLabel"
         />
       </div>
 
       <div class="fieldGroup">
-        <label class="fieldLabel" id="provinceLabel">Province</label>
+        <p class="fieldLabel" id="provinceLabel">Province</p>
         <p-select
           inputId="province"
           [options]="provinces"
@@ -111,7 +111,7 @@
           optionLabel="name"
           optionValue="code"
           placeholder="Select a province"
-          styleClass="formSelect"
+          class="formSelect"
           [filter]="true"
           (onChange)="onProvinceChange($event.value)"
           ariaLabelledBy="provinceLabel"
@@ -139,7 +139,7 @@
               optionLabel="label"
               optionValue="value"
               placeholder="Select name"
-              styleClass="formSelect"
+              class="formSelect"
             />
           </div>
           <div class="staffField">
@@ -151,7 +151,7 @@
               optionLabel="label"
               optionValue="value"
               placeholder="Select role"
-              styleClass="formSelect"
+              class="formSelect"
             />
           </div>
           <div class="staffRemove">

@@ -1,0 +1,112 @@
+import { type HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
+import ConversationsService from '#services/conversations_service'
+import logger from '@adonisjs/core/services/logger'
+import { z } from 'zod'
+import {
+  ConversationsIndexRequestSchema,
+  CreateConversationRequestSchema,
+} from '@pentacore/validators'
+
+@inject()
+export default class ConversationController {
+  constructor(protected conversations: ConversationsService) {}
+
+  async index({ request, response }: HttpContext) {
+    logger.info('Retrieving conversations index', { request, response })
+    const validateRequest = ConversationsIndexRequestSchema.safeParse(request.qs())
+
+    if (!validateRequest.success) {
+      logger.error('Invalid conversation index request', { request, response })
+      return response.badRequest(validateRequest.error)
+    }
+
+    try {
+      const result = await this.conversations.list(validateRequest.data)
+      logger.info('Successfully retrieved conversations index', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to retrieve conversations index', error)
+      return response.internalServerError({ message: 'Unable to retrieve conversations index' })
+    }
+  }
+
+  async show({ params, response }: HttpContext) {
+    logger.info('Retrieving conversation show', { params })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      return response.badRequest(validateId.error)
+    }
+
+    try {
+      const result = await this.conversations.get(validateId.data)
+      logger.info('Successfully retrieved conversation', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to retrieve conversation', error)
+      return response.internalServerError({ message: 'Unable to retrieve conversation' })
+    }
+  }
+
+  async store({ request, auth, response }: HttpContext) {
+    logger.info('Creating new conversation', { request, response })
+    const user = await auth.getUserOrFail()
+    const validateRequest = CreateConversationRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.error('Invalid conversation create request', { request, response })
+      return response.badRequest(validateRequest.error)
+    }
+
+    try {
+      const result = await this.conversations.createInApp(user.id, validateRequest.data)
+      logger.info('Successfully created new conversation', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to create new conversation', error)
+      return response.internalServerError({ message: 'Unable to create new conversation' })
+    }
+  }
+
+  async close({ params, response }: HttpContext) {
+    logger.info('Closing conversation', { params })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      return response.badRequest(validateId.error)
+    }
+
+    try {
+      const result = await this.conversations.close(validateId.data)
+      logger.info('Successfully closed conversation', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to close conversation', error)
+      return response.internalServerError({ message: 'Unable to close conversation' })
+    }
+  }
+
+  async stream({ params, response }: HttpContext) {
+    logger.info('Retrieving conversation stream', { params })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      return response.badRequest(validateId.error)
+    }
+
+    try {
+      const result = await this.conversations.getStream(validateId.data)
+      logger.info('Successfully retrieved conversation stream info', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to retrieve conversation stream info', error)
+      return response.internalServerError({
+        message: 'Unable to retrieve conversation stream info',
+      })
+    }
+  }
+}

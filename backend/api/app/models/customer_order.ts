@@ -2,15 +2,22 @@ import { CustomerOrderSchema } from '#database/schema'
 import Variation from '#models/variation'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import ReleaseForm from '#models/release_form'
-import { belongsTo, computed, hasMany, manyToMany } from '@adonisjs/lucid/orm'
+import { belongsTo, computed, hasMany, manyToMany, beforeCreate } from '@adonisjs/lucid/orm'
 import CustomerOrderItem from '#models/customer_order_item'
 import CustomerCoupon from '#models/customer_coupon'
 import Warehouse from '#models/warehouse'
 import OrderStatusHistory from '#models/order_status_history'
 import { CustomerOrderStatus } from '@pentacore/models/enums/customer_order_status.js'
+import { randomUUID } from 'node:crypto'
 import User from '#models/user'
 
 export default class CustomerOrder extends CustomerOrderSchema {
+  @beforeCreate()
+  static assignUuid(customerOrder: CustomerOrder) {
+    if (!customerOrder.id) {
+      customerOrder.id = randomUUID()
+    }
+  }
   @computed()
   get status(): CustomerOrderStatus | null {
     if (!this.statusHistory || this.statusHistory.length === 0) return null
@@ -27,7 +34,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
   @manyToMany(() => Variation, {
     pivotTable: 'customer_order_items',
     localKey: 'id',
-    pivotForeignKey: 'customer_order_id',
+    pivotForeignKey: 'order_id',
     relatedKey: 'id',
     pivotRelatedForeignKey: 'variation_id',
     pivotColumns: [
@@ -43,17 +50,21 @@ export default class CustomerOrder extends CustomerOrderSchema {
   })
   declare variations: ManyToMany<typeof Variation>
 
-  @hasMany(() => CustomerOrderItem)
+  @hasMany(() => CustomerOrderItem, {
+    foreignKey: 'orderId',
+  })
   declare items: HasMany<typeof CustomerOrderItem>
 
-  @hasMany(() => OrderStatusHistory)
+  @hasMany(() => OrderStatusHistory, {
+    foreignKey: 'orderId',
+  })
   declare statusHistory: HasMany<typeof OrderStatusHistory>
 
   @hasMany(() => ReleaseForm)
   declare releaseForms: HasMany<typeof ReleaseForm>
 
   @belongsTo(() => CustomerCoupon, {
-    foreignKey: 'customer_coupon_id',
+    foreignKey: 'customerCouponId',
   })
   declare customerCoupon: BelongsTo<typeof CustomerCoupon>
 

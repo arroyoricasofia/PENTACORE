@@ -78,7 +78,7 @@
 
       <div class="grid-layout">
         <div class="field col-12">
-          <label id="countryLabel">Country</label>
+          <p id="countryLabel">Country</p>
           <p-select
             inputId="country"
             [options]="countries"
@@ -86,7 +86,7 @@
             optionLabel="name"
             optionValue="id"
             placeholder="Select a Country"
-            styleClass="w-full"
+            class="w-full"
             [filter]="true"
             [showClear]="true"
             (onChange)="onCountryChange($event.value)"
@@ -98,7 +98,7 @@
         </div>
 
         <div class="field col-6">
-          <label id="provinceLabel">Province / State</label>
+          <p id="provinceLabel">Province / State</p>
           <p-select
             inputId="province"
             [options]="provinces"
@@ -106,7 +106,7 @@
             optionLabel="name"
             optionValue="code"
             placeholder="Select a Province"
-            styleClass="w-full"
+            class="w-full"
             [filter]="true"
             (onChange)="onProvinceChange($event.value)"
             ariaLabelledBy="provinceLabel"
@@ -117,7 +117,7 @@
         </div>
 
         <div class="field col-6">
-          <label id="cityLabel">City</label>
+          <p id="cityLabel">City</p>
           <p-select
             inputId="city"
             [options]="cities"
@@ -125,7 +125,7 @@
             optionLabel="name"
             optionValue="name"
             placeholder="Select a City"
-            styleClass="w-full"
+            class="w-full"
             [filter]="true"
             ariaLabelledBy="cityLabel"
           ></p-select>

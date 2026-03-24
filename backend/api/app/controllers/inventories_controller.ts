@@ -37,16 +37,22 @@ export default class InventoriesController {
 
   async show({ params, response }: HttpContext) {
     logger.info('Retrieving inventory details with parameters', params)
+    const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
+    if (!validateWarehouseId.success) {
+      logger.error('Invalid warehouse ID provided', validateId.error)
+      return response.badRequest(validateWarehouseId.error.message)
+    }
+
     if (!validateId.success) {
-      logger.error('Invalid warehouse ID or variation ID provided', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.error('Invalid variation ID provided', validateId.error)
+      return response.badRequest(validateId.error.message)
     }
 
     const inventoryDetails = await this.inventories.getInventory(
-      params.warehouseId,
-      params.variationId
+      validateWarehouseId.data,
+      validateId.data
     )
     return response.ok({ data: inventoryDetails })
   }

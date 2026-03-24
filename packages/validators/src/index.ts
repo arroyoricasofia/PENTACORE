@@ -105,6 +105,11 @@ export * from './supplier/update_supplier_request.validator.js'
 
 // customer order release
 export * from './customer_order_release/customer_order_release_index.validator.js'
+export * from './customer_order_release/create_customer_order_release_request.validator.js'
+
+// customer orders
+export * from './customer_orders/customer_orders_index_request.validator.js'
+export * from './customer_orders/customer_orders_create_request.validator.js'
 
 // customer cart items
 export * from './customer_cart_items/add_cart_item_request.validator.js'
@@ -112,3 +117,12 @@ export * from './customer_cart_items/add_cart_item_request.validator.js'
 // coupons
 export * from './coupons/create_coupon_request.validator.js'
 export * from './coupons/update_coupons_request.validator.js'
+
+// conversations
+export * from './conversations/assign_conversation.validator.js'
+export * from './conversations/create_conversation.validator.js'
+export * from './conversations/create_messages_request.validator.js'
+export * from './conversations/conversations_index_request.validator.js'
+
+// facebook webhooks
+export * from './facebook_webhook/facebook_webhook.validator.js'

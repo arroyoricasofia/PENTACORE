@@ -15,7 +15,7 @@
 
   <div class="filterBody">
     <div class="filterRow">
-      <label class="filterLabel" id="sortByLabel">Sort By:</label>
+      <p class="filterLabel" id="sortByLabel">Sort By:</p>
       <p-select
         inputId="sortBy"
         [options]="sortByOptions"
@@ -23,14 +23,14 @@
         optionLabel="label"
         optionValue="value"
         placeholder=""
-        styleClass="filterSelect"
+        class="filterSelect"
         [showClear]="true"
         ariaLabelledBy="sortByLabel"
       />
     </div>
 
     <div class="filterRow">
-      <label class="filterLabel" id="warehouseStatusLabel">Warehouse Status:</label>
+      <p class="filterLabel" id="warehouseStatusLabel">Warehouse Status:</p>
       <p-select
         inputId="warehouseStatus"
         [options]="statusOptions"
@@ -38,14 +38,14 @@
         optionLabel="label"
         optionValue="value"
         placeholder=""
-        styleClass="filterSelect"
+        class="filterSelect"
         [showClear]="true"
         ariaLabelledBy="warehouseStatusLabel"
       />
     </div>
 
     <div class="filterRow">
-      <label class="filterLabel" id="managedByLabel">Managed By:</label>
+      <p class="filterLabel" id="managedByLabel">Managed By:</p>
       @if (staffError) {
         <small class="errorMsg">{{ staffError }}</small>
       }
@@ -56,7 +56,7 @@
         optionLabel="label"
         optionValue="value"
         [placeholder]="isLoadingStaff ? 'Loading…' : ''"
-        styleClass="filterSelect filterSelectMid"
+        class="filterSelect filterSelectMid"
         [showClear]="true"
         [filter]="true"
         [disabled]="isLoadingStaff"
@@ -65,7 +65,7 @@
     </div>
 
     <div class="filterRow">
-      <label class="filterLabel" id="locationLabel">Location:</label>
+      <p class="filterLabel" id="locationLabel">Location:</p>
       @if (locationError) {
         <small class="errorMsg">{{ locationError }}</small>
       }
@@ -76,7 +76,7 @@
         optionLabel="label"
         optionValue="value"
         [placeholder]="isLoadingLocations ? 'Loading…' : ''"
-        styleClass="filterSelect filterSelectMid"
+        class="filterSelect filterSelectMid"
         [showClear]="true"
         [filter]="true"
         [disabled]="isLoadingLocations"

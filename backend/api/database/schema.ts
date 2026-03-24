@@ -116,14 +116,16 @@ export class AdjustmentSchema extends BaseModel {
 }
 
 export class AttachmentSchema extends BaseModel {
-  static $columns = ['id', 'createdAt', 'updatedAt'] as const
+  static $columns = ['id', 'messageId', 'url', 'uploadedAt'] as const
   $columns = AttachmentSchema.$columns
   @column({ isPrimary: true })
-  declare id: number
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
+  declare id: string
+  @column()
+  declare messageId: string
+  @column()
+  declare url: string
+  @column.dateTime()
+  declare uploadedAt: DateTime
 }
 
 export class AttributeValueSchema extends BaseModel {
@@ -307,14 +309,39 @@ export class CategoryCouponSchema extends BaseModel {
 }
 
 export class ConversationSchema extends BaseModel {
-  static $columns = ['id', 'createdAt', 'updatedAt'] as const
+  static $columns = [
+    'id',
+    'channel',
+    'customerId',
+    'externalSenderId',
+    'facebookPageId',
+    'channelConversationId',
+    'priority',
+    'status',
+    'createdAt',
+    'updatedAt',
+  ] as const
   $columns = ConversationSchema.$columns
   @column({ isPrimary: true })
-  declare id: number
+  declare id: string
+  @column()
+  declare channel: string
+  @column()
+  declare customerId: string | null
+  @column()
+  declare externalSenderId: string | null
+  @column()
+  declare facebookPageId: string | null
+  @column()
+  declare channelConversationId: string | null
+  @column()
+  declare priority: string | null
+  @column()
+  declare status: string | null
   @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
+  declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
+  declare updatedAt: DateTime
 }
 
 export class CountrySchema extends BaseModel {
@@ -346,6 +373,7 @@ export class CouponSchema extends BaseModel {
     'id',
     'couponType',
     'code',
+    'name',
     'validityStart',
     'validityEnd',
     'minimumPurchaseAmount',
@@ -359,9 +387,9 @@ export class CouponSchema extends BaseModel {
   @column()
   declare couponType: string
   @column()
-  declare name: string
-  @column()
   declare code: string
+  @column()
+  declare name: string
   @column.date()
   declare validityStart: DateTime
   @column.date()
@@ -563,6 +591,33 @@ export class DiscountSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class FacebookPageSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'pageId',
+    'name',
+    'accessToken',
+    'isActive',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = FacebookPageSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare pageId: string
+  @column()
+  declare name: string | null
+  @column()
+  declare accessToken: string
+  @column()
+  declare isActive: boolean | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class InventoryOrderItemSchema extends BaseModel {
   static $columns = [
     'id',
@@ -726,14 +781,33 @@ export class LocationZoneSchema extends BaseModel {
 }
 
 export class MessageSchema extends BaseModel {
-  static $columns = ['id', 'createdAt', 'updatedAt'] as const
+  static $columns = [
+    'id',
+    'conversationId',
+    'senderId',
+    'externalSenderId',
+    'body',
+    'direction',
+    'channelMessageId',
+    'createdAt',
+  ] as const
   $columns = MessageSchema.$columns
   @column({ isPrimary: true })
-  declare id: number
+  declare id: string
+  @column()
+  declare conversationId: string
+  @column()
+  declare senderId: string | null
+  @column()
+  declare externalSenderId: string | null
+  @column()
+  declare body: string | null
+  @column()
+  declare direction: string
+  @column()
+  declare channelMessageId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
 }
 
 export class OAuthProviderSchema extends BaseModel {

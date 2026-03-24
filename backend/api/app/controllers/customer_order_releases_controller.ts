@@ -7,6 +7,7 @@ import {
   CreateCustomerOrderReleaseRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import { WarehouseReleaseQueueDto } from '@pentacore/models'
 
 @inject()
 export default class CustomerOrderReleasesController {
@@ -40,7 +41,7 @@ export default class CustomerOrderReleasesController {
     response.response.setHeader('Connection', 'keep-alive')
     response.response.flushHeaders()
 
-    const send = (data: object) => {
+    const send = (data: WarehouseReleaseQueueDto[]) => {
       response.response.write(`data: ${JSON.stringify(data)}\n\n`)
     }
 

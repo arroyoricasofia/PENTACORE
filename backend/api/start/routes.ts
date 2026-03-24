@@ -7,9 +7,9 @@
 |
 */
 
-import router from '@adonisjs/core/services/router'
-import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
+import { middleware } from '#start/kernel'
+import router from '@adonisjs/core/services/router'
 
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register'])
@@ -58,6 +58,8 @@ router.patch('employees/:id/update-warehouse-permission', [
   'updateWarehousePermission',
 ])
 router.patch('employees/:id/reset-password', [controllers.Employees, 'resetPassword'])
+router.patch('employees/:id/set-active', [controllers.Employees, 'setActive'])
+router.patch('employees/:id/set-inactive', [controllers.Employees, 'setInactive'])
 
 // Warehouses
 router.resource('warehouses', controllers.Warehouses).apiOnly()
@@ -181,6 +183,12 @@ router
     router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
     router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
 
+    // Customer Orders
+    router
+      .resource('customer-orders', controllers.CustomerOrders)
+      .apiOnly()
+      .only(['index', 'store'])
+
     // Customer Cart Items
     router.resource('cart', controllers.CustomerCartItems).apiOnly().except(['update', 'show'])
     router.patch('cart/increment/:id', [controllers.CustomerCartItems, 'increment'])
@@ -230,3 +238,26 @@ router
   .resource('percentage-coupons', controllers.PercentageCoupons)
   .apiOnly()
   .only(['update', 'show'])
+
+// Conversations
+router
+  .group(() => {
+    router
+      .resource('conversations', controllers.Conversations)
+      .apiOnly()
+      .only(['index', 'show', 'store'])
+    router.patch('conversations/:id/close', [controllers.Conversations, 'close'])
+    router.get('conversations/:id/stream', [controllers.Conversations, 'stream'])
+
+    // Messages
+    router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
+    router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
+
+    // Attachments
+    router.post('/messages/:message_id/attachments', [controllers.Attachments, 'store'])
+  })
+  .use(middleware.auth())
+
+// Facebook Webhooks (public)
+router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
+router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])

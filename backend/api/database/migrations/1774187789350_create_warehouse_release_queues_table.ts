@@ -20,11 +20,13 @@ export default class extends BaseSchema {
       table.timestamp('updated_at')
     })
 
-    await this.schema.raw(`
+    this.defer(async () => {
+      await this.db.rawQuery(`
       CREATE UNIQUE INDEX unique_active_queue
       ON ${this.tableName} (customer_order_tracking_id)
       WHERE completed_at IS NULL
-  `)
+    `)
+    })
   }
 
   async down() {

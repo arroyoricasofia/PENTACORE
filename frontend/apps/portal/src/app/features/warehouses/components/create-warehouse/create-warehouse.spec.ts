@@ -27,6 +27,12 @@ describe('CreateWarehouse', () => {
     currentUser: () => null,
   };
 
+  const addressApiMock = {
+    getCountries: () => of([]),
+    getProvinces: () => of([]),
+    getCitiesMunicipalities: () => of([]),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CreateWarehouse],
@@ -42,7 +48,7 @@ describe('CreateWarehouse', () => {
         },
         { provide: AccountsApiService, useValue: accountsApiMock },
         { provide: WarehouseApiService, useValue: warehouseApiMock },
-        { provide: AddressApiService, useValue: {} },
+        { provide: AddressApiService, useValue: addressApiMock },
         { provide: AuthService, useValue: authServiceMock },
       ],
     })
