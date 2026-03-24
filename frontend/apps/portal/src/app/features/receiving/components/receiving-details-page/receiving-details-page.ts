@@ -7,18 +7,37 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { SkeletonModule } from 'primeng/skeleton';
+
+import { InventoryOrderApiService } from '../../services/inventory-order-api';
+import { PurchaseOrderApiService } from '../../services/purchase-order-api';
+import { TransferOrderApiService } from '../../services/transfer-order-api';
+import { AccountsApiService } from '../../../accounts/services/accounts-api';
+import { SupplierApiService } from '../../../suppliers/services/supplier-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+
+import { InventoryOrder, InventoryOrderItem, InventoryOrderType, ReceivingType, Variation, PurchaseOrder, Supplier } from '@pentacore/models';
+import {
+  ConfirmPurchaseOrderRequest,
+  ConfirmTransferOrderRequest,
+  ConfirmInventoryOrderItem,
+} from '@pentacore/validators';
 
 interface OrderInfo {
+  id: string;
   orderId: string;
   source: string;
-  expectedArrival: Date;
+  expectedArrival: string;
   itemCount: number;
   unitCount: number;
   type: 'PO' | 'TO';
 }
 
-interface VerificationItem {
+interface FormattedVerificationItem {
   id: string;
+  itemId: number;
   productName: string;
   variant: string;
   sku: string;
@@ -56,62 +75,34 @@ interface Confirmation {
     InputTextModule,
     SelectModule,
     DatePickerModule,
+    ToastModule,
+    SkeletonModule,
   ],
+  providers: [MessageService],
   templateUrl: './receiving-details-page.html',
   styleUrl: './receiving-details-page.scss',
 })
 export class ReceivingDetailsPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private messageService = inject(MessageService);
+
+  private inventoryOrderApi = inject(InventoryOrderApiService);
+  private purchaseOrderApi = inject(PurchaseOrderApiService);
+  private transferOrderApi = inject(TransferOrderApiService);
+  private accountsApi = inject(AccountsApiService);
+  private supplierApi = inject(SupplierApiService);
+  private warehouseApi = inject(WarehouseApiService);
 
   orderId: string | null = null;
   isPurchaseOrder = true;
   isViewOnly = false;
+  isLoading = false;
 
-  // tracks whether user has tried to submit
   submitted = false;
 
-  order: OrderInfo = {
-    orderId: 'PO-2025-4234',
-    source: 'China',
-    expectedArrival: new Date('2025-12-20'),
-    itemCount: 12,
-    unitCount: 145,
-    type: 'PO',
-  };
-
-  items: VerificationItem[] = [
-    {
-      id: '1',
-      productName: 'Oak Marine Plywood',
-      variant: '4 x 8 ft - Oak - 1/4 6mm',
-      sku: 'MP01-4XB-OAK-6MM',
-      expected: 50,
-      received: 48,
-      damaged: 2,
-      semiDamaged: 3,
-    },
-    {
-      id: '2',
-      productName: 'Oak Marine Plywood',
-      variant: '4 x 8 ft - Oak - 1/4 6mm',
-      sku: 'MP01-4XB-OAK-6MM',
-      expected: 50,
-      received: 52,
-      damaged: 2,
-      semiDamaged: 3,
-    },
-    {
-      id: '3',
-      productName: 'Oak Marine Plywood',
-      variant: '4 x 8 ft - Oak - 1/4 6mm',
-      sku: 'MP01-4XB-OAK-6MM',
-      expected: 50,
-      received: 50,
-      damaged: 2,
-      semiDamaged: 3,
-    },
-  ];
+  order: OrderInfo | null = null;
+  items: FormattedVerificationItem[] = [];
 
   totals: Totals = {
     expected: 0,
@@ -131,19 +122,8 @@ export class ReceivingDetailsPage implements OnInit {
     notes: '',
   };
 
-  adminOptions = [
-    { label: 'Agent 1', value: 'agent1' },
-    { label: 'Agent 2', value: 'agent2' },
-    { label: 'Agent 3', value: 'agent3' },
-  ];
-
-  supervisorOptions = [
-    { label: 'Supervisor 1', value: 'supervisor1' },
-    { label: 'Supervisor 2', value: 'supervisor2' },
-    { label: 'Supervisor 3', value: 'supervisor3' },
-  ];
-
-  // ── Validation ─────────────────────────────────────────────
+  adminOptions: { label: string; value: string }[] = [];
+  supervisorOptions: { label: string; value: string }[] = [];
 
   get isConfirmationValid(): boolean {
     const c = this.confirmation;
@@ -156,36 +136,140 @@ export class ReceivingDetailsPage implements OnInit {
     return !val;
   }
 
-  // ── Lifecycle ──────────────────────────────────────────────
-
   ngOnInit(): void {
-    this.orderId = this.route.snapshot.queryParamMap.get('id');
+    this.orderId = this.route.snapshot.paramMap.get('id');
     this.isViewOnly = this.route.snapshot.queryParamMap.get('view') === 'true';
 
-    if (this.orderId) {
-      this.isPurchaseOrder = this.orderId.startsWith('1') || true;
-    }
+    this.loadStaffOptions();
 
-    this.recalcTotals();
+    if (this.orderId) {
+      this.loadOrder(this.orderId);
+    }
   }
 
-  // ── Table helpers ──────────────────────────────────────────
+  loadStaffOptions(): void {
+    this.accountsApi.getAll().subscribe({
+      next: users => {
+        const options = users.map(u => ({
+          label: `${u.firstName} ${u.lastName}`,
+          value: u.id,
+        }));
+        this.adminOptions = options;
+        this.supervisorOptions = options;
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load staff options',
+        });
+      },
+    });
+  }
 
-  getDifference(item: VerificationItem): string {
+  loadOrder(id: string): void {
+    this.isLoading = true;
+    this.inventoryOrderApi.get(id).subscribe({
+      next: (order: InventoryOrder) => {
+        this.isPurchaseOrder = order.type === InventoryOrderType.PURCHASE;
+
+        const rawItems = (order.items || []) as (InventoryOrderItem & { variation?: Variation })[];
+        this.items = rawItems.map((item) => {
+          let expected = 0,
+            received = 0,
+            damaged = 0,
+            semiDamaged = 0;
+          let productName = '',
+            variant = '',
+            sku = '';
+          const itemId = item.id;
+
+          expected = item.expectedAmount || 0;
+          received = item.received || 0;
+          damaged = item.receivedDamaged || 0;
+          semiDamaged = item.receivedSemiDamaged || 0;
+          if (item.variation) {
+            productName = item.variation.product?.name || 'Unknown Product';
+            variant = item.variation.name || 'Unknown Variant';
+            sku = item.variation.sku || 'N/A';
+          }
+
+          return {
+            id: item.id.toString(),
+            itemId: itemId,
+            productName,
+            variant,
+            sku,
+            expected,
+            received,
+            damaged,
+            semiDamaged,
+          };
+        });
+
+        this.order = {
+          id: order.id,
+          orderId: this.isPurchaseOrder
+            ? `PO-${order.purchaseOrder?.id || order.id}`
+            : `TO-${order.transferOrder?.id || order.id}`,
+          source: 'Loading...',
+          expectedArrival: order.expectedDeliveryDate,
+          itemCount: this.items.length,
+          unitCount: this.items.reduce((sum, i) => sum + i.expected, 0),
+          type: this.isPurchaseOrder ? 'PO' : 'TO',
+        };
+
+        if (this.isPurchaseOrder && order.purchaseOrder) {
+          /**
+           * DTO gap: The PurchaseOrder DTO (purchase-order.dto.ts) declares
+           * `supplierId: string` but does NOT include a nested `supplier`
+           * object. The backend's `getInventoryOrder` service may preload
+           * the supplier relationship, so the JSON response can contain
+           * `supplier.name` at runtime. The `as any` cast bridges this
+           * DTO gap. Falls back to the raw `supplierId` if the supplier
+           * relationship was not preloaded.
+           */
+          if (this.order) this.order.source = (order.purchaseOrder as PurchaseOrder & { supplier?: Supplier }).supplier?.name || order.purchaseOrder.supplierId;
+        } else if (!this.isPurchaseOrder && order.transferOrder) {
+          if (this.order) this.order.source = order.transferOrder.fromWarehouse?.name || order.transferOrder.fromWarehouseId;
+        } else {
+          if (this.order) this.order.source = 'Unknown Source';
+        }
+
+        this.recalcTotals();
+        this.isLoading = false;
+      },
+      error: (err) => {
+        const status = err?.status;
+        let detail = 'Failed to load order details.';
+        if (status === 401 || status === 403) {
+          detail = 'You are not authorized to view this order.';
+        } else if (status === 404) {
+          detail = 'Order not found.';
+        } else if (status >= 500) {
+          detail = 'A server error occurred. Please try again later.';
+        }
+        this.messageService.add({ severity: 'error', summary: 'Error', detail });
+        this.isLoading = false;
+      },
+    });
+  }
+
+  getDifference(item: FormattedVerificationItem): string {
     const diff = item.received - item.expected;
     if (diff > 0) return `+${diff}`;
     if (diff < 0) return `${diff}`;
     return '0';
   }
 
-  getDiffClass(item: VerificationItem): string {
+  getDiffClass(item: FormattedVerificationItem): string {
     const diff = item.received - item.expected;
     if (diff > 0) return 'diffPositive';
     if (diff < 0) return 'diffNegative';
     return 'diffZero';
   }
 
-  getRowClass(item: VerificationItem): string {
+  getRowClass(item: FormattedVerificationItem): string {
     const diff = item.received - item.expected;
     if (diff < 0) return 'rowShortage';
     if (diff > 0) return 'rowExcess';
@@ -196,6 +280,20 @@ export class ReceivingDetailsPage implements OnInit {
     this.recalcTotals();
   }
 
+  /**
+   * Aggregates display totals from item-level DTO values.
+   *
+   * Backend limitation: Neither InventoryOrder nor InventoryOrderItem DTOs expose
+   * pre-computed totals. The InventoryOrderItem DTO only provides per-item fields:
+   *   - expectedAmount: number
+   *   - received: number
+   *   - receivedDamaged: number
+   *   - receivedSemiDamaged: number
+   *
+   * These reduce() calls are pure UI display aggregations of backend-provided
+   * values with no additional business logic. The usableStock value is a
+   * straightforward subtraction (received − damaged − semiDamaged) for display only.
+   */
   recalcTotals(): void {
     this.totals.expected = this.items.reduce((s, i) => s + i.expected, 0);
     this.totals.received = this.items.reduce((s, i) => s + i.received, 0);
@@ -205,6 +303,14 @@ export class ReceivingDetailsPage implements OnInit {
     this.buildDiscrepancies();
   }
 
+  /**
+   * Builds human-readable discrepancy messages from item-level DTO values.
+   *
+   * Backend limitation: The InventoryOrder DTO does not expose a discrepancies
+   * array or summary. Messages are derived by comparing per-item `received` vs
+   * `expectedAmount` DTO fields. No business rules or status logic is applied —
+   * this is pure display formatting of backend-provided numeric values.
+   */
   buildDiscrepancies(): void {
     const msgs: string[] = [];
     this.items.forEach(item => {
@@ -223,24 +329,79 @@ export class ReceivingDetailsPage implements OnInit {
     this.discrepancies = msgs;
   }
 
-  // ── Actions ────────────────────────────────────────────────
-
   onCancel(): void {
     this.router.navigate(['/receiving']);
   }
 
-  onSave(): void {
-    console.log('Save draft');
-  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  onSave(): void {}
 
   onConfirm(): void {
     this.submitted = true;
-    if (!this.isConfirmationValid) return;
+    if (!this.isConfirmationValid || !this.order) return;
 
-    console.log(this.isPurchaseOrder ? 'Confirm Order' : 'Confirm Transfer');
-    this.router.navigate(['/receiving'], {
-      queryParams: { toast: this.isPurchaseOrder ? 'order-confirmed' : 'transfer-confirmed' },
-    });
+    this.isLoading = true;
+
+    const payloadItems: ConfirmInventoryOrderItem[] = this.items.map(i => ({
+      // Hardcoded to EXPECTED. Blind receiving is not yet supported in the current workflow.
+      receivingType: ReceivingType.EXPECTED,
+      itemId: i.itemId,
+      receivedGood: i.received || null,
+      receivedDamaged: i.damaged || null,
+      receivedSemiDamaged: i.semiDamaged || null,
+    }));
+
+    if (this.isPurchaseOrder) {
+      const payload: ConfirmPurchaseOrderRequest = {
+        note: this.confirmation.notes,
+        items: payloadItems,
+        staff: [this.confirmation.assistantAdmin, this.confirmation.warehouseSupervisor],
+      };
+      this.purchaseOrderApi.confirm(this.order.id, payload).subscribe({
+        next: () => {
+          this.isLoading = false;
+          this.router.navigate(['/receiving'], { queryParams: { toast: 'order-confirmed' } });
+        },
+        error: (err) => {
+          this.isLoading = false;
+          const status = err?.status;
+          let detail = 'Failed to confirm purchase order.';
+          if (status === 401 || status === 403) {
+            detail = 'You are not authorized to confirm this order.';
+          } else if (status === 422) {
+            detail = err?.error?.message || 'Validation failed. Please check the form.';
+          } else if (status >= 500) {
+            detail = 'A server error occurred. Please try again later.';
+          }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
+        },
+      });
+    } else {
+      const payload: ConfirmTransferOrderRequest = {
+        note: this.confirmation.notes,
+        items: payloadItems,
+        staff: [this.confirmation.assistantAdmin, this.confirmation.warehouseSupervisor],
+      };
+      this.transferOrderApi.confirm(this.order.id, payload).subscribe({
+        next: () => {
+          this.isLoading = false;
+          this.router.navigate(['/receiving'], { queryParams: { toast: 'transfer-confirmed' } });
+        },
+        error: (err) => {
+          this.isLoading = false;
+          const status = err?.status;
+          let detail = 'Failed to confirm transfer order.';
+          if (status === 401 || status === 403) {
+            detail = 'You are not authorized to confirm this transfer.';
+          } else if (status === 422) {
+            detail = err?.error?.message || 'Validation failed. Please check the form.';
+          } else if (status >= 500) {
+            detail = 'A server error occurred. Please try again later.';
+          }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
+        },
+      });
+    }
   }
 
   navigateToReceive(): void {

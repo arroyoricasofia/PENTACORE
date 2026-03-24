@@ -18,6 +18,7 @@ export default class PurchaseOrdersController {
     const validateRequest = PurchaseOrderCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
+      logger.info(validateRequest.error)
       logger.error('Invalid purchase order creation request', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }

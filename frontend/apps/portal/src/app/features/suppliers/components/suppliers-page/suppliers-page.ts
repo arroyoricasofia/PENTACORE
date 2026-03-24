@@ -1,19 +1,16 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
-import { InputGroupModule } from 'primeng/inputgroup';
-import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
-import { TableModule } from 'primeng/table';
-
-export interface Supplier {
-  id: string;
-  name: string;
-  phone: string;
-  email: string;
-}
+import { TableModule, TableLazyLoadEvent } from 'primeng/table';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { SupplierApiService } from '../../services/supplier-api';
+import { Supplier } from '@pentacore/models';
+import { SuppliersIndexRequestRaw } from '@pentacore/validators';
+import { Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-suppliers-page',
@@ -21,65 +18,79 @@ export interface Supplier {
     CommonModule,
     FormsModule,
     ButtonModule,
-    InputGroupModule,
-    InputGroupAddonModule,
-    AutoCompleteModule,
     TableModule,
+    ToastModule,
   ],
+  providers: [MessageService],
   templateUrl: './suppliers-page.html',
   styleUrl: './suppliers-page.scss',
 })
-export class SuppliersPage implements OnInit {
+export class SuppliersPage implements OnInit, OnDestroy {
   private router = inject(Router);
+  private supplierApi = inject(SupplierApiService);
+  private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
+  private destroy$ = new Subject<void>();
 
-  searchQuery = '';
-  searchSuggestions: string[] = [];
+  suppliers: Supplier[] = [];
+  isLoading = true;
 
-  suppliers: Supplier[] = [
-    { id: '1', name: 'Acme Corp', phone: '555-123-4667', email: '' },
-    { id: '2', name: 'Beta Supplies', phone: '555-987-4643', email: '' },
-    { id: '3', name: 'Beta Lumber', phone: '555-987-4643', email: 'sales@betsupplies' },
-    { id: '4', name: 'Gamma Traders', phone: '555-456-7890', email: 'sales@gammagoods' },
-    { id: '5', name: 'Household Wood Industries', phone: '555-387-5806', email: 'sales@household' },
-    { id: '6', name: 'MSCS Wood Corp.', phone: '555-819-4570', email: 'sales@mscs' },
-  ];
-
-  filteredSuppliers: Supplier[] = [];
+  pageSize = 10;
+  currentPage = 0;
+  totalRecords = 0;
 
   ngOnInit(): void {
-    this.filteredSuppliers = [...this.suppliers];
+    this.loadSuppliers();
   }
 
-  onSearch(event: AutoCompleteCompleteEvent): void {
-    const q = event.query.toLowerCase();
-    const matches = new Set<string>();
-    this.suppliers.forEach((s) => {
-      if (s.name.toLowerCase().includes(q)) matches.add(s.name);
-      if (s.email.toLowerCase().includes(q)) matches.add(s.email);
-      if (s.phone.toLowerCase().includes(q)) matches.add(s.phone);
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  loadSuppliers(): void {
+    this.isLoading = true;
+    const params: SuppliersIndexRequestRaw = {
+      page: this.currentPage + 1,
+      include_deleted: false,
+    };
+
+    this.supplierApi.getAll(params).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (response) => {
+        this.suppliers = response.suppliers;
+        this.totalRecords = response.meta.total;
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err: HttpErrorResponse) => {
+        const detail =
+          typeof err.error?.message === 'string'
+            ? err.error.message
+            : typeof err.error === 'string'
+              ? err.error
+              : 'Failed to load suppliers.';
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail,
+        });
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
     });
-    this.searchSuggestions = Array.from(matches);
-    this.searchQuery = event.query;
-    this.applyFilters();
   }
 
-  applyFilters(): void {
-    const q = (typeof this.searchQuery === 'string' ? this.searchQuery : '').toLowerCase();
-    if (!q.trim()) {
-      this.filteredSuppliers = [...this.suppliers];
-      return;
-    }
-    this.filteredSuppliers = this.suppliers.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.email.toLowerCase().includes(q) ||
-        s.phone.toLowerCase().includes(q),
-    );
-  }
+  onPageChange(event: TableLazyLoadEvent): void {
+    const newPageSize = event.rows ?? 10;
+    const newFirst = event.first ?? 0;
+    const newPage = Math.floor(newFirst / newPageSize);
 
-  onSearchClear(): void {
-    this.searchQuery = '';
-    this.filteredSuppliers = [...this.suppliers];
+    // Only fetch if page or rows change. PrimeNG fires lazy load on init initially
+    // but we already called loadSuppliers in ngOnInit. Wait, actually if lazy=true,
+    // p-table might fire onLazyLoad initially. Let's just update and load.
+    this.currentPage = newPage;
+    this.pageSize = newPageSize;
+    this.loadSuppliers();
   }
 
   onCreateNewSource(): void {

@@ -1,4 +1,4 @@
-﻿import { HttpEvent, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { HttpEvent, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { map } from 'rxjs';
 
 export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
@@ -19,6 +19,7 @@ function isDataWrapped(body: unknown): body is { data: unknown } {
   return (
     typeof body === 'object' &&
     body !== null &&
-    'data' in body
+    'data' in body &&
+    !('meta' in body)
   );
 }

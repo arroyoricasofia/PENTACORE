@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-test-page',
@@ -6,4 +7,10 @@ import { Component } from '@angular/core';
   templateUrl: './test-page.html',
   styleUrl: './test-page.scss',
 })
-export class TestPage {}
+export class TestPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit() {
+    this.titleService.setTitle('Test Page');
+  }
+}

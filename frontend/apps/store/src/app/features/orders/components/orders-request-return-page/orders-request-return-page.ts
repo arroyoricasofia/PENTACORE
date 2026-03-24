@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 
@@ -12,6 +13,7 @@ import { DividerModule } from 'primeng/divider';
   styleUrl: './orders-request-return-page.scss',
 })
 export class OrdersRequestReturnPage implements OnInit {
+  private titleService = inject(Title);
   private fb = inject(FormBuilder);
 
   returnForm!: FormGroup;
@@ -32,6 +34,7 @@ export class OrdersRequestReturnPage implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Request Return');
     this.returnForm = this.fb.group({
       requestType: ['Full Refund'],
       itemReceived: ['Yes'],

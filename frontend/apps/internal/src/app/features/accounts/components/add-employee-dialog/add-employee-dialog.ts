@@ -1,10 +1,11 @@
-import { Component, input, model, OnChanges, output, SimpleChanges, inject } from '@angular/core';
+import { Component, input, model, OnChanges, output, SimpleChanges, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   AbstractControl,
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
+  FormsModule,
   ValidationErrors,
   Validators,
 } from '@angular/forms';
@@ -17,19 +18,17 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { PasswordModule } from 'primeng/password';
 import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
+import { WarehouseScope, Warehouse } from '@pentacore/models';
+import {
+  AccountsCreateApi,
+  CreateAccountRequest,
+  CreateAccountResponse,
+} from '../../services/accounts-create-api';
+import { HttpClient } from '@angular/common/http';
 
-export interface NewEmployeeForm {
-  fullName: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-  assignedRole: string | null;
-  warehouseAccess: string[];
-  accountStatus: string;
-}
-
-// incoming data used when editing an existing user; fields are optional
+// incoming data used when editing an existing user
 export interface EmployeeData {
+  id: string;
   name?: string;
   email?: string;
   role?: string;
@@ -52,6 +51,7 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    FormsModule,
     DialogModule,
     ButtonModule,
     InputTextModule,
@@ -70,11 +70,18 @@ export class AddEmployeeDialog implements OnChanges {
   mode = input<'create' | 'edit'>('create');
   employeeData = input<EmployeeData | null>(null);
 
-  employeeCreated = output<NewEmployeeForm>();
-  employeeUpdated = output<NewEmployeeForm>();
+  /** Emits the newly created employee (includes generated password). */
+  employeeCreated = output<CreateAccountResponse>();
+  /** Emits the updated employee after a successful edit. */
+  employeeUpdated = output<CreateAccountResponse>();
 
   form: FormGroup;
   confirmVisible = model(false);
+  submitting = signal(false);
+  submitError = signal<string | null>(null);
+
+  /** Password mode for create: 'manual' or 'system'. */
+  passwordMode = signal<'manual' | 'system'>('manual');
 
   readonly roleOptions = [
     { label: 'Sales Manager', value: 'Sales Manager' },
@@ -84,12 +91,7 @@ export class AddEmployeeDialog implements OnChanges {
     { label: 'System Admin', value: 'System Admin' },
   ];
 
-  readonly warehouseOptions = [
-    { label: 'Warehouse A', value: 'A' },
-    { label: 'Warehouse B', value: 'B' },
-    { label: 'Warehouse C', value: 'C' },
-    { label: 'Warehouse D', value: 'D' },
-  ];
+  warehouseOptions = signal<{ label: string; value: string }[]>([]);
 
   get isEditMode(): boolean {
     return this.mode() === 'edit';
@@ -103,21 +105,8 @@ export class AddEmployeeDialog implements OnChanges {
     return this.isEditMode ? 'Save Changes' : 'Create Employee';
   }
 
-  // prefer inject() over constructor injection for tree-shakeable providers
-  private fb = inject(FormBuilder);
-
-  constructor() {
-    this.form = this.buildForm();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['visible']?.currentValue === true) {
-      this.form = this.buildForm();
-      const data = this.employeeData();
-      if (this.isEditMode && data !== null) {
-        this.patchForm(data);
-      }
-    }
+  get warehouseScope() {
+    return this.form.get('warehouseScope');
   }
 
   get fullName() {
@@ -136,8 +125,76 @@ export class AddEmployeeDialog implements OnChanges {
     return this.form.get('assignedRole');
   }
 
+  private fb = inject(FormBuilder);
+  private http = inject(HttpClient);
+  private accountsCreateApi = inject(AccountsCreateApi);
+
   showChangePassword = false;
 
+  constructor() {
+    this.form = this.buildForm();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['visible']?.currentValue === true) {
+      this.form = this.buildForm();
+      this.submitError.set(null);
+      const data = this.employeeData();
+      if (this.isEditMode && data !== null) {
+        this.patchForm(data);
+      }
+    }
+  }
+
+  onOpen(): void {
+    this.showChangePassword = false;
+    this.submitError.set(null);
+    this.form = this.buildForm();
+    this.loadWarehouses();
+    const data = this.employeeData();
+    if (this.isEditMode && data !== null) {
+      this.patchForm(data);
+    }
+  }
+
+  /** Fetch available warehouses from the API. */
+  private loadWarehouses(): void {
+    this.http.get<Warehouse[]>('warehouses').subscribe({
+      next: (warehouses) => {
+        this.warehouseOptions.set(
+          warehouses.map((wh) => ({ label: wh.name, value: wh.id }))
+        );
+      },
+      error: () => {
+        this.warehouseOptions.set([]);
+      },
+    });
+  }
+
+  /** Handles password mode change from the template. */
+  onPasswordModeChange(newMode: 'manual' | 'system'): void {
+    if (this.passwordMode() === newMode) return;
+    
+    this.passwordMode.set(newMode);
+
+    const passwordCtrl = this.form.get('password');
+    const confirmCtrl = this.form.get('confirmPassword');
+
+    if (newMode === 'manual') {
+      passwordCtrl?.setValidators([Validators.required, Validators.minLength(8)]);
+      confirmCtrl?.setValidators(Validators.required);
+    } else {
+      passwordCtrl?.clearValidators();
+      confirmCtrl?.clearValidators();
+      passwordCtrl?.reset('');
+      confirmCtrl?.reset('');
+    }
+
+    passwordCtrl?.updateValueAndValidity();
+    confirmCtrl?.updateValueAndValidity();
+  }
+
+  /** Toggle "Change Password" section in edit mode. */
   onToggleChangePassword(): void {
     this.showChangePassword = !this.showChangePassword;
 
@@ -158,24 +215,18 @@ export class AddEmployeeDialog implements OnChanges {
     confirmCtrl?.updateValueAndValidity();
   }
 
-  onOpen(): void {
-    this.showChangePassword = false;
-    this.form = this.buildForm();
-    const data = this.employeeData();
-    if (this.isEditMode && data !== null) {
-      this.patchForm(data);
-    }
-  }
-
   onSubmit(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
+
+    this.submitting.set(true);
+    this.submitError.set(null);
+
     if (this.isEditMode) {
-      this.employeeUpdated.emit(this.form.value as NewEmployeeForm);
+      this.handleUpdate();
     } else {
-      this.employeeCreated.emit(this.form.value as NewEmployeeForm);
+      this.handleCreate();
     }
-    this.visible.set(false);
   }
 
   onCloseAttempt(): void {
@@ -195,16 +246,126 @@ export class AddEmployeeDialog implements OnChanges {
     this.confirmVisible.set(false);
   }
 
+  // ─── Private helpers ───────────────────────────────────────────────
+
+  private handleCreate(): void {
+    const formVal = this.form.value;
+    const nameParts = this.splitName(formVal.fullName);
+
+    const base = {
+      firstName: nameParts.firstName,
+      lastName: nameParts.lastName,
+      email: formVal.email,
+      role: this.mapRole(formVal.assignedRole),
+      isActive: formVal.accountStatus === 'Active',
+    };
+
+    const scopeFields =
+      formVal.warehouseScope === 'specific'
+        ? { scope: WarehouseScope.SPECIFIC as const, warehouses: formVal.warehouseAccess ?? [] }
+        : { scope: WarehouseScope.ALL as const };
+
+    const passwordFields =
+      this.passwordMode() === 'manual'
+        ? {
+            passwordMode: 'manual' as const,
+            password: formVal.password,
+            confirmPassword: formVal.confirmPassword,
+          }
+        : { passwordMode: 'system' as const };
+
+    const request: CreateAccountRequest = { ...base, ...scopeFields, ...passwordFields };
+
+    this.accountsCreateApi.createAccount(request).subscribe({
+      next: (response) => {
+        this.submitting.set(false);
+        this.employeeCreated.emit(response);
+        this.visible.set(false);
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.submitError.set(err?.error?.message ?? 'Failed to create employee. Please try again.');
+      },
+    });
+  }
+
+  private handleUpdate(): void {
+    const data = this.employeeData();
+    if (!data?.id) return;
+
+    const formVal = this.form.value;
+    const nameParts = this.splitName(formVal.fullName);
+
+    const body: Record<string, unknown> = {
+      firstName: nameParts.firstName,
+      lastName: nameParts.lastName,
+      email: formVal.email,
+      role: this.mapRole(formVal.assignedRole),
+      isActive: formVal.accountStatus === 'Active',
+      scope: formVal.warehouseScope === 'specific' ? WarehouseScope.SPECIFIC : WarehouseScope.ALL,
+    };
+
+    if (formVal.warehouseScope === 'specific') {
+      body['warehouses'] = formVal.warehouseAccess ?? [];
+    }
+
+    // Password handling for edit mode
+    if (this.showChangePassword) {
+      body['passwordMode'] = 'manual';
+      body['password'] = formVal.password;
+      body['confirmPassword'] = formVal.confirmPassword;
+    }
+
+    this.accountsCreateApi.updateAccount(data.id, body).subscribe({
+      next: (response) => {
+        this.submitting.set(false);
+        this.employeeUpdated.emit(response);
+        this.visible.set(false);
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.submitError.set(err?.error?.message ?? 'Failed to update employee. Please try again.');
+      },
+    });
+  }
+
+  /** Splits "First Last" into firstName / lastName parts. */
+  private splitName(fullName: string): { firstName: string; lastName: string } {
+    const trimmed = (fullName ?? '').trim();
+    const spaceIndex = trimmed.indexOf(' ');
+    if (spaceIndex === -1) {
+      return { firstName: trimmed, lastName: '' };
+    }
+    return {
+      firstName: trimmed.substring(0, spaceIndex),
+      lastName: trimmed.substring(spaceIndex + 1).trim(),
+    };
+  }
+
+  /** Maps a role label string to its numeric ID. Extend as needed. */
+  private mapRole(role: string): number {
+    const roleMap: Record<string, number> = {
+      'Sales Manager': 1,
+      Admin: 2,
+      'Assistant Admin': 3,
+      Owner: 4,
+      'System Admin': 5,
+    };
+    return roleMap[role] ?? 0;
+  }
+
   private patchForm(employee: EmployeeData): void {
     this.showChangePassword = false;
+    const hasSpecificWarehouses =
+      employee.warehouseAccess && employee.warehouseAccess.length > 0;
     this.form.patchValue({
       fullName: employee.name ?? '',
       email: employee.email ?? '',
       assignedRole: employee.role ?? null,
       accountStatus: employee.status ?? 'Active',
+      warehouseScope: hasSpecificWarehouses ? 'specific' : 'all',
       warehouseAccess: employee.warehouseAccess ?? [],
     });
-    // In edit mode, password fields are optional
     if (this.isEditMode) {
       this.form.get('password')?.clearValidators();
       this.form.get('password')?.updateValueAndValidity();
@@ -221,6 +382,7 @@ export class AddEmployeeDialog implements OnChanges {
         password: ['', [Validators.required, Validators.minLength(8)]],
         confirmPassword: ['', Validators.required],
         assignedRole: [null, Validators.required],
+        warehouseScope: ['all', Validators.required],
         warehouseAccess: [[]],
         accountStatus: ['Active', Validators.required],
       },

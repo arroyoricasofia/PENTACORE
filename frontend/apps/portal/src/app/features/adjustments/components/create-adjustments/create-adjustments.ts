@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -15,18 +15,32 @@ import {
   AddedAttachment,
 } from '../add-attachments-modal/add-attachments-modal';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 
-interface AdjustmentItem {
-  id: string;
+import { SupplyType, ProductStatus, Warehouse, User, Product, Variation } from '@pentacore/models';
+import { AdjustmentCreateRequest } from '@pentacore/validators';
+
+import { AdjustmentApiService } from '../../services/adjustment-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { AccountsApiService } from '../../../accounts/services/accounts-api';
+import { ProductApiService } from '../../../products/services/product-api';
+
+interface ProductOptionValue {
+  variationId: number;
   productName: string;
   variant: string;
   sku: string;
-  stockType: string;
+}
+
+interface AdjustmentItem {
+  id: string;
+  variationId: number;
+  productName: string;
+  variant: string;
+  sku: string;
+  stockType: SupplyType;
   adjustment: number;
-  unit: string;
-  currentStock: number;
-  updatedAmount: number;
 }
 
 interface Attachment {
@@ -51,65 +65,45 @@ interface Attachment {
     TableModule,
     AddAttachmentsModal,
     ConfirmDialogModule,
+    ToastModule,
   ],
-  providers: [ConfirmationService],
+  providers: [ConfirmationService, MessageService],
   templateUrl: './create-adjustments.html',
   styleUrl: './create-adjustments.scss',
 })
-export class CreateAdjustments {
+export class CreateAdjustments implements OnInit {
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
+
+  private adjustmentApi = inject(AdjustmentApiService);
+  private warehouseApi = inject(WarehouseApiService);
+  private accountsApi = inject(AccountsApiService);
+  private productApi = inject(ProductApiService);
 
   showAttachmentsModal = false;
+  isSubmitting = false;
+  isLoadingWarehouses = false;
+  isLoadingSupervisors = false;
+  isLoadingProducts = false;
 
   selectedWarehouse = '';
-  requestDate: Date | null = null;
-  assistantAdmin = '';
   warehouseSupervisor = '';
   reasonForTransfer = '';
 
-  warehouseOptions = [
-    { label: 'Warehouse A', value: 'warehouse-a' },
-    { label: 'Warehouse B', value: 'warehouse-b' },
-    { label: 'Warehouse C', value: 'warehouse-c' },
-  ];
+  warehouseOptions: { label: string; value: string }[] = [];
+  warehouseSupervisorOptions: { label: string; value: string }[] = [];
+  productOptions: { label: string; value: ProductOptionValue }[] = [];
 
-  assistantAdminOptions = [
-    { label: 'Asst. Admin A', value: 'asst-admin-a' },
-    { label: 'Asst. Admin B', value: 'asst-admin-b' },
-    { label: 'Asst. Admin C', value: 'asst-admin-c' },
-  ];
-
-  warehouseSupervisorOptions = [
-    { label: 'Supervisor A', value: 'supervisor-a' },
-    { label: 'Supervisor B', value: 'supervisor-b' },
-    { label: 'Supervisor C', value: 'supervisor-c' },
-  ];
-
-  stockTypeOptions = [
-    { label: 'Usable Supply', value: 'usable' },
-    { label: 'Semi Damaged', value: 'semi-damaged' },
-    { label: 'Damaged', value: 'damaged' },
-  ];
-
-  productOptions = [
-    { label: 'Oak Marine Plywood - 4x8ft Oak 1/4 6mm', value: 'prod-1' },
-    { label: 'Oak Marine Plywood - 4x8ft Oak 1/4 8mm', value: 'prod-2' },
-    { label: 'Pine Marine Plywood - 4x8ft Pine 1/4 6mm', value: 'prod-3' },
-  ];
+  stockTypeOptions = Object.values(SupplyType).map(value => ({
+    label: this.getSupplyLabel(value),
+    value,
+  }));
 
   submitted = false;
 
   get isWarehouseInvalid(): boolean {
     return this.submitted && !this.selectedWarehouse;
-  }
-
-  get isRequestDateInvalid(): boolean {
-    return this.submitted && !this.requestDate;
-  }
-
-  get isAssistantAdminInvalid(): boolean {
-    return this.submitted && !this.assistantAdmin;
   }
 
   get isWarehouseSupervisorInvalid(): boolean {
@@ -127,51 +121,89 @@ export class CreateAdjustments {
   get isFormValid(): boolean {
     return (
       !!this.selectedWarehouse &&
-      !!this.requestDate &&
-      !!this.assistantAdmin &&
       !!this.warehouseSupervisor &&
       !!this.reasonForTransfer.trim() &&
       this.adjustmentItems.length > 0
     );
   }
 
-  selectedProductToAdd: string | null = null;
+  selectedProductToAdd: ProductOptionValue | null = null;
 
-  adjustmentItems: AdjustmentItem[] = [
-    {
-      id: '1',
-      productName: 'Oak Marine Plywood',
-      variant: '4 x 8 ft - Oak - 1/4 6mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      stockType: 'semi-damaged',
-      adjustment: -1,
-      unit: 'Pieces (pcs)',
-      currentStock: 8,
-      updatedAmount: 7,
-    },
-    {
-      id: '2',
-      productName: 'Oak Marine Plywood',
-      variant: '4 x 8 ft - Oak - 1/4 6mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      stockType: 'usable',
-      adjustment: +1,
-      unit: 'Pieces (pcs)',
-      currentStock: 1500,
-      updatedAmount: 1501,
-    },
-  ];
+  adjustmentItems: AdjustmentItem[] = [];
 
-  // Attachments
-  attachments: Attachment[] = [
-    { id: '1', name: 'delacruz_payment.jpg', meta: '250 kb', type: 'image' },
-    { id: '2', name: 'TO-2025-123', meta: 'Order ID:', type: 'document' },
-    { id: '3', name: 'ORDER #1243', meta: 'Order ID:', type: 'order' },
-    { id: '4', name: 'PO-2025-123', meta: 'Order ID:', type: 'document' },
-  ];
+  ngOnInit(): void {
+    this.isLoadingWarehouses = true;
+    this.warehouseApi.getAll().subscribe({
+      next: (warehouses: Warehouse[]) => {
+        this.warehouseOptions = warehouses.map(w => ({ label: w.name, value: w.id }));
+        this.isLoadingWarehouses = false;
+      },
+      error: () => {
+        this.isLoadingWarehouses = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch warehouses.' });
+      }
+    });
 
-  private nextItemId = 3;
-  private nextAttachmentId = 5;
+    this.isLoadingSupervisors = true;
+    this.accountsApi.getAll().subscribe({
+      next: (users: User[]) => {
+        this.warehouseSupervisorOptions = users.map(u => ({
+          label: u.name || `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email,
+          value: u.id,
+        }));
+        this.isLoadingSupervisors = false;
+      },
+      error: () => {
+        this.isLoadingSupervisors = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch supervisors.' });
+      }
+    });
+
+    this.isLoadingProducts = true;
+    this.productApi.getAll({ status: [ProductStatus.AVAILABLE], page_size: 100 }).subscribe({
+      next: (res) => {
+        const options: { label: string; value: ProductOptionValue }[] = [];
+        res.products.forEach((p: Product) => {
+          if (p.variations) {
+            p.variations.forEach((v: Variation) => {
+              options.push({
+                label: `${p.name} - ${v.name ?? v.sku}`,
+                value: {
+                  variationId: v.id,
+                  productName: p.name,
+                  variant: v.name ?? '',
+                  sku: v.sku || 'N/A',
+                }
+              });
+            });
+          }
+        });
+        this.productOptions = options;
+        this.isLoadingProducts = false;
+      },
+      error: () => {
+        this.isLoadingProducts = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch products.' });
+      }
+    });
+  }
+
+  /**
+   * BACKEND LIMITATION: The `AdjustmentCreateRequestSchema` validator does not
+   * include an `attachments` field, and no attachment upload endpoint exists in
+   * `routes.ts` or `AdjustmentsController`. Attachments are currently displayed
+   * in the UI only and are NOT persisted to the backend. This section should be
+   * wired to a backend upload endpoint once one is implemented.
+   *
+   * BACKEND LIMITATION: The `Adjustment` DTO does not expose an `updatedAmount`
+   * or post-submission stock movement field. The stock adjustment is applied on
+   * approval (not creation) inside `AdjustmentsService.approveAdjustment()`.
+   * There is no value to display until the request is approved.
+   */
+  attachments: Attachment[] = [];
+
+  private nextItemId = 1;
+  private nextAttachmentId = 1;
 
   // ── Attachment modal ───────────────────────────────────────
 
@@ -183,20 +215,6 @@ export class CreateAdjustments {
 
   // ── Adjustment item actions ────────────────────────────────
 
-  increment(item: AdjustmentItem): void {
-    item.adjustment++;
-    this.recalculate(item);
-  }
-
-  decrement(item: AdjustmentItem): void {
-    item.adjustment--;
-    this.recalculate(item);
-  }
-
-  recalculate(item: AdjustmentItem): void {
-    item.updatedAmount = item.currentStock + item.adjustment;
-  }
-
   removeItem(id: string): void {
     this.adjustmentItems = this.adjustmentItems.filter(i => i.id !== id);
   }
@@ -205,26 +223,37 @@ export class CreateAdjustments {
     this.adjustmentItems = [];
   }
 
-  onProductSelected(value: string): void {
+  onProductSelected(value: ProductOptionValue | null): void {
     if (!value) return;
-    const product = this.productOptions.find(p => p.value === value);
-    if (!product) return;
 
     this.adjustmentItems.push({
       id: String(this.nextItemId++),
-      productName: product.label.split(' - ')[0],
-      variant: product.label.split(' - ')[1] ?? '',
-      sku: 'MP01-4X8-OAK-6MM',
-      stockType: 'usable',
+      variationId: value.variationId,
+      productName: value.productName,
+      variant: value.variant,
+      sku: value.sku,
+      stockType: SupplyType.GOOD,
       adjustment: 0,
-      unit: 'Pieces (pcs)',
-      currentStock: 100,
-      updatedAmount: 100,
     });
 
     setTimeout(() => {
       this.selectedProductToAdd = null;
     });
+  }
+
+  /**
+   * Maps SupplyType enum values to human-readable labels.
+   * NOTE: No shared pipe or utility exists in `shared/pipes/` for this mapping,
+   * and the `SupplyType` enum does not carry display-friendly labels.
+   * This remains a local UI concern until a shared pipe is introduced.
+   */
+  getSupplyLabel(value: SupplyType): string {
+    switch (value) {
+      case SupplyType.GOOD: return 'Usable Supply';
+      case SupplyType.SEMI_DAMAGED: return 'Semi Damaged';
+      case SupplyType.DAMAGED: return 'Damaged';
+      default: return value;
+    }
   }
 
   // ── Attachment actions ─────────────────────────────────────
@@ -273,52 +302,35 @@ export class CreateAdjustments {
   }
 
   onSave(): void {
-    console.log('Save draft:', this.buildPayload());
+    // Save draft – no backend endpoint available yet
   }
 
   onCreateRequest(): void {
     this.submitted = true;
     if (!this.isFormValid) return;
 
-    const newOrder = {
-      id: `adj-${Date.now()}`,
-      orderId: `ADJ-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      warehouse:
-        this.warehouseOptions.find(w => w.value === this.selectedWarehouse)?.label ??
-        this.selectedWarehouse,
-      requestedBy:
-        this.assistantAdminOptions.find(a => a.value === this.assistantAdmin)?.label ??
-        this.assistantAdmin,
-      date: this.requestDate ?? new Date(),
-      status: 'forApproval' as const,
-      expanded: false,
+    this.isSubmitting = true;
+
+    const payload: AdjustmentCreateRequest = {
+      warehouseId: this.selectedWarehouse,
+      warehouseSupervisorId: this.warehouseSupervisor,
+      reason: this.reasonForTransfer,
       items: this.adjustmentItems.map(item => ({
-        id: item.id,
-        productName: item.productName,
-        variant: item.variant,
-        type: item.stockType,
-        adjustment: item.adjustment,
-        sku: item.sku,
-        quantity: item.updatedAmount,
-        unit: item.unit,
+        variationId: item.variationId,
+        amount: item.adjustment,
+        supply: item.stockType,
       })),
     };
 
-    this.router.navigate(['/adjustments'], {
-      queryParams: { toast: 'created' },
-      state: { newOrder },
+    this.adjustmentApi.create(payload).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.router.navigate(['/adjustments'], { queryParams: { toast: 'created' } });
+      },
+      error: (err) => {
+        this.isSubmitting = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to create adjustment request.' });
+      }
     });
-  }
-
-  private buildPayload() {
-    return {
-      warehouse: this.selectedWarehouse,
-      requestDate: this.requestDate,
-      assistantAdmin: this.assistantAdmin,
-      warehouseSupervisor: this.warehouseSupervisor,
-      reasonForTransfer: this.reasonForTransfer,
-      items: this.adjustmentItems,
-      attachments: this.attachments,
-    };
   }
 }

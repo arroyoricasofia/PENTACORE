@@ -8,7 +8,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
-import { TabsModule} from 'primeng/tabs';
+import { TabsModule } from 'primeng/tabs';
 import { SkeletonModule } from 'primeng/skeleton';
 
 import { ProductStore } from '../../store/product.store';
@@ -27,7 +27,7 @@ import { FluidModule } from 'primeng/fluid';
     CheckboxModule,
     TabsModule,
     FluidModule,
-    SkeletonModule
+    SkeletonModule,
   ],
   templateUrl: './product-page.html',
   styleUrl: './product-page.scss',
@@ -49,7 +49,7 @@ export class ProductPage implements OnInit {
   ];
 
   // View State managed by Store
-  selectedImage = ''; 
+  selectedImage = '';
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('slug-and-id');
@@ -82,17 +82,15 @@ export class ProductPage implements OnInit {
       alert('Error: Item is out of stock!');
       return;
     }
-    
+
     const quantity = this.store.quantity();
     if (quantity > product.stock) {
       alert(`Error: We only have ${product.stock} items available.`);
       return;
     }
 
-    alert(
-      `Success! Added ${quantity} item(s) to Cart.`
-    );
-    
+    alert(`Success! Added ${quantity} item(s) to Cart.`);
+
     console.log('Cart Payload:', {
       productId: product.id,
       quantity: quantity,
@@ -109,7 +107,7 @@ export class ProductPage implements OnInit {
       alert('Error: Item is out of stock!');
       return;
     }
-    
+
     this.router.navigate(['checkout']);
   }
 

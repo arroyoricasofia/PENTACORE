@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { Transaction, TransactionType } from '../wallet-page/wallet-page';
 import {
@@ -14,7 +15,8 @@ import {
   templateUrl: './wallet-transactions-page.html',
   styleUrl: './wallet-transactions-page.scss',
 })
-export class WalletTransactionsPage {
+export class WalletTransactionsPage implements OnInit {
+  private titleService = inject(Title);
   showTxDetail = false;
   selectedTx: TransactionDetail | null = null;
   private router = inject(Router);
@@ -55,5 +57,9 @@ export class WalletTransactionsPage {
       Refund: 'pi pi-arrow-up',
     };
     return map[type];
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Wallet Transactions');
   }
 }

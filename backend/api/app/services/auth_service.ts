@@ -1,10 +1,14 @@
-﻿import { type ChangePasswordRequest, type RegisterRequest } from '@pentacore/validators'
+import { type ChangePasswordRequest, type RegisterRequest } from '@pentacore/validators'
 import User from '#models/user'
+import CustomerProfile from '#models/customer_profile'
 import { UserType } from '@pentacore/models'
 import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import hash from '@adonisjs/core/services/hash'
 import { Exception } from '@adonisjs/core/exceptions'
+import mail from '@adonisjs/mail/services/main'
+import env from '#start/env'
+import string from '@adonisjs/core/helpers/string'
 
 export class AuthService {
   async registerCustomer(request: RegisterRequest) {
@@ -25,6 +29,8 @@ export class AuthService {
     })
 
     await registerUser.save()
+
+    await CustomerProfile.create({ userId: registerUser.id })
 
     logger.info('user successfully created')
     return registerUser
@@ -71,5 +77,28 @@ export class AuthService {
     await user.save()
 
     logger.info('Successfully restored user', userId)
+  }
+
+  async sendResetPasswordEmail(email: string) {
+    const user = await User.findByOrFail('email', email)
+
+    const token = string.generateRandom(64)
+    const expiresAt = DateTime.now().plus({ hours: 1 })
+
+    user.passwordResetToken = token
+    user.passwordResetTokenExpiresAt = expiresAt
+    await user.save()
+
+    const resetUrl = `${env.get('FRONTEND_URL')}/reset-password?token=${token}`
+
+    await mail.send((message) => {
+      message
+        .to(email)
+        .from(env.get('MAIL_FROM_ADDRESS'))
+        .subject('Reset your password')
+        .html(
+          `<p>Click <a href="${resetUrl}">here</a> to reset your password. Link expires in 1 hour.</p>`
+        )
+    })
   }
 }

@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { EditPasswordModal } from '../edit-password-modal/edit-password-modal';
 import { EditProfileModal } from '../edit-profile-modal/edit-profile-modal';
@@ -18,7 +19,8 @@ export interface UserProfile {
   templateUrl: './user-page.html',
   styleUrl: './user-page.scss',
 })
-export class UserPage {
+export class UserPage implements OnInit {
+  private titleService = inject(Title);
   profile: UserProfile = {
     fullName: 'Juan Dela Cruz',
     companyName: 'PENTACORE',
@@ -40,5 +42,9 @@ export class UserPage {
 
   onProfileSaved(updated: UserProfile): void {
     this.profile = { ...updated };
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('User Profile');
   }
 }

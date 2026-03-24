@@ -150,6 +150,21 @@ export class EmployeesService {
     }
   }
 
+  async resetPassword(userId: string) {
+    logger.info('Retrieving employee')
+    const employee = await User.query()
+      .where('id', userId)
+      .andWhere('userType', UserType.EMPLOYEE)
+      .firstOrFail()
+
+    const password = crypto.randomBytes(8).toString('base64url')
+
+    employee.password = password
+    employee.save()
+    logger.info(`Employee password successfully reset for ${employee.email}`)
+    return password
+  }
+
   async getEmployee(userId: string) {
     logger.info('Retrieving employee')
 
@@ -178,5 +193,33 @@ export class EmployeesService {
     }
 
     await employee.softDelete()
+  }
+
+  async setActive(userId: string) {
+    logger.info('Setting employee as active', userId)
+
+    const employee = await User.query()
+      .where('id', userId)
+      .andWhere('userType', UserType.EMPLOYEE)
+      .firstOrFail()
+
+    employee.isActive = true
+    employee.save()
+
+    logger.info('successfully set user %s  as active', userId)
+  }
+
+  async setInactive(userId: string) {
+    logger.info('Setting employee as inactive', userId)
+
+    const employee = await User.query()
+      .where('id', userId)
+      .andWhere('userType', UserType.EMPLOYEE)
+      .firstOrFail()
+
+    employee.isActive = false
+    employee.save()
+
+    logger.info('successfully set user %s  as inactive', userId)
   }
 }

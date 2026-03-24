@@ -1,13 +1,18 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
-  CreateSupplierRequest,
+  CreateSupplierRequestRaw,
   SuppliersIndexRequestRaw,
   UpdateSupplierRequest,
 } from '@pentacore/validators';
-import { Supplier } from '@pentacore/models';
-import { Observable } from 'rxjs';
+import { Supplier, Meta } from '@pentacore/models';
+import { Observable, map } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
+
+interface SupplierPageResponse {
+  meta: Meta;
+  data: Supplier[];
+}
 
 @Injectable({
   providedIn: 'root',
@@ -16,16 +21,22 @@ export class SupplierApiService {
   private http = inject(HttpClient);
   private base = 'suppliers';
 
-  getAll(params?: SuppliersIndexRequestRaw): Observable<Supplier[]> {
+  getAll(params?: SuppliersIndexRequestRaw): Observable<{ suppliers: Supplier[]; meta: Meta }> {
     const httpParams = createParams(params);
-    return this.http.get<Supplier[]>(this.base, { params: httpParams });
+    return this.http
+      .get<SupplierPageResponse>(this.base, { params: httpParams })
+      .pipe(map(res => ({ suppliers: res.data, meta: res.meta })));
+  }
+
+  getNames(): Observable<{ data: { id: string; name: string }[] }> {
+    return this.http.get<{ data: { id: string; name: string }[] }>(`${this.base}/names`)
   }
 
   get(id: string): Observable<Supplier> {
     return this.http.get<Supplier>(`${this.base}/${id}`);
   }
 
-  create(dto: CreateSupplierRequest): Observable<Supplier> {
+  create(dto: CreateSupplierRequestRaw): Observable<Supplier> {
     return this.http.post<Supplier>(this.base, dto);
   }
 

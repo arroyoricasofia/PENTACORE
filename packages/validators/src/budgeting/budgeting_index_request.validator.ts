@@ -1,5 +1,5 @@
-﻿import { z } from 'zod'
-import {DateRangeRequestSchema} from "@pentacore/validators";
+import { z } from 'zod'
+import {DateRangeRequestSchema} from "../shared/date_range_request.validator.js";
 import {BudgetingCategory, BudgetingValueType, BudgetingType} from "@pentacore/models";
 
 export const BudgetingIndexRequestRawSchema = z.object({

@@ -6,7 +6,7 @@ import {
   WarehouseStaffRequest,
   WarehouseUpdateRequest,
 } from '@pentacore/validators';
-import {Warehouse} from '@pentacore/models';
+import {Warehouse, User} from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -22,8 +22,8 @@ export class WarehouseApiService {
     return this.http.get<Warehouse[]>(this.base, { params: httpParams });
   }
 
-  get(id: string): Observable<Warehouse> {
-    return this.http.get<Warehouse>(`${this.base}/${id}`);
+  get(id: string): Observable<{ warehouse: Warehouse; staff: User[] }> {
+    return this.http.get<{ warehouse: Warehouse; staff: User[] }>(`${this.base}/${id}`);
   }
 
   create(dto: WarehouseCreateRequest): Observable<Warehouse> {

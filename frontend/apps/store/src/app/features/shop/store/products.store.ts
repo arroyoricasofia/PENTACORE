@@ -1,5 +1,5 @@
 // 1. IMPORTS
-import { computed, inject } from '@angular/core';
+import { computed, inject, Injector } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -68,7 +68,7 @@ export const ProductsStore = signalStore(
     })),
   })),
 
-  withMethods((store, api = inject(ShopApi)) => ({
+  withMethods((store, api = inject(ShopApi), injector = inject(Injector)) => ({
     setQuery: (query: string) => patchState(store, { query, page: 1 }),
     setCategory: (category: string | null) => patchState(store, { category, subCategory: null, page: 1 }),
     setSubCategory: (subCategory: string | null) => patchState(store, { subCategory, page: 1 }),
@@ -85,10 +85,10 @@ export const ProductsStore = signalStore(
           api.getAll(params).pipe(
             tapResponse({
               next: (response) => {
-                patchState(store, { 
-                  products: response.products ?? [], 
-                  meta: response.meta, 
-                  loading: false 
+                patchState(store, {
+                  products: response.products ?? [],
+                  meta: response.meta,
+                  loading: false
                 });
               },
               error: (err) => {
@@ -98,7 +98,8 @@ export const ProductsStore = signalStore(
             })
           )
         )
-      )
+      ),
+      { injector }
     ),
   }))
 );

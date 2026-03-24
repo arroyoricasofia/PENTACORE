@@ -135,4 +135,115 @@
       color: #374151;
     }
   }
+
+  // ── Error message ───────────────────────────────────────
+  .errorMsg {
+    font-size: 0.8rem;
+    color: #dc2626;
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  // ── Selected files list ─────────────────────────────────
+  .selectedFilesList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .selectedFileCard {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #f9fafb;
+  }
+
+  .selectedFileIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #ede9fe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    i {
+      font-size: 1.1rem;
+      color: #7c3aed;
+    }
+  }
+
+  .selectedFileInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .selectedFileName {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #111827;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .selectedFileMeta {
+    font-size: 0.75rem;
+    color: #6b7280;
+  }
+
+  .selectedFileRemove {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s;
+
+    i {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+
+    &:hover {
+      background: #fee2e2;
+
+      i {
+        color: #dc2626;
+      }
+    }
+  }
+
+  // ── Modal footer ────────────────────────────────────────
+  .modalFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .selectedCount {
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+
+  .footerActions {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
 }

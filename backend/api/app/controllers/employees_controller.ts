@@ -93,6 +93,19 @@ export default class EmployeesController {
     return response.ok(employee)
   }
 
+  async resetPassword({ params, response }: HttpContext) {
+    logger.info('resetting employee password', { params })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('invalid user Id', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const password = await this.employees.resetPassword(validateId.data)
+    return response.ok(password)
+  }
+
   async destroy({ params, response }: HttpContext) {
     logger.info('retrieving employee', params)
     const validateId = z.uuid().safeParse(params.id)
@@ -103,6 +116,32 @@ export default class EmployeesController {
     }
 
     await this.employees.deleteEmployee(validateId.data)
+    return response.noContent()
+  }
+
+  async setActive({ params, response }: HttpContext) {
+    logger.info('received request to set user as active', params.is)
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('invalid retrieve request', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    await this.employees.setActive(validateId.data)
+    return response.noContent()
+  }
+
+  async setInactive({ params, response }: HttpContext) {
+    logger.info('received request to set user as inactive', params.id)
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('invalid retrieve request', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    await this.employees.setInactive(validateId.data)
     return response.noContent()
   }
 }

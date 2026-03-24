@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 
 @Component({
@@ -8,11 +9,16 @@ import { Router } from '@angular/router';
   templateUrl: './rewards-page.html',
   styleUrl: './rewards-page.scss',
 })
-export class RewardsPage {
+export class RewardsPage implements OnInit {
+  private titleService = inject(Title);
   private router = inject(Router);
 
   navigateToHistory() {
     // Ensure this route is defined in your app.routes.ts
     this.router.navigate(['/rewards-transactions']);
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Rewards');
   }
 }

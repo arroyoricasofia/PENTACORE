@@ -1,0 +1,59 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import {
+  CreateCouponRequest,
+  PageRequest,
+  UpdatePercentageCouponRequest,
+  UpdateValueCouponRequest,
+} from '@pentacore/validators';
+import { Meta, Coupon } from '@pentacore/models';
+import { map, Observable } from 'rxjs';
+import { createParams } from '../../../shared/utils/create-params';
+
+interface CouponPageResponse {
+  meta: Meta;
+  data: Coupon[];
+}
+
+@Injectable({
+  providedIn: 'root',
+})
+export class CouponApiService {
+  private http = inject(HttpClient);
+  private base = 'coupons';
+
+  // --- Base Coupons ---
+  getAll(params?: PageRequest): Observable<{ coupons: Coupon[]; meta: Meta }> {
+    const httpParams = createParams(params);
+
+    return this.http
+      .get<CouponPageResponse>(this.base, { params: httpParams })
+      .pipe(map((res) => ({ coupons: res.data, meta: res.meta })));
+  }
+
+  create(dto: CreateCouponRequest): Observable<Coupon> {
+    return this.http.post<Coupon>(this.base, dto);
+  }
+
+  delete(id: string | number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  // --- Value Coupons ---
+  getValueCoupon(id: string | number): Observable<Coupon> {
+    return this.http.get<Coupon>(`value-coupons/${id}`);
+  }
+
+  updateValueCoupon(id: string | number, dto: UpdateValueCouponRequest): Observable<Coupon> {
+    return this.http.patch<Coupon>(`value-coupons/${id}`, dto);
+  }
+
+  // --- Percentage Coupons ---
+  getPercentageCoupon(id: string | number): Observable<Coupon> {
+    return this.http.get<Coupon>(`percentage-coupons/${id}`);
+  }
+
+  updatePercentageCoupon(id: string | number, dto: UpdatePercentageCouponRequest): Observable<Coupon> {
+    return this.http.patch<Coupon>(`percentage-coupons/${id}`, dto);
+  }
+}

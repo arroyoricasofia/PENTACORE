@@ -7,9 +7,9 @@
 |
 */
 
-import router from '@adonisjs/core/services/router'
-import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
+import { middleware } from '#start/kernel'
+import router from '@adonisjs/core/services/router'
 
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register'])
@@ -28,6 +28,9 @@ router
     router.get('/me', [controllers.Auth, 'me'])
   })
   .use(middleware.auth())
+router.get('/auth/reset-password-email/:email', [controllers.Auth, 'sendResetPasswordEmail'])
+router.patch('/auth/reset-password', [controllers.Auth, 'resetPassword'])
+router.get('/auth//validate-reset-token', [controllers.Auth, 'validateResetToken'])
 
 // Social auth
 router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
@@ -35,6 +38,17 @@ router.get('/:provider/callback', [controllers.Auth, 'callback'])
 
 // Customers
 router.resource('customers', controllers.Customers).apiOnly().except(['store'])
+router.get('customers/:id/addresses', [controllers.Customers, 'showAddresses'])
+router.post('customers/:id/addresses', [controllers.Customers, 'storeAddress'])
+router.patch('customers/:id/addresses/:address_id', [controllers.Customers, 'updateAddress'])
+router.patch('customers/:id/set-shipping-address/:address_id', [
+  controllers.Customers,
+  'setShippingAddress',
+])
+router.patch('customers/:id/set-billing-address/:address_id', [
+  controllers.Customers,
+  'setBillingAddress',
+])
 
 // Employees
 router.resource('employees', controllers.Employees).apiOnly().except(['update'])
@@ -43,6 +57,9 @@ router.patch('employees/:id/update-warehouse-permission', [
   controllers.Employees,
   'updateWarehousePermission',
 ])
+router.patch('employees/:id/reset-password', [controllers.Employees, 'resetPassword'])
+router.patch('employees/:id/set-active', [controllers.Employees, 'setActive'])
+router.patch('employees/:id/set-inactive', [controllers.Employees, 'setInactive'])
 
 // Warehouses
 router.resource('warehouses', controllers.Warehouses).apiOnly()
@@ -132,27 +149,28 @@ router.resource('budgeting', controllers.Budgetings).apiOnly()
 
 // Address
 router.get('address/countries', [controllers.Addresses, 'getCountries'])
-router.get('address/cities/:id', [controllers.Addresses, 'getCities'])
-router.get('address/provinces/:id', [controllers.Addresses, 'getProvinces'])
-
-// Inventory orders
-router
-  .resource('inventory-orders', controllers.InventoryOrders)
-  .apiOnly()
-  .only(['index', 'show', 'destroy'])
-
-// Inventory order items
-router
-  .resource('inventory-orders.items', controllers.InventoryOrderItems)
-  .apiOnly()
-  .only(['store', 'update', 'destroy'])
-
-// Purchase orders
-router.resource('purchase-orders', controllers.PurchaseOrders).apiOnly().only(['store', 'update'])
-router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
 
 router
   .group(() => {
+    // Inventory orders
+    router
+      .resource('inventory-orders', controllers.InventoryOrders)
+      .apiOnly()
+      .only(['index', 'show', 'destroy'])
+
+    // Inventory order items
+    router
+      .resource('inventory-orders.items', controllers.InventoryOrderItems)
+      .apiOnly()
+      .only(['store', 'update', 'destroy'])
+
+    // Purchase orders
+    router
+      .resource('purchase-orders', controllers.PurchaseOrders)
+      .apiOnly()
+      .only(['store', 'update'])
+    router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
+
     // Transfer orders
     router
       .resource('transfer-orders', controllers.TransferOrders)
@@ -164,6 +182,42 @@ router
     router.resource('adjustments', controllers.Adjustments).apiOnly()
     router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
     router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
+
+    // Customer Orders
+    router
+      .resource('customer-orders', controllers.CustomerOrders)
+      .apiOnly()
+      .only(['index', 'store'])
+
+    // Customer Cart Items
+    router.resource('cart', controllers.CustomerCartItems).apiOnly().except(['update', 'show'])
+    router.patch('cart/increment/:id', [controllers.CustomerCartItems, 'increment'])
+    router.patch('cart/decrement/:id', [controllers.CustomerCartItems, 'decrement'])
+    router.patch('cart/check/:id', [controllers.CustomerCartItems, 'check'])
+
+    // Customer Order Releases
+    router
+      .resource('releasing', controllers.CustomerOrderReleases)
+      .apiOnly()
+      .only(['index', 'store'])
+    router.get('releasing/order/:id', [controllers.CustomerOrderReleases, 'getOrderReleases'])
+    router.get('releasing/:id/pdf', [controllers.CustomerOrderReleases, 'getReleaseForm'])
+
+    // Warehouse Release Queue
+    router.get('releasing/queue/stream/:id', [controllers.CustomerOrderReleases, 'stream'])
+    router.post('releasing/queue/:id/add/:warehouse_id', [
+      controllers.CustomerOrderReleases,
+      'addToQueue',
+    ])
+    router.patch('releasing/queue/:id/begin', [
+      controllers.CustomerOrderReleases,
+      'beginProcessing',
+    ])
+    router.patch('releasing/queue/:id/cancel-processing', [
+      controllers.CustomerOrderReleases,
+      'cancelProcessing',
+    ])
+    router.patch('releasing/queue/:id/cancel', [controllers.CustomerOrderReleases, 'cancelQueue'])
   })
   .use(middleware.auth())
 
@@ -174,4 +228,36 @@ router
   .only(['index', 'store', 'show'])
 
 // Supplier
+router.get('suppliers/names', [controllers.Suppliers, 'indexNames'])
 router.resource('suppliers', controllers.Suppliers).apiOnly()
+
+// Coupons
+router.resource('coupons', controllers.Coupons).apiOnly().except(['update', 'show'])
+router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])
+router
+  .resource('percentage-coupons', controllers.PercentageCoupons)
+  .apiOnly()
+  .only(['update', 'show'])
+
+// Conversations
+router
+  .group(() => {
+    router
+      .resource('conversations', controllers.Conversations)
+      .apiOnly()
+      .only(['index', 'show', 'store'])
+    router.patch('conversations/:id/close', [controllers.Conversations, 'close'])
+    router.get('conversations/:id/stream', [controllers.Conversations, 'stream'])
+
+    // Messages
+    router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
+    router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
+
+    // Attachments
+    router.post('/messages/:message_id/attachments', [controllers.Attachments, 'store'])
+  })
+  .use(middleware.auth())
+
+// Facebook Webhooks (public)
+router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
+router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])

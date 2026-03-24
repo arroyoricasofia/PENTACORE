@@ -7,6 +7,8 @@ import {
   RegisterRequest,
 } from '@pentacore/validators';
 import { Observable } from 'rxjs';
+import {createParams} from '../../../shared/utils/create-params';
+
 
 @Injectable({
   providedIn: 'root',
@@ -36,6 +38,20 @@ export class AuthApiService {
 
   status(): Observable<{ authenticated: boolean; user: User | null }> {
     return this.http.get<{ authenticated: boolean; user: User | null }>('auth/status')
+  }
+
+  sendResetPasswordEmail(email: string): Observable<null> {
+    return this.http.get<null>(`auth/reset-password-email/${email}`)
+  }
+
+  resetPassword(email: string, token: string): Observable<null> {
+    const httpParams = createParams({email: email, token: token});
+    return this.http.patch<null>('auth/reset-password', { params: httpParams })
+  }
+
+  validateResetToken(token: string): Observable<null> {
+    const httpParams = createParams({ token });
+    return this.http.get<null>('auth/validate-reset-token', { params: httpParams })
   }
 
   changePassword(dto: ChangePasswordRequest): Observable<void> {

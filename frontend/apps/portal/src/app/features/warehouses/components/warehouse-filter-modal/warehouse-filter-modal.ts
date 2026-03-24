@@ -1,10 +1,12 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { AccountsApiService } from '../../../accounts/services/accounts-api';
+import { AddressApiService } from '../../../../shared/services/address-api';
 
 export interface WarehouseFilters {
   sortBy: string;
@@ -24,7 +26,11 @@ export interface WarehouseFilters {
   templateUrl: './warehouse-filter-modal.html',
   styleUrl: './warehouse-filter-modal.scss',
 })
-export class WarehouseFilterModal {
+export class WarehouseFilterModal implements OnInit {
+  private accountsApi = inject(AccountsApiService);
+  private addressApi = inject(AddressApiService);
+  private cdr = inject(ChangeDetectorRef);
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filtersApplied = new EventEmitter<WarehouseFilters>();
@@ -46,17 +52,58 @@ export class WarehouseFilterModal {
     { label: 'Offline', value: 'offline' },
   ];
 
-  managedByOptions = [
-    { label: 'Juan Dela Cruz', value: 'juan-dela-cruz' },
-    { label: 'Maria Santos', value: 'maria-santos' },
-    { label: 'Pedro Reyes', value: 'pedro-reyes' },
-  ];
+  managedByOptions: { label: string; value: string }[] = [];
+  locationOptions: { label: string; value: string }[] = [];
 
-  locationOptions = [
-    { label: 'Mandaluyong', value: 'mandaluyong' },
-    { label: 'Bulacan', value: 'bulacan' },
-    { label: 'Manila', value: 'manila' },
-  ];
+  isLoadingStaff = false;
+  isLoadingLocations = false;
+  staffError = '';
+  locationError = '';
+
+  ngOnInit(): void {
+    this.loadManagedByOptions();
+    this.loadLocationOptions();
+  }
+
+  private loadManagedByOptions(): void {
+    this.isLoadingStaff = true;
+    this.staffError = '';
+
+    this.accountsApi.getAll().subscribe({
+      next: (users) => {
+        this.managedByOptions = users.map((u) => ({
+          label: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email,
+          value: u.id,
+        }));
+        this.isLoadingStaff = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.staffError = 'Failed to load staff list.';
+        this.isLoadingStaff = false;
+      },
+    });
+  }
+
+  private loadLocationOptions(): void {
+    this.isLoadingLocations = true;
+    this.locationError = '';
+
+    this.addressApi.getProvinces().subscribe({
+      next: (provinces) => {
+        this.locationOptions = provinces.map((p) => ({
+          label: p.name,
+          value: p.code,
+        }));
+        this.isLoadingLocations = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.locationError = 'Failed to load locations.';
+        this.isLoadingLocations = false;
+      },
+    });
+  }
 
   onClose(): void {
     this.visible = false;

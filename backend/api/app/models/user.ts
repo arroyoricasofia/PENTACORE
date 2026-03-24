@@ -24,6 +24,9 @@ import PhysicalCountReport from '#models/physical_count_report'
 import InventoryOrder from '#models/inventory_order'
 import { DbRememberMeTokensProvider } from '@adonisjs/auth/session'
 import { normalize } from '@pentacore/utils'
+import Coupon from '#models/coupon'
+import ReleaseForm from '#models/release_form'
+import CartItem from '#models/cart_item'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -80,6 +83,12 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column.dateTime({ serializeAs: null })
   public deletedAt?: DateTime | null
 
+  @column()
+  declare passwordResetToken: string | null
+
+  @column.dateTime()
+  declare passwordResetTokenExpiresAt: DateTime | null
+
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')
   })
@@ -120,6 +129,16 @@ export default class User extends compose(BaseModel, AuthFinder) {
   })
   declare roles: ManyToMany<typeof Role>
 
+  @manyToMany(() => Coupon, {
+    pivotTable: 'customer_coupons',
+    localKey: 'id',
+    pivotForeignKey: 'user_id',
+    relatedKey: 'id',
+    pivotRelatedForeignKey: 'coupon_id',
+    pivotTimestamps: true,
+  })
+  declare coupons: ManyToMany<typeof Coupon>
+
   @manyToMany(() => Warehouse, {
     pivotTable: 'warehouse_scopes',
     localKey: 'id',
@@ -133,19 +152,19 @@ export default class User extends compose(BaseModel, AuthFinder) {
   })
   declare warehouses: ManyToMany<typeof Warehouse>
 
-  @manyToMany(() => Address, {
-    pivotTable: 'user_addresses',
-    localKey: 'id',
-    pivotForeignKey: 'user_id',
-    relatedKey: 'id',
-    pivotRelatedForeignKey: 'address_id',
-    pivotColumns: ['address_type'],
-    pivotTimestamps: {
-      createdAt: true,
-      updatedAt: false,
-    },
-  })
-  declare addresses: ManyToMany<typeof Address>
+  // @manyToMany(() => Address, {
+  //   pivotTable: 'user_addresses',
+  //   localKey: 'id',
+  //   pivotForeignKey: 'user_id',
+  //   relatedKey: 'id',
+  //   pivotRelatedForeignKey: 'address_id',
+  //   pivotColumns: ['address_type'],
+  //   pivotTimestamps: {
+  //     createdAt: true,
+  //     updatedAt: false,
+  //   },
+  // })
+  // declare addresses: ManyToMany<typeof Address>
 
   @manyToMany(() => InventoryOrder, {
     pivotTable: 'inventory_order_staff',
@@ -164,6 +183,9 @@ export default class User extends compose(BaseModel, AuthFinder) {
     foreignKey: 'warehouseSupervisor',
   })
   declare supervisedAdjustments: HasMany<typeof Adjustment>
+
+  @hasMany(() => Address)
+  declare addresses: HasMany<typeof Address>
 
   @hasMany(() => Adjustment, {
     foreignKey: 'authorId',
@@ -192,6 +214,14 @@ export default class User extends compose(BaseModel, AuthFinder) {
     foreignKey: 'createdBy',
   })
   declare createdInventoryOrders: HasMany<typeof InventoryOrder>
+
+  @hasMany(() => ReleaseForm, {
+    foreignKey: 'releasedBy',
+  })
+  declare releaseForms: HasMany<typeof ReleaseForm>
+
+  @hasMany(() => CartItem)
+  declare cartItems: HasMany<typeof CartItem>
 
   @hasMany(() => InventoryOrder, {
     foreignKey: 'verifiedBy',
