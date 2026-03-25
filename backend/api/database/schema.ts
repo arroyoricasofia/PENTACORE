@@ -580,6 +580,23 @@ export class CustomerProfileSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class CustomerSocialSchema extends BaseModel {
+  static $columns = ['id', 'userId', 'platform', 'url', 'createdAt', 'updatedAt'] as const
+  $columns = CustomerSocialSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare userId: string | null
+  @column()
+  declare platform: string
+  @column()
+  declare url: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class DiscountSchema extends BaseModel {
   static $columns = ['id', 'createdAt', 'updatedAt'] as const
   $columns = DiscountSchema.$columns
@@ -790,6 +807,8 @@ export class MessageSchema extends BaseModel {
     'direction',
     'channelMessageId',
     'createdAt',
+    'isRead',
+    'readAt',
   ] as const
   $columns = MessageSchema.$columns
   @column({ isPrimary: true })
@@ -808,6 +827,10 @@ export class MessageSchema extends BaseModel {
   declare channelMessageId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare isRead: boolean
+  @column.dateTime()
+  declare readAt: DateTime | null
 }
 
 export class OAuthProviderSchema extends BaseModel {

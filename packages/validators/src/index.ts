@@ -16,6 +16,11 @@ export * from './customers/update_customer_request.validator.js'
 export * from './address/address.validator.js'
 export * from './address/address_update.request.validator.js'
 
+// guest_customers
+export * from './guest_customers/guest_customer_create_request.validator.js'
+export * from './guest_customers/guest_customer_update_request.validator.js'
+export * from './guest_customers/guest_customer_index_request.validator.js'
+
 // category
 export * from './category/categories_create.request.validator.js'
 export * from './category/categories_index_params.validator.js'
@@ -133,3 +138,7 @@ export * from './sales/sales_index_request.validator.js'
 // Roles
 export * from './roles/role_create_request.validator.js'
 export * from './roles/role_update_request.validator.js'
+
+// Customer Socials
+export * from './customer_socials/customer_social_create_request.validator.js'
+export * from './customer_socials/customer_social_update_request.validator.js'

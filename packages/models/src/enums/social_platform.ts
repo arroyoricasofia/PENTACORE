@@ -1,0 +1,15 @@
+export enum SocialPlatform {
+  FACEBOOK = 'facebook',
+  INSTAGRAM = 'instagram',
+  TIKTOK = 'tiktok',
+  TWITTER = 'twitter',
+  YOUTUBE = 'youtube',
+  LINKEDIN = 'linkedin',
+  SHOPEE = 'shopee',
+  LAZADA = 'lazada',
+  WEBSITE = 'website',
+  WHATSAPP = 'whatsapp',
+  TELEGRAM = 'telegram',
+  VIBER = 'viber',
+  OTHER = 'other',
+}

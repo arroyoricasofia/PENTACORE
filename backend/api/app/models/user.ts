@@ -27,6 +27,7 @@ import { normalize } from '@pentacore/utils'
 import Coupon from '#models/coupon'
 import ReleaseForm from '#models/release_form'
 import CartItem from '#models/cart_item'
+import CustomerSocial from '#models/customer_social'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -227,6 +228,9 @@ export default class User extends compose(BaseModel, AuthFinder) {
     foreignKey: 'verifiedBy',
   })
   declare verifiedInventoryOrders: HasMany<typeof InventoryOrder>
+
+  @hasMany(() => CustomerSocial)
+  declare customerSocials: HasMany<typeof CustomerSocial>
 
   static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

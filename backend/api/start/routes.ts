@@ -50,6 +50,15 @@ router.patch('customers/:id/set-billing-address/:address_id', [
   'setBillingAddress',
 ])
 
+// Guest Customers
+router.resource('guest-customers', controllers.GuestCustomers).apiOnly()
+
+// Customer Socials
+router.post('customers/:customerId/socials', [controllers.CustomerSocials, 'store'])
+router.post('customer-socials', [controllers.CustomerSocials, 'store'])
+router.patch('customer-socials/:id', [controllers.CustomerSocials, 'update'])
+router.delete('customer-socials/:id', [controllers.CustomerSocials, 'destroy'])
+
 // Employees
 router.resource('employees', controllers.Employees).apiOnly().except(['update'])
 router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
