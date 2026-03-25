@@ -13,7 +13,6 @@ const IdSchema = z.object({ id: z.coerce.number().positive() })
 @inject()
 export default class CustomerSocialsController {
   constructor(protected customerSocials: CustomerSocialsService) {}
-
   async store({ request, response, auth }: HttpContext) {
     logger.info('CustomerSocialsController store called', { body: request.body() })
     const validateRequest = CustomerSocialCreateRequestSchema.safeParse(request.body())
@@ -29,8 +28,32 @@ export default class CustomerSocialsController {
     }
 
     const social = await this.customerSocials.createSocial(userId, validateRequest.data)
-    logger.info('CustomerSocialsController store succeeded', { socialId: social.id })
-    return response.created({ data: social })
+    return response.created(social)
+  }
+
+  async storeForCustomer({ request, response, params }: HttpContext) {
+    logger.info('CustomerSocialsController storeForCustomer called', { body: request.body() })
+    const validateId = z.uuid().safeParse(params.customer_id)
+    const validateRequest = CustomerSocialCreateRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.error(
+        'Invalid customer ID for CustomerSocialsController storeForCustomer',
+        validateId.error.message
+      )
+      return response.badRequest(validateId.error.message)
+    }
+
+    if (!validateRequest.success) {
+      logger.error(
+        'Invalid parameters for CustomerSocialsController storeForCustomer',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const social = await this.customerSocials.createSocial(validateId.data, validateRequest.data)
+    return response.created(social)
   }
 
   async update({ params, request, response }: HttpContext) {

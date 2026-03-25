@@ -54,8 +54,8 @@ router.patch('customers/:id/set-billing-address/:address_id', [
 router.resource('guest-customers', controllers.GuestCustomers).apiOnly()
 
 // Customer Socials
-router.post('customers/:customerId/socials', [controllers.CustomerSocials, 'store'])
 router.post('customer-socials', [controllers.CustomerSocials, 'store'])
+router.post('customers/:customer_id/socials', [controllers.CustomerSocials, 'storeForCustomer'])
 router.patch('customer-socials/:id', [controllers.CustomerSocials, 'update'])
 router.delete('customer-socials/:id', [controllers.CustomerSocials, 'destroy'])
 
