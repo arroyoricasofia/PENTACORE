@@ -147,3 +147,8 @@ export * from './roles/role_update_request.validator.js'
 // Customer Socials
 export * from './customer_socials/customer_social_create_request.validator.js'
 export * from './customer_socials/customer_social_update_request.validator.js'
+
+// Quotations
+export * from './quotations/quotation_create_request.validator.js'
+export * from './quotations/quotation_update_request.validator.js'
+export * from './quotations/quotation_item_request.validator.js'

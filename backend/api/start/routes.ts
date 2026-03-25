@@ -59,6 +59,13 @@ router.post('customer-socials', [controllers.CustomerSocials, 'store'])
 router.patch('customer-socials/:id', [controllers.CustomerSocials, 'update'])
 router.delete('customer-socials/:id', [controllers.CustomerSocials, 'destroy'])
 
+// Quotations
+router.resource('quotations', controllers.Quotations).apiOnly().except(['index', 'show'])
+router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
+
+// Quotation Items
+router.resource('quotations.items', controllers.QuotationItems).apiOnly().except(['index', 'show'])
+
 // Employees
 router.resource('employees', controllers.Employees).apiOnly().except(['update'])
 router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])

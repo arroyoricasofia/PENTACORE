@@ -11,4 +11,5 @@ export enum CustomerOrderStatus {
     CANCELLED = 'cancelled',
     PARTIALLY_COMPLETED = 'partially completed',
     COMPLETED = 'completed',
+    PENDING_PAYMENT = 'pending payment',
 }
