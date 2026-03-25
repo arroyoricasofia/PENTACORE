@@ -242,6 +242,9 @@ router
 // Conversations
 router
   .group(() => {
+    // Roles & Permissions
+    router.get('permissions', [controllers.Permissions, 'index'])
+    router.resource('roles', controllers.Roles).apiOnly()
     router
       .resource('conversations', controllers.Conversations)
       .apiOnly()

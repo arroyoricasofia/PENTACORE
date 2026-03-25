@@ -129,3 +129,7 @@ export * from './facebook_webhook/facebook_webhook.validator.js'
 
 // Sales
 export * from './sales/sales_index_request.validator.js'
+
+// Roles
+export * from './roles/role_create_request.validator.js'
+export * from './roles/role_update_request.validator.js'

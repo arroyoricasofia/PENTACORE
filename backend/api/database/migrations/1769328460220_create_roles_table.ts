@@ -8,6 +8,8 @@ export default class extends BaseSchema {
       table.increments('id')
       table.string('role_name').notNullable().unique()
       table.timestamp('created_at', { useTz: true }).notNullable()
+
+      table.unique(['role_name'])
     })
   }
 

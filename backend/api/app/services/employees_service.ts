@@ -171,6 +171,9 @@ export class EmployeesService {
     const employee = await User.query()
       .preload('roles')
       .preload('warehouses')
+      .preload('roles', (rolesQuery) => {
+        rolesQuery.preload('permissions')
+      })
       .where('id', userId)
       .firstOrFail()
 

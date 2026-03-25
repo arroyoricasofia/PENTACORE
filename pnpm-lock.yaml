@@ -535,6 +535,9 @@ importers:
 
   frontend/dist/ui:
     dependencies:
+      '@adonisjs/transmit-client':
+        specifier: ^1.1.0
+        version: 1.1.0
       '@angular/cdk':
         specifier: 21.0.0
         version: 21.0.0(@angular/common@21.2.4(@angular/core@21.2.4(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@21.2.4(rxjs@7.8.2))(rxjs@7.8.2)
