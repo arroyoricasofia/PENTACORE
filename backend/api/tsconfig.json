@@ -9,6 +9,8 @@
     //    "declarationMap": true,
     "lib": ["ES2022"],
     "paths": {
+      "#models/*": ["./app/models/*.js"],
+      "#database/*": ["./database/*.js"],
       "@pentacore/models": ["../../packages/models/dist"],
       "@pentacore/models/*": ["../../packages/models/dist/*"],
       "@pentacore/utils": ["../../packages/utils/dist"],

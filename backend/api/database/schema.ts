@@ -1187,6 +1187,72 @@ export class RateLimitSchema extends BaseModel {
   declare expire: bigint | number | null
 }
 
+export class RefundRequestItemSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'refundRequestId',
+    'orderItemId',
+    'quantity',
+    'refundAmount',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = RefundRequestItemSchema.$columns
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare refundRequestId: bigint | number
+  @column()
+  declare orderItemId: bigint | number
+  @column()
+  declare quantity: number
+  @column()
+  declare refundAmount: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class RefundRequestSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'orderId',
+    'customerId',
+    'refundType',
+    'status',
+    'reason',
+    'totalRefund',
+    'refundMethod',
+    'reviewedBy',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = RefundRequestSchema.$columns
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare orderId: string
+  @column()
+  declare customerId: string
+  @column()
+  declare refundType: string
+  @column()
+  declare status: string
+  @column()
+  declare reason: string
+  @column()
+  declare totalRefund: string | null
+  @column()
+  declare refundMethod: string | null
+  @column()
+  declare reviewedBy: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class ReleaseFormSchema extends BaseModel {
   static $columns = [
     'id',

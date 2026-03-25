@@ -246,6 +246,21 @@ router
       'cancelProcessing',
     ])
     router.patch('releasing/queue/:id/cancel', [controllers.CustomerOrderReleases, 'cancelQueue'])
+
+    // Refund Requests (mirrors Quotations pattern)
+    router
+      .resource('refund-requests', controllers.RefundRequests)
+      .apiOnly()
+      .only(['index', 'show', 'store', 'update', 'destroy'])
+    router.patch('refund-requests/:id/approve', [controllers.RefundRequests, 'approve'])
+    router.patch('refund-requests/:id/reject', [controllers.RefundRequests, 'reject'])
+    router.patch('refund-requests/:id/complete', [controllers.RefundRequests, 'complete'])
+
+    // Refund Request Items (mirrors Quotation Items pattern)
+    router
+      .resource('refund-requests.items', controllers.RefundRequestItems)
+      .apiOnly()
+      .except(['index', 'show'])
   })
   .use(middleware.auth())
 

@@ -152,3 +152,10 @@ export * from './customer_socials/customer_social_update_request.validator.js'
 export * from './quotations/quotation_create_request.validator.js'
 export * from './quotations/quotation_update_request.validator.js'
 export * from './quotations/quotation_item_request.validator.js'
+
+// Refund Requests
+export * from './customer_returns/refund_request_create.validator.js'
+export * from './customer_returns/refund_request_update.validator.js'
+export * from './customer_returns/refund_request_item.validator.js'
+export * from './customer_returns/refund_request_index.validator.js'
+

@@ -37,6 +37,8 @@ export * from './enums/message_direction.js'
 export * from './enums/conversation_channel.js'
 export * from './enums/conversation_status.js'
 export * from './enums/social_platform.js'
+export * from './enums/refund_request_status.js'
+export * from './enums/refund_type.js'
 
 
 // dtos
