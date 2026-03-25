@@ -191,6 +191,163 @@ importers:
         specifier: ^4.1.0
         version: 4.1.0
 
+  backend/api/build:
+    dependencies:
+      '@adonisjs/ally':
+        specifier: ^6.0.0
+        version: 6.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))
+      '@adonisjs/auth':
+        specifier: ^10.0.0
+        version: 10.0.0(20034a6afc572890f059b23ca16f0183)
+      '@adonisjs/bouncer':
+        specifier: 4.0.0-next.2
+        version: 4.0.0-next.2(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))
+      '@adonisjs/cache':
+        specifier: ^2.0.1
+        version: 2.0.1(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@adonisjs/lucid@22.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@vinejs/vine@4.3.0)(luxon@3.7.2)(pg@8.17.1))(knex@3.1.0(pg@8.17.1))
+      '@adonisjs/core':
+        specifier: ^7.0.0
+        version: 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
+      '@adonisjs/cors':
+        specifier: ^3.0.0
+        version: 3.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))
+      '@adonisjs/drive':
+        specifier: ^4.0.0
+        version: 4.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))
+      '@adonisjs/limiter':
+        specifier: ^3.0.0
+        version: 3.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@adonisjs/lucid@22.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@vinejs/vine@4.3.0)(luxon@3.7.2)(pg@8.17.1))
+      '@adonisjs/lucid':
+        specifier: ^22.0.0
+        version: 22.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@vinejs/vine@4.3.0)(luxon@3.7.2)(pg@8.17.1)
+      '@adonisjs/mail':
+        specifier: 10.0.0-next.2
+        version: 10.0.0-next.2(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@types/luxon@3.7.1)(@types/node@22.19.15)(dayjs@1.11.19)(luxon@3.7.2)
+      '@adonisjs/otel':
+        specifier: 1.2.1
+        version: 1.2.1(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/auth@10.0.0(20034a6afc572890f059b23ca16f0183))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))
+      '@adonisjs/session':
+        specifier: ^8.0.0
+        version: 8.0.0(e6ec8fca5de82656679a0029d255f5a6)
+      '@adonisjs/shield':
+        specifier: ^9.0.0
+        version: 9.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@adonisjs/session@8.0.0(e6ec8fca5de82656679a0029d255f5a6))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/plugin-adonisjs@5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0))(@japa/runner@4.5.0)(playwright@1.58.0))
+      '@adonisjs/static':
+        specifier: ^2.0.0
+        version: 2.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))
+      '@adonisjs/transmit':
+        specifier: 3.0.1-next.1
+        version: 3.0.1-next.1(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))
+      '@opentelemetry/exporter-logs-otlp-http':
+        specifier: ^0.212.0
+        version: 0.212.0(@opentelemetry/api@1.9.0)
+      '@pentacore/models':
+        specifier: workspace:*
+        version: link:../../../packages/models
+      '@pentacore/utils':
+        specifier: workspace:*
+        version: link:../../../packages/utils
+      '@pentacore/validators':
+        specifier: workspace:*
+        version: link:../../../packages/validators
+      '@vinejs/vine':
+        specifier: ^4.3.0
+        version: 4.3.0
+      axios:
+        specifier: ^1.13.6
+        version: 1.13.6
+      cron:
+        specifier: ^4.4.0
+        version: 4.4.0
+      isomorphic-dompurify:
+        specifier: ^3.0.0
+        version: 3.0.0(@noble/hashes@2.0.1)
+      luxon:
+        specifier: ^3.7.2
+        version: 3.7.2
+      pg:
+        specifier: ^8.16.3
+        version: 8.17.1
+      puppeteer:
+        specifier: ^24.40.0
+        version: 24.40.0(typescript@5.9.3)
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+    devDependencies:
+      '@adonisjs/assembler':
+        specifier: ^8.0.0
+        version: 8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3)
+      '@adonisjs/eslint-config':
+        specifier: ^3.0.0
+        version: 3.0.0(@types/eslint@9.6.1)(eslint@10.0.2(jiti@2.6.1))(prettier@3.8.1)(typescript@5.9.3)
+      '@adonisjs/prettier-config':
+        specifier: ^1.4.5
+        version: 1.4.5
+      '@adonisjs/tsconfig':
+        specifier: ^2.0.0
+        version: 2.0.0
+      '@japa/api-client':
+        specifier: ^3.1.0
+        version: 3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)
+      '@japa/assert':
+        specifier: ^4.0.1
+        version: 4.2.0(@japa/runner@4.5.0)
+      '@japa/browser-client':
+        specifier: ^2.3.0
+        version: 2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0)
+      '@japa/plugin-adonisjs':
+        specifier: ^5.1.0
+        version: 5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0))(@japa/runner@4.5.0)(playwright@1.58.0)
+      '@japa/runner':
+        specifier: ^4.2.0
+        version: 4.5.0
+      '@playwright/test':
+        specifier: ^1.58.0
+        version: 1.58.0
+      '@poppinss/ts-exec':
+        specifier: ^1.4.4
+        version: 1.4.4
+      '@types/luxon':
+        specifier: ^3.7.1
+        version: 3.7.1
+      '@types/node':
+        specifier: ^22.15.18
+        version: 22.19.15
+      '@types/sinon':
+        specifier: ^21.0.0
+        version: 21.0.0
+      eslint:
+        specifier: ^10.0.2
+        version: 10.0.2(jiti@2.6.1)
+      eslint-config-prettier:
+        specifier: ^10.1.8
+        version: 10.1.8(eslint@10.0.2(jiti@2.6.1))
+      hot-hook:
+        specifier: ^0.4.0
+        version: 0.4.0
+      pino-pretty:
+        specifier: ^13.0.0
+        version: 13.1.3
+      playwright:
+        specifier: ^1.57.0
+        version: 1.58.0
+      prettier:
+        specifier: ^3.8.1
+        version: 3.8.1
+      sinon:
+        specifier: ^21.0.1
+        version: 21.0.1
+      timekeeper:
+        specifier: ^2.3.1
+        version: 2.3.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      youch:
+        specifier: ^4.1.0
+        version: 4.1.0
+
   docs:
     dependencies:
       vitepress-carbon:
@@ -1414,8 +1571,8 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  '@babel/runtime@7.29.2':
-    resolution: {integrity: sha512-JiDShH45zKHWyGe4ZNVRrCjBz8Nh9TMmZG1kh4QTK8hCBTWBi8Da+i7s1fJw7/lYpM4ccepSNfqzZ/QvABBi5g==}
+  '@babel/runtime@7.28.6':
+    resolution: {integrity: sha512-05WQkdpL9COIMz4LjTxGpPNCdlpyimKppYNoJ5Di5EUObifl8t4tuLuUBBZEpoLYOmfvIWrsp9fCl0HoPRVTdA==}
     engines: {node: '>=6.9.0'}
 
   '@babel/template@7.28.6':
@@ -6427,8 +6584,8 @@ packages:
   flatted@3.3.3:
     resolution: {integrity: sha512-GX+ysw4PBCz0PzosHDepZGANEuFCMLrnRTiEy9McGjmkCQYwRq4A/X786G/fjM/+OjsWSU1ZrY5qyARZmO/uwg==}
 
-  flatted@3.4.2:
-    resolution: {integrity: sha512-PjDse7RzhcPkIJwy5t7KPWQSZ9cAbzQXcafsetQoD7sOJRQlGikNbx7yZp2OotDnJyrDcbyRq3Ttb18iYOqkxA==}
+  flatted@3.4.1:
+    resolution: {integrity: sha512-IxfVbRFVlV8V/yRaGzk0UVIcsKKHMSfYw66T/u4nTwlWteQePsxe//LjudR1AMX4tZW3WFCh3Zqa/sjlqpbURQ==}
 
   flattie@1.1.1:
     resolution: {integrity: sha512-9UbaD6XdAL97+k/n+N7JwX46K/M6Zc6KcFYskrYL8wbBV/Uyk0CTAMY0VT+qiK5PM7AIc9aTWYtq65U7T+aCNQ==}
@@ -8976,8 +9133,8 @@ packages:
   socket.io-adapter@2.5.6:
     resolution: {integrity: sha512-DkkO/dz7MGln0dHn5bmN3pPy+JmywNICWrJqVWiVOyvXjWQFIv9c2h24JrQLLFJ2aQVQf/Cvl1vblnd4r2apLQ==}
 
-  socket.io-parser@4.2.6:
-    resolution: {integrity: sha512-asJqbVBDsBCJx0pTqw3WfesSY0iRX+2xzWEWzrpcH7L6fLzrhyF8WPI8UaeM4YCuDfpwA/cgsdugMsmtz8EJeg==}
+  socket.io-parser@4.2.5:
+    resolution: {integrity: sha512-bPMmpy/5WWKHea5Y/jYAP6k74A+hvmRCQaJuJB6I/ML5JZq/KfNieUVo/3Mh7SAqn7TyFdIo6wqYHInG1MU1bQ==}
     engines: {node: '>=10.0.0'}
 
   socket.io@4.8.3:
@@ -9962,8 +10119,8 @@ packages:
     resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
     engines: {node: '>=18'}
 
-  yaml@1.10.3:
-    resolution: {integrity: sha512-vIYeF1u3CjlhAFekPPAk2h/Kv4T3mAkMox5OymRiJQB0spDP10LHvt+K7G9Ny6NuuMAb25/6n1qyUjAcGNf/AA==}
+  yaml@1.10.2:
+    resolution: {integrity: sha512-r3vXyErRCYJ7wg28yvBY5VSoAF8ZvlcW9/BwUzEtUsjvX/DKs24dIkuwjtuprwJJHsbyUbLApepYTR1BN4uHrg==}
     engines: {node: '>= 6'}
 
   yaml@2.8.2:
@@ -10108,6 +10265,19 @@ snapshots:
       typescript: 5.9.3
     transitivePeerDependencies:
       - babel-plugin-macros
+
+  '@adonisjs/auth@10.0.0(20034a6afc572890f059b23ca16f0183)':
+    dependencies:
+      '@adonisjs/core': 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
+      '@adonisjs/presets': 3.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))
+      basic-auth: 2.0.1
+    optionalDependencies:
+      '@adonisjs/assembler': 8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3)
+      '@adonisjs/lucid': 22.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@vinejs/vine@4.3.0)(luxon@3.7.2)(pg@8.17.1)
+      '@adonisjs/session': 8.0.0(e6ec8fca5de82656679a0029d255f5a6)
+      '@japa/api-client': 3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)
+      '@japa/browser-client': 2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0)
+      '@japa/plugin-adonisjs': 5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0))(@japa/runner@4.5.0)(playwright@1.58.0)
 
   '@adonisjs/auth@10.0.0(5e0847b268d79984756dfec2568cbf1a)':
     dependencies:
@@ -10345,6 +10515,29 @@ snapshots:
       - supports-color
       - tedious
 
+  '@adonisjs/mail@10.0.0-next.2(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@types/luxon@3.7.1)(@types/node@22.19.15)(dayjs@1.11.19)(luxon@3.7.2)':
+    dependencies:
+      '@adonisjs/core': 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
+      '@poppinss/macroable': 1.1.1
+      '@poppinss/object-builder': 1.1.0
+      '@types/nodemailer': 7.0.11
+      fastq: 1.20.1
+      ical-generator: 10.1.0(@types/luxon@3.7.1)(@types/node@22.19.15)(dayjs@1.11.19)(luxon@3.7.2)
+      ky: 1.14.3
+      nodemailer: 8.0.3
+    optionalDependencies:
+      '@adonisjs/assembler': 8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3)
+    transitivePeerDependencies:
+      - '@touch4it/ical-timezones'
+      - '@types/luxon'
+      - '@types/mocha'
+      - '@types/node'
+      - dayjs
+      - luxon
+      - moment
+      - moment-timezone
+      - rrule
+
   '@adonisjs/mail@10.0.0-next.2(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@types/luxon@3.7.1)(@types/node@22.19.6)(dayjs@1.11.19)(luxon@3.7.2)':
     dependencies:
       '@adonisjs/core': 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
@@ -10367,6 +10560,28 @@ snapshots:
       - moment
       - moment-timezone
       - rrule
+
+  '@adonisjs/otel@1.2.1(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/auth@10.0.0(20034a6afc572890f059b23ca16f0183))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))':
+    dependencies:
+      '@adonisjs/core': 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
+      '@opentelemetry/api': 1.9.0
+      '@opentelemetry/auto-instrumentations-node': 0.70.0(@opentelemetry/api@1.9.0)(@opentelemetry/core@2.5.1(@opentelemetry/api@1.9.0))
+      '@opentelemetry/core': 2.5.1(@opentelemetry/api@1.9.0)
+      '@opentelemetry/exporter-metrics-otlp-grpc': 0.212.0(@opentelemetry/api@1.9.0)
+      '@opentelemetry/exporter-trace-otlp-grpc': 0.212.0(@opentelemetry/api@1.9.0)
+      '@opentelemetry/instrumentation': 0.212.0(@opentelemetry/api@1.9.0)
+      '@opentelemetry/resources': 2.5.1(@opentelemetry/api@1.9.0)
+      '@opentelemetry/sdk-metrics': 2.5.1(@opentelemetry/api@1.9.0)
+      '@opentelemetry/sdk-node': 0.212.0(@opentelemetry/api@1.9.0)
+      '@opentelemetry/sdk-trace-base': 2.5.1(@opentelemetry/api@1.9.0)
+      '@opentelemetry/semantic-conventions': 1.39.0
+      '@poppinss/utils': 7.0.0
+      import-in-the-middle: 3.0.0
+    optionalDependencies:
+      '@adonisjs/assembler': 8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3)
+      '@adonisjs/auth': 10.0.0(20034a6afc572890f059b23ca16f0183)
+    transitivePeerDependencies:
+      - supports-color
 
   '@adonisjs/otel@1.2.1(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/auth@10.0.0(5e0847b268d79984756dfec2568cbf1a))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))':
     dependencies:
@@ -10417,6 +10632,18 @@ snapshots:
       '@japa/browser-client': 2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.57.0)
       '@japa/plugin-adonisjs': 5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.57.0))(@japa/runner@4.5.0)(playwright@1.57.0)
 
+  '@adonisjs/session@8.0.0(e6ec8fca5de82656679a0029d255f5a6)':
+    dependencies:
+      '@adonisjs/core': 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
+      '@poppinss/macroable': 1.1.0
+      '@poppinss/utils': 7.0.0
+    optionalDependencies:
+      '@adonisjs/assembler': 8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3)
+      '@adonisjs/lucid': 22.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@vinejs/vine@4.3.0)(luxon@3.7.2)(pg@8.17.1)
+      '@japa/api-client': 3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)
+      '@japa/browser-client': 2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0)
+      '@japa/plugin-adonisjs': 5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0))(@japa/runner@4.5.0)(playwright@1.58.0)
+
   '@adonisjs/shield@9.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@adonisjs/session@8.0.0(34ba4dd1d6d7464dc0cc8b50f43a1796))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/plugin-adonisjs@5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.57.0))(@japa/runner@4.5.0)(playwright@1.57.0))':
     dependencies:
       '@adonisjs/core': 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
@@ -10426,6 +10653,16 @@ snapshots:
       '@adonisjs/assembler': 8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3)
       '@japa/api-client': 3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)
       '@japa/plugin-adonisjs': 5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.57.0))(@japa/runner@4.5.0)(playwright@1.57.0)
+
+  '@adonisjs/shield@9.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@adonisjs/session@8.0.0(e6ec8fca5de82656679a0029d255f5a6))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/plugin-adonisjs@5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0))(@japa/runner@4.5.0)(playwright@1.58.0))':
+    dependencies:
+      '@adonisjs/core': 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
+      '@adonisjs/session': 8.0.0(e6ec8fca5de82656679a0029d255f5a6)
+      csrf: 3.1.0
+    optionalDependencies:
+      '@adonisjs/assembler': 8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3)
+      '@japa/api-client': 3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)
+      '@japa/plugin-adonisjs': 5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0))(@japa/runner@4.5.0)(playwright@1.58.0)
 
   '@adonisjs/static@2.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))':
     dependencies:
@@ -11120,7 +11357,7 @@ snapshots:
     dependencies:
       '@babel/types': 7.29.0
 
-  '@babel/runtime@7.29.2':
+  '@babel/runtime@7.28.6':
     optional: true
 
   '@babel/template@7.28.6':
@@ -12223,6 +12460,14 @@ snapshots:
       '@sindresorhus/slugify': 3.0.0
       playwright: 1.57.0
 
+  '@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0)':
+    dependencies:
+      '@japa/assert': 4.2.0(@japa/runner@4.5.0)
+      '@japa/runner': 4.5.0
+      '@poppinss/qs': 6.15.0
+      '@sindresorhus/slugify': 3.0.0
+      playwright: 1.58.0
+
   '@japa/core@10.4.0':
     dependencies:
       '@poppinss/hooks': 7.3.0
@@ -12247,6 +12492,15 @@ snapshots:
       '@japa/api-client': 3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)
       '@japa/browser-client': 2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.57.0)
       playwright: 1.57.0
+
+  '@japa/plugin-adonisjs@5.1.0(@adonisjs/core@7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0))(@japa/browser-client@2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0))(@japa/runner@4.5.0)(playwright@1.58.0)':
+    dependencies:
+      '@adonisjs/core': 7.0.0(@adonisjs/assembler@8.0.0(babel-plugin-macros@3.1.0)(typescript@5.9.3))(@vinejs/vine@4.3.0)(pino-pretty@13.1.3)(youch@4.1.0)
+      '@japa/runner': 4.5.0
+    optionalDependencies:
+      '@japa/api-client': 3.2.1(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)
+      '@japa/browser-client': 2.3.0(@japa/assert@4.2.0(@japa/runner@4.5.0))(@japa/runner@4.5.0)(playwright@1.58.0)
+      playwright: 1.58.0
 
   '@japa/runner@4.5.0':
     dependencies:
@@ -15406,7 +15660,7 @@ snapshots:
 
   babel-plugin-macros@3.1.0:
     dependencies:
-      '@babel/runtime': 7.29.2
+      '@babel/runtime': 7.28.6
       cosmiconfig: 7.1.0
       resolve: 1.22.11
     optional: true
@@ -15891,7 +16145,7 @@ snapshots:
       import-fresh: 3.3.1
       parse-json: 5.2.0
       path-type: 4.0.0
-      yaml: 1.10.3
+      yaml: 1.10.2
     optional: true
 
   cosmiconfig@9.0.0(typescript@5.9.3):
@@ -16777,7 +17031,7 @@ snapshots:
 
   flatted@3.3.3: {}
 
-  flatted@3.4.2:
+  flatted@3.4.1:
     optional: true
 
   flattie@1.1.1: {}
@@ -17287,6 +17541,13 @@ snapshots:
   human-signals@2.1.0: {}
 
   human-signals@8.0.1: {}
+
+  ical-generator@10.1.0(@types/luxon@3.7.1)(@types/node@22.19.15)(dayjs@1.11.19)(luxon@3.7.2):
+    optionalDependencies:
+      '@types/luxon': 3.7.1
+      '@types/node': 22.19.15
+      dayjs: 1.11.19
+      luxon: 3.7.2
 
   ical-generator@10.1.0(@types/luxon@3.7.1)(@types/node@22.19.6)(dayjs@1.11.19)(luxon@3.7.2):
     optionalDependencies:
@@ -17921,7 +18182,7 @@ snapshots:
     dependencies:
       date-format: 4.0.14
       debug: 4.4.3
-      flatted: 3.4.2
+      flatted: 3.4.1
       rfdc: 1.4.1
       streamroller: 3.1.5
     transitivePeerDependencies:
@@ -19645,7 +19906,7 @@ snapshots:
       - utf-8-validate
     optional: true
 
-  socket.io-parser@4.2.6:
+  socket.io-parser@4.2.5:
     dependencies:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3
@@ -19661,7 +19922,7 @@ snapshots:
       debug: 4.4.3
       engine.io: 6.6.6
       socket.io-adapter: 2.5.6
-      socket.io-parser: 4.2.6
+      socket.io-parser: 4.2.5
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -20681,7 +20942,7 @@ snapshots:
 
   yallist@5.0.0: {}
 
-  yaml@1.10.3:
+  yaml@1.10.2:
     optional: true
 
   yaml@2.8.2: {}

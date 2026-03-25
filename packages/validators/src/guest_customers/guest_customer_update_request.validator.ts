@@ -4,7 +4,7 @@ import { SocialPlatform } from '@pentacore/models'
 export const GuestCustomerUpdateRequestSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
-  email: z.email().optional(),
+  email: z.string().email().optional(),
   contactNo: z.string().nullable().optional(),
 })
 

@@ -1,4 +1,4 @@
-﻿export enum CustomerOrderStatus {
+export enum CustomerOrderStatus {
     PENDING = 'pending',
     IN_TRANSIT = 'in transit',
     FAILED_TRANSIT= 'failed transit',

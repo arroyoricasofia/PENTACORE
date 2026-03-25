@@ -4,7 +4,7 @@ import { CustomerSocialCreateRequestSchema } from '../customer_socials/customer_
 export const GuestCustomerCreateRequestSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
-  email: z.email().optional(),
+  email: z.string().email().optional(),
   contactNo: z.string().nullable().optional(),
   socials: z.array(CustomerSocialCreateRequestSchema).optional(),
 })

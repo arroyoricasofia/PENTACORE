@@ -123,6 +123,8 @@ export type ScannedRoutes = {
     'adjustments.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
     'customer_orders.store': { paramsTuple?: []; params?: {} }
+    'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'cart.store': { paramsTuple?: []; params?: {} }
     'cart.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -154,6 +156,12 @@ export type ScannedRoutes = {
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.index': { paramsTuple?: []; params?: {} }
+    'roles.index': { paramsTuple?: []; params?: {} }
+    'roles.store': { paramsTuple?: []; params?: {} }
+    'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.index': { paramsTuple?: []; params?: {} }
     'conversations.store': { paramsTuple?: []; params?: {} }
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -161,9 +169,11 @@ export type ScannedRoutes = {
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
+    'sales.index': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -203,6 +213,7 @@ export type ScannedRoutes = {
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
+    'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -216,11 +227,15 @@ export type ScannedRoutes = {
     'coupons.index': { paramsTuple?: []; params?: {} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.index': { paramsTuple?: []; params?: {} }
+    'roles.index': { paramsTuple?: []; params?: {} }
+    'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.index': { paramsTuple?: []; params?: {} }
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
+    'sales.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -260,6 +275,7 @@ export type ScannedRoutes = {
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
+    'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -273,11 +289,15 @@ export type ScannedRoutes = {
     'coupons.index': { paramsTuple?: []; params?: {} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'permissions.index': { paramsTuple?: []; params?: {} }
+    'roles.index': { paramsTuple?: []; params?: {} }
+    'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.index': { paramsTuple?: []; params?: {} }
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
+    'sales.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'auth.register': { paramsTuple?: []; params?: {} }
@@ -309,6 +329,7 @@ export type ScannedRoutes = {
     'warehouses.physical_count_reports.store': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }
+    'roles.store': { paramsTuple?: []; params?: {} }
     'conversations.store': { paramsTuple?: []; params?: {} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
@@ -359,6 +380,7 @@ export type ScannedRoutes = {
     'adjustments.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_cart_items.increment': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_cart_items.decrement': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_cart_items.check': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -368,7 +390,9 @@ export type ScannedRoutes = {
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
   }
   PUT: {
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -384,9 +408,11 @@ export type ScannedRoutes = {
     'purchase_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -407,6 +433,7 @@ export type ScannedRoutes = {
     'cart.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

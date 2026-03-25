@@ -7,8 +7,13 @@ import Coupon from '#models/coupon'
 import Variation from '#models/variation'
 import StocksService from '#services/stocks_service'
 import { CustomerOrderStatus, CouponType, SupplyType } from '@pentacore/models'
-import { CustomerOrderIndexRequest, CustomerOrderCreateRequest } from '@pentacore/validators'
+import {
+  CustomerOrderIndexRequest,
+  CustomerOrderCreateRequest,
+  CustomerOrderUpdateRequest,
+} from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
+import User from '#models/user'
 
 @inject()
 export class CustomerOrdersService {
@@ -155,6 +160,17 @@ export class CustomerOrdersService {
       }
 
       // 3. Create Order
+      let customerEmail = data.customerEmail
+      let customerPhone = data.customerPhone
+
+      if (userId && (!customerEmail || !customerPhone)) {
+        const user = await User.query({ client: trx }).where('id', userId).first()
+        if (user) {
+          customerEmail = customerEmail || user.email
+          customerPhone = customerPhone || user.contactNo || undefined
+        }
+      }
+
       const totalAmount = subtotal - discountTotal // + shippingAmount if any
       const order = await CustomerOrder.create(
         {
@@ -162,8 +178,8 @@ export class CustomerOrdersService {
           warehouseId: data.warehouseId,
           shippingAddress: data.shippingAddress,
           billingAddress: data.billingAddress,
-          customerEmail: data.customerEmail,
-          customerPhone: data.customerPhone,
+          customerEmail,
+          customerPhone,
           shippingMethod: data.shippingMethod,
           subtotal: subtotal.toFixed(2),
           discountTotal: discountTotal.toFixed(2),
@@ -206,6 +222,257 @@ export class CustomerOrdersService {
     } catch (error) {
       await trx.rollback()
       logger.error('Error creating customer order:', error)
+      throw error
+    }
+  }
+
+  async show(orderId: string) {
+    logger.info('Fetching customer order details for ID:', orderId)
+    try {
+      const order = await CustomerOrder.query()
+        .where('id', orderId)
+        .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+        .preload('warehouse')
+        .preload('customerCoupon')
+        .preload('items', (itemsQuery) => {
+          itemsQuery.preload('variation', (variationQuery) => {
+            variationQuery.preload('product')
+          })
+        })
+        .firstOrFail()
+
+      logger.info('Customer order details fetched successfully')
+      return order
+    } catch (error) {
+      logger.error('Error fetching customer order details:', error)
+      throw error
+    }
+  }
+  async update(orderId: string, data: CustomerOrderUpdateRequest, role: 'customer' | 'employee') {
+    logger.info('Updating customer order %s as %s', orderId, role)
+    const trx = await db.transaction()
+
+    try {
+      const order = await CustomerOrder.query({ client: trx })
+        .where('id', orderId)
+        .preload('items')
+        .firstOrFail()
+
+      if (role === 'employee') {
+        const unauthorizedFields = [
+          'warehouseId',
+          'shippingAddress',
+          'billingAddress',
+          'customerEmail',
+          'customerPhone',
+          'shippingMethod',
+          'customerCouponId',
+          'items',
+        ]
+        for (const field of unauthorizedFields) {
+          if ((data as any)[field] !== undefined) {
+            throw new Error(
+              `Employees are only authorized to update the order status. Field '${field}' is not allowed.`
+            )
+          }
+        }
+
+        if (data.status) {
+          logger.info('Employee updating order status to %s', data.status)
+          await OrderStatusHistory.create(
+            { orderId: order.id, status: data.status },
+            { client: trx }
+          )
+
+          if (data.status === CustomerOrderStatus.CANCELLED) {
+            logger.info('Order cancelled, unreserving stock')
+            for (const item of order.items) {
+              await this.stocks.unreserveStock(
+                order.warehouseId!,
+                item.variationId!,
+                item.quantity!,
+                trx
+              )
+            }
+          }
+        }
+      } else if (role === 'customer') {
+        if (data.status !== undefined) {
+          throw new Error('Customers are not authorized to update the order status directly.')
+        }
+        if (order.status !== CustomerOrderStatus.PENDING && order.status !== null) {
+          throw new Error('Customers can only update orders in PENDING status')
+        }
+
+        // Update basic info
+        if (data.shippingAddress) order.shippingAddress = data.shippingAddress
+        if (data.billingAddress) order.billingAddress = data.billingAddress
+        if (data.customerEmail) order.customerEmail = data.customerEmail
+        if (data.customerPhone) order.customerPhone = data.customerPhone
+        if (data.shippingMethod) order.shippingMethod = data.shippingMethod
+        if (data.warehouseId) order.warehouseId = data.warehouseId
+
+        // Handle items update
+        if (data.items) {
+          logger.info('Customer updating order items')
+          // 1. Unreserve all existing items
+          for (const item of order.items) {
+            await this.stocks.unreserveStock(
+              order.warehouseId!,
+              item.variationId!,
+              item.quantity!,
+              trx
+            )
+          }
+
+          // 2. Clear existing items
+          await order.related('items').query().delete()
+
+          // 3. Add new items and reserve stock
+          let totalAmount = 0
+          for (const newItem of data.items) {
+            const variation = await Variation.query({ client: trx })
+              .where('id', newItem.variationId)
+              .firstOrFail()
+
+            const subtotal = variation.price * newItem.quantity
+            totalAmount += subtotal
+
+            await order.related('items').create(
+              {
+                variationId: newItem.variationId,
+                quantity: newItem.quantity,
+                unitPrice: variation.price.toString(),
+                subtotal: subtotal.toString(),
+                totalAmount: subtotal.toString(), // For now, assume no per-item discount without a coupon recalculation
+              },
+              { client: trx }
+            )
+
+            await this.stocks.reserveStock(
+              order.warehouseId!,
+              newItem.variationId,
+              newItem.quantity,
+              trx
+            )
+          }
+
+          order.totalAmount = totalAmount.toString()
+        }
+
+        await order.useTransaction(trx).save()
+      }
+
+      await trx.commit()
+      logger.info('Customer order %s updated successfully', orderId)
+      return order
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Error updating customer order %s', orderId, error)
+      throw error
+    }
+  }
+
+  async cancelRequest(orderId: string, userId: string) {
+    logger.info('Customer requesting cancellation for order %s', orderId)
+    const trx = await db.transaction()
+
+    try {
+      const order = await CustomerOrder.query({ client: trx })
+        .where('id', orderId)
+        .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+        .firstOrFail()
+
+      if (order.userId !== userId) {
+        throw new Error('You are not authorized to cancel this order.')
+      }
+
+      if (order.status !== CustomerOrderStatus.PENDING) {
+        throw new Error('Only orders with PENDING status can be cancelled.')
+      }
+
+      await OrderStatusHistory.create(
+        { orderId: order.id, status: CustomerOrderStatus.CANCEL_REQUESTED },
+        { client: trx }
+      )
+
+      await trx.commit()
+      logger.info('Cancel request submitted for order %s', orderId)
+
+      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+      return order
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Error requesting cancellation for order %s', orderId, error)
+      throw error
+    }
+  }
+
+  async approveCancelRequest(orderId: string) {
+    logger.info('Employee approving cancel request for order %s', orderId)
+    const trx = await db.transaction()
+
+    try {
+      const order = await CustomerOrder.query({ client: trx })
+        .where('id', orderId)
+        .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+        .preload('items')
+        .firstOrFail()
+
+      if (order.status !== CustomerOrderStatus.CANCEL_REQUESTED) {
+        throw new Error(
+          'Only orders with CANCEL_REQUESTED status can be approved for cancellation.'
+        )
+      }
+
+      await OrderStatusHistory.create(
+        { orderId: order.id, status: CustomerOrderStatus.CANCELLED },
+        { client: trx }
+      )
+
+      for (const item of order.items) {
+        await this.stocks.unreserveStock(order.warehouseId!, item.variationId!, item.quantity!, trx)
+      }
+
+      await trx.commit()
+      logger.info('Cancel request approved for order %s', orderId)
+
+      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+      return order
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Error approving cancel request for order %s', orderId, error)
+      throw error
+    }
+  }
+
+  async confirmCancelRequest(orderId: string) {
+    logger.info('Employee rejecting cancel request for order %s', orderId)
+    const trx = await db.transaction()
+
+    try {
+      const order = await CustomerOrder.query({ client: trx })
+        .where('id', orderId)
+        .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+        .firstOrFail()
+
+      if (order.status !== CustomerOrderStatus.CANCEL_REQUESTED) {
+        throw new Error('Only orders with CANCEL_REQUESTED status can be rejected.')
+      }
+
+      await OrderStatusHistory.create(
+        { orderId: order.id, status: CustomerOrderStatus.PENDING },
+        { client: trx }
+      )
+
+      await trx.commit()
+      logger.info('Cancel request rejected, order %s restored to PENDING', orderId)
+
+      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+      return order
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Error rejecting cancel request for order %s', orderId, error)
       throw error
     }
   }

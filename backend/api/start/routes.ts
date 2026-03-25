@@ -196,7 +196,19 @@ router
     router
       .resource('customer-orders', controllers.CustomerOrders)
       .apiOnly()
-      .only(['index', 'store'])
+      .only(['index', 'store', 'show', 'update'])
+    router.patch('customer-orders/:id/cancel-request', [
+      controllers.CustomerOrders,
+      'cancelRequest',
+    ])
+    router.patch('customer-orders/:id/approve-cancel-request', [
+      controllers.CustomerOrders,
+      'approveCancelRequest',
+    ])
+    router.patch('customer-orders/:id/confirm-cancel-request', [
+      controllers.CustomerOrders,
+      'confirmCancelRequest',
+    ])
 
     // Customer Cart Items
     router.resource('cart', controllers.CustomerCartItems).apiOnly().except(['update', 'show'])

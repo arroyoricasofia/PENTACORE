@@ -56,6 +56,17 @@ export class CustomersService {
       .preload('customerProfile')
       .firstOrFail()
 
+    if (data.firstName !== undefined) {
+      customer.firstName = data.firstName
+    }
+    if (data.lastName !== undefined) {
+      customer.lastName = data.lastName
+    }
+    if (data.contactNo !== undefined) {
+      customer.contactNo = data.contactNo
+    }
+    await customer.save()
+
     if (customer.customerProfile) {
       if (data.companyName !== undefined) {
         customer.customerProfile.companyName = data.companyName
