@@ -1,4 +1,4 @@
-import { Component, model, output } from '@angular/core';
+import { Component, inject, model, OnInit, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -7,9 +7,11 @@ import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DividerModule } from 'primeng/divider';
 import { DatePickerModule } from 'primeng/datepicker';
+import { RolesApiService } from '../../../roles/services/roles-api';
+import { Role } from '@pentacore/models';
 export interface AccountFilter {
   sortBy: string | null;
-  roles: string[];
+  roles: number[];
   accountStatus: string | null;
   dateCreatedStart: Date | null;
   dateCreatedEnd: Date | null;
@@ -31,7 +33,9 @@ export interface AccountFilter {
   templateUrl: './accounts-filter-modal.html',
   styleUrl: './accounts-filter-modal.scss',
 })
-export class AccountsFilterModal {
+export class AccountsFilterModal implements OnInit {
+  private readonly rolesApi = inject(RolesApiService);
+
   visible = model<boolean>(false);
   filterApplied = output<AccountFilter>();
 
@@ -45,13 +49,18 @@ export class AccountsFilterModal {
     { label: 'Last Login (Recent)', value: 'login_desc' },
   ];
 
-  readonly roleOptions = [
-    { label: 'Lead QA', value: 'Lead QA' },
-    { label: 'Frontend Developer', value: 'Frontend Developer' },
-    { label: 'Backend Developer', value: 'Backend Developer' },
-    { label: 'System Admin', value: 'System Admin' },
-    { label: 'UI Designer', value: 'UI Designer' },
-  ];
+  roleOptions: { label: string, value: number }[] = [];
+
+  ngOnInit(): void {
+    this.rolesApi.getAll().subscribe({
+      next: (roles: Role[]) => {
+        this.roleOptions = roles.map(r => ({ label: r.roleName, value: r.id }));
+      },
+      error: () => {
+        this.roleOptions = [];
+      }
+    });
+  }
 
   readonly statusOptions = [
     { label: 'Active', value: 'Active' },

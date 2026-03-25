@@ -30,33 +30,59 @@
         <p-divider />
 
         <div class="dialog-form">
-          <!-- Full Name -->
-          <div class="dialog-field">
-            <label for="fullName">Full Name <span class="required">*</span></label>
-            <div class="input-wrapper">
-              <input
-                id="fullName"
-                pInputText
-                formControlName="fullName"
-                placeholder="Enter full name"
-                class="w-full"
-                [class.ng-invalid]="fullName?.invalid && fullName?.touched"
-              />
-              @if (fullName?.touched && fullName?.hasError('required')) {
-                <p-message
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                  text="Full name is required"
+          <!-- Name Fields -->
+          <div class="flex gap-3">
+            <!-- First Name -->
+            <div class="dialog-field flex-1">
+              <label for="firstName">First Name <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <input
+                  id="firstName"
+                  pInputText
+                  formControlName="firstName"
+                  placeholder="Enter first name"
+                  class="w-full"
+                  [class.ng-invalid]="firstName?.invalid && firstName?.touched"
                 />
-              } @else if (fullName?.touched && fullName?.hasError('minlength')) {
-                <p-message
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                  text="Must be at least 2 characters"
+                @if (firstName?.touched && firstName?.hasError('required')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="First name is required"
+                  />
+                } @else if (firstName?.touched && firstName?.hasError('minlength')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Must be at least 2 characters"
+                  />
+                }
+              </div>
+            </div>
+
+            <!-- Last Name -->
+            <div class="dialog-field flex-1">
+              <label for="lastName">Last Name <span class="required">*</span></label>
+              <div class="input-wrapper">
+                <input
+                  id="lastName"
+                  pInputText
+                  formControlName="lastName"
+                  placeholder="Enter last name"
+                  class="w-full"
+                  [class.ng-invalid]="lastName?.invalid && lastName?.touched"
                 />
-              }
+                @if (lastName?.touched && lastName?.hasError('required')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Last name is required"
+                  />
+                }
+              </div>
             </div>
           </div>
 
@@ -91,195 +117,47 @@
             </div>
           </div>
 
-          <!-- Password Section — CREATE MODE -->
-          @if (!isEditMode) {
-            <!-- Password Mode Toggle -->
-            <div class="dialog-field">
-              <span>Password Mode</span>
-              <div class="status-radio-group">
-                <div class="status-radio-option">
-                  <p-radiobutton
-                    name="passwordModeToggle"
-                    value="manual"
-                    [ngModel]="passwordMode()"
-                    [ngModelOptions]="{ standalone: true }"
-                    (ngModelChange)="onPasswordModeChange($event)"
-                    inputId="pwModeManual"
+          <!-- Consolidated Password Management Section -->
+          <div class="dialog-field password-management-field">
+            <label for="password">Password Management</label>
+            <div class="password-content">
+              @if (isEditMode && !isCreated()) {
+                <div class="reset-password-container">
+                  <p-button
+                    label="Reset Password"
+                    icon="pi pi-refresh"
+                    [outlined]="true"
+                    severity="warn"
+                    size="small"
+                    (click)="onResetPassword()"
+                    [loading]="submitting()"
                   />
-                  <label for="pwModeManual">Set Manually</label>
                 </div>
-                <div class="status-radio-option">
-                  <p-radiobutton
-                    name="passwordModeToggle"
-                    value="system"
-                    [ngModel]="passwordMode()"
-                    [ngModelOptions]="{ standalone: true }"
-                    (ngModelChange)="onPasswordModeChange($event)"
-                    inputId="pwModeSystem"
-                  />
-                  <label for="pwModeSystem">System Generated</label>
-                </div>
-              </div>
-            </div>
+              }
 
-            @if (passwordMode() === 'manual') {
-              <div class="dialog-field">
-                <label for="empPassword">Password <span class="required">*</span></label>
-                <div class="input-wrapper">
-                  <p-password
-                    id="empPassword"
-                    formControlName="password"
-                    placeholder="Enter password"
-                    [feedback]="false"
-                    [toggleMask]="true"
-                    styleClass="w-full"
-                    inputStyleClass="w-full"
-                    [class.ng-invalid]="password?.invalid && password?.touched"
-                  />
-                  @if (password?.touched && password?.hasError('required')) {
-                    <p-message
-                      severity="error"
-                      size="small"
-                      variant="simple"
-                      text="Password is required"
-                    />
-                  } @else if (password?.touched && password?.hasError('minlength')) {
-                    <p-message
-                      severity="error"
-                      size="small"
-                      variant="simple"
-                      text="Password must be at least 8 characters"
-                    />
-                  }
-                </div>
-              </div>
-
-              <div class="dialog-field">
-                <label for="confirmPassword">Confirm Password <span class="required">*</span></label>
-                <div class="input-wrapper">
-                  <p-password
-                    id="confirmPassword"
-                    formControlName="confirmPassword"
-                    placeholder="Confirm password"
-                    [feedback]="false"
-                    [toggleMask]="true"
-                    styleClass="w-full"
-                    inputStyleClass="w-full"
-                    [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched"
-                  />
-                  @if (confirmPassword?.touched && confirmPassword?.hasError('required')) {
-                    <p-message
-                      severity="error"
-                      size="small"
-                      variant="simple"
-                      text="Please confirm your password"
-                    />
-                  } @else if (
-                    confirmPassword?.touched && confirmPassword?.hasError('passwordMismatch')
-                  ) {
-                    <p-message
-                      severity="error"
-                      size="small"
-                      variant="simple"
-                      text="Passwords do not match"
-                    />
-                  }
-                </div>
-              </div>
-            } @else {
-              <p-message
-                severity="info"
-                size="small"
-                variant="simple"
-                text="A password will be generated and emailed to the employee."
-              />
-            }
-          }
-
-          <!-- Password Section — EDIT MODE -->
-          @if (isEditMode) {
-            <div
-              class="change-password-toggle"
-              role="button"
-              tabindex="0"
-              (click)="onToggleChangePassword()"
-              (keyup.enter)="onToggleChangePassword()"
-              (keyup.space)="onToggleChangePassword()"
-            >
-              <span>Change Password</span>
-              <i [class]="showChangePassword ? 'pi pi-angle-up' : 'pi pi-angle-down'"></i>
-            </div>
-
-            @if (showChangePassword) {
-              <div class="change-password-section">
-                <div class="dialog-field">
-                  <label for="empPassword">New Password <span class="required">*</span></label>
-                  <div class="input-wrapper">
-                    <p-password
-                      id="empPassword"
-                      formControlName="password"
-                      placeholder="Enter new password"
-                      [feedback]="false"
-                      [toggleMask]="true"
-                      styleClass="w-full"
-                      inputStyleClass="w-full"
-                      [class.ng-invalid]="password?.invalid && password?.touched"
-                    />
-                    @if (password?.touched && password?.hasError('required')) {
-                      <p-message
-                        severity="error"
-                        size="small"
-                        variant="simple"
-                        text="Password is required"
-                      />
-                    } @else if (password?.touched && password?.hasError('minlength')) {
-                      <p-message
-                        severity="error"
-                        size="small"
-                        variant="simple"
-                        text="Password must be at least 8 characters"
-                      />
-                    }
+              @if (generatedPassword()) {
+                <div class="generated-password-box p-3 border-round bg-yellow-50 text-yellow-900 border-1 border-yellow-200 shadow-1 transition-all">
+                  <p class="m-0 text-sm font-bold flex align-items-center gap-2">
+                    <i class="pi pi-key"></i>
+                    New Generated Password:
+                  </p>
+                  <code class="text-xl font-mono block mt-2 p-2 bg-white-alpha-50 border-round text-center">{{ generatedPassword() }}</code>
+                  <div class="flex align-items-center gap-2 mt-2 text-yellow-700">
+                    <i class="pi pi-info-circle text-xs"></i>
+                    <p class="m-0 text-xs">Please provide this to the employee. It will not be shown again.</p>
                   </div>
                 </div>
-
-                <div class="dialog-field">
-                  <label for="confirmPassword"
-                    >Confirm New Password <span class="required">*</span></label
-                  >
-                  <div class="input-wrapper">
-                    <p-password
-                      id="confirmPassword"
-                      formControlName="confirmPassword"
-                      placeholder="Confirm new password"
-                      [feedback]="false"
-                      [toggleMask]="true"
-                      styleClass="w-full"
-                      inputStyleClass="w-full"
-                      [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched"
-                    />
-                    @if (confirmPassword?.touched && confirmPassword?.hasError('required')) {
-                      <p-message
-                        severity="error"
-                        size="small"
-                        variant="simple"
-                        text="Please confirm your password"
-                      />
-                    } @else if (
-                      confirmPassword?.touched && confirmPassword?.hasError('passwordMismatch')
-                    ) {
-                      <p-message
-                        severity="error"
-                        size="small"
-                        variant="simple"
-                        text="Passwords do not match"
-                      />
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-          }
+              } @else if (!isEditMode) {
+                <p-message
+                  severity="info"
+                  size="small"
+                  variant="simple"
+                  styleClass="text-sm"
+                  text="A password will be generated and displayed here after creation."
+                />
+              }
+            </div>
+          </div>
         </div>
       </div>
 
@@ -295,7 +173,7 @@
             <div class="input-wrapper">
               <p-select
                 id="assignedRole"
-                [options]="roleOptions"
+                [options]="roleOptions()"
                 formControlName="assignedRole"
                 optionLabel="label"
                 optionValue="value"
@@ -358,30 +236,7 @@
               </div>
             </div>
           }
-          <!-- Account Status -->
-          <div class="dialog-field">
-            <label for="accountStatus">Account Status <span class="required">*</span></label>
-            <div class="status-radio-group">
-              <div class="status-radio-option">
-                <p-radiobutton
-                  formControlName="accountStatus"
-                  name="accountStatus"
-                  value="Active"
-                  inputId="statusActive"
-                />
-                <label for="statusActive">Active</label>
-              </div>
-              <div class="status-radio-option">
-                <p-radiobutton
-                  formControlName="accountStatus"
-                  name="accountStatus"
-                  value="Inactive"
-                  inputId="statusInactive"
-                />
-                <label for="statusInactive">Inactive</label>
-              </div>
-            </div>
-          </div>
+          <!-- Account Status Removed -->
         </div>
       </div>
     </form>
@@ -397,7 +252,7 @@
       <div class="dialog-footer">
         <p-button
           [label]="submitLabel"
-          severity="primary"
+          [severity]="isCreated() ? 'secondary' : 'primary'"
           styleClass="w-full"
           (click)="onSubmit()"
           [loading]="submitting()"

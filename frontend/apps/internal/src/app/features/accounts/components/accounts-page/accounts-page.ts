@@ -14,7 +14,6 @@ import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocompl
 import { TablePageEvent } from 'primeng/table';
 import { FormsModule } from '@angular/forms';
 import { AddEmployeeDialog, EmployeeData } from '../add-employee-dialog/add-employee-dialog';
-import { CreateAccountResponse } from '../../services/accounts-create-api';
 import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -64,50 +63,48 @@ export class AccountsPage implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
-
-
   ngOnInit() {
     this.store.load(this.store.apiParams());
   }
 
   buildActionItems(employee: User): MenuItem[] {
-    const isDeactivated = !employee.isActive;
-    const hasId = !!employee.id;
+    const isActive = employee.isActive;
     return [
       {
         label: 'Edit Details',
         icon: 'pi pi-pencil',
-        disabled: !hasId,
         command: () => this.editEmployee(employee),
       },
       {
-        label: isDeactivated ? 'Activate' : 'Deactivate',
-        icon: isDeactivated ? 'pi pi-user-plus' : 'pi pi-user-minus',
-        disabled: !hasId,
+        label: isActive ? 'Deactivate' : 'Activate',
+        icon: isActive ? 'pi pi-user-minus' : 'pi pi-user-plus',
         command: () => this.toggleEmployeeStatus(employee),
       },
     ];
   }
 
   toggleEmployeeStatus(employee: User): void {
-    const isDeactivated = !employee.isActive;
+    const isActive = employee.isActive;
+    const action = isActive ? 'deactivate' : 'activate';
+    const actionLabel = isActive ? 'Deactivate' : 'Activate';
+    
     this.confirmationService.confirm({
-      message: `Are you sure you want to ${isDeactivated ? 'activate' : 'deactivate'} ${employee.name}?`,
-      header: isDeactivated ? 'Activate Account' : 'Deactivate Account',
-      icon: isDeactivated ? 'pi pi-user-plus' : 'pi pi-user-minus',
+      message: `Are you sure you want to ${action} ${employee.name}?`,
+      header: `${actionLabel} Account`,
+      icon: isActive ? 'pi pi-user-minus' : 'pi pi-user-plus',
       acceptLabel: 'Yes',
       rejectLabel: 'Cancel',
-      acceptButtonStyleClass: isDeactivated ? 'p-button-success' : 'p-button-danger',
+      acceptButtonStyleClass: isActive ? 'p-button-danger' : 'p-button-success',
       accept: () => {
-        if (isDeactivated) {
-          this.store.reactivate(employee.id);
-        } else {
+        if (isActive) {
           this.store.deactivate(employee.id);
+        } else {
+          this.store.activate(employee.id);
         }
         
         this.messageService.add({
-          severity: isDeactivated ? 'success' : 'warn',
-          summary: isDeactivated ? 'Account Activated' : 'Account Deactivated',
+          severity: isActive ? 'warn' : 'success',
+          summary: `Account ${actionLabel}d`,
           detail: `${employee.name} status update initiated.`,
           life: 4000,
         });
@@ -129,8 +126,7 @@ export class AccountsPage implements OnInit {
 
   onFilterApplied(filter: AccountFilter): void {
     this.store.setStatus(filter.accountStatus);
-    // Assuming roles in AccountFilter maps to number array or needs conversion
-    // For now, setting status to show integration
+    this.store.setRole(filter.roles);
   }
 
   onSearchClear(): void {
@@ -165,7 +161,7 @@ export class AccountsPage implements OnInit {
     this.showAddEmployeeDialog = true;
   }
 
-  onEmployeeCreated(employee: CreateAccountResponse): void {
+  onEmployeeCreated(employee: User): void {
     this.messageService.add({
       severity: 'success',
       summary: 'Account Created',
@@ -176,7 +172,7 @@ export class AccountsPage implements OnInit {
     this.store.reload();
   }
 
-  onEmployeeUpdated(employee: CreateAccountResponse): void {
+  onEmployeeUpdated(employee: User): void {
     this.messageService.add({
       severity: 'success',
       summary: 'Account Updated',

@@ -72,10 +72,14 @@
 
       <ng-template #body let-employee>
         <tr>
-          <td>{{ employee.name || employee.email }}</td>
+          <td>
+            {{ (employee.firstName || employee.lastName) 
+                ? (employee.firstName + ' ' + (employee.lastName || '')).trim() 
+                : '—' }}
+          </td>
           <td>{{ employee.email }}</td>
           <td>{{ (employee.roles && employee.roles[0]?.roleName) || 'N/A' }}</td>
-          <td style="text-align: center">
+          <td style="text-align: center"> 
             @if (employee.isActive !== undefined) {
               <p-tag [value]="employee.isActive ? 'Active' : 'Deactivated'" [style]="getStatusStyle(employee.isActive)"></p-tag>
             } @else {

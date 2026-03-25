@@ -1,33 +1,80 @@
-import { Component } from '@angular/core';
+import { Component, EventEmitter, inject, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
+import { MessageModule } from 'primeng/message';
+import { RolesApiService } from '../../services/roles-api';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-create-roles',
   standalone: true,
-  imports: [FormsModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    DialogModule,
+    ButtonModule,
+    InputTextModule,
+    TextareaModule,
+    MessageModule,
+  ],
   templateUrl: './create-roles.html',
   styleUrl: './create-roles.scss',
 })
 export class CreateRoles {
+  private readonly rolesApi = inject(RolesApiService);
+
+  @Output() roleCreated = new EventEmitter<{ roleName: string; briefDescription: string }>();
+  @Output() closed = new EventEmitter<void>();
+
+  visible = false;
   roleName = '';
   briefDescription = '';
+  errorMessage: string | null = null;
+  loading = false;
 
+  open() {
+    this.visible = true;
+  }
   createRole() {
     if (!this.roleName.trim()) {
-      alert('Validation Error: Please enter a Role Name.');
+      this.errorMessage = 'Role Name is required.';
       return;
     }
 
-    // Alert mimicking a successful creation
-    alert(`Success!\n\nRole Name: ${this.roleName}\nDescription: ${this.briefDescription}`);
+    this.loading = true;
+    this.errorMessage = null;
 
-    // Reset form after creation (optional)
-    this.roleName = '';
-    this.briefDescription = '';
+    // Permissions are empty for a new role creation
+    this.rolesApi.create({ name: this.roleName, permissions: [] }).subscribe({
+      next: () => {
+        this.roleCreated.emit({
+          roleName: this.roleName,
+          briefDescription: this.briefDescription,
+        });
+
+        this.reset();
+        this.visible = false;
+        this.loading = false;
+      },
+      error: () => {
+        this.errorMessage = 'Failed to create role. Please try again.';
+        this.loading = false;
+      },
+    });
   }
 
   closeModal() {
-    alert('Action: Close modal triggered.');
-    // Logic to emit a close event to the parent component or dialog service would go here
+    this.visible = false;
+    this.closed.emit();
+    this.reset();
+  }
+
+  private reset() {
+    this.roleName = '';
+    this.briefDescription = '';
+    this.errorMessage = null;
   }
 }

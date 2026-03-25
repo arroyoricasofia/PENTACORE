@@ -6,6 +6,7 @@ import {
   CreateEmployeeRequestSchema,
   EmployeeIndexRequestSchema,
   EmployeeUpdateWarehouseScopeRequestSchema,
+  UpdateEmployeeRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 
@@ -37,6 +38,25 @@ export default class EmployeesController {
     }
 
     return await this.employees.createEmployee(validateRequest.data)
+  }
+
+  async update({ params, request, response }: HttpContext) {
+    logger.info('updating employee basic info', { params, body: request.body() })
+    const validateId = z.uuid().safeParse(params.id)
+    const validateRequest = UpdateEmployeeRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.error('invalid user Id', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.error('invalid update employee request', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const employee = await this.employees.updateEmployee(validateId.data, validateRequest.data)
+    return response.ok(employee)
   }
 
   async show({ params, response }: HttpContext) {
@@ -103,7 +123,7 @@ export default class EmployeesController {
     }
 
     const password = await this.employees.resetPassword(validateId.data)
-    return response.ok(password)
+    return response.ok({ password })
   }
 
   async destroy({ params, response }: HttpContext) {

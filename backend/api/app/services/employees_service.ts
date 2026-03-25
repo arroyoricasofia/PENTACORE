@@ -1,7 +1,8 @@
-﻿import type {
+import type {
   CreateEmployeeRequest,
   EmployeeIndexRequest,
   EmployeeUpdateWarehouseScopeRequest,
+  UpdateEmployeeRequest,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
@@ -14,12 +15,25 @@ import Role from '#models/role'
 import db from '@adonisjs/lucid/services/db'
 
 export class EmployeesService {
-  async employeesIndex(request: EmployeeIndexRequest) {
+  async employeesIndex(request: EmployeeIndexRequest & { search?: string; status?: string }) {
     logger.info('retrieving employees index', request)
     const employees = User.query()
       .preload('roles')
       .where('userType', UserType.EMPLOYEE)
       .orderBy('first_name', 'desc')
+
+    if (request.search) {
+      employees.andWhere((q) => {
+        q.whereILike('first_name', `%${request.search}%`)
+          .orWhereILike('last_name', `%${request.search}%`)
+          .orWhereILike('email', `%${request.search}%`)
+      })
+    }
+
+    if (request.status) {
+      const isActive = request.status === 'active'
+      employees.andWhere('is_active', isActive)
+    }
 
     if (request.role) {
       employees.andWhereIn('role', request.role)
@@ -35,9 +49,17 @@ export class EmployeesService {
 
     const paginatedEmployees = await employees.paginate(request.page, 20)
     logger.info('successfully retrieved employees', employees)
+
     return paginatedEmployees.length > 0
       ? paginatedEmployees.serialize({
-          fields: ['name', 'roles', 'email'],
+          fields: ['id', 'firstName', 'lastName', 'email', 'isActive', 'createdAt', 'lastLogin_at'],
+          relations: {
+            roles: {
+              fields: {
+                pick: ['roleName'],
+              },
+            },
+          },
         })
       : []
   }
@@ -69,6 +91,26 @@ export class EmployeesService {
       ...user.serialize(),
       password: password,
     }
+  }
+
+  async updateEmployee(userId: string, request: UpdateEmployeeRequest) {
+    logger.info('Updating employee basic info', { userId, request })
+    const employee = await User.query()
+      .where('id', userId)
+      .where('userType', UserType.EMPLOYEE)
+      .firstOrFail()
+
+    if (request.firstName) employee.firstName = request.firstName
+    if (request.lastName) employee.lastName = request.lastName
+    if (request.email) employee.email = request.email
+
+    if (request.firstName || request.lastName) {
+      employee.normalizedUsername = normalize(employee.firstName, employee.lastName)
+    }
+
+    await employee.save()
+    logger.info('Successfully updated employee basic info', userId)
+    return employee
   }
 
   async updateRole(userId: string, roleId: number) {

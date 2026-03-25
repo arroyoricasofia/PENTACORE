@@ -7,6 +7,7 @@ export * from './auth/change_password_request.validator.js'
 export * from './employees/create_employee_request.validator.js'
 export * from './employees/employee_index_request.validator.js'
 export * from './employees/employee_update_warehouse_scope_request.validator.js'
+export * from './employees/update_employee_request.validator.js'
 
 // customers
 export * from './customers/customers_index_request.validator.js'

@@ -7,9 +7,9 @@
 |
 */
 
-import { controllers } from '#generated/controllers'
-import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
+import { middleware } from '#start/kernel'
+import { controllers } from '#generated/controllers'
 
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register'])
@@ -28,9 +28,6 @@ router
     router.get('/me', [controllers.Auth, 'me'])
   })
   .use(middleware.auth())
-router.get('/auth/reset-password-email/:email', [controllers.Auth, 'sendResetPasswordEmail'])
-router.patch('/auth/reset-password', [controllers.Auth, 'resetPassword'])
-router.get('/auth//validate-reset-token', [controllers.Auth, 'validateResetToken'])
 
 // Social auth
 router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
@@ -67,7 +64,7 @@ router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
 router.resource('quotations.items', controllers.QuotationItems).apiOnly().except(['index', 'show'])
 
 // Employees
-router.resource('employees', controllers.Employees).apiOnly().except(['update'])
+router.resource('employees', controllers.Employees).apiOnly()
 router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
 router.patch('employees/:id/update-warehouse-permission', [
   controllers.Employees,
@@ -166,27 +163,24 @@ router.resource('budgeting', controllers.Budgetings).apiOnly()
 // Address
 router.get('address/countries', [controllers.Addresses, 'getCountries'])
 
+// Inventory orders
+router
+  .resource('inventory-orders', controllers.InventoryOrders)
+  .apiOnly()
+  .only(['index', 'show', 'destroy'])
+
+// Inventory order items
+router
+  .resource('inventory-orders.items', controllers.InventoryOrderItems)
+  .apiOnly()
+  .only(['store', 'update', 'destroy'])
+
+// Purchase orders
+router.resource('purchase-orders', controllers.PurchaseOrders).apiOnly().only(['store', 'update'])
+router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
+
 router
   .group(() => {
-    // Inventory orders
-    router
-      .resource('inventory-orders', controllers.InventoryOrders)
-      .apiOnly()
-      .only(['index', 'show', 'destroy'])
-
-    // Inventory order items
-    router
-      .resource('inventory-orders.items', controllers.InventoryOrderItems)
-      .apiOnly()
-      .only(['store', 'update', 'destroy'])
-
-    // Purchase orders
-    router
-      .resource('purchase-orders', controllers.PurchaseOrders)
-      .apiOnly()
-      .only(['store', 'update'])
-    router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
-
     // Transfer orders
     router
       .resource('transfer-orders', controllers.TransferOrders)
@@ -271,7 +265,6 @@ router
   .only(['index', 'store', 'show'])
 
 // Supplier
-router.get('suppliers/names', [controllers.Suppliers, 'indexNames'])
 router.resource('suppliers', controllers.Suppliers).apiOnly()
 
 // Coupons
