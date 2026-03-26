@@ -140,6 +140,19 @@ export class CreateCategory implements OnInit {
   addValue(attribute: VariationAttribute): void {
     const rawVal = attribute.newValue.trim();
     if (rawVal) {
+      const isDuplicate = attribute.values.some(
+        (v) => v.label.toLowerCase() === rawVal.toLowerCase()
+      );
+
+      if (isDuplicate) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Duplicate Value',
+          detail: `The value "${rawVal}" is already added.`,
+        });
+        return;
+      }
+
       attribute.values.push({
         id: Date.now().toString(),
         label: rawVal,

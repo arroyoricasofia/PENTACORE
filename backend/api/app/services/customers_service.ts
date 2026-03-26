@@ -19,10 +19,13 @@ export class CustomersService {
   async customersIndex(request: CustomerIndexRequest) {
     logger.info(`Fetching customers`, request)
 
-    const customersQuery = User.query()
-      .where('userType', UserType.CUSTOMER)
-      .preload('customerProfile')
-      .preload('addresses')
+    const customersQuery = User.query().preload('customerProfile').preload('addresses')
+
+    if (request.type) {
+      customersQuery.whereIn('userType', request.type)
+    } else {
+      customersQuery.whereIn('userType', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
+    }
 
     const paginatedCustomers = await customersQuery.paginate(request.page, 10)
 

@@ -1,5 +1,8 @@
 import logger from '@adonisjs/core/services/logger'
 import AttributeValue from '#models/attribute_value'
+import { MeasurementAbbreviations } from '@pentacore/models/enums/measurement_abbreviations.js'
+import Attribute from '#models/attribute'
+import { Measurement } from '@pentacore/models/enums/measurement.js'
 
 export default class AttributeValuesService {
   async getAttributeValuesByAttributeId(attributeId: number) {
@@ -17,9 +20,13 @@ export default class AttributeValuesService {
   async createAttributeValues(attributeId: number, values: string[]) {
     logger.info('creating attribute values', { attributeId, values })
 
+    const attribute = await Attribute.findOrFail(attributeId)
+
+    const unit = MeasurementAbbreviations[attribute.measurement || Measurement.NONE]
+
     const attributeValuesData = values.map((value) => ({
       attributeId,
-      value,
+      value: value + unit,
     }))
 
     const attributes = await AttributeValue.createMany(attributeValuesData)

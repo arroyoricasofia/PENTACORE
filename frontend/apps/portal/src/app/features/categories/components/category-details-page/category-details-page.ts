@@ -14,9 +14,11 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
+import { ToastModule } from 'primeng/toast';
 import {Menu, MenuModule} from 'primeng/menu';
 import {
   Attribute,
+  AttributeValue,
   Category,
   SubCategory,
   Measurement,
@@ -24,6 +26,7 @@ import {
 } from '@pentacore/models';
 import { CategoriesApiService } from '../../services/categories-api';
 import { AttributeApiService } from '../../services/attribute-api';
+import { AttributeValueApiService } from '../../services/attribute-value-api';
 import {Card} from 'primeng/card';
 import {AttributeCreateRequest} from '@pentacore/validators';
 
@@ -43,6 +46,7 @@ import {AttributeCreateRequest} from '@pentacore/validators';
     SelectModule,
     MenuModule,
     ChipModule,
+    ToastModule,
     Card,
   ],
   providers: [MessageService, ConfirmationService],
@@ -57,6 +61,7 @@ export class CategoryDetailsPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private categoriesApi = inject(CategoriesApiService);
   private attributeApi = inject(AttributeApiService);
+  private attributeValueApi = inject(AttributeValueApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
@@ -77,6 +82,11 @@ export class CategoryDetailsPage implements OnInit {
   editSubcategoryName = '';
   editingAttributeId: number | null = null;
   editAttributeName = '';
+
+  // Attribute value editing state
+  editingValueId: number | null = null;
+  editValueString = '';
+  newValueString = '';
 
   // New Attribute Form state
   showAddAttributeForm = false;
@@ -348,10 +358,14 @@ export class CategoryDetailsPage implements OnInit {
       // Cancel edit
       this.editingAttributeId = null;
       this.editAttributeName = '';
+      this.cancelEditValue();
+      this.newValueString = '';
     } else {
       // Start edit — only the name is editable inline; measurement is set at creation
       this.editingAttributeId = attribute.id;
       this.editAttributeName = attribute.name;
+      this.cancelEditValue();
+      this.newValueString = '';
     }
   }
 
@@ -469,6 +483,20 @@ export class CategoryDetailsPage implements OnInit {
   addNewAttributeValue(): void {
     const rawVal = this.newAttributeCurrentValue.trim();
     if (!rawVal) return;
+
+    const isDuplicate = this.newAttributeValues.some(
+      (v) => v.rawValue.toLowerCase() === rawVal.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Duplicate Value',
+        detail: `The value "${rawVal}" is already added.`,
+      });
+      return;
+    }
+
     this.newAttributeValues.push({ id: Date.now().toString(), rawValue: rawVal });
     this.newAttributeCurrentValue = '';
   }
@@ -523,4 +551,141 @@ export class CategoryDetailsPage implements OnInit {
     });
   }
 
+  // ── Attribute Value CRUD ────────────────────────────────────
+
+  private isValueDuplicate(attribute: Attribute, value: string, excludeId?: number): boolean {
+    if (!attribute.values) return false;
+    return attribute.values.some(
+      (v) => v.value.toLowerCase() === value.toLowerCase() && v.id !== excludeId
+    );
+  }
+
+  startEditValue(val: AttributeValue): void {
+    this.editingValueId = val.id;
+    this.editValueString = val.value;
+  }
+
+  cancelEditValue(): void {
+    this.editingValueId = null;
+    this.editValueString = '';
+  }
+
+  onSaveValueEdit(attribute: Attribute, val: AttributeValue): void {
+    if (!this.category) return;
+    const newVal = this.editValueString.trim();
+    if (!newVal || newVal === val.value) {
+      this.cancelEditValue();
+      return;
+    }
+
+    if (this.isValueDuplicate(attribute, newVal, val.id)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Duplicate Value',
+        detail: `The value "${newVal}" already exists in this attribute.`,
+      });
+      return;
+    }
+
+    this.attributeValueApi
+      .update(this.category.id, attribute.id, val.id, newVal)
+      .subscribe({
+        next: (updated) => {
+          val.value = updated.value;
+          this.cancelEditValue();
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Value updated',
+          });
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error(err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to update value',
+          });
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  onCreateValue(attribute: Attribute): void {
+    if (!this.category) return;
+    const newVal = this.newValueString.trim();
+    if (!newVal) return;
+
+    if (this.isValueDuplicate(attribute, newVal)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Duplicate Value',
+        detail: `The value "${newVal}" already exists in this attribute.`,
+      });
+      return;
+    }
+
+    this.attributeValueApi
+      .create(this.category.id, attribute.id, [newVal])
+      .subscribe({
+        next: (createdValues) => {
+          if (!attribute.values) attribute.values = [];
+          attribute.values.push(...createdValues);
+          this.newValueString = '';
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: `Value "${newVal}" added`,
+          });
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error(err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to create value',
+          });
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  onDeleteValue(attribute: Attribute, val: AttributeValue): void {
+    if (!this.category) return;
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete the value <strong>${val.value}</strong>?`,
+      header: 'Delete Value',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.attributeValueApi
+          .delete(this.category!.id, attribute.id, val.id)
+          .subscribe({
+            next: () => {
+              if (attribute.values) {
+                attribute.values = attribute.values.filter((v) => v.id !== val.id);
+              }
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Success',
+                detail: 'Value deleted',
+              });
+              this.cdr.detectChanges();
+            },
+            error: (err) => {
+              console.error(err);
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'Failed to delete value',
+              });
+              this.cdr.detectChanges();
+            },
+          });
+      },
+    });
+  }
 }
