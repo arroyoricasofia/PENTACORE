@@ -1,8 +1,6 @@
 import Category from '#models/category'
-import { type CategoryCreateRequest, type ReturnPolicyCreateRequest } from '@pentacore/validators'
-import ReturnPolicy from '#models/return_policy'
+import { type CategoryCreateRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
-import ReturnPoliciesService from '#services/return_policies_service'
 import db from '@adonisjs/lucid/services/db'
 import cache from '@adonisjs/cache/services/main'
 import { inject } from '@adonisjs/core'
@@ -11,7 +9,7 @@ import { MeasurementAbbreviations } from '@pentacore/models'
 
 @inject()
 export default class CategoriesService {
-  constructor(protected returnPolicy: ReturnPoliciesService) {}
+  constructor() {}
 
   async fetchAllCategories() {
     return cache.getOrSet({
@@ -43,7 +41,7 @@ export default class CategoriesService {
         .preload('subCategories', (subQuery) => {
           subQuery.select('id', 'name', 'categoryId').orderBy('id', 'asc')
         })
-        .preload('returnPolicy')
+
         .firstOrFail()
     } else {
       category = await Category.query()
@@ -72,28 +70,12 @@ export default class CategoriesService {
     logger.info('Creating category', request)
     const trx = await db.transaction()
 
-    let policy: ReturnPolicy | null = null
-
-    if (request.returnPolicyId) {
-      policy = await ReturnPolicy.find(request.returnPolicyId)
-      if (!policy) {
-        logger.error('return policy not found', request.returnPolicyId)
-        await trx.rollback()
-        throw new Error('policy not found')
-      }
-    }
-
     try {
-      if (request.returnPolicy) {
-        policy = await this.returnPolicy.createPolicy(request.returnPolicy)
-      }
-
       logger.info('creating category object', request.name)
       const category = await Category.create(
         {
           name: request.name,
           measurement: request.measurement,
-          returnPolicyId: policy?.id,
         },
         { client: trx }
       )
@@ -173,29 +155,6 @@ export default class CategoriesService {
     logger.info('Updated Category unit', category)
 
     return { measurement }
-  }
-
-  async updateCategoryReturnPolicy(id: number, returnPolicy: number | ReturnPolicyCreateRequest) {
-    logger.info('changing return policy', { category: id, returnPolicy: returnPolicy })
-    let policy: ReturnPolicy | null = null
-    const category = await Category.findOrFail(id)
-
-    if (typeof returnPolicy === 'number') {
-      policy = await ReturnPolicy.find(returnPolicy)
-      if (!policy) {
-        logger.error('return policy not found', returnPolicy)
-        throw new Error('Return policy not found')
-      }
-    } else {
-      policy = await this.returnPolicy.createPolicy(returnPolicy)
-    }
-
-    category.merge({
-      returnPolicyId: policy.id,
-    })
-    await category.save()
-    logger.info('Category return policy updated successfully', { categoryId: id })
-    return category
   }
 
   async deleteCategory(id: number) {

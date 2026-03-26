@@ -15,17 +15,14 @@ import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
 import {Menu, MenuModule} from 'primeng/menu';
-import { ReturnPolicyListModal } from '../return-policy-list-modal/return-policy-list-modal';
 import {
   Attribute,
   Category,
-  ReturnPolicy,
   SubCategory,
   Measurement,
   MeasurementAbbreviations,
 } from '@pentacore/models';
 import { CategoriesApiService } from '../../services/categories-api';
-import { ReturnPolicyApiService } from '../../services/return-policy-api';
 import { AttributeApiService } from '../../services/attribute-api';
 import {Card} from 'primeng/card';
 import {AttributeCreateRequest} from '@pentacore/validators';
@@ -42,7 +39,6 @@ import {AttributeCreateRequest} from '@pentacore/validators';
     FormsModule,
     InputTextModule,
     FloatLabelModule,
-    ReturnPolicyListModal,
     ConfirmDialogModule,
     SelectModule,
     MenuModule,
@@ -60,7 +56,6 @@ export class CategoryDetailsPage implements OnInit {
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private categoriesApi = inject(CategoriesApiService);
-  private returnPolicyApi = inject(ReturnPolicyApiService);
   private attributeApi = inject(AttributeApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
@@ -68,8 +63,6 @@ export class CategoryDetailsPage implements OnInit {
   isLoading = true;
   skeletonItems = Array(3);
 
-  showReturnPolicyDialog = false;
-  returnPolicies: ReturnPolicy[] = [];
 
   navigateToCategories() {
     this.router.navigate(['/category']);
@@ -530,210 +523,4 @@ export class CategoryDetailsPage implements OnInit {
     });
   }
 
-  // ─── Return Policy State & Actions ────────────────────────────────────────
-
-  returnPolicyMode: 'view' | 'edit' | 'create' = 'view';
-  draftPolicyName = '';
-  draftPolicyContent = '';
-
-  loadReturnPolicies(): void {
-    this.returnPolicyApi.getAll().subscribe({
-      next: (policies: ReturnPolicy[]) => {
-        this.returnPolicies = policies;
-      },
-      error: (err: unknown) => {
-        console.error('Failed to load return policies', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load return policies',
-        });
-      },
-    });
-  }
-
-  openReturnPolicyDialog(): void {
-    if (this.returnPolicies.length === 0) {
-      this.loadReturnPolicies();
-    }
-    // Defer opening the dialog to avoid ExpressionChangedAfterItHasBeenCheckedError
-    setTimeout(() => {
-      this.showReturnPolicyDialog = true;
-      this.cdr.detectChanges();
-    });
-  }
-
-  onPolicySelected(policy: ReturnPolicy): void {
-    if (!this.category) return;
-    this.category.returnPolicyId = policy.id;
-    this.category.returnPolicy = policy;
-    this.saveReturnPolicy();
-  }
-
-  returnPolicyMenu: MenuItem[] = [
-    {
-      label: 'Edit',
-      icon: 'pi pi-pencil',
-      command: () => this.startEditPolicy(),
-    },
-    {
-      label: 'Clear',
-      icon: 'pi pi-times',
-      styleClass: 'menu-danger',
-      command: () => this.clearSelectedPolicy(),
-    },
-  ];
-
-  clearSelectedPolicy(): void {
-    if (!this.category) return;
-    this.confirmationService.confirm({
-      message: 'Are you sure you want to clear the return policy for this category?',
-      header: 'Clear Policy',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.categoriesApi
-          .updateReturnPolicy(this.category!.id, { returnPolicyId: null })
-          .subscribe({
-            next: () => {
-              this.category!.returnPolicyId = null;
-              this.category!.returnPolicy = null;
-              this.returnPolicyMode = 'view';
-              this.messageService.add({
-                severity: 'success',
-                summary: 'Success',
-                detail: 'Return policy cleared',
-              });
-              this.cdr.detectChanges();
-            },
-            error: err => {
-              console.error(err);
-              this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to clear return policy',
-              });
-              this.cdr.detectChanges();
-            },
-          });
-      },
-    });
-  }
-
-  startCreatePolicy(): void {
-    this.returnPolicyMode = 'create';
-    this.draftPolicyName = '';
-    this.draftPolicyContent = '';
-  }
-
-  startEditPolicy(): void {
-    if (!this.category?.returnPolicy) return;
-    this.returnPolicyMode = 'edit';
-    this.draftPolicyName = this.category.returnPolicy.name;
-    this.draftPolicyContent = this.category.returnPolicy.content;
-  }
-
-  cancelPolicyEdit(): void {
-    this.returnPolicyMode = 'view';
-    this.draftPolicyName = '';
-    this.draftPolicyContent = '';
-  }
-
-  savePolicy(): void {
-    if (!this.category || !this.category.id) return;
-
-    const name = this.draftPolicyName.trim();
-    const content = this.draftPolicyContent.trim();
-
-    if (!name || !content) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Validation',
-        detail: 'Policy name and content are required.',
-      });
-      return;
-    }
-
-    if (this.returnPolicyMode === 'create') {
-      // Create new policy and assign it to this category
-      this.categoriesApi
-        .updateReturnPolicy(this.category.id, {
-          returnPolicy: { name, content },
-        })
-        .subscribe({
-          next: updatedCategory => {
-            this.category!.returnPolicyId = updatedCategory.returnPolicyId;
-            this.category!.returnPolicy = updatedCategory.returnPolicy;
-            this.returnPolicyMode = 'view';
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Success',
-              detail: 'New return policy created and assigned.',
-            });
-
-            // Refresh the policy list so the new policy is available next time
-            this.loadReturnPolicies();
-            this.cdr.detectChanges();
-          },
-          error: err => {
-            console.error(err);
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error',
-              detail: 'Failed to create return policy.',
-            });
-            this.cdr.detectChanges();
-          },
-        });
-    } else if (this.returnPolicyMode === 'edit') {
-      // Update existing policy via Return Policy API
-      if (!this.category.returnPolicy) return;
-      console.log('Updating policy:', { name, content });
-      this.returnPolicyApi.update(this.category.returnPolicy.id, { name, content }).subscribe({
-        next: updatedPolicy => {
-          this.category!.returnPolicy!.name = updatedPolicy.name;
-          this.category!.returnPolicy!.content = updatedPolicy.content;
-          this.returnPolicyMode = 'view';
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Success',
-            detail: 'Return policy updated.',
-          });
-          this.cdr.detectChanges();
-        },
-        error: err => {
-          console.error(err);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to update return policy.',
-          });
-          this.cdr.detectChanges();
-        },
-      });
-    }
-  }
-
-  private saveReturnPolicy(): void {
-    if (!this.category || !this.category.id) return;
-
-    const payload = { returnPolicyId: this.category.returnPolicyId };
-
-    this.categoriesApi.updateReturnPolicy(this.category.id, payload).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Return policy updated',
-        });
-      },
-      error: err => {
-        console.error(err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to update return policy',
-        });
-      },
-    });
-  }
 }

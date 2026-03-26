@@ -6,6 +6,7 @@ import {
   ProductCreateRequestSchema,
   ProductIndexParamsSchema,
   ProductUpdateBasicInfoRequestSchema,
+  ProductUpdateReturnPolicyRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 
@@ -201,5 +202,31 @@ export default class ProductsController {
       validateDescriptionBody.data
     )
     return response.noContent()
+  }
+
+  async updateReturnPolicy({ params, request, response }: HttpContext) {
+    logger.info('Product update return policy request created', { params, request })
+    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
+    const validateRequest = ProductUpdateReturnPolicyRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.error('Failed to validate update return policy', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.error('Failed to validate update return policy', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const returnPolicyInput =
+      validateRequest.data.returnPolicyId ?? validateRequest.data.returnPolicy!
+
+    const product = await this.products.updateProductReturnPolicy(
+      validateId.data,
+      returnPolicyInput
+    )
+
+    return response.ok({ data: product })
   }
 }

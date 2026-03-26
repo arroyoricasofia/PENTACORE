@@ -10,10 +10,15 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { EditorModule } from 'primeng/editor';
 import { DialogModule } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
+import { MenuModule } from 'primeng/menu';
+import { InputTextModule } from 'primeng/inputtext';
+import { ReturnPolicyListModal } from '../../../categories/components/return-policy-list-modal/return-policy-list-modal';
+import { ReturnPolicyApiService } from '../../../categories/services/return-policy-api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ToastModule } from 'primeng/toast';
 import { ProductDetailStore } from '../../store/product-detail.store';
-import { Variation } from '@pentacore/models';
+import { Variation, ReturnPolicy } from '@pentacore/models';
 import { ViewChild, ElementRef } from '@angular/core';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
@@ -34,9 +39,13 @@ interface PriceEdit {
     EditorModule,
     DialogModule,
     ConfirmDialogModule,
+    ToastModule,
     FormsModule,
+    InputTextModule,
+    MenuModule,
+    ReturnPolicyListModal,
   ],
-  providers: [ConfirmationService],
+  providers: [ConfirmationService, MessageService],
   templateUrl: './product-listing-page.html',
   styleUrl: './product-listing-page.scss',
 })
@@ -50,6 +59,8 @@ export class ProductListingPage implements OnInit {
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
+  private messageService = inject(MessageService);
+  private returnPolicyApi = inject(ReturnPolicyApiService);
   store = inject(ProductDetailStore);
 
   readonly getImageUrl = getImageUrl;
@@ -396,5 +407,196 @@ export class ProductListingPage implements OnInit {
     return available
       ? { ...base, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-100)' }
       : { ...base, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-700)' };
+  }
+
+  // ─── Return Policy State & Actions ────────────────────────────────────────
+
+  returnPolicyMode: 'view' | 'edit' | 'create' = 'view';
+  draftPolicyName = '';
+  draftPolicyContent = '';
+  showReturnPolicyDialog = false;
+  returnPolicies: ReturnPolicy[] = [];
+
+  loadReturnPolicies(): void {
+    this.returnPolicyApi.getAll().subscribe({
+      next: (policies: ReturnPolicy[]) => {
+        this.returnPolicies = policies;
+      },
+      error: (err: unknown) => {
+        console.error('Failed to load return policies', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load return policies',
+        });
+      },
+    });
+  }
+
+  openReturnPolicyDialog(): void {
+    if (this.returnPolicies.length === 0) {
+      this.loadReturnPolicies();
+    }
+    setTimeout(() => {
+      this.showReturnPolicyDialog = true;
+      this.cdr.detectChanges();
+    });
+  }
+
+  onPolicySelected(policy: ReturnPolicy): void {
+    const product = this.store.productInfo();
+    if (!product) return;
+    this.store.updateReturnPolicy({ returnPolicyId: policy.id }).subscribe({
+      next: () => {
+        this.store.load(product.id);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Return policy assigned.',
+        });
+      },
+      error: (err: unknown) => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to assign return policy',
+        });
+      },
+    });
+  }
+
+  returnPolicyMenu: MenuItem[] = [
+    {
+      label: 'Edit',
+      icon: 'pi pi-pencil',
+      command: () => this.startEditPolicy(),
+    },
+    {
+      label: 'Clear',
+      icon: 'pi pi-times',
+      styleClass: 'menu-danger',
+      command: () => this.clearSelectedPolicy(),
+    },
+  ];
+
+  clearSelectedPolicy(): void {
+    const product = this.store.productInfo();
+    if (!product) return;
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to clear the return policy for this product?',
+      header: 'Clear Policy',
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        this.store.updateReturnPolicy({ returnPolicyId: null }).subscribe({
+          next: () => {
+            this.returnPolicyMode = 'view';
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'Return policy cleared',
+            });
+            this.cdr.detectChanges();
+          },
+          error: (err: unknown) => {
+            console.error(err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to clear return policy',
+            });
+            this.cdr.detectChanges();
+          },
+        });
+      },
+    });
+  }
+
+  startCreatePolicy(): void {
+    this.returnPolicyMode = 'create';
+    this.draftPolicyName = '';
+    this.draftPolicyContent = '';
+  }
+
+  startEditPolicy(): void {
+    const product = this.store.productInfo();
+    if (!product?.returnPolicy) return;
+    this.returnPolicyMode = 'edit';
+    this.draftPolicyName = product.returnPolicy.name;
+    this.draftPolicyContent = product.returnPolicy.content;
+  }
+
+  cancelPolicyEdit(): void {
+    this.returnPolicyMode = 'view';
+    this.draftPolicyName = '';
+    this.draftPolicyContent = '';
+  }
+
+  savePolicy(): void {
+    const product = this.store.productInfo();
+    if (!product || !product.id) return;
+
+    const name = this.draftPolicyName.trim();
+    const content = this.draftPolicyContent.trim();
+
+    if (!name || !content) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation',
+        detail: 'Policy name and content are required.',
+      });
+      return;
+    }
+
+    if (this.returnPolicyMode === 'create') {
+      this.store.updateReturnPolicy({
+          returnPolicy: { name, content },
+        })
+        .subscribe({
+          next: () => {
+            this.store.load(product.id);
+            this.returnPolicyMode = 'view';
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'New return policy created and assigned.',
+            });
+            this.loadReturnPolicies();
+            this.cdr.detectChanges();
+          },
+          error: (err: unknown) => {
+            console.error(err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to create return policy.',
+            });
+            this.cdr.detectChanges();
+          },
+        });
+    } else if (this.returnPolicyMode === 'edit') {
+      if (!product.returnPolicy) return;
+      this.returnPolicyApi.update(product.returnPolicy.id, { name, content }).subscribe({
+        next: () => {
+          this.store.load(product.id);
+          this.returnPolicyMode = 'view';
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Return policy updated.',
+          });
+          this.cdr.detectChanges();
+        },
+        error: (err: unknown) => {
+          console.error(err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to update return policy.',
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    }
   }
 }

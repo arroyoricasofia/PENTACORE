@@ -300,10 +300,6 @@ export class ProductDetailsPage implements OnInit {
     return found?.imageUrl ?? fallback;
   }
 
-  getTotalStock(variant: Variation): number {
-    return (variant.stocks ?? []).reduce((sum, s) => sum + (s.good ?? 0), 0);
-  }
-
   formatPrice(price: number | null | undefined): string {
     if (price == null) return '—';
     return new Intl.NumberFormat('en-PH', {

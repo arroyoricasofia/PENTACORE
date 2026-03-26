@@ -25,7 +25,6 @@ export * from './guest_customers/guest_customer_index_request.validator.js'
 // category
 export * from './category/categories_create.request.validator.js'
 export * from './category/categories_index_params.validator.js'
-export * from './category/categories_update_return_policy.request.validator.js'
 
 // inventory
 export * from './inventory/inventory_index_params.validator.js'
@@ -36,6 +35,7 @@ export * from './inventory/inventory_update_threshold_request.validator.js'
 export * from './product/product_create.request.validator.js'
 export * from './product/product_index_params.validator.js'
 export * from './product/product_update_basic_info_request.validator.js'
+export * from './product/product_update_return_policy.request.validator.js'
 
 // product_image
 export * from './product_image/product_image_create.request.validator.js'

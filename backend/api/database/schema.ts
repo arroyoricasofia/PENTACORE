@@ -269,7 +269,6 @@ export class CategorySchema extends BaseModel {
     'slug',
     'measurement',
     'path',
-    'returnPolicyId',
     'createdAt',
     'updatedAt',
     'deletedAt',
@@ -285,8 +284,6 @@ export class CategorySchema extends BaseModel {
   declare measurement: string
   @column()
   declare path: string | null
-  @column()
-  declare returnPolicyId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1115,6 +1112,7 @@ export class ProductSchema extends BaseModel {
     'slug',
     'name',
     'description',
+    'returnPolicyId',
     'createdAt',
     'updatedAt',
     'deletedAt',
@@ -1136,6 +1134,8 @@ export class ProductSchema extends BaseModel {
   declare name: string
   @column()
   declare description: string | null
+  @column()
+  declare returnPolicyId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

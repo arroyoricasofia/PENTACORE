@@ -83,7 +83,6 @@ router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleSta
 // Categories
 router.resource('categories', controllers.Categories).apiOnly().except(['update', 'show'])
 router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
-router.patch('categories/:id/update-return-policy', [controllers.Categories, 'updateReturnPolicy'])
 router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
 router.patch('categories/:id/update-unit', [controllers.Categories, 'updateUnit'])
 router.get('/categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
@@ -115,6 +114,7 @@ router.patch('products/:id/associate-variation/:variation_id', [
 ])
 router.get('/products/:id', [controllers.Products, 'show']).where('id', /^[0-9]+$/)
 router.get('/products/:slug', [controllers.Products, 'showBySlug']).where('slug', /^[a-z0-9-]+$/)
+router.patch('products/:id/return-policy', [controllers.Products, 'updateReturnPolicy'])
 router.patch('products/:id/default-variation/:variation_id', [
   controllers.Products,
   'updateDefaultVariation',

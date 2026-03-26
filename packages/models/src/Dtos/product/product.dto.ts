@@ -1,8 +1,9 @@
-﻿import { Measurement } from '../../enums/measurement.js'
+import { Measurement } from '../../enums/measurement.js'
 import type { SubCategory } from '../sub-category/sub-category.dto.js'
 import type { Category } from '../category/category.dto.js'
 import type { Variation } from '../variation/variation.dto.js'
 import type { ProductImage } from '../product-image/product-image.dto.js'
+import type { ReturnPolicy } from '../return-policy/return-policy.dto.js'
 
 export interface Product {
     id: number
@@ -14,6 +15,7 @@ export interface Product {
     measurement: Measurement | null
     associatedVariationId: number | null
     thumbnailImageId: number | null
+    returnPolicyId: number | null
     defaultVariationId: number | null
     createdAt: string | null
     updatedAt: string | null
@@ -22,6 +24,7 @@ export interface Product {
     isActive: boolean | null
     category: Category | null
     subCategory: SubCategory | null
+    returnPolicy: ReturnPolicy | null
     defaultVariation: Variation | null
     associatedVariation: Variation | null
     variations: Variation[] | null

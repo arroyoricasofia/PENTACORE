@@ -2,18 +2,16 @@ import { DateTime } from 'luxon'
 import {
   BaseModel,
   column,
-  belongsTo,
   scope,
   hasMany,
   hasManyThrough,
   beforeCreate,
 } from '@adonisjs/lucid/orm'
-import type { BelongsTo, HasMany, HasManyThrough } from '@adonisjs/lucid/types/relations'
+import type { HasMany, HasManyThrough } from '@adonisjs/lucid/types/relations'
 import { ProductUnit } from '@pentacore/models'
 import Attribute from '#models/attribute'
 import Product from '#models/product'
 import AttributeValue from '#models/attribute_value'
-import ReturnPolicy from '#models/return_policy'
 import SubCategory from '#models/sub_category'
 import { createSlug } from '@pentacore/utils'
 
@@ -32,9 +30,6 @@ export default class Category extends BaseModel {
 
   @column()
   declare path: string
-
-  @column()
-  declare returnPolicyId: number | null
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
@@ -67,9 +62,6 @@ export default class Category extends BaseModel {
     this.deletedAt = null
     await this.save()
   }
-
-  @belongsTo(() => ReturnPolicy)
-  declare returnPolicy: BelongsTo<typeof ReturnPolicy>
 
   @hasMany(() => Attribute)
   declare attributes: HasMany<typeof Attribute>

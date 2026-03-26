@@ -1,10 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import CategoriesService from '#services/categories_service'
-import {
-  CategoryCreateRequestSchema,
-  CategoryUpdateReturnPolicyRequestSchema,
-} from '@pentacore/validators'
+import { CategoryCreateRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
 import logger from '@adonisjs/core/services/logger'
 import { ProductUnit } from '@pentacore/models'
@@ -89,32 +86,6 @@ export default class CategoriesController {
       validateId.data,
       validateRequest.data.measurement
     )
-    return response.ok(category)
-  }
-
-  async updateReturnPolicy({ params, request, response }: HttpContext) {
-    logger.info('Fetching update return policy', request.body())
-    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
-    const validateRequest = CategoryUpdateReturnPolicyRequestSchema.safeParse(request.body())
-
-    if (!validateId.success) {
-      logger.error('Failed to validate update return policy', validateId.error)
-      return response.badRequest(validateId.error)
-    }
-
-    if (!validateRequest.success) {
-      logger.error('Failed to validate update return policy', validateRequest.error)
-      return response.badRequest(validateRequest.error)
-    }
-
-    const returnPolicyInput =
-      validateRequest.data.returnPolicyId ?? validateRequest.data.returnPolicy!
-
-    const category = await this.categories.updateCategoryReturnPolicy(
-      validateId.data,
-      returnPolicyInput
-    )
-
     return response.ok(category)
   }
 
