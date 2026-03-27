@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
@@ -53,6 +54,8 @@ interface Employee {
   styleUrl: './accounts-page.scss',
 })
 export class AccountsPage implements OnInit {
+  private titleService = inject(Title);
+
   employees: Employee[] = [];
   filteredEmployees: Employee[] = [];
   actionItems: MenuItem[] = [];
@@ -70,6 +73,7 @@ export class AccountsPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
 
   ngOnInit() {
+    this.titleService.setTitle('Accounts | Pentacore');
     const statuses: EmployeeStatus[] = ['Active', 'Inactive', 'Deactivated'];
 
     const roles = ['Sales Manager', 'Admin', 'Assistant Admin', 'Owner', 'System Admin'];

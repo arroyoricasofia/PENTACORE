@@ -1,12 +1,9 @@
 import { Component, input, model, OnChanges, output, SimpleChanges, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  AbstractControl,
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
-  FormsModule,
-  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -15,20 +12,19 @@ import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { RadioButtonModule } from 'primeng/radiobutton';
-import { PasswordModule } from 'primeng/password';
 import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
-import { WarehouseScope, Warehouse } from '@pentacore/models';
-import {
-  AccountsCreateApi,
-  CreateAccountRequest,
-  CreateAccountResponse,
-} from '../../services/accounts-create-api';
+import { WarehouseScope, Warehouse, User } from '@pentacore/models';
 import { HttpClient } from '@angular/common/http';
+import { forkJoin } from 'rxjs';
+import { AccountsApiService } from '../../services/accounts-api';
+import { RolesApiService } from '../../../roles/services/roles-api';
 
 // incoming data used when editing an existing user
 export interface EmployeeData {
   id: string;
+  firstName?: string;
+  lastName?: string;
   name?: string;
   email?: string;
   role?: string;
@@ -36,29 +32,19 @@ export interface EmployeeData {
   warehouseAccess?: string[];
 }
 
-function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
-  const password = control.get('password')?.value;
-  const confirmPassword = control.get('confirmPassword')?.value;
-  if (password && confirmPassword && password !== confirmPassword) {
-    control.get('confirmPassword')?.setErrors({ passwordMismatch: true });
-    return { passwordMismatch: true };
-  }
-  return null;
-}
+
 
 @Component({
   selector: 'app-add-employee-dialog',
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    FormsModule,
     DialogModule,
     ButtonModule,
     InputTextModule,
     SelectModule,
     CheckboxModule,
     RadioButtonModule,
-    PasswordModule,
     DividerModule,
     MessageModule,
   ],
@@ -69,28 +55,17 @@ export class AddEmployeeDialog implements OnChanges {
   visible = model<boolean>(false);
   mode = input<'create' | 'edit'>('create');
   employeeData = input<EmployeeData | null>(null);
-
-  /** Emits the newly created employee (includes generated password). */
-  employeeCreated = output<CreateAccountResponse>();
-  /** Emits the updated employee after a successful edit. */
-  employeeUpdated = output<CreateAccountResponse>();
+  employeeCreated = output<User>();
+  employeeUpdated = output<User>();
 
   form: FormGroup;
   confirmVisible = model(false);
   submitting = signal(false);
   submitError = signal<string | null>(null);
+  generatedPassword = signal<string | null>(null);
+  isCreated = signal(false);
 
-  /** Password mode for create: 'manual' or 'system'. */
-  passwordMode = signal<'manual' | 'system'>('manual');
-
-  readonly roleOptions = [
-    { label: 'Sales Manager', value: 'Sales Manager' },
-    { label: 'Admin', value: 'Admin' },
-    { label: 'Assistant Admin', value: 'Assistant Admin' },
-    { label: 'Owner', value: 'Owner' },
-    { label: 'System Admin', value: 'System Admin' },
-  ];
-
+  roleOptions = signal<{ label: string; value: number }[]>([]);
   warehouseOptions = signal<{ label: string; value: string }[]>([]);
 
   get isEditMode(): boolean {
@@ -102,6 +77,7 @@ export class AddEmployeeDialog implements OnChanges {
   }
 
   get submitLabel(): string {
+    if (this.isCreated()) return 'Close';
     return this.isEditMode ? 'Save Changes' : 'Create Employee';
   }
 
@@ -109,27 +85,25 @@ export class AddEmployeeDialog implements OnChanges {
     return this.form.get('warehouseScope');
   }
 
-  get fullName() {
-    return this.form.get('fullName');
+  get firstName() {
+    return this.form.get('firstName');
+  }
+
+  get lastName() {
+    return this.form.get('lastName');
   }
   get email() {
     return this.form.get('email');
   }
-  get password() {
-    return this.form.get('password');
-  }
-  get confirmPassword() {
-    return this.form.get('confirmPassword');
-  }
+
   get assignedRole() {
     return this.form.get('assignedRole');
   }
 
   private fb = inject(FormBuilder);
   private http = inject(HttpClient);
-  private accountsCreateApi = inject(AccountsCreateApi);
-
-  showChangePassword = false;
+  private accountsApi = inject(AccountsApiService);
+  private rolesApi = inject(RolesApiService);
 
   constructor() {
     this.form = this.buildForm();
@@ -139,6 +113,8 @@ export class AddEmployeeDialog implements OnChanges {
     if (changes['visible']?.currentValue === true) {
       this.form = this.buildForm();
       this.submitError.set(null);
+      this.isCreated.set(false);
+      this.generatedPassword.set(null);
       const data = this.employeeData();
       if (this.isEditMode && data !== null) {
         this.patchForm(data);
@@ -147,75 +123,48 @@ export class AddEmployeeDialog implements OnChanges {
   }
 
   onOpen(): void {
-    this.showChangePassword = false;
     this.submitError.set(null);
+    this.isCreated.set(false);
+    this.generatedPassword.set(null);
     this.form = this.buildForm();
-    this.loadWarehouses();
-    const data = this.employeeData();
-    if (this.isEditMode && data !== null) {
-      this.patchForm(data);
-    }
-  }
-
-  /** Fetch available warehouses from the API. */
-  private loadWarehouses(): void {
-    this.http.get<Warehouse[]>('warehouses').subscribe({
-      next: (warehouses) => {
-        this.warehouseOptions.set(
-          warehouses.map((wh) => ({ label: wh.name, value: wh.id }))
+    
+    // Load both roles and warehouses
+    forkJoin({
+      roles: this.rolesApi.getAll(),
+      warehouses: this.http.get<Warehouse[]>('warehouses')
+    }).subscribe({
+      next: ({ roles, warehouses }) => {
+        this.roleOptions.set(
+          roles.map(r => ({ label: r.roleName, value: r.id }))
         );
+        this.warehouseOptions.set(
+          warehouses.map(wh => ({ label: wh.name, value: wh.id }))
+        );
+
+        // Patch form after options are loaded to ensure selections match
+        const data = this.employeeData();
+        if (this.isEditMode && data !== null) {
+          this.patchForm(data);
+        }
       },
       error: () => {
+        this.roleOptions.set([]);
         this.warehouseOptions.set([]);
-      },
+      }
     });
   }
 
-  /** Handles password mode change from the template. */
-  onPasswordModeChange(newMode: 'manual' | 'system'): void {
-    if (this.passwordMode() === newMode) return;
-    
-    this.passwordMode.set(newMode);
 
-    const passwordCtrl = this.form.get('password');
-    const confirmCtrl = this.form.get('confirmPassword');
 
-    if (newMode === 'manual') {
-      passwordCtrl?.setValidators([Validators.required, Validators.minLength(8)]);
-      confirmCtrl?.setValidators(Validators.required);
-    } else {
-      passwordCtrl?.clearValidators();
-      confirmCtrl?.clearValidators();
-      passwordCtrl?.reset('');
-      confirmCtrl?.reset('');
-    }
 
-    passwordCtrl?.updateValueAndValidity();
-    confirmCtrl?.updateValueAndValidity();
-  }
 
-  /** Toggle "Change Password" section in edit mode. */
-  onToggleChangePassword(): void {
-    this.showChangePassword = !this.showChangePassword;
-
-    const passwordCtrl = this.form.get('password');
-    const confirmCtrl = this.form.get('confirmPassword');
-
-    if (this.showChangePassword) {
-      passwordCtrl?.setValidators([Validators.required, Validators.minLength(8)]);
-      confirmCtrl?.setValidators(Validators.required);
-    } else {
-      passwordCtrl?.clearValidators();
-      confirmCtrl?.clearValidators();
-      passwordCtrl?.reset('');
-      confirmCtrl?.reset('');
-    }
-
-    passwordCtrl?.updateValueAndValidity();
-    confirmCtrl?.updateValueAndValidity();
-  }
 
   onSubmit(): void {
+    if (this.isCreated()) {
+      this.visible.set(false);
+      return;
+    }
+
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
@@ -230,10 +179,10 @@ export class AddEmployeeDialog implements OnChanges {
   }
 
   onCloseAttempt(): void {
-    if (this.form.dirty) {
-      this.confirmVisible.set(true);
-    } else {
+    if (this.isCreated() || !this.form.dirty) {
       this.visible.set(false);
+    } else {
+      this.confirmVisible.set(true);
     }
   }
 
@@ -250,37 +199,34 @@ export class AddEmployeeDialog implements OnChanges {
 
   private handleCreate(): void {
     const formVal = this.form.value;
-    const nameParts = this.splitName(formVal.fullName);
+    const isSpecific = formVal.warehouseScope === 'specific';
 
-    const base = {
-      firstName: nameParts.firstName,
-      lastName: nameParts.lastName,
-      email: formVal.email,
-      role: this.mapRole(formVal.assignedRole),
-      isActive: formVal.accountStatus === 'Active',
-    };
+    const dto = isSpecific
+      ? {
+          firstName: formVal.firstName,
+          lastName: formVal.lastName,
+          email: formVal.email,
+          role: formVal.assignedRole,
+          scope: WarehouseScope.SPECIFIC as const,
+          warehouses: (formVal.warehouseAccess ?? []) as string[],
+        }
+      : {
+          firstName: formVal.firstName,
+          lastName: formVal.lastName,
+          email: formVal.email,
+          role: formVal.assignedRole,
+          scope: WarehouseScope.ALL as const,
+        };
 
-    const scopeFields =
-      formVal.warehouseScope === 'specific'
-        ? { scope: WarehouseScope.SPECIFIC as const, warehouses: formVal.warehouseAccess ?? [] }
-        : { scope: WarehouseScope.ALL as const };
-
-    const passwordFields =
-      this.passwordMode() === 'manual'
-        ? {
-            passwordMode: 'manual' as const,
-            password: formVal.password,
-            confirmPassword: formVal.confirmPassword,
-          }
-        : { passwordMode: 'system' as const };
-
-    const request: CreateAccountRequest = { ...base, ...scopeFields, ...passwordFields };
-
-    this.accountsCreateApi.createAccount(request).subscribe({
-      next: (response) => {
+    this.accountsApi.create(dto).subscribe({
+      next: (response: User & { password?: string }) => {
         this.submitting.set(false);
+        console.log('Employee API response:', response);
+        const pwd = response.password || 'No password found in response';
+        this.generatedPassword.set(pwd);
+        this.isCreated.set(true);
+        this.form.disable();
         this.employeeCreated.emit(response);
-        this.visible.set(false);
       },
       error: (err) => {
         this.submitting.set(false);
@@ -289,104 +235,92 @@ export class AddEmployeeDialog implements OnChanges {
     });
   }
 
-  private handleUpdate(): void {
+  onResetPassword(): void {
     const data = this.employeeData();
     if (!data?.id) return;
 
-    const formVal = this.form.value;
-    const nameParts = this.splitName(formVal.fullName);
-
-    const body: Record<string, unknown> = {
-      firstName: nameParts.firstName,
-      lastName: nameParts.lastName,
-      email: formVal.email,
-      role: this.mapRole(formVal.assignedRole),
-      isActive: formVal.accountStatus === 'Active',
-      scope: formVal.warehouseScope === 'specific' ? WarehouseScope.SPECIFIC : WarehouseScope.ALL,
-    };
-
-    if (formVal.warehouseScope === 'specific') {
-      body['warehouses'] = formVal.warehouseAccess ?? [];
-    }
-
-    // Password handling for edit mode
-    if (this.showChangePassword) {
-      body['passwordMode'] = 'manual';
-      body['password'] = formVal.password;
-      body['confirmPassword'] = formVal.confirmPassword;
-    }
-
-    this.accountsCreateApi.updateAccount(data.id, body).subscribe({
-      next: (response) => {
+    this.submitting.set(true);
+    this.accountsApi.resetPassword(data.id).subscribe({
+      next: (res: { password: string }) => {
         this.submitting.set(false);
-        this.employeeUpdated.emit(response);
-        this.visible.set(false);
+        console.log('Reset Password API response:', res);
+        this.generatedPassword.set(res.password);
       },
-      error: (err) => {
+      error: (err: { error?: { message?: string } }) => {
         this.submitting.set(false);
-        this.submitError.set(err?.error?.message ?? 'Failed to update employee. Please try again.');
-      },
+        this.submitError.set(err?.error?.message ?? 'Failed to reset password.');
+      }
     });
   }
 
-  /** Splits "First Last" into firstName / lastName parts. */
-  private splitName(fullName: string): { firstName: string; lastName: string } {
-    const trimmed = (fullName ?? '').trim();
-    const spaceIndex = trimmed.indexOf(' ');
-    if (spaceIndex === -1) {
-      return { firstName: trimmed, lastName: '' };
-    }
-    return {
-      firstName: trimmed.substring(0, spaceIndex),
-      lastName: trimmed.substring(spaceIndex + 1).trim(),
-    };
-  }
+  private handleUpdate(): void {
+  const data = this.employeeData();
+  if (!data?.id) return;
 
-  /** Maps a role label string to its numeric ID. Extend as needed. */
-  private mapRole(role: string): number {
-    const roleMap: Record<string, number> = {
-      'Sales Manager': 1,
-      Admin: 2,
-      'Assistant Admin': 3,
-      Owner: 4,
-      'System Admin': 5,
-    };
-    return roleMap[role] ?? 0;
-  }
+  const formVal = this.form.getRawValue();
+
+  const basicInfo$ = this.accountsApi.updateAccount(data.id, {
+    firstName: formVal.firstName,
+    lastName: formVal.lastName,
+    email: formVal.email,
+  });
+
+  const roleId = formVal.assignedRole;
+  const scope = formVal.warehouseScope === 'specific' ? WarehouseScope.SPECIFIC : WarehouseScope.ALL;
+  const warehouses = formVal.warehouseScope === 'specific' ? (formVal.warehouseAccess ?? []) : [];
+
+  const role$ = this.accountsApi.updateRole(data.id, roleId);
+  const warehouse$ = this.accountsApi.updateWarehousePermission(data.id, { scope, warehouses });
+
+  forkJoin([basicInfo$, role$, warehouse$]).subscribe({
+    next: ([basicRes]) => {
+      this.submitting.set(false);
+      this.employeeUpdated.emit(basicRes);
+      this.visible.set(false);
+    },
+    error: (err) => {
+      this.submitting.set(false);
+      this.submitError.set(err?.error?.message ?? 'Failed to update employee. Please try again.');
+    },
+  });
+}
+
+  /** No longer needed as we have separate inputs */
 
   private patchForm(employee: EmployeeData): void {
-    this.showChangePassword = false;
     const hasSpecificWarehouses =
       employee.warehouseAccess && employee.warehouseAccess.length > 0;
+
+    // If role is a string name, find its numeric ID from options
+    let roleId = employee.role;
+    if (typeof employee.role === 'string') {
+      const found = this.roleOptions().find(opt => opt.label === employee.role);
+      if (found) roleId = found.value.toString(); // form control expects what's in optionValue
+    }
+
     this.form.patchValue({
-      fullName: employee.name ?? '',
+      firstName: employee.firstName ?? (employee.name ? employee.name.split(' ')[0] : ''),
+      lastName: employee.lastName ?? (employee.name ? employee.name.split(' ').slice(1).join(' ') : ''),
       email: employee.email ?? '',
-      assignedRole: employee.role ?? null,
-      accountStatus: employee.status ?? 'Active',
+      assignedRole: roleId ? Number(roleId) : null,
       warehouseScope: hasSpecificWarehouses ? 'specific' : 'all',
       warehouseAccess: employee.warehouseAccess ?? [],
     });
-    if (this.isEditMode) {
-      this.form.get('password')?.clearValidators();
-      this.form.get('password')?.updateValueAndValidity();
-      this.form.get('confirmPassword')?.clearValidators();
-      this.form.get('confirmPassword')?.updateValueAndValidity();
+    if (!this.isEditMode) {
+      this.form.get('firstName')?.enable();
+      this.form.get('lastName')?.enable();
+      this.form.get('email')?.enable();
     }
   }
 
   private buildForm(): FormGroup {
-    return this.fb.group(
-      {
-        fullName: ['', [Validators.required, Validators.minLength(2)]],
-        email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required, Validators.minLength(8)]],
-        confirmPassword: ['', Validators.required],
-        assignedRole: [null, Validators.required],
-        warehouseScope: ['all', Validators.required],
-        warehouseAccess: [[]],
-        accountStatus: ['Active', Validators.required],
-      },
-      { validators: passwordMatchValidator },
-    );
+    return this.fb.group({
+      firstName: ['', [Validators.required, Validators.minLength(2)]],
+      lastName: ['', [Validators.required, Validators.minLength(1)]],
+      email: ['', [Validators.required, Validators.email]],
+      assignedRole: [null, Validators.required],
+      warehouseScope: ['all', Validators.required],
+      warehouseAccess: [[]],
+    });
   }
 }

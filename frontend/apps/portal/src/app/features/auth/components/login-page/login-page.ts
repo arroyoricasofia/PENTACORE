@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -21,7 +22,13 @@ import {AuthService} from '../../../../core/services/auth-service';
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Login | Pentacore');
+  }
+
   private router = inject(Router);
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);

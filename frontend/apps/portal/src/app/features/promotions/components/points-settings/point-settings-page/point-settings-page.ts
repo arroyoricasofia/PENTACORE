@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TableModule } from 'primeng/table';
@@ -43,7 +44,13 @@ interface PointSetting {
   templateUrl: './point-settings-page.html',
   styleUrl: './point-settings-page.scss',
 })
-export class PointSettingsPage {
+export class PointSettingsPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Point Settings | Pentacore');
+  }
+
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);

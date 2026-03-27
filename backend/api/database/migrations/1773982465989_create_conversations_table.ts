@@ -10,6 +10,7 @@ export default class extends BaseSchema {
       table.enum('channel', Object.values(ConversationChannel)).notNullable()
       table.uuid('customer_id').references('users.id').nullable()
       table.string('external_sender_id').nullable()
+      table.string('external_sender_name').nullable()
       table.string('facebook_page_id').nullable()
       table.string('channel_conversation_id').nullable()
       table.enum('priority', Object.values(ConversationPriority)).defaultTo('normal')

@@ -1,0 +1,115 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
+import logger from '@adonisjs/core/services/logger'
+import { RefundRequestsService } from '#services/refund_requests_service'
+import {
+  RefundRequestCreateSchema,
+  RefundRequestUpdateSchema,
+  RefundRequestIndexSchema,
+} from '@pentacore/validators'
+import { z } from 'zod'
+
+@inject()
+export default class RefundRequestsController {
+  constructor(protected service: RefundRequestsService) {}
+
+  async index({ request, response }: HttpContext) {
+    logger.info('RefundRequestsController index called')
+    const validateRequest = RefundRequestIndexSchema.safeParse(request.qs())
+
+    if (!validateRequest.success) {
+      return response.badRequest(validateRequest.error)
+    }
+
+    const requests = await this.service.index(validateRequest.data)
+    return response.ok({ data: requests })
+  }
+
+  async show({ params, response }: HttpContext) {
+    logger.info('RefundRequestsController show called', { params })
+    const id = z.coerce.number().safeParse(params.id)
+
+    if (!id.success) {
+      return response.badRequest(id.error)
+    }
+
+    const request = await this.service.show(id.data)
+    return response.ok({ data: request })
+  }
+
+  async store({ auth, request, response }: HttpContext) {
+    logger.info('RefundRequestsController store called', { body: request.body() })
+    const validateRequest = RefundRequestCreateSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      return response.badRequest(validateRequest.error)
+    }
+
+    const refundRequest = await this.service.store(validateRequest.data, auth.user!.id)
+    return response.created({ data: refundRequest })
+  }
+
+  async update({ params, request, response }: HttpContext) {
+    logger.info('RefundRequestsController update called', { params, body: request.body() })
+    const id = z.coerce.number().safeParse(params.id)
+    const validateRequest = RefundRequestUpdateSchema.safeParse(request.body())
+
+    if (!id.success || !validateRequest.success) {
+      return response.badRequest({
+        idError: !id.success ? id.error : null,
+        bodyError: !validateRequest.success ? validateRequest.error : null,
+      })
+    }
+
+    const result = await this.service.update(id.data, validateRequest.data)
+    return response.ok({ data: result })
+  }
+
+  async destroy({ params, response }: HttpContext) {
+    logger.info('RefundRequestsController destroy called', { params })
+    const id = z.coerce.number().safeParse(params.id)
+
+    if (!id.success) {
+      return response.badRequest(id.error)
+    }
+
+    await this.service.destroy(id.data)
+    return response.noContent()
+  }
+
+  async approve({ auth, params, request, response }: HttpContext) {
+    logger.info('RefundRequestsController approve called', { params })
+    const id = z.coerce.number().safeParse(params.id)
+
+    if (!id.success) {
+      return response.badRequest(id.error)
+    }
+
+    const result = await this.service.approve(id.data, auth.user!.id, request.body())
+    return response.ok({ data: result })
+  }
+
+  async reject({ auth, params, response }: HttpContext) {
+    logger.info('RefundRequestsController reject called', { params })
+    const id = z.coerce.number().safeParse(params.id)
+
+    if (!id.success) {
+      return response.badRequest(id.error)
+    }
+
+    const result = await this.service.reject(id.data, auth.user!.id)
+    return response.ok({ data: result })
+  }
+
+  async complete({ params, response }: HttpContext) {
+    logger.info('RefundRequestsController complete called', { params })
+    const id = z.coerce.number().safeParse(params.id)
+
+    if (!id.success) {
+      return response.badRequest(id.error)
+    }
+
+    const result = await this.service.complete(id.data)
+    return response.ok({ data: result })
+  }
+}

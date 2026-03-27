@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -41,6 +42,8 @@ export interface EventDetails {
   styleUrls: ['./event-details-page.scss'],
 })
 export class EventDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
@@ -66,6 +69,7 @@ export class EventDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Event Details | Pentacore');
     const id = this.route.snapshot.paramMap.get('events_id');
     const qp = this.route.snapshot.queryParamMap;
 

@@ -24,7 +24,7 @@ export default class ConversationController {
     try {
       const result = await this.conversations.list(validateRequest.data)
       logger.info('Successfully retrieved conversations index', result)
-      return response.ok(result)
+      return response.ok({ data: result })
     } catch (error) {
       logger.error('Unable to retrieve conversations index', error)
       return response.internalServerError({ message: 'Unable to retrieve conversations index' })
@@ -107,6 +107,20 @@ export default class ConversationController {
       return response.internalServerError({
         message: 'Unable to retrieve conversation stream info',
       })
+    }
+  }
+
+  async myActive({ auth, response }: HttpContext) {
+    logger.info('Retrieving active conversation for authenticated customer')
+    const user = await auth.getUserOrFail()
+
+    try {
+      const result = await this.conversations.getMyActive(user.id)
+      logger.info('Successfully retrieved active conversation for customer %s', user.id)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to retrieve active conversation', error)
+      return response.internalServerError({ message: 'Unable to retrieve active conversation' })
     }
   }
 }

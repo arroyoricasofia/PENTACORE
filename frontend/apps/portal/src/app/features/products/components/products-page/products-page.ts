@@ -1,5 +1,6 @@
+import { Title } from '@angular/platform-browser';
 import {CommonModule, NgOptimizedImage} from '@angular/common';
-import {Component, effect, inject, input, OnInit, untracked, ViewChild, signal} from '@angular/core';
+import { Component, effect, inject, input, OnInit, untracked, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ConfirmationService, MenuItem, TreeNode } from 'primeng/api';
@@ -50,6 +51,8 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
   styleUrl: './products-page.scss',
 })
 export class ProductsPage implements OnInit {
+  private titleService = inject(Title);
+
   @ViewChild('actionMenu') actionMenu!: Menu;
   protected store = inject(ProductsStore);
   protected categoriesStore = inject(CategoriesStore);
@@ -139,6 +142,7 @@ export class ProductsPage implements OnInit {
   selectedStatus: string | null = null;
 
   ngOnInit(): void {
+    this.titleService.setTitle('Products | Pentacore');
     this.store.load(this.store.apiParams);
 
     const toast = this.route.snapshot.queryParamMap.get('toast');

@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FloatLabelModule } from 'primeng/floatlabel';
@@ -68,6 +69,8 @@ interface VariationAttribute {
   styleUrl: './create-category.scss',
 })
 export class CreateCategory implements OnInit {
+  private titleService = inject(Title);
+
   categoryForm: FormGroup;
   attributes: VariationAttribute[] = [];
 
@@ -110,6 +113,7 @@ export class CreateCategory implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Create Category | Pentacore');
     this.categoryId = this.route.snapshot.queryParamMap.get('id');
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit'
   }
@@ -136,6 +140,19 @@ export class CreateCategory implements OnInit {
   addValue(attribute: VariationAttribute): void {
     const rawVal = attribute.newValue.trim();
     if (rawVal) {
+      const isDuplicate = attribute.values.some(
+        (v) => v.label.toLowerCase() === rawVal.toLowerCase()
+      );
+
+      if (isDuplicate) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Duplicate Value',
+          detail: `The value "${rawVal}" is already added.`,
+        });
+        return;
+      }
+
       attribute.values.push({
         id: Date.now().toString(),
         label: rawVal,

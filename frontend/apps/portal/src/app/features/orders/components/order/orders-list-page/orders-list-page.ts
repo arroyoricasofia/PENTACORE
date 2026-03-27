@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -25,7 +26,13 @@ import { OrderFilter, OrdersFilterModal } from '../../orders-filter-modal/orders
   templateUrl: './orders-list-page.html',
   styleUrl: './orders-list-page.scss',
 })
-export class OrdersListPage {
+export class OrdersListPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Orders | Pentacore');
+  }
+
   private router = inject(Router);
 
   showFilterDialog = false;

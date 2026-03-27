@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -31,6 +32,8 @@ import { finalize } from 'rxjs';
   styleUrl: './suppliers-page.scss',
 })
 export class SuppliersPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
@@ -44,6 +47,7 @@ export class SuppliersPage implements OnInit {
   loading = false;
 
   ngOnInit(): void {
+    this.titleService.setTitle('Suppliers | Pentacore');
     this.loadSuppliers();
 
     const toast = this.route.snapshot.queryParamMap.get('toast');

@@ -1,0 +1,153 @@
+<!-- Floating Chat Button -->
+@if (!isOpen) {
+  <button
+    class="chat-fab"
+    (click)="toggleChat()"
+    aria-label="Open chat"
+  >
+    <i class="pi pi-comment"></i>
+    @if (unreadCount > 0) {
+      <span class="chat-badge">{{ unreadCount }}</span>
+    }
+  </button>
+}
+
+<!-- Chat Window -->
+@if (isOpen) {
+  <div class="chat-window" role="dialog" aria-label="PentaCore Support Chat">
+    <!-- Header -->
+    <header class="chat-header">
+      <strong>PentaCore Support</strong>
+      <button
+        class="chat-close"
+        (click)="closeChat()"
+        aria-label="Close chat"
+      >
+        <i class="pi pi-times"></i>
+      </button>
+    </header>
+
+    <!-- Body -->
+    <div class="chat-body" #chatBody>
+      @if (isLoading) {
+        <div class="chat-loading">
+          <p-progressSpinner
+            strokeWidth="3"
+            [style]="{ width: '2rem', height: '2rem' }"
+          />
+        </div>
+      } @else {
+        <!-- Load Older Messages -->
+        @if (hasMoreMessages) {
+          <div class="load-older">
+            <button
+              class="load-older-btn"
+              (click)="loadPreviousMessages()"
+              [disabled]="isLoadingOlderMessages"
+            >
+              @if (isLoadingOlderMessages) {
+                Loading...
+              } @else {
+                Load earlier messages
+              }
+            </button>
+          </div>
+        }
+
+        <!-- Welcome Bubbles (show when no messages) -->
+        @if (messages.length === 0) {
+          <div class="welcome-bubbles">
+            <div class="bubble system">
+              <p>Prefer to talk? <a href="/contact-us">Call us</a></p>
+            </div>
+            <div class="bubble system">
+              <p>Hi! How can we help you?</p>
+            </div>
+          </div>
+        }
+
+        <!-- Messages -->
+        @for (msg of messages; track msg.id) {
+          <div
+            class="bubble"
+            [class.outbound]="msg.direction === MessageDirection.INBOUND"
+            [class.inbound]="msg.direction === MessageDirection.OUTBOUND"
+          >
+            @if (msg.body) {
+              <p class="msg-text">{{ msg.body }}</p>
+            }
+
+            @if (msg.attachments && msg.attachments.length > 0) {
+              <div class="msg-attachments">
+                @for (att of msg.attachments; track att.id) {
+                  @if (isImageAttachment(att.url)) {
+                    <img
+                      [src]="getAttachmentUrl(att.url)"
+                      alt="Attachment"
+                      class="attachment-img"
+                      loading="lazy"
+                    />
+                  } @else {
+                    <a
+                      [href]="getAttachmentUrl(att.url)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="attachment-link"
+                    >
+                      <i class="pi pi-file"></i> Download file
+                    </a>
+                  }
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Composer -->
+    <footer class="chat-composer">
+      <label class="file-btn" aria-label="Attach file">
+        <i class="pi pi-paperclip"></i>
+        <input
+          type="file"
+          multiple
+          (change)="onFileSelect($event)"
+          hidden
+        />
+      </label>
+
+      <input
+        type="text"
+        class="chat-input"
+        placeholder="Type a message..."
+        [(ngModel)]="newMessage"
+        (keydown.enter)="sendMessage()"
+        [disabled]="isSending"
+      />
+
+      <button
+        class="send-btn"
+        (click)="sendMessage()"
+        [disabled]="isSending || (!newMessage.trim() && selectedFiles.length === 0)"
+        aria-label="Send message"
+      >
+        <i class="pi pi-send"></i>
+      </button>
+    </footer>
+
+    <!-- Selected Files Preview -->
+    @if (selectedFiles.length > 0) {
+      <div class="file-preview">
+        @for (file of selectedFiles; track file.name; let i = $index) {
+          <span class="file-chip">
+            {{ file.name }}
+            <button type="button" class="remove-file-btn" (click)="removeFile(i)" aria-label="Remove file">
+              <i class="pi pi-times"></i>
+            </button>
+          </span>
+        }
+      </div>
+    }
+  </div>
+}

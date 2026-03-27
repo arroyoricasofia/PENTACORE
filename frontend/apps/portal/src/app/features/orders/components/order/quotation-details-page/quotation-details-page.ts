@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,6 +17,8 @@ import { ConfirmationService, MessageService } from 'primeng/api';
   styleUrl: './quotation-details-page.scss',
 })
 export class QuotationDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -53,6 +56,7 @@ export class QuotationDetailsPage implements OnInit {
   }
 
   ngOnInit() {
+    this.titleService.setTitle('Quotation Details | Pentacore');
     this.orderId = this.route.snapshot.paramMap.get('order-id');
   }
 

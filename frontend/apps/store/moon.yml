@@ -23,7 +23,6 @@ tasks:
       - 'models:build'
       - 'utils:build'
       - 'validators:build'
-      - 'ui:build'
 
   start:
     command: 'pnpm exec ng serve store'

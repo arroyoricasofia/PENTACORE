@@ -11,12 +11,6 @@ export default class extends BaseSchema {
       table.string('slug').notNullable().unique()
       table.enum('measurement', Object.values(ProductUnit)).notNullable()
       table.string('path').nullable()
-      table
-        .integer('return_policy_id')
-        .unsigned()
-        .nullable()
-        .references('return_policies.id')
-        .onDelete('SET NULL')
       table.timestamp('created_at')
       table.timestamp('updated_at')
       table.timestamp('deleted_at').nullable()

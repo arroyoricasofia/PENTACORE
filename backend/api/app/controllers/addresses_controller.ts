@@ -7,8 +7,8 @@ import logger from '@adonisjs/core/services/logger'
 export default class AddressesController {
   constructor(protected address: AddressService) {}
 
-  async getCountries({ params, response }: HttpContext) {
-    logger.info('Fetching countries', { params })
+  async getCountries({ response }: HttpContext) {
+    logger.info('Fetching countries')
 
     const countries = await this.address.getCountries()
     return response.ok({ data: countries })

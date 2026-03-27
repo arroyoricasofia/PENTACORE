@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, Input, Output, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
@@ -30,7 +31,13 @@ export interface AccountFilter {
   templateUrl: './accounts-filter-modal.html',
   styleUrl: './accounts-filter-modal.scss',
 })
-export class AccountsFilterModal {
+export class AccountsFilterModal implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Accounts | Pentacore');
+  }
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<AccountFilter>();

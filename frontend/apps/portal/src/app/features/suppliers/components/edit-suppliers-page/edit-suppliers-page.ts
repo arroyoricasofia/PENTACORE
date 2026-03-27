@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
@@ -37,6 +38,8 @@ import { Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
   styleUrl: './edit-suppliers-page.scss',
 })
 export class EditSuppliersPage implements OnInit {
+  private titleService = inject(Title);
+
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private fb = inject(FormBuilder);
@@ -56,6 +59,7 @@ export class EditSuppliersPage implements OnInit {
   cities: PsgcCityMunicipality[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Edit Supplier | Pentacore');
     this.supplierId = this.route.snapshot.paramMap.get('supplier_id') ?? '';
 
     this.supplierForm = this.fb.group({

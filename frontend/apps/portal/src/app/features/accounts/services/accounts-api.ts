@@ -38,10 +38,6 @@ export class AccountsApiService {
     return this.http.patch<User>(`${this.base}/${id}/update-warehouse-permission`, dto);
   }
 
-  resetPassword(id: string): Observable<string> {
-    return this.http.patch<string>(`${this.base}/${id}/reset-password`, {});
-  }
-
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }

@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -35,7 +36,13 @@ interface Customer {
   templateUrl: './customers-page.html',
   styleUrl: './customers-page.scss',
 })
-export class CustomersPage {
+export class CustomersPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Customers | Pentacore');
+  }
+
   private router = inject(Router);
 
   showCreateDialog = false;

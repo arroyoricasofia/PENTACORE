@@ -7,7 +7,7 @@ import { ProductApiService } from '../services/product-api';
 import { VariationApiService } from '../services/variation-api';
 import { ProductImageApiService } from '../services/product-image-api';
 import { Product, Variation } from '@pentacore/models';
-import { ProductUpdateBasicInfoRequest } from '@pentacore/validators';
+import { ProductUpdateBasicInfoRequest, ProductUpdateReturnPolicyRequest } from '@pentacore/validators';
 
 interface ProductDetailState {
   productInfo: Product | null;
@@ -81,6 +81,27 @@ export const ProductDetailStore = signalStore(
             productInfo: {
               ...current,
               description: content,
+            },
+          });
+        })
+      );
+    },
+
+    updateReturnPolicy(
+      dto: ProductUpdateReturnPolicyRequest
+    ): ReturnType<typeof api.updateReturnPolicy> {
+      const product = store.productInfo();
+      if (!product) throw new Error('No product loaded');
+
+      return api.updateReturnPolicy(product.id, dto).pipe(
+        tap((updated) => {
+          const current = store.productInfo();
+          if (!current) return;
+          patchState(store, {
+            productInfo: {
+              ...current,
+              returnPolicyId: updated.returnPolicyId,
+              returnPolicy: updated.returnPolicy,
             },
           });
         })

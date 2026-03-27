@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -72,6 +73,8 @@ interface Attachment {
   styleUrl: './create-adjustments.scss',
 })
 export class CreateAdjustments implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -132,6 +135,7 @@ export class CreateAdjustments implements OnInit {
   adjustmentItems: AdjustmentItem[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Create Adjustment | Pentacore');
     this.isLoadingWarehouses = true;
     this.warehouseApi.getAll().subscribe({
       next: (warehouses: Warehouse[]) => {

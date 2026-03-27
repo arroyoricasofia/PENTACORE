@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -82,6 +83,8 @@ function getSupplyLabel(value: string): string {
   styleUrl: './adjustment-details.scss',
 })
 export class AdjustmentDetails implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
@@ -102,6 +105,7 @@ export class AdjustmentDetails implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Adjustment Details | Pentacore');
     const id = this.route.snapshot.queryParamMap.get('id');
 
     if (id) {

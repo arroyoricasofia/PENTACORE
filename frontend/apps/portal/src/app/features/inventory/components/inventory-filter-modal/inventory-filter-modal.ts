@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, EventEmitter, Input, OnInit, OnChanges, SimpleChanges, Output, inject } from '@angular/core';
 import { DialogModule } from 'primeng/dialog';
 import { TreeSelectModule } from 'primeng/treeselect';
@@ -31,6 +32,8 @@ interface Status {
   styleUrl: './inventory-filter-modal.scss',
 })
 export class InventoryFilterModal implements OnInit, OnChanges {
+  private titleService = inject(Title);
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<{ category: TreeNode | null; statuses: Status[] }>();
@@ -50,6 +53,7 @@ export class InventoryFilterModal implements OnInit, OnChanges {
   }
 
   ngOnInit() {
+    this.titleService.setTitle('Inventory | Pentacore');
     this.statuses = [
       { key: InventoryStatus.IN_STOCK, name: 'In Stock' },
       { key: InventoryStatus.LOW_STOCK, name: 'Low Stock' },

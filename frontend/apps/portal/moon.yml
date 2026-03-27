@@ -33,7 +33,6 @@ tasks:
       - 'models:build'
       - 'utils:build'
       - 'validators:build'
-      - 'ui:build'
 
   watch:
     command: 'pnpm exec ng build portal --watch --configuration development'

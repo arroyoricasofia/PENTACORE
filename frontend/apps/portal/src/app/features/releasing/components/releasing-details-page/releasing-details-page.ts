@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -80,6 +81,8 @@ interface Warehouse {
   styleUrl: './releasing-details-page.scss',
 })
 export class ReleasingDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
@@ -186,6 +189,7 @@ export class ReleasingDetailsPage implements OnInit {
   releaseImages: UploadedImage[] = [{ preview: '', file: new File([], '') }];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Releasing Details | Pentacore');
     this.orderId = this.route.snapshot.queryParamMap.get('id');
     this.isReadOnly = this.route.snapshot.queryParamMap.get('mode') === 'view';
     // TODO: fetch order details by this.orderId

@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { TabsModule } from 'primeng/tabs';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -10,11 +11,14 @@ import { filter } from 'rxjs';
   styleUrl: './promotions-layout.scss',
 })
 export class PromotionsLayout implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
 
   activeTab = 'events';
 
   ngOnInit(): void {
+    this.titleService.setTitle('Promotions | Pentacore');
     this.setActiveTab(this.router.url);
 
     this.router.events

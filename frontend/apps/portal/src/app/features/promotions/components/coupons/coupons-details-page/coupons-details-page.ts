@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -24,6 +25,8 @@ interface UsageHistoryEntry {
   styleUrl: './coupons-details-page.scss',
 })
 export class CouponsDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
@@ -52,6 +55,7 @@ export class CouponsDetailsPage implements OnInit {
   usageHistory: UsageHistoryEntry[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Coupon Details | Pentacore');
     this.couponId = this.route.snapshot.paramMap.get('coupon-id') ?? '';
   }
 

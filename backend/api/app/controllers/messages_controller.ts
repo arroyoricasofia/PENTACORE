@@ -27,7 +27,7 @@ export default class MessageController {
     try {
       const result = await this.messages.list(validateConversationId.data, validatePage.data)
       logger.info('Successfully retrieved messages index', { total: result.meta.total })
-      return response.ok(result)
+      return response.ok({ data: result })
     } catch (error) {
       logger.error('Unable to retrieve messages index', error)
       return response.internalServerError({ message: 'Unable to retrieve messages index' })
@@ -73,6 +73,25 @@ export default class MessageController {
     } catch (error) {
       logger.error('Unable to create new message', error)
       return response.internalServerError({ message: 'Unable to create new message' })
+    }
+  }
+
+  async markAsRead({ params, response }: HttpContext) {
+    logger.info('Marking messages as read', { params })
+    const validateConversationId = z.uuid().safeParse(params.conversation_id)
+
+    if (!validateConversationId.success) {
+      logger.error('Invalid conversation ID', { params, error: validateConversationId.error })
+      return response.badRequest(validateConversationId.error)
+    }
+
+    try {
+      const result = await this.messages.markAsRead(validateConversationId.data)
+      logger.info('Successfully marked messages as read', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to mark messages as read', error)
+      return response.internalServerError({ message: 'Unable to mark messages as read' })
     }
   }
 }

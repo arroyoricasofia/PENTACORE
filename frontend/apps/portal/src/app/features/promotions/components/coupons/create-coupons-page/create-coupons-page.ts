@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -78,6 +79,8 @@ export interface CouponPayload {
   styleUrl: './create-coupons-page.scss',
 })
 export class CreateCouponsPage implements OnInit {
+  private titleService = inject(Title);
+
   @Input() mode: 'create' | 'edit' = 'create';
   @Output() cancelled = new EventEmitter<void>();
   @Output() saved = new EventEmitter<CouponPayload>();
@@ -154,6 +157,7 @@ export class CreateCouponsPage implements OnInit {
     return this.form.get('validityMode')?.value;
   }
   ngOnInit(): void {
+    this.titleService.setTitle('Create Coupon | Pentacore');
     this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/promotions/coupons';
 
     this.form = this.fb.group(

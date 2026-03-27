@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -24,6 +25,8 @@ import { ActivatedRoute, Router } from '@angular/router';
   styleUrl: './refunds-page.scss',
 })
 export class RefundsPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -87,6 +90,7 @@ export class RefundsPage implements OnInit {
   ];
 
   ngOnInit() {
+    this.titleService.setTitle('Refunds | Pentacore');
     this.route.snapshot.paramMap.get('request_id');
   }
 

@@ -1,8 +1,48 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Meta, User } from '@pentacore/models';
-import { EmployeeIndexRequest } from '@pentacore/validators';
-import { Observable } from 'rxjs';
+import { Meta, Role, User, WarehouseScope } from '@pentacore/models';
+import { CreateEmployeeRequest, EmployeeIndexRequest } from '@pentacore/validators';
+import { map, Observable } from 'rxjs';
+
+interface RawRole {
+  id: number;
+  role_name?: string;
+  roleName?: string;
+  description?: string | null;
+  isActive?: boolean;
+  is_active?: boolean;
+  createdAt?: string | null;
+  created_at?: string | null;
+  updatedAt?: string | null;
+  updated_at?: string | null;
+  [key: string]: unknown;
+}
+
+interface RawUser {
+  id: string;
+  email: string;
+  first_name?: string | null;
+  firstName?: string | null;
+  last_name?: string | null;
+  lastName?: string | null;
+  name?: string | null;
+  is_active?: boolean | null;
+  isActive?: boolean | null;
+  created_at?: string | null;
+  createdAt?: string | null;
+  last_login_at?: string | null;
+  lastLogin_At?: string | null;
+  lastLoginAt?: string | null;
+  roles?: RawRole[] | null;
+  userType?: number;
+  user_type?: number;
+  [key: string]: unknown;
+}
+
+interface RawGetAccountsResponse {
+  meta: Meta;
+  data: RawUser[];
+}
 
 export interface GetAccountsResponse {
   meta: Meta;
@@ -18,8 +58,9 @@ export type GetAccountsRequest = EmployeeIndexRequest & {
 @Injectable({
   providedIn: 'root',
 })
-export class AccountsApi {
+export class AccountsApiService {
   private http = inject(HttpClient);
+  private base = 'employees';
 
   getAccounts(request?: GetAccountsRequest): Observable<GetAccountsResponse> {
     let params = new HttpParams();
@@ -45,26 +86,59 @@ export class AccountsApi {
       }
     }
 
-    return this.http.get<GetAccountsResponse>('employees', { params });
+    return this.http.get<RawGetAccountsResponse>('employees', { params }).pipe(
+      map((res) => {
+        return {
+          meta: res.meta,
+          data: (res.data ?? []).map((user: RawUser) => this.mapUser(user)),
+        };
+      })
+    );
+  }
+
+  create(dto: CreateEmployeeRequest): Observable<User> {
+    return this.http.post<RawUser>(this.base, dto).pipe(map((user) => this.mapUser(user)));
   }
 
   updateAccount(id: string, data: Partial<User>): Observable<User> {
-    return this.http.patch<User>(`employees/${id}`, data);
-  }
-
-  deactivateAccount(id: string): Observable<void> {
-    return this.http.patch<void>(`employees/${id}/deactivate`, {});
-  }
-
-  reactivateAccount(id: string): Observable<void> {
-    return this.http.patch<void>(`employees/${id}/reactivate`, {});
+    return this.http.patch<RawUser>(`${this.base}/${id}`, data).pipe(map((user) => this.mapUser(user)));
   }
 
   setActive(id: string): Observable<void> {
-    return this.http.patch<void>(`employees/${id}/set-active`, {});
+    return this.http.patch<void>(`${this.base}/${id}/set-active`, {});
   }
 
   setInactive(id: string): Observable<void> {
-    return this.http.patch<void>(`employees/${id}/set-inactive`, {});
+    return this.http.patch<void>(`${this.base}/${id}/set-inactive`, {});
+  }
+
+  resetPassword(id: string): Observable<{ password: string }> {
+    return this.http.patch<{ password: string }>(`${this.base}/${id}/reset-password`, {});
+  }
+
+  updateRole(id: string, roleId: number): Observable<User> {
+    return this.http.patch<RawUser>(`${this.base}/${id}/update-role/${roleId}`, {}).pipe(map((user) => this.mapUser(user)));
+  }
+
+  updateWarehousePermission(id: string, dto: { scope: WarehouseScope; warehouses: string[] }): Observable<User> {
+    return this.http.patch<RawUser>(`${this.base}/${id}/update-warehouse-permission`, dto).pipe(map((user) => this.mapUser(user)));
+  }
+
+  private mapUser(user: RawUser): User {
+    const firstName = user.first_name ?? user.firstName ?? '';
+    const lastName = user.last_name ?? user.lastName ?? '';
+    return {
+      ...(user as unknown as User),
+      firstName,
+      lastName,
+      name: user.name ?? `${firstName} ${lastName}`.trim(),
+      roles: (user.roles ?? []).map((r: RawRole) => ({
+        ...(r as unknown as Role),
+        roleName: r.role_name ?? r.roleName ?? '',
+      })),
+      isActive: !!(user.is_active ?? user.isActive),
+      createdAt: user.created_at ?? user.createdAt ?? null,
+      lastLoginAt: user.last_login_at ?? user.lastLogin_At ?? user.lastLoginAt ?? null,
+    };
   }
 }

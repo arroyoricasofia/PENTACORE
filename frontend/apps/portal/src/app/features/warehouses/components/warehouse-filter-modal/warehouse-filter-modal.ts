@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -27,6 +28,8 @@ export interface WarehouseFilters {
   styleUrl: './warehouse-filter-modal.scss',
 })
 export class WarehouseFilterModal implements OnInit {
+  private titleService = inject(Title);
+
   private accountsApi = inject(AccountsApiService);
   private addressApi = inject(AddressApiService);
   private cdr = inject(ChangeDetectorRef);
@@ -61,6 +64,7 @@ export class WarehouseFilterModal implements OnInit {
   locationError = '';
 
   ngOnInit(): void {
+    this.titleService.setTitle('Warehouses | Pentacore');
     this.loadManagedByOptions();
     this.loadLocationOptions();
   }
