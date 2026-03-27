@@ -199,7 +199,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
   onFilter(): void {}
 
   onSuppliers(): void {
-    this.router.navigate(['/receiving/suppliers']);
+    // this.router.navigate(['/receiving/suppliers']);
   }
 
   onAddNew(): void {

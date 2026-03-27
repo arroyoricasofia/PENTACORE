@@ -19,7 +19,10 @@ export interface SupplyItem {
   productName: string;
   variant: string;
   sku: string;
-  currentStock: number;
+  currentStock: number; // total (good + semiDamaged + damaged - reserved)
+  stockGood: number;
+  stockSemiDamaged: number;
+  stockDamaged: number;
   status: InventoryStatus;
   unit: string;
   selected: boolean;
@@ -140,6 +143,9 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
             variant: inv.variation?.name || 'Unknown Variant',
             sku: inv.variation?.sku || 'N/A',
             currentStock: available,
+            stockGood: inv.good,
+            stockSemiDamaged: inv.semiDamaged,
+            stockDamaged: inv.damaged,
             status: itemStatus,
             unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
             selected: false,
@@ -232,6 +238,15 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
     }));
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
+  }
+
+  getDisplayStock(item: SupplyItem): number {
+    switch (this.selectedSupplyType) {
+      case SupplyType.GOOD: return item.stockGood;
+      case SupplyType.SEMI_DAMAGED: return item.stockSemiDamaged;
+      case SupplyType.DAMAGED: return item.stockDamaged;
+      default: return item.currentStock;
+    }
   }
 
   getRowClass(status: InventoryStatus): string {

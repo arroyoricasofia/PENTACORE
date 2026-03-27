@@ -14,7 +14,7 @@ export class AuthApiService {
   private http = inject(HttpClient);
 
   login(dto: LoginRequest): Observable<{ message: string; user: User }> {
-    return this.http.post<{ message: string; user: User }>('login', dto);
+    return this.http.post<{ message: string; user: User }>('employee/login', dto);
   }
 
   logout(): Observable<{ message: string }> {

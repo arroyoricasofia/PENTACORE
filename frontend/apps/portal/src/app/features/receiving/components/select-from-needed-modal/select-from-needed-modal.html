@@ -93,7 +93,7 @@
                 <p class="itemVariant">{{ item.variant }}</p>
                 <p class="itemSku">{{ item.sku }}</p>
               </td>
-              <td class="colStock">{{ item.currentStock }}</td>
+              <td class="colStock">{{ getDisplayStock(item) }}</td>
               <td class="colUnit">{{ item.unit }}</td>
             </tr>
           }

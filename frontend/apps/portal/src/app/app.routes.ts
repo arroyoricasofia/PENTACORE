@@ -60,6 +60,7 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/receiving/receiving.routes').then(m => m.RECEIVING_ROUTES),
       },
+      /*
       {
         path: 'suppliers',
         loadChildren: () =>
@@ -69,6 +70,7 @@ export const routes: Routes = [
         path: 'suppliers',
         loadChildren: () => import('./features/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
       },
+      */
       {
         path: 'releasing',
         loadChildren: () =>
