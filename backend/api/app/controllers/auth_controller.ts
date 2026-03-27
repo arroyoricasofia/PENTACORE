@@ -40,8 +40,8 @@ export default class AuthController {
     })
   }
 
-  async login({ request, response, auth }: HttpContext) {
-    logger.info('logging in user', request.body())
+  async customerLogin({ request, response, auth }: HttpContext) {
+    logger.info('logging in customer', request.body())
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -54,6 +54,69 @@ export default class AuthController {
       validateRequest.data.email,
       validateRequest.data.password
     )
+
+    if (user.userType !== UserType.CUSTOMER) {
+      logger.warn('Invalid customer login, employee tried to log in')
+      return response.badRequest('This user is not a customer, register a new account')
+    }
+
+    await auth.use('web').login(user, validateRequest.data.rememberMe)
+
+    user.lastLoginAt = DateTime.now()
+    await user.save()
+
+    logger.info(`User ${user.normalizedUsername} logged in`)
+    response.ok({ message: 'User logged in successfully', user })
+  }
+
+  async rootLogin({ request, response, auth }: HttpContext) {
+    logger.info('logging in root administrator', request.body())
+    const validateRequest = LoginRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.info(validateRequest.error)
+      logger.error('Invalid login request', validateRequest.error)
+      return response.badRequest('Invalid login request')
+    }
+
+    const user = await User.verifyCredentials(
+      validateRequest.data.email,
+      validateRequest.data.password
+    )
+
+    if (user.userType !== UserType.EMPLOYEE) {
+      logger.warn('Invalid root login')
+      return response.badRequest('Invalid login request')
+    }
+
+    await auth.use('web').login(user, validateRequest.data.rememberMe)
+
+    user.lastLoginAt = DateTime.now()
+    await user.save()
+
+    logger.info(`User ${user.normalizedUsername} logged in`)
+    response.ok({ message: 'User logged in successfully', user })
+  }
+
+  async employeeLogin({ request, response, auth }: HttpContext) {
+    logger.info('logging in employee', request.body())
+    const validateRequest = LoginRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.info(validateRequest.error)
+      logger.error('Invalid login request', validateRequest.error)
+      return response.badRequest('Invalid login request')
+    }
+
+    const user = await User.verifyCredentials(
+      validateRequest.data.email,
+      validateRequest.data.password
+    )
+
+    if (user.userType !== UserType.EMPLOYEE) {
+      logger.warn('Invalid employee login, customer tried to log in')
+      return response.badRequest('Invalid login request')
+    }
 
     await auth.use('web').login(user, validateRequest.data.rememberMe)
 

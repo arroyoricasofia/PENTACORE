@@ -57,7 +57,7 @@ export default class PhysicalCountReportItemsController {
       logger.error('Error updating physical count report item', {
         report: validateReportId.data,
         variation: validateVariationId.data,
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
       })
       return response.internalServerError({
         message: 'An error occurred while updating the physical count report item',

@@ -19,7 +19,7 @@ export class AuthApiService {
   }
 
   login(dto: LoginRequest): Observable<{ message: string; user: User }> {
-    return this.http.post<{ message: string; user: User }>('login', dto);
+    return this.http.post<{ message: string; user: User }>('root/login', dto);
   }
 
   logout(): Observable<{ message: string }> {

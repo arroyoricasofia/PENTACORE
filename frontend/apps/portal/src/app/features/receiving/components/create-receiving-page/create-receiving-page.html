@@ -22,6 +22,7 @@
             optionLabel="label"
             optionValue="value"
             (onChange)="setOrderType($event.value)"
+            [allowEmpty]="false"
           />
         </div>
       </div>
@@ -52,17 +53,6 @@
         </div>
       </div>
 
-      <div class="formRow">
-        <span class="formLabel">Reference Name:</span>
-        <div class="field-wrap">
-          <input pInputText [(ngModel)]="orderName" class="w-full" [ngClass]="{'ng-invalid': isNameInvalid, 'ng-dirty': isNameInvalid}" placeholder="Enter order name" />
-          @if (isNameInvalid) {
-          <span class="error-msg">
-            <i class="pi pi-exclamation-circle"></i> Reference Name is required
-          </span>
-          }
-        </div>
-      </div>
     </div>
 
     <div class="detailsCard">
@@ -70,35 +60,35 @@
 
       <div class="detailsGrid">
         <div class="detailRow">
-          <span class="detailLabel">Source:</span>
-          <div class="field-wrap">
-            @if (orderType === 'order') {
-            <p-select
-              [options]="supplierOptions"
-              [(ngModel)]="selectedSource"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Select supplier"
-              class="detailSelect"
-              [invalid]="isSourceInvalid"
-            />
-            } @else {
-            <p-select
-              [options]="warehouseSourceOptions"
-              [(ngModel)]="selectedSource"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Select warehouse source"
-              class="detailSelect"
-              [invalid]="isSourceInvalid"
-            />
-            }
-            @if (isSourceInvalid) {
-            <span class="error-msg">
-              <i class="pi pi-exclamation-circle"></i> Source is required
-            </span>
-            }
-          </div>
+          @if (orderType === 'transfer') {
+            <span class="detailLabel">Source:</span>
+            <div class="field-wrap">
+              <p-select
+                [options]="warehouseSourceOptions"
+                [(ngModel)]="selectedSource"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select warehouse source"
+                class="detailSelect"
+                [invalid]="isSourceInvalid"
+              />
+              @if (isSourceInvalid) {
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i> Source is required
+              </span>
+              }
+            </div>
+          } @else {
+            <span class="detailLabel">Proformative Invoice No:</span>
+            <div class="field-wrap">
+              <input pInputText [(ngModel)]="orderName" class="w-full" [ngClass]="{'ng-invalid': isNameInvalid, 'ng-dirty': isNameInvalid}" placeholder="Enter invoice number" />
+              @if (isNameInvalid) {
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i> Proforma Invoice Number is required
+              </span>
+              }
+            </div>
+          }
         </div>
 
 

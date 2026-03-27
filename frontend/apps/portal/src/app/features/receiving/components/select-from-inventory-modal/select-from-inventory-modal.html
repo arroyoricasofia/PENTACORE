@@ -99,7 +99,7 @@
                 <p class="itemSku">{{ item.sku }}</p>
               </td>
               <td class="colAlert">{{ item.alertLevel }} units</td>
-              <td class="colStock">{{ item.currentStock }}</td>
+              <td class="colStock">{{ getDisplayStock(item) }}</td>
               <td class="colOrder">
                 @if (item.orderAmount) {
                   <span

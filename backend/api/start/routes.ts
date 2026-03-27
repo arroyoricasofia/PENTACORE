@@ -17,7 +17,9 @@ transmit.registerRoutes()
 
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register'])
-router.post('/login', [controllers.Auth, 'login'])
+router.post('/employee/login', [controllers.Auth, 'employeeLogin'])
+router.post('/customer/login', [controllers.Auth, 'customerLogin'])
+router.post('/root/login', [controllers.Auth, 'rootLogin'])
 router.post('/restore/:id', [controllers.Auth, 'restore'])
 router.get('/auth/status', [controllers.Auth, 'status'])
 router.get('/csrf-token', async ({ response }) => {

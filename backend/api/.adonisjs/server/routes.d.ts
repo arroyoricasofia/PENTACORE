@@ -9,7 +9,9 @@ export type ScannedRoutes = {
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
     'auth.register': { paramsTuple?: []; params?: {} }
-    'auth.login': { paramsTuple?: []; params?: {} }
+    'auth.employee_login': { paramsTuple?: []; params?: {} }
+    'auth.customer_login': { paramsTuple?: []; params?: {} }
+    'auth.root_login': { paramsTuple?: []; params?: {} }
     'auth.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
@@ -340,7 +342,9 @@ export type ScannedRoutes = {
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
     'auth.register': { paramsTuple?: []; params?: {} }
-    'auth.login': { paramsTuple?: []; params?: {} }
+    'auth.employee_login': { paramsTuple?: []; params?: {} }
+    'auth.customer_login': { paramsTuple?: []; params?: {} }
+    'auth.root_login': { paramsTuple?: []; params?: {} }
     'auth.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'customers.store_address': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

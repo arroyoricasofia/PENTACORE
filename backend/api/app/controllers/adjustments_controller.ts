@@ -52,7 +52,9 @@ export default class AdjustmentsController {
       return response.ok(adjustment)
     } catch (error) {
       logger.error('unable to create new adjustment request', error)
-      return response.internalServerError({ message: error.message })
+      return response.internalServerError({
+        message: error instanceof Error ? error.message : 'unable to create new adjustment request',
+      })
     }
   }
 
@@ -103,7 +105,9 @@ export default class AdjustmentsController {
       return response.ok(updatedAdjustment)
     } catch (error) {
       logger.error('unable to update adjustment information', error)
-      return response.internalServerError({ message: error.message })
+      return response.internalServerError({
+        message: error instanceof Error ? error.message : 'unable to update adjustment information',
+      })
     }
   }
 
@@ -123,7 +127,9 @@ export default class AdjustmentsController {
       return response.ok({ message: 'adjustment request deleted successfully' })
     } catch (error) {
       logger.error('unable to delete adjustment request', error)
-      return response.internalServerError({ message: error.message })
+      return response.internalServerError({
+        message: error instanceof Error ? error.message : 'unable to delete adjustment request',
+      })
     }
   }
 
@@ -146,7 +152,9 @@ export default class AdjustmentsController {
       return response.ok(approvedAdjustment)
     } catch (error) {
       logger.error('unable to approve adjustment request', error)
-      return response.internalServerError({ message: error.message })
+      return response.internalServerError({
+        message: error instanceof Error ? error.message : 'unable to approve adjustment request',
+      })
     }
   }
 
@@ -169,7 +177,9 @@ export default class AdjustmentsController {
       return response.ok(rejectedAdjustment)
     } catch (error) {
       logger.error('unable to reject adjustment request', error)
-      return response.internalServerError({ message: error.message })
+      return response.internalServerError({
+        message: error instanceof Error ? error.message : 'unable to reject adjustment request',
+      })
     }
   }
 }

@@ -27,7 +27,7 @@ import {
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
 import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { SupplierApiService } from '../../../suppliers/services/supplier-api';
+// import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 
 import { InventoryOrderType, SupplyType } from '@pentacore/models';
@@ -89,7 +89,7 @@ export class CreateReceivingPage implements OnInit {
   private purchaseOrderApi = inject(PurchaseOrderApiService);
   private transferOrderApi = inject(TransferOrderApiService);
   private warehouseApi = inject(WarehouseApiService);
-  private supplierApi = inject(SupplierApiService);
+  // private supplierApi = inject(SupplierApiService);
   private inventoryApi = inject(InventoryApiService);
 
   orderType: OrderType = 'order';
@@ -121,17 +121,11 @@ export class CreateReceivingPage implements OnInit {
   submitted = false;
   isSubmitting = false;
 
-  /**
-   * Maps InventoryOrderType enum values to display labels.
-   * NOTE: No shared pipe exists in `shared/pipes/` for this mapping.
-   * The InventoryOrderType enum returns raw slugs ('purchase', 'transfer').
-   * This remains a local UI concern until a shared pipe is introduced.
-   */
   get orderTypeOptions(): { label: string; value: OrderType }[] {
-    return Object.values(InventoryOrderType).map(type => ({
-      label: this.getOrderTypeLabel(type),
-      value: type === InventoryOrderType.PURCHASE ? 'order' : 'transfer',
-    }));
+    return [
+      { label: 'Transfer', value: 'transfer' },
+      { label: 'Purchase', value: 'order' }
+    ];
   }
 
   private getOrderTypeLabel(type: InventoryOrderType): string {
@@ -143,15 +137,9 @@ export class CreateReceivingPage implements OnInit {
   }
 
   warehouseOptions: SelectOption[] = [];
-  supplierOptions: SelectOption[] = [];
+  // supplierOptions: SelectOption[] = [];
   warehouseSourceOptions: SelectOption[] = [];
 
-  /**
-   * Maps SupplyType enum values to display labels.
-   * NOTE: No shared pipe exists in `shared/pipes/` for this mapping.
-   * The SupplyType enum returns raw slugs ('good', 'semi damaged', 'damaged').
-   * This remains a local UI concern until a shared pipe is introduced.
-   */
   get supplyTypeOptions(): { label: string; value: SupplyType }[] {
     return Object.values(SupplyType).map(type => ({
       label: this.getSupplyTypeLabel(type),
@@ -184,6 +172,7 @@ export class CreateReceivingPage implements OnInit {
       error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load warehouses.' })
     });
 
+    /*
     this.supplierApi.getNames().subscribe({
       next: (response) => {
         const names = response.data || [];
@@ -191,6 +180,7 @@ export class CreateReceivingPage implements OnInit {
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load suppliers.' })
     });
+    */
   }
 
   updateWarehouseSourceOptions(): void {
@@ -250,11 +240,11 @@ export class CreateReceivingPage implements OnInit {
   }
 
   get isSourceInvalid(): boolean {
-    return this.submitted && !this.selectedSource;
+    return this.submitted && this.orderType === 'transfer' && !this.selectedSource;
   }
 
   get isNameInvalid(): boolean {
-    return this.submitted && !this.orderName.trim();
+    return this.submitted && this.orderType === 'order' && !this.orderName.trim();
   }
 
   get isArrivalInvalid(): boolean {
@@ -270,11 +260,14 @@ export class CreateReceivingPage implements OnInit {
   }
 
   get isFormValid(): boolean {
+    const isSourceOk = this.orderType === 'transfer' ? !!this.selectedSource : true;
+    const isNameOk = this.orderType === 'order' ? !!this.orderName.trim() : true;
+
     return (
       !!this.selectedWarehouse &&
-      !!this.selectedSource &&
+      isSourceOk &&
       !!this.expectedArrival &&
-      !!this.orderName.trim() &&
+      isNameOk &&
       this.items.length > 0 &&
       this.items.every(i => i.amount > 0 && (this.orderType !== 'transfer' || i.amount <= i.warehouseSupply))
     );
@@ -385,7 +378,7 @@ export class CreateReceivingPage implements OnInit {
     if (this.orderType === 'order') {
       const payload: PurchaseOrderCreateRequest = {
         name: this.orderName,
-        supplierId: this.selectedSource,
+        supplierId: 'pending', // Temporary dummy selection, UI is removed
         warehouseId: this.selectedWarehouse,
         expectedDeliveryDate: this.expectedArrival as Date,
         note: this.orderNote || undefined,
@@ -416,7 +409,7 @@ export class CreateReceivingPage implements OnInit {
       });
     } else {
       const payload: TransferOrderCreateRequest = {
-        name: this.orderName,
+        name: this.orderName || `TR-${Date.now()}`,
         fromWarehouseId: this.selectedSource,
         warehouseId: this.selectedWarehouse,
         expectedDeliveryDate: this.expectedArrival as Date,
