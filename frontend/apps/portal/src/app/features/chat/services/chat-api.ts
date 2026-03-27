@@ -97,4 +97,14 @@ export class ChatApiService {
     formData.append('attachment', file);
     return this.http.post<AttachmentDto>(`messages/${messageId}/attachments`, formData);
   }
+
+  // ─── Stream ─────────────────────────────────────────────────
+
+  getStream(conversationId: string): Observable<StreamResponse> {
+    return this.http.get<StreamResponse>(`${this.base}/${conversationId}/stream`);
+  }
+}
+
+interface StreamResponse {
+  channel: string;
 }

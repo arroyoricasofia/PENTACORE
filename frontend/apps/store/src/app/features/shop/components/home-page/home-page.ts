@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
@@ -18,6 +18,7 @@ import { SkeletonModule } from 'primeng/skeleton';
   imports: [CommonModule, FormsModule, ButtonModule, InputNumberModule, CarouselModule, SkeletonModule],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePage implements OnInit {
   private titleService = inject(Title);
@@ -25,7 +26,7 @@ export class HomePage implements OnInit {
   readonly categoryApi = inject(ShopCategoryApi);
   skeletonItems = Array(5).fill(0);
 
-  categories: Category[] = [];
+  categories = signal<Category[]>([]);
   showcaseImages: string[] = [
     'https://koala.sh/api/image/v2-7zasf-p6zip.jpg?width=1344&height=768&dream',
     'https://koala.sh/api/image/v2-7zasf-p6zip.jpg?width=1344&height=768&dream',
@@ -50,7 +51,7 @@ export class HomePage implements OnInit {
   loadCategories() {
     this.categoryApi.getCategories().subscribe({
       next: (categories) => {
-        this.categories = categories;
+        this.categories.set(categories);
       },
       error: (err) => console.error('Error loading categories:', err)
     });

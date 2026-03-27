@@ -1,5 +1,5 @@
 import { ConversationSchema } from '#database/schema'
-import { beforeCreate, belongsTo, hasMany } from '@adonisjs/lucid/orm'
+import { beforeCreate, belongsTo, hasMany, column } from '@adonisjs/lucid/orm'
 import User from '#models/user'
 import Message from '#models/message'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
@@ -12,6 +12,9 @@ export default class Conversation extends ConversationSchema {
   static assignUuid(conversation: Conversation) {
     conversation.id = randomUUID()
   }
+
+  @column()
+  declare externalSenderName: string | null
 
   @belongsTo(() => User, {
     foreignKey: 'customerId',

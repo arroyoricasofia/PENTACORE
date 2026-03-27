@@ -27,7 +27,7 @@ export default class MessageController {
     try {
       const result = await this.messages.list(validateConversationId.data, validatePage.data)
       logger.info('Successfully retrieved messages index', { total: result.meta.total })
-      return response.ok(result)
+      return response.ok({ data: result })
     } catch (error) {
       logger.error('Unable to retrieve messages index', error)
       return response.internalServerError({ message: 'Unable to retrieve messages index' })

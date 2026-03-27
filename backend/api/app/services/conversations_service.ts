@@ -12,10 +12,15 @@ import {
 } from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import Conversation from '#models/conversation'
+import FacebookPage from '#models/facebook_page'
 import { inject } from '@adonisjs/core'
+
+import FacebookService from '#services/facebook_service'
 
 @inject()
 export default class ConversationsService {
+  constructor(protected facebook: FacebookService) {}
+
   async list(request: ConversationsIndexRequest) {
     logger.info('Fetching conversations list', request)
 
@@ -72,7 +77,10 @@ export default class ConversationsService {
   async findOrCreateFromFacebook(messaging: FacebookInboundMessage): Promise<ConversationDto> {
     const senderId = messaging.sender.id
     const recipientId = messaging.recipient.id
-    const channelConversationId = `${senderId}_${recipientId}`
+
+    // Sort IDs to ensure consistency regardless of direction (sender_recipient vs recipient_sender)
+    const ids = [senderId, recipientId].sort()
+    const channelConversationId = ids.join('_')
 
     logger.info(
       'Finding or creating Facebook conversation for channel ID %s',
@@ -84,15 +92,38 @@ export default class ConversationsService {
       .first()
 
     if (!conversation) {
+      // We need to know which of the two IDs is our Page ID
+      // 1. Try recipientId first (typical for inbound)
+      // 2. Try senderId (typical for echo/outbound)
+      let pageId = recipientId
+      let externalSenderId = senderId
+
+      const isRecipientPage = await FacebookPage.query().where('pageId', recipientId).first()
+      if (!isRecipientPage) {
+        const isSenderPage = await FacebookPage.query().where('pageId', senderId).first()
+        if (isSenderPage) {
+          pageId = senderId
+          externalSenderId = recipientId
+        }
+      }
+
+      const profile = await this.facebook.getUserProfile(externalSenderId, pageId)
+      const externalSenderName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : null
+
       conversation = await Conversation.create({
         channel: ConversationChannel.FACEBOOK,
-        externalSenderId: senderId,
-        facebookPageId: recipientId,
+        externalSenderId,
+        externalSenderName,
+        facebookPageId: pageId,
         channelConversationId,
         priority: ConversationPriority.NORMAL,
         status: ConversationStatus.OPEN,
       })
-      logger.info('Created new Facebook conversation %s', conversation.id)
+      logger.info(
+        'Created new Facebook conversation %s with sender name %s',
+        conversation.id,
+        externalSenderName
+      )
     } else {
       logger.info('Found existing Facebook conversation %s', conversation.id)
     }
@@ -102,6 +133,7 @@ export default class ConversationsService {
       channel: conversation.channel as ConversationChannel,
       customerId: conversation.customerId,
       externalSenderId: conversation.externalSenderId,
+      externalSenderName: conversation.externalSenderName,
       facebookPageId: conversation.facebookPageId,
       channelConversationId: conversation.channelConversationId,
       priority: conversation.priority ?? ConversationPriority.NORMAL,
@@ -133,5 +165,41 @@ export default class ConversationsService {
     return {
       channel: `conversations/${conversationId}/messages`,
     }
+  }
+
+  async getMyActive(customerId: string) {
+    logger.info('Fetching active conversation for customer %s', customerId)
+
+    let conversation = await Conversation.query()
+      .where('customer_id', customerId)
+      .where('channel', ConversationChannel.IN_APP)
+      .where('status', ConversationStatus.OPEN)
+      .preload('customer')
+      .withCount('messages', (q) => {
+        q.where('is_read', false).where('direction', MessageDirection.INBOUND).as('unreadCount')
+      })
+      .orderBy('updated_at', 'desc')
+      .first()
+
+    if (!conversation) {
+      logger.info('No active conversation found for customer %s, creating one', customerId)
+      conversation = await Conversation.create({
+        channel: ConversationChannel.IN_APP,
+        customerId,
+        priority: ConversationPriority.NORMAL,
+        status: ConversationStatus.OPEN,
+      })
+      // Re-fetch with preloads for consistent serialization
+      conversation = await Conversation.query()
+        .where('id', conversation.id)
+        .preload('customer')
+        .withCount('messages', (q) => {
+          q.where('is_read', false).where('direction', MessageDirection.INBOUND).as('unreadCount')
+        })
+        .firstOrFail()
+    }
+
+    logger.info('Returning active conversation %s for customer %s', conversation.id, customerId)
+    return conversation.toJSON()
   }
 }

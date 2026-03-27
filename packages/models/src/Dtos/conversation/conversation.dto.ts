@@ -6,6 +6,7 @@ export interface ConversationDto {
     channel: ConversationChannel
     customerId: string | null
     externalSenderId: string | null
+    externalSenderName: string | null
     facebookPageId: string | null
     channelConversationId: string | null
     priority: string

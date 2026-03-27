@@ -311,6 +311,7 @@ export class ConversationSchema extends BaseModel {
     'channel',
     'customerId',
     'externalSenderId',
+    'externalSenderName',
     'facebookPageId',
     'channelConversationId',
     'priority',
@@ -327,6 +328,8 @@ export class ConversationSchema extends BaseModel {
   declare customerId: string | null
   @column()
   declare externalSenderId: string | null
+  @column()
+  declare externalSenderName: string | null
   @column()
   declare facebookPageId: string | null
   @column()

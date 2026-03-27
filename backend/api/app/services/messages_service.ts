@@ -17,6 +17,7 @@ import { type MultipartFile } from '@adonisjs/core/bodyparser'
 import transmit from '@adonisjs/transmit/services/main'
 import User from '#models/user'
 import { DateTime } from 'luxon'
+import env from '#start/env'
 
 @inject()
 export default class MessagesService {
@@ -36,11 +37,14 @@ export default class MessagesService {
 
     logger.info('Marked %d messages as read in conversation %s', updated[0], conversationId)
 
-    transmit.broadcast(`conversations/${conversationId}/messages`, {
+    const readReceiptPayload = {
       type: 'read_receipt',
       conversationId,
       readAt: DateTime.now().toISO(),
-    })
+    }
+
+    transmit.broadcast(`conversations/${conversationId}/messages`, readReceiptPayload)
+    transmit.broadcast('admin/conversations/events', readReceiptPayload)
 
     return { conversationId, markedCount: updated[0] }
   }
@@ -51,6 +55,7 @@ export default class MessagesService {
     const query = Message.query()
       .where('conversation_id', conversationId)
       .preload('sender')
+      .preload('attachments')
       .orderBy('created_at', 'asc')
 
     const paginated = await query.paginate(page, 50)
@@ -105,6 +110,7 @@ export default class MessagesService {
     }
 
     transmit.broadcast(`conversations/${conversationId}/messages`, payload)
+    transmit.broadcast('admin/conversations/events', payload)
 
     // If this is a Facebook conversation and the sender is an employee, push to Facebook
     if (direction === MessageDirection.OUTBOUND) {
@@ -117,13 +123,45 @@ export default class MessagesService {
           try {
             // Send text message if present
             if (request.body) {
-              await this.facebook.sendMessage(recipientId, pageId, request.body)
+              const fbRes = await this.facebook.sendMessage(recipientId, pageId, request.body)
+              if (fbRes && fbRes.message_id) {
+                const msg = await Message.find(message.id)
+                if (msg) {
+                  msg.channelMessageId = fbRes.message_id
+                  await msg.save()
+                  logger.info(
+                    'Stored Facebook message ID %s for message %s',
+                    fbRes.message_id,
+                    message.id
+                  )
+                }
+              }
             }
 
             // Send each attachment separately (Facebook API sends one at a time)
             for (const att of uploadedAttachments) {
               const type = this.resolveFacebookAttachmentType(att.url)
-              await this.facebook.sendAttachment(recipientId, pageId, type, att.url)
+              // Facebook requires an absolute URL
+              const baseUrl = env.get('APP_URL')
+              const absoluteUrl = att.url.startsWith('http')
+                ? att.url
+                : `${baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl}${att.url.startsWith('/') ? '' : '/'}${att.url}`
+
+              const fbRes = await this.facebook.sendAttachment(
+                recipientId,
+                pageId,
+                type,
+                absoluteUrl
+              )
+              // Note: We can only store one channelMessageId per Message record.
+              // For multiple attachments, only the last one will be stored as the primary deduplicator.
+              if (fbRes && fbRes.message_id) {
+                const msg = await Message.find(message.id)
+                if (msg) {
+                  msg.channelMessageId = fbRes.message_id
+                  await msg.save()
+                }
+              }
             }
           } catch (error) {
             logger.error('Failed to forward message to Facebook: %j', error)
@@ -150,6 +188,34 @@ export default class MessagesService {
       throw new Error('No message content in Facebook messaging payload')
     }
 
+    // Deduplication check: Has this message already been processed or sent (echo)?
+    const existingMessage = await Message.query()
+      .where('channel_message_id', fbMessage.mid)
+      .preload('attachments')
+      .first()
+
+    if (existingMessage) {
+      logger.info('Facebook message %s already exists, skipping creation', fbMessage.mid)
+      return {
+        id: existingMessage.id,
+        conversationId: existingMessage.conversationId,
+        senderId: existingMessage.senderId,
+        externalSenderId: existingMessage.externalSenderId,
+        direction: existingMessage.direction as MessageDirection,
+        channelMessageId: existingMessage.channelMessageId,
+        body: existingMessage.body,
+        isRead: existingMessage.isRead,
+        readAt: existingMessage.readAt?.toISO() ?? null,
+        createdAt: existingMessage.createdAt?.toISO() ?? '',
+        attachments: existingMessage.attachments.map((a) => ({
+          id: a.id,
+          messageId: a.messageId,
+          url: a.url,
+          uploadedAt: a.uploadedAt?.toISO() ?? '',
+        })),
+      }
+    }
+
     const message = await Message.create({
       conversationId,
       externalSenderId: messaging.sender.id,
@@ -167,6 +233,7 @@ export default class MessagesService {
           const attachment = await Attachment.create({
             messageId: message.id,
             url: att.payload.url,
+            uploadedAt: DateTime.now(),
           })
           attachments.push(attachment)
           logger.info('Created attachment %s for message %s', attachment.id, message.id)
@@ -194,12 +261,14 @@ export default class MessagesService {
     }
 
     transmit.broadcast(`conversations/${conversationId}/messages`, payload)
+    transmit.broadcast('admin/conversations/events', payload)
 
     return payload
   }
 
   private resolveFacebookAttachmentType(url: string): string {
-    const ext = url.split('.').pop()?.toLowerCase() ?? ''
+    const cleanUrl = url.split('?')[0]
+    const ext = cleanUrl.split('.').pop()?.toLowerCase() ?? ''
     const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp']
     const videoExts = ['mp4', 'mov', 'avi']
     const audioExts = ['mp3', 'wav', 'ogg']

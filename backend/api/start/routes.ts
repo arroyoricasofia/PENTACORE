@@ -10,6 +10,10 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
+import transmit from '@adonisjs/transmit/services/main'
+
+// Register SSE endpoints: /__transmit/events, /__transmit/subscribe, /__transmit/unsubscribe
+transmit.registerRoutes()
 
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register'])
@@ -281,6 +285,7 @@ router
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])
     router.resource('roles', controllers.Roles).apiOnly()
+    router.get('conversations/my-active', [controllers.Conversations, 'myActive'])
     router
       .resource('conversations', controllers.Conversations)
       .apiOnly()

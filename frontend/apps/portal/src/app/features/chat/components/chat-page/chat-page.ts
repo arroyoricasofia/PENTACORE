@@ -1,16 +1,48 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  inject,
+  ChangeDetectorRef,
+  ViewChild,
+  ElementRef,
+  AfterViewChecked,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { BadgeModule } from 'primeng/badge';
+import { TooltipModule } from 'primeng/tooltip';
+import { SkeletonModule } from 'primeng/skeleton';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { Subscription } from 'rxjs';
+import {
+  type ConversationDto,
+  type MessageDto,
+  ConversationChannel,
+  MessageDirection,
+  type Meta,
+} from '@pentacore/models';
+import { ChatApiService } from '../../services/chat-api';
+import { TransmitService } from '../../../../shared/services/transmit.service';
+import { environment } from '../../../../../environments/environment';
 
-interface Contact {
-  name: string;
-  lastMsg: string;
+interface TransmitMessagePayload extends MessageDto {
+  type?: string;
 }
+
+interface ReadReceiptPayload {
+  type: 'read_receipt';
+  conversationId: string;
+  readAt: string;
+}
+
+type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload;
 
 @Component({
   selector: 'app-chat-page',
@@ -20,53 +52,396 @@ interface Contact {
     FormsModule,
     InputGroupModule,
     InputGroupAddonModule,
-    AutoCompleteModule,
     ButtonModule,
+    InputTextModule,
+    BadgeModule,
+    TooltipModule,
+    SkeletonModule,
+    ToastModule,
   ],
+  providers: [MessageService],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.scss',
 })
-export class ChatPage implements OnInit {
+export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private titleService = inject(Title);
+  private chatApi = inject(ChatApiService);
+  private transmitService = inject(TransmitService);
+  private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
+
+  @ViewChild('messageContainer') messageContainer!: ElementRef<HTMLDivElement>;
+
+  // State
+  conversations: ConversationDto[] = [];
+  conversationsMeta: Meta | null = null;
+  selectedConversation: ConversationDto | null = null;
+
+  messages: MessageDto[] = [];
+  messagesMeta: Meta | null = null;
+  isLoadingConversations = true;
+  isLoadingMessages = false;
+  isSending = false;
+
+  newMessage = '';
+  searchQuery = '';
+  selectedFiles: File[] = [];
+
+  private transmitSub: Subscription | null = null;
+  private globalSub: Subscription | null = null;
+  private activeChannel: string | null = null;
+  private readonly GLOBAL_CHANNEL = 'admin/conversations/events';
+  private shouldScrollToBottom = false;
+  private currentPage = 1;
+  isLoadingOlderMessages = false;
+
+  readonly ConversationChannel = ConversationChannel;
+  readonly MessageDirection = MessageDirection;
+  readonly skeletonItems = Array(6);
 
   ngOnInit(): void {
     this.titleService.setTitle('Chat | Pentacore');
+    this.loadConversations();
+    this.subscribeToGlobalChannel();
   }
 
-  searchQuery = '';
-  newMessage = '';
-  filteredContacts: string[] = [];
-
-  contacts: Contact[] = [
-    { name: 'Juana Dela Cruz', lastMsg: 'Lorem ipsum dolor sit amet...' },
-    { name: 'Juana Rey Dela Cruz', lastMsg: 'Lorem ipsum dolor sit amet...' },
-  ];
-
-  messages = [
-    { text: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.', sent: false },
-    { text: 'Ok po.', sent: true },
-  ];
-
-  selectedContact: Contact = this.contacts[0];
-
-  selectContact(contact: Contact) {
-    this.selectedContact = contact;
-  }
-
-  onSearchComplete(event: AutoCompleteCompleteEvent) {
-    this.filteredContacts = this.contacts
-      .map(c => c.name)
-      .filter(name => name.toLowerCase().includes(event.query.toLowerCase()));
-  }
-
-  sendMessage() {
-    if (this.newMessage.trim()) {
-      this.messages.push({ text: this.newMessage, sent: true });
-      this.newMessage = '';
+  ngAfterViewChecked(): void {
+    if (this.shouldScrollToBottom) {
+      this.scrollToBottom();
+      this.shouldScrollToBottom = false;
     }
   }
 
-  triggerAction(type: string) {
-    alert(`${type} clicked`);
+  ngOnDestroy(): void {
+    this.unsubscribeFromChannel();
+    if (this.globalSub) {
+      this.globalSub.unsubscribe();
+      this.globalSub = null;
+    }
+    this.transmitService.unsubscribe(this.GLOBAL_CHANNEL);
+  }
+
+  // ── Conversations ──────────────────────────────────────────
+
+  loadConversations(): void {
+    this.isLoadingConversations = true;
+    this.chatApi.getConversations().subscribe({
+      next: (res) => {
+        this.conversations = res?.conversations || [];
+        this.conversationsMeta = res?.meta || null;
+        this.isLoadingConversations = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load conversations', err);
+        this.isLoadingConversations = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load conversations',
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  selectConversation(conversation: ConversationDto): void {
+    if (this.selectedConversation?.id === conversation.id) return;
+
+    // Optimistic unread reset
+    conversation.unreadCount = 0;
+
+    this.selectedConversation = conversation;
+    this.messages = [];
+    this.currentPage = 1;
+    this.loadMessages(conversation.id);
+    this.subscribeToChannel(conversation.id);
+    this.markAsRead(conversation.id);
+  }
+
+  getConversationName(conversation: ConversationDto): string {
+    const conv = conversation as unknown as Record<string, unknown>;
+    if (conv['customer'] && typeof conv['customer'] === 'object') {
+      const customer = conv['customer'] as Record<string, unknown>;
+      const first = (customer['firstName'] as string) ?? '';
+      const last = (customer['lastName'] as string) ?? '';
+      const full = `${first} ${last}`.trim();
+      if (full) return full;
+    }
+    if (conversation.externalSenderName) {
+      return conversation.externalSenderName;
+    }
+    if (conversation.externalSenderId) {
+      return `FB User ${conversation.externalSenderId.slice(-6)}`;
+    }
+    return 'Unknown Contact';
+  }
+
+  getChannelIcon(channel: ConversationChannel): string {
+    return channel === ConversationChannel.FACEBOOK ? 'pi pi-facebook' : 'pi pi-comments';
+  }
+
+  get filteredConversations(): ConversationDto[] {
+    const list = this.conversations || [];
+    if (!this.searchQuery.trim()) return list;
+    const query = this.searchQuery.toLowerCase();
+    return list.filter((c) =>
+      this.getConversationName(c).toLowerCase().includes(query)
+    );
+  }
+
+  // ── Messages ───────────────────────────────────────────────
+
+  loadMessages(conversationId: string, page = 1): void {
+    this.isLoadingMessages = true;
+    this.chatApi.getMessages(conversationId, page).subscribe({
+      next: (res) => {
+        this.messages = res.messages;
+        this.messagesMeta = res.meta;
+        this.isLoadingMessages = false;
+        this.shouldScrollToBottom = true;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load messages', err);
+        this.isLoadingMessages = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load messages',
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  get hasMoreMessages(): boolean {
+    if (!this.messagesMeta) return false;
+    return this.currentPage < this.messagesMeta.lastPage;
+  }
+
+  loadPreviousMessages(): void {
+    if (!this.selectedConversation || !this.hasMoreMessages || this.isLoadingOlderMessages) return;
+
+    this.isLoadingOlderMessages = true;
+    const previousScrollHeight = this.messageContainer?.nativeElement?.scrollHeight ?? 0;
+    this.currentPage++;
+
+    this.chatApi.getMessages(this.selectedConversation.id, this.currentPage).subscribe({
+      next: (res) => {
+        this.messages = [...res.messages, ...this.messages];
+        this.messagesMeta = res.meta;
+        this.isLoadingOlderMessages = false;
+        this.cdr.detectChanges();
+
+        // Preserve scroll position after prepending older messages
+        requestAnimationFrame(() => {
+          if (this.messageContainer?.nativeElement) {
+            const newScrollHeight = this.messageContainer.nativeElement.scrollHeight;
+            this.messageContainer.nativeElement.scrollTop = newScrollHeight - previousScrollHeight;
+          }
+        });
+      },
+      error: (err) => {
+        console.error('Failed to load older messages', err);
+        this.isLoadingOlderMessages = false;
+        this.currentPage--;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  sendMessage(): void {
+    if (!this.selectedConversation) return;
+    const body = this.newMessage.trim();
+    if (!body && this.selectedFiles.length === 0) return;
+
+    this.isSending = true;
+    this.chatApi
+      .sendMessage(
+        this.selectedConversation.id,
+        { body: body || undefined },
+        this.selectedFiles.length > 0 ? this.selectedFiles : undefined
+      )
+      .subscribe({
+        next: () => {
+          this.newMessage = '';
+          this.selectedFiles = [];
+          this.isSending = false;
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('Failed to send message', err);
+          this.isSending = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to send message',
+          });
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files) {
+      this.selectedFiles = Array.from(input.files);
+    }
+  }
+
+  removeFile(index: number): void {
+    this.selectedFiles.splice(index, 1);
+  }
+
+  markAsRead(conversationId: string): void {
+    this.chatApi.markAsRead(conversationId).subscribe({
+      next: (res) => {
+        const conv = this.conversations.find((c) => c.id === res.conversationId);
+        if (conv) {
+          conv.unreadCount = 0;
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => console.error('Failed to mark as read', err),
+    });
+  }
+
+  isImageAttachment(url: string | undefined): boolean {
+    if (!url) return false;
+    const cleanUrl = url.split('?')[0];
+    return /\.(jpg|jpeg|png|gif|webp)$/i.test(cleanUrl);
+  }
+
+  getAttachmentUrl(url: string | undefined): string {
+    if (!url) return '';
+    if (url.startsWith('http')) return url;
+    // Prefix with API URL if it's a relative path from the backend
+    const baseUrl = environment.apiUrl;
+    return `${baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+  }
+
+  // ── Transmit SSE ───────────────────────────────────────────
+
+  private subscribeToChannel(conversationId: string): void {
+    this.unsubscribeFromChannel();
+
+    this.chatApi.getStream(conversationId).subscribe({
+      next: (streamInfo) => {
+        this.activeChannel = streamInfo.channel;
+        this.transmitSub = this.transmitService
+          .subscribe<TransmitPayload>(streamInfo.channel)
+          .subscribe((payload) => {
+            this.handleTransmitPayload(payload);
+          });
+      },
+      error: (err) => console.error('Failed to subscribe to stream', err),
+    });
+  }
+
+  private unsubscribeFromChannel(): void {
+    if (this.transmitSub) {
+      this.transmitSub.unsubscribe();
+      this.transmitSub = null;
+    }
+    if (this.activeChannel) {
+      this.transmitService.unsubscribe(this.activeChannel);
+      this.activeChannel = null;
+    }
+  }
+
+  private handleTransmitPayload(payload: TransmitPayload): void {
+    if ('type' in payload && payload.type === 'read_receipt') {
+      this.handleReadReceipt(payload as ReadReceiptPayload);
+      return;
+    }
+
+    // New message
+    const message = payload as MessageDto;
+    if (message.conversationId === this.selectedConversation?.id) {
+      const exists = this.messages.some((m) => m.id === message.id);
+      if (!exists) {
+        this.messages.push(message);
+        this.shouldScrollToBottom = true;
+
+        if (message.direction === MessageDirection.INBOUND) {
+          this.markAsRead(message.conversationId);
+        }
+      }
+    }
+    this.cdr.detectChanges();
+  }
+
+  private handleReadReceipt(payload: ReadReceiptPayload): void {
+    if (payload.conversationId === this.selectedConversation?.id) {
+      for (const msg of this.messages) {
+        if (msg.direction === MessageDirection.OUTBOUND && !msg.isRead) {
+          msg.isRead = true;
+          msg.readAt = payload.readAt;
+        }
+      }
+    }
+    this.cdr.detectChanges();
+  }
+
+  private scrollToBottom(): void {
+    if (this.messageContainer?.nativeElement) {
+      const container = this.messageContainer.nativeElement;
+      container.scrollTop = container.scrollHeight;
+    }
+  }
+
+  // ── Global SSE ─────────────────────────────────────────────
+
+  private subscribeToGlobalChannel(): void {
+    this.globalSub = this.transmitService
+      .subscribe<TransmitPayload>(this.GLOBAL_CHANNEL)
+      .subscribe((payload) => {
+        this.handleGlobalEvent(payload);
+      });
+  }
+
+  private handleGlobalEvent(payload: TransmitPayload): void {
+    if (!this.conversations) {
+      this.conversations = [];
+    }
+
+    if ('type' in payload && payload.type === 'read_receipt') {
+      const receipt = payload as ReadReceiptPayload;
+      const conv = this.conversations.find((c) => c.id === receipt.conversationId);
+      if (conv) {
+        conv.unreadCount = 0;
+        this.cdr.detectChanges();
+      }
+      return;
+    }
+
+    const message = payload as MessageDto;
+    const existingIndex = this.conversations.findIndex((c) => c.id === message.conversationId);
+
+    if (existingIndex >= 0) {
+      // Move conversation to the top
+      const [conv] = this.conversations.splice(existingIndex, 1);
+
+      // If inbound + not currently selected, increment unread
+      if (
+        message.direction === MessageDirection.INBOUND &&
+        this.selectedConversation?.id !== conv.id
+      ) {
+        conv.unreadCount = (conv.unreadCount ?? 0) + 1;
+      }
+
+      this.conversations.unshift(conv);
+      this.cdr.detectChanges();
+    } else {
+      // New conversation (e.g., first Facebook message) — fetch it
+      this.chatApi.getConversation(message.conversationId).subscribe({
+        next: (newConv) => {
+          this.conversations.unshift(newConv);
+          this.cdr.detectChanges();
+        },
+        error: (err) => console.error('Failed to fetch new conversation', err),
+      });
+    }
   }
 }

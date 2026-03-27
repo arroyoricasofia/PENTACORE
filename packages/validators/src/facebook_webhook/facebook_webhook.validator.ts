@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 
 const FacebookMessageSchema = z.object({
     mid: z.string(),
@@ -9,6 +9,7 @@ const FacebookMessageSchema = z.object({
             url: z.string().optional(),
         }),
     })).optional(),
+    is_echo: z.boolean().optional(),
 })
 
 const FacebookMessagingSchema = z.object({
