@@ -39,7 +39,8 @@ export default class CustomerCartItemsController {
       return response.badRequest(validateParams.error)
     }
 
-    await this.customerCartItems.increment(auth.user!.id, validateParams.data)
+    const cartItemId = validateParams.data
+    await this.customerCartItems.increment(auth.user!.id, cartItemId)
     return response.noContent()
   }
 
@@ -52,7 +53,8 @@ export default class CustomerCartItemsController {
       return response.badRequest(validateParams.error)
     }
 
-    await this.customerCartItems.decrement(auth.user!.id, validateParams.data)
+    const cartItemId = validateParams.data
+    await this.customerCartItems.decrement(auth.user!.id, cartItemId)
     return response.noContent()
   }
 
@@ -65,7 +67,8 @@ export default class CustomerCartItemsController {
       return response.badRequest(validateParams.error)
     }
 
-    const checked = await this.customerCartItems.checkItem(auth.user!.id, validateParams.data)
+    const cartItemId = validateParams.data
+    const checked = await this.customerCartItems.checkItem(auth.user!.id, cartItemId)
     return response.ok({ data: checked })
   }
 
@@ -78,7 +81,8 @@ export default class CustomerCartItemsController {
       return response.badRequest(validateParams.error)
     }
 
-    await this.customerCartItems.removeItem(auth.user!.id, validateParams.data)
+    const cartItemId = validateParams.data
+    await this.customerCartItems.removeItem(auth.user!.id, cartItemId)
     return response.noContent()
   }
 }

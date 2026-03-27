@@ -1,13 +1,14 @@
 ﻿import logger from '@adonisjs/core/services/logger'
 import { type AddCartItemsRequest } from '@pentacore/validators'
 import CartItem from '#models/cart_item'
+import db from '@adonisjs/lucid/services/db'
 
 export class CustomerCartItemsService {
   async getCartItems(userId: string) {
     logger.info('Getting items from cart for user %s', userId)
 
     const cartItems = await CartItem.query().where('user_id', userId)
-    logger.info('successfully retrieved %d items for %s', cartItems.length, userId)
+    logger.info('Successfully retrieved %d items for %s', cartItems.length, userId)
     return cartItems
   }
 
@@ -19,83 +20,134 @@ export class CustomerCartItemsService {
       request.quantity
     )
 
-    const cartItem = await CartItem.create({
-      userId,
-      variationId: request.variationId,
-      quantity: request.quantity,
-      checked: true,
+    const cartItem = await db.transaction(async (trx) => {
+      const existingCartItem = await CartItem.query({ client: trx })
+        .where('user_id', userId)
+        .where('variation_id', request.variationId)
+        .forUpdate()
+        .first()
+
+      if (existingCartItem) {
+        existingCartItem.useTransaction(trx)
+        existingCartItem.quantity += request.quantity
+        existingCartItem.checked = true
+        await existingCartItem.save()
+
+        logger.info(
+          'Merged cart item for user %s, variationId: %d, new quantity: %d',
+          userId,
+          request.variationId,
+          existingCartItem.quantity
+        )
+
+        return existingCartItem
+      }
+
+      const newCartItem = new CartItem()
+      newCartItem.useTransaction(trx)
+      newCartItem.userId = userId
+      newCartItem.variationId = request.variationId
+      newCartItem.quantity = request.quantity
+      newCartItem.checked = true
+      await newCartItem.save()
+      return newCartItem
     })
 
-    logger.info('successfully added item to cart for user %s, cartItemId: %d', userId, cartItem.id)
+    logger.info('Successfully saved cart item for user %s, cartItemId: %d', userId, cartItem.id)
     return cartItem
   }
 
-  async increment(userId: string, variationId: number) {
-    logger.info('Incrementing quantity for user %s, variationId: %d', userId, variationId)
+  async increment(userId: string, cartItemId: number) {
+    logger.info('Incrementing quantity for user %s, cartItemId: %d', userId, cartItemId)
 
-    const cartItem = await CartItem.query()
-      .where('user_id', userId)
-      .where('variation_id', variationId)
-      .firstOrFail()
+    const cartItem = await db.transaction(async (trx) => {
+      const targetCartItem = await CartItem.query({ client: trx })
+        .where('user_id', userId)
+        .where('id', cartItemId)
+        .forUpdate()
+        .firstOrFail()
 
-    cartItem.quantity += 1
-    await cartItem.save()
+      targetCartItem.useTransaction(trx)
+      targetCartItem.quantity += 1
+      await targetCartItem.save()
+      return targetCartItem
+    })
 
     logger.info(
-      'Successfully incremented quantity for user %s, variationId: %d, new quantity: %d',
+      'Successfully incremented quantity for user %s, cartItemId: %d, new quantity: %d',
       userId,
-      variationId,
+      cartItemId,
       cartItem.quantity
     )
   }
 
-  async decrement(userId: string, variationId: number) {
-    logger.info('Decrementing quantity for user %s, variationId: %d', userId, variationId)
+  async decrement(userId: string, cartItemId: number) {
+    logger.info('Decrementing quantity for user %s, cartItemId: %d', userId, cartItemId)
 
-    const cartItem = await CartItem.query()
-      .where('user_id', userId)
-      .where('variation_id', variationId)
-      .firstOrFail()
+    await db.transaction(async (trx) => {
+      const cartItem = await CartItem.query({ client: trx })
+        .where('user_id', userId)
+        .where('id', cartItemId)
+        .forUpdate()
+        .firstOrFail()
 
-    if (cartItem.quantity > 1) {
-      cartItem.quantity -= 1
-      await cartItem.save()
+      cartItem.useTransaction(trx)
 
-      logger.info(
-        'Successfully decremented quantity for user %s, variationId: %d, new quantity: %d',
-        userId,
-        variationId,
-        cartItem.quantity
-      )
-    } else {
+      if (cartItem.quantity > 1) {
+        cartItem.quantity -= 1
+        await cartItem.save()
+
+        logger.info(
+          'Successfully decremented quantity for user %s, cartItemId: %d, new quantity: %d',
+          userId,
+          cartItemId,
+          cartItem.quantity
+        )
+        return
+      }
+
       await cartItem.delete()
       logger.info(
-        'Quantity reached zero, removed cart item for user %s, variationId: %d',
+        'Quantity reached zero, removed cart item for user %s, cartItemId: %d',
         userId,
-        variationId
+        cartItemId
       )
-    }
+    })
   }
 
-  async checkItem(userId: string, variationId: number) {
-    logger.info('Toggling check status for user %s, variationId: %d', userId, variationId)
+  async checkItem(userId: string, cartItemId: number) {
+    logger.info('Toggling check status for user %s, cartItemId: %d', userId, cartItemId)
 
-    const cartItem = await CartItem.query()
-      .where('user_id', userId)
-      .where('variation_id', variationId)
-      .firstOrFail()
+    const cartItem = await db.transaction(async (trx) => {
+      const targetCartItem = await CartItem.query({ client: trx })
+        .where('user_id', userId)
+        .where('id', cartItemId)
+        .forUpdate()
+        .firstOrFail()
 
-    cartItem.checked = !cartItem.checked
-    await cartItem.save()
-    logger.info(`successfully updated cart Item check to ${cartItem.checked}`)
+      targetCartItem.useTransaction(trx)
+      targetCartItem.checked = !targetCartItem.checked
+      await targetCartItem.save()
+      return targetCartItem
+    })
+
+    logger.info(
+      'Successfully updated cart item check to %s for cartItemId: %d',
+      cartItem.checked,
+      cartItemId
+    )
     return cartItem.checked
   }
 
-  async removeItem(userId: string, variationId: number) {
-    logger.info('removing item for user %s, variationId: %d', userId, variationId)
+  async removeItem(userId: string, cartItemId: number) {
+    logger.info('Removing cart item %d for user %s', cartItemId, userId)
 
-    await CartItem.query().where('user_id', userId).where('variation_id', variationId).delete()
+    const cartItem = await CartItem.query()
+      .where('id', cartItemId)
+      .where('user_id', userId)
+      .firstOrFail()
 
-    logger.info('item %d removed from user %s cart', userId, variationId)
+    await cartItem.delete()
+    logger.info('Item %d removed from user %s cart', cartItemId, userId)
   }
 }

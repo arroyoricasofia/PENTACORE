@@ -1,4 +1,4 @@
-﻿import { type UpdatePhysicalCountReportItemRequest } from '@pentacore/validators'
+import { type UpdatePhysicalCountReportItemRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import PhysicalCountReportItem from '#models/physical_count_report_item'
 import { InventoryReportTime } from '@pentacore/models'
@@ -50,7 +50,7 @@ export default class PhysicalCountReportItemService {
       return true
     } catch (error) {
       logger.error(
-        `Error updating physical count report item for report ID: ${physicalCountReportId} and variation ID: ${variationId} - ${error.message}`
+        `Error updating physical count report item for report ID: ${physicalCountReportId} and variation ID: ${variationId} - ${error instanceof Error ? error.message : String(error)}`
       )
       await trx.rollback()
       return false

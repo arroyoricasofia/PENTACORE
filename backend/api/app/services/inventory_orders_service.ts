@@ -1,4 +1,6 @@
 import { inject } from '@adonisjs/core'
+import { Exception } from '@adonisjs/core/exceptions'
+import { DateTime } from 'luxon'
 import StocksService from '#services/stocks_service'
 import {
   ConfirmInventoryOrderItem,
@@ -91,6 +93,27 @@ export default class InventoryOrdersService {
       `Creating inventory order ${name || ''} of type ${type} with expected delivery date ${expectedDeliveryDate} and items:`,
       items
     )
+
+    if (type === InventoryOrderType.TRANSFER) {
+      name = `TO-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`
+    } else if (type === InventoryOrderType.PURCHASE && !name) {
+      throw new Exception('A Proforma Invoice Number is required for Purchase Orders.', {
+        status: 400,
+      })
+    }
+
+    if (name) {
+      const existing = await InventoryOrder.findBy('name', name, { client: transaction })
+      if (existing) {
+        throw new Exception(
+          type === InventoryOrderType.TRANSFER
+            ? 'A transfer order with this auto-generated name already exists. Please try submitting again.'
+            : `An order with the Proforma Invoice Number '${name}' already exists. Please use a unique number.`,
+          { status: 409 }
+        )
+      }
+    }
+
     const trx = transaction || (await db.transaction())
 
     const order = await InventoryOrder.create(

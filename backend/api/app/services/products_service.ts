@@ -114,7 +114,9 @@ export default class ProductsService {
       logger.info('Product creation transaction committed successfully', { productId: product.id })
       return product
     } catch (error) {
-      logger.error('Error creating product', { error: error.message })
+      logger.error('Error creating product', {
+        error: error instanceof Error ? error.message : String(error),
+      })
       await trx.rollback()
       throw error
     }

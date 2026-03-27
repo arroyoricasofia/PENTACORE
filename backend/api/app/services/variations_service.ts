@@ -71,7 +71,9 @@ export default class VariationsService {
       return variation
     } catch (error) {
       await trx.rollback()
-      logger.error('Error creating variation', { error: error.message })
+      logger.error('Error creating variation', {
+        error: error instanceof Error ? error.message : String(error),
+      })
       throw error
     }
   }
@@ -108,7 +110,9 @@ export default class VariationsService {
       return variation
     } catch (error) {
       await trx.rollback()
-      logger.error('Error updating variation', { error: error.message })
+      logger.error('Error updating variation', {
+        error: error instanceof Error ? error.message : String(error),
+      })
       throw error
     }
   }
