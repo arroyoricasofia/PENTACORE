@@ -1,142 +1,28 @@
-// Theme Variables extracted from PentacoreTheme
-$color-black: #000000;          // black.50
-$color-white: #ffffff;          // white.50
-$color-border: #083d77;         // blue.700 (Used for the card outline matching the image)
-$color-input-border: #b3b3b3;   // grey.300
-$color-input-focus: #0d47a1;    // blue.600 (from semantic.colorScheme.light.input.borderColor)
+::ng-deep .create-roles-dialog {
+  width: 480px;
 
-// Button Theme Variables
-$btn-primary-bg: #ffd803;       // yellow.200 (semantic.primary.background)
-$btn-primary-hover: #FFEF82;    // yellow.100 (semantic.primary.hoverBackground)
-$btn-primary-text: #272343;     // purple.200 (semantic.primary.color)
-
-// General Spacing & Border Radius
-$radius-sm: 0.25rem;
-$radius-md: 0.375rem;
-
-.modal-wrapper {
-  background-color: $color-white;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; /* Adjust to your app's font */
-  max-width: 600px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 1rem;
-  box-sizing: border-box;
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 1.25rem;
-
-  .close-icon {
-    background: none;
-    border: none;
-    font-size: 1.2rem;
-    font-weight: bold;
-    cursor: pointer;
-    margin-right: 0.75rem;
-    color: $color-black;
-    padding: 0;
-  }
-
-  .modal-title {
-    font-size: 1.25rem;
+  .p-dialog-header {
     font-weight: 700;
-    margin: 0;
-    text-transform: uppercase;
-    color: $color-black;
+    letter-spacing: 0.05em;
   }
 }
 
 .role-card {
-  border: 1px solid $color-border;
-  border-radius: $radius-md;
-  padding: 1.25rem;
-  margin-bottom: 1.5rem;
-
   .card-title {
-    font-size: 1rem;
+    font-size: 0.85rem;
     font-weight: 700;
-    margin-top: 0;
+    letter-spacing: 0.05em;
+    color: #666;
     margin-bottom: 1.25rem;
-    color: $color-black;
-    text-transform: uppercase;
-  }
-
-  .form-row {
-    margin-bottom: 1.25rem;
-
-    label {
-      font-size: 1rem;
-      font-weight: 500;
-      color: $color-black;
-    }
-
-    .form-input {
-      width: 100%;
-      padding: 0.5rem 0.75rem;
-      border: 1px solid $color-input-border;
-      border-radius: $radius-sm;
-      font-family: inherit;
-      font-size: 1rem;
-      outline: none;
-      transition: border-color 0.2s ease;
-      box-sizing: border-box;
-
-      &:focus {
-        border-color: $color-input-focus;
-      }
-    }
-  }
-
-  // Layout for "Role Name"
-  .inline-row {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-
-    label {
-      white-space: nowrap;
-    }
-
-    // Responsive: Stack on mobile
-    @media (max-width: 480px) {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.5rem;
-    }
-  }
-
-  // Layout for "Brief Description"
-  .stacked-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin-bottom: 0; // last item in card
-
-    textarea {
-      resize: vertical; // Allow vertical resizing only
-    }
   }
 }
 
-.modal-footer {
-  text-align: center;
+.form-row {
+  margin-bottom: 1.25rem;
 
-  .btn-create {
-    background-color: $btn-primary-bg;
-    color: $btn-primary-text;
-    border: none;
-    padding: 0.75rem 2.5rem;
-    font-size: 1rem;
+  label {
+    display: block;
     font-weight: 600;
-    border-radius: $radius-sm;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-
-    &:hover {
-      background-color: $btn-primary-hover;
-    }
+    margin-bottom: 0.4rem;
   }
 }

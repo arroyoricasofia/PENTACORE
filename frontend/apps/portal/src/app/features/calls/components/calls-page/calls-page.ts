@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 
@@ -18,6 +19,8 @@ export interface CallRecord {
   styleUrl: './calls-page.scss',
 })
 export class CallsPage implements OnInit {
+  private titleService = inject(Title);
+
   isOverlayActive = false;
   activeCallName = 'Juan Dela Cruz';
   activeCallDuration = '00:00';
@@ -26,6 +29,7 @@ export class CallsPage implements OnInit {
   recentCalls: CallRecord[] = [];
 
   ngOnInit() {
+    this.titleService.setTitle('Calls | Pentacore');
     this.loadPlaceholderData();
   }
 

@@ -34,7 +34,7 @@
                 class="policy-description"
                 [class.truncated]="expandedPolicyId !== policy.id && policy.content.length > 80"
               >
-                {{ policy.content }}
+                {{ stripHtml(policy.content) }}
               </span>
             }
           </div>

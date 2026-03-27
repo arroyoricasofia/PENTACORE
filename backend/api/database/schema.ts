@@ -269,7 +269,6 @@ export class CategorySchema extends BaseModel {
     'slug',
     'measurement',
     'path',
-    'returnPolicyId',
     'createdAt',
     'updatedAt',
     'deletedAt',
@@ -285,8 +284,6 @@ export class CategorySchema extends BaseModel {
   declare measurement: string
   @column()
   declare path: string | null
-  @column()
-  declare returnPolicyId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -314,6 +311,7 @@ export class ConversationSchema extends BaseModel {
     'channel',
     'customerId',
     'externalSenderId',
+    'externalSenderName',
     'facebookPageId',
     'channelConversationId',
     'priority',
@@ -330,6 +328,8 @@ export class ConversationSchema extends BaseModel {
   declare customerId: string | null
   @column()
   declare externalSenderId: string | null
+  @column()
+  declare externalSenderName: string | null
   @column()
   declare facebookPageId: string | null
   @column()
@@ -580,6 +580,23 @@ export class CustomerProfileSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class CustomerSocialSchema extends BaseModel {
+  static $columns = ['id', 'userId', 'platform', 'url', 'createdAt', 'updatedAt'] as const
+  $columns = CustomerSocialSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare userId: string | null
+  @column()
+  declare platform: string
+  @column()
+  declare url: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class DiscountSchema extends BaseModel {
   static $columns = ['id', 'createdAt', 'updatedAt'] as const
   $columns = DiscountSchema.$columns
@@ -790,6 +807,8 @@ export class MessageSchema extends BaseModel {
     'direction',
     'channelMessageId',
     'createdAt',
+    'isRead',
+    'readAt',
   ] as const
   $columns = MessageSchema.$columns
   @column({ isPrimary: true })
@@ -808,6 +827,10 @@ export class MessageSchema extends BaseModel {
   declare channelMessageId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare isRead: boolean
+  @column.dateTime()
+  declare readAt: DateTime | null
 }
 
 export class OAuthProviderSchema extends BaseModel {
@@ -1092,6 +1115,7 @@ export class ProductSchema extends BaseModel {
     'slug',
     'name',
     'description',
+    'returnPolicyId',
     'createdAt',
     'updatedAt',
     'deletedAt',
@@ -1113,6 +1137,8 @@ export class ProductSchema extends BaseModel {
   declare name: string
   @column()
   declare description: string | null
+  @column()
+  declare returnPolicyId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1162,6 +1188,72 @@ export class RateLimitSchema extends BaseModel {
   declare points: number
   @column()
   declare expire: bigint | number | null
+}
+
+export class RefundRequestItemSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'refundRequestId',
+    'orderItemId',
+    'quantity',
+    'refundAmount',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = RefundRequestItemSchema.$columns
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare refundRequestId: bigint | number
+  @column()
+  declare orderItemId: bigint | number
+  @column()
+  declare quantity: number
+  @column()
+  declare refundAmount: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
+export class RefundRequestSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'orderId',
+    'customerId',
+    'refundType',
+    'status',
+    'reason',
+    'totalRefund',
+    'refundMethod',
+    'reviewedBy',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = RefundRequestSchema.$columns
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare orderId: string
+  @column()
+  declare customerId: string
+  @column()
+  declare refundType: string
+  @column()
+  declare status: string
+  @column()
+  declare reason: string
+  @column()
+  declare totalRefund: string | null
+  @column()
+  declare refundMethod: string | null
+  @column()
+  declare reviewedBy: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class ReleaseFormSchema extends BaseModel {

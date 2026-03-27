@@ -4,6 +4,7 @@ import {
   ProductCreateRequest,
   ProductIndexParamsRaw,
   ProductUpdateBasicInfoRequest,
+  ProductUpdateReturnPolicyRequest,
 } from '@pentacore/validators';
 import {Meta, Product} from '@pentacore/models';
 import {map, Observable} from 'rxjs';
@@ -61,5 +62,9 @@ export class ProductApiService {
 
   updateDescription(id: number, content: string) {
     return this.http.patch<void>(`${this.base}/${id}/update-description`, { description: content });
+  }
+
+  updateReturnPolicy(id: number, dto: ProductUpdateReturnPolicyRequest) {
+    return this.http.patch<Product>(`${this.base}/${id}/return-policy`, dto);
   }
 }

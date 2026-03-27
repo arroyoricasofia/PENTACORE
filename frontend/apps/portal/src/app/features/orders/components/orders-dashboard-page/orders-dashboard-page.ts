@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -11,7 +12,13 @@ import { Router } from '@angular/router';
   templateUrl: './orders-dashboard-page.html',
   styleUrl: './orders-dashboard-page.scss',
 })
-export class OrdersDashboardPage {
+export class OrdersDashboardPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Orders Dashboard | Pentacore');
+  }
+
   private router = inject(Router);
 
   conversations = [1, 2, 3, 4, 5];

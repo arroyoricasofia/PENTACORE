@@ -1,4 +1,5 @@
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, inject, Input, Output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -41,7 +42,13 @@ interface ExpenseForm {
   templateUrl: './record-expense-modal.html',
   styleUrl: './record-expense-modal.scss',
 })
-export class RecordExpenseModal {
+export class RecordExpenseModal implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Record Expense | Pentacore');
+  }
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() submitted = new EventEmitter<ExpenseForm>();

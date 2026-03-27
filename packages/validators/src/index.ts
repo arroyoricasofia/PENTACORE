@@ -7,6 +7,7 @@ export * from './auth/change_password_request.validator.js'
 export * from './employees/create_employee_request.validator.js'
 export * from './employees/employee_index_request.validator.js'
 export * from './employees/employee_update_warehouse_scope_request.validator.js'
+export * from './employees/update_employee_request.validator.js'
 
 // customers
 export * from './customers/customers_index_request.validator.js'
@@ -16,10 +17,14 @@ export * from './customers/update_customer_request.validator.js'
 export * from './address/address.validator.js'
 export * from './address/address_update.request.validator.js'
 
+// guest_customers
+export * from './guest_customers/guest_customer_create_request.validator.js'
+export * from './guest_customers/guest_customer_update_request.validator.js'
+export * from './guest_customers/guest_customer_index_request.validator.js'
+
 // category
 export * from './category/categories_create.request.validator.js'
 export * from './category/categories_index_params.validator.js'
-export * from './category/categories_update_return_policy.request.validator.js'
 
 // inventory
 export * from './inventory/inventory_index_params.validator.js'
@@ -30,6 +35,7 @@ export * from './inventory/inventory_update_threshold_request.validator.js'
 export * from './product/product_create.request.validator.js'
 export * from './product/product_index_params.validator.js'
 export * from './product/product_update_basic_info_request.validator.js'
+export * from './product/product_update_return_policy.request.validator.js'
 
 // product_image
 export * from './product_image/product_image_create.request.validator.js'
@@ -111,6 +117,11 @@ export * from './customer_order_release/create_customer_order_release_request.va
 export * from './customer_orders/customer_orders_index_request.validator.js'
 export * from './customer_orders/customer_orders_create_request.validator.js'
 
+// customer orders
+export * from './customer_orders/customer_orders_index_request.validator.js'
+export * from './customer_orders/customer_orders_create_request.validator.js'
+export * from './customer_orders/customer_orders_update_request.validator.js'
+
 // customer cart items
 export * from './customer_cart_items/add_cart_item_request.validator.js'
 
@@ -126,3 +137,26 @@ export * from './conversations/conversations_index_request.validator.js'
 
 // facebook webhooks
 export * from './facebook_webhook/facebook_webhook.validator.js'
+
+// Sales
+export * from './sales/sales_index_request.validator.js'
+
+// Roles
+export * from './roles/role_create_request.validator.js'
+export * from './roles/role_update_request.validator.js'
+
+// Customer Socials
+export * from './customer_socials/customer_social_create_request.validator.js'
+export * from './customer_socials/customer_social_update_request.validator.js'
+
+// Quotations
+export * from './quotations/quotation_create_request.validator.js'
+export * from './quotations/quotation_update_request.validator.js'
+export * from './quotations/quotation_item_request.validator.js'
+
+// Refund Requests
+export * from './customer_returns/refund_request_create.validator.js'
+export * from './customer_returns/refund_request_update.validator.js'
+export * from './customer_returns/refund_request_item.validator.js'
+export * from './customer_returns/refund_request_index.validator.js'
+

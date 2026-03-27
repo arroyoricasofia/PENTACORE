@@ -1,12 +1,5 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  effect,
-  inject,
-  input,
-  untracked,
-  ViewChild,
-} from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { ChangeDetectorRef, Component, effect, inject, input, untracked, ViewChild, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -53,7 +46,13 @@ interface FilterCategory {
   templateUrl: './warehouse-configuration-page.html',
   styleUrl: './warehouse-configuration-page.scss',
 })
-export class WarehouseConfigurationPage {
+export class WarehouseConfigurationPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Warehouse Configuration | Pentacore');
+  }
+
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
   private route = inject(ActivatedRoute);

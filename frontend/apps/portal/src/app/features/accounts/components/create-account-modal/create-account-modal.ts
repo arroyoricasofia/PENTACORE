@@ -1,12 +1,5 @@
-import {
-  Component,
-  EventEmitter,
-  inject,
-  Input,
-  OnChanges,
-  Output,
-  SimpleChanges,
-} from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ReactiveFormsModule,
@@ -69,7 +62,13 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
   templateUrl: './create-account-modal.html',
   styleUrl: './create-account-modal.scss',
 })
-export class CreateAccountModal implements OnChanges {
+export class CreateAccountModal implements OnChanges , OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Create Account | Pentacore');
+  }
+
   @Input() visible = false;
   @Input() mode: 'create' | 'edit' = 'create';
   @Input() employeeData: EmployeeData | null = null;

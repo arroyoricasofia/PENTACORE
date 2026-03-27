@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -83,6 +84,8 @@ interface Confirmation {
   styleUrl: './receiving-details-page.scss',
 })
 export class ReceivingDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
@@ -137,6 +140,7 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Receiving Details | Pentacore');
     this.orderId = this.route.snapshot.paramMap.get('id');
     this.isViewOnly = this.route.snapshot.queryParamMap.get('view') === 'true';
 

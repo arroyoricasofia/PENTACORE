@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,6 +57,8 @@ function getStatusTabLabel(status: AdjustmentStatus): string {
   styleUrl: './adjustments-page.scss',
 })
 export class AdjustmentsPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
@@ -89,6 +92,7 @@ export class AdjustmentsPage implements OnInit {
 
   // ── Lifecycle ─────────────────────────────────────────────
   ngOnInit(): void {
+    this.titleService.setTitle('Adjustments | Pentacore');
     this.loadWarehouses();
     this.loadAdjustments();
 

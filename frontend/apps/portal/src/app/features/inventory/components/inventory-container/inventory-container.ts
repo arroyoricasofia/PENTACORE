@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router, ActivatedRoute } from '@angular/router';
 import { SelectModule } from 'primeng/select';
@@ -12,6 +13,8 @@ import { Warehouse } from '@pentacore/models';
   styleUrl: './inventory-container.scss',
 })
 export class InventoryContainer implements OnInit {
+  private titleService = inject(Title);
+
   private warehouseApi = inject(WarehouseApiService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -27,6 +30,7 @@ export class InventoryContainer implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Inventory | Pentacore');
     this.warehouseApi.getAll().subscribe({
       next: (list) => this.warehouses.set(list),
       error: (err) => console.error('[InventoryContainer] Failed to load warehouses:', err),

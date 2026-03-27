@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, Input, Output, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -75,7 +76,13 @@ const ALLOWED_EXTENSIONS = [
   templateUrl: './add-attachments-modal.html',
   styleUrl: './add-attachments-modal.scss',
 })
-export class AddAttachmentsModal {
+export class AddAttachmentsModal implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Add Attachments | Pentacore');
+  }
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() attachmentsAdded = new EventEmitter<AddedAttachment[]>();

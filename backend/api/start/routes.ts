@@ -7,9 +7,13 @@
 |
 */
 
-import { controllers } from '#generated/controllers'
-import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
+import { middleware } from '#start/kernel'
+import { controllers } from '#generated/controllers'
+import transmit from '@adonisjs/transmit/services/main'
+
+// Register SSE endpoints: /__transmit/events, /__transmit/subscribe, /__transmit/unsubscribe
+transmit.registerRoutes()
 
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register'])
@@ -28,9 +32,6 @@ router
     router.get('/me', [controllers.Auth, 'me'])
   })
   .use(middleware.auth())
-router.get('/auth/reset-password-email/:email', [controllers.Auth, 'sendResetPasswordEmail'])
-router.patch('/auth/reset-password', [controllers.Auth, 'resetPassword'])
-router.get('/auth//validate-reset-token', [controllers.Auth, 'validateResetToken'])
 
 // Social auth
 router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
@@ -50,8 +51,24 @@ router.patch('customers/:id/set-billing-address/:address_id', [
   'setBillingAddress',
 ])
 
+// Guest Customers
+router.resource('guest-customers', controllers.GuestCustomers).apiOnly()
+
+// Customer Socials
+router.post('customer-socials', [controllers.CustomerSocials, 'store'])
+router.post('customers/:customer_id/socials', [controllers.CustomerSocials, 'storeForCustomer'])
+router.patch('customer-socials/:id', [controllers.CustomerSocials, 'update'])
+router.delete('customer-socials/:id', [controllers.CustomerSocials, 'destroy'])
+
+// Quotations
+router.resource('quotations', controllers.Quotations).apiOnly().except(['index', 'show'])
+router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
+
+// Quotation Items
+router.resource('quotations.items', controllers.QuotationItems).apiOnly().except(['index', 'show'])
+
 // Employees
-router.resource('employees', controllers.Employees).apiOnly().except(['update'])
+router.resource('employees', controllers.Employees).apiOnly()
 router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
 router.patch('employees/:id/update-warehouse-permission', [
   controllers.Employees,
@@ -70,7 +87,6 @@ router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleSta
 // Categories
 router.resource('categories', controllers.Categories).apiOnly().except(['update', 'show'])
 router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
-router.patch('categories/:id/update-return-policy', [controllers.Categories, 'updateReturnPolicy'])
 router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
 router.patch('categories/:id/update-unit', [controllers.Categories, 'updateUnit'])
 router.get('/categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
@@ -102,6 +118,7 @@ router.patch('products/:id/associate-variation/:variation_id', [
 ])
 router.get('/products/:id', [controllers.Products, 'show']).where('id', /^[0-9]+$/)
 router.get('/products/:slug', [controllers.Products, 'showBySlug']).where('slug', /^[a-z0-9-]+$/)
+router.patch('products/:id/return-policy', [controllers.Products, 'updateReturnPolicy'])
 router.patch('products/:id/default-variation/:variation_id', [
   controllers.Products,
   'updateDefaultVariation',
@@ -150,27 +167,24 @@ router.resource('budgeting', controllers.Budgetings).apiOnly()
 // Address
 router.get('address/countries', [controllers.Addresses, 'getCountries'])
 
+// Inventory orders
+router
+  .resource('inventory-orders', controllers.InventoryOrders)
+  .apiOnly()
+  .only(['index', 'show', 'destroy'])
+
+// Inventory order items
+router
+  .resource('inventory-orders.items', controllers.InventoryOrderItems)
+  .apiOnly()
+  .only(['store', 'update', 'destroy'])
+
+// Purchase orders
+router.resource('purchase-orders', controllers.PurchaseOrders).apiOnly().only(['store', 'update'])
+router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
+
 router
   .group(() => {
-    // Inventory orders
-    router
-      .resource('inventory-orders', controllers.InventoryOrders)
-      .apiOnly()
-      .only(['index', 'show', 'destroy'])
-
-    // Inventory order items
-    router
-      .resource('inventory-orders.items', controllers.InventoryOrderItems)
-      .apiOnly()
-      .only(['store', 'update', 'destroy'])
-
-    // Purchase orders
-    router
-      .resource('purchase-orders', controllers.PurchaseOrders)
-      .apiOnly()
-      .only(['store', 'update'])
-    router.post('purchase-orders/:id/confirm', [controllers.PurchaseOrders, 'confirm'])
-
     // Transfer orders
     router
       .resource('transfer-orders', controllers.TransferOrders)
@@ -187,7 +201,19 @@ router
     router
       .resource('customer-orders', controllers.CustomerOrders)
       .apiOnly()
-      .only(['index', 'store'])
+      .only(['index', 'store', 'show', 'update'])
+    router.patch('customer-orders/:id/cancel-request', [
+      controllers.CustomerOrders,
+      'cancelRequest',
+    ])
+    router.patch('customer-orders/:id/approve-cancel-request', [
+      controllers.CustomerOrders,
+      'approveCancelRequest',
+    ])
+    router.patch('customer-orders/:id/confirm-cancel-request', [
+      controllers.CustomerOrders,
+      'confirmCancelRequest',
+    ])
 
     // Customer Cart Items
     router.resource('cart', controllers.CustomerCartItems).apiOnly().except(['update', 'show'])
@@ -218,6 +244,21 @@ router
       'cancelProcessing',
     ])
     router.patch('releasing/queue/:id/cancel', [controllers.CustomerOrderReleases, 'cancelQueue'])
+
+    // Refund Requests (mirrors Quotations pattern)
+    router
+      .resource('refund-requests', controllers.RefundRequests)
+      .apiOnly()
+      .only(['index', 'show', 'store', 'update', 'destroy'])
+    router.patch('refund-requests/:id/approve', [controllers.RefundRequests, 'approve'])
+    router.patch('refund-requests/:id/reject', [controllers.RefundRequests, 'reject'])
+    router.patch('refund-requests/:id/complete', [controllers.RefundRequests, 'complete'])
+
+    // Refund Request Items (mirrors Quotation Items pattern)
+    router
+      .resource('refund-requests.items', controllers.RefundRequestItems)
+      .apiOnly()
+      .except(['index', 'show'])
   })
   .use(middleware.auth())
 
@@ -228,7 +269,6 @@ router
   .only(['index', 'store', 'show'])
 
 // Supplier
-router.get('suppliers/names', [controllers.Suppliers, 'indexNames'])
 router.resource('suppliers', controllers.Suppliers).apiOnly()
 
 // Coupons
@@ -242,6 +282,10 @@ router
 // Conversations
 router
   .group(() => {
+    // Roles & Permissions
+    router.get('permissions', [controllers.Permissions, 'index'])
+    router.resource('roles', controllers.Roles).apiOnly()
+    router.get('conversations/my-active', [controllers.Conversations, 'myActive'])
     router
       .resource('conversations', controllers.Conversations)
       .apiOnly()
@@ -252,6 +296,10 @@ router
     // Messages
     router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
     router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
+    router.patch('/conversations/:conversation_id/messages/read', [
+      controllers.Messages,
+      'markAsRead',
+    ])
 
     // Attachments
     router.post('/messages/:message_id/attachments', [controllers.Attachments, 'store'])
@@ -261,3 +309,6 @@ router
 // Facebook Webhooks (public)
 router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
+
+// Sales
+router.get('/sales', [controllers.Sales, 'index']).use(middleware.auth())

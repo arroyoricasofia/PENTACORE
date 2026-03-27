@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output, OnChanges, inject, ChangeDetectorRef } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, Input, Output, OnChanges, inject, ChangeDetectorRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -57,7 +58,13 @@ interface SupplyTypeOption {
   templateUrl: './select-from-inventory-modal.html',
   styleUrl: './select-from-inventory-modal.scss',
 })
-export class SelectFromInventoryModal implements OnChanges {
+export class SelectFromInventoryModal implements OnChanges , OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Select From Inventory | Pentacore');
+  }
+
   @Input() visible = false;
   @Input() warehouseId = '';
   @Output() visibleChange = new EventEmitter<boolean>();

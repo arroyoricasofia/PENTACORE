@@ -1,6 +1,8 @@
 @let product = store.productInfo();
 @let loading = store.loading();
 
+<p-toast position="top-right" />
+
 @if (loading) {
   <div class="loadingState">
     <i class="pi pi-spin pi-spinner"></i>
@@ -435,6 +437,110 @@
 <!--      </div>-->
 <!--    }-->
 <!--  </div>-->
+  <!-- Return Policy -->
+  <div class="pricingSection" style="margin-top: 1.5rem;">
+    <div class="cardHeader">
+      <div style="display: flex; flex-direction: column; align-items: flex-start">
+        <h3 class="cardTitle">
+          <i class="pi pi-refresh"></i> Return Policy
+        </h3>
+        <span class="sectionSubhead" style="font-size: 0.85rem; color: #6b7280; font-weight: 400; margin-top: 0.25rem;"
+          >Set a specific return policy for this product</span
+        >
+      </div>
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <p-button
+          label="Select Policy"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          type="button"
+          (onClick)="openReturnPolicyDialog()"
+          [disabled]="returnPolicyMode !== 'view'"
+        />
+        <p-button
+          label="Create New Policy"
+          severity="primary"
+          size="small"
+          type="button"
+          (onClick)="startCreatePolicy()"
+          [disabled]="returnPolicyMode !== 'view'"
+        />
+      </div>
+    </div>
+
+    <div class="sectionBody returnPolicyBody" style="padding: 1.5rem; border: 1px solid #e5e7eb; border-radius: 8px; background-color: white;">
+      @if (returnPolicyMode === 'view') {
+        <div class="selectedPolicyInput card mb-3" style="padding: 1rem; border: 1px solid #e5e7eb; border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
+          <div style="flex: 1;">
+            <span style="font-size: 1rem; color: #111827;">{{ product.returnPolicy?.name || 'No policy assigned' }}</span>
+          </div>
+          @if (product.returnPolicy) {
+            <div style="display: flex; gap: 0.5rem;">
+              <p-menu #policyMenu [model]="returnPolicyMenu" [popup]="true" appendTo="body" />
+              <p-button
+                icon="pi pi-ellipsis-v"
+                [text]="true"
+                [plain]="true"
+                (onClick)="policyMenu.toggle($event)"
+                styleClass="p-button-rounded p-button-text p-button-secondary"
+              />
+            </div>
+          }
+        </div>
+
+        <div class="editorContainer">
+          @if (product.returnPolicy) {
+            <p-editor [(ngModel)]="product.returnPolicy.content" [readonly]="true">
+              <ng-template pTemplate="header">
+                <!-- Empty header to hide toolbar in readonly mode -->
+              </ng-template>
+            </p-editor>
+          } @else {
+            <div style="padding: 2rem; text-align: center; color: #6b7280; border: 1px dashed #d1d5db; border-radius: 6px;">
+              No return policy assigned. Please select or create one.
+            </div>
+          }
+        </div>
+      } @else {
+        <!-- Create / Edit Mode -->
+        <div class="editPolicyCard" style="border: 1px solid #e5e7eb; border-radius: 6px; padding: 1rem; background-color: #f9fafb;">
+          <div style="margin-bottom: 1rem;">
+            <label for="draftPolicyName" style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem">Policy Name</label>
+            <input
+              id="draftPolicyName"
+              pInputText
+              [(ngModel)]="draftPolicyName"
+              placeholder="Enter policy name"
+              style="width: 100%"
+            />
+          </div>
+
+          <div class="editorContainer" style="margin-bottom: 1rem;">
+            <p style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem">Policy Content</p>
+            <p-editor [(ngModel)]="draftPolicyContent" [style]="{ height: '250px' }"></p-editor>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+            <p-button
+              label="Cancel"
+              severity="secondary"
+              [outlined]="true"
+              type="button"
+              (onClick)="cancelPolicyEdit()"
+            />
+            <p-button
+              [label]="returnPolicyMode === 'create' ? 'Create & Assign Policy' : 'Save Changes'"
+              severity="primary"
+              type="button"
+              [disabled]="!draftPolicyName.trim() || !draftPolicyContent.trim()"
+              (onClick)="savePolicy()"
+            />
+          </div>
+        </div>
+      }
+    </div>
+  </div>
 }
 
 @if (!loading && !product) {
@@ -503,3 +609,9 @@
 
 <!-- Confirmation Dialog -->
 <p-confirmDialog [style]="{width: '450px'}"></p-confirmDialog>
+
+<app-return-policy-list-modal
+  [(visible)]="showReturnPolicyDialog"
+  [policies]="returnPolicies"
+  (policySelected)="onPolicySelected($event)"
+/>

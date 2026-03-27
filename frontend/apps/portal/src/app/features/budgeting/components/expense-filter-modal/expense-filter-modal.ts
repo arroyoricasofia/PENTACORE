@@ -1,4 +1,5 @@
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, inject, Input, Output, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -33,7 +34,13 @@ export interface ExpenseFilterValues {
   templateUrl: './expense-filter-modal.html',
   styleUrl: './expense-filter-modal.scss',
 })
-export class ExpenseFilterModal {
+export class ExpenseFilterModal implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Expenses | Pentacore');
+  }
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<ExpenseFilterValues>();

@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule, DatePipe } from '@angular/common';
@@ -36,6 +37,8 @@ interface WarehouseDetail {
   styleUrl: './warehouse-details-page.scss',
 })
 export class WarehouseDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private warehouseApi = inject(WarehouseApiService);
@@ -57,6 +60,7 @@ export class WarehouseDetailsPage implements OnInit {
   };
 
   ngOnInit(): void {
+    this.titleService.setTitle('Warehouse Details | Pentacore');
     this.warehouseId = this.route.snapshot.paramMap.get('id');
     if (this.warehouseId) {
       this.loadWarehouse(this.warehouseId);

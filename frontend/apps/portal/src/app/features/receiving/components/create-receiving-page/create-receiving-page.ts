@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -79,6 +80,8 @@ interface ReceiveItem {
   styleUrl: './create-receiving-page.scss',
 })
 export class CreateReceivingPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -168,6 +171,7 @@ export class CreateReceivingPage implements OnInit {
   items: ReceiveItem[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Create Receiving | Pentacore');
     this.loadOptions();
   }
 

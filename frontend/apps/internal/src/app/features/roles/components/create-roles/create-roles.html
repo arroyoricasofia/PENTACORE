@@ -1,39 +1,49 @@
-<div class="modal-wrapper">
-  <div class="modal-header">
-    <button class="close-icon" (click)="closeModal()" aria-label="Close">
-      &#x2715; </button>
-    <h2 class="modal-title">ADD NEW ROLE</h2>
-  </div>
+<p-button label="Add New Role" (onClick)="open()" />
 
-  <div class="modal-body">
-    <div class="role-card">
-      <h3 class="card-title">ROLE DETAILS</h3>
+<p-dialog
+  header="ADD NEW ROLE"
+  [(visible)]="visible"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="create-roles-dialog"
+  (onHide)="closeModal()"
+>
+  <div class="role-card">
+    @if (errorMessage) {
+      <p-message severity="error" [text]="errorMessage" class="w-full mb-3" />
+    }
 
-      <div class="form-row inline-row">
-        <label for="roleName">Role Name:</label>
-        <input
-          type="text"
-          id="roleName"
-          class="form-input"
-          [(ngModel)]="roleName"
-        />
-      </div>
+    <h3 class="card-title">ROLE DETAILS</h3>
+    
+    <div class="form-row inline-row">
+      <label for="roleName">Role Name:</label>
+      <input
+        pInputText
+        type="text"
+        id="roleName"
+        [(ngModel)]="roleName"
+        [fluid]="true"
+        [disabled]="loading"
+      />
+    </div>
 
-      <div class="form-row stacked-row">
-        <label for="briefDescription">Brief Description:</label>
-        <textarea
-          id="briefDescription"
-          class="form-input"
-          rows="5"
-          [(ngModel)]="briefDescription">
-        </textarea>
-      </div>
+    <div class="form-row stacked-row">
+      <label for="briefDescription">Brief Description:</label>
+      <textarea
+        pTextarea
+        id="briefDescription"
+        rows="5"
+        [(ngModel)]="briefDescription"
+        [fluid]="true"
+        [disabled]="loading"
+      ></textarea>
     </div>
   </div>
 
-  <div class="modal-footer">
-    <button class="btn-create" (click)="createRole()">
-      Create Role
-    </button>
-  </div>
-</div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="closeModal()" [disabled]="loading" />
+    <p-button label="Create Role" (onClick)="createRole()" [loading]="loading" />
+  </ng-template>
+</p-dialog>

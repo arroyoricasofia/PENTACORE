@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, EventEmitter, Input, Output, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -37,7 +38,13 @@ export interface OrderFilter {
   templateUrl: './orders-filter-modal.html',
   styleUrl: './orders-filter-modal.scss',
 })
-export class OrdersFilterModal {
+export class OrdersFilterModal implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Orders | Pentacore');
+  }
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<OrderFilter>();

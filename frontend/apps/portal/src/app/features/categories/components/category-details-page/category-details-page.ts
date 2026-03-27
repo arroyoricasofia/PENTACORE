@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -13,19 +14,19 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
+import { ToastModule } from 'primeng/toast';
 import {Menu, MenuModule} from 'primeng/menu';
-import { ReturnPolicyListModal } from '../return-policy-list-modal/return-policy-list-modal';
 import {
   Attribute,
+  AttributeValue,
   Category,
-  ReturnPolicy,
   SubCategory,
   Measurement,
   MeasurementAbbreviations,
 } from '@pentacore/models';
 import { CategoriesApiService } from '../../services/categories-api';
-import { ReturnPolicyApiService } from '../../services/return-policy-api';
 import { AttributeApiService } from '../../services/attribute-api';
+import { AttributeValueApiService } from '../../services/attribute-value-api';
 import {Card} from 'primeng/card';
 import {AttributeCreateRequest} from '@pentacore/validators';
 
@@ -41,11 +42,11 @@ import {AttributeCreateRequest} from '@pentacore/validators';
     FormsModule,
     InputTextModule,
     FloatLabelModule,
-    ReturnPolicyListModal,
     ConfirmDialogModule,
     SelectModule,
     MenuModule,
     ChipModule,
+    ToastModule,
     Card,
   ],
   providers: [MessageService, ConfirmationService],
@@ -53,20 +54,20 @@ import {AttributeCreateRequest} from '@pentacore/validators';
   styleUrl: './category-details-page.scss',
 })
 export class CategoryDetailsPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private categoriesApi = inject(CategoriesApiService);
-  private returnPolicyApi = inject(ReturnPolicyApiService);
   private attributeApi = inject(AttributeApiService);
+  private attributeValueApi = inject(AttributeValueApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
   isLoading = true;
   skeletonItems = Array(3);
 
-  showReturnPolicyDialog = false;
-  returnPolicies: ReturnPolicy[] = [];
 
   navigateToCategories() {
     this.router.navigate(['/category']);
@@ -81,6 +82,11 @@ export class CategoryDetailsPage implements OnInit {
   editSubcategoryName = '';
   editingAttributeId: number | null = null;
   editAttributeName = '';
+
+  // Attribute value editing state
+  editingValueId: number | null = null;
+  editValueString = '';
+  newValueString = '';
 
   // New Attribute Form state
   showAddAttributeForm = false;
@@ -104,6 +110,7 @@ export class CategoryDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('Category Details | Pentacore');
     this.categorySlug = this.route.snapshot.paramMap.get('category-id');
 
     if (this.categorySlug) {
@@ -351,10 +358,14 @@ export class CategoryDetailsPage implements OnInit {
       // Cancel edit
       this.editingAttributeId = null;
       this.editAttributeName = '';
+      this.cancelEditValue();
+      this.newValueString = '';
     } else {
       // Start edit — only the name is editable inline; measurement is set at creation
       this.editingAttributeId = attribute.id;
       this.editAttributeName = attribute.name;
+      this.cancelEditValue();
+      this.newValueString = '';
     }
   }
 
@@ -472,6 +483,20 @@ export class CategoryDetailsPage implements OnInit {
   addNewAttributeValue(): void {
     const rawVal = this.newAttributeCurrentValue.trim();
     if (!rawVal) return;
+
+    const isDuplicate = this.newAttributeValues.some(
+      (v) => v.rawValue.toLowerCase() === rawVal.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Duplicate Value',
+        detail: `The value "${rawVal}" is already added.`,
+      });
+      return;
+    }
+
     this.newAttributeValues.push({ id: Date.now().toString(), rawValue: rawVal });
     this.newAttributeCurrentValue = '';
   }
@@ -526,209 +551,140 @@ export class CategoryDetailsPage implements OnInit {
     });
   }
 
-  // ─── Return Policy State & Actions ────────────────────────────────────────
+  // ── Attribute Value CRUD ────────────────────────────────────
 
-  returnPolicyMode: 'view' | 'edit' | 'create' = 'view';
-  draftPolicyName = '';
-  draftPolicyContent = '';
-
-  loadReturnPolicies(): void {
-    this.returnPolicyApi.getAll().subscribe({
-      next: (policies: ReturnPolicy[]) => {
-        this.returnPolicies = policies;
-      },
-      error: (err: unknown) => {
-        console.error('Failed to load return policies', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load return policies',
-        });
-      },
-    });
+  private isValueDuplicate(attribute: Attribute, value: string, excludeId?: number): boolean {
+    if (!attribute.values) return false;
+    return attribute.values.some(
+      (v) => v.value.toLowerCase() === value.toLowerCase() && v.id !== excludeId
+    );
   }
 
-  openReturnPolicyDialog(): void {
-    if (this.returnPolicies.length === 0) {
-      this.loadReturnPolicies();
+  startEditValue(val: AttributeValue): void {
+    this.editingValueId = val.id;
+    this.editValueString = val.value;
+  }
+
+  cancelEditValue(): void {
+    this.editingValueId = null;
+    this.editValueString = '';
+  }
+
+  onSaveValueEdit(attribute: Attribute, val: AttributeValue): void {
+    if (!this.category) return;
+    const newVal = this.editValueString.trim();
+    if (!newVal || newVal === val.value) {
+      this.cancelEditValue();
+      return;
     }
-    // Defer opening the dialog to avoid ExpressionChangedAfterItHasBeenCheckedError
-    setTimeout(() => {
-      this.showReturnPolicyDialog = true;
-      this.cdr.detectChanges();
-    });
-  }
 
-  onPolicySelected(policy: ReturnPolicy): void {
-    if (!this.category) return;
-    this.category.returnPolicyId = policy.id;
-    this.category.returnPolicy = policy;
-    this.saveReturnPolicy();
-  }
-
-  returnPolicyMenu: MenuItem[] = [
-    {
-      label: 'Edit',
-      icon: 'pi pi-pencil',
-      command: () => this.startEditPolicy(),
-    },
-    {
-      label: 'Clear',
-      icon: 'pi pi-times',
-      styleClass: 'menu-danger',
-      command: () => this.clearSelectedPolicy(),
-    },
-  ];
-
-  clearSelectedPolicy(): void {
-    if (!this.category) return;
-    this.confirmationService.confirm({
-      message: 'Are you sure you want to clear the return policy for this category?',
-      header: 'Clear Policy',
-      icon: 'pi pi-exclamation-triangle',
-      accept: () => {
-        this.categoriesApi
-          .updateReturnPolicy(this.category!.id, { returnPolicyId: null })
-          .subscribe({
-            next: () => {
-              this.category!.returnPolicyId = null;
-              this.category!.returnPolicy = null;
-              this.returnPolicyMode = 'view';
-              this.messageService.add({
-                severity: 'success',
-                summary: 'Success',
-                detail: 'Return policy cleared',
-              });
-              this.cdr.detectChanges();
-            },
-            error: err => {
-              console.error(err);
-              this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to clear return policy',
-              });
-              this.cdr.detectChanges();
-            },
-          });
-      },
-    });
-  }
-
-  startCreatePolicy(): void {
-    this.returnPolicyMode = 'create';
-    this.draftPolicyName = '';
-    this.draftPolicyContent = '';
-  }
-
-  startEditPolicy(): void {
-    if (!this.category?.returnPolicy) return;
-    this.returnPolicyMode = 'edit';
-    this.draftPolicyName = this.category.returnPolicy.name;
-    this.draftPolicyContent = this.category.returnPolicy.content;
-  }
-
-  cancelPolicyEdit(): void {
-    this.returnPolicyMode = 'view';
-    this.draftPolicyName = '';
-    this.draftPolicyContent = '';
-  }
-
-  savePolicy(): void {
-    if (!this.category || !this.category.id) return;
-
-    const name = this.draftPolicyName.trim();
-    const content = this.draftPolicyContent.trim();
-
-    if (!name || !content) {
+    if (this.isValueDuplicate(attribute, newVal, val.id)) {
       this.messageService.add({
         severity: 'warn',
-        summary: 'Validation',
-        detail: 'Policy name and content are required.',
+        summary: 'Duplicate Value',
+        detail: `The value "${newVal}" already exists in this attribute.`,
       });
       return;
     }
 
-    if (this.returnPolicyMode === 'create') {
-      // Create new policy and assign it to this category
-      this.categoriesApi
-        .updateReturnPolicy(this.category.id, {
-          returnPolicy: { name, content },
-        })
-        .subscribe({
-          next: updatedCategory => {
-            this.category!.returnPolicyId = updatedCategory.returnPolicyId;
-            this.category!.returnPolicy = updatedCategory.returnPolicy;
-            this.returnPolicyMode = 'view';
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Success',
-              detail: 'New return policy created and assigned.',
-            });
-
-            // Refresh the policy list so the new policy is available next time
-            this.loadReturnPolicies();
-            this.cdr.detectChanges();
-          },
-          error: err => {
-            console.error(err);
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error',
-              detail: 'Failed to create return policy.',
-            });
-            this.cdr.detectChanges();
-          },
-        });
-    } else if (this.returnPolicyMode === 'edit') {
-      // Update existing policy via Return Policy API
-      if (!this.category.returnPolicy) return;
-      console.log('Updating policy:', { name, content });
-      this.returnPolicyApi.update(this.category.returnPolicy.id, { name, content }).subscribe({
-        next: updatedPolicy => {
-          this.category!.returnPolicy!.name = updatedPolicy.name;
-          this.category!.returnPolicy!.content = updatedPolicy.content;
-          this.returnPolicyMode = 'view';
+    this.attributeValueApi
+      .update(this.category.id, attribute.id, val.id, newVal)
+      .subscribe({
+        next: (updated) => {
+          val.value = updated.value;
+          this.cancelEditValue();
           this.messageService.add({
             severity: 'success',
             summary: 'Success',
-            detail: 'Return policy updated.',
+            detail: 'Value updated',
           });
           this.cdr.detectChanges();
         },
-        error: err => {
+        error: (err) => {
           console.error(err);
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
-            detail: 'Failed to update return policy.',
+            detail: 'Failed to update value',
           });
           this.cdr.detectChanges();
         },
       });
-    }
   }
 
-  private saveReturnPolicy(): void {
-    if (!this.category || !this.category.id) return;
+  onCreateValue(attribute: Attribute): void {
+    if (!this.category) return;
+    const newVal = this.newValueString.trim();
+    if (!newVal) return;
 
-    const payload = { returnPolicyId: this.category.returnPolicyId };
+    if (this.isValueDuplicate(attribute, newVal)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Duplicate Value',
+        detail: `The value "${newVal}" already exists in this attribute.`,
+      });
+      return;
+    }
 
-    this.categoriesApi.updateReturnPolicy(this.category.id, payload).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Return policy updated',
-        });
-      },
-      error: err => {
-        console.error(err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to update return policy',
-        });
+    this.attributeValueApi
+      .create(this.category.id, attribute.id, [newVal])
+      .subscribe({
+        next: (createdValues) => {
+          if (!attribute.values) attribute.values = [];
+          attribute.values.push(...createdValues);
+          this.newValueString = '';
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: `Value "${newVal}" added`,
+          });
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error(err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to create value',
+          });
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  onDeleteValue(attribute: Attribute, val: AttributeValue): void {
+    if (!this.category) return;
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete the value <strong>${val.value}</strong>?`,
+      header: 'Delete Value',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.attributeValueApi
+          .delete(this.category!.id, attribute.id, val.id)
+          .subscribe({
+            next: () => {
+              if (attribute.values) {
+                attribute.values = attribute.values.filter((v) => v.id !== val.id);
+              }
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Success',
+                detail: 'Value deleted',
+              });
+              this.cdr.detectChanges();
+            },
+            error: (err) => {
+              console.error(err);
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'Failed to delete value',
+              });
+              this.cdr.detectChanges();
+            },
+          });
       },
     });
   }

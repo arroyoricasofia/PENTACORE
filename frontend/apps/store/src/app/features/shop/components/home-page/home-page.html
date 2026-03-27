@@ -68,7 +68,7 @@
             <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()"/>
           </div>
           <div class="category-menu">
-            @for (cat of categories; track cat.id) {
+            @for (cat of categories(); track cat.id) {
               <div class="menu-item">
                 <div 
                   class="menu-header" 

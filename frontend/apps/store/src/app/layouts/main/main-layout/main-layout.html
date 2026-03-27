@@ -1,6 +1,7 @@
 <div class="main-content">
   @if(this.auth.isLoggedIn()) {
     <app-registered-header></app-registered-header>
+    <app-customer-chat></app-customer-chat>
   } @else {
     <app-guest-header></app-guest-header>
   }

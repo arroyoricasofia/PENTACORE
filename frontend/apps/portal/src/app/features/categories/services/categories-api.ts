@@ -1,9 +1,8 @@
-﻿import { inject, Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
   CategoriesIndexParamsRaw,
   CategoryCreateRequest,
-  CategoryUpdateReturnPolicyRequest,
 } from '@pentacore/validators';
 import {Category, ProductUnit, SubCategory} from '@pentacore/models';
 import { Observable } from 'rxjs';
@@ -32,10 +31,6 @@ export class CategoriesApiService {
 
   updateName(id: number, name: string): Observable<Category> {
     return this.http.patch<Category>(`${this.base}/${id}/update-name`, { name });
-  }
-
-  updateReturnPolicy(id: number, dto: CategoryUpdateReturnPolicyRequest): Observable<Category> {
-    return this.http.patch<Category>(`${this.base}/${id}/update-return-policy`, dto);
   }
 
   updateUnit(id: number, dto: ProductUnit): Observable<{ measurement: ProductUnit }> {

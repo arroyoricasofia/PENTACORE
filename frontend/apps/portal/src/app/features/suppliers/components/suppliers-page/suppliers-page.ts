@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -26,6 +27,8 @@ import { Subject, takeUntil } from 'rxjs';
   styleUrl: './suppliers-page.scss',
 })
 export class SuppliersPage implements OnInit, OnDestroy {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private supplierApi = inject(SupplierApiService);
   private messageService = inject(MessageService);
@@ -40,6 +43,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
   totalRecords = 0;
 
   ngOnInit(): void {
+    this.titleService.setTitle('Suppliers | Pentacore');
     this.loadSuppliers();
   }
 

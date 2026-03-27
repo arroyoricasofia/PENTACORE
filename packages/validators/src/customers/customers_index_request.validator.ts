@@ -1,9 +1,11 @@
-﻿import { z } from 'zod'
-import {WarehouseScope} from "@pentacore/models";
+﻿import { UserType } from '@pentacore/models'
+import { z } from 'zod'
+
 
 export const CustomerIndexRequestSchema = 
     z.object({
         page: z.number().positive().optional().default(1),
+        type: z.enum(UserType).array().optional(),
     }
 )
 

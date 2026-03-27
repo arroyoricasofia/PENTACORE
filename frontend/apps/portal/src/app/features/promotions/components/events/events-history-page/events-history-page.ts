@@ -1,5 +1,6 @@
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -33,7 +34,13 @@ interface EventRecord {
   templateUrl: './events-history-page.html',
   styleUrl: './events-history-page.scss',
 })
-export class EventsHistoryPage {
+export class EventsHistoryPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Events History | Pentacore');
+  }
+
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);

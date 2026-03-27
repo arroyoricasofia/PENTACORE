@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
@@ -33,7 +34,13 @@ interface EventRecord {
   templateUrl: './events-ongoing-page.html',
   styleUrl: './events-ongoing-page.scss',
 })
-export class EventsOngoingPage {
+export class EventsOngoingPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Ongoing Events | Pentacore');
+  }
+
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);

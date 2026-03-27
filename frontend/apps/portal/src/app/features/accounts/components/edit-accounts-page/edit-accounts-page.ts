@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, OnInit, inject } from '@angular/core';
 
 @Component({
   selector: 'app-edit-accounts-page',
@@ -6,4 +7,10 @@ import { Component } from '@angular/core';
   templateUrl: './edit-accounts-page.html',
   styleUrl: './edit-accounts-page.scss',
 })
-export class EditAccountsPage {}
+export class EditAccountsPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Edit Account | Pentacore');
+  }
+}

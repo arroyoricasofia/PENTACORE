@@ -58,6 +58,35 @@ export default class FacebookService {
     return env.get('FACEBOOK_PAGE_ACCESS_TOKEN')
   }
 
+  async getUserProfile(
+    psid: string,
+    pageId: string
+  ): Promise<{ firstName: string; lastName: string } | null> {
+    const accessToken = await this.getPageToken(pageId)
+
+    logger.info('Fetching Facebook user profile for PSID %s from page %s', psid, pageId)
+
+    try {
+      const response = await axios.get(`${this.graphUrl}/${psid}`, {
+        params: {
+          fields: 'first_name,last_name',
+          access_token: accessToken,
+        },
+      })
+      logger.info('Successfully fetched Facebook user profile: %j', response.data)
+      return {
+        firstName: response.data.first_name ?? '',
+        lastName: response.data.last_name ?? '',
+      }
+    } catch (error: any) {
+      logger.error(
+        'Failed to fetch Facebook user profile: %j',
+        error.response?.data ?? error.message
+      )
+      return null
+    }
+  }
+
   async sendMessage(recipientId: string, pageId: string, message: string) {
     const accessToken = await this.getPageToken(pageId)
 

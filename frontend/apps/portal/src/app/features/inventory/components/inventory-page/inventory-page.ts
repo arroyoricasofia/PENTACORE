@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, effect, inject, input, OnInit, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -44,6 +45,8 @@ interface FilterCategory {
   styleUrls: ['./inventory-page.scss'],
 })
 export class InventoryPage implements OnInit {
+  private titleService = inject(Title);
+
   // ── Store ──────────────────────────────────────────────────────────────
   protected store = inject(InventoryStore);
 
@@ -134,6 +137,7 @@ export class InventoryPage implements OnInit {
   showFilterModal = false;
 
   ngOnInit(): void {
+    this.titleService.setTitle('Inventory | Pentacore');
     this.store.load(this.store.loadParams);
   }
 

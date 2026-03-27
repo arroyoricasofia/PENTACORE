@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
-import Category from './category.js'
+import Product from '#models/product'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 
 export default class ReturnPolicy extends BaseModel {
@@ -19,6 +19,6 @@ export default class ReturnPolicy extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
-  @hasMany(() => Category)
-  declare categories: HasMany<typeof Category>
+  @hasMany(() => Product)
+  declare products: HasMany<typeof Product>
 }

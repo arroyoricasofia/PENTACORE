@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -40,7 +41,13 @@ interface FeedbackOrder {
   templateUrl: './feedback-page.html',
   styleUrl: './feedback-page.scss',
 })
-export class FeedbackPage {
+export class FeedbackPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Feedback | Pentacore');
+  }
+
   private messageService = inject(MessageService);
 
   orders: FeedbackOrder[] = [

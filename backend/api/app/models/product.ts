@@ -13,6 +13,7 @@ import Category from '#models/category'
 import ProductImage from '#models/product_image'
 import Variation from '#models/variation'
 import SubCategory from '#models/sub_category'
+import ReturnPolicy from '#models/return_policy'
 import { createSlug } from '@pentacore/utils'
 
 export default class Product extends BaseModel {
@@ -42,6 +43,9 @@ export default class Product extends BaseModel {
 
   @column()
   declare thumbnailImageId: number | null
+
+  @column()
+  declare returnPolicyId: number | null
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
@@ -100,6 +104,9 @@ export default class Product extends BaseModel {
 
   @belongsTo(() => ProductImage, { foreignKey: 'thumbnailImageId' })
   declare thumbnail: BelongsTo<typeof ProductImage>
+
+  @belongsTo(() => ReturnPolicy)
+  declare returnPolicy: BelongsTo<typeof ReturnPolicy>
 
   @hasMany(() => ProductImage)
   declare images: HasMany<typeof ProductImage>

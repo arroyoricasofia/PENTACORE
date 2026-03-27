@@ -1,43 +1,99 @@
 <div class="roles-page">
-  <h1 class="page-title">Role Management</h1>
+<header class="page-header">
+    <h1 class="main-title">Role Management</h1>
+  </header>
 
-  <div class="toolbar">
-    <div class="search-box">
-      <i class="pi pi-search"></i>
-      <input type="text" placeholder="Search roles..." />
+  <div class="rolesToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <input
+          type="text"
+          pInputText
+          placeholder="Search roles..."
+          [ngModel]="searchQuery"
+          (ngModelChange)="searchQuery = $event; onSearchInput($event)"
+          aria-label="Search roles"
+        />
+      </p-inputgroup>
     </div>
-    <button class="btn-primary" (click)="showAlert('Create New Role')">Create New Role</button>
+    <p-button
+      label="Create Role"
+      icon="pi pi-plus"
+      severity="primary"
+      (click)="createRolesDialog.open()"
+    />
   </div>
 
   <div class="main-content">
-    <div class="role-sidebar">
-      @for (role of roles; track role.id) {
-        <div
-          class="role-item"
-          tabindex="0"
-          [class.active]="selectedRole.id === role.id"
-          (click)="selectRole(role)"
-          (keydown.enter)="selectRole(role)"
-        >
-          <h3>{{ role.name }}</h3>
-          <p>{{ role.description }}</p>
-          <span class="user-count"> <i class="pi pi-users"></i> {{ role.userCount }} Users </span>
-        </div>
-      }
+    <div class="role-sidebar-container">
+      <div class="role-sidebar" role="list" aria-label="Roles list">
+        @if (store.loading()) {
+          @for (i of [1,2,3,4,5]; track i) {
+            <div class="role-item skeleton-item">
+              <p-skeleton width="70%" height="1.2rem" styleClass="mb-2" />
+              <p-skeleton width="40%" height="0.8rem" />
+            </div>
+          }
+        } @else {
+          @for (role of store.filteredRoles(); track role.id) {
+            <div
+              class="role-item"
+              role="listitem"
+              tabindex="0"
+              [class.active]="store.selectedRole()?.id === role.id"
+              (click)="selectRole(role)"
+              (keydown.enter)="selectRole(role)"
+            >
+              <h3>{{ role.roleName }}</h3>
+              <span class="user-count"> <i class="pi pi-users"></i> Role #{{ role.id }} </span>
+            </div>
+          } @empty {
+            <div class="role-item">
+              <p>No roles found.</p>
+            </div>
+          }
+        }
+      </div>
+
+      <p-paginator
+        [rows]="store.pageSize()"
+        [totalRecords]="store.filteredTotal()"
+        [rowsPerPageOptions]="[5, 10, 20]"
+        (onPageChange)="onPageChange($event)"
+        styleClass="sidebar-paginator"
+      />
     </div>
 
-    @if (selectedRole) {
-      <div class="role-details">
+    <div class="role-details">
+      @if (store.detailsLoading()) {
+        <div class="details-header">
+           <p-skeleton width="200px" height="2rem" />
+        </div>
+        <div class="access-box">
+          <p-skeleton width="150px" height="1.5rem" styleClass="mb-3" />
+          <p-skeleton width="100%" height="3rem" styleClass="mb-2" />
+          <p-skeleton width="100%" height="3rem" />
+        </div>
+        <div class="permissions-section">
+          <p-skeleton width="120px" height="1.5rem" styleClass="mb-4" />
+          @for (i of [1,2,3]; track i) {
+            <p-skeleton width="100%" height="3.5rem" styleClass="mb-2" />
+          }
+        </div>
+      } @else if (store.selectedRole(); as selectedRole) {
         <div class="details-header">
           <div>
-            <h2>{{ selectedRole.name }}</h2>
-            <p>{{ selectedRole.description }}</p>
+            <h2>{{ selectedRole.roleName }}</h2>
           </div>
           <div class="header-actions">
-            <button class="btn-icon outline" (click)="showAlert('Edit Role')">
-              <i class="pi pi-pencil"></i>
-            </button>
-            <button class="btn-icon outline danger" (click)="showAlert('Delete Role')">
+            <button
+              class="btn-icon outline danger"
+              (click)="deleteRole()"
+              aria-label="Delete role"
+            >
               <i class="pi pi-trash"></i>
             </button>
           </div>
@@ -64,9 +120,9 @@
 
           @if (warehouseAccess === 'specific') {
             <div class="specific-warehouses">
-              <label><input type="checkbox" [(ngModel)]="warehouses.A" /> Warehouse A</label>
-              <label><input type="checkbox" [(ngModel)]="warehouses.B" /> Warehouse B</label>
-              <label><input type="checkbox" [(ngModel)]="warehouses.C" /> Warehouse C</label>
+              <label><input type="checkbox" [(ngModel)]="warehouses['A']" /> Warehouse A</label>
+              <label><input type="checkbox" [(ngModel)]="warehouses['B']" /> Warehouse B</label>
+              <label><input type="checkbox" [(ngModel)]="warehouses['C']" /> Warehouse C</label>
             </div>
           }
         </div>
@@ -75,20 +131,18 @@
           <div class="permissions-header">
             <h3>Permissions</h3>
             <div class="permission-actions">
-              <button class="btn-outline" (click)="showAlert('Select All Permissions')">
-                Select All
-              </button>
-              <button class="btn-outline" (click)="showAlert('Deselect All Permissions')">
-                Deselect All
-              </button>
+              <p-button label="Select All" [outlined]="true" (click)="selectAllPermissions()" />
+              <p-button label="Deselect All" [outlined]="true" (click)="deselectAllPermissions()" />
             </div>
           </div>
 
-          @for (group of permissionGroups; track group.name) {
+          @for (group of store.permissionGroups(); track group.name) {
             <div class="accordion">
               <div
                 class="accordion-header"
                 tabindex="0"
+                role="button"
+                [attr.aria-expanded]="group.expanded"
                 (click)="toggleGroup(group)"
                 (keydown.enter)="toggleGroup(group)"
               >
@@ -97,22 +151,35 @@
                     class="pi"
                     [ngClass]="group.expanded ? 'pi-chevron-down' : 'pi-chevron-right'"
                   ></i>
-                  <strong>{{ group.name }}</strong>
+                  <strong>{{ group.displayName }}</strong>
                 </div>
-                <span class="counter">{{ group.enabledCount }} / {{ group.total }} Enabled</span>
+                <span class="counter"
+                  >{{ getEnabledCount(group) }} / {{ group.permissions.length }} Enabled</span
+                >
               </div>
 
               @if (group.expanded) {
                 <div class="accordion-body">
-                  <label><input type="checkbox" /> Permission 1</label>
-                  <label><input type="checkbox" /> Permission 2</label>
-                  <label><input type="checkbox" /> Permission 3</label>
+                  @for (perm of group.permissions; track perm.id) {
+                    <label>
+                      <input
+                        type="checkbox"
+                        [checked]="isPermissionEnabled(perm)"
+                        (change)="togglePermission(perm)"
+                      />
+                      {{ formatPermissionAction(perm) }}
+                    </label>
+                  }
                 </div>
               }
             </div>
           }
         </div>
-      </div>
-    }
+      }
+    </div>
   </div>
 </div>
+
+<p-toast></p-toast>
+<p-confirmDialog></p-confirmDialog>
+<app-create-roles #createRolesDialog (roleCreated)="onRoleCreated($event)" />

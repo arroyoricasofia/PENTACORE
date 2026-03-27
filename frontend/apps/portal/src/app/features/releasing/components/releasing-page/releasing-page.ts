@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -46,6 +47,8 @@ interface Warehouse {
   styleUrl: './releasing-page.scss',
 })
 export class ReleasingPage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
 
   searchQuery = '';
@@ -146,6 +149,7 @@ export class ReleasingPage implements OnInit {
   completedOrders: ReleasingOrder[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Releasing | Pentacore');
     this.applyFilters();
   }
 

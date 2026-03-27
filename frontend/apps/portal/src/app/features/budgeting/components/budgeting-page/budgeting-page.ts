@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -52,7 +53,13 @@ interface IncomeRow {
   templateUrl: './budgeting-page.html',
   styleUrl: './budgeting-page.scss',
 })
-export class BudgetingPage {
+export class BudgetingPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Budgeting | Pentacore');
+  }
+
   activeTab = '0';
   showExpenseDialog = false;
   showFundsDialog = false;

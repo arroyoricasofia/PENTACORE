@@ -112,11 +112,10 @@ export default class MainSeeder extends BaseSeeder {
     const returnPolicies = await ReturnPolicyFactory.createMany(5)
 
     const categories = await Promise.all(
-      categoryNames.map((name, i) =>
+      categoryNames.map((name) =>
         CategoryFactory.merge({
           name,
           slug: name.toLowerCase().replace(/\s+/g, '-'),
-          returnPolicyId: returnPolicies[i % returnPolicies.length].id,
         }).create()
       )
     )
@@ -235,7 +234,7 @@ export default class MainSeeder extends BaseSeeder {
 
     const products: Product[] = []
 
-    for (const pd of productData) {
+    for (const [i, pd] of productData.entries()) {
       const category = categories[pd.categoryIndex]
       const subCategory = subCategories[pd.subCategoryIndex] ?? subCategories[0]
 
@@ -244,6 +243,7 @@ export default class MainSeeder extends BaseSeeder {
         slug: pd.name.toLowerCase().replace(/\s+/g, '-'),
         categoryId: category.id,
         subCategoryId: subCategory.id,
+        returnPolicyId: returnPolicies[i % returnPolicies.length].id,
       }).create()
 
       // Create images for product

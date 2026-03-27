@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export interface QueueOrder {
@@ -14,6 +15,8 @@ export interface QueueOrder {
   styleUrl: './releasing-queue-page.scss',
 })
 export class ReleasingQueuePage implements OnInit, OnDestroy {
+  private titleService = inject(Title);
+
   private refreshInterval: ReturnType<typeof setInterval> | null = null;
 
   // Mock data — replace with real-time service/websocket
@@ -29,6 +32,7 @@ export class ReleasingQueuePage implements OnInit, OnDestroy {
   processingOrders: QueueOrder[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Releasing Queue | Pentacore');
     this.refreshOrders();
 
     // Auto-refresh every 30 seconds for real-time updates

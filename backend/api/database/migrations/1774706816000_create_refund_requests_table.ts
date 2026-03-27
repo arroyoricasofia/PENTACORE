@@ -1,0 +1,30 @@
+import { BaseSchema } from '@adonisjs/lucid/schema'
+
+export default class extends BaseSchema {
+  protected tableName = 'refund_requests'
+
+  async up() {
+    this.schema.createTable(this.tableName, (table) => {
+      table.bigIncrements('id').primary()
+      table
+        .uuid('order_id')
+        .notNullable()
+        .references('id')
+        .inTable('customer_orders')
+        .onDelete('CASCADE')
+      table.uuid('customer_id').notNullable().references('id').inTable('users')
+      table.string('refund_type').notNullable()
+      table.string('status').notNullable().defaultTo('pending')
+      table.text('reason').notNullable()
+      table.decimal('total_refund', 12, 2).nullable()
+      table.string('refund_method').nullable()
+      table.uuid('reviewed_by').nullable().references('id').inTable('users')
+      table.timestamp('created_at').notNullable()
+      table.timestamp('updated_at').notNullable()
+    })
+  }
+
+  async down() {
+    this.schema.dropTable(this.tableName)
+  }
+}

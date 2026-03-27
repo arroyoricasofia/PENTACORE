@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AutoCompleteModule } from 'primeng/autocomplete';
@@ -21,12 +22,15 @@ import { filter } from 'rxjs';
   styleUrl: './events-layout.scss',
 })
 export class EventsLayout implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
 
   activeTab = 'ongoing';
   suggestions: string[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Events | Pentacore');
     this.setActiveTab(this.router.url);
 
     this.router.events

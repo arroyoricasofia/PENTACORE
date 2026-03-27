@@ -1,7 +1,7 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 import { ReturnPolicyCreateRequestSchema } from '../return_policy/return_policy_create.request.validator.js'
 
-export const CategoryUpdateReturnPolicyRequestSchema = z
+export const ProductUpdateReturnPolicyRequestSchema = z
   .object({
     returnPolicyId: z.coerce.number().positive().optional().nullable(),
     returnPolicy: ReturnPolicyCreateRequestSchema.optional().nullable(),
@@ -17,5 +17,5 @@ export const CategoryUpdateReturnPolicyRequestSchema = z
     }
   )
 
-export type CategoryUpdateReturnPolicyRequest = z.infer<typeof CategoryUpdateReturnPolicyRequestSchema>
+export type ProductUpdateReturnPolicyRequest = z.infer<typeof ProductUpdateReturnPolicyRequestSchema>
 

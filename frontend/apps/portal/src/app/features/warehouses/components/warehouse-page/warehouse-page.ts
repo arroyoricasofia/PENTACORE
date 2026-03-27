@@ -1,3 +1,4 @@
+import { Title } from '@angular/platform-browser';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -43,6 +44,8 @@ export interface Warehouse {
   styleUrl: './warehouse-page.scss',
 })
 export class WarehousePage implements OnInit {
+  private titleService = inject(Title);
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
@@ -58,6 +61,7 @@ export class WarehousePage implements OnInit {
   filteredWarehouses: Warehouse[] = [];
 
   ngOnInit(): void {
+    this.titleService.setTitle('Warehouses | Pentacore');
     this.loadWarehouses();
 
     const toast = this.route.snapshot.queryParamMap.get('toast');

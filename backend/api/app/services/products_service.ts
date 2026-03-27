@@ -3,6 +3,7 @@ import {
   ProductIndexParams,
   ProductUpdateBasicInfoRequest,
   ProductCreateRequest,
+  ReturnPolicyCreateRequest,
 } from '@pentacore/validators'
 import Category from '#models/category'
 import SubCategory from '#models/sub_category'
@@ -16,12 +17,15 @@ import StocksService from '#services/stocks_service'
 import Warehouse from '#models/warehouse'
 import DOMPurify from 'isomorphic-dompurify'
 import { ProductStatus } from '@pentacore/models'
+import ReturnPolicy from '#models/return_policy'
+import ReturnPoliciesService from '#services/return_policies_service'
 
 @inject()
 export default class ProductsService {
   constructor(
     protected variationsService: VariationsService,
-    protected stocks: StocksService
+    protected stocks: StocksService,
+    protected returnPolicies: ReturnPoliciesService
   ) {}
 
   async createProduct(request: ProductCreateRequest) {
@@ -45,6 +49,16 @@ export default class ProductsService {
     }
 
     const variations = request.variations ?? []
+    let policy: ReturnPolicy | null = null
+
+    if (request.returnPolicyId) {
+      policy = await ReturnPolicy.find(request.returnPolicyId)
+      if (!policy) {
+        logger.error('return policy not found', request.returnPolicyId)
+        throw new Error('Return policy not found')
+      }
+    }
+
     const trx = await db.transaction()
 
     const warehouseIds = await Warehouse.query({ client: trx })
@@ -52,12 +66,17 @@ export default class ProductsService {
       .then((warehouses) => warehouses.map((w) => w.id))
 
     try {
+      if (request.returnPolicy) {
+        policy = await this.returnPolicies.createPolicy(request.returnPolicy)
+      }
+
       const product = await category.related('products').create(
         {
           name: request.name,
           description: '',
           subCategoryId: request.subCategoryId,
           slug: createSlug(request.name),
+          returnPolicyId: policy?.id ?? null,
         },
         { client: trx }
       )
@@ -245,6 +264,7 @@ export default class ProductsService {
       .preload('subCategory', (subCategoryQuery) => {
         subCategoryQuery.select('id', 'name', 'slug')
       })
+      .preload('returnPolicy')
       .preload('variations', (q) => {
         if (!includeInactiveVariations) {
           q.withScopes((s) => s.ignoreDeleted())
@@ -368,5 +388,31 @@ export default class ProductsService {
     await product.save()
 
     logger.info('Product description updated successfully', { productId })
+  }
+
+  async updateProductReturnPolicy(
+    productId: number,
+    returnPolicy: number | ReturnPolicyCreateRequest
+  ) {
+    logger.info('changing return policy for product', { productId, returnPolicy })
+    let policy: ReturnPolicy | null = null
+    const product = await Product.findOrFail(productId)
+
+    if (typeof returnPolicy === 'number') {
+      policy = await ReturnPolicy.find(returnPolicy)
+      if (!policy) {
+        logger.error('return policy not found', returnPolicy)
+        throw new Error('Return policy not found')
+      }
+    } else {
+      policy = await this.returnPolicies.createPolicy(returnPolicy)
+    }
+
+    product.merge({
+      returnPolicyId: policy.id,
+    })
+    await product.save()
+    logger.info('Product return policy updated successfully', { productId })
+    return product
   }
 }

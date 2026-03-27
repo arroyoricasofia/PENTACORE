@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
@@ -49,7 +50,13 @@ interface Tab {
   templateUrl: './sales-page.html',
   styleUrl: './sales-page.scss',
 })
-export class SalesPage {
+export class SalesPage implements OnInit {
+  private titleService = inject(Title);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Sales | Pentacore');
+  }
+
   showComparison = false;
   activeTab: ActiveTab = 'top20';
 

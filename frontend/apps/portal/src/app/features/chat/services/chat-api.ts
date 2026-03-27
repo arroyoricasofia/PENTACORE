@@ -83,6 +83,13 @@ export class ChatApiService {
     return this.http.post<MessageDto>(`${this.base}/${conversationId}/messages`, formData);
   }
 
+  markAsRead(conversationId: string): Observable<{ conversationId: string; markedCount: number }> {
+    return this.http.patch<{ conversationId: string; markedCount: number }>(
+      `${this.base}/${conversationId}/messages/read`,
+      {}
+    );
+  }
+
   // ─── Attachments ────────────────────────────────────────────
 
   uploadAttachment(messageId: string, file: File): Observable<AttachmentDto> {
@@ -90,4 +97,14 @@ export class ChatApiService {
     formData.append('attachment', file);
     return this.http.post<AttachmentDto>(`messages/${messageId}/attachments`, formData);
   }
+
+  // ─── Stream ─────────────────────────────────────────────────
+
+  getStream(conversationId: string): Observable<StreamResponse> {
+    return this.http.get<StreamResponse>(`${this.base}/${conversationId}/stream`);
+  }
+}
+
+interface StreamResponse {
+  channel: string;
 }

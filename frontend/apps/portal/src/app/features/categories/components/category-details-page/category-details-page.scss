@@ -1,3 +1,13 @@
+:root {
+  --p-floatlabel-on-border-radius: 0;
+  --p-floatlabel-font-weight: 800;
+  --p-floatlabel-active-font-size: 14px;
+  --p-floatlabel-color: var(--p-black-50);
+  --p-inputtext-border-color: var(semantic.input.border-color);
+  --p-card-color: var(--p-black-50);
+}
+
+// ── Page Header ──────────────────────────────────────────────
 .pageHeader {
   margin: var(--p-margin-lg);
   display: flex;
@@ -10,28 +20,379 @@
   }
 }
 
-.section {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 0.5rem;
+// ── Shared card containers ───────────────────────────────────
+.basicInformation,
+.productProperties {
+  .headerContainer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--p-grey-50);
+  }
+
+  .header {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0;
+    color: #111827;
+  }
+
+  .subheader {
+    font-size: 13px;
+    font-weight: 400;
+    margin: var(--p-margin-md);
+  }
 }
 
-.sectionHeader {
+// ── Basic Information Card ───────────────────────────────────
+.basicInformation {
+  border: 1px solid var(--p-grey-50);
+  border-radius: var(--p-border-radius-md);
+  color: var(--p-card-color);
+  flex-direction: column;
+  margin-bottom: var(--p-margin-md);
+
+  .basicInfoField {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+
+    &:last-child {
+      border-bottom: none;
+      padding-bottom: 1.5rem;
+    }
+
+    .fieldLabel {
+      font-size: 0.8rem;
+      font-weight: 600 !important;
+      color: #6b7280 !important;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .fieldHint {
+      font-size: 0.825rem;
+      color: #9ca3af;
+      margin: 0;
+    }
+  }
+
+  .subcategoryChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-height: 1rem;
+  }
+
+  .subcategoryAddRow {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+
+    .subcategory-input {
+      width: 200px;
+    }
+  }
+}
+
+// ── Subcategory List within Basic Information ─────────────────
+.subcategoryList {
+  display: flex;
+  flex-direction: column;
+}
+
+.subcategoryRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid #f3f4f6;
+  gap: 1rem;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background-color: #fafafa;
+    border-radius: 6px;
+  }
 }
 
-.sectionTitle {
-  font-size: 1rem;
-  font-weight: 600;
+.subcategoryRowName {
+  font-size: 0.925rem;
+  font-weight: 500;
   color: #111827;
 }
 
+.subcategoryRowActions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+// ── Product Properties Card ──────────────────────────────────
+.productProperties {
+  border: 1px solid var(--p-grey-50);
+  border-radius: var(--p-border-radius-md);
+  color: var(--p-card-color);
+  flex-direction: column;
+  margin-bottom: var(--p-margin-md);
+
+  .attribute-actions {
+    p-button {
+      gap: 1rem;
+    }
+  }
+
+  .attribute-card {
+    margin: 0 1.5rem 1.5rem 1.5rem;
+
+    ::ng-deep {
+      .p-card-header {
+        padding: 0.75rem 1rem;
+        background-color: #f9fafb;
+        border-bottom: 1px solid #f3f4f6;
+      }
+
+      .p-card-body {
+        padding: 1rem;
+      }
+
+      .p-card-content {
+        padding: 0;
+      }
+    }
+  }
+
+  .attribute-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .values-section {
+    .values-label {
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 0.75rem;
+      display: block;
+      font-weight: 500;
+    }
+
+    .values-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+
+      ::ng-deep .p-chip {
+        background-color: #fff;
+        border: 1px solid #ccc;
+        color: #333;
+
+        .p-chip-remove-icon {
+          color: #999;
+          transition: color 0.2s;
+
+          &:hover {
+            color: #333;
+          }
+        }
+      }
+    }
+
+    .add-value-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+
+      .value-input {
+        flex: 1;
+        max-width: 300px;
+      }
+    }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: #999;
+    font-size: 0.9rem;
+
+    i {
+      display: block;
+      margin-bottom: 1rem;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .add-attribute-section {
+    margin: 0 1.5rem 1.5rem 1.5rem;
+  }
+
+  .attribute-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+}
+
+// ── Standalone attribute-card (for individual attribute editing) ──
+.attribute-card {
+  margin-bottom: 1rem;
+
+  .attribute-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    .attribute-name-input {
+      flex: 1;
+      max-width: 300px;
+      font-weight: 500;
+    }
+
+    .attribute-name-readonly {
+      background-color: #f3f4f6;
+      color: #374151;
+      cursor: default;
+    }
+
+    .attribute-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  }
+
+  /* Measurement dropdowns */
+  .measurement-section {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+
+    .measurement-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+
+      .fieldLabel {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #374151;
+      }
+    }
+  }
+
+  /* Values section */
+  .values-section {
+    .values-label {
+      display: block;
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 0.5rem;
+    }
+
+    .values-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .add-value-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      .value-input {
+        flex: 1;
+        max-width: 300px;
+      }
+    }
+  }
+
+  // Value editing rows (edit mode)
+  .value-edit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 0.5rem;
+  }
+
+  .value-edit-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #f3f4f6;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .value-edit-text {
+    flex: 1;
+    font-size: 0.9rem;
+    color: #374151;
+    font-weight: 400;
+  }
+
+  .value-edit-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+}
+
+// ── Chip styling within attribute cards ──────────────────────
+.chipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.chip {
+  font-size: 0.78rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  color: #374151;
+  background: #ffffff;
+}
+
+// ── Variation unit display ───────────────────────────────────
+.variationUnit {
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+// ── Empty state ──────────────────────────────────────────────
+.emptyBody {
+  padding: 3rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emptyText {
+  font-size: 0.9rem;
+  color: #9ca3af;
+}
+
+// ── Edit/Action buttons ──────────────────────────────────────
 .editBtn {
   :deep(.p-button) {
     width: 2rem;
@@ -64,177 +425,35 @@
   }
 }
 
-.sectionBody {
-  padding: 1.25rem 1.5rem;
-}
-
-.basicInfo {
+// ── Skeleton loading ─────────────────────────────────────────
+.attribute-card-skeleton {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.infoField {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-
-.fieldLabel {
-  font-size: 0.78rem;
-  color: #9ca3af;
-  font-weight: 400;
-}
-
-.fieldValue {
-  font-size: 0.925rem;
-  font-weight: 500;
-  color: #111827;
-}
-
-.itemList {
-  display: flex;
-  flex-direction: column;
-}
-
-.listRow {
+.attribute-skeleton-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.875rem 1.25rem;
-  border-bottom: 1px solid #f3f4f6;
-  gap: 1rem;
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  &:hover {
-    background-color: #fafafa;
-  }
 }
 
-.listRowLeft {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  flex: 1;
-  min-width: 0;
+// ── Form-level utilities ─────────────────────────────────────
+p-floatlabel {
+  font-weight: var(--p-floatlabel-font-weight);
+  margin: var(--p-margin-lg);
 }
 
-.listRowName {
-  font-size: 0.925rem;
-  font-weight: 500;
-  color: #111827;
+input {
+  border-color: var(--p-inputtext-border-color);
+  font-size: 14px !important;
 }
 
-.listRowMeta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.metaText {
-  font-size: 0.8rem;
-  color: #6b7280;
-}
-
-.listRowActions {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-}
-
-.actionBtn {
-  :deep(.p-button) {
-    width: 2.2rem;
-    height: 2.2rem;
-    padding: 0;
-    border-radius: 8px;
-    border: 1px solid #e5e7eb;
-    color: #374151;
-
-    &:hover {
-      background: #f9fafb;
-    }
-  }
-}
-
-.viewDetailsBtn {
-  :deep(.p-button) {
-    font-size: 0.85rem;
-    border-radius: 8px;
-    padding: 0.45rem 0.9rem;
-    border-color: #d1d5db;
-    color: #374151;
-    white-space: nowrap;
-
-    &:hover {
-      background: #f3f4f6;
-    }
-  }
-}
-
-.deleteBtn {
-  :deep(.p-button) {
-    width: 2.2rem;
-    height: 2.2rem;
-    padding: 0;
-    border-radius: 8px;
-    border: 1px solid #fecaca;
-    color: #ef4444 !important;
-
-    &:hover {
-      background: #fef2f2 !important;
-    }
-  }
-}
-
-.variationRow {
-  align-items: flex-start;
-}
-
-.variationUnit {
-  font-size: 0.78rem;
-  color: #9ca3af;
-}
-
-.chipList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.35rem;
-}
-
-.chip {
-  font-size: 0.78rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: 6px;
-  border: 1px solid #d1d5db;
-  color: #374151;
-  background: #ffffff;
-}
-
-.emptyBody {
-  padding: 3rem 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.emptyText {
-  font-size: 0.9rem;
-  color: #9ca3af;
-}
-
-.returnPolicyBody {
-  min-height: 80px;
-}
-
-.returnPolicyText {
-  font-size: 0.875rem;
-  color: #6b7280;
-  margin: 0;
-  line-height: 1.6;
+label {
+  font-weight: var(--p-floatlabel-font-weight) !important;
+  color: var(--p-floatlabel-color) !important;
 }
