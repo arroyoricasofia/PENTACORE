@@ -14,35 +14,27 @@
         </p-inputgroup-addon>
         <p-autocomplete
           [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchChange()"
           [suggestions]="searchSuggestions"
           (completeMethod)="onSearch($event)"
           (onSelect)="applyFilters()"
           (onClear)="onSearchClear()"
-          [showClear]="true"
+          (keydown.enter)="applyFilters()"
+          [delay]="0"
           placeholder="Search Purchase Order and Transfer Order"
           [fluid]="true"
         />
+        <p-inputgroup-addon 
+          class="clearAddon" 
+          [style.display]="searchQuery ? 'flex' : 'none'"
+        >
+          <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" size="small" />
+        </p-inputgroup-addon>
       </p-inputgroup>
     </div>
 
     <div class="toolbarRight">
-      <p-button
-        icon="pi pi-filter"
-        label="Filter"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="onFilter()"
-        class="filterBtn"
-      />
-
-      <p-button
-        [label]="'Sort By: ' + selectedSort"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="sortMenu.toggle($event)"
-        class="sortBtn"
-      />
-      <p-menu #sortMenu [model]="sortMenuItems" [popup]="true" />
+      <!-- Filter and Sort Buttons Removed -->
 
       <p-select
         [options]="warehouseOptions"
@@ -72,9 +64,11 @@
           (click)="setTab(tab.value)"
         >
           <span class="tabLabel">{{ tab.label }}</span>
-          <span class="tabCount" [class.activeCount]="activeTab === tab.value">{{
-            tab.count
-          }}</span>
+          @if (tab.count !== undefined) {
+            <span class="tabCount" [class.activeCount]="activeTab === tab.value">{{
+              tab.count
+            }}</span>
+          }
         </button>
       }
     </div>
@@ -100,9 +94,18 @@
     </div>
   </div>
 
+  <p-paginator
+    [rows]="pageSize"
+    [totalRecords]="totalRecords"
+    [rowsPerPageOptions]="[5, 10, 20]"
+    [first]="first"
+    (onPageChange)="onPageChange($event)"
+    styleClass="receivingPaginator"
+  />
+
   <!-- Orders List -->
   <div class="ordersList">
-    @if (paginatedOrders.length === 0) {
+    @if (!paginatedOrders || paginatedOrders.length === 0) {
       <div class="emptyState">
         <i class="pi pi-inbox emptyIcon"></i>
         <p>No orders found.</p>
@@ -113,7 +116,7 @@
       <div class="orderRow">
         <!-- Order Info -->
         <div class="orderInfo">
-          <p class="orderId">{{ order.id }}</p>
+          <p class="orderId">{{ order.name }}</p>
           <p class="warehouseName">{{ getSourceLabel(order) }} → {{ order.warehouse?.name || 'Unknown Warehouse' }}</p>
           <p class="arrivalDate">
             <i class="pi pi-calendar calendarIcon"></i>
@@ -168,8 +171,8 @@
   <p-paginator
     [rows]="pageSize"
     [totalRecords]="totalRecords"
-    [rowsPerPageOptions]="[20]"
-    [first]="currentPage * pageSize"
+    [rowsPerPageOptions]="[5, 10, 20]"
+    [first]="first"
     (onPageChange)="onPageChange($event)"
     styleClass="receivingPaginator"
   />

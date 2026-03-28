@@ -6,7 +6,7 @@ import {
   StockMovementIndexRequestRaw
 } from '@pentacore/validators';
 import {Inventory, Meta, StockMovement} from '@pentacore/models';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
 
@@ -58,7 +58,25 @@ export class InventoryApiService {
   }
 
   get(warehouseId: string, id: number): Observable<Inventory> {
-    return this.http.get<Inventory>(this.url(warehouseId, id));
+    return this.http
+      .get<Inventory | Inventory[]>(this.url(warehouseId, id))
+      .pipe(map((response) => this.normalizeInventoryResponse(response, warehouseId, id)));
+  }
+
+  private normalizeInventoryResponse(
+    response: Inventory | Inventory[],
+    warehouseId: string,
+    variationId: number
+  ): Inventory {
+    const inventory = Array.isArray(response) ? response[0] : response;
+
+    if (!inventory) {
+      throw new Error(
+        `Inventory not found for warehouse '${warehouseId}' and variation '${variationId}'.`
+      );
+    }
+
+    return inventory;
   }
 
   getStockMovements(params?: StockMovementIndexRequestRaw): Observable<StockMovementIndexResponse> {

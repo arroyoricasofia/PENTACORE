@@ -32,13 +32,21 @@ import { InventoryApiService } from '../../../inventory/services/inventory-api';
 
 import { InventoryOrderType, SupplyType } from '@pentacore/models';
 import { PurchaseOrderCreateRequest, TransferOrderCreateRequest } from '@pentacore/validators';
-import { forkJoin, map } from 'rxjs';
+import { forkJoin, map, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 export type OrderType = 'order' | 'transfer';
 
 interface SelectOption {
   label: string;
   value: string;
+}
+
+interface StockBreakdown {
+  good: number;
+  semiDamaged: number;
+  damaged: number;
+  reserved: number;
 }
 
 interface ReceiveItem {
@@ -49,10 +57,12 @@ interface ReceiveItem {
   sku: string;
   amount: number;
   unit: string;
-  currentSupply: number;
-  warehouseSupply: number;
   supplyType: SupplyType;
   isDisabled: boolean;
+  /** Stock in the destination (receiving) warehouse */
+  destinationStock: StockBreakdown;
+  /** Stock in the source warehouse (Transfer Orders only) */
+  sourceStock: StockBreakdown;
 }
 
 @Component({
@@ -102,14 +112,19 @@ export class CreateReceivingPage implements OnInit {
     if (this.orderType === 'transfer' && this.selectedSource === val) {
       this.selectedSource = '';
     }
-    this.refreshStockLevels();
+    this.refreshAllStocks();
   }
 
   private _selectedSource = '';
   get selectedSource(): string { return this._selectedSource; }
   set selectedSource(val: string) {
     this._selectedSource = val;
-    this.refreshStockLevels();
+    this.refreshAllStocks();
+  }
+
+  get selectedSourceName(): string {
+    const option = this.warehouseSourceOptions.find(o => o.value === this.selectedSource);
+    return option ? option.label : '';
   }
 
   orderName = '';
@@ -191,45 +206,92 @@ export class CreateReceivingPage implements OnInit {
     }
   }
 
-  /**
-   * Computes available stock as: good + semiDamaged + damaged - reserved.
-   *
-   * This is a UI-only display aggregation of raw DTO fields because the
-   * Inventory DTO (packages/models/src/Dtos/inventory/inventory.dto.ts)
-   * does not expose a pre-computed available total. The four individual
-   * numeric fields — good, semiDamaged, damaged, reserved — are summed
-   * here purely for display; no business logic is added beyond what the
-   * backend already provides.
-   */
-  private computeAvailableStock(inv: { good: number; semiDamaged: number; damaged: number; reserved: number }): number {
-    return inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+  /** Returns the stock value in the destination warehouse for the item's current supply type. */
+  getDisplayStock(item: ReceiveItem): number {
+    const s = item.destinationStock;
+    switch (item.supplyType) {
+      case SupplyType.SEMI_DAMAGED: return s.semiDamaged;
+      case SupplyType.DAMAGED: return s.damaged;
+      default: return s.good;
+    }
   }
 
-  refreshStockLevels(): void {
-    if (this.orderType === 'transfer' && this.selectedSource && this.items.length > 0) {
-      const requests = this.items.map(item =>
-        this.inventoryApi.get(this.selectedSource, item.inventoryId).pipe(
-          map(inv => ({
-            inventoryId: item.inventoryId,
-            available: this.computeAvailableStock(inv)
-          }))
-        )
-      );
+  /** Returns the stock value in the source warehouse for the item's current supply type (Transfer Orders). */
+  getSourceStock(item: ReceiveItem): number {
+    const s = item.sourceStock;
+    switch (item.supplyType) {
+      case SupplyType.SEMI_DAMAGED: return s.semiDamaged;
+      case SupplyType.DAMAGED: return s.damaged;
+      default: return s.good;
+    }
+  }
 
-      forkJoin(requests).subscribe(results => {
-        this.items = this.items.map(item => {
-          const res = results.find(r => r.inventoryId === item.inventoryId);
-          if (res) {
-            return {
-              ...item,
-              warehouseSupply: res.available,
-              isDisabled: res.available === 0,
-              amount: res.available < item.amount ? res.available : item.amount
-            };
-          }
-          return item;
-        });
+  private emptyStock(): StockBreakdown {
+    return { good: 0, semiDamaged: 0, damaged: 0, reserved: 0 };
+  }
+
+  private toBreakdown(inv: { good: number; semiDamaged: number; damaged: number; reserved: number }): StockBreakdown {
+    return { good: inv.good, semiDamaged: inv.semiDamaged, damaged: inv.damaged, reserved: inv.reserved };
+  }
+
+  /**
+   * Refreshes both destination and source (transfer only) warehouse stocks in a single atomic operation
+   * to prevent UI blinking and race conditions.
+   */
+  refreshAllStocks(): void {
+    if (this.items.length === 0) return;
+
+    const warehouseId = this.selectedWarehouse;
+    const sourceId = (this.orderType === 'transfer') ? this.selectedSource : '';
+
+    const requests = this.items.map(item => {
+      const destReq = warehouseId
+        ? this.inventoryApi.get(warehouseId, item.variationId).pipe(
+            map(inv => this.toBreakdown(inv)),
+            catchError(() => of(this.emptyStock()))
+          )
+        : of(this.emptyStock());
+
+      const sourceReq = sourceId
+        ? this.inventoryApi.get(sourceId, item.variationId).pipe(
+            map(inv => this.toBreakdown(inv)),
+            catchError(() => of(this.emptyStock()))
+          )
+        : of(this.emptyStock());
+
+      return forkJoin([destReq, sourceReq]).pipe(
+        map(([dest, source]) => ({
+          variationId: item.variationId,
+          dest,
+          source
+        }))
+      );
+    });
+
+    forkJoin(requests).subscribe(results => {
+      // Create a brand new array reference only once after all data is fetched
+      this.items = this.items.map(item => {
+        const res = results.find(r => r.variationId === item.variationId);
+        if (res) {
+          const sourceForType = this.getStockForType(res.source, item.supplyType);
+          return {
+            ...item,
+            destinationStock: res.dest,
+            sourceStock: res.source,
+            isDisabled: this.orderType === 'transfer' && sourceForType === 0,
+            amount: (this.orderType === 'transfer' && sourceForType < item.amount) ? sourceForType : item.amount
+          };
+        }
+        return item;
       });
+    });
+  }
+
+  private getStockForType(s: StockBreakdown, type: SupplyType): number {
+    switch (type) {
+      case SupplyType.SEMI_DAMAGED: return s.semiDamaged;
+      case SupplyType.DAMAGED: return s.damaged;
+      default: return s.good;
     }
   }
 
@@ -256,7 +318,8 @@ export class CreateReceivingPage implements OnInit {
   }
 
   isAmountInvalid(item: ReceiveItem): boolean {
-    return this.submitted && (!item.amount || item.amount <= 0 || (this.orderType === 'transfer' && item.amount > item.warehouseSupply));
+    const sourceStock = this.getSourceStock(item);
+    return this.submitted && (!item.amount || item.amount <= 0 || (this.orderType === 'transfer' && item.amount > sourceStock));
   }
 
   get isFormValid(): boolean {
@@ -269,7 +332,7 @@ export class CreateReceivingPage implements OnInit {
       !!this.expectedArrival &&
       isNameOk &&
       this.items.length > 0 &&
-      this.items.every(i => i.amount > 0 && (this.orderType !== 'transfer' || i.amount <= i.warehouseSupply))
+      this.items.every(i => i.amount > 0 && (this.orderType !== 'transfer' || i.amount <= this.getSourceStock(i)))
     );
   }
 
@@ -281,8 +344,13 @@ export class CreateReceivingPage implements OnInit {
     this.items = []; // Clear items to re-validate stock for new source type
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  onAmountChange(): void {}
+  onItemChange(item: ReceiveItem): void {
+    const sourceStock = this.getSourceStock(item);
+    item.isDisabled = (this.orderType === 'transfer' && sourceStock === 0);
+    if (this.orderType === 'transfer' && item.amount > sourceStock) {
+      item.amount = sourceStock;
+    }
+  }
 
   onSelectFromNeeded(): void {
     this.showSelectFromNeededModal = true;
@@ -298,19 +366,24 @@ export class CreateReceivingPage implements OnInit {
       .filter(i => !existingIds.has(i.variationId || Number(i.id)))
       .map(i => ({
         variationId: i.variationId || Number(i.id),
-        inventoryId: -1, // Not used for needed items (placeholder as needed items don't have stock records yet)
+        inventoryId: -1,
         productName: i.productName,
         variant: i.variant,
         sku: i.sku,
         amount: 0,
         unit: i.unit,
-        currentSupply: i.currentStock,
-        warehouseSupply: i.currentStock,
         supplyType: SupplyType.GOOD,
         isDisabled: false,
+        destinationStock: {
+          good: i.stockGood ?? i.currentStock ?? 0,
+          semiDamaged: i.stockSemiDamaged ?? 0,
+          damaged: i.stockDamaged ?? 0,
+          reserved: 0,
+        },
+        sourceStock: this.emptyStock(),
       }));
     this.items = [...this.items, ...newItems];
-    this.refreshStockLevels();
+    this.refreshAllStocks();
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
@@ -325,13 +398,18 @@ export class CreateReceivingPage implements OnInit {
         sku: i.sku,
         amount: i.orderAmount ?? 0,
         unit: i.unit,
-        currentSupply: i.currentStock,
-        warehouseSupply: i.currentStock,
         supplyType: SupplyType.GOOD,
         isDisabled: false,
+        destinationStock: {
+          good: i.stockGood ?? i.currentStock ?? 0,
+          semiDamaged: i.stockSemiDamaged ?? 0,
+          damaged: i.stockDamaged ?? 0,
+          reserved: 0,
+        },
+        sourceStock: this.emptyStock(),
       }));
     this.items = [...this.items, ...newItems];
-    this.refreshStockLevels();
+    this.refreshAllStocks();
   }
 
   removeItem(variationId: number): void {
@@ -378,7 +456,6 @@ export class CreateReceivingPage implements OnInit {
     if (this.orderType === 'order') {
       const payload: PurchaseOrderCreateRequest = {
         name: this.orderName,
-        supplierId: 'pending', // Temporary dummy selection, UI is removed
         warehouseId: this.selectedWarehouse,
         expectedDeliveryDate: this.expectedArrival as Date,
         note: this.orderNote || undefined,

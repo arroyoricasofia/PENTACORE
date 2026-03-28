@@ -1,4 +1,4 @@
-﻿import { DateTime } from 'luxon'
+import { DateTime } from 'luxon'
 import { type TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { StockSourceType, type SupplyType } from '@pentacore/models'
 import type WarehouseStock from '#models/warehouse_stock'
@@ -60,9 +60,15 @@ export default class WarehouseStockBatchService {
       quantity,
     })
 
+    const propertyMap: Record<SupplyType, string> = {
+      'good': 'good',
+      'semi damaged': 'semiDamaged',
+      'damaged': 'damaged',
+    }
+
     const batches = await WarehouseStockBatch.query({ client: trx })
       .where('warehouse_stock_id', warehouseStock.id)
-      .where(supplyType.toLowerCase(), '>', 0)
+      .where(propertyMap[supplyType], '>', 0)
       .orderBy('created_at', 'asc')
       .forUpdate()
 

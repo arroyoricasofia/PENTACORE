@@ -48,4 +48,5 @@ export const controllers = {
   ValueCoupons: () => import('#controllers/value_coupons_controller'),
   Variations: () => import('#controllers/variations_controller'),
   Warehouses: () => import('#controllers/warehouses_controller'),
+  Chats: () => import('#controllers/chats_controller'),
 }
