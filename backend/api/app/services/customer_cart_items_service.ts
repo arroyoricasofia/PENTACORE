@@ -7,7 +7,14 @@ export class CustomerCartItemsService {
   async getCartItems(userId: string) {
     logger.info('Getting items from cart for user %s', userId)
 
-    const cartItems = await CartItem.query().where('user_id', userId)
+    const cartItems = await CartItem.query()
+      .where('user_id', userId)
+      .preload('variation', (variationQuery) => {
+        variationQuery.preload('product').preload('image').preload('attributeValues', (avQuery) => {
+          avQuery.preload('attribute')
+        })
+      })
+
     logger.info('Successfully retrieved %d items for %s', cartItems.length, userId)
     return cartItems
   }
@@ -30,7 +37,7 @@ export class CustomerCartItemsService {
       if (existingCartItem) {
         existingCartItem.useTransaction(trx)
         existingCartItem.quantity += request.quantity
-        existingCartItem.checked = true
+        existingCartItem.checked = false
         await existingCartItem.save()
 
         logger.info(
@@ -48,12 +55,19 @@ export class CustomerCartItemsService {
       newCartItem.userId = userId
       newCartItem.variationId = request.variationId
       newCartItem.quantity = request.quantity
-      newCartItem.checked = true
+      newCartItem.checked = false
       await newCartItem.save()
       return newCartItem
     })
 
     logger.info('Successfully saved cart item for user %s, cartItemId: %d', userId, cartItem.id)
+
+    await cartItem.load('variation', (variationQuery) => {
+      variationQuery.preload('product').preload('image').preload('attributeValues', (avQuery) => {
+        avQuery.preload('attribute')
+      })
+    })
+
     return cartItem
   }
 
