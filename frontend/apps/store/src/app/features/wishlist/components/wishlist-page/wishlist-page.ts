@@ -8,6 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
+import { CartStore } from '@cart-store';
 
 export interface WishlistVariant {
   id: string;
@@ -85,6 +86,7 @@ export class WishlistPage implements OnInit {
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private cartStore = inject(CartStore);
 
   // ─── Select All ───────────────────────────────────────────────────────────
   get allSelected(): boolean {
@@ -152,6 +154,13 @@ export class WishlistPage implements OnInit {
   }
 
   onAddToCart(variant: WishlistVariant): void {
+    const variationId = parseInt(variant.id.replace(/\D/g, ''));
+    if (isNaN(variationId)) {
+      console.warn('Invalid variation ID:', variant.id);
+      return;
+    }
+
+    this.cartStore.addItem({ variationId, quantity: 1 });
     this.messageService.add({
       severity: 'success',
       summary: 'Added to Cart',

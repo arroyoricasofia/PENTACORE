@@ -20,7 +20,14 @@
     "paths": {
       "@pentacore/ui": ["./dist/ui/"],
       "@pentacore/ui/*": ["./dist/ui/*"],
-      "@pentacore/theme": ["./libs/styles/theme.ts"]
+      "@pentacore/theme": ["./libs/styles/theme.ts"],
+      "@pentacore/models": ["../packages/models/dist"],
+      "@pentacore/models/*": ["../packages/models/dist/*"],
+      "@pentacore/utils": ["../packages/utils/dist"],
+      "@pentacore/utils/*": ["../packages/utils/dist/*"],
+      "@pentacore/validators": ["../packages/validators/dist"],
+      "@pentacore/validators/*": ["../packages/validators/dist/*"],
+      "@cart-store": ["./apps/store/src/app/features/cart/store/cart.store.ts"]
     }
   },
   "angularCompilerOptions": {

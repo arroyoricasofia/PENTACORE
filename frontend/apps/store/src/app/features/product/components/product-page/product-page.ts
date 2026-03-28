@@ -13,6 +13,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 
 import { ProductStore } from '../../store/product.store';
 import { FluidModule } from 'primeng/fluid';
+import { CartStore } from '../../../cart/store/cart.store';
 
 @Component({
   selector: 'app-product-page',
@@ -37,6 +38,7 @@ export class ProductPage implements OnInit {
   private location = inject(Location);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private cartStore = inject(CartStore);
 
   // Available Edgeband Lengths
   availableLengths = [
@@ -75,28 +77,16 @@ export class ProductPage implements OnInit {
   }
 
   addToCart() {
-    const product = this.store.product();
-    if (!product) return;
-
-    if (product.stock <= 0) {
-      alert('Error: Item is out of stock!');
+    const variation = this.store.currentVariation();
+    if (!variation) {
+      alert('Error: Please select all required options.');
       return;
     }
 
     const quantity = this.store.quantity();
-    if (quantity > product.stock) {
-      alert(`Error: We only have ${product.stock} items available.`);
-      return;
-    }
 
+    this.cartStore.addItem({ variationId: variation.id, quantity });
     alert(`Success! Added ${quantity} item(s) to Cart.`);
-
-    console.log('Cart Payload:', {
-      productId: product.id,
-      quantity: quantity,
-      selectedAttributes: this.store.selectedAttributes(),
-      edgebanding: this.store.selectedEdgebanding(),
-    });
   }
 
   buyNow() {
