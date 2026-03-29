@@ -80,10 +80,14 @@ export * from './return_policy/return_policy_update.request.validator.js'
 //purchase_order
 export * from './purchase_order/purchase_order_create_request.validator.js'
 export * from './purchase_order/confirm_purchase_order_request.validator.js'
+export * from './purchase_order/update_purchase_order_request.validator.js'
+export * from './purchase_order/update_purchase_order_items_request.validator.js'
 
 // transfer_order
 export * from './transfer_order/transfer_order_create_request.validator.js'
 export * from './transfer_order/confirm_transfer_order_request.validator.js'
+export * from './transfer_order/update_transfer_order_details_request.validator.js'
+export * from './transfer_order/update_transfer_order_items_request.validator.js'
 
 //budgeting
 export * from './budgeting/budgeting_request.validator.js'

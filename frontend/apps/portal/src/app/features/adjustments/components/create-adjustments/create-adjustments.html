@@ -24,6 +24,7 @@
             styleClass="formSelect"
             [invalid]="isWarehouseInvalid"
             [loading]="isLoadingWarehouses"
+            appendTo="body"
           />
           @if (isWarehouseInvalid) {
             <span class="error-msg"> Warehouse is required </span>
@@ -31,29 +32,7 @@
         </div>
       </div>
 
-      <div class="formCol">
-        <div class="fieldGroup">
-          <label class="fieldLabel" for="warehouseSupervisor"
-            >Warehouse Supervisor <span class="required">*</span></label
-          >
-          <p-select
-            inputId="warehouseSupervisor"
-            [options]="warehouseSupervisorOptions"
-            [(ngModel)]="warehouseSupervisor"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select Warehouse Supervisor"
-            styleClass="formSelect"
-            [invalid]="isWarehouseSupervisorInvalid"
-            [loading]="isLoadingSupervisors"
-          />
-          @if (isWarehouseSupervisorInvalid) {
-            <span class="error-msg"> Warehouse Supervisor is required </span>
-          }
-        </div>
-      </div>
-
-      <div class="formColWide">
+<div class="formColWide">
         <div class="fieldGroup">
           <label class="fieldLabel" for="reasonForTransfer"
             >Reason For Transfer <span class="required">*</span></label
@@ -113,13 +92,15 @@
               optionLabel="label"
               optionValue="value"
               styleClass="stockSelect"
+              (onChange)="onStockTypeChange(item, $event.value)"
+              appendTo="body"
             />
           </td>
           <td>
-            <input
-              type="number"
+            <p-inputnumber
               [(ngModel)]="item.adjustment"
-              class="adjustmentNumberInput"
+              [showButtons]="true"
+              styleClass="adjustmentInputNumber"
               placeholder="0"
             />
           </td>
@@ -140,16 +121,11 @@
         <tr>
           <td colspan="4" class="addItemRow">
             <div class="add-item-wrap">
-              <p-select
-                [options]="productOptions"
-                [(ngModel)]="selectedProductToAdd"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Choose item"
-                styleClass="chooseItemSelect"
-                (ngModelChange)="onProductSelected($event)"
-                [showClear]="true"
-                [loading]="isLoadingProducts"
+              <p-button
+                label="Choose Item"
+                icon="pi pi-plus"
+                [outlined]="true"
+                (onClick)="onChooseItem()"
               />
               @if (isItemsEmpty) {
                 <span class="error-msg"> At least one adjustment item is required </span>
@@ -161,50 +137,19 @@
     </p-table>
   </div>
 
-  <div class="sectionCard">
-    <div class="sectionHeader attachmentsHeader">
-      <h2 class="sectionTitle">Attachments</h2>
-      <p-button
-        label="Add Attachments"
-        severity="primary"
-        size="small"
-        icon="pi pi-paperclip"
-        (onClick)="showAttachmentsModal = true"
-      />
-    </div>
-
-    <div class="attachmentsList">
-      @for (file of attachments; track file.id) {
-        <div class="attachmentCard">
-          <div class="attachmentIcon">
-            <i [class]="getFileIcon(file.type)"></i>
-          </div>
-          <div class="attachmentInfo">
-            <span class="attachmentName">{{ file.name }}</span>
-            <span class="attachmentMeta">
-              {{ file.meta }}{{ file.orderId ? ' ' + file.orderId : '' }}
-            </span>
-          </div>
-          <button class="attachmentRemove" (click)="removeAttachment(file.id)">
-            <i class="pi pi-times"></i>
-          </button>
-        </div>
-      }
-    </div>
-  </div>
 
   <div class="footerBar">
     <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-    <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />
     <p-button label="Create Request" severity="primary" (onClick)="onCreateRequest()" [loading]="isSubmitting" />
   </div>
 </div>
 
 <p-toast />
 
-<app-add-attachments-modal
-  [(visible)]="showAttachmentsModal"
-  (attachmentsAdded)="onAttachmentsAdded($event)"
+<app-select-adjustment-items-modal
+  [(visible)]="showItemsModal"
+  [warehouseId]="selectedWarehouse"
+  (itemsSelected)="onItemsAdded($event)"
 />
 
 <p-confirmDialog />

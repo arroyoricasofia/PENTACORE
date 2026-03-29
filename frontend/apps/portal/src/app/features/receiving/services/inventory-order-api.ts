@@ -1,17 +1,21 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {
+import type {
   InventoryOrderIndexRequestRaw,
   InventoryOrderItemRequest,
   UpdateInventoryOrderItemRequest,
+  UpdatePurchaseOrderRequest,
+  UpdateTransferOrderDetailsRequest,
+  UpdateTransferOrderItemsRequest,
 } from '@pentacore/validators';
-import { InventoryOrder, InventoryOrderItem, Meta } from '@pentacore/models';
+import type { InventoryOrder, InventoryOrderItem, Meta } from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
 interface InventoryOrderIndexResponse {
-  data: InventoryOrder[];
+  orders: InventoryOrder[];
   meta: Meta;
+  summary: { pendingCount: number };
 }
 
 @Injectable({
@@ -48,5 +52,25 @@ export class InventoryOrderApiService {
 
   deleteItem(orderId: string, id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${orderId}/items/${id}`);
+  }
+
+  // ─── Purchase Order Edit ───────────────────────────────────────────────────
+
+  updatePurchaseOrder(inventoryOrderId: string, dto: UpdatePurchaseOrderRequest): Observable<InventoryOrder> {
+    return this.http.put<InventoryOrder>(`purchase-orders/${inventoryOrderId}`, dto);
+  }
+
+  updatePurchaseOrderItems(inventoryOrderId: string, dto: UpdateTransferOrderItemsRequest): Observable<InventoryOrder> {
+    return this.http.patch<InventoryOrder>(`purchase-orders/${inventoryOrderId}/items`, dto);
+  }
+
+  // ─── Transfer Order Edit ───────────────────────────────────────────────────
+
+  updateTransferOrderDetails(inventoryOrderId: string, dto: UpdateTransferOrderDetailsRequest): Observable<InventoryOrder> {
+    return this.http.put<InventoryOrder>(`transfer-orders/${inventoryOrderId}`, dto);
+  }
+
+  updateTransferOrderItems(inventoryOrderId: string, dto: UpdateTransferOrderItemsRequest): Observable<InventoryOrder> {
+    return this.http.patch<InventoryOrder>(`transfer-orders/${inventoryOrderId}/items`, dto);
   }
 }

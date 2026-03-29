@@ -18,8 +18,17 @@ export default class InventoryOrdersController {
       return response.badRequest(validateRequest.error)
     }
 
-    const inventoryOrders = await this.inventoryOrders.inventoryOrdersIndex(validateRequest.data)
-    return response.ok({ data: inventoryOrders })
+    const [inventoryOrders, pendingCount] = await Promise.all([
+      this.inventoryOrders.inventoryOrdersIndex(validateRequest.data),
+      this.inventoryOrders.getPendingCount(),
+    ])
+
+    const serialized = inventoryOrders.toJSON()
+    return response.ok({
+      orders: serialized.data,
+      meta: serialized.meta,
+      summary: { pendingCount },
+    })
   }
 
   async show({ params, response }: HttpContext) {

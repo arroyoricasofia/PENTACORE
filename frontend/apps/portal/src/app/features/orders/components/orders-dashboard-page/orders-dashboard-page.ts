@@ -16,7 +16,7 @@ export class OrdersDashboardPage implements OnInit {
   private titleService = inject(Title);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Orders Dashboard | Pentacore');
+    this.titleService.setTitle('Dashboard | Pentacore');
   }
 
   private router = inject(Router);

@@ -1,0 +1,126 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="onClose()"
+  [modal]="true"
+  [style]="{ width: '700px' }"
+  header="Select Items for Adjustment"
+  draggable="false"
+  resizable="false"
+  styleClass="adjustmentDialog"
+>
+  <div class="dialogContent">
+    <div class="searchRow">
+      <div class="searchField">
+        <p-inputGroup>
+          <p-inputGroupAddon>
+            <i class="pi pi-search"></i>
+          </p-inputGroupAddon>
+          <p-autocomplete
+            [(ngModel)]="searchQuery"
+            [suggestions]="searchSuggestions"
+            (completeMethod)="onSearch($event)"
+            (onSelect)="onSearchSelect()"
+            (onClear)="onSearchClear()"
+            placeholder="Search by product name or SKU"
+            [dropdown]="false"
+            styleClass="w-full"
+            [inputStyle]="{ width: '100%', borderLeft: 'none' }"
+          />
+        </p-inputGroup>
+      </div>
+    </div>
+
+    <div class="tabsRow">
+      <div class="statusTabs">
+        @for (tab of statusTabs; track tab.value) {
+          <button
+            class="tabBtn"
+            [class.activeTab]="activeStatus === tab.value"
+            (click)="setStatus(tab.value)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <div class="supplyTypeGroup">
+        @for (opt of supplyTypeOptions; track opt.value) {
+          <div class="supplyTypeItem">
+            <p-radiobutton
+              [inputId]="opt.value"
+              [value]="opt.value"
+              [(ngModel)]="selectedSupplyType"
+            />
+            <label [for]="opt.value">{{ opt.label }}</label>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="itemsTableContainer">
+      <table class="itemsTable">
+        <thead>
+          <tr>
+            <th class="colCheck"></th>
+            <th class="colProduct">Product</th>
+            <th class="colStock">Current Stock</th>
+            <th class="colStatus">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading) {
+            <tr>
+              <td colspan="4" class="emptyRow">Loading inventory...</td>
+            </tr>
+          } @else if (filteredItems.length === 0) {
+            <tr>
+              <td colspan="4" class="emptyRow">No items found matching your criteria.</td>
+            </tr>
+          } @else {
+            @for (item of filteredItems; track item.id) {
+              <tr [class.rowSelected]="item.selected">
+                <td class="colCheck">
+                  <p-checkbox [(ngModel)]="item.selected" [binary]="true" (onChange)="onItemSelect()" />
+                </td>
+                <td class="colProduct">
+                  <div class="productCell">
+                    <span class="productName">{{ item.productName }}</span>
+                    <span class="productMeta">{{ item.variant }} • {{ item.sku }}</span>
+                  </div>
+                </td>
+                <td class="colStock text-center">
+                  <span class="stockVal">{{ getDisplayStock(item) }}</span>
+                  <span class="stockUnit">{{ item.unit }}</span>
+                </td>
+                <td class="colStatus">
+                  <span class="statusChip" [ngClass]="getStatusClass(item.status)">
+                    {{ item.status }}
+                  </span>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <div class="dialogFooter">
+      @if (selectedCount > 0) {
+        <span class="selectedCount">
+          {{ selectedCount }} item{{ selectedCount > 1 ? 's' : '' }} selected
+        </span>
+      }
+      <div class="footerActions">
+        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="onClose()" />
+        <p-button
+          label="Add Selected Items"
+          severity="primary"
+          [disabled]="selectedCount === 0"
+          (onClick)="onAddSelected()"
+        />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

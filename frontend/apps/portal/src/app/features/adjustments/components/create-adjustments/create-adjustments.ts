@@ -10,29 +10,22 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TableModule } from 'primeng/table';
+import { InputNumberModule } from 'primeng/inputnumber';
 
 import {
-  AddAttachmentsModal,
-  AddedAttachment,
-} from '../add-attachments-modal/add-attachments-modal';
+  SelectAdjustmentItemsModal,
+  AdjustmentInventoryItem,
+} from '../select-adjustment-items-modal/select-adjustment-items-modal';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 
-import { SupplyType, ProductStatus, Warehouse, User, Product, Variation } from '@pentacore/models';
+import { SupplyType, Warehouse } from '@pentacore/models';
 import { AdjustmentCreateRequest } from '@pentacore/validators';
 
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { AccountsApiService } from '../../../accounts/services/accounts-api';
-import { ProductApiService } from '../../../products/services/product-api';
 
-interface ProductOptionValue {
-  variationId: number;
-  productName: string;
-  variant: string;
-  sku: string;
-}
 
 interface AdjustmentItem {
   id: string;
@@ -42,15 +35,9 @@ interface AdjustmentItem {
   sku: string;
   stockType: SupplyType;
   adjustment: number;
+  previousStockType: SupplyType; // To handle reverts on duplicate
 }
 
-interface Attachment {
-  id: string;
-  name: string;
-  meta: string;
-  type: 'image' | 'document' | 'order';
-  orderId?: string;
-}
 
 @Component({
   selector: 'app-create-adjustments',
@@ -64,7 +51,8 @@ interface Attachment {
     TextareaModule,
     DatePickerModule,
     TableModule,
-    AddAttachmentsModal,
+    InputNumberModule,
+    SelectAdjustmentItemsModal,
     ConfirmDialogModule,
     ToastModule,
   ],
@@ -81,22 +69,16 @@ export class CreateAdjustments implements OnInit {
 
   private adjustmentApi = inject(AdjustmentApiService);
   private warehouseApi = inject(WarehouseApiService);
-  private accountsApi = inject(AccountsApiService);
-  private productApi = inject(ProductApiService);
 
-  showAttachmentsModal = false;
+  showItemsModal = false;
   isSubmitting = false;
   isLoadingWarehouses = false;
-  isLoadingSupervisors = false;
   isLoadingProducts = false;
 
   selectedWarehouse = '';
-  warehouseSupervisor = '';
   reasonForTransfer = '';
 
   warehouseOptions: { label: string; value: string }[] = [];
-  warehouseSupervisorOptions: { label: string; value: string }[] = [];
-  productOptions: { label: string; value: ProductOptionValue }[] = [];
 
   stockTypeOptions = Object.values(SupplyType).map(value => ({
     label: this.getSupplyLabel(value),
@@ -107,10 +89,6 @@ export class CreateAdjustments implements OnInit {
 
   get isWarehouseInvalid(): boolean {
     return this.submitted && !this.selectedWarehouse;
-  }
-
-  get isWarehouseSupervisorInvalid(): boolean {
-    return this.submitted && !this.warehouseSupervisor;
   }
 
   get isReasonInvalid(): boolean {
@@ -124,13 +102,12 @@ export class CreateAdjustments implements OnInit {
   get isFormValid(): boolean {
     return (
       !!this.selectedWarehouse &&
-      !!this.warehouseSupervisor &&
       !!this.reasonForTransfer.trim() &&
-      this.adjustmentItems.length > 0
+      this.adjustmentItems.length > 0 &&
+      this.adjustmentItems.every(item => item.adjustment !== 0 && item.adjustment !== null && item.adjustment !== undefined)
     );
   }
 
-  selectedProductToAdd: ProductOptionValue | null = null;
 
   adjustmentItems: AdjustmentItem[] = [];
 
@@ -147,73 +124,48 @@ export class CreateAdjustments implements OnInit {
         this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch warehouses.' });
       }
     });
-
-    this.isLoadingSupervisors = true;
-    this.accountsApi.getAll().subscribe({
-      next: (users: User[]) => {
-        this.warehouseSupervisorOptions = users.map(u => ({
-          label: u.name || `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email,
-          value: u.id,
-        }));
-        this.isLoadingSupervisors = false;
-      },
-      error: () => {
-        this.isLoadingSupervisors = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch supervisors.' });
-      }
-    });
-
-    this.isLoadingProducts = true;
-    this.productApi.getAll({ status: [ProductStatus.AVAILABLE], page_size: 100 }).subscribe({
-      next: (res) => {
-        const options: { label: string; value: ProductOptionValue }[] = [];
-        res.products.forEach((p: Product) => {
-          if (p.variations) {
-            p.variations.forEach((v: Variation) => {
-              options.push({
-                label: `${p.name} - ${v.name ?? v.sku}`,
-                value: {
-                  variationId: v.id,
-                  productName: p.name,
-                  variant: v.name ?? '',
-                  sku: v.sku || 'N/A',
-                }
-              });
-            });
-          }
-        });
-        this.productOptions = options;
-        this.isLoadingProducts = false;
-      },
-      error: () => {
-        this.isLoadingProducts = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch products.' });
-      }
-    });
   }
 
-  /**
-   * BACKEND LIMITATION: The `AdjustmentCreateRequestSchema` validator does not
-   * include an `attachments` field, and no attachment upload endpoint exists in
-   * `routes.ts` or `AdjustmentsController`. Attachments are currently displayed
-   * in the UI only and are NOT persisted to the backend. This section should be
-   * wired to a backend upload endpoint once one is implemented.
-   *
-   * BACKEND LIMITATION: The `Adjustment` DTO does not expose an `updatedAmount`
-   * or post-submission stock movement field. The stock adjustment is applied on
-   * approval (not creation) inside `AdjustmentsService.approveAdjustment()`.
-   * There is no value to display until the request is approved.
-   */
-  attachments: Attachment[] = [];
-
   private nextItemId = 1;
-  private nextAttachmentId = 1;
 
-  // ── Attachment modal ───────────────────────────────────────
+  onChooseItem(): void {
+    if (!this.selectedWarehouse) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Warehouse Required',
+        detail: 'Please select a warehouse first.',
+      });
+      return;
+    }
+    this.showItemsModal = true;
+  }
 
-  onAttachmentsAdded(newAttachments: AddedAttachment[]): void {
-    newAttachments.forEach(a => {
-      this.attachments.push({ ...a, id: String(this.nextAttachmentId++) });
+  onItemsAdded(selected: AdjustmentInventoryItem[]): void {
+    selected.forEach(item => {
+      const supplyType = item.supply || SupplyType.GOOD;
+      
+      const isDuplicate = this.adjustmentItems.some(
+        (existing) => existing.variationId === item.variationId && existing.stockType === supplyType
+      );
+
+      if (!isDuplicate) {
+        this.adjustmentItems.push({
+          id: String(this.nextItemId++),
+          variationId: item.variationId,
+          productName: item.productName,
+          variant: item.variant,
+          sku: item.sku,
+          stockType: supplyType,
+          adjustment: 0,
+          previousStockType: supplyType,
+        });
+      } else {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Duplicate Item',
+          detail: `${item.productName} (${this.getSupplyLabel(supplyType)}) is already in the list.`,
+        });
+      }
     });
   }
 
@@ -227,22 +179,28 @@ export class CreateAdjustments implements OnInit {
     this.adjustmentItems = [];
   }
 
-  onProductSelected(value: ProductOptionValue | null): void {
-    if (!value) return;
+  onStockTypeChange(item: AdjustmentItem, newType: SupplyType): void {
+    const isDuplicate = this.adjustmentItems.some(
+      (existing) =>
+        existing.id !== item.id && existing.variationId === item.variationId && existing.stockType === newType
+    );
 
-    this.adjustmentItems.push({
-      id: String(this.nextItemId++),
-      variationId: value.variationId,
-      productName: value.productName,
-      variant: value.variant,
-      sku: value.sku,
-      stockType: SupplyType.GOOD,
-      adjustment: 0,
-    });
+    if (isDuplicate) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Duplicate Item',
+        detail: `${item.productName} is already in the list with ${this.getSupplyLabel(newType)}.`,
+      });
 
-    setTimeout(() => {
-      this.selectedProductToAdd = null;
-    });
+      // Revert the change
+      setTimeout(() => {
+        item.stockType = item.previousStockType;
+      });
+      return;
+    }
+
+    // Update previous value if valid
+    item.previousStockType = newType;
   }
 
   /**
@@ -260,22 +218,7 @@ export class CreateAdjustments implements OnInit {
     }
   }
 
-  // ── Attachment actions ─────────────────────────────────────
-
-  removeAttachment(id: string): void {
-    this.attachments = this.attachments.filter(a => a.id !== id);
-  }
-
-  getFileIcon(type: Attachment['type']): string {
-    switch (type) {
-      case 'image':
-        return 'pi pi-image';
-      case 'order':
-        return 'pi pi-file-edit';
-      default:
-        return 'pi pi-file';
-    }
-  }
+  // ── Navigation / form actions ──────────────────────────────
 
   // ── Navigation / form actions ──────────────────────────────
 
@@ -311,13 +254,22 @@ export class CreateAdjustments implements OnInit {
 
   onCreateRequest(): void {
     this.submitted = true;
+    
+    if (this.adjustmentItems.length > 0 && this.adjustmentItems.some(item => !item.adjustment)) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Invalid Adjustment',
+        detail: 'All adjustment amounts must be non-zero.',
+      });
+      return;
+    }
+
     if (!this.isFormValid) return;
 
     this.isSubmitting = true;
 
     const payload: AdjustmentCreateRequest = {
       warehouseId: this.selectedWarehouse,
-      warehouseSupervisorId: this.warehouseSupervisor,
       reason: this.reasonForTransfer,
       items: this.adjustmentItems.map(item => ({
         variationId: item.variationId,

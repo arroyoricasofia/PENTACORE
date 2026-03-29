@@ -30,6 +30,20 @@
     p-inputtext {
       width: 100%;
     }
+
+    .clearAddon {
+      padding: 0;
+      background: transparent;
+      border-left: none;
+
+      :deep(.p-button) {
+        color: #9ca3af;
+        &:hover {
+          color: #4b5563;
+          background: transparent;
+        }
+      }
+    }
   }
 }
 

@@ -28,7 +28,7 @@ export default class InventoryOrdersService {
   async inventoryOrdersIndex(request: InventoryOrderIndexRequest) {
     logger.info('Fetching inventory orders with filters:', request)
     const query = InventoryOrder.query()
-    const pageSize = 20
+    const pageSize = request.pageSize
     query
       .orderByRaw(
         `
@@ -47,10 +47,18 @@ export default class InventoryOrdersService {
       query.where('type', request.type)
     }
     if (request.status) {
-      query.where('status', request.status)
+      if (Array.isArray(request.status)) {
+        query.whereIn('status', request.status)
+      } else {
+        query.where('status', request.status)
+      }
     }
     if (request.warehouseId) {
       query.where('warehouseId', request.warehouseId)
+    }
+
+    if (request.name) {
+      query.whereILike('name', `%${request.name}%`)
     }
 
     if (request.from) {
@@ -63,9 +71,7 @@ export default class InventoryOrdersService {
     try {
       const orders = await query
         .preload('warehouse')
-        .preload('purchaseOrder', (poQuery) => {
-          poQuery.preload('supplier')
-        })
+        .preload('purchaseOrder')
         .preload('transferOrder', (toQuery) => {
           toQuery.preload('fromWarehouse')
         })
@@ -79,6 +85,14 @@ export default class InventoryOrdersService {
     }
   }
 
+  async getPendingCount(): Promise<number> {
+    const result = await InventoryOrder.query()
+      .where('status', InventoryOrderStatus.PENDING)
+      .count('* as total')
+      .first()
+    return Number(result?.$extras.total ?? 0)
+  }
+
   async createInventoryOrder(
     createdBy: string,
     type: InventoryOrderType,
@@ -89,22 +103,42 @@ export default class InventoryOrdersService {
     warehouseId?: string,
     transaction?: TransactionClientContract
   ) {
-    logger.info(
-      `Creating inventory order ${name || ''} of type ${type} with expected delivery date ${expectedDeliveryDate} and items:`,
-      items
-    )
+    const startedAt = Date.now()
+    const ownsTransaction = !transaction
+
+    logger.info('Inventory order create requested', {
+      createdBy,
+      type,
+      expectedDeliveryDate,
+      warehouseId,
+      itemCount: items.length,
+      hasName: Boolean(name),
+      hasNote: Boolean(note),
+      ownsTransaction,
+    })
 
     if (type === InventoryOrderType.TRANSFER) {
       name = `TO-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`
+      logger.info('Inventory order create generated transfer name', { name })
     } else if (type === InventoryOrderType.PURCHASE && !name) {
+      logger.error('Inventory order create rejected: purchase order missing name', {
+        createdBy,
+        warehouseId,
+      })
       throw new Exception('A Proforma Invoice Number is required for Purchase Orders.', {
         status: 400,
       })
     }
 
     if (name) {
+      logger.info('Inventory order create checking name uniqueness', { name, type })
       const existing = await InventoryOrder.findBy('name', name, { client: transaction })
       if (existing) {
+        logger.error('Inventory order create rejected: duplicate name', {
+          name,
+          type,
+          existingOrderId: existing.id,
+        })
         throw new Exception(
           type === InventoryOrderType.TRANSFER
             ? 'A transfer order with this auto-generated name already exists. Please try submitting again.'
@@ -115,6 +149,11 @@ export default class InventoryOrdersService {
     }
 
     const trx = transaction || (await db.transaction())
+    logger.info('Inventory order create transaction ready', {
+      ownsTransaction,
+      createdBy,
+      type,
+    })
 
     const order = await InventoryOrder.create(
       {
@@ -129,27 +168,82 @@ export default class InventoryOrdersService {
       { client: trx }
     )
 
+    logger.info('Inventory order header persisted', {
+      inventoryOrderId: order.id,
+      type,
+      status: order.status,
+      warehouseId,
+    })
+
     try {
+      // Validate unique variationId + supply pairs
+      const uniquePairs = new Set<string>()
+      for (const item of items) {
+        const pair = `${item.variationId}-${item.supply}`
+        if (uniquePairs.has(pair)) {
+          throw new Exception(
+            `Duplicate items detected: multiple entries for identical product and supply types are not allowed.`,
+            { status: 400 }
+          )
+        }
+        uniquePairs.add(pair)
+      }
+
       const itemsData = items.map((item) => ({
         variationId: item.variationId,
         supply: item.supply,
         expectedAmount: item.amount,
       }))
 
-      await order.useTransaction(trx).related('items').createMany(itemsData)
+      logger.info('Inventory order items mapped for insert', {
+        inventoryOrderId: order.id,
+        itemCount: itemsData.length,
+      })
 
-      if (!transaction) {
+      await order.useTransaction(trx).related('items').createMany(itemsData)
+      logger.info('Inventory order items persisted', {
+        inventoryOrderId: order.id,
+        itemCount: itemsData.length,
+      })
+
+      if (ownsTransaction) {
+        logger.info('Inventory order create committing owned transaction', {
+          inventoryOrderId: order.id,
+        })
         await trx.commit()
+        logger.info('Inventory order create transaction committed', {
+          inventoryOrderId: order.id,
+          durationMs: Date.now() - startedAt,
+        })
       }
     } catch (error) {
-      logger.error('Error creating inventory order:', error)
-      if (!transaction) {
+      logger.error('Inventory order create failed', {
+        createdBy,
+        inventoryOrderId: order.id,
+        type,
+        warehouseId,
+        itemCount: items.length,
+        ownsTransaction,
+        error,
+      })
+
+      if (ownsTransaction) {
+        logger.info('Inventory order create rolling back owned transaction', {
+          inventoryOrderId: order.id,
+        })
         await trx.rollback()
+        logger.info('Inventory order create transaction rolled back', {
+          inventoryOrderId: order.id,
+          durationMs: Date.now() - startedAt,
+        })
       }
       throw error
     }
 
-    logger.info('Inventory order created successfully with ID:', order.id)
+    logger.info('Inventory order create completed', {
+      inventoryOrderId: order.id,
+      durationMs: Date.now() - startedAt,
+    })
     return order
   }
 
@@ -164,8 +258,26 @@ export default class InventoryOrdersService {
     note?: string,
     transaction?: TransactionClientContract
   ) {
-    logger.info('Confirming inventory order with items:', items)
+    const startedAt = Date.now()
+    const ownsTransaction = !transaction
+
+    logger.info('Inventory order confirm requested', {
+      inventoryOrderId,
+      userId,
+      itemCount: items.length,
+      transactionType,
+      referenceType,
+      referenceId,
+      hasStaff: Boolean(staff?.length),
+      hasNote: Boolean(note),
+      ownsTransaction,
+    })
+
     const trx = transaction || (await db.transaction())
+    logger.info('Inventory order confirm transaction ready', {
+      inventoryOrderId,
+      ownsTransaction,
+    })
 
     const order = await InventoryOrder.findOrFail(inventoryOrderId)
     try {
@@ -177,8 +289,15 @@ export default class InventoryOrdersService {
 
       const source: BatchSource =
         order.type === InventoryOrderType.PURCHASE
-          ? { supplierId: order.purchaseOrder.supplierId }
+          ? { supplierId: 'purchase_order' }
           : { sourceWarehouseId: order.transferOrder.fromWarehouseId }
+
+      logger.info('Inventory order confirm loaded source context', {
+        inventoryOrderId,
+        orderType: order.type,
+        warehouseId: order.warehouseId,
+        source,
+      })
 
       const expectedItems = items.filter(
         (
@@ -196,6 +315,12 @@ export default class InventoryOrdersService {
         > => item.receivingType === ReceivingType.UNEXPECTED
       )
 
+      logger.info('Inventory order confirm split items by receiving type', {
+        inventoryOrderId,
+        expectedItemCount: expectedItems.length,
+        unexpectedItemCount: unexpectedItems.length,
+      })
+
       if (note) {
         order.useTransaction(trx).note = note
       }
@@ -203,6 +328,7 @@ export default class InventoryOrdersService {
         order.related('staff').sync(staff, false, trx)
       }
       order.useTransaction(trx).verifiedBy = userId
+      order.useTransaction(trx).completedAt = DateTime.now()
 
       const stockUpdates: Array<{
         variationId: number
@@ -253,6 +379,11 @@ export default class InventoryOrdersService {
         }))
         await order.useTransaction(trx).related('items').createMany(unexpectedItemsData)
 
+        logger.info('Inventory order confirm persisted unexpected items', {
+          inventoryOrderId,
+          unexpectedItemCount: unexpectedItemsData.length,
+        })
+
         for (const item of unexpectedItems) {
           if (item.receivedGood) {
             stockUpdates.push({
@@ -278,6 +409,11 @@ export default class InventoryOrdersService {
         }
       }
 
+      logger.info('Inventory order confirm prepared stock updates', {
+        inventoryOrderId,
+        stockUpdateCount: stockUpdates.length,
+      })
+
       for (const update of stockUpdates) {
         await this.stocks.updateStock(
           order.warehouseId,
@@ -292,42 +428,84 @@ export default class InventoryOrdersService {
         )
       }
 
+      logger.info('Inventory order confirm stock updates applied', {
+        inventoryOrderId,
+        stockUpdateCount: stockUpdates.length,
+      })
+
       order.useTransaction(trx).status = InventoryOrderStatus.COMPLETED
       await order.save()
 
-      if (!transaction) {
+      if (ownsTransaction) {
+        logger.info('Inventory order confirm committing owned transaction', { inventoryOrderId })
         await trx.commit()
+        logger.info('Inventory order confirm transaction committed', {
+          inventoryOrderId,
+          durationMs: Date.now() - startedAt,
+        })
       }
     } catch (error) {
-      logger.error('Error confirming inventory order:', error)
-      if (!transaction) {
+      logger.error('Inventory order confirm failed', {
+        inventoryOrderId,
+        userId,
+        itemCount: items.length,
+        transactionType,
+        referenceType,
+        referenceId,
+        ownsTransaction,
+        error,
+      })
+
+      if (ownsTransaction) {
+        logger.info('Inventory order confirm rolling back owned transaction', {
+          inventoryOrderId,
+        })
         await trx.rollback()
+        logger.info('Inventory order confirm transaction rolled back', {
+          inventoryOrderId,
+          durationMs: Date.now() - startedAt,
+        })
       }
       throw error
     }
 
-    logger.info('Inventory order confirmed successfully')
+    logger.info('Inventory order confirm completed', {
+      inventoryOrderId,
+      durationMs: Date.now() - startedAt,
+    })
   }
 
   async getInventoryOrder(inventoryOrderId: string) {
-    logger.info(`Fetching details for inventory order ID: ${inventoryOrderId}`)
+    logger.info(`[getInventoryOrder] Starting fetch for ID: ${inventoryOrderId}`)
     try {
-      const order = await InventoryOrder.query()
-        .where('id', inventoryOrderId)
-        .preload('variations')
-        .preload('staff')
-        .firstOrFail()
-
-      if (order.type === InventoryOrderType.TRANSFER) {
-        await order.load('transferOrder')
-      } else if (order.type === InventoryOrderType.PURCHASE) {
-        await order.load('purchaseOrder')
+      const order = await InventoryOrder.find(inventoryOrderId)
+      if (!order) {
+        logger.warn(`[getInventoryOrder] Order not found: ${inventoryOrderId}`)
+        return null
       }
 
-      logger.info('Inventory order details fetched successfully:', order)
+      logger.info(`[getInventoryOrder] Base order found, loading items...`)
+      await order.load('items', (itemsQuery) => {
+        itemsQuery.preload('variation', (vQuery) => {
+          vQuery.preload('product')
+        })
+      })
+
+      logger.info(`[getInventoryOrder] Items loaded, loading purchaseOrder...`)
+      await order.load('purchaseOrder')
+
+      logger.info(`[getInventoryOrder] purchaseOrder loaded, loading transferOrder...`)
+      await order.load('transferOrder', (toQuery) => {
+        toQuery.preload('fromWarehouse')
+      })
+
+      logger.info(`[getInventoryOrder] transferOrder loaded, loading staff...`)
+      await order.load('staff')
+
+      logger.info(`[getInventoryOrder] All relations loaded for order ID: ${inventoryOrderId}`)
       return order
     } catch (error) {
-      logger.error(`Error fetching inventory order details for ID ${inventoryOrderId}:`, error)
+      logger.error(`[getInventoryOrder] Fatal error for ID ${inventoryOrderId}:`, error)
       throw error
     }
   }

@@ -149,7 +149,7 @@
           <th class="colCurrentSupply">Current Supply</th>
           @if (orderType === 'transfer') {
           <th class="colWarehouseSupply">
-            {{ selectedSource || 'Warehouse' }} Supply
+            {{ selectedSourceName || 'Warehouse' }} Supply
           </th>
           }
           <th class="colActions"></th>
@@ -169,10 +169,10 @@
                   [(ngModel)]="item.amount"
                   [showButtons]="true"
                   [min]="0"
-                  [max]="orderType === 'transfer' ? item.warehouseSupply : undefined"
+                  [max]="orderType === 'transfer' ? getSourceStock(item) : undefined"
                   [disabled]="item.isDisabled"
                   size="small"
-                  (ngModelChange)="onAmountChange()"
+                  (ngModelChange)="onItemChange(item)"
                   inputStyleClass="amountInput"
                   [invalid]="isAmountInvalid(item)"
                 />
@@ -180,7 +180,7 @@
                 <span class="error-msg">
                   <i class="pi pi-exclamation-circle"></i>
                   {{ (orderType === 'transfer' && item.amount >
-                  item.warehouseSupply) ? 'Exceeds stock' : 'Required' }}
+                  getSourceStock(item)) ? 'Exceeds stock' : 'Required' }}
                 </span>
                 }
               </div>
@@ -198,14 +198,14 @@
             </td>
             }
             <td class="colUnit">{{ item.unit }}</td>
-            <td class="colCurrentSupply">{{ item.currentSupply }}</td>
+            <td class="colCurrentSupply">{{ getDisplayStock(item) }}</td>
             @if (orderType === 'transfer') {
             <td class="colWarehouseSupply">
               <div class="warehouseSupplyCell">
-                <span>{{ item.warehouseSupply }}</span>
-                @if (item.warehouseSupply - item.amount < 0) {
+                <span>{{ getSourceStock(item) }}</span>
+                @if (item.amount > getSourceStock(item)) {
                 <span class="supplyDiff negative"
-                  >{{ item.warehouseSupply - item.amount }}</span
+                  >{{ getSourceStock(item) - item.amount }}</span
                 >
                 }
               </div>

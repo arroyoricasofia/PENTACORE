@@ -12,27 +12,24 @@
         </p-inputgroup-addon>
         <p-autocomplete
           [(ngModel)]="searchQuery"
-          [suggestions]="searchSuggestions"
+          (ngModelChange)="onSearchChange()"
           (completeMethod)="onSearch($event)"
           (onSelect)="onSearchSelect()"
           (onClear)="onSearchClear()"
-          [showClear]="true"
           placeholder="Search by warehouse or reason"
           [fluid]="true"
           appendTo="body"
+          class="searchInput"
         />
+        @if (searchQuery) {
+          <p-inputgroup-addon (click)="onSearchClear()" class="clearAddon">
+            <i class="pi pi-times-circle"></i>
+          </p-inputgroup-addon>
+        }
       </p-inputgroup>
     </div>
 
     <div class="toolbarRight">
-      <p-button
-        icon="pi pi-filter"
-        label="Filter"
-        severity="secondary"
-        [outlined]="true"
-        class="filterBtn"
-      />
-
       <p-select
         [options]="warehouseOptions"
         [(ngModel)]="selectedWarehouse"
@@ -74,8 +71,8 @@
     />
   </div>
 
-  <!-- Loading State -->
-  @if (isLoading) {
+  <!-- Loading State (Initial or Empty) -->
+  @if (isLoading() && displayedAdjustments().length === 0) {
     <div style="text-align: center; padding: 3rem;">
       <p-progressSpinner styleClass="w-4rem h-4rem" strokeWidth="4" animationDuration=".5s"></p-progressSpinner>
       <div style="margin-top: 1rem; color: #64748b; font-size: 0.875rem;">Loading adjustments...</div>
@@ -83,16 +80,16 @@
   }
 
   <!-- Orders List -->
-  @if (!isLoading) {
-    <div class="ordersList">
-      @if (displayedAdjustments.length === 0) {
+  @if (displayedAdjustments().length > 0 || !isLoading()) {
+    <div class="ordersList" [class.listLoading]="isLoading() && displayedAdjustments().length > 0">
+      @if (displayedAdjustments().length === 0) {
         <div class="emptyState">
           <i class="pi pi-inbox emptyIcon"></i>
           <p>No adjustments found.</p>
         </div>
       }
 
-      @for (adjustment of displayedAdjustments; track adjustment.id) {
+      @for (adjustment of displayedAdjustments(); track adjustment.id) {
         <div
           class="orderCard"
           role="button"
@@ -103,7 +100,7 @@
         >
           <div class="orderRow">
             <div class="orderInfo">
-              <p class="orderId">{{ adjustment.id | slice:0:13 }}...</p>
+              <p class="orderId">{{ adjustment.name }}</p>
               <p class="warehouseName">{{ adjustment.warehouse?.name ?? 'N/A' }}</p>
               <p class="adjustmentCount">{{ adjustment.reason || 'No reason' }}</p>
             </div>
@@ -149,11 +146,11 @@
       }
     </div>
 
-    @if (meta) {
+    @if (meta()) {
       <p-paginator
-        [rows]="meta.perPage"
-        [totalRecords]="meta.total"
-        [first]="(meta.currentPage - 1) * meta.perPage"
+        [rows]="meta()!.perPage"
+        [totalRecords]="meta()!.total"
+        [first]="(meta()!.currentPage - 1) * meta()!.perPage"
         (onPageChange)="onPageChange($event)"
         styleClass="adjustmentsPaginator"
       />

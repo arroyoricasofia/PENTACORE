@@ -5,6 +5,8 @@ import logger from '@adonisjs/core/services/logger'
 import {
   ConfirmTransferOrderRequestSchema,
   TransferOrderCreateRequestSchema,
+  UpdateTransferOrderDetailsRequestSchema,
+  UpdateTransferOrderItemsRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 
@@ -35,17 +37,13 @@ export default class TransferOrdersController {
   }
 
   async update({ params, request, response }: HttpContext) {
-    logger.info('Updating transfer order with parameters and request data', {
+    logger.info('Updating transfer order details with parameters and request data', {
       params,
       body: request.body(),
     })
     const { id } = params
     const validateId = z.uuid().safeParse(id)
-    const validateRequest = z
-      .object({
-        warehouseId: z.uuid(),
-      })
-      .safeParse(request.body())
+    const validateRequest = UpdateTransferOrderDetailsRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
       logger.error('Invalid transfer order ID provided for update', validateId.error)
@@ -53,20 +51,60 @@ export default class TransferOrdersController {
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid transfer order update request', validateRequest.error)
+      logger.error('Invalid transfer order details update request', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
     try {
-      const transferOrder = await this.transferOrders.updateSourceWarehouse(
+      const transferOrder = await this.transferOrders.updateTransferOrderDetails(
         validateId.data,
-        validateRequest.data.warehouseId
+        validateRequest.data
       )
-      logger.info('Transfer order updated successfully', transferOrder)
+      logger.info('Transfer order details updated successfully')
       return response.ok({ data: transferOrder })
-    } catch (error) {
-      logger.error('Error updating transfer order', error)
-      return response.internalServerError({ message: 'Failed to update transfer order' })
+    } catch (error: unknown) {
+      logger.error('Error updating transfer order details', error)
+
+      return response.internalServerError({
+        message: 'Failed to update transfer order details',
+        details: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  async updateItems({ params, request, response }: HttpContext) {
+    logger.info('Updating transfer order items with parameters and request data', {
+      params,
+      body: request.body(),
+    })
+    const { id } = params
+    const validateId = z.uuid().safeParse(id)
+    const validateRequest = UpdateTransferOrderItemsRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.error('Invalid transfer order ID provided for items update', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.error('Invalid transfer order items update request', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    try {
+      const transferOrder = await this.transferOrders.updateTransferOrderItems(
+        validateId.data,
+        validateRequest.data
+      )
+      logger.info('Transfer order items updated successfully')
+      return response.ok({ data: transferOrder })
+    } catch (error: unknown) {
+      logger.error('Error updating transfer order items', error)
+
+      return response.internalServerError({
+        message: 'Failed to update transfer order items',
+        details: error instanceof Error ? error.message : String(error),
+      })
     }
   }
 

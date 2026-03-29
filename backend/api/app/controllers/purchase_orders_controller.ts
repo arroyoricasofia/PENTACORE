@@ -2,11 +2,14 @@
 import { inject } from '@adonisjs/core'
 import PurchaseOrdersService from '#services/purchase_orders_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import { Exception } from '@adonisjs/core/exceptions'
 import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import {
   PurchaseOrderCreateRequestSchema,
   ConfirmPurchaseOrderRequestSchema,
+  UpdatePurchaseOrderRequestSchema,
+  UpdatePurchaseOrderItemsRequestSchema,
 } from '@pentacore/validators'
 
 @inject()
@@ -30,27 +33,31 @@ export default class PurchaseOrdersController {
       )
       logger.info('Purchase order created successfully', purchaseOrder)
       return response.ok({ data: purchaseOrder })
-    } catch (error) {
+    } catch (error: unknown) {
       logger.error('Error creating purchase order', error)
-      return response.internalServerError({ message: 'Failed to create purchase order' })
+
+      if (error instanceof Exception) {
+        return response.status(error.status).send({ message: error.message })
+      }
+
+      return response.internalServerError({
+        message: 'Failed to create purchase order',
+        details: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      })
     }
   }
 
   async update({ params, request, response }: HttpContext) {
-    logger.info('Updating purchase order with parameters and request data', {
-      params,
+    logger.info('Updating purchase order with request data', {
+      inventoryOrderId: params.id,
       body: request.body(),
     })
-    const { id } = params
-    const validateId = z.uuid().safeParse(id)
-    const validateRequest = z
-      .object({
-        supplierId: z.uuid(),
-      })
-      .safeParse(request.body())
+    const validateId = z.uuid().safeParse(params.id)
+    const validateRequest = UpdatePurchaseOrderRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Invalid purchase order ID provided for update', validateId.error)
+      logger.error('Invalid inventory order ID provided for update', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -60,17 +67,67 @@ export default class PurchaseOrdersController {
     }
 
     try {
-      const purchaseOrder = await this.purchaseOrders.updateSupplier(
+      const result = await this.purchaseOrders.updatePurchaseOrder(
         validateId.data,
-        validateRequest.data.supplierId
+        validateRequest.data
       )
-
-      logger.info('Purchase order updated successfully', purchaseOrder)
-      return response.ok({ data: purchaseOrder })
-    } catch (error) {
+      logger.info('Purchase order updated successfully')
+      return response.ok({ data: result })
+    } catch (error: unknown) {
       logger.error('Error updating purchase order', error)
-      return response.internalServerError({ message: 'Failed to update purchase order' })
+
+      if (error instanceof Exception) {
+        return response.status(error.status).send({ message: error.message })
+      }
+
+      return response.internalServerError({
+        message: 'Failed to update purchase order',
+        details: error instanceof Error ? error.message : String(error),
+      })
     }
+  }
+
+  async updatePurchaseOrderItems({ params, request, response }: HttpContext) {
+    logger.info('Updating purchase order items with request data', {
+      inventoryOrderId: params.id,
+      body: request.body(),
+    })
+    const validateId = z.uuid().safeParse(params.id)
+    const validateRequest = UpdatePurchaseOrderItemsRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.error('Invalid inventory order ID provided for items update', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.error('Invalid purchase order items update request', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    try {
+      const result = await this.purchaseOrders.updatePurchaseOrderItems(
+        validateId.data,
+        validateRequest.data
+      )
+      logger.info('Purchase order items updated successfully')
+      return response.ok({ data: result })
+    } catch (error: unknown) {
+      logger.error('Error updating purchase order items', error)
+
+      if (error instanceof Exception) {
+        return response.status(error.status).send({ message: error.message })
+      }
+
+      return response.internalServerError({
+        message: 'Failed to update purchase order items',
+        details: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  async updateItems(ctx: HttpContext) {
+    return this.updatePurchaseOrderItems(ctx)
   }
 
   async confirm({ auth, params, request, response }: HttpContext) {

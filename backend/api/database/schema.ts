@@ -82,6 +82,7 @@ export class AdjustmentItemSchema extends BaseModel {
 export class AdjustmentSchema extends BaseModel {
   static $columns = [
     'id',
+    'name',
     'warehouseId',
     'createdBy',
     'completedBy',
@@ -96,7 +97,9 @@ export class AdjustmentSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: string
   @column()
-  declare warehouseId: string
+  declare name: string
+  @column()
+  declare warehouseId: string | null
   @column()
   declare createdBy: string
   @column()
@@ -236,9 +239,9 @@ export class CartItemSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare variationId: number | null
+  declare variationId: number
   @column()
-  declare userId: string | null
+  declare userId: string
   @column()
   declare quantity: number
   @column()
@@ -1156,21 +1159,12 @@ export class ProductSchema extends BaseModel {
 }
 
 export class PurchaseOrderSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'inventoryOrderId',
-    'supplierId',
-    'budgetingId',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'inventoryOrderId', 'budgetingId', 'createdAt', 'updatedAt'] as const
   $columns = PurchaseOrderSchema.$columns
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare inventoryOrderId: string
-  @column()
-  declare supplierId: string
   @column()
   declare budgetingId: number | null
   @column.dateTime({ autoCreate: true })

@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectorRef, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -8,9 +8,11 @@ import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
-import { Adjustment, AdjustmentStatus, SupplyType, User, Variation } from '@pentacore/models';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { MessageService, ConfirmationService } from 'primeng/api';
+import { Adjustment, AdjustmentStatus, SupplyType, User, Variation, WarehouseStock } from '@pentacore/models';
 import { AdjustmentApiService } from '../../services/adjustment-api';
+import { AuthService } from '../../../../core/services/auth-service';
 
 /**
  * BACKEND LIMITATION — Pivot Field Names (`__pivot_supply`, `__pivot_quantity`):
@@ -45,6 +47,8 @@ interface AdjustmentItemVariation extends Variation {
   __pivot_supply: SupplyType;
   /** AdonisJS pivot column — no AdjustmentItem DTO provides a cleaner name */
   __pivot_quantity: number;
+  /** Preloaded by backend filtered by warehouse */
+  stocks: WarehouseStock[] | null; 
 }
 
 /** The backend `getAdjustmentDetails()` preloads `items` but the
@@ -77,31 +81,41 @@ function getSupplyLabel(value: string): string {
 @Component({
   selector: 'app-adjustment-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, TableModule, TextareaModule, ProgressSpinnerModule, ToastModule],
-  providers: [MessageService],
+  imports: [CommonModule, FormsModule, ButtonModule, TableModule, TextareaModule, ProgressSpinnerModule, ToastModule, ConfirmDialogModule],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './adjustment-details.html',
   styleUrl: './adjustment-details.scss',
 })
 export class AdjustmentDetails implements OnInit {
   private titleService = inject(Title);
-
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
   private messageService = inject(MessageService);
+  private authService = inject(AuthService);
+  private confirmationService = inject(ConfirmationService);
+  private cdr = inject(ChangeDetectorRef);
 
-  adjustment: AdjustmentWithItems | null = null;
-  isLoading = false;
-  isSubmitting = false;
+  // ── State (Signals) ───────────────────────────────────────
+  adjustment = signal<AdjustmentWithItems | null>(null);
+  isLoading = signal<boolean>(false);
+  isSubmitting = signal<boolean>(false);
+
   remarks = '';
   selectedAction: 'accept' | 'reject' | null = null;
 
+  canCancel = computed(() => {
+    const adj = this.adjustment();
+    const user = this.authService.currentUser();
+    return adj?.status === AdjustmentStatus.PENDING && adj?.createdBy === user?.id;
+  });
+
   get isPending(): boolean {
-    return this.adjustment?.status === AdjustmentStatus.PENDING;
+    return this.adjustment()?.status === AdjustmentStatus.PENDING;
   }
 
   get items(): AdjustmentItemVariation[] {
-    return this.adjustment?.items ?? [];
+    return this.adjustment()?.items ?? [];
   }
 
   ngOnInit(): void {
@@ -114,11 +128,15 @@ export class AdjustmentDetails implements OnInit {
   }
 
   loadAdjustment(id: string): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
+    this.cdr.detectChanges();
+    
     this.adjustmentApi.get(id).subscribe({
       next: (adjustment) => {
-        this.adjustment = adjustment as AdjustmentWithItems;
-        this.isLoading = false;
+        console.log('Fetched Adjustment Details:', adjustment);
+        this.adjustment.set(adjustment as AdjustmentWithItems);
+        this.isLoading.set(false);
+        this.cdr.detectChanges();
       },
       error: () => {
         this.messageService.add({
@@ -127,7 +145,8 @@ export class AdjustmentDetails implements OnInit {
           detail: 'Failed to load adjustment details',
           life: 4000,
         });
-        this.isLoading = false;
+        this.isLoading.set(false);
+        this.cdr.detectChanges();
       },
     });
   }
@@ -151,6 +170,27 @@ export class AdjustmentDetails implements OnInit {
 
   getItemQuantity(item: AdjustmentItemVariation): number {
     return item.__pivot_quantity ?? 0;
+  }
+
+  getItemStock(item: AdjustmentItemVariation): number {
+    if (!item.stocks || item.stocks.length === 0) return 0;
+    // Handle both raw model and serialized JSON property names
+    const stock = item.stocks[0] as WarehouseStock & { good_stock?: number; semi_damaged?: number };
+    const supplyType = item.__pivot_supply;
+    
+    switch (supplyType) {
+      case SupplyType.GOOD: 
+        return stock.good ?? stock.good_stock ?? 0;
+      case SupplyType.SEMI_DAMAGED: 
+        return stock.semi_damaged ?? stock.semiDamaged ?? 0;
+      case SupplyType.DAMAGED: 
+        return stock.damaged ?? 0;
+      default: return 0;
+    }
+  }
+
+  getNewStock(item: AdjustmentItemVariation): number {
+    return this.getItemStock(item) + this.getItemQuantity(item);
   }
 
   // ── File icon helper ──────────────────────────────────────
@@ -185,39 +225,85 @@ export class AdjustmentDetails implements OnInit {
   }
 
   onConfirm(): void {
-    if (!this.adjustment || !this.selectedAction) return;
+    if (!this.adjustment() || !this.selectedAction) return;
 
-    this.isSubmitting = true;
-    const id = this.adjustment.id;
+    this.isSubmitting.set(true);
+    this.cdr.detectChanges();
+    
+    const id = this.adjustment()!.id;
     const apiCall = this.selectedAction === 'accept'
       ? this.adjustmentApi.approve(id)
       : this.adjustmentApi.reject(id);
 
     apiCall.subscribe({
       next: () => {
-        this.isSubmitting = false;
+        this.isSubmitting.set(false);
         const toastParam = this.selectedAction === 'accept' ? 'accepted' : 'rejected';
         this.router.navigate(['/adjustments'], {
           queryParams: {
             toast: toastParam,
-            updatedId: this.adjustment!.id,
+            updatedId: id,
             updatedStatus: this.selectedAction === 'accept' ? 'approved' : 'cancelled',
           },
         });
       },
       error: () => {
-        this.isSubmitting = false;
+        this.isSubmitting.set(false);
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
           detail: `Failed to ${this.selectedAction === 'accept' ? 'approve' : 'reject'} adjustment`,
           life: 4000,
         });
+        this.cdr.detectChanges();
       },
     });
   }
 
   onBack(): void {
     this.router.navigate(['/adjustments']);
+  }
+
+  onCancel(): void {
+    const id = this.adjustment()?.id;
+    if (!id) return;
+
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to cancel this adjustment request? This will permanently delete it.',
+      header: 'Cancel Adjustment',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, Cancel It',
+      rejectLabel: 'No, Keep It',
+      acceptButtonStyleClass: 'p-button-danger p-button-text',
+      rejectButtonStyleClass: 'p-button-text p-button-secondary',
+      accept: () => {
+        this.isLoading.set(true);
+        this.cdr.detectChanges();
+
+        this.adjustmentApi.delete(id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Cancelled',
+              detail: 'Adjustment request has been cancelled and removed',
+              life: 3000
+            });
+            setTimeout(() => {
+              this.router.navigate(['/adjustments']);
+            }, 500);
+          },
+          error: () => {
+            this.isLoading.set(false);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to cancel adjustment',
+              life: 4000
+            });
+            this.cdr.detectChanges();
+          }
+        });
+      }
+    });
   }
 }

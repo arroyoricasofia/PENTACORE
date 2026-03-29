@@ -12,7 +12,6 @@ export default class extends BaseSchema {
         .notNullable()
         .references('inventory_orders.id')
         .onDelete('CASCADE')
-      table.uuid('supplier_id').notNullable().references('suppliers.id').onDelete('CASCADE')
       table
         .integer('budgeting_id')
         .unsigned()

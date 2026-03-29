@@ -4,6 +4,7 @@ import type { Warehouse } from '../warehouse/warehouse.dto.js'
 
 export interface Adjustment {
     id: string
+    name: string
     warehouseId: string
     createdBy: string
     completedBy: string

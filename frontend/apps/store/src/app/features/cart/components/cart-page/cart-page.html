@@ -12,23 +12,23 @@
         <label class="custom-check">
           <input
             type="checkbox"
-            (change)="toggleAll()"
-            [checked]="selectedCount === cartItems.length && cartItems.length > 0"
+            (click)="store.toggleAll()"
+            [checked]="store.isAllSelected()"
           />
           <span class="checkmark"></span>
           Select All
         </label>
-        <button class="btn-delete" (click)="deleteSelected()">
+        <button class="btn-delete" (click)="store.deleteSelected()">
           <i class="pi pi-trash"></i> Delete
         </button>
       </div>
 
       <div class="items-container">
-        @for (item of cartItems; track item.id) {
+        @for (item of store.items(); track item.id) {
           <div class="product-card" [class.is-selected]="item.selected">
             <div class="col-check">
               <label class="custom-check">
-                <input type="checkbox" [(ngModel)]="item.selected" />
+                <input type="checkbox" [checked]="item.selected" (click)="store.toggleCheck(item.id)" />
                 <span class="checkmark"></span>
               </label>
             </div>
@@ -55,14 +55,15 @@
               </div>
 
               <div class="qty-bar">
-                <button (click)="updateQuantity(item, -1)">-</button>
+                <button (click)="store.decrement(item.id)">-</button>
                 <input
                   type="number"
-                  [(ngModel)]="item.quantity"
-                  (change)="validateQuantity(item)"
+                  [ngModel]="item.quantity"
+                  (change)="store.loadItems()"
                   min="1"
+                  readonly
                 />
-                <button (click)="updateQuantity(item, 1)">+</button>
+                <button (click)="store.increment(item.id)">+</button>
               </div>
             </div>
           </div>
@@ -74,11 +75,11 @@
       <div class="summary-card">
         <h2 class="summary-title">Order Summary</h2>
         <div class="summary-row">
-          <span>Subtotal ({{ selectedCount }} items)</span>
-          <span class="total-val">₱ {{ subtotal | number: '1.2-2' }}</span>
+          <span>Subtotal ({{ store.selectedCount() }} items)</span>
+          <span class="total-val">₱ {{ store.subtotal() | number: '1.2-2' }}</span>
         </div>
         <p class="summary-note">Taxes excluded. Discounts and shipping calculated at checkout.</p>
-        <button class="checkout-button" [disabled]="selectedCount === 0">
+        <button class="checkout-button" [disabled]="store.selectedCount() === 0">
           Proceed to Checkout
         </button>
       </div>
