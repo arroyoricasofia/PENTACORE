@@ -2,8 +2,8 @@
 import {SupplyType} from "@pentacore/models";
 
 export const InventoryOrderItemRequestSchema = z.object({
-    variationId: z.coerce.number(),
-    amount: z.coerce.number().positive(),
+    variationId: z.coerce.number().int().positive(),
+    amount: z.coerce.number().int().positive(),
     supply: z.enum(SupplyType).default(SupplyType.GOOD)
 });
 

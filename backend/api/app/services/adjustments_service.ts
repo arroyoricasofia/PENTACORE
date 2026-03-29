@@ -1,4 +1,5 @@
-﻿import {
+import { DateTime } from 'luxon'
+import {
   AdjustmentCreateRequest,
   AdjustmentIndexRequest,
   AdjustmentUpdateInfoRequest,
@@ -24,6 +25,19 @@ export default class AdjustmentsService {
 
     if (request.warehouseId) {
       query.where('warehouse_id', request.warehouseId)
+    }
+
+    if (request.query) {
+      const q = `%${request.query}%`
+      query
+        .leftJoin('warehouses', 'warehouses.id', 'adjustments.warehouse_id')
+        .where((inner) => {
+          inner
+            .whereILike('adjustments.name', q)
+            .orWhereILike('adjustments.reason', q)
+            .orWhereILike('warehouses.name', q)
+        })
+        .select('adjustments.*')
     }
 
     if (request.status && request.status.length > 0) {
@@ -52,41 +66,91 @@ export default class AdjustmentsService {
       .preload('warehouse')
       .preload('creator')
       .preload('completer')
-      .preload('items', (query) => {
-        query.preload('product', (productQuery) => {
-          productQuery.select('id', 'name')
-        })
-      })
       .firstOrFail()
 
+    await adjustmentDetails.load('items', (itemQuery) => {
+      itemQuery.preload('product', (productQuery) => {
+        productQuery.select('id', 'name')
+      })
+      itemQuery.preload('stocks', (stockQuery) => {
+        stockQuery.where('warehouse_id', adjustmentDetails.warehouseId)
+      })
+    })
+
     logger.info('Adjustment details fetched successfully', { adjustmentId: adjustment })
-    return adjustmentDetails
+
+    // Manually ensure pivot columns are serialized with the names the frontend expects
+    const serialized = adjustmentDetails.serialize()
+    const itemsWithPivot = adjustmentDetails.items.map((item) => {
+      const itemJson = item.serialize()
+      return {
+        ...itemJson,
+        __pivot_supply: item.$extras.pivot_supply || item.$extras.supply || itemJson.__pivot_supply,
+        __pivot_quantity:
+          item.$extras.pivot_quantity || item.$extras.quantity || itemJson.__pivot_quantity,
+      }
+    })
+
+    return {
+      ...serialized,
+      items: itemsWithPivot,
+    }
   }
 
   async createAdjustment(userId: string, request: AdjustmentCreateRequest) {
     logger.info('Creating adjustment for warehouse', { request })
+    const { warehouseId, reason, items } = request
+
+    // Check for duplicate items (same variationId and supply type)
+    const itemSet = new Set<string>()
+    for (const item of items) {
+      const key = `${item.variationId}-${item.supply}`
+      if (itemSet.has(key)) {
+        throw new Error(
+          `Duplicate item found: Variation ${item.variationId} with supply type ${item.supply}`
+        )
+      }
+      itemSet.add(key)
+    }
+
     const trx = await db.transaction()
 
     try {
       const adjustment = await Adjustment.create(
         {
-          warehouseId: request.warehouseId,
-          warehouseSupervisor: request.warehouseSupervisorId,
-          reason: request.reason || '',
+          name: `ADJ-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`,
+          warehouseId: warehouseId,
+          warehouseSupervisor: userId,
+          reason: reason || '',
           createdBy: userId,
           status: AdjustmentStatus.PENDING,
         },
         { client: trx }
       )
 
-      const pivotData = Object.fromEntries(
-        request.items.map((item) => [
-          item.variationId,
-          { quantity: item.amount, supply: item.supply },
-        ])
-      )
+      // Validate unique variationId-supply combinations
+      const seenItems = new Set<string>()
+      for (const item of request.items) {
+        const key = `${item.variationId}-${item.supply}`
+        if (seenItems.has(key)) {
+          logger.warn('Duplicate item detected in adjustment request', { item })
+          throw new Error(
+            `Duplicate entry for variation ${item.variationId} with supply ${item.supply}`
+          )
+        }
+        seenItems.add(key)
 
-      await adjustment.related('items').attach(pivotData, trx)
+        // Attach each item individually to avoid overwriting same variationId with different supply
+        await adjustment.related('items').attach(
+          {
+            [item.variationId]: {
+              quantity: item.amount,
+              supply: item.supply,
+            },
+          },
+          trx
+        )
+      }
 
       await trx.commit()
       logger.info('Adjustment created successfully', { adjustmentId: adjustment.id })
@@ -145,15 +209,15 @@ export default class AdjustmentsService {
     const trx = await db.transaction()
 
     try {
-      const items = await adjustment.related('items').query()
+      const items = await adjustment.related('items').query().pivotColumns(['quantity', 'supply'])
 
       await Promise.all(
         items.map((item) =>
           this.stocks.updateStock(
             adjustment.warehouseId,
             item.id,
-            item.$extras.quantity,
-            item.$extras.supply,
+            Number(item.$extras.pivot_quantity || item.$extras.quantity || 0),
+            item.$extras.pivot_supply || item.$extras.supply,
             StockMovementTransaction.ADJUSTMENT,
             StockMovementReference.StockAdjustment,
             adjustment.id,
@@ -196,6 +260,7 @@ export default class AdjustmentsService {
     }
 
     adjustment.status = AdjustmentStatus.REJECTED
+    adjustment.completedBy = userId
     await adjustment.save()
 
     logger.info('Adjustment rejected successfully', { adjustmentId })

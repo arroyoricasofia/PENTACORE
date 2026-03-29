@@ -1,0 +1,295 @@
+::ng-deep .adjustmentDialog {
+  .p-dialog-content {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .p-dialog-header {
+    padding: 1rem 1.5rem 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .p-dialog-footer {
+    padding: 0;
+    border-top: 1px solid #f1f5f9;
+  }
+}
+
+.dialogContent {
+  display: flex;
+  flex-direction: column;
+  height: 520px;
+}
+
+.searchRow {
+  padding: 1.25rem 1.5rem 0.75rem;
+}
+
+.searchField {
+  :deep(.p-inputgroup) {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    transition: all 0.2s;
+
+    &:hover,
+    &:focus-within {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+    }
+  }
+
+  :deep(.p-inputgroup-addon) {
+    background: #fff;
+    border: none;
+    color: #94a3b8;
+  }
+
+  :deep(.p-autocomplete) {
+    border: none;
+    .p-inputtext {
+      border: none !important;
+      padding: 0.75rem;
+      font-size: 0.875rem;
+      &:focus {
+        box-shadow: none !important;
+      }
+    }
+  }
+}
+
+.tabsRow {
+  padding: 0 1.5rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.statusTabs {
+  display: flex;
+  gap: 0.5rem;
+  background: #f1f5f9;
+  padding: 0.3rem;
+  border-radius: 10px;
+}
+
+.tabBtn {
+  padding: 0.4rem 0.875rem;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    color: #334155;
+  }
+
+  &.activeTab {
+    background: #fff;
+    color: #0f172a;
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.1),
+      0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+}
+
+.supplyTypeGroup {
+  display: flex;
+  gap: 1.25rem;
+  background: #f8fafc;
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.supplyTypeItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  :deep(.p-radiobutton) {
+    .p-radiobutton-box {
+      width: 18px;
+      height: 18px;
+      border-color: #cbd5e1;
+      
+      &.p-highlight {
+        border-color: #3b82f6;
+        background: #3b82f6;
+      }
+    }
+  }
+}
+
+.itemsTableContainer {
+  flex: 1;
+  overflow-y: auto;
+  border-top: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.itemsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+
+    th {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      color: #64748b;
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.025em;
+    }
+  }
+
+  tbody {
+    tr {
+      border-bottom: 1px solid #f1f5f9;
+      transition: background 0.1s;
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      &:hover {
+        background: #f8fafc;
+      }
+
+      &.rowSelected {
+        background: #eff6ff;
+      }
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      vertical-align: middle;
+    }
+  }
+}
+
+.colCheck {
+  width: 50px;
+  text-align: center;
+}
+
+.colProduct {
+  min-width: 250px;
+}
+
+.productCell {
+  display: flex;
+  flex-direction: column;
+}
+
+.productName {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.productMeta {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.1rem;
+}
+
+.colStock {
+  width: 120px;
+  text-align: center;
+}
+
+.stockVal {
+  font-weight: 700;
+  color: #1e293b;
+  display: block;
+}
+
+.stockUnit {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  display: block;
+}
+
+.colStatus {
+  width: 140px;
+}
+
+.emptyRow {
+  text-align: center;
+  padding: 3rem;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.statusChip {
+  display: inline-flex;
+  padding: 0.25rem 0.625rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+
+  &.statusNormal {
+    background: #f0fdf4;
+    color: #166534;
+  }
+
+  &.statusLow {
+    background: #fffbeb;
+    color: #92400e;
+  }
+
+  &.statusCritical {
+    background: #fef2f2;
+    color: #991b1b;
+  }
+}
+
+.dialogFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+}
+
+.selectedCount {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: #3b82f6;
+  background: #eff6ff;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+}
+
+.footerActions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+:deep(.p-dialog-footer) {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #f1f5f9;
+}

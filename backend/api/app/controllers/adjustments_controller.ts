@@ -25,7 +25,7 @@ export default class AdjustmentsController {
     try {
       const adjustments = await this.adjustments.adjustmentsIndex(validateRequest.data)
 
-      logger.info('successfully retrieved adjustments', adjustments)
+      logger.info('successfully retrieved adjustments')
       return response.ok(adjustments)
     } catch (error) {
       logger.error(error)

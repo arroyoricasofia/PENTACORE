@@ -104,7 +104,7 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
 
   searchQuery = '';
   activeStatus = 'all';
-  selectedSupplyType = 'usable';
+  selectedSupplyType = SupplyType.GOOD as string;
   allSelected = false;
   selectedCount = 0;
   loading = false;
@@ -202,7 +202,7 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
   resetModal(): void {
     this.searchQuery = '';
     this.activeStatus = 'all';
-    this.selectedSupplyType = 'usable';
+    this.selectedSupplyType = SupplyType.GOOD as string;
     this.allItems.forEach(i => (i.selected = false));
     this.allSelected = false;
     this.selectedCount = 0;

@@ -14,6 +14,9 @@ export default class Adjustment extends BaseModel {
   declare id: string
 
   @column()
+  declare name: string
+
+  @column()
   declare warehouseId: string
 
   @column()

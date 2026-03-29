@@ -1,10 +1,17 @@
 import { inject } from '@adonisjs/core'
+import { Exception } from '@adonisjs/core/exceptions'
 import StocksService from '#services/stocks_service'
-import { ConfirmPurchaseOrderRequest, PurchaseOrderCreateRequest } from '@pentacore/validators'
+import {
+  ConfirmPurchaseOrderRequest,
+  PurchaseOrderCreateRequest,
+  UpdatePurchaseOrderRequest,
+  UpdatePurchaseOrderItemsRequest,
+} from '@pentacore/validators'
 import db from '@adonisjs/lucid/services/db'
 import BudgetingService from '#services/budgeting_service'
 import InventoryOrdersService from '#services/inventory_orders_service'
 import {
+  InventoryOrderStatus,
   InventoryOrderType,
   StockMovementTransaction,
   StockMovementReference,
@@ -22,10 +29,27 @@ export default class PurchaseOrdersService {
   ) {}
 
   async createPurchaseOrder(request: PurchaseOrderCreateRequest, userId: string) {
-    logger.info(`Creating new PurchaseOrder`, request)
+    const startedAt = Date.now()
+    logger.info('Purchase order create requested', {
+      userId,
+      warehouseId: request.warehouseId,
+      expectedDeliveryDate: request.expectedDeliveryDate,
+      itemCount: request.items.length,
+      hasName: Boolean(request.name),
+      hasNote: Boolean(request.note),
+    })
+
     const trx = await db.transaction()
+    logger.info('Purchase order create transaction opened', { userId })
 
     try {
+      logger.info('Creating linked inventory order for purchase order', {
+        userId,
+        warehouseId: request.warehouseId,
+        itemCount: request.items.length,
+        orderType: InventoryOrderType.PURCHASE,
+      })
+
       const order = await this.inventoryOrders.createInventoryOrder(
         userId,
         InventoryOrderType.PURCHASE,
@@ -37,18 +61,154 @@ export default class PurchaseOrdersService {
         trx
       )
 
+      logger.info('Linked inventory order created for purchase order', {
+        inventoryOrderId: order.id,
+        userId,
+      })
+
       const purchaseOrder = await PurchaseOrder.create(
         {
           inventoryOrderId: order.id,
-          supplierId: request.supplierId,
         },
         { client: trx }
       )
 
+      logger.info('Purchase order record persisted', {
+        purchaseOrderId: purchaseOrder.id,
+        inventoryOrderId: order.id,
+      })
+
       await trx.commit()
-      logger.info(`PurchaseOrder created successfully`, purchaseOrder)
+      logger.info('Purchase order create transaction committed', {
+        purchaseOrderId: purchaseOrder.id,
+        inventoryOrderId: order.id,
+        durationMs: Date.now() - startedAt,
+      })
+
       return purchaseOrder
     } catch (error) {
+      logger.error('Purchase order create failed, rolling back transaction', {
+        userId,
+        warehouseId: request.warehouseId,
+        itemCount: request.items.length,
+        error,
+      })
+      await trx.rollback()
+      logger.info('Purchase order create transaction rolled back', {
+        userId,
+        durationMs: Date.now() - startedAt,
+      })
+      throw error
+    }
+  }
+
+  async updatePurchaseOrder(inventoryOrderId: string, request: UpdatePurchaseOrderRequest) {
+    const startedAt = Date.now()
+    logger.info('Purchase order update requested', {
+      inventoryOrderId,
+      newName: request.name,
+      newExpectedDeliveryDate: request.expectedDeliveryDate,
+    })
+
+    const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId)
+
+    if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
+      throw new Exception('Only pending purchase orders can be updated.', { status: 400 })
+    }
+
+    // Check uniqueness of the proforma invoice number (excluding this order)
+    const existing = await InventoryOrder.query()
+      .where('name', request.name)
+      .whereNot('id', inventoryOrderId)
+      .first()
+
+    if (existing) {
+      logger.error('Purchase order update rejected: duplicate proforma number', {
+        inventoryOrderId,
+        name: request.name,
+        existingOrderId: existing.id,
+      })
+      throw new Exception(
+        `An order with the Proforma Invoice Number '${request.name}' already exists. Please use a unique number.`,
+        { status: 409 }
+      )
+    }
+
+    inventoryOrder.name = request.name
+    inventoryOrder.expectedDeliveryDate = request.expectedDeliveryDate
+    if (request.note !== undefined) {
+      inventoryOrder.note = request.note
+    }
+    await inventoryOrder.save()
+
+    logger.info('Purchase order updated successfully', {
+      inventoryOrderId,
+      durationMs: Date.now() - startedAt,
+    })
+
+    return inventoryOrder
+  }
+
+  async updatePurchaseOrderItems(
+    inventoryOrderId: string,
+    request: UpdatePurchaseOrderItemsRequest
+  ) {
+    const startedAt = Date.now()
+    logger.info('Purchase order items update requested', {
+      inventoryOrderId,
+      newItemCount: request.items.length,
+    })
+
+    const trx = await db.transaction()
+
+    const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId, { client: trx })
+
+    if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
+      throw new Exception('Only pending purchase orders can have their items updated.', {
+        status: 400,
+      })
+    }
+
+    try {
+      // Validate unique variationId + supply pairs
+      const uniquePairs = new Set<string>()
+      for (const item of request.items) {
+        const pair = `${item.variationId}-${item.supply}`
+        if (uniquePairs.has(pair)) {
+          throw new Exception(
+            `Duplicate items detected: multiple entries for identical product and supply types are not allowed.`,
+            { status: 400 }
+          )
+        }
+        uniquePairs.add(pair)
+      }
+
+      // Replace the item set atomically so failures cannot leave partial updates.
+      await inventoryOrder.useTransaction(trx).related('items').query().delete()
+
+      for (const item of request.items) {
+        await inventoryOrder.related('items').create(
+          {
+            variationId: item.variationId,
+            supply: item.supply,
+            expectedAmount: item.amount,
+          },
+          { client: trx }
+        )
+      }
+
+      await trx.commit()
+      logger.info('Purchase order items updated successfully', {
+        inventoryOrderId,
+        durationMs: Date.now() - startedAt,
+      })
+
+      return inventoryOrder
+    } catch (error) {
+      logger.error('Purchase order items update failed, rolling back', {
+        inventoryOrderId,
+        error,
+      })
       await trx.rollback()
       throw error
     }
@@ -59,14 +219,29 @@ export default class PurchaseOrdersService {
     request: ConfirmPurchaseOrderRequest,
     userId: string
   ) {
-    logger.info('Confirming purchase order', request)
+    const startedAt = Date.now()
+    logger.info('Purchase order confirm requested', {
+      orderId,
+      userId,
+      itemCount: request.items.length,
+      hasStaff: Boolean(request.staff?.length),
+      hasNote: Boolean(request.note),
+    })
+
     const trx = await db.transaction()
+    logger.info('Purchase order confirm transaction opened', { orderId, userId })
+
     const inventoryOrder = await InventoryOrder.findOrFail(orderId)
     const purchaseOrder = await inventoryOrder
       .related('purchaseOrder')
       .query()
       .select('id')
       .firstOrFail()
+
+    logger.info('Purchase order confirm loaded related records', {
+      orderId,
+      purchaseOrderId: purchaseOrder.id,
+    })
 
     try {
       await this.inventoryOrders.confirmInventoryOrder(
@@ -80,29 +255,33 @@ export default class PurchaseOrdersService {
         request.note,
         trx
       )
+
+      logger.info('Purchase order confirm inventory sync completed', {
+        orderId,
+        purchaseOrderId: purchaseOrder.id,
+      })
+
       await trx.commit()
-      logger.info('Purchase order confirmed successfully')
+      logger.info('Purchase order confirm transaction committed', {
+        orderId,
+        purchaseOrderId: purchaseOrder.id,
+        durationMs: Date.now() - startedAt,
+      })
+
       return true
     } catch (error) {
-      logger.error('Error confirming purchase order:', error)
+      logger.error('Purchase order confirm failed, rolling back transaction', {
+        orderId,
+        purchaseOrderId: purchaseOrder.id,
+        userId,
+        error,
+      })
       await trx.rollback()
+      logger.info('Purchase order confirm transaction rolled back', {
+        orderId,
+        durationMs: Date.now() - startedAt,
+      })
       throw error
     }
-  }
-
-  async updateSupplier(inventoryOrderId: string, supplierId: string) {
-    logger.info(`Updating supplier for inventory order ${inventoryOrderId} to ${supplierId}`)
-    const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId)
-    const purchaseOrder = await inventoryOrder
-      .related('purchaseOrder')
-      .query()
-      .select('id', 'supplierId')
-      .firstOrFail()
-
-    purchaseOrder.supplierId = supplierId
-    await purchaseOrder.save()
-
-    logger.info(`Supplier updated successfully for inventory order ${inventoryOrderId}`)
-    return purchaseOrder
   }
 }

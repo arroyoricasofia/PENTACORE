@@ -6,8 +6,9 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
-      table.uuid('id').primary()
-      table.uuid('warehouse_id').notNullable().references('warehouses.id').onDelete('CASCADE')
+      table.uuid('id').primary().notNullable()
+      table.string('name').notNullable().unique().index()
+      table.uuid('warehouse_id').references('warehouses.id').onDelete('CASCADE')
       table.uuid('created_by').notNullable().references('users.id').onDelete('CASCADE')
       table.uuid('completed_by').references('users.id').onDelete('SET NULL')
       table.uuid('warehouse_supervisor').notNullable().references('users.id').onDelete('CASCADE')

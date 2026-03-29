@@ -136,7 +136,7 @@ export class SelectOrdersModal implements OnInit, OnDestroy, OnChanges {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response) => {
-          this.allOrders = response.data.map((o: InventoryOrder) => ({
+          this.allOrders = response.orders.map((o: InventoryOrder) => ({
             id: o.id,
             type: o.type === InventoryOrderType.PURCHASE ? 'Purchase Order' : 'Transfer Order',
             date: o.createdAt ? this.datePipe.transform(o.createdAt, 'MMMM d, y') || '' : '',

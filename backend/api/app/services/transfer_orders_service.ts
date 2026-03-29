@@ -1,14 +1,21 @@
 import StocksService from '#services/stocks_service'
 import { inject } from '@adonisjs/core'
+import { Exception } from '@adonisjs/core/exceptions'
 import InventoryOrdersService from '#services/inventory_orders_service'
 import TransferOrder from '#models/transfer_order'
-import { ConfirmTransferOrderRequest, TransferOrderCreateRequest } from '@pentacore/validators'
+import {
+  ConfirmTransferOrderRequest,
+  TransferOrderCreateRequest,
+  UpdateTransferOrderDetailsRequest,
+  UpdateTransferOrderItemsRequest,
+} from '@pentacore/validators'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
 import { normalizeConfirmItems } from '#helpers/normalize_confirm_inventory_order_items'
 
 import {
+  InventoryOrderStatus,
   InventoryOrderType,
   StockMovementTransaction,
   StockMovementReference,
@@ -150,19 +157,177 @@ export default class TransferOrdersService {
     }
   }
 
-  async updateSourceWarehouse(InventoryOrderId: string, newWarehouseId: string) {
-    logger.info(`Changing transfer order ${InventoryOrderId} warehouse to ${newWarehouseId}`)
-    const inventoryOrder = await InventoryOrder.findOrFail(InventoryOrderId)
-    const transferOrder = await inventoryOrder
-      .related('transferOrder')
-      .query()
-      .select('id', 'fromWarehouseId')
-      .firstOrFail()
+  async updateTransferOrderDetails(
+    inventoryOrderId: string,
+    request: UpdateTransferOrderDetailsRequest
+  ) {
+    const startedAt = Date.now()
+    logger.info('Transfer order details update requested', {
+      inventoryOrderId,
+      newFromWarehouseId: request.fromWarehouseId,
+      newExpectedDeliveryDate: request.expectedDeliveryDate,
+    })
 
-    transferOrder.fromWarehouseId = newWarehouseId
-    await transferOrder.save()
+    const trx = await db.transaction()
 
-    logger.info(`Transfer order ${InventoryOrderId} warehouse changed successfully`)
-    return transferOrder
+    try {
+      const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId, { client: trx })
+
+      if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
+        throw new Exception('Only pending transfer orders can be updated.', { status: 400 })
+      }
+
+      const transferOrder = await inventoryOrder
+        .related('transferOrder')
+        .query()
+        .select('id', 'fromWarehouseId')
+        .firstOrFail()
+
+      const oldWarehouseId = transferOrder.fromWarehouseId
+      const isWarehouseChanging = oldWarehouseId !== request.fromWarehouseId
+
+      if (isWarehouseChanging) {
+        logger.info('Transfer order source warehouse changing, validating stock', {
+          oldWarehouseId,
+          newWarehouseId: request.fromWarehouseId,
+        })
+
+        await inventoryOrder.load('items')
+
+        // Validate that the new warehouse has sufficient stock for all items
+        for (const item of inventoryOrder.items) {
+          await this.stocks.reserveStock(
+            request.fromWarehouseId,
+            item.variationId,
+            item.expectedAmount,
+            trx
+          )
+        }
+
+        // Unreserve from the old warehouse
+        for (const item of inventoryOrder.items) {
+          await this.stocks.unreserveStock(
+            oldWarehouseId,
+            item.variationId,
+            item.expectedAmount,
+            trx
+          )
+        }
+
+        transferOrder.fromWarehouseId = request.fromWarehouseId
+        transferOrder.useTransaction(trx)
+        await transferOrder.save()
+      }
+
+      inventoryOrder.expectedDeliveryDate = request.expectedDeliveryDate
+      if (request.note !== undefined) {
+        inventoryOrder.note = request.note
+      }
+      inventoryOrder.useTransaction(trx)
+      await inventoryOrder.save()
+
+      await trx.commit()
+      logger.info('Transfer order details updated successfully', {
+        inventoryOrderId,
+        warehouseChanged: isWarehouseChanging,
+        durationMs: Date.now() - startedAt,
+      })
+
+      return inventoryOrder
+    } catch (error) {
+      logger.error('Transfer order details update failed, rolling back', {
+        inventoryOrderId,
+        error,
+      })
+      await trx.rollback()
+      throw error
+    }
+  }
+
+  async updateTransferOrderItems(
+    inventoryOrderId: string,
+    request: UpdateTransferOrderItemsRequest
+  ) {
+    const startedAt = Date.now()
+    logger.info('Transfer order items update requested', {
+      inventoryOrderId,
+      newItemCount: request.items.length,
+    })
+
+    const trx = await db.transaction()
+
+    try {
+      // Validate unique variationId + supply pairs
+      const uniquePairs = new Set<string>()
+      for (const item of request.items) {
+        const pair = `${item.variationId}-${item.supply}`
+        if (uniquePairs.has(pair)) {
+          throw new Exception(
+            `Duplicate items detected: multiple entries for identical product and supply types are not allowed.`,
+            { status: 400 }
+          )
+        }
+        uniquePairs.add(pair)
+      }
+
+      const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId, { client: trx })
+
+      if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
+        throw new Exception('Only pending transfer orders can have their items updated.', {
+          status: 400,
+        })
+      }
+
+      const transferOrder = await inventoryOrder
+        .related('transferOrder')
+        .query()
+        .select('id', 'fromWarehouseId')
+        .firstOrFail()
+
+      await inventoryOrder.load('items')
+      const fromWarehouseId = transferOrder.fromWarehouseId
+
+      // 1. Unreserve all existing items from the origin warehouse
+      for (const item of inventoryOrder.items) {
+        await this.stocks.unreserveStock(
+          fromWarehouseId,
+          item.variationId,
+          item.expectedAmount,
+          trx
+        )
+      }
+
+      // 2. Delete all existing items
+      await inventoryOrder.related('items').query().useTransaction(trx).delete()
+
+      // 3. Insert new items and reserve stock
+      for (const item of request.items) {
+        await inventoryOrder.related('items').create(
+          {
+            variationId: item.variationId,
+            supply: item.supply,
+            expectedAmount: item.amount,
+          },
+          { client: trx }
+        )
+
+        await this.stocks.reserveStock(fromWarehouseId, item.variationId, item.amount, trx)
+      }
+
+      await trx.commit()
+      logger.info('Transfer order items updated successfully', {
+        inventoryOrderId,
+        durationMs: Date.now() - startedAt,
+      })
+
+      return inventoryOrder
+    } catch (error) {
+      logger.error('Transfer order items update failed, rolling back', {
+        inventoryOrderId,
+        error,
+      })
+      await trx.rollback()
+      throw error
+    }
   }
 }

@@ -10,6 +10,7 @@ export interface InventoryOrder {
     id: string
     type: InventoryOrderType
     status: InventoryOrderStatus
+    name: string
     expectedDeliveryDate: string
     completedAt: string | null
     warehouseId: string

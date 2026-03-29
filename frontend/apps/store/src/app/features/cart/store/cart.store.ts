@@ -8,7 +8,7 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import { forkJoin, pipe, switchMap, mergeMap, tap } from 'rxjs';
+import { forkJoin, pipe, mergeMap, tap } from 'rxjs';
 import { CartApiService } from '../services/cart-api';
 import { CartItem as CartItemDto } from '@pentacore/models';
 import { AddCartItemsRequest } from '@pentacore/validators';
@@ -44,7 +44,7 @@ function mapDtoToUi(dto: CartItemDto): CartItem {
     imageUrl: dto.variation?.image?.imageUrl || 'assets/images/placeholder.jpg',
     selected: dto.checked,
     specs:
-      dto.variation?.attributeValues?.map((av: any) => ({
+      dto.variation?.attributeValues?.map((av: { attribute: { name?: string } | null; value: string }) => ({
         label: av.attribute?.name || 'Attribute',
         value: av.value,
       })) || [],
@@ -80,8 +80,8 @@ export const CartStore = signalStore(
                     items: items.map(mapDtoToUi),
                     loading: false,
                   }),
-                error: (err: any) =>
-                  patchState(store, { error: err.message, loading: false }),
+                error: (err: unknown) =>
+                  patchState(store, { error: (err as Error).message || 'Unknown error', loading: false }),
               })
             )
           )
@@ -107,7 +107,7 @@ export const CartStore = signalStore(
                     }
                   });
                 },
-                error: (err: any) => patchState(store, { error: err.message, loading: false }),
+                error: (err: unknown) => patchState(store, { error: (err as Error).message || 'Unknown error', loading: false }),
               })
             )
           )

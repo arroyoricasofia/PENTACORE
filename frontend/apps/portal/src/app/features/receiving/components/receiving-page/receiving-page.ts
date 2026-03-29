@@ -7,21 +7,20 @@ import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
-import { MenuModule } from 'primeng/menu';
-import { MenuItem, MessageService } from 'primeng/api';
+import { MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { InventoryOrder, InventoryOrderStatus, InventoryOrderType, PurchaseOrder, Supplier } from '@pentacore/models';
+import { InventoryOrder, InventoryOrderStatus, InventoryOrderType } from '@pentacore/models';
 import { InventoryOrderIndexRequestRaw } from '@pentacore/validators';
-import { Subject, takeUntil } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 
 interface StatusTab {
   label: string;
   value: string;
-  count: number;
+  count?: number;
 }
 
 @Component({
@@ -35,7 +34,6 @@ interface StatusTab {
     InputGroupAddonModule,
     AutoCompleteModule,
     SelectModule,
-    MenuModule,
     PaginatorModule,
     ToastModule,
   ],
@@ -53,51 +51,27 @@ export class ReceivingPage implements OnInit, OnDestroy {
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
+  private searchSubject = new Subject<string>();
 
   searchQuery = '';
   searchSuggestions: string[] = [];
   activeTab = 'all';
-  selectedSort = 'Date';
   selectedWarehouse = 'all';
 
   pageSize = 20;
-  currentPage = 0;
+  first = 0;
   totalRecords = 0;
   paginatedOrders: InventoryOrder[] = [];
-
-  sortMenuItems: MenuItem[] = [
-    {
-      label: 'Date',
-      command: () => {
-        this.selectedSort = 'Date';
-        this.applyFilters();
-      },
-    },
-    {
-      label: 'Order ID',
-      command: () => {
-        this.selectedSort = 'Order ID';
-        this.applyFilters();
-      },
-    },
-    {
-      label: 'Warehouse',
-      command: () => {
-        this.selectedSort = 'Warehouse';
-        this.applyFilters();
-      },
-    },
-  ];
 
   warehouseOptions = [
     { label: 'All Warehouses', value: 'all' },
   ];
 
   tabs: StatusTab[] = [
-    { label: 'All', value: 'all', count: 0 },
+    { label: 'All', value: 'all' },
     { label: 'Pending', value: 'pending', count: 0 },
-    { label: 'Completed', value: 'completed', count: 0 },
-    { label: 'Cancelled', value: 'cancelled', count: 0 },
+    { label: 'Completed', value: 'completed' },
+    { label: 'Cancelled', value: 'cancelled' },
   ];
 
   /**
@@ -112,6 +86,15 @@ export class ReceivingPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.titleService.setTitle('Receiving | Pentacore');
+
+    this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged(),
+      takeUntil(this.destroy$)
+    ).subscribe(() => {
+      this.applyFilters();
+    });
+
     this.loadWarehouses();
     this.loadData();
 
@@ -158,7 +141,8 @@ export class ReceivingPage implements OnInit, OnDestroy {
 
   loadData(): void {
     const params: InventoryOrderIndexRequestRaw = {
-      page: this.currentPage + 1,
+      page: Math.floor(this.first / this.pageSize) + 1,
+      page_size: this.pageSize,
     };
 
     if (this.activeTab !== 'all') {
@@ -169,15 +153,23 @@ export class ReceivingPage implements OnInit, OnDestroy {
       params.warehouse_id = this.selectedWarehouse;
     }
 
+    if (this.searchQuery && this.searchQuery.trim()) {
+      params.name = this.searchQuery.trim();
+    }
+
     this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((response) => {
-      this.paginatedOrders = response.data;
-      this.totalRecords = response.meta.total;
+      this.paginatedOrders = response.orders ?? [];
+      this.totalRecords = response.meta?.total ?? 0;
+      const pendingTab = this.tabs.find(t => t.value === 'pending');
+      if (pendingTab) {
+        pendingTab.count = response.summary?.pendingCount ?? 0;
+      }
       this.cdr.detectChanges();
     });
   }
 
   applyFilters(): void {
-    this.currentPage = 0;
+    this.first = 0;
     this.loadData();
   }
 
@@ -188,15 +180,17 @@ export class ReceivingPage implements OnInit, OnDestroy {
 
   onSearch(event: AutoCompleteCompleteEvent): void {
     this.searchQuery = event.query;
+    this.searchSubject.next(this.searchQuery);
+  }
+
+  onSearchChange(): void {
+    this.searchSubject.next(this.searchQuery);
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
     this.applyFilters();
   }
-
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  onFilter(): void {}
 
   onSuppliers(): void {
     // this.router.navigate(['/receiving/suppliers']);
@@ -207,12 +201,12 @@ export class ReceivingPage implements OnInit, OnDestroy {
   }
 
   onReviewAndConfirm(order: InventoryOrder): void {
-    this.router.navigate(['/receiving/details'], { queryParams: { id: order.id } });
+    this.router.navigate(['/receiving', order.id, 'details']);
   }
 
   onViewDetails(order: InventoryOrder): void {
-    this.router.navigate(['/receiving/details'], {
-      queryParams: { id: order.id, view: 'true' },
+    this.router.navigate(['/receiving', order.id, 'details'], {
+      queryParams: { view: 'true' },
     });
   }
 
@@ -254,7 +248,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
    */
   getSourceLabel(order: InventoryOrder): string {
     if (order.type === InventoryOrderType.PURCHASE) {
-      return (order.purchaseOrder as PurchaseOrder & { supplier?: Supplier })?.supplier?.name || order.purchaseOrder?.supplierId || order.type;
+      return 'Purchase Order';
     } else if (order.type === InventoryOrderType.TRANSFER) {
       return order.transferOrder?.fromWarehouse?.name || order.transferOrder?.fromWarehouseId || order.type;
     }
@@ -292,8 +286,16 @@ export class ReceivingPage implements OnInit, OnDestroy {
   }
 
   onPageChange(event: PaginatorState): void {
-    this.currentPage = event.page ?? 0;
-    this.pageSize = event.rows ?? 20;
+    const newFirst = event.first ?? 0;
+    const newPageSize = event.rows ?? 20;
+
+    // Guard against duplicate/spurious events caused by dual paginators
+    if (this.first === newFirst && this.pageSize === newPageSize) {
+      return;
+    }
+
+    this.first = newFirst;
+    this.pageSize = newPageSize;
     this.loadData();
   }
 }
