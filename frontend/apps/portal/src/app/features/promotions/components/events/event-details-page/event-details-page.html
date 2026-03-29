@@ -2,162 +2,175 @@
 <p-confirmDialog />
 
 <div class="page-wrapper">
-  <!-- ── Page Header ──────────────────────────────────────────────────────── -->
-  <div class="page-header">
-    <div class="header-left">
-      <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
-      <h1 class="page-title">Event Details</h1>
+  @if (loading) {
+    <div class="loading-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem;">
+      <i class="pi pi-spin pi-spinner" style="font-size: 3rem; color: var(--p-primary-color)"></i>
+      <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">Loading event details...</p>
     </div>
-    <div class="header-actions">
-      <p-button
-        label="Edit Event"
-        icon="pi pi-pencil"
-        [outlined]="true"
-        severity="secondary"
-        (onClick)="onEdit()"
-      />
-      <p-button
-        [label]="event.status === 'Active' ? 'Deactivate' : 'Activate'"
-        [icon]="event.status === 'Active' ? 'pi pi-ban' : 'pi pi-check-circle'"
-        [outlined]="true"
-        [severity]="event.status === 'Active' ? 'danger' : 'success'"
-        (onClick)="onToggleStatus()"
-      />
-      <p-button label="Delete" icon="pi pi-trash" severity="danger" (onClick)="onDelete()" />
-    </div>
-  </div>
-
-  <!-- ── Basic Information ─────────────────────────────────────────────────── -->
-  <div class="detail-section">
-    <div class="section-header">
-      <h2 class="section-title">Basic Information</h2>
-    </div>
-
-    <div class="info-grid">
-      <!-- Row 1: ID / Name / Status -->
-      <div class="info-cell">
-        <span class="info-label">Event ID</span>
-        <span class="info-value">{{ event.id }}</span>
+  } @else if (event) {
+    <!-- ── Page Header ──────────────────────────────────────────────────────── -->
+    <div class="page-header">
+      <div class="header-left">
+        <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
+        <h1 class="page-title">Event Details</h1>
       </div>
-      <div class="info-cell">
-        <span class="info-label">Event Name</span>
-        <span class="info-value info-value--bold">{{ event.eventName }}</span>
-      </div>
-      <div class="info-cell">
-        <span class="info-label">Status</span>
-        <span class="status-badge" [ngClass]="event.status.toLowerCase()">
-          <span class="status-dot"></span>
-          {{ event.status }}
-        </span>
-      </div>
-
-      <!-- Row 2: Promotion / Actual Period -->
-      <div class="info-cell info-cell--wide">
-        <span class="info-label">Promotion Period</span>
-        <span class="info-value"
-          >{{ event.promotionPeriod.start }} - {{ event.promotionPeriod.end }}</span
-        >
-      </div>
-      <div class="info-cell info-cell--wide">
-        <span class="info-label">Actual Event Period</span>
-        <span class="info-value"
-          >{{ event.actualEventPeriod.start }} - {{ event.actualEventPeriod.end }}</span
-        >
+      <div class="header-actions">
+        <p-button
+          label="Edit Event"
+          icon="pi pi-pencil"
+          [outlined]="true"
+          severity="secondary"
+          (onClick)="onEdit()"
+        />
+        <p-button
+          [label]="event.status === 'active' ? 'Deactivate' : 'Activate'"
+          [icon]="event.status === 'active' ? 'pi pi-ban' : 'pi pi-check-circle'"
+          [outlined]="true"
+          [severity]="event.status === 'active' ? 'danger' : 'success'"
+          (onClick)="onToggleStatus()"
+        />
+        <p-button label="Delete" icon="pi pi-trash" severity="danger" (onClick)="onDelete()" />
       </div>
     </div>
-  </div>
 
-  <!-- ── Event Banner ──────────────────────────────────────────────────────── -->
-  <div class="detail-section">
-    <div class="section-header">
-      <h2 class="section-title">Event Banner</h2>
+    <!-- ── Basic Information ─────────────────────────────────────────────────── -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h2 class="section-title">Basic Information</h2>
+      </div>
+
+      <div class="info-grid">
+        <!-- Row 1: ID / Name / Status -->
+        <div class="info-cell">
+          <span class="info-label">Event ID</span>
+          <span class="info-value">{{ event.id }}</span>
+        </div>
+        <div class="info-cell">
+          <span class="info-label">Event Name</span>
+          <span class="info-value info-value--bold">{{ event.eventName }}</span>
+        </div>
+        <div class="info-cell">
+          <span class="info-label">Status</span>
+          <span class="status-badge" [ngClass]="(event.status || 'active').toLowerCase()">
+            <span class="status-dot"></span>
+            {{ event.status || 'Active' }}
+          </span>
+        </div>
+
+        <!-- Row 2: Promotion / Actual Period -->
+        <div class="info-cell info-cell--wide">
+          <span class="info-label">Promotion Period</span>
+          <span class="info-value"
+            >{{ event.promotionPeriod.start }} - {{ event.promotionPeriod.end }}</span
+          >
+        </div>
+        <div class="info-cell info-cell--wide">
+          <span class="info-label">Actual Event Period</span>
+          <span class="info-value"
+            >{{ event.actualEventPeriod.start }} - {{ event.actualEventPeriod.end }}</span
+          >
+        </div>
+      </div>
     </div>
 
-    <div class="banner-body">
-      <!-- Tab toggle -->
-      <div class="banner-tabs">
-        <button
-          class="banner-tab"
-          [class.active]="activeBannerTab === 'desktop'"
-          type="button"
-          (click)="onTabChange('desktop')"
-        >
-          Desktop
-        </button>
-        <button
-          class="banner-tab"
-          [class.active]="activeBannerTab === 'mobile'"
-          type="button"
-          (click)="onTabChange('mobile')"
-        >
-          Mobile
-        </button>
+    <!-- ── Event Banner ──────────────────────────────────────────────────────── -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h2 class="section-title">Event Banner</h2>
       </div>
 
-      <!-- Hint -->
-      <span class="banner-hint">{{ activeBannerHint }}</span>
+      <div class="banner-body">
+        <!-- Tab toggle -->
+        <div class="banner-tabs">
+          <button
+            class="banner-tab"
+            [class.active]="activeBannerTab === 'desktop'"
+            type="button"
+            (click)="onTabChange('desktop')"
+          >
+            Desktop
+          </button>
+          <button
+            class="banner-tab"
+            [class.active]="activeBannerTab === 'mobile'"
+            type="button"
+            (click)="onTabChange('mobile')"
+          >
+            Mobile
+          </button>
+        </div>
 
-      <!-- Main preview -->
-      <div class="banner-main-preview">
-        @if (activeBanners.length > 0 && activeBanners[activeBannerIndex].url) {
-          <img [src]="activeBanners[activeBannerIndex].url" class="banner-main-img" alt="Banner" />
-        } @else {
-          <div class="banner-placeholder">
-            <i class="pi pi-image banner-placeholder-icon"></i>
-          </div>
-        }
-      </div>
+        <!-- Hint -->
+        <span class="banner-hint">{{ activeBannerHint }}</span>
 
-      <!-- Thumbnail strip -->
-      @if (activeBanners.length > 0) {
-        <div class="banner-thumbnails">
-          @for (b of activeBanners; track b.url; let i = $index) {
-            <div
-              class="banner-thumb"
-              role="button"
-              tabindex="0"
-              [class.active]="activeBannerIndex === i"
-              (click)="selectBanner(i)"
-              (keydown.enter)="selectBanner(i)"
-              (keydown.space)="selectBanner(i)"
-            >
-              @if (b.url) {
-                <img [src]="b.url" class="banner-thumb-img" alt="Thumbnail" />
-              } @else {
-                <div class="banner-thumb-empty"></div>
-              }
+        <!-- Main preview -->
+        <div class="banner-main-preview">
+          @if (activeBanners.length > 0 && activeBanners[activeBannerIndex]?.url) {
+            <img [src]="activeBanners[activeBannerIndex].url" class="banner-main-img" alt="Banner" />
+          } @else {
+            <div class="banner-placeholder">
+              <i class="pi pi-image banner-placeholder-icon"></i>
             </div>
           }
         </div>
-      }
-    </div>
-  </div>
 
-  <!-- ── Associated Coupons ────────────────────────────────────────────────── -->
-  <div class="detail-section">
-    <div class="section-header">
-      <h2 class="section-title">Associated Coupons</h2>
-    </div>
-
-    <div class="coupons-body">
-      @if (event.coupons.length > 0) {
-        @for (coupon of event.coupons; track coupon.code) {
-          <div class="coupon-card">
-            <span class="coupon-code">{{ coupon.code }}</span>
-            <span class="coupon-detail"
-              >Discount Value: <strong>{{ coupon.discountValue }}</strong></span
-            >
-            <span class="coupon-detail"
-              >Coupon Type: <strong>{{ coupon.couponType }}</strong></span
-            >
-            <span class="coupon-detail"
-              >Expiry Date: <strong>{{ coupon.expiryDate }}</strong></span
-            >
+        <!-- Thumbnail strip -->
+        @if (activeBanners.length > 0) {
+          <div class="banner-thumbnails">
+            @for (b of activeBanners; track b.url; let i = $index) {
+              <div
+                class="banner-thumb"
+                role="button"
+                tabindex="0"
+                [class.active]="activeBannerIndex === i"
+                (click)="selectBanner(i)"
+                (keydown.enter)="selectBanner(i)"
+                (keydown.space)="selectBanner(i)"
+              >
+                @if (b.url) {
+                  <img [src]="b.url" class="banner-thumb-img" alt="Thumbnail" />
+                } @else {
+                  <div class="banner-thumb-empty"></div>
+                }
+              </div>
+            }
           </div>
         }
-      } @else {
-        <p class="empty-text">No coupons linked to this event.</p>
-      }
+      </div>
     </div>
-  </div>
+
+    <!-- ── Associated Coupons ────────────────────────────────────────────────── -->
+    <div class="detail-section">
+      <div class="section-header">
+        <h2 class="section-title">Associated Coupons</h2>
+      </div>
+
+      <div class="coupons-body">
+        @if (event.coupons && event.coupons.length > 0) {
+          @for (coupon of event.coupons; track coupon.code) {
+            <div class="coupon-card">
+              <span class="coupon-code">{{ coupon.code }}</span>
+              <span class="coupon-detail"
+                >Discount Value: <strong>{{ coupon.discountValue }}</strong></span
+              >
+              <span class="coupon-detail"
+                >Coupon Type: <strong>{{ coupon.couponType }}</strong></span
+              >
+              <span class="coupon-detail"
+                >Expiry Date: <strong>{{ coupon.expiryDate }}</strong></span
+              >
+            </div>
+          }
+        } @else {
+          <p class="empty-text">No coupons linked to this event.</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="error-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem;">
+      <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
+      <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">Unable to load event details.</p>
+      <p-button label="Go Back to Events" icon="pi pi-arrow-left" (onClick)="goBack()" />
+    </div>
+  }
 </div>

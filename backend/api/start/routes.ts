@@ -282,12 +282,21 @@ router
 router.resource('suppliers', controllers.Suppliers).apiOnly()
 
 // Coupons
-router.resource('coupons', controllers.Coupons).apiOnly().except(['update', 'show'])
+router.resource('coupons', controllers.Coupons).apiOnly().except(['update'])
 router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])
 router
   .resource('percentage-coupons', controllers.PercentageCoupons)
   .apiOnly()
   .only(['update', 'show'])
+
+// Events
+router.resource('events', controllers.Events).apiOnly()
+router.get('events/status/:status', [controllers.Events, 'getByStatus'])
+router.patch('events/:id/toggle-status', [controllers.Events, 'toggleStatus'])
+
+// Point Settings
+router.resource('point-settings', controllers.PointSettings).apiOnly()
+router.patch('point-settings/:id/toggle-status', [controllers.PointSettings, 'toggleStatus'])
 
 // Conversations
 router

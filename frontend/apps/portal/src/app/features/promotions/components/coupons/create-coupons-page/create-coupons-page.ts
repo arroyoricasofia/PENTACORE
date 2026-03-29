@@ -19,6 +19,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { ActivatedRoute, Router } from '@angular/router';
+import { CouponApiService } from '../../../services/coupon-api';
 
 function dateRangeValidator(s: string, e: string) {
   return (g: AbstractControl): ValidationErrors | null => {
@@ -122,7 +123,7 @@ export class CreateCouponsPage implements OnInit {
 
   couponTypes = [
     { label: 'Percentage Discount', value: 'percentage' },
-    { label: 'Fixed Amount Discount', value: 'fixed' },
+    { label: 'Fixed Amount Discount', value: 'value' },
   ];
 
   categoryOptions = [
@@ -251,25 +252,39 @@ export class CreateCouponsPage implements OnInit {
     }
   }
 
+  private couponApi = inject(CouponApiService);
+
   onSave(): void {
     this.formSubmitted = true;
 
-    // Apply required validators conditionally
-    const etype = this.eligibilityType;
-    if (etype === 'event') {
-      this.form.get('eventName')?.setValidators(Validators.required);
-    }
-    if (this.validityMode === 'duration') {
-      this.form.get('durationDays')?.setValidators([Validators.required, Validators.min(1)]);
-    } else {
-      this.form.get('validityStart')?.setValidators(Validators.required);
-      this.form.get('validityEnd')?.setValidators(Validators.required);
-    }
-    this.form.updateValueAndValidity();
-
     if (this.form.invalid) return;
-    console.log('Coupon saved:', this.form.value);
-    this.router.navigateByUrl(this.returnUrl);
+
+    const raw = this.form.value;
+    const dto: any = {
+      code: raw.couponCode,
+      name: raw.couponCode, // Use code as name for now or add a name field
+      couponType: raw.couponType,
+      validityStart: (raw.validityStart || raw.eventStartDate || new Date()).toISOString(),
+      validityEnd: (raw.validityEnd || raw.eventEndDate || new Date()).toISOString(),
+      minimumPurchaseAmount: raw.minimumPurchaseValue || 0,
+      maximumDiscount: raw.discountCap,
+    };
+
+    if (raw.couponType === 'percentage') {
+      dto.percentage = raw.discountValue / 100;
+    } else {
+      dto.value = raw.discountValue;
+    }
+
+    console.log('Submitting coupon payload:', dto);
+
+    this.couponApi.create(dto).subscribe({
+      next: () => {
+        console.log('Coupon saved successfully');
+        this.router.navigateByUrl(this.returnUrl);
+      },
+      error: (err) => console.error('Error saving coupon', err),
+    });
   }
 
   onCancel(): void {
