@@ -82,6 +82,7 @@ export class AdjustmentItemSchema extends BaseModel {
 export class AdjustmentSchema extends BaseModel {
   static $columns = [
     'id',
+    'name',
     'warehouseId',
     'createdBy',
     'completedBy',
@@ -96,7 +97,9 @@ export class AdjustmentSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: string
   @column()
-  declare warehouseId: string
+  declare name: string
+  @column()
+  declare warehouseId: string | null
   @column()
   declare createdBy: string
   @column()

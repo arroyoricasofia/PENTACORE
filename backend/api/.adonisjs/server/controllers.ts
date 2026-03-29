@@ -12,6 +12,7 @@ export const controllers = {
   Auth: () => import('#controllers/auth_controller'),
   Budgetings: () => import('#controllers/budgetings_controller'),
   Categories: () => import('#controllers/categories_controller'),
+  Chats: () => import('#controllers/chats_controller'),
   Conversations: () => import('#controllers/conversations_controller'),
   Coupons: () => import('#controllers/coupons_controller'),
   CustomerCartItems: () => import('#controllers/customer_cart_items_controller'),
@@ -48,5 +49,4 @@ export const controllers = {
   ValueCoupons: () => import('#controllers/value_coupons_controller'),
   Variations: () => import('#controllers/variations_controller'),
   Warehouses: () => import('#controllers/warehouses_controller'),
-  Chats: () => import('#controllers/chats_controller'),
 }

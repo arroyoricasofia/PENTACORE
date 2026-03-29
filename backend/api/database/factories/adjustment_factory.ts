@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import factory from '@adonisjs/lucid/factories'
 import Adjustment from '#models/adjustment'
 import { AdjustmentStatus } from '@pentacore/models'
@@ -9,6 +10,7 @@ const statuses = Object.values(AdjustmentStatus)
 export const AdjustmentFactory = factory
   .define(Adjustment, ({ faker }) => {
     return {
+      name: `ADJ-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}-${faker.string.alphanumeric(4)}`,
       reason: faker.lorem.sentence(),
       status: faker.helpers.arrayElement(statuses),
     }

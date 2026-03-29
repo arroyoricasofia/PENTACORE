@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,6 +15,8 @@ import { ToastModule } from 'primeng/toast';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { Adjustment, AdjustmentStatus, Meta, User, Warehouse } from '@pentacore/models';
 import { AdjustmentIndexRequestRaw } from '@pentacore/validators';
+import { Subject, merge, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, takeUntil, tap, switchMap, catchError } from 'rxjs/operators';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
@@ -56,23 +58,26 @@ function getStatusTabLabel(status: AdjustmentStatus): string {
   templateUrl: './adjustments-page.html',
   styleUrl: './adjustments-page.scss',
 })
-export class AdjustmentsPage implements OnInit {
+export class AdjustmentsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
-
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
   private warehouseApi = inject(WarehouseApiService);
   private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
 
-  // ── State ─────────────────────────────────────────────────
-  adjustments: Adjustment[] = [];
-  displayedAdjustments: Adjustment[] = [];
-  isLoading = false;
-  meta: Meta | null = null;
+  // ── State (Signals) ───────────────────────────────────────
+  adjustments = signal<Adjustment[]>([]);
+  displayedAdjustments = signal<Adjustment[]>([]);
+  isLoading = signal<boolean>(true);
+  meta = signal<Meta | null>(null);
+
+  private destroy$ = new Subject<void>();
+  private searchSubject = new Subject<string>();
+  private triggerLoad$ = new Subject<void>();
 
   searchQuery = '';
-  searchSuggestions: string[] = [];
   activeTab: TabKey = 'all';
   selectedWarehouse = '';
   pageSize = 20;
@@ -80,8 +85,6 @@ export class AdjustmentsPage implements OnInit {
 
   warehouseOptions: { label: string; value: string }[] = [];
 
-  /** Tabs derived from the AdjustmentStatus enum so they always
-   *  reflect what the backend supports. */
   tabs: StatusTab[] = [
     { label: 'All', value: 'all' },
     ...Object.values(AdjustmentStatus).map(status => ({
@@ -94,7 +97,60 @@ export class AdjustmentsPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Adjustments | Pentacore');
     this.loadWarehouses();
-    this.loadAdjustments();
+
+    /** 
+     * Unified reactive stream for loading adjustments.
+     * Combines manual triggers (filters/pagination) and debounced search.
+     */
+    const searchTrigger$ = this.searchSubject.pipe(
+      debounceTime(400),
+      distinctUntilChanged()
+    );
+
+    merge(this.triggerLoad$, searchTrigger$).pipe(
+      tap(() => {
+        this.isLoading.set(true);
+        this.cdr.detectChanges();
+      }),
+      switchMap(() => {
+        const params: AdjustmentIndexRequestRaw = { page: this.currentPage };
+        if (this.selectedWarehouse) params.warehouse_id = this.selectedWarehouse;
+        if (this.activeTab !== 'all') params.status = [this.activeTab as AdjustmentStatus];
+        if (this.searchQuery.trim()) params.query = this.searchQuery.trim();
+
+        return this.adjustmentApi.getAll(params).pipe(
+          catchError(() => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to load adjustments',
+              life: 4000,
+            });
+            return of({ data: [] as Adjustment[], meta: null as Meta | null });
+          })
+        );
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe((response) => {
+      if (response && !Array.isArray(response) && response.data) {
+        this.adjustments.set(response.data);
+        this.meta.set(response.meta);
+      } else if (Array.isArray(response)) {
+        this.adjustments.set(response);
+        this.meta.set(null);
+      } else {
+        this.adjustments.set([]);
+        this.meta.set(null);
+      }
+      this.displayedAdjustments.set(this.adjustments());
+      this.isLoading.set(false);
+      
+      // Force change detection to ensure UI updates immediately (crucial in zone-less apps)
+      this.cdr.detectChanges();
+    });
+
+    // Initial load
+    this.triggerLoad$.next();
 
     // Handle toast messages from returning navigation
     const toast = this.route.snapshot.queryParamMap.get('toast');
@@ -118,10 +174,18 @@ export class AdjustmentsPage implements OnInit {
       };
       const msg = messages[toast];
       if (msg) {
-        setTimeout(() => this.messageService.add({ ...msg, life: 4000 }));
+        setTimeout(() => {
+            this.messageService.add({ ...msg, life: 4000 });
+            this.cdr.detectChanges();
+        });
       }
       this.router.navigate([], { replaceUrl: true });
     }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   // ── Data loading ──────────────────────────────────────────
@@ -133,122 +197,46 @@ export class AdjustmentsPage implements OnInit {
           { label: 'All Warehouses', value: '' },
           ...list.map((w) => ({ label: w.name, value: w.id })),
         ];
+        this.cdr.detectChanges();
       },
     });
   }
 
-  loadAdjustments(): void {
-    this.isLoading = true;
-
-    const params: AdjustmentIndexRequestRaw = { page: this.currentPage };
-
-    if (this.selectedWarehouse) {
-      params.warehouse_id = this.selectedWarehouse;
-    }
-
-    if (this.activeTab !== 'all') {
-      params.status = [this.activeTab as AdjustmentStatus];
-    }
-
-    this.adjustmentApi.getAll(params).subscribe({
-      next: (response: Adjustment[] | { data: Adjustment[]; meta: Meta }) => {
-        if (!Array.isArray(response) && response.data) {
-          this.adjustments = response.data;
-          this.meta = response.meta;
-        } else if (Array.isArray(response)) {
-          this.adjustments = response;
-          this.meta = null;
-        } else {
-          this.adjustments = [];
-          this.meta = null;
-        }
-
-        this.applyClientSearch();
-        this.isLoading = false;
-      },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load adjustments',
-          life: 4000,
-        });
-        this.adjustments = [];
-        this.displayedAdjustments = [];
-        this.isLoading = false;
-      },
-    });
-  }
-
-  /**
-   * BACKEND LIMITATION — Client-Side Search Workaround:
-   *
-   * The `AdjustmentIndexRequestRawSchema` validator at
-   * `packages/validators/src/adjustment/adjustment_index_request.validator.ts`
-   * only accepts `page`, `warehouse_id`, and `status[]` query parameters.
-   * It does NOT support a `query` or `search` parameter, and the
-   * `AdjustmentsController.index()` method does not implement text search.
-   *
-   * This client-side filter is a temporary workaround that searches only
-   * within the current page of results. All filtered fields (`id`,
-   * `warehouse.name`, `reason`) exist on the `Adjustment` DTO at
-   * `packages/models/src/Dtos/adjustment/adjustment.dto.ts`.
-   *
-   * RECOMMENDED BACKEND WORK: Add a `query` parameter to the
-   * `AdjustmentIndexRequestRawSchema` and implement server-side search
-   * in `AdjustmentsService.adjustmentsIndex()`.
-   */
-  applyClientSearch(): void {
-    const q = (typeof this.searchQuery === 'string' ? this.searchQuery : '').toLowerCase().trim();
-    if (!q) {
-      this.displayedAdjustments = this.adjustments;
-      return;
-    }
-    this.displayedAdjustments = this.adjustments.filter(
-      (a) =>
-        a.id.toLowerCase().includes(q) ||
-        (a.warehouse?.name ?? '').toLowerCase().includes(q) ||
-        (a.reason ?? '').toLowerCase().includes(q)
-    );
+  // ── Handlers ─────────────────────────────────────────────
+  onSearchChange(): void {
+    this.currentPage = 1;
+    this.searchSubject.next(this.searchQuery);
   }
 
   setTab(tab: TabKey): void {
     this.activeTab = tab;
     this.currentPage = 1;
-    this.loadAdjustments();
+    this.triggerLoad$.next();
   }
 
   onWarehouseChange(): void {
     this.currentPage = 1;
-    this.loadAdjustments();
+    this.triggerLoad$.next();
   }
 
   onSearch(event: AutoCompleteCompleteEvent): void {
     this.searchQuery = event.query;
-    this.applyClientSearch();
-
-    const q = event.query.toLowerCase();
-    const matches = new Set<string>();
-    this.adjustments.forEach((a) => {
-      if ((a.warehouse?.name ?? '').toLowerCase().includes(q)) matches.add(a.warehouse!.name);
-    });
-    this.searchSuggestions = Array.from(matches);
+    this.onSearchChange();
   }
 
   onSearchSelect(): void {
-    this.applyClientSearch();
+    this.onSearchChange();
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
-    this.applyClientSearch();
+    this.onSearchChange();
   }
 
-  // ── Pagination ────────────────────────────────────────────
   onPageChange(event: PaginatorState): void {
     this.currentPage = (event.page ?? 0) + 1;
     this.pageSize = event.rows ?? 20;
-    this.loadAdjustments();
+    this.triggerLoad$.next();
   }
 
   // ── Navigation ────────────────────────────────────────────

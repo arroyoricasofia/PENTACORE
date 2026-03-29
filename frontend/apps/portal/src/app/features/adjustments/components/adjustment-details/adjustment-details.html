@@ -1,11 +1,25 @@
 <div class="detailsPage">
   <div class="pageHeader">
-    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onBack()" />
-    <h1 class="pageTitle">Adjustments</h1>
+    <div class="headerLeft">
+      <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onBack()" />
+      <h1 class="pageTitle">{{ adjustment()?.name }}</h1>
+    </div>
+    @if (canCancel()) {
+      <div class="headerRight">
+        <p-button 
+          label="Cancel Adjustment" 
+          icon="pi pi-trash" 
+          severity="danger" 
+          [outlined]="true"
+          size="small"
+          (onClick)="onCancel()"
+        />
+      </div>
+    }
   </div>
 
   <!-- Loading State -->
-  @if (isLoading) {
+  @if (isLoading()) {
     <div style="text-align: center; padding: 3rem;">
       <p-progressSpinner styleClass="w-4rem h-4rem" strokeWidth="4" animationDuration=".5s"></p-progressSpinner>
       <div style="margin-top: 1rem; color: #64748b; font-size: 0.875rem;">Loading adjustment details...</div>
@@ -13,7 +27,7 @@
   }
 
   <!-- Content -->
-  @if (!isLoading && adjustment) {
+  @if (!isLoading() && adjustment()) {
     <div class="sectionCard">
       <div class="sectionHeader">
         <h2 class="sectionTitle">Adjustment Request Information</h2>
@@ -21,15 +35,15 @@
       <div class="infoGrid">
         <div class="infoBlock">
           <span class="infoLabel">Warehouse</span>
-          <span class="infoValue">{{ adjustment.warehouse?.name ?? 'N/A' }}</span>
+          <span class="infoValue">{{ adjustment()?.warehouse?.name ?? 'N/A' }}</span>
         </div>
         <div class="infoBlock">
           <span class="infoLabel">Reason For Transfer</span>
-          <span class="infoValue">{{ adjustment.reason || 'N/A' }}</span>
+          <span class="infoValue">{{ adjustment()?.reason || 'N/A' }}</span>
         </div>
         <div class="infoBlock">
           <span class="infoLabel">Warehouse Supervisor</span>
-          <span class="infoValue">{{ getUserName(adjustment.supervisor) || 'N/A' }}</span>
+          <span class="infoValue">{{ getUserName(adjustment()?.supervisor || null) || 'N/A' }}</span>
         </div>
       </div>
     </div>
@@ -42,8 +56,14 @@
         <ng-template #header>
           <tr>
             <th>Product</th>
-            <th>Stock</th>
-            <th>Adjustment Amount</th>
+            <th class="text-center">Supply Type</th>
+            @if (isPending) {
+              <th class="text-center">Current Stock</th>
+            }
+            <th class="text-center">Adjustment</th>
+            @if (isPending) {
+              <th class="text-center">New Stock</th>
+            }
           </tr>
         </ng-template>
         <ng-template #body let-item>
@@ -55,12 +75,24 @@
                 <span class="productSku">{{ getItemSku(item) }}</span>
               </div>
             </td>
-            <td>{{ getItemSupply(item) }}</td>
-            <td>
-              <span [ngClass]="getItemQuantity(item) >= 0 ? 'adjPos' : 'adjNeg'">
-                {{ getItemQuantity(item) >= 0 ? '+' + getItemQuantity(item) : getItemQuantity(item) }}
+            <td class="text-center">
+              <span class="typeLabel">{{ getItemSupply(item) }}</span>
+            </td>
+            @if (isPending) {
+              <td class="text-center">
+                <span class="stockVal">{{ getItemStock(item) }}</span>
+              </td>
+            }
+            <td class="text-center">
+              <span [ngClass]="getItemQuantity(item) > 0 ? 'adjPos' : 'adjNeg'">
+                {{ getItemQuantity(item) > 0 ? '+' + getItemQuantity(item) : getItemQuantity(item) }}
               </span>
             </td>
+            @if (isPending) {
+              <td class="text-center">
+                <span class="stockVal newStock">{{ getNewStock(item) }}</span>
+              </td>
+            }
           </tr>
         </ng-template>
       </p-table>
@@ -131,19 +163,19 @@
           <!-- Status banner -->
           <div
             class="resolvedBanner"
-            [ngClass]="adjustment.status === 'approved' ? 'bannerApproved' : 'bannerRejected'"
+            [ngClass]="adjustment()?.status === 'approved' ? 'bannerApproved' : 'bannerRejected'"
           >
             <div class="bannerIcon">
               <i
-                [class]="adjustment.status === 'approved' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+                [class]="adjustment()?.status === 'approved' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
               ></i>
             </div>
             <div class="bannerInfo">
               <span class="bannerTitle">{{
-                adjustment.status === 'approved' ? 'Adjustment Approved' : 'Adjustment Rejected'
+                adjustment()?.status === 'approved' ? 'Adjustment Approved' : 'Adjustment Rejected'
               }}</span>
               <span class="bannerMeta">
-                by {{ getUserName(adjustment.completer) }}
+                by {{ getUserName(adjustment()?.completer || null) }}
               </span>
             </div>
           </div>
@@ -157,8 +189,8 @@
           label="Confirm"
           severity="primary"
           (onClick)="onConfirm()"
-          [disabled]="!selectedAction || isSubmitting"
-          [loading]="isSubmitting"
+          [disabled]="!selectedAction || isSubmitting()"
+          [loading]="isSubmitting()"
         />
       </div>
     }
@@ -166,3 +198,4 @@
 </div>
 
 <p-toast />
+<p-confirmDialog />
