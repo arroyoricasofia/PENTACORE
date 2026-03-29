@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { AccountsFilterModal } from './accounts-filter-modal';
 
 describe('AccountsFilterModal', () => {
@@ -10,7 +12,11 @@ describe('AccountsFilterModal', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AccountsFilterModal],
-      providers: [provideNoopAnimations()],
+      providers: [
+        provideNoopAnimations(),
+        provideHttpClient(),
+        provideHttpClientTesting()
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 

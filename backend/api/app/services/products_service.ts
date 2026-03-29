@@ -248,6 +248,13 @@ export default class ProductsService {
     }
 
     const product = await query
+      .preload('thumbnail', (thumbnailQuery) => {
+        thumbnailQuery.select('id', 'order', 'imageUrl', 'productId')
+      })
+      .preload('defaultVariation', (variationQuery) => {
+        variationQuery.withScopes((s) => s.ignoreDeleted())
+        variationQuery.select('id', 'productId', 'price', 'srp', 'isAvailable', 'forReview')
+      })
       .preload('images', (q) => {
         q.orderBy('order', 'asc')
       })

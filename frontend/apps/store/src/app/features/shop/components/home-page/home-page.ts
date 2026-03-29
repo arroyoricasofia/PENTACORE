@@ -8,14 +8,26 @@ import { CarouselModule } from 'primeng/carousel';
 import { Router } from '@angular/router';
 import { ProductsStore } from '../../store/products.store';
 import { ShopCategoryApi } from '../../services/shop-category-api';
+import { ShopApi } from '../../services/shop-api';
 import { Category, SubCategory, Product } from '@pentacore/models';
 import { SkeletonModule } from 'primeng/skeleton';
+import { ChooseOptionsModal } from '../choose-options-modal/choose-options-modal';
+import { ShopFooter } from '../shop-page/shop-footer';
 
 
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, InputNumberModule, CarouselModule, SkeletonModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    InputNumberModule,
+    CarouselModule,
+    SkeletonModule,
+    ChooseOptionsModal,
+    ShopFooter,
+  ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,7 +36,14 @@ export class HomePage implements OnInit {
   private titleService = inject(Title);
   readonly store = inject(ProductsStore);
   readonly categoryApi = inject(ShopCategoryApi);
+  private shopApi = inject(ShopApi);
   skeletonItems = Array(5).fill(0);
+
+  isCategoryDropdownOpen = false;
+
+  // Modal state
+  isModalVisible = signal(false);
+  selectedProduct = signal<Product | null>(null);
 
   categories = signal<Category[]>([]);
   showcaseImages: string[] = [
@@ -38,10 +57,6 @@ export class HomePage implements OnInit {
   ];
 
   private router = inject(Router);
-
-  constructor() {
-    this.store.load(this.store.loadTrigger);
-  }
 
   ngOnInit() {
     this.titleService.setTitle('Home');
@@ -57,6 +72,10 @@ export class HomePage implements OnInit {
     });
   }
 
+  toggleCategoryDropdown() {
+    this.isCategoryDropdownOpen = !this.isCategoryDropdownOpen;
+  }
+
   onCategorySelect(category: Category) {
     this.store.setCategory(category.slug);
   }
@@ -69,4 +88,13 @@ export class HomePage implements OnInit {
     this.router.navigate(['/product', product.slug]);
   }
 
+  openVariantModal(product: Product) {
+    this.shopApi.getProduct(product.slug).subscribe({
+      next: (fullProduct) => {
+        this.selectedProduct.set(fullProduct);
+        this.isModalVisible.set(true);
+      },
+      error: (err) => console.error('Error loading product details:', err),
+    });
+  }
 }

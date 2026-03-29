@@ -1,0 +1,10 @@
+{
+  "message": "User registered successfully",
+  "user": {
+    "firstName": "test",
+    "lastName": "test",
+    "email": "test4@example.com",
+    "userType": "customer",
+    "normalizedUsername": "test_test"
+  }
+}

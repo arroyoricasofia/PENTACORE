@@ -23,4 +23,8 @@ export class ShopApi {
       .get<ProductPageResponse>(this.base, { params: httpParams })
       .pipe(map(res => ({ products: res.data ?? [], meta: res.meta })));
   }
+
+  getProduct(slug: string): Observable<Product> {
+    return this.http.get<Product>(`${this.base}/${slug}`);
+  }
 }

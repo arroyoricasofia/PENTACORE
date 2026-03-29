@@ -1,23 +1,59 @@
 <div class="checkout-page-container">
   <div class="content-wrapper">
     <div class="page-header">
-      <i class="pi pi-chevron-left"></i>
+      <p-button icon="pi pi-angle-left" (click)="navigateToPreviousPage()" (keydown.enter)="navigateToPreviousPage()"
+  (keydown.space)="navigateToPreviousPage()" variant="text" [rounded]="true"/>
       <h1>Checkout</h1>
     </div>
 
     <div class="main-layout">
       <div class="left-section">
-        <div class="card info-card">
-          <div class="card-header-row">
-            <span class="card-title">Information</span>
-            <button class="action-btn" (click)="onEditInfo()">Edit</button>
+        <div class="card shipping-card">
+          <div class="card-header-row mb-3">
+            <span class="card-title">Shipping Information</span>
           </div>
           <div class="card-content">
-            <div class="user-name">{{ userInfo.name }}</div>
-            <div>{{ userInfo.company }}</div>
-            <div>{{ userInfo.address }}</div>
-            <div>{{ userInfo.email }}</div>
-            <div>{{ userInfo.phone }}</div>
+            <div class="user-name mb-3">{{ userInfo.name }}</div>
+            
+            <div class="input-group mb-3">
+              <label for="company">Company Name</label>
+              <input id="company" type="text" [(ngModel)]="userInfo.company" placeholder="Enter company name" />
+            </div>
+
+            <div class="input-group mb-4">
+              <label for="address">Address</label>
+              <input type="text" [(ngModel)]="userInfo.address" placeholder="Enter shipping address" />
+            </div>
+
+            <div class="contact-info mb-4">
+              <div>{{ userInfo.email }}</div>
+              <div>{{ userInfo.phone }}</div>
+            </div>
+
+            <!-- Fulfillment & Payment moved here -->
+            <div class="nested-sections">
+              <div class="nested-box mb-3">
+                <div class="box-header">
+                  <span class="box-label">Delivery Method</span>
+                  <p-button [outlined]="true" severity="secondary" (click)="onChangeFulfillment()" label="Change"/>
+                </div>
+                <div class="box-content">
+                  <div class="box-detail">{{ fulfillment.method }}</div>
+                <div class="box-subtext">Charge: ₱ {{ fulfillment.charge | number: '1.2-2' }}</div>
+                </div>
+                
+              </div>
+
+              <div class="nested-box">
+                <div class="box-header">
+                  <span class="box-label">Payment Method</span>
+                  <p-button [outlined]="true" severity="secondary" (click)="onChangePayment()" label="Change"/>
+                </div>
+                <div class="box-content">
+                  <div class="box-detail">{{ payment.method }}</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -64,103 +100,47 @@
       </div>
 
       <div class="right-section">
-        <div class="card">
-          <div class="card-title mb-2">Fulfillment Method</div>
-          <div class="inner-box">
-            <div class="box-header">
-              <span class="box-label">{{ fulfillment.method }}</span>
-              <button class="action-btn" (click)="onChangeFulfillment()">Change</button>
-            </div>
-            <div class="box-subtext">
-              Delivery Charge: ₱ {{ fulfillment.charge | number: '1.2-2' }}
-            </div>
-            <div class="box-subtext">Delivery To: {{ userInfo.address }}</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title mb-2">Payment Method</div>
-          <div class="inner-box">
-            <div class="box-header">
-              <span class="box-label">{{ payment.method }}</span>
-              <button class="action-btn" (click)="onChangePayment()">Change</button>
-            </div>
-
-            <div class="payment-logos mt-2">
-              <img
-                src="assets/mastercard.png"
-                alt="Mastercard"
-                onerror="
-                  this.src =
-                    'https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg'
-                "
-              />
-              <img
-                src="assets/visa.png"
-                alt="Visa"
-                onerror="
-                  this.src =
-                    'https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg'
-                "
-              />
-              <img
-                src="assets/jcb.png"
-                alt="JCB"
-                onerror="
-                  this.src = 'https://upload.wikimedia.org/wikipedia/commons/4/40/JCB_logo.svg'
-                "
-              />
+        <!-- Promo/Coupon moved or simplified -->
+        @if (activePromo) {
+          <div class="card coupon-card">
+            <div class="inner-box flex-center no-border">
+              <div class="coupon-info">
+                <span class="code">{{ activePromo.code }}</span>
+                <span class="tag">{{ activePromo.label }}</span>
+                <div class="validity">Valid Until: {{ activePromo.validUntil }}</div>
+              </div>
+              <p-button [outlined]="true" severity="secondary" (click)="onChangePromo()" label="Change"/>
             </div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header-row mb-2">
-            <span class="card-title">Promo And Rewards</span>
-            <button class="action-btn" (click)="onSeeAllPromos()">See All</button>
-          </div>
-
-          <div class="inner-box points-box">
-            <div class="points-info">
-              <span class="label">Your Points Balance</span>
-              <span class="value">{{ points }} Points</span>
-            </div>
-            <button class="action-btn purple-btn" (click)="onRedeemPoints()">Redeem</button>
-          </div>
-
-          <div class="inner-box flex-center">
-            <div class="coupon-info">
-              <span class="code">{{ activePromo.code }}</span>
-              <span class="tag">{{ activePromo.label }}</span>
-              <div class="validity">Valid Until: Dec 31, 2025</div>
-            </div>
-            <button class="action-btn" (click)="onChangePromo()">Change</button>
-          </div>
-        </div>
+        }
 
         <div class="card summary-card">
-          <h3 class="summary-title">Order Summary</h3>
-          <div class="summary-row">
-            <span>Subtotal ({{ items.length }} items)</span>
-            <span class="val">₱ {{ subtotal | number: '1.2-2' }}</span>
+          <div class="summary-header">
+            <h3 class="summary-title">Order Summary</h3>
           </div>
-          <div class="summary-row">
-            <span>Discount</span>
-            <span class="val">-</span>
-          </div>
-          <div class="summary-row">
-            <span>Delivery Charge</span>
-            <span class="val">₱ {{ fulfillment.charge | number: '1.2-2' }}</span>
-          </div>
+          <div class="summary-content">
+            <div class="summary-row">
+              <span>Subtotal ({{ items.length }} items)</span>
+              <span class="val">₱ {{ subtotal | number: '1.2-2' }}</span>
+            </div>
+            <div class="summary-row">
+              <span>Discount</span>
+              <span class="val">-</span>
+            </div>
+            <div class="summary-row">
+              <span>Delivery Charge</span>
+              <span class="val">₱ {{ fulfillment.charge | number: '1.2-2' }}</span>
+            </div>
 
-          <div class="divider"></div>
+            <p-divider type="solid"/>
 
-          <div class="total-row">
-            <span>Total</span>
-            <span>₱ {{ total | number: '1.2-2' }}</span>
-          </div>
 
-          <button class="proceed-btn" (click)="onProceed()">Proceed with Purchase</button>
+            <div class="total-row">
+              <span class="total">Total</span>
+              <span class="total-val">₱ {{ total | number: '1.2-2' }}</span>
+            </div>
+
+            <p-button class="proceed-btn" [rounded]="true" (click)="onProceed()" label="Proceed with Purchase"/>
         </div>
       </div>
     </div>

@@ -1,0 +1,107 @@
+.app-footer {
+  background-color: var(--p-blue-700);
+  color: var(--p-white-50);
+  padding: 3rem 5%;
+  margin-top: auto;
+  .footer-content {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr;
+    gap: 2rem;
+    h3 {
+      font-size: 1rem;
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      li {
+        margin-bottom: 0.5rem;
+        font-size: 0.85rem;
+        opacity: 0.9;
+      }
+    }
+
+    .footer-brand {
+      .logo-area {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        h2 {
+          font-weight: 800;
+          font-size: 1.5rem;
+          margin: 0;
+        }
+      }
+      p {
+        font-size: 0.8rem;
+        opacity: 0.8;
+        line-height: 1.5;
+        max-width: 300px;
+      }
+    }
+
+    .footer-payment {
+      .payment-icons {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+        i {
+          transition: transform 0.2s;
+          &:hover {
+            transform: scale(1.1);
+          }
+        }
+      }
+    }
+
+    .footer-contact {
+      .socials {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        p {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          font-size: 0.85rem;
+        }
+      }
+      .contact-info li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        i {
+          margin-top: 3px;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 1024px) {
+  .app-footer .footer-content {
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-footer {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    .footer-content {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+      .footer-brand .logo-area,
+      .footer-contact .socials,
+      .footer-contact .contact-info li {
+        justify-content: center;
+      }
+      .footer-brand p {
+        margin: 0 auto;
+      }
+    }
+  }
+}

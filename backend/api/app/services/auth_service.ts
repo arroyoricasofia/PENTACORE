@@ -16,7 +16,7 @@ export class AuthService {
 
     if (user) {
       logger.error('User already exists', user)
-      throw Error('Email is already in use.')
+      throw new Exception('Email is already in use.', { status: 409 })
     }
 
     const registerUser = await User.create({

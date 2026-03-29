@@ -40,16 +40,6 @@ export class ProductPage implements OnInit {
   private router = inject(Router);
   private cartStore = inject(CartStore);
 
-  // Available Edgeband Lengths
-  availableLengths = [
-    { label: '10', value: 10 },
-    { label: '20', value: 20 },
-    { label: '30', value: 30 },
-    { label: '40', value: 40 },
-    { label: '50', value: 50 },
-    { label: '100', value: 100 },
-  ];
-
   // View State managed by Store
   selectedImage = '';
 
@@ -70,10 +60,6 @@ export class ProductPage implements OnInit {
 
   selectAttribute(name: string, value: string) {
     this.store.setAttribute(name, value);
-  }
-
-  addToWishlist() {
-    alert('Success: Item added to your Wishlist!');
   }
 
   addToCart() {

@@ -1,4 +1,4 @@
-﻿import logger from '@adonisjs/core/services/logger'
+import logger from '@adonisjs/core/services/logger'
 import { type AddCartItemsRequest } from '@pentacore/validators'
 import CartItem from '#models/cart_item'
 import db from '@adonisjs/lucid/services/db'
@@ -7,7 +7,17 @@ export class CustomerCartItemsService {
   async getCartItems(userId: string) {
     logger.info('Getting items from cart for user %s', userId)
 
-    const cartItems = await CartItem.query().where('user_id', userId)
+    const cartItems = await CartItem.query()
+      .where('user_id', userId)
+      .preload('variation', (variationQuery) => {
+        variationQuery.preload('product', (productQuery) => {
+          productQuery.preload('thumbnail')
+        })
+        variationQuery.preload('image')
+        variationQuery.preload('attributeValues', (avQuery) => {
+          avQuery.preload('attribute')
+        })
+      })
     logger.info('Successfully retrieved %d items for %s', cartItems.length, userId)
     return cartItems
   }
@@ -54,7 +64,22 @@ export class CustomerCartItemsService {
     })
 
     logger.info('Successfully saved cart item for user %s, cartItemId: %d', userId, cartItem.id)
-    return cartItem
+
+    // Re-fetch with preloads so the frontend receives full variation/product data
+    const fullCartItem = await CartItem.query()
+      .where('id', cartItem.id)
+      .preload('variation', (variationQuery) => {
+        variationQuery.preload('product', (productQuery) => {
+          productQuery.preload('thumbnail')
+        })
+        variationQuery.preload('image')
+        variationQuery.preload('attributeValues', (avQuery) => {
+          avQuery.preload('attribute')
+        })
+      })
+      .firstOrFail()
+
+    return fullCartItem
   }
 
   async increment(userId: string, cartItemId: number) {
