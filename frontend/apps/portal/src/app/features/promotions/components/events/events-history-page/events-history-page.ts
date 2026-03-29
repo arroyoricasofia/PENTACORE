@@ -137,17 +137,32 @@ export class EventsHistoryPage implements OnInit {
       message: `Permanently delete "${event.name}"? This cannot be undone.`,
       header: 'Delete Event',
       icon: 'pi pi-exclamation-triangle',
+      defaultFocus: 'none',
       acceptLabel: 'Yes, Delete',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.events = this.events.filter(e => e.id !== event.id);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Event Deleted',
-          detail: `"${event.name}" has been deleted.`,
-          life: 4000,
+        this.eventApi.delete(event.id).subscribe({
+          next: () => {
+            this.events = this.events.filter(e => e.id !== event.id);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Event Deleted',
+              detail: `"${event.name}" has been deleted.`,
+              life: 4000,
+            });
+            this.cdr.detectChanges();
+          },
+          error: (err) => {
+            console.error('Error deleting event', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Delete Failed',
+              detail: 'Unable to delete event. Please try again.',
+              life: 4000,
+            });
+          }
         });
       },
     });

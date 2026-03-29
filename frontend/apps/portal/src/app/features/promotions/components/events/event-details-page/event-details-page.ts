@@ -161,18 +161,33 @@ export class EventDetailsPage implements OnInit {
       message: `This will permanently delete "${this.event.eventName}" and all its linked coupons. This cannot be undone.`,
       header: 'Delete Event',
       icon: 'pi pi-exclamation-triangle',
+      defaultFocus: 'none',
       acceptLabel: 'Yes, Delete',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Event Deleted',
-          detail: `"${this.event.eventName}" has been deleted.`,
-          life: 4000,
+        console.log('Deleting event with ID:', this.event.id);
+        this.eventApi.delete(this.event.id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Event Deleted',
+              detail: `"${this.event.eventName}" has been deleted.`,
+              life: 4000,
+            });
+            this.router.navigate(['/promotions/events']);
+          },
+          error: (err) => {
+            console.error('Error deleting event', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Delete Failed',
+              detail: 'Unable to delete event. Please try again.',
+              life: 4000,
+            });
+          },
         });
-        this.router.navigate(['/promotions/events']);
       },
     });
   }
