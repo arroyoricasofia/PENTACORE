@@ -40,7 +40,7 @@
         <p-skeleton width="8rem" height="2.2rem" borderRadius="6px" />
       </div>
       <div style="padding: 1rem">
-        @for (i of skeletonItems; track i) {
+        @for (i of skeletonItems; track $index) {
           <div class="attribute-card-skeleton">
             <div class="attribute-skeleton-header">
               <p-skeleton width="10rem" height="2rem" borderRadius="6px" />
@@ -48,7 +48,7 @@
             </div>
             <p-skeleton width="160px" height="2rem" borderRadius="6px" />
             <div style="display: flex; flex-direction: column; gap: 0.5rem">
-              @for (j of skeletonItems; track j) {
+              @for (j of skeletonItems; track $index) {
                 <div style="display: flex; gap: 0.5rem; align-items: center">
                   <p-skeleton size="1.1rem" borderRadius="50%" />
                   <p-skeleton width="16rem" height="1rem" />

@@ -111,7 +111,7 @@
       <!-- Thumbnail strip -->
       @if (activeBanners.length > 0) {
         <div class="banner-thumbnails">
-          @for (b of activeBanners; track b.url; let i = $index) {
+          @for (b of activeBanners; track $index; let i = $index) {
             <div
               class="banner-thumb"
               role="button"
@@ -141,7 +141,7 @@
 
     <div class="coupons-body">
       @if (event.coupons.length > 0) {
-        @for (coupon of event.coupons; track coupon.code) {
+        @for (coupon of event.coupons; track $index) {
           <div class="coupon-card">
             <span class="coupon-code">{{ coupon.code }}</span>
             <span class="coupon-detail"
