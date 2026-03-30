@@ -86,10 +86,9 @@ export class WarehouseDetailsPage implements OnInit {
           staff: staff.map((s: User) => ({
             id: s.id,
             name: `${s.firstName} ${s.lastName}`,
-            // Backend limitation: getWarehouseById only selects id, firstName, lastName, email
-            // for staff users. The User model has userType and roles[] but they are not included
-            // in the staff query. Using userType as a fallback label if available.
-            role: s.userType ?? 'Staff Member',
+            role: s.roles && s.roles.length > 0 
+                ? s.roles.map(r => r.roleName).join(', ') 
+                : (s.userType || 'Staff Member'),
             // Backend limitation: createdAt is available on the User model but is not selected
             // in the staff query. Using it if present, otherwise null.
             dateAdded: s.createdAt ? new Date(s.createdAt) : null,

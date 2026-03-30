@@ -154,8 +154,9 @@ export class CreateWarehouse implements OnInit {
   }
 
   private loadInitialData(): void {
-    this.accountsApi.getAll().subscribe((employees) => {
-      this.employees = employees;
+    this.accountsApi.getAll().subscribe((response: any) => {
+      console.log('Raw employees response:', response);
+      this.employees = response.data || response || [];
       if (this.isEditMode) {
         this.loadWarehouse(this.warehouseId!);
       }
@@ -308,7 +309,10 @@ export class CreateWarehouse implements OnInit {
 
   private showApiError(err: HttpErrorResponse, fallback: string): void {
     let detail = fallback;
-    if (err.error?.errors && Array.isArray(err.error.errors)) {
+
+    if (err.status === 409) {
+      detail = 'A warehouse with this name already exists. Please choose a different name.';
+    } else if (err.error?.errors && Array.isArray(err.error.errors)) {
       detail = err.error.errors
         .map((e: { message?: string }) => e.message ?? JSON.stringify(e))
         .join('. ');
@@ -326,26 +330,37 @@ export class CreateWarehouse implements OnInit {
   }
 
   private updateStaff(warehouseId: string): void {
-    const currentStaffIds = this.staffList.map((s) => s.name).filter((id) => !!id && !id.startsWith('temp-'));
-    const staffChanges: { id: string; action: 'add' | 'remove' }[] = [];
+    // De-duplicate staff IDs from the UI list
+    const currentStaffIds = Array.from(new Set(
+        this.staffList
+            .map((s) => s.name)
+            .filter((id) => !!id && !id.startsWith('temp-'))
+    ));
 
-    currentStaffIds.forEach((id) => {
-      if (!this.originalStaffIds.includes(id)) {
-        staffChanges.push({ id, action: 'add' });
-      }
-    });
+    const staffToAdd = currentStaffIds
+        .filter(id => !this.originalStaffIds.includes(id))
+        .map(id => ({ id, action: 'add' as const }));
 
-    this.originalStaffIds.forEach((id) => {
-      if (!currentStaffIds.includes(id)) {
-        staffChanges.push({ id, action: 'remove' });
-      }
-    });
+    const staffToRemove = this.originalStaffIds
+        .filter(id => !currentStaffIds.includes(id))
+        .map(id => ({ id, action: 'remove' as const }));
+
+    const staffChanges = [...staffToAdd, ...staffToRemove];
 
     if (staffChanges.length > 0) {
-      this.warehouseApi.assignStaff(warehouseId, staffChanges).subscribe(() => {
-        this.finalizeSave();
+      console.log('Sending staff changes:', staffChanges);
+      this.warehouseApi.assignStaff(warehouseId, staffChanges).subscribe({
+        next: () => this.finalizeSave(),
+        error: (err: HttpErrorResponse) => {
+            console.error('Failed to update staff:', err);
+            // Even if staff assignment fails, the warehouse itself was already created/updated.
+            // We'll show an error but still finalize the save (or we could stay on page).
+            this.showApiError(err, 'Warehouse saved, but staff assignment failed.');
+            this.finalizeSave();
+        }
       });
     } else {
+      console.log('No staff changes detected, skipping assign call.');
       this.finalizeSave();
     }
   }

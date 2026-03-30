@@ -16,6 +16,7 @@ import {
   WarehouseFilters,
 } from '../warehouse-filter-modal/warehouse-filter-modal';
 import { WarehouseApiService } from '../../services/warehouse-api';
+import { WarehouseIndexParams } from '@pentacore/validators';
 
 export interface Warehouse {
   id: string;
@@ -79,9 +80,12 @@ export class WarehousePage implements OnInit {
     }
   }
 
-  loadWarehouses(): void {
-    this.warehouseApi.getAll().subscribe((data) => {
-      this.warehouses = data.map((w) => ({
+  loadWarehouses(params?: WarehouseIndexParams): void {
+    this.warehouseApi.getAll(params).subscribe((response: any) => {
+      // Handle both paginated response and direct array (for backward compatibility if needed)
+      const data = Array.isArray(response) ? response : response.data;
+      
+      this.warehouses = data.map((w: any) => ({
         id: w.id,
         name: w.name,
         code: w.id.substring(0, 8).toUpperCase(),
@@ -91,7 +95,7 @@ export class WarehousePage implements OnInit {
               .join(', ')
           : 'No Address',
         status: w.isActive ? 'Operational' : 'Offline',
-        releases: 0, // Placeholder
+        releases: w.releases_count || 0,
       }));
       this.applyFilters();
       this.cdr.detectChanges();
@@ -103,7 +107,7 @@ export class WarehousePage implements OnInit {
   onSearch(event: { query: string }): void {
     const q = event.query.toLowerCase().trim();
 
-    // Build suggestions from name, code, and address fields
+    // Suggest based on loaded warehouses
     const matches = new Set<string>();
     this.warehouses.forEach((w) => {
       if (w.name.toLowerCase().includes(q)) matches.add(w.name);
@@ -112,11 +116,16 @@ export class WarehousePage implements OnInit {
     });
 
     this.searchSuggestions = Array.from(matches);
+    
+    // Also trigger server-side search if needed
+    if (q.length > 2) {
+        this.loadWarehouses({ query: q });
+    }
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
-    this.applyFilters();
+    this.loadWarehouses();
   }
 
   applyFilters(): void {
@@ -138,8 +147,15 @@ export class WarehousePage implements OnInit {
   }
 
   onFiltersApplied(filters: WarehouseFilters): void {
-    // TODO: apply filter logic to filteredWarehouses
     console.log('Filters applied:', filters);
+    
+    const params: WarehouseIndexParams = {
+        status: filters.warehouseStatus ? [filters.warehouseStatus === 'operational' ? 'active' : 'inactive'] : undefined,
+        managedBy: filters.managedBy || undefined,
+        location: filters.location || undefined,
+    };
+
+    this.loadWarehouses(params);
   }
 
   onFiltersReset(): void {

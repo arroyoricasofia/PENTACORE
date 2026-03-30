@@ -8,6 +8,7 @@ import Warehouse from '#models/warehouse'
 import User from '#models/user'
 import { UserType, WarehouseScope } from '@pentacore/models'
 import { inject } from '@adonisjs/core'
+import { Exception } from '@adonisjs/core/exceptions'
 import StocksService from '#services/stocks_service'
 import Variation from '#models/variation'
 import db from '@adonisjs/lucid/services/db'
@@ -17,68 +18,127 @@ export default class WarehousesService {
   constructor(protected stocks: StocksService) {}
 
   async getWarehouses(params?: WarehouseIndexParams) {
-    logger.info('WarehousesService getWarehouses called')
+    logger.info('WarehousesService getWarehouses called', { params })
     const warehouses = Warehouse.query().withScopes((scopes) => scopes.ignoreDeleted)
 
     if (params?.query) {
       warehouses.whereILike('name', `%${params.query}%`)
     }
 
-    if (params?.status) {
-      warehouses.whereIn('status', params.status)
+    if (params?.status && params.status.length > 0) {
+      const boolValues = params.status.map((s) => s === 'active')
+      warehouses.whereIn('is_active', boolValues)
     }
 
-    warehouses.select('id', 'name', 'is_active').orderBy('created_at', 'desc')
+    if (params?.location || params?.cityMunicipality) {
+      warehouses.whereHas('address', (query) => {
+        if (params.location) {
+          query.where('province', params.location)
+        }
+        if (params.cityMunicipality) {
+          query.where('cityMunicipality', params.cityMunicipality)
+        }
+      })
+    }
 
-    logger.info('paginated warehouses retrieved', { warehouses })
-    return warehouses
+    if (params?.managedBy) {
+      warehouses.whereHas('users', (query) => {
+        query.where('id', params.managedBy!)
+      })
+    }
+
+    warehouses
+      .select('id', 'name', 'is_active', 'address_id', 'created_at')
+      .preload('address')
+      .withCount('releaseForms', (query) => {
+        query.as('releases_count')
+      })
+      .orderBy('created_at', 'desc')
+
+    const result = await warehouses.paginate(params?.page || 1, params?.pageSize || 10)
+
+    logger.info('paginated warehouses retrieved', { count: result.length })
+    return result
   }
 
   async createWarehouse(request: WarehouseCreateRequest, address: string) {
     logger.info('creating warehouse', { request })
+
+    const existingWarehouse = await Warehouse.query().where('name', request.name).first()
+    if (existingWarehouse) {
+      logger.warn('Warehouse with this name already exists', { name: request.name })
+      throw new Exception('A warehouse with this name already exists', { status: 409 })
+    }
+
     const trx = await db.transaction()
     try {
       const warehouse = await Warehouse.create(
         {
           addressId: address,
           name: request.name,
-          isActive: request.isActive,
+          isActive: Boolean(request.isActive),
         },
         { client: trx }
       )
 
+      logger.info('fetching variation IDs to initialize stocks', { warehouseId: warehouse.id })
       const variationIds = await Variation.query({ client: trx })
         .select('id')
         .then((variations) => variations.map((v) => v.id))
 
-      logger.info('creating stock objects to initialize stocks for new warehouse', {
+      logger.info('attaching variations to warehouse stocks', {
         warehouseId: warehouse.id,
-        variationIds,
+        count: variationIds.length,
       })
-      await warehouse.useTransaction(trx).related('variationStocks').attach(variationIds)
+
+      if (variationIds.length > 0) {
+        // Chunk the variation IDs to prevent potential crashes or timeouts with many variations
+        const chunkSize = 100
+        for (let i = 0; i < variationIds.length; i += chunkSize) {
+          const chunk = variationIds.slice(i, i + chunkSize)
+          logger.info('attaching variations chunk to warehouse stocks', {
+            warehouseId: warehouse.id,
+            chunkSize: chunk.length,
+            offset: i,
+          })
+          await warehouse.useTransaction(trx).related('variationStocks').attach(chunk)
+        }
+      }
+
       await trx.commit()
-      logger.info('warehouse created', { warehouse })
+      logger.info('warehouse created successfully', { warehouseId: warehouse.id })
       return warehouse.serialize()
     } catch (error) {
       logger.error('failed to create warehouse', {
-        error: error instanceof Error ? error.message : 'unknown error',
+        error: error instanceof Error ? error.stack : error,
       })
       await trx.rollback()
-      throw new Error('Failed to create warehouse')
+      if (error instanceof Exception) {
+        throw error
+      }
+      throw new Error(`Failed to create warehouse: ${error instanceof Error ? error.message : 'Unknown error'}`)
     }
   }
 
   async getWarehouseById(id: string) {
     logger.info('WarehousesService getWarehouseById called', { id })
-    const warehouse = await Warehouse.findOrFail(id)
-    logger.info('warehouse retrieved', { warehouse })
+    const warehouse = await Warehouse.query()
+      .where('id', id)
+      .preload('address', (query) => {
+        query.preload('country')
+      })
+      .firstOrFail()
+
+    logger.info('warehouse retrieved', { warehouseId: warehouse.id })
 
     const staff = await warehouse
       .related('users')
       .query()
       .withScopes((scopes) => scopes.ignoreDeleted)
-      .select('id', 'firstName', 'lastName', 'email')
-    logger.info('warehouse staff retrieved', { staff })
+      .select('id', 'firstName', 'lastName', 'email', 'userType')
+      .preload('roles')
+
+    logger.info('warehouse staff retrieved', { count: staff.length })
 
     return { warehouse: warehouse, staff: staff }
   }
@@ -144,7 +204,7 @@ export default class WarehousesService {
     logger.info('WarehousesService assignStaffToWarehouse called', { warehouseId, staff })
     const warehouse = await Warehouse.findOrFail(warehouseId)
 
-    const userIds = staff.map((s) => s.id)
+    const userIds = Array.from(new Set(staff.map((s) => s.id)))
     const users = await User.query().whereIn('id', userIds)
 
     if (users.length !== userIds.length) {
@@ -154,26 +214,48 @@ export default class WarehousesService {
     }
 
     const userMap = new Map(users.map((u) => [u.id, u]))
-    for (const member of staff) {
-      const user = userMap.get(member.id)!
+    const trx = await db.transaction()
 
-      if (user.userType !== UserType.EMPLOYEE) {
-        throw Error(`User with ID ${member.id} is not a staff member`)
+    try {
+      for (const member of staff) {
+        const user = userMap.get(member.id)!
+
+        if (user.userType !== UserType.EMPLOYEE) {
+          throw Error(`User with ID ${member.id} is not a staff member`)
+        }
+
+        if (user.warehouseScope !== WarehouseScope.SPECIFIC) {
+          throw Error('User already has access to all warehouses')
+        }
+
+        if (member.action === 'add') {
+          // Check if already attached to avoid unique constraint violations
+          const exists = await warehouse
+            .useTransaction(trx)
+            .related('users')
+            .query()
+            .where('user_id', member.id)
+            .first()
+
+          if (!exists) {
+            await warehouse.useTransaction(trx).related('users').attach([member.id])
+            logger.info('Staff member added to warehouse', { warehouseId, staffId: member.id })
+          }
+        } else if (member.action === 'remove') {
+          await warehouse.useTransaction(trx).related('users').detach([member.id])
+          logger.info('Staff member removed from warehouse', { warehouseId, staffId: member.id })
+        }
       }
 
-      if (user.warehouseScope !== WarehouseScope.SPECIFIC) {
-        throw Error('User already has access to all warehouses')
-      }
-
-      if (member.action === 'add') {
-        await warehouse.related('users').attach([member.id])
-        logger.info('Staff member added to warehouse', { warehouseId, staffId: member.id })
-      } else if (member.action === 'remove') {
-        await warehouse.related('users').detach([member.id])
-        logger.info('Staff member removed from warehouse', { warehouseId, staffId: member.id })
-      }
+      await trx.commit()
+      return warehouse.serialize()
+    } catch (error) {
+      await trx.rollback()
+      logger.error('failed to assign staff to warehouse', {
+        warehouseId,
+        error: error instanceof Error ? error.stack : error,
+      })
+      throw error
     }
-
-    return warehouse.serialize()
   }
 }

@@ -74,8 +74,10 @@ export class WarehouseFilterModal implements OnInit {
     this.staffError = '';
 
     this.accountsApi.getAll().subscribe({
-      next: (users) => {
-        this.managedByOptions = users.map((u) => ({
+      next: (response: any) => {
+        console.log('Raw users response:', response);
+        const users = response.data || response || [];
+        this.managedByOptions = users.map((u: any) => ({
           label: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email,
           value: u.id,
         }));
