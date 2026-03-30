@@ -1,22 +1,20 @@
-import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, Input, Output, OnInit, inject } from '@angular/core';
+import { Component, inject, model, OnInit, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { InputTextModule } from 'primeng/inputtext';
 import { CheckboxModule } from 'primeng/checkbox';
-import { FormsModule } from '@angular/forms';
+import { DividerModule } from 'primeng/divider';
+import { RolesApiService } from '../../../roles/services/roles-api';
+import { Role } from '@pentacore/models';
 
 export interface AccountFilter {
   sortBy: string | null;
-  roles: string[];
+  roles: number[];
   accountStatus: string | null;
-  dateCreatedStart: string | null;
-  dateCreatedEnd: string | null;
-  lastLoginStart: string | null;
-  lastLoginEnd: string | null;
 }
+
 @Component({
   selector: 'app-accounts-filter-modal',
   imports: [
@@ -25,72 +23,65 @@ export interface AccountFilter {
     DialogModule,
     ButtonModule,
     SelectModule,
-    InputTextModule,
     CheckboxModule,
+    DividerModule,
   ],
   templateUrl: './accounts-filter-modal.html',
   styleUrl: './accounts-filter-modal.scss',
 })
 export class AccountsFilterModal implements OnInit {
-  private titleService = inject(Title);
+  private readonly rolesApi = inject(RolesApiService);
 
-  ngOnInit(): void {
-    this.titleService.setTitle('Accounts | Pentacore');
-  }
+  visible = model<boolean>(false);
+  filterApplied = output<AccountFilter>();
 
-  @Input() visible = false;
-  @Output() visibleChange = new EventEmitter<boolean>();
-  @Output() filterApplied = new EventEmitter<AccountFilter>();
+  filter: AccountFilter = this.emptyFilter();
 
-  sortOptions = [
+  readonly sortOptions = [
     { label: 'Name (A-Z)', value: 'name_asc' },
     { label: 'Name (Z-A)', value: 'name_desc' },
-    { label: 'Date Added (Newest)', value: 'date_desc' },
-    { label: 'Date Added (Oldest)', value: 'date_asc' },
+    { label: 'Date Created (Newest)', value: 'date_desc' },
+    { label: 'Date Created (Oldest)', value: 'date_asc' },
+    { label: 'Last Login (Recent)', value: 'login_desc' },
   ];
 
-  statusOptions = [
-    { label: 'Active', value: 'Active' },
-    { label: 'Inactive', value: 'Inactive' },
-    { label: 'Deactivated', value: 'Deactivated' },
-  ];
+  roleOptions: { label: string; value: number }[] = [];
 
-  roleOptions = ['Admin', 'Assistant Admin', 'Warehouse Operator', 'Sales Manager'];
-
-  // Filter state
-  sortBy: string | null = null;
-  selectedRoles: string[] = [];
-  accountStatus: string | null = null;
-  dateCreatedStart: string | null = null;
-  dateCreatedEnd: string | null = null;
-  lastLoginStart: string | null = null;
-  lastLoginEnd: string | null = null;
-
-  onReset(): void {
-    this.sortBy = null;
-    this.selectedRoles = [];
-    this.accountStatus = null;
-    this.dateCreatedStart = null;
-    this.dateCreatedEnd = null;
-    this.lastLoginStart = null;
-    this.lastLoginEnd = null;
+  ngOnInit(): void {
+    this.rolesApi.getAll().subscribe({
+      next: (roles: Role[]) => {
+        this.roleOptions = roles.map((r) => ({ label: r.roleName, value: r.id }));
+      },
+      error: () => {
+        this.roleOptions = [];
+      },
+    });
   }
 
+  readonly statusOptions = [
+    { label: 'Active', value: 'active' },
+    { label: 'Inactive', value: 'inactive' },
+    { label: 'Deactivated', value: 'deactivated' },
+  ];
+
   onApply(): void {
-    this.filterApplied.emit({
-      sortBy: this.sortBy,
-      roles: this.selectedRoles,
-      accountStatus: this.accountStatus,
-      dateCreatedStart: this.dateCreatedStart,
-      dateCreatedEnd: this.dateCreatedEnd,
-      lastLoginStart: this.lastLoginStart,
-      lastLoginEnd: this.lastLoginEnd,
-    });
-    this.onClose();
+    this.filterApplied.emit({ ...this.filter });
+    this.visible.set(false);
+  }
+
+  onReset(): void {
+    this.filter = this.emptyFilter();
   }
 
   onClose(): void {
-    this.visible = false;
-    this.visibleChange.emit(false);
+    this.visible.set(false);
+  }
+
+  private emptyFilter(): AccountFilter {
+    return {
+      sortBy: null,
+      roles: [],
+      accountStatus: null,
+    };
   }
 }

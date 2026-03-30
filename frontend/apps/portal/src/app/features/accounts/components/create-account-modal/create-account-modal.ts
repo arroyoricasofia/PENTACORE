@@ -1,192 +1,289 @@
-import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, OnInit } from '@angular/core';
+import { Component, input, model, OnChanges, output, SimpleChanges, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  ReactiveFormsModule,
   FormBuilder,
   FormGroup,
+  ReactiveFormsModule,
   Validators,
-  AbstractControl,
-  ValidationErrors,
 } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { PasswordModule } from 'primeng/password';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { RadioButtonModule } from 'primeng/radiobutton';
-import { FormsModule } from '@angular/forms';
-import { ConfirmationService } from 'primeng/api';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DividerModule } from 'primeng/divider';
+import { MessageModule } from 'primeng/message';
+import { WarehouseScope, User } from '@pentacore/models';
+import { HttpClient } from '@angular/common/http';
+import { forkJoin } from 'rxjs';
+import { AccountsApiService } from '../../services/accounts-api';
+import { RolesApiService } from '../../../roles/services/roles-api';
 
 export interface EmployeeData {
+  id?: string;
+  firstName?: string;
+  lastName?: string;
   name?: string;
   email?: string;
   role?: string;
   status?: string;
-}
-export interface NewEmployeeForm {
-  fullName: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-  assignedRole: string | null;
-  warehouseAccess: string[];
-  accountStatus: string;
-}
-
-function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
-  const password = control.get('password');
-  const confirm = control.get('confirmPassword');
-  if (!password || !confirm) return null;
-  return password.value !== confirm.value ? { passwordMismatch: true } : null;
+  warehouseAccess?: string[];
 }
 
 @Component({
   selector: 'app-create-account-modal',
   imports: [
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     DialogModule,
     ButtonModule,
     InputTextModule,
-    PasswordModule,
     SelectModule,
     CheckboxModule,
     RadioButtonModule,
-    ConfirmDialogModule,
+    DividerModule,
+    MessageModule,
   ],
-  providers: [ConfirmationService],
   templateUrl: './create-account-modal.html',
   styleUrl: './create-account-modal.scss',
 })
-export class CreateAccountModal implements OnChanges , OnInit {
-  private titleService = inject(Title);
+export class CreateAccountModal implements OnChanges {
+  visible = model<boolean>(false);
+  mode = input<'create' | 'edit'>('create');
+  employeeData = input<EmployeeData | null>(null);
+  employeeCreated = output<User>();
+  employeeUpdated = output<User>();
 
-  ngOnInit(): void {
-    this.titleService.setTitle('Create Account | Pentacore');
+  form: FormGroup;
+  confirmVisible = model(false);
+  submitting = signal(false);
+  submitError = signal<string | null>(null);
+  generatedPassword = signal<string | null>(null);
+  isCreated = signal(false);
+
+  roleOptions = signal<{ label: string; value: number }[]>([]);
+
+  get isEditMode(): boolean {
+    return this.mode() === 'edit';
   }
 
-  @Input() visible = false;
-  @Input() mode: 'create' | 'edit' = 'create';
-  @Input() employeeData: EmployeeData | null = null;
-  @Output() visibleChange = new EventEmitter<boolean>();
-  @Output() employeeCreated = new EventEmitter<NewEmployeeForm>();
-  @Output() employeeUpdated = new EventEmitter<NewEmployeeForm>();
+  get dialogTitle(): string {
+    return this.isEditMode ? 'Edit Employee' : 'Add New Employee';
+  }
 
-  roleOptions = [
-    { label: 'Admin', value: 'Admin' },
-    { label: 'Assistant Admin', value: 'Assistant Admin' },
-    { label: 'Sales Manager', value: 'Sales Manager' },
-    { label: 'Warehouse Operator', value: 'Warehouse Operator' },
-    { label: 'Owner', value: 'Owner' },
-    { label: 'System Admin', value: 'System Admin' },
-  ];
+  get submitLabel(): string {
+    if (this.isCreated()) return 'Close';
+    return this.isEditMode ? 'Save Changes' : 'Create Employee';
+  }
 
-  warehouseOptions = ['Warehouse A', 'Warehouse B', 'Warehouse C', 'Warehouse D'];
+  get firstName() {
+    return this.form.get('firstName');
+  }
 
-  private fb = inject(FormBuilder);
-  private confirmationService = inject(ConfirmationService);
+  get lastName() {
+    return this.form.get('lastName');
+  }
 
-  form: FormGroup = this.buildForm();
-  formSubmitted = false;
+  get email() {
+    return this.form.get('email');
+  }
+
+  get assignedRole() {
+    return this.form.get('assignedRole');
+  }
+
+  private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
+  private readonly accountsApi = inject(AccountsApiService);
+  private readonly rolesApi = inject(RolesApiService);
+
+  constructor() {
+    this.form = this.buildForm();
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true) {
       this.form = this.buildForm();
-      this.formSubmitted = false;
-
-      if (this.mode === 'edit' && this.employeeData) {
-        this.form.patchValue({
-          fullName: this.employeeData.name ?? '',
-          email: this.employeeData.email ?? '',
-          assignedRole: this.employeeData.role ?? null,
-          accountStatus: this.employeeData.status ?? 'Active',
-        });
-        // In edit mode, password is optional
-        this.form.get('password')?.clearValidators();
-        this.form.get('confirmPassword')?.clearValidators();
-        this.form.get('password')?.updateValueAndValidity();
-        this.form.get('confirmPassword')?.updateValueAndValidity();
+      this.submitError.set(null);
+      this.isCreated.set(false);
+      this.generatedPassword.set(null);
+      const data = this.employeeData();
+      if (this.isEditMode && data !== null) {
+        this.patchForm(data);
       }
     }
   }
 
-  private buildForm(): FormGroup {
-    return this.fb.group(
-      {
-        fullName: ['', [Validators.required, Validators.minLength(2)]],
-        email: ['', [Validators.required, Validators.email]],
-        password: ['', [Validators.required, Validators.minLength(8)]],
-        confirmPassword: ['', Validators.required],
-        assignedRole: [null, Validators.required],
-        warehouseAccess: [[]],
-        accountStatus: ['Active', Validators.required],
+  onOpen(): void {
+    this.submitError.set(null);
+    this.isCreated.set(false);
+    this.generatedPassword.set(null);
+    this.form = this.buildForm();
+
+    forkJoin({
+      roles: this.rolesApi.getAll(),
+    }).subscribe({
+      next: ({ roles }) => {
+        // Filter out the "Owner" role — portal users must not be assigned Owner
+        this.roleOptions.set(
+          roles
+            .filter(r => r.roleName?.toLowerCase() !== 'owner')
+            .map(r => ({ label: r.roleName, value: r.id }))
+        );
+
+        const data = this.employeeData();
+        if (this.isEditMode && data !== null) {
+          this.patchForm(data);
+        }
       },
-      { validators: passwordMatchValidator }
-    );
-  }
-
-  get isEdit(): boolean {
-    return this.mode === 'edit';
-  }
-
-  isInvalid(field: string): boolean {
-    const control = this.form.get(field);
-    return !!(control && control.invalid && this.formSubmitted);
-  }
-
-  isGroupInvalid(error: string): boolean {
-    return !!(this.form.errors?.[error] && this.formSubmitted);
-  }
-
-  getError(field: string): string {
-    const control = this.form.get(field);
-    if (!control || !control.errors || !this.formSubmitted) return '';
-    if (control.errors['required']) return 'This field is required.';
-    if (control.errors['email']) return 'Enter a valid email address.';
-    if (control.errors['minlength'])
-      return `Minimum ${control.errors['minlength'].requiredLength} characters.`;
-    return '';
-  }
-
-  onClose(): void {
-    if (this.form.dirty) {
-      this.confirmationService.confirm({
-        message: 'You have unsaved changes. Are you sure you want to close?',
-        header: 'Discard Changes',
-        icon: 'pi pi-exclamation-triangle',
-        acceptLabel: 'Yes, Discard',
-        rejectLabel: 'Cancel',
-        acceptButtonStyleClass: 'p-button-danger',
-        rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-        accept: () => {
-          this.visible = false;
-          this.visibleChange.emit(false);
-          this.formSubmitted = false;
-          this.form.reset({ accountStatus: 'Active', warehouseAccess: [] });
-        },
-      });
-    } else {
-      this.visible = false;
-      this.visibleChange.emit(false);
-      this.formSubmitted = false;
-      this.form.reset({ accountStatus: 'Active', warehouseAccess: [] });
-    }
+      error: () => {
+        this.roleOptions.set([]);
+      },
+    });
   }
 
   onSubmit(): void {
-    this.formSubmitted = true;
+    if (this.isCreated()) {
+      this.visible.set(false);
+      return;
+    }
+
+    this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
-    const value = this.form.value as NewEmployeeForm;
-    if (this.isEdit) {
-      this.employeeUpdated.emit(value);
+    this.submitting.set(true);
+    this.submitError.set(null);
+
+    if (this.isEditMode) {
+      this.handleUpdate();
     } else {
-      this.employeeCreated.emit(value);
+      this.handleCreate();
     }
-    this.onClose();
+  }
+
+  onCloseAttempt(): void {
+    if (this.isCreated() || !this.form.dirty) {
+      this.visible.set(false);
+    } else {
+      this.confirmVisible.set(true);
+    }
+  }
+
+  onConfirmDiscard(): void {
+    this.confirmVisible.set(false);
+    this.visible.set(false);
+  }
+
+  onCancelDiscard(): void {
+    this.confirmVisible.set(false);
+  }
+
+  onResetPassword(): void {
+    const data = this.employeeData();
+    if (!data?.id) return;
+
+    this.submitting.set(true);
+    this.accountsApi.resetPassword(data.id).subscribe({
+      next: (res: { password: string }) => {
+        this.submitting.set(false);
+        this.generatedPassword.set(res.password);
+      },
+      error: (err: { error?: { message?: string } }) => {
+        this.submitting.set(false);
+        this.submitError.set(err?.error?.message ?? 'Failed to reset password.');
+      },
+    });
+  }
+
+  // ─── Private helpers ───────────────────────────────────────────────
+
+  private handleCreate(): void {
+    const formVal = this.form.value;
+
+    const dto = {
+      firstName: formVal.firstName,
+      lastName: formVal.lastName,
+      email: formVal.email,
+      role: formVal.assignedRole,
+      scope: WarehouseScope.ALL as const,
+    };
+
+    this.accountsApi.create(dto).subscribe({
+      next: (response: User & { password?: string }) => {
+        this.submitting.set(false);
+        const pwd = response.password || 'No password found in response';
+        this.generatedPassword.set(pwd);
+        this.isCreated.set(true);
+        this.form.disable();
+        this.employeeCreated.emit(response);
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.submitError.set(err?.error?.message ?? 'Failed to create employee. Please try again.');
+      },
+    });
+  }
+
+  private handleUpdate(): void {
+    const data = this.employeeData();
+    if (!data?.id) return;
+
+    const formVal = this.form.getRawValue();
+
+    const basicInfo$ = this.accountsApi.updateAccount(data.id, {
+      firstName: formVal.firstName,
+      lastName: formVal.lastName,
+      email: formVal.email,
+    });
+
+    const roleId = formVal.assignedRole;
+    const role$ = this.accountsApi.updateRole(data.id, roleId);
+
+    forkJoin([basicInfo$, role$]).subscribe({
+      next: ([basicRes]) => {
+        this.submitting.set(false);
+        this.employeeUpdated.emit(basicRes);
+        this.visible.set(false);
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.submitError.set(err?.error?.message ?? 'Failed to update employee. Please try again.');
+      },
+    });
+  }
+
+  private patchForm(employee: EmployeeData): void {
+    let roleId = employee.role;
+    if (typeof employee.role === 'string') {
+      const found = this.roleOptions().find((opt) => opt.label === employee.role);
+      if (found) roleId = found.value.toString();
+    }
+
+    this.form.patchValue({
+      firstName: employee.firstName ?? (employee.name ? employee.name.split(' ')[0] : ''),
+      lastName: employee.lastName ?? (employee.name ? employee.name.split(' ').slice(1).join(' ') : ''),
+      email: employee.email ?? '',
+      assignedRole: roleId ? Number(roleId) : null,
+    });
+
+    if (this.isEditMode) {
+      this.form.get('firstName')?.disable();
+      this.form.get('lastName')?.disable();
+      this.form.get('email')?.disable();
+    } else {
+      this.form.get('firstName')?.enable();
+      this.form.get('lastName')?.enable();
+      this.form.get('email')?.enable();
+    }
+  }
+
+  private buildForm(): FormGroup {
+    return this.fb.group({
+      firstName: ['', [Validators.required, Validators.minLength(2)]],
+      lastName: ['', [Validators.required, Validators.minLength(1)]],
+      email: ['', [Validators.required, Validators.email]],
+      assignedRole: [null, Validators.required],
+    });
   }
 }
