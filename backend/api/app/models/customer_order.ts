@@ -10,6 +10,7 @@ import OrderStatusHistory from '#models/order_status_history'
 import { CustomerOrderStatus } from '@pentacore/models/enums/customer_order_status.js'
 import { randomUUID } from 'node:crypto'
 import User from '#models/user'
+import WarehouseReleaseQueue from '#models/warehouse_release_queue'
 
 export default class CustomerOrder extends CustomerOrderSchema {
   @beforeCreate()
@@ -60,8 +61,16 @@ export default class CustomerOrder extends CustomerOrderSchema {
   })
   declare statusHistory: HasMany<typeof OrderStatusHistory>
 
-  @hasMany(() => ReleaseForm)
+  @hasMany(() => ReleaseForm, {
+    foreignKey: 'orderId',
+  })
   declare releaseForms: HasMany<typeof ReleaseForm>
+
+  @hasMany(() => WarehouseReleaseQueue, {
+    foreignKey: 'customerOrderTrackingId',
+    localKey: 'trackingIdNumber',
+  })
+  declare queue: HasMany<typeof WarehouseReleaseQueue>
 
   @belongsTo(() => CustomerCoupon, {
     foreignKey: 'customerCouponId',

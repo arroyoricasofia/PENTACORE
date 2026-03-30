@@ -8,6 +8,8 @@ export type ScannedRoutes = {
     'event_stream': { paramsTuple?: []; params?: {} }
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.register': { paramsTuple?: []; params?: {} }
     'auth.employee_login': { paramsTuple?: []; params?: {} }
     'auth.customer_login': { paramsTuple?: []; params?: {} }
@@ -159,7 +161,6 @@ export type ScannedRoutes = {
     'releasing.store': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.add_to_queue': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'warehouse_id': ParamValue} }
     'customer_order_releases.begin_processing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.cancel_processing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -227,6 +228,8 @@ export type ScannedRoutes = {
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'event_stream': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
@@ -268,7 +271,6 @@ export type ScannedRoutes = {
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.index': { paramsTuple?: []; params?: {} }
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
@@ -298,6 +300,8 @@ export type ScannedRoutes = {
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'event_stream': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
@@ -339,7 +343,6 @@ export type ScannedRoutes = {
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.index': { paramsTuple?: []; params?: {} }
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }

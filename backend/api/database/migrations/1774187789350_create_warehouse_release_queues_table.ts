@@ -24,7 +24,7 @@ export default class extends BaseSchema {
       await this.db.rawQuery(`
       CREATE UNIQUE INDEX unique_active_queue
       ON ${this.tableName} (customer_order_tracking_id)
-      WHERE completed_at IS NULL
+      WHERE status IN ('waiting', 'processing')
     `)
     })
   }

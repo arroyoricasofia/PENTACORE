@@ -15,27 +15,14 @@ $radius-3xl: var(--p-border-radius-3xl);
   display: flex;
   align-items: center;
   padding: 1rem 5%;
-  background: transparent;
+  gap: 0.25rem;
 
-  .back-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    text-decoration: none;
-    color: var(--p-black-50);
-
-    i {
-      font-size: 1.2rem;
-      display: flex;
-      align-items: center;
-    }
-    h1 {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin: 0;
-      line-height: 1;
-    }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
   }
+
 }
 
 .cart-wrapper {
@@ -78,7 +65,7 @@ $radius-3xl: var(--p-border-radius-3xl);
     display: flex;
     align-items: center;
     gap: 4px;
-    font-weight: 600;
+    font-weight: 500;
     color: $text-secondary;
     &:hover {
       color: $danger-red;
@@ -120,7 +107,7 @@ $radius-3xl: var(--p-border-radius-3xl);
       font-size: 1.1rem;
     }
     .price-ea {
-      font-weight: 800;
+      font-weight: 600;
       color: $navy-text;
     }
   }
@@ -132,11 +119,11 @@ $radius-3xl: var(--p-border-radius-3xl);
     .spec-unit {
       .s-label {
         display: block;
-        font-size: 0.65rem;
+        font-size: 0.85rem;
         color: $text-secondary;
       }
       .s-value {
-        font-size: 0.8rem;
+        font-size: 1rem;
         font-weight: 600;
         color: $dark-text;
       }
@@ -153,16 +140,20 @@ $radius-3xl: var(--p-border-radius-3xl);
   height: 32px;
   overflow: hidden;
 
+
   button {
     border: none;
-    background: $bg-main;
-    width: 30px;
+    background: var(--p-grey-50);
+    width: 32px;
     height: 100%;
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-weight: bold;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: $navy-text;
+    transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     &:hover {
       background: var(--p-blue-100);
     }
@@ -203,32 +194,8 @@ $radius-3xl: var(--p-border-radius-3xl);
       margin: 1rem 0;
       .total-val {
         font-size: 1.2rem;
-        font-weight: 800;
+        font-weight: 700;
         color: var(--p-black-50);
-      }
-    }
-    .summary-note {
-      font-size: 0.75rem;
-      color: $text-secondary;
-      margin-bottom: 1.5rem;
-      text-align: right;
-    }
-
-    .checkout-button {
-      width: 100%;
-      background: $primary-yellow;
-      color: $dark-text;
-      border: none;
-      padding: 0.8rem;
-      border-radius: $radius-3xl;
-      font-weight: 800;
-      cursor: pointer;
-      &:hover:not(:disabled) {
-        background: $primary-hover;
-      }
-      &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
       }
     }
   }

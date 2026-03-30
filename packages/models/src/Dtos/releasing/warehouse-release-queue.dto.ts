@@ -4,6 +4,8 @@ export interface WarehouseReleaseQueueDto {
     id: number
     warehouseId: string
     customerOrderTrackingId: number
+    customerName?: string
+    trackingId?: string
     status: WarehouseReleaseQueueStatus
     position: number
     startedAt: string | null

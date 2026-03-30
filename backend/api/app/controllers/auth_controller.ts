@@ -27,7 +27,15 @@ export default class AuthController {
       return response.badRequest('Invalid register request')
     }
 
-    const user = await this.users.registerCustomer(validateRequest.data)
+    let user
+    try {
+      user = await this.users.registerCustomer(validateRequest.data)
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Email is already in use.') {
+        return response.conflict({ message: 'Email is already in use.' })
+      }
+      throw error
+    }
 
     await auth.use('web').login(user, validateRequest.data.rememberMe)
 
@@ -35,7 +43,7 @@ export default class AuthController {
     response.created({
       message: 'User registered successfully',
       user: user.serialize({
-        fields: ['firstName', 'lastName', 'email', 'userType', 'normalizedUsername', ''],
+        fields: ['firstName', 'lastName', 'email', 'userType', 'normalizedUsername'],
       }),
     })
   }

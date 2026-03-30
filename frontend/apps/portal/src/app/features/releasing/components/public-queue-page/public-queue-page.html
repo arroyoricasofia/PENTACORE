@@ -1,0 +1,46 @@
+<div class="public-queue-container">
+  @if (isLoading) {
+    <div class="loading-overlay">
+      <div class="spinner"></div>
+      <p>LOADING QUEUE...</p>
+    </div>
+  }
+
+  <!-- Removed PENTACORE header to save space -->
+
+  <div class="queue-grid">
+    <!-- In Queue Column -->
+    <div class="queue-column">
+      <div class="column-header in-queue">In Queue</div>
+      <div class="queue-list">
+        @for (item of inQueue; track item.id) {
+          <div class="queue-item">
+            <div class="customer-name">{{ item.customerName | uppercase }}</div>
+            <div class="tracking-id">{{ item.trackingId }}</div>
+          </div>
+        } @empty {
+          @if (!isLoading) {
+            <div class="empty-state">ALL SET</div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Processing Column -->
+    <div class="queue-column">
+      <div class="column-header processing">Processing</div>
+      <div class="queue-list">
+        @for (item of processing; track item.id) {
+          <div class="queue-item">
+            <div class="customer-name">{{ item.customerName | uppercase }}</div>
+            <div class="tracking-id">{{ item.trackingId }}</div>
+          </div>
+        } @empty {
+          @if (!isLoading) {
+            <div class="empty-state">ALL SET</div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</div>

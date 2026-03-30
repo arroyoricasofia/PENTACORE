@@ -1,0 +1,130 @@
+.public-queue-container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+
+  .public-header {
+    background: #ffffff;
+    padding: 1.5rem 2rem;
+    border-bottom: 2px solid #e2e8f0;
+
+    .logo-text {
+      color: #0c4a6e;
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+  }
+
+  .queue-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+
+    .queue-column {
+      display: flex;
+      flex-direction: column;
+      border-right: 2px solid #e2e8f0;
+
+      &:last-child {
+        border-right: none;
+      }
+
+      .column-header {
+        padding: 1rem;
+        font-size: 1.75rem;
+        font-weight: 700;
+        text-align: center;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+
+        &.in-queue {
+          background: #075985;
+          color: #ffffff;
+        }
+
+        &.processing {
+          background: #facc15;
+          color: #000000;
+        }
+      }
+
+      .queue-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+        position: relative;
+
+        .queue-item {
+          padding: 1rem;
+          border-bottom: 1.5px solid #f1f5f9;
+          margin-bottom: 0.25rem;
+
+          .customer-name {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1;
+            margin-bottom: 0.15rem;
+          }
+
+          .tracking-id {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #64748b;
+          }
+        }
+
+        .empty-state {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 100%;
+          font-size: 3rem;
+          font-weight: 800;
+          color: #e2e8f0;
+          letter-spacing: 0.1em;
+        }
+      }
+    }
+  }
+
+  .loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.9);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid #e2e8f0;
+      border-top-color: #075985;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    p {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #0c4a6e;
+      letter-spacing: 0.05em;
+    }
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

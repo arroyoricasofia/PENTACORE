@@ -1,4 +1,4 @@
-<div class="releasingDetailsPage">
+<div class="releasingDetailsPage" [class.contentLoading]="loading">
   <div class="releasingDetailsHeader">
     <div class="header">
       <p-button
@@ -11,236 +11,330 @@
     </div>
   </div>
 
-  <!-- Order Information -->
-  <div class="section orderInfoSection">
-    <div class="sectionHeaderRow">
-      <div class="sectionTitleGroup">
-        <span class="sectionTitle">Order Information</span>
-        <p-tag value="For Release" [style]="forReleaseStyle" />
-      </div>
-      @if (!isReadOnly) {
-        <div class="orderInfoActions">
-          <p-select
-            [options]="receiptMenuItems"
-            placeholder="Delivery Receipt"
-            optionLabel="label"
-            (onChange)="onReceiptOptionSelect($event)"
-            size="small"
-            class="receiptBtn"
-            [showClear]="true"
-          />
-          <p-button
-            label="Add to Release Queue"
-            severity="primary"
-            size="small"
-            (onClick)="onAddToReleaseQueue()"
-            class="addQueueBtn"
-          />
+  @if (!isLoading && order) {
+    <!-- Order Information -->
+    <div class="section orderInfoSection">
+      <div class="sectionHeaderRow">
+        <div class="sectionTitleGroup">
+          <span class="sectionTitle">Order Information</span>
+          <p-tag [value]="getStatusLabel()" [style]="getStatusStyle()" />
         </div>
-      }
-    </div>
+      </div>
 
-    <div class="customerBlock">
-      <h2 class="customerName">{{ order.customerName }}</h2>
-      <p class="orderNumber">ORDER # {{ order.orderNumber }}</p>
-    </div>
+      <div class="customerBlock">
+        <div class="customerNameRow" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem;">
+          <h2 class="customerName" style="margin: 0;">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</h2>
 
-    <div class="orderDetailsGrid">
-      <div class="detailItem">
-        <span class="detailLabel">Order Date:</span>
-        <span class="detailValue">{{ order.orderDate | date: 'MMMM dd, yyyy' }}</span>
-      </div>
-      <div class="detailItem">
-        <span class="detailLabel">Phone Number:</span>
-        <span class="detailValue">{{ order.phoneNumber }}</span>
-      </div>
-      <div class="detailItem">
-        <span class="detailLabel">Sales Manager:</span>
-        <span class="detailValue">{{ order.salesManager }}</span>
-      </div>
-      <div class="detailItem">
-        <span class="detailLabel">Barangay and City:</span>
-        <span class="detailValue">{{ order.barangayCity }}</span>
-      </div>
-      <div class="detailItem">
-        <span class="detailLabel">Company Name:</span>
-        <span class="detailValue">{{ order.companyName }}</span>
-      </div>
-      <div class="detailItem">
-        <span class="detailLabel">Address:</span>
-        <span class="detailValue">{{ order.address }}</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Release History -->
-  <div class="section">
-    <div class="sectionTitleRow">
-      <span class="sectionTitle">Release History</span>
-    </div>
-
-    @for (history of releaseHistory; track history.releaseId) {
-      <div class="historyCard">
-        <div class="historyHeader">
-          <span class="releaseId">{{ history.releaseId }}</span>
-          <span class="releaseDate">{{ history.date | date: "MMMM d, yyyy 'at' h:mm a" }}</span>
-        </div>
-        <p class="releasedBy">
-          Released by: <span>{{ history.releasedBy }}</span>
-        </p>
-
-        <p class="itemsReleasedLabel">Items Released:</p>
-        <div class="itemsReleasedBox">
-          @for (item of history.items; track item.sku) {
-            <div class="historyItem">
-              <p class="historyItemName">{{ item.productName }}</p>
-              <p class="historyItemDetail">{{ item.variant }}</p>
-              <p class="historyItemDetail">{{ item.sku }}</p>
-              <p class="historyItemDetail">Quantity: {{ item.quantity }}</p>
+          @if (order && !isReadOnly) {
+            <div class="orderInfoActions">
+              @if (isInQueue) {
+                <div class="queueActionsGroup" style="display: flex; gap: 0.5rem;">
+                  <p-button
+                    label="Remove From Queue"
+                    severity="danger"
+                    size="small"
+                    icon="pi pi-times"
+                    (onClick)="onRemoveFromQueue()"
+                  />
+                  @if (activeQueueEntry?.status === 'waiting') {
+                    <p-button
+                      label="Set for Processing"
+                      severity="success"
+                      size="small"
+                      icon="pi pi-play"
+                      (onClick)="onBeginProcessing()"
+                    />
+                  }
+                </div>
+              } @else if (!isFullyReleased) {
+                <div class="addQueueBtn">
+                  <p-button
+                    label="Add to Release Queue"
+                    size="small"
+                    icon="pi pi-plus"
+                    (onClick)="onAddToQueue()"
+                  />
+                </div>
+              }
             </div>
           }
         </div>
+        <p class="orderNumber">ORDER # {{ order.trackingId }}</p>
+      </div>
 
-        <p class="submittedImagesLabel">Submitted Images:</p>
-        <div class="submittedImages">
-          @for (img of history.images; track $index) {
-            <div class="submittedImageThumb">
-              <img [src]="img" alt="Release image" onerror="this.style.background = '#e5e7eb'" />
-            </div>
-          }
+      <div class="orderDetailsGrid">
+        <div class="detailItem">
+          <span class="detailLabel">Order Date:</span>
+          <span class="detailValue">{{ order.createdAt | date: 'MMMM dd, yyyy' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Phone Number:</span>
+          <span class="detailValue">{{ order.customerPhone || order.customer?.contactNo || 'N/A' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Fulfillment:</span>
+          <span class="detailValue">{{ getFulfillmentLabel() }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Warehouse:</span>
+          <span class="detailValue">{{ order.warehouse?.name || 'Not Assigned' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Company:</span>
+          <span class="detailValue">{{ order.customer?.customerProfile?.companyName || 'N/A' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Address:</span>
+          <span class="detailValue">{{ order.shippingAddress || 'N/A' }}</span>
         </div>
       </div>
-    }
-  </div>
+    </div>
 
-  <!-- Releasing Section -->
-  <div class="section releasingSection">
-    <div class="sectionHeaderRow">
-      <span class="sectionTitle">Releasing</span>
-      <div class="releasingActions">
-        <p-select
-          [options]="warehouseOptions"
-          [(ngModel)]="selectedWarehouse"
-          optionLabel="name"
-          size="small"
-          class="warehouseSelect"
-        >
-          <ng-template #selectedItem let-item>
-            <div class="warehouseItem">
-              <i class="pi pi-building"></i>
-              <span>{{ item.name }}</span>
+    <!-- Release History -->
+    @if (releaseHistory.length > 0) {
+      <div class="section">
+        <div class="sectionTitleRow">
+          <span class="sectionTitle">Release History</span>
+        </div>
+
+        @for (history of releaseHistory; track history.id) {
+          <div class="historyCard">
+            <div class="historyHeader">
+              <span class="releaseId">REL-{{ history.releaseNumber }}</span>
+              <span class="releaseDate">{{ history.createdAt | date: "MMMM d, yyyy 'at' h:mm a" }}</span>
+              <div class="historyActions">
+                <div class="receiptBtn">
+                  <p-splitbutton
+                    label="Receipt"
+                    icon="pi pi-file-pdf"
+                    [model]="getReceiptMenuItems(history.id)"
+                    (onClick)="onDownloadReceipt(history.id)"
+                    size="small"
+                    severity="secondary"
+                    [outlined]="true"
+                  />
+                </div>
+              </div>
             </div>
-          </ng-template>
-        </p-select>
-        @if (!isReadOnly) {
-          <p-button
-            label="Deselect All"
-            severity="secondary"
-            [outlined]="true"
-            size="small"
-            (onClick)="deselectAll()"
-          />
-          <p-button label="Select All" severity="primary" size="small" (onClick)="selectAll()" />
+
+            <p class="releasedBy">Released by: <span>{{ history.releaser?.firstName }} {{ history.releaser?.lastName }}</span></p>
+
+            <p class="itemsReleasedLabel">Items Released:</p>
+            <div class="itemsReleasedBox">
+              @for (item of history.items; track item.id) {
+                <div class="historyItem">
+                  <p class="historyItemName">{{ item.orderItem?.variation?.product?.name || 'Unknown' }}</p>
+                  <p class="historyItemDetail">{{ item.orderItem?.variation?.name || '' }} · {{ item.orderItem?.variation?.sku || '' }}</p>
+                  <p class="historyItemDetail">Quantity: {{ item.quantity }}</p>
+                </div>
+              }
+            </div>
+
+            @if (history.images && history.images.length > 0) {
+              <div class="historyPhotosToggleRow" style="margin-top: 0.5rem;">
+                <p-button
+                  label="Images"
+                  [icon]="isHistoryImagesExpanded(history.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+                  iconPos="right"
+                  [text]="true"
+                  size="small"
+                  severity="secondary"
+                  (onClick)="toggleHistoryImages(history.id)"
+                />
+              </div>
+            }
+
+            <!-- Release Photos in History (Expandable) -->
+            @if (history.images && history.images.length > 0 && isHistoryImagesExpanded(history.id)) {
+              <div class="historyPhotosSection" style="border-top: 1px dashed #e5e7eb; padding-top: 1rem; margin-top: 1rem;">
+                <div class="historyPhotosGrid">
+                  @for (imgUrl of history.images; track imgUrl) {
+                    <div class="historyPhotoWrapper">
+                      <p-image
+                        [src]="getImageUrl(imgUrl)"
+                        alt="Release Photo"
+                        [preview]="true"
+                        width="70"
+                        height="70"
+                        appendTo="body"
+                        imageStyleClass="historyPhoto"
+                      />
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         }
       </div>
-    </div>
+    }
 
-    <div class="releasingGrid">
-      @for (item of releasingItems; track item.id) {
-        <div class="releasingCard" [class.selected]="item.selected">
-          <div class="releasingCardTop">
-            <p-checkbox
-              [(ngModel)]="item.selected"
-              [binary]="true"
-              (onChange)="onItemSelectionChange(item)"
-              [disabled]="isReadOnly"
-            />
-            <div class="releasingItemInfo">
-              <p class="releasingItemName">{{ item.productName }}</p>
-              <p class="releasingItemVariant">{{ item.variant }}</p>
-              <p class="releasingItemSku">{{ item.sku }}</p>
-              <p class="releasingItemStock">{{ item.available }} Available</p>
+    <!-- Releasing Section -->
+    @if (!isReadOnly && !isFullyReleased) {
+      <div class="section releasingSection">
+        <div class="sectionHeaderRow">
+          <span class="sectionTitle">Releasing</span>
+          <div class="releasingActions">
+            <div class="warehouseLabelDisplay" style="display: flex; align-items: center; gap: 0.5rem; color: #6b7280; font-size: 0.9rem; padding: 0.45rem 1rem; border: 1px solid #e5e7eb; border-radius: 6px; background: #fafafa;">
+              <i class="pi pi-building"></i>
+              <span>{{ order.warehouse?.name || 'Not Assigned' }}</span>
             </div>
-          </div>
-          <div class="releasingQty">
-            <span class="releaseQtyLabel">Release Quantity:</span>
-            <p-inputnumber
-              [(ngModel)]="item.releaseQuantity"
-              [min]="0"
-              [max]="item.available"
-              [showButtons]="true"
+            <p-button
+              label="Deselect All"
+              severity="secondary"
+              [outlined]="true"
               size="small"
-              inputStyleClass="qtyInput"
-              [disabled]="!item.selected || isReadOnly"
+              (onClick)="deselectAll()"
+              [disabled]="!canRelease"
             />
-            <span class="ofUnits">of {{ item.totalUnits }} Units</span>
+            <p-button label="Select All" severity="primary" size="small" (onClick)="selectAll()" [disabled]="!canRelease" />
           </div>
         </div>
-      }
-    </div>
-  </div>
 
-  <!-- Release Confirmation -->
-  <div class="section confirmationSection">
-    <span class="sectionTitle">Release Confirmation</span>
-
-    <div class="confirmationItems">
-      @for (item of confirmationItems; track item.label) {
-        <div class="confirmationRow">
-          <span class="confirmationLabel">{{ item.label }}</span>
-          <span class="confirmationQty">{{ item.qty }}</span>
-        </div>
-      }
-      <div class="confirmationRow totalRow">
-        <span class="confirmationLabel totalLabel">Total Releasing</span>
-        <span class="confirmationQty totalQty">{{ totalReleasing }}</span>
-      </div>
-    </div>
-
-    <!-- Release Images Upload -->
-    @if (!isReadOnly) {
-      <div class="releaseImagesSection">
-        <p class="releaseImagesLabel">Release Images</p>
-        <div class="uploadedImagesRow">
-          @for (img of releaseImages; track $index) {
-            <div class="uploadedThumb">
-              <img [src]="img.preview" alt="Release" />
+        <div class="releasingGrid">
+          @for (item of releasingItems; track item.id) {
+            <div class="releasingCard" [class.selected]="item.selected">
+              <div class="releasingCardTop">
+                <p-checkbox
+                  [(ngModel)]="item.selected"
+                  [binary]="true"
+                  (onChange)="onItemSelectionChange(item)"
+                  [disabled]="item.releasedAlready >= item.totalUnits || !canRelease"
+                />
+                <div class="releasingItemInfo">
+                  <p class="releasingItemName">{{ item.productName }}</p>
+                  <p class="releasingItemVariant">{{ item.variant }}</p>
+                  <p class="releasingItemSku">{{ item.sku }}</p>
+                  <p class="releasingItemStock" [class.fullyReleased]="item.releasedAlready >= item.totalUnits">
+                    {{ item.releasedAlready }} / {{ item.totalUnits }} Released
+                  </p>
+                </div>
+              </div>
+              @if (item.totalUnits > item.releasedAlready) {
+                <div class="releasingQty">
+                  <span class="releaseQtyLabel">Release Quantity:</span>
+                  <p-inputnumber
+                    [(ngModel)]="item.releaseQuantity"
+                    [min]="1"
+                    [max]="item.totalUnits - item.releasedAlready"
+                    [showButtons]="true"
+                    size="small"
+                    inputStyleClass="qtyInput"
+                    [disabled]="!item.selected || !canRelease"
+                  />
+                  <span class="ofUnits">of {{ item.totalUnits - item.releasedAlready }} Remaining</span>
+                </div>
+              }
             </div>
           }
-          <label class="addImageBox">
-            <input
-              type="file"
-              hidden
-              accept="image/*"
-              multiple
-              (change)="onReleaseImageUpload($event)"
-            />
-            <div class="addImageContent">
-              <i class="pi pi-plus"></i>
+        </div>
+      </div>
+
+      <!-- Release Confirmation -->
+      <div class="section confirmationSection">
+        <span class="sectionTitle">Release Confirmation</span>
+
+        <div class="confirmationItems">
+          @for (item of selectedItems; track item.id) {
+            <div class="confirmationRow">
+              <span class="confirmationLabel">{{ item.productName }} · {{ item.variant }}</span>
+              <span class="confirmationQty">{{ item.releaseQuantity }} Units</span>
             </div>
-          </label>
+          }
+          <div class="confirmationRow totalRow">
+            <span class="confirmationLabel totalLabel">Total Releasing</span>
+            <span class="confirmationQty totalQty">{{ totalReleasing }}</span>
+          </div>
+        </div>
+
+        <!-- Release Images Upload -->
+        <div class="releaseImagesSection">
+          <p class="releaseImagesLabel">Release Images (Optional)</p>
+          <div class="uploadedImagesRow">
+            @for (img of releaseImages; track $index) {
+              <div class="uploadedThumb">
+                <img [src]="img.preview" alt="Release" />
+                <button class="removeImgBtn" (click)="onRemoveImage($index)">
+                  <i class="pi pi-times"></i>
+                </button>
+              </div>
+            }
+            <label class="addImageBox" [class.disabled]="!canRelease">
+              <input
+                type="file"
+                hidden
+                accept="image/*"
+                multiple
+                (change)="onReleaseImageUpload($event)"
+                [disabled]="!canRelease"
+              />
+              <div class="addImageContent">
+                <i class="pi pi-camera"></i>
+                <span>Add Image</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+
+        <!-- Checker Selection -->
+        <div class="checkerSelectionSection" style="margin-top: 1.5rem">
+          <p class="checkerSelectionLabel" style="font-weight: 500; margin-bottom: 0.5rem; color: #4b5563;">Checked By <span style="color: #ef4444">*</span></p>
+          <p-select
+            [options]="warehouseStaff"
+            [(ngModel)]="selectedCheckerId"
+            optionLabel="firstName"
+            optionValue="id"
+            placeholder="Select checking staff"
+            [style]="{ width: '100%' }"
+            [disabled]="isReadOnly || warehouseStaff.length === 0"
+          >
+            <ng-template pTemplate="selectedItem" let-selectedOption>
+              @if (selectedOption) {
+                <div class="flex items-center gap-2">
+                  <span>{{ selectedOption.firstName }} {{ selectedOption.lastName }}</span>
+                </div>
+              }
+            </ng-template>
+            <ng-template pTemplate="item" let-staff>
+              <div class="flex items-center gap-2">
+                <span>{{ staff.firstName }} {{ staff.lastName }}</span>
+              </div>
+            </ng-template>
+          </p-select>
+        </div>
+      </div>
+
+      <!-- Warning Banner -->
+      <div class="warningBanner">
+        <i class="pi pi-exclamation-triangle warningIcon"></i>
+        <span>This action will reduce inventory levels. Make sure release information is correct.</span>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="formFooter">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+        <p-button label="Confirm Release" severity="primary" size="large" (onClick)="onConfirmRelease()" [disabled]="isConfirmDisabled" />
+      </div>
+    }
+
+    @if (isFullyReleased) {
+      <div class="section">
+        <div class="sectionHeaderRow">
+          <span class="sectionTitle" style="color: #10b981">
+            <i class="pi pi-check-circle"></i>
+            All items have been fully released
+          </span>
         </div>
       </div>
     }
-  </div>
-
-  <!-- Warning Banner -->
-  @if (!isReadOnly) {
-    <div class="warningBanner">
-      <i class="pi pi-exclamation-triangle warningIcon"></i>
-      <span
-        >This Action will reduce inventory levels, Make sure release information is correct</span
-      >
-    </div>
-  }
-
-  <!-- Footer Actions -->
-  @if (!isReadOnly) {
-    <div class="formFooter">
-      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-      <p-button label="Confirm Release" severity="primary" (onClick)="onConfirmRelease()" />
+  } @else if (isLoading) {
+    <div class="loadingState">
+      <i class="pi pi-spin pi-spinner"></i>
+      <p>Loading order details...</p>
     </div>
   }
 </div>
 
 <p-confirmDialog />
+<p-toast />

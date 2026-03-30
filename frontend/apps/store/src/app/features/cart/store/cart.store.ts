@@ -8,7 +8,7 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import { forkJoin, pipe, mergeMap, tap } from 'rxjs';
+import { forkJoin, pipe, mergeMap, tap, delay } from 'rxjs';
 import { CartApiService } from '../services/cart-api';
 import { CartItem as CartItemDto } from '@pentacore/models';
 import { AddCartItemsRequest } from '@pentacore/validators';
@@ -31,7 +31,7 @@ export interface CartState {
 
 const initialState: CartState = {
   items: [],
-  loading: false,
+  loading: true,
   error: null,
 };
 
@@ -72,6 +72,7 @@ export const CartStore = signalStore(
       loadItems: rxMethod<void>(
         pipe(
           tap(() => patchState(store, { loading: true })),
+          delay(800),
           mergeMap(() =>
             cartApi.getCartItems().pipe(
               tapResponse({

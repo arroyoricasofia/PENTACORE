@@ -4,6 +4,7 @@ import {
   patchState,
   signalStore,
   withComputed,
+  withHooks,
   withMethods,
   withState,
 } from '@ngrx/signals';
@@ -101,5 +102,10 @@ export const ProductsStore = signalStore(
       ),
       { injector }
     ),
-  }))
+  })),
+  withHooks({
+    onInit(store) {
+      store.load(store.loadTrigger);
+    }
+  })
 );

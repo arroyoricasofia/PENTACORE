@@ -63,15 +63,40 @@
 
       <main class="main-layout">
         <aside class="sidebar">
-          <div class="sidebar-header">
+          <!-- Desktop header (no toggle) -->
+          <div class="sidebar-header desktop-header">
             <h3>Categories</h3>
             <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()"/>
           </div>
-          <div class="category-menu">
+
+          <!-- Mobile dropdown toggle header -->
+          <div
+            class="mobile-category-toggle"
+            (click)="toggleCategoryDropdown()"
+            (keydown.enter)="toggleCategoryDropdown()"
+            tabindex="0"
+            role="button"
+            [attr.aria-expanded]="isCategoryDropdownOpen"
+          >
+            <h3>Categories</h3>
+            <i
+              class="pi pi-chevron-down toggle-icon"
+              [class.rotated]="isCategoryDropdownOpen"
+            ></i>
+          </div>
+
+          <!-- Reset filter button shown below toggle on mobile when open -->
+          @if (isCategoryDropdownOpen) {
+            <div class="mobile-reset-btn">
+              <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()"/>
+            </div>
+          }
+
+          <div class="category-menu" [class.mobile-open]="isCategoryDropdownOpen">
             @for (cat of categories(); track cat.id) {
               <div class="menu-item">
-                <div 
-                  class="menu-header" 
+                <div
+                  class="menu-header"
                   [class.active]="store.category() === cat.slug"
                   (click)="onCategorySelect(cat)"
                   (keydown.enter)="onCategorySelect(cat)"
@@ -80,20 +105,23 @@
                 >
                   <span>{{ cat.name }}</span>
                   @if (cat.subCategories && cat.subCategories.length > 0) {
-                    <i class="pi pi-angle-down"></i>
+                    <i class="pi"
+                       [class.pi-angle-down]="store.category() === cat.slug"
+                       [class.pi-angle-right]="store.category() !== cat.slug"
+                    ></i>
                   }
                 </div>
 
                 @if (store.category() === cat.slug && cat.subCategories && cat.subCategories.length > 0) {
                   <div class="submenu">
                     @for (sub of cat.subCategories; track sub.id) {
-                      <div 
-                        class="submenu-item" 
+                      <div
+                        class="submenu-item"
                         [class.selected]="store.subCategory() === sub.slug"
                         (click)="onSubCategorySelect(sub); $event.stopPropagation()"
                         (keydown.enter)="onSubCategorySelect(sub); $event.stopPropagation()"
                         tabindex="0"
-                        role="button" 
+                        role="button"
                       >
                         {{ sub.name }}
                       </div>
@@ -144,6 +172,14 @@
                   }
                 </div>
 
+                <div class="variant-btn">
+                  <p-button
+                    label="Choose Variant"
+                    [outlined]="true"
+                    (onClick)="openVariantModal(product); $event.stopPropagation()"
+                  />
+                </div>
+
               </div>
             </div>
           } @empty {
@@ -156,49 +192,14 @@
         </div>
       </main>
 
-      <footer class="app-footer">
-        <div class="footer-content">
-          <div class="footer-brand">
-            <div class="logo-area">
-              <i class="pi pi-box" style="font-size: 2rem"></i>
-              <h2>PENTACORE</h2>
-            </div>
-            <p>
-              PENTACORE IS A DIRECT IMPORTER AND SUPPLIER OF PREMIUM LAMINATED PLYWOOD AND OTHER
-              INDUSTRIAL SUPPLIES.
-            </p>
-          </div>
+      <app-shop-footer />
 
-          <div class="footer-links">
-            <h3>Categories</h3>
-            <ul>
-              <li>Marine Laminated Plywood</li>
-              <li>Marine Laminated Plywood Edging</li>
-            </ul>
-          </div>
-
-          <div class="footer-payment">
-            <h3>Payment</h3>
-            <div class="payment-icons">
-              <i class="pi pi-credit-card" style="font-size: 1.5rem; color: #fff"></i>
-            </div>
-          </div>
-
-          <div class="footer-contact">
-            <h3>Follow Us</h3>
-            <div class="socials">
-              <p><i class="pi pi-facebook"></i> PENTACORE</p>
-              <p><i class="pi pi-instagram"></i> PENTACORE</p>
-            </div>
-            <h3>Contact Us</h3>
-            <ul class="contact-info">
-              <li><i class="pi pi-phone"></i> +63 0995 365 7892</li>
-              <li><i class="pi pi-envelope"></i> pentacore@gmail.com</li>
-              <li><i class="pi pi-map-marker"></i> Mandaluyong City, Metro Manila, Philippines</li>
-            </ul>
-          </div>
-        </div>
-      </footer>
+      <!-- Choose Options Modal -->
+      <app-choose-options-modal
+        [visible]="isModalVisible()"
+        (visibleChange)="isModalVisible.set($event)"
+        [product]="selectedProduct()"
+      />
     </div>
   }
 </div>

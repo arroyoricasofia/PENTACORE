@@ -1,0 +1,101 @@
+<p-dialog
+  [(visible)]="visible"
+  (onHide)="close()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  styleClass="options-modal"
+>
+  @if (product) {
+    <div class="modal-body">
+
+      <!-- Product Header -->
+      <div class="product-header">
+        <div class="product-thumbnail">
+          <img
+            [src]="product.thumbnail?.imageUrl || 'assets/placeholder.png'"
+            [alt]="product.name"
+          />
+        </div>
+        <div class="product-info">
+          <h2>{{ product.name }}</h2>
+          <p class="base-price">
+            Php {{ (selectedVariation?.price ?? product.defaultVariation?.price ?? 0) | number: '1.2-2' }}/ea
+          </p>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Variation Groups -->
+      @if (product.variations && product.variations.length > 0) {
+        <div class="variation-groups">
+
+
+          @for (attrName of attributeNames; track attrName) {
+            @if (getAttributeValues(attrName).length > 0) {
+              <div class="variation-group">
+                <span class="group-label">{{ attrName }}</span>
+                <div class="chip-row">
+                  @for (val of getAttributeValues(attrName); track val) {
+                    <button
+                      class="chip"
+                      [class.selected]="isSelectedAttribute(attrName, val)"
+                      (click)="selectByAttribute(attrName, val)"
+                    >
+                      {{ val }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          }
+
+        </div>
+      }
+
+      <!-- Quantity -->
+      <div class="variation-group">
+        <span class="group-label">Quantity</span>
+        <div class="quantity-stepper">
+          <button class="stepper-btn" (click)="decrement()" [disabled]="quantity <= 1">
+            <i class="pi pi-minus"></i>
+          </button>
+          <span class="quantity-value">{{ quantity }}</span>
+          <button class="stepper-btn" (click)="increment()">
+            <i class="pi pi-plus"></i>
+          </button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Subtotal -->
+      <div class="subtotal-row">
+        <span class="subtotal-label">Subtotal ({{ quantity }} {{ quantity === 1 ? 'item' : 'items' }})</span>
+        <div class="subtotal-amount">
+          <span>₱ {{ subtotal | number: '1.2-2' }}</span>
+          <small>Taxes excluded. Discounts and shipping calculated at checkout.</small>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="action-buttons">
+        <p-button
+          label="Add to Cart"
+          icon="pi pi-shopping-cart"
+          [outlined]="true"
+          severity="secondary"
+          (click)="onAddToCart()"
+        />
+        <p-button
+          label="Proceed to Checkout"
+          severity="primary"
+          (click)="onProceedToCheckout()"
+        />
+      </div>
+
+    </div>
+  }
+</p-dialog>

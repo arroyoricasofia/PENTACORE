@@ -1,72 +1,99 @@
 <div class="cart-container-outer">
   <header class="header-nav">
-    <a routerLink="/home" class="back-btn">
-      <i class="pi pi-chevron-left"></i>
-      <h1>Add to Cart</h1>
-    </a>
+    <p-button icon="pi pi-angle-left" (click)="navigateToPreviousPage()" (keydown.enter)="navigateToPreviousPage()"
+  (keydown.space)="navigateToPreviousPage()" variant="text" [rounded]="true"/>
+    <h1>Add to Cart</h1>
   </header>
 
   <div class="cart-wrapper">
     <div class="cart-main">
       <div class="selection-header">
-        <label class="custom-check">
-          <input
-            type="checkbox"
-            (click)="store.toggleAll()"
-            [checked]="store.isAllSelected()"
-          />
-          <span class="checkmark"></span>
-          Select All
-        </label>
-        <button class="btn-delete" (click)="store.deleteSelected()">
-          <i class="pi pi-trash"></i> Delete
-        </button>
+        @if (store.loading()) {
+          <p-skeleton width="120px" height="1.2rem"></p-skeleton>
+          <p-skeleton width="80px" height="1.2rem"></p-skeleton>
+        } @else {
+          <label class="custom-check">
+            <input
+              type="checkbox"
+              (click)="store.toggleAll()"
+              [checked]="store.isAllSelected()"
+            />
+            <span class="checkmark"></span>
+            Select All
+          </label>
+          <button class="btn-delete" (click)="store.deleteSelected()">
+            <i class="pi pi-trash"></i> Delete
+          </button>
+        }
       </div>
 
       <div class="items-container">
-        @for (item of store.items(); track item.id) {
-          <div class="product-card" [class.is-selected]="item.selected">
-            <div class="col-check">
-              <label class="custom-check">
-                <input type="checkbox" [checked]="item.selected" (click)="store.toggleCheck(item.id)" />
-                <span class="checkmark"></span>
-              </label>
-            </div>
-
-            <div class="col-image">
-              <div class="image-frame">
-                <img [src]="item.imageUrl" [alt]="item.name" />
+        @if (store.loading()) {
+          @for (n of [1, 2, 3]; track n) {
+            <div class="product-card">
+              <div class="col-check">
+                <p-skeleton shape="circle" size="20px"></p-skeleton>
+              </div>
+              <div class="col-image">
+                <p-skeleton width="100px" height="100px"></p-skeleton>
+              </div>
+              <div class="col-content">
+                <p-skeleton width="60%" height="1.2rem" styleClass="mb-2"></p-skeleton>
+                <div class="specs-grid">
+                  <p-skeleton width="30%" height="1rem"></p-skeleton>
+                  <p-skeleton width="30%" height="1rem"></p-skeleton>
+                </div>
+                <div class="qty-bar mt-3" style="border:none;">
+                   <p-skeleton width="80px" height="32px"></p-skeleton>
+                </div>
               </div>
             </div>
-
-            <div class="col-content">
-              <div class="info-header">
-                <h3>{{ item.name }}</h3>
-                <span class="price-ea">Php {{ item.price | number: '1.2-2' }}</span>
+          }
+        } @else {
+          @for (item of store.items(); track item.id) {
+            <div class="product-card" [class.is-selected]="item.selected">
+              <div class="col-check">
+                <label class="custom-check">
+                  <input type="checkbox" [checked]="item.selected" (click)="store.toggleCheck(item.id)" />
+                  <span class="checkmark"></span>
+                </label>
               </div>
-
-              <div class="specs-grid">
-                @for (spec of item.specs; track spec.label) {
-                  <div class="spec-unit">
-                    <span class="s-label">{{ spec.label }}</span>
-                    <span class="s-value">{{ spec.value }}</span>
-                  </div>
-                }
+  
+              <div class="col-image">
+                <div class="image-frame">
+                  <img [src]="item.imageUrl" [alt]="item.name" />
+                </div>
               </div>
-
-              <div class="qty-bar">
-                <button (click)="store.decrement(item.id)">-</button>
-                <input
-                  type="number"
-                  [ngModel]="item.quantity"
-                  (change)="store.loadItems()"
-                  min="1"
-                  readonly
-                />
-                <button (click)="store.increment(item.id)">+</button>
+  
+              <div class="col-content">
+                <div class="info-header">
+                  <h3>{{ item.name }}</h3>
+                  <span class="price-ea">Php {{ item.price | number: '1.2-2' }}</span>
+                </div>
+  
+                <div class="specs-grid">
+                  @for (spec of item.specs; track spec.label) {
+                    <div class="spec-unit">
+                      <span class="s-label">{{ spec.label }}</span>
+                      <span class="s-value">{{ spec.value }}</span>
+                    </div>
+                  }
+                </div>
+  
+                <div class="qty-bar">
+                  <button (click)="store.decrement(item.id)">-</button>
+                  <input
+                    type="number"
+                    [ngModel]="item.quantity"
+                    (change)="store.loadItems()"
+                    min="1"
+                    readonly
+                  />
+                  <button (click)="store.increment(item.id)">+</button>
+                </div>
               </div>
             </div>
-          </div>
+          }
         }
       </div>
     </div>
@@ -75,14 +102,21 @@
       <div class="summary-card">
         <h2 class="summary-title">Order Summary</h2>
         <div class="summary-row">
-          <span>Subtotal ({{ store.selectedCount() }} items)</span>
-          <span class="total-val">₱ {{ store.subtotal() | number: '1.2-2' }}</span>
-        </div>
-        <p class="summary-note">Taxes excluded. Discounts and shipping calculated at checkout.</p>
-        <button class="checkout-button" [disabled]="store.selectedCount() === 0">
-          Proceed to Checkout
-        </button>
+          @if (store.loading()) {
+            <p-skeleton width="140px" height="1rem"></p-skeleton>
+            <p-skeleton width="100px" height="1.2rem"></p-skeleton>
+          } @else {
+            <span>Subtotal ({{ store.selectedCount() }} items)</span>
+            <span class="total-val">₱ {{ store.subtotal() | number: '1.2-2' }}</span>
+          }
+        </div>        
+        @if (store.loading()) {
+          <p-skeleton width="100%" height="3rem" borderRadius="2rem" styleClass="mt-3"></p-skeleton>
+        } @else {
+          <p-button class="checkout-button" label="Proceed to Checkout" [disabled]="store.selectedCount() === 0" severity="primary" rounded="true"/>
+        }
       </div>
     </aside>
   </div>
 </div>
+
