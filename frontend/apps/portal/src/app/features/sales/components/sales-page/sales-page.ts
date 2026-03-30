@@ -84,9 +84,10 @@ export class SalesPage implements OnInit {
     this.salesApi.getSales({ limit: 20 })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe((data) => {
+        console.log('Sales Dashboard API Response:', data);
         this.updateKpiCards(data.summary);
-        this.products.set(data.productPerformance);
-        this.totalRecords = data.productPerformance.length;
+        this.products.set([]);
+        this.totalRecords = 0;
         this.stockoutRisks.set(data.stockoutRisk);
         this.updateRevenueChart(data.timeSeries);
       });
@@ -95,8 +96,8 @@ export class SalesPage implements OnInit {
   updateKpiCards(summary: SalesSummary): void {
     this.kpiCards.set([
       { title: 'Total Revenue', value: `₱${summary.totalSales.toLocaleString()}`, change: 0, changeLabel: 'current period' },
-      { title: 'Avg Order Value', value: `₱${summary.averageOrderValue.toFixed(2)}`, change: 0, changeLabel: 'current period' },
-      { title: 'Total Orders', value: summary.orderCount.toString(), change: 0, changeLabel: 'current period' },
+      { title: 'Avg Order Value', value: `₱${summary.averageOrderValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, change: 0, changeLabel: 'current period' },
+      { title: 'Total Orders', value: summary.orderCount.toLocaleString(), change: 0, changeLabel: 'current period' },
       { title: 'Conversion %', value: `${summary.conversionRate.toFixed(1)}%`, change: 0, changeLabel: 'current period' },
     ]);
   }
@@ -108,9 +109,12 @@ export class SalesPage implements OnInit {
         {
           label: 'Revenue',
           data: timeSeries.map(t => t.revenue),
-          fill: false,
-          borderColor: '#42A5F5',
-          tension: 0.4
+          fill: true,
+          borderColor: '#3B82F6',
+          backgroundColor: 'rgba(59, 130, 246, 0.1)',
+          tension: 0.4,
+          pointRadius: 4,
+          pointHoverRadius: 6,
         }
       ]
     };
@@ -119,13 +123,44 @@ export class SalesPage implements OnInit {
   initChartOptions(): void {
     this.revenueChartOptions = {
       plugins: {
-        legend: { display: false }
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (context: any) => {
+              let label = context.dataset.label || '';
+              if (label) label += ': ';
+              if (context.parsed.y !== null) {
+                label += new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(context.parsed.y);
+              }
+              return label;
+            }
+          }
+        }
       },
       scales: {
-        x: { grid: { display: false } },
-        y: { grid: { strokeDashArray: '5, 5' } }
+        x: { 
+          grid: { display: false },
+          ticks: { color: '#64748b' }
+        },
+        y: { 
+          grid: { 
+            color: '#f1f5f9',
+            drawBorder: false
+          },
+          ticks: { 
+            color: '#64748b',
+            callback: (value: any) => {
+              return new Intl.NumberFormat('en-PH', { 
+                style: 'currency', 
+                currency: 'PHP',
+                maximumSignificantDigits: 3 
+              }).format(value);
+            }
+          }
+        }
       },
-      maintainAspectRatio: false
+      maintainAspectRatio: false,
+      responsive: true
     };
   }
 
