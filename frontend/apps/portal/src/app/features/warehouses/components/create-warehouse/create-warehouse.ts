@@ -4,7 +4,7 @@ import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin, of } from 'rxjs';
 import { map, switchMap, catchError, finalize } from 'rxjs/operators';
-import { ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -24,6 +24,7 @@ import { AuthService } from '../../../../core/services/auth-service';
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    FormsModule,
     ButtonModule,
     InputTextModule,
     TextareaModule,
@@ -374,12 +375,12 @@ export class CreateWarehouse implements OnInit {
     ));
 
     const staffToAdd = currentStaffIds
-        .filter(id => !this.originalStaffIds.includes(id))
-        .map(id => ({ id, action: 'add' as const }));
+        .filter((id): id is string => !this.originalStaffIds.includes(id as string))
+        .map((id): { id: string; action: 'add' } => ({ id: id as string, action: 'add' as const }));
 
     const staffToRemove = this.originalStaffIds
-        .filter(id => !currentStaffIds.includes(id))
-        .map(id => ({ id, action: 'remove' as const }));
+        .filter((id): id is string => !currentStaffIds.includes(id as string))
+        .map((id): { id: string; action: 'remove' } => ({ id: id as string, action: 'remove' as const }));
 
     const staffChanges = [...staffToAdd, ...staffToRemove];
 

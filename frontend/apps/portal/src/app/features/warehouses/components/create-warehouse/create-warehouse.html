@@ -128,7 +128,7 @@
     </div>
 
     <div class="staffList" formArrayName="staff">
-      @for (staffControl of staffControls.controls; track i; let i = $index) {
+      @for (staffControl of staffControls.controls; let i = $index; track staffControl) {
         <div class="staffRow" [formGroupName]="i">
           <div class="staffField">
             <label class="fieldLabel" [for]="'staffName-' + i">Name</label>
