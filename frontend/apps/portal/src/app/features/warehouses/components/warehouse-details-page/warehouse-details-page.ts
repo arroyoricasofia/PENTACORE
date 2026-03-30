@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -43,6 +43,7 @@ export class WarehouseDetailsPage implements OnInit {
   private route = inject(ActivatedRoute);
   private warehouseApi = inject(WarehouseApiService);
   private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
 
   warehouseId: string | null = null;
 
@@ -61,25 +62,28 @@ export class WarehouseDetailsPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle('Warehouse Details | Pentacore');
-    this.warehouseId = this.route.snapshot.paramMap.get('id');
+    this.warehouseId = this.route.snapshot.paramMap.get('warehouse_id');
     if (this.warehouseId) {
       this.loadWarehouse(this.warehouseId);
     }
   }
 
   loadWarehouse(id: string): void {
-    this.warehouseApi.get(id).subscribe({
-      next: (data: { warehouse: Warehouse; staff: User[] }) => {
-        const w = data.warehouse;
-        const staff = data.staff;
+    this.warehouseApi.getById(id).subscribe({
+      next: (response: any) => {
+        console.log('Warehouse details response:', response);
+        
+        // Correctly extract warehouse and staff from the response
+        const w = response.warehouse || (response.data && response.data.warehouse) || response.data || response;
+        const staff = response.staff || (response.data && response.data.staff) || [];
 
         this.warehouse = {
-          id: w.id,
-          name: w.name,
+          id: w.id || '',
+          name: w.name || 'N/A',
           status: w.isActive ? 'Operational' : 'Offline',
-          warehouseId: w.id.substring(0, 8).toUpperCase(),
+          warehouseId: w.id ? w.id.substring(0, 8).toUpperCase() : 'N/A',
           dateCreated: w.createdAt ? new Date(w.createdAt) : new Date(),
-          streetAddress: w.address?.street || 'N/A',
+          streetAddress: w.address?.addressLine || w.address?.street || 'N/A',
           city: w.address?.cityMunicipality || 'N/A',
           province: w.address?.province || 'N/A',
           country: w.address?.country?.name || 'N/A',
@@ -94,6 +98,8 @@ export class WarehouseDetailsPage implements OnInit {
             dateAdded: s.createdAt ? new Date(s.createdAt) : null,
           })),
         };
+
+        this.cdr.detectChanges();
       },
       error: (err: HttpErrorResponse) => {
         let detail = 'Failed to load warehouse details.';

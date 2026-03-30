@@ -17,7 +17,7 @@ describe('CreateWarehouse', () => {
   };
 
   const warehouseApiMock = {
-    get: () => of({}),
+    getById: () => of({}),
     create: () => of({ id: 'warehouse-id' }),
     update: () => of({ id: 'warehouse-id' }),
     assignStaff: () => of({}),
