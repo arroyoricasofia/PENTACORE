@@ -5,54 +5,203 @@ import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
 export class SalesService {
+  private readonly excludedStatuses = [
+    CustomerOrderStatus.CANCELLED,
+    CustomerOrderStatus.RETURNED,
+    CustomerOrderStatus.FOR_RETURN,
+    CustomerOrderStatus.FAILED_TRANSIT,
+  ]
+
   async getSales(request: SalesIndexRequest) {
-    const fromDate = request.fromDate ?? DateTime.now().startOf('month').toJSDate()
-    const toDate = request.toDate ?? DateTime.now().toJSDate()
+    try {
+      const fromDate = request.fromDate ?? DateTime.now().startOf('month').toJSDate()
+      const toDate = request.toDate ?? DateTime.now().toJSDate()
 
-    logger.info('Retrieving sales from %s to %s', fromDate, toDate)
+      logger.info('SalesService.getSales: Fetching data from %s to %s', fromDate.toISOString(), toDate.toISOString())
 
-    const excludedStatuses = [
-      CustomerOrderStatus.CANCELLED,
-      CustomerOrderStatus.RETURNED,
-      CustomerOrderStatus.FOR_RETURN,
-      CustomerOrderStatus.FAILED_TRANSIT,
-    ]
+      const [summary, timeSeries, productPerformance, stockoutRisk] = await Promise.all([
+        this.getSalesSummary(fromDate, toDate),
+        this.getSalesTimeSeries(fromDate, toDate, request.groupBy),
+        this.getProductPerformance(fromDate, toDate, request.limit),
+        this.getStockoutRisk(),
+      ])
 
-    const result = await db
-      .from('customer_orders as co')
-      .whereBetween('co.created_at', [fromDate, toDate])
-      .whereNotIn('co.id', (subquery) => {
-        subquery
-          .from('order_status_histories as osh')
-          .select('osh.order_id')
-          .whereIn('osh.status', excludedStatuses)
-          .whereRaw(
-            'osh.created_at = (SELECT MAX(osh2.created_at) FROM order_status_histories osh2 WHERE osh2.order_id = osh.order_id)'
-          )
+      return {
+        summary: {
+          fromDate: fromDate.toISOString(),
+          toDate: toDate.toISOString(),
+          ...summary,
+        },
+        timeSeries,
+        productPerformance,
+        stockoutRisk,
+      }
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getSales: Failed to fetch dashboard data')
+      throw error
+    }
+  }
+
+  private async getSalesSummary(fromDate: Date, toDate: Date) {
+    try {
+      const result = await db
+        .from('customer_orders as co')
+        .whereBetween('co.created_at', [fromDate, toDate])
+        .whereNotIn('co.id', (subquery) => {
+          subquery
+            .from('order_status_histories as osh')
+            .select('osh.order_id')
+            .whereIn('osh.status', this.excludedStatuses)
+            .whereRaw(
+              'osh.created_at = (SELECT MAX(osh2.created_at) FROM order_status_histories osh2 WHERE osh2.order_id = osh.order_id)'
+            )
+        })
+        .select(
+          db.raw('SUM(co.total_amount) as total_sales'),
+          db.raw('SUM(COALESCE(co.shipping_amount, 0)) as total_shipping'),
+          db.raw('COUNT(*) as order_count')
+        )
+        .first()
+
+      const customerCountResult = await db.from('users').where('user_type', 'customer').count('* as count').first()
+
+      const totalSales = Number.parseFloat(result?.total_sales ?? '0')
+      const totalShipping = Number.parseFloat(result?.total_shipping ?? '0')
+      const orderCount = Number.parseInt(result?.order_count ?? '0', 10)
+      const totalCustomers = Number.parseInt(customerCountResult?.count ?? '0', 10)
+
+      const averageOrderValue = orderCount > 0 ? totalSales / orderCount : 0
+      const conversionRate = totalCustomers > 0 ? (orderCount / totalCustomers) * 100 : 0
+
+      return {
+        totalSales,
+        totalShipping,
+        orderCount,
+        averageOrderValue,
+        conversionRate,
+      }
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getSalesSummary: Error')
+      throw error
+    }
+  }
+
+  private async getSalesTimeSeries(fromDate: Date, toDate: Date, groupBy: 'day' | 'week' | 'month' = 'day') {
+    try {
+      const dateFormat = groupBy === 'day' ? 'YYYY-MM-DD' : groupBy === 'week' ? 'IYYY-IW' : 'YYYY-MM'
+      const dateExpr = `TO_CHAR(co.created_at, '${dateFormat}')`
+
+      const results = await db
+        .from('customer_orders as co')
+        .select(db.raw(`${dateExpr} as date`))
+        .select(db.raw('SUM(co.total_amount) as revenue'))
+        .whereBetween('co.created_at', [fromDate, toDate])
+        .whereNotIn('co.id', (subquery) => {
+          subquery
+            .from('order_status_histories as osh')
+            .select('osh.order_id')
+            .whereIn('osh.status', this.excludedStatuses)
+            .whereRaw(
+              'osh.created_at = (SELECT MAX(osh2.created_at) FROM order_status_histories osh2 WHERE osh2.order_id = osh.order_id)'
+            )
+        })
+        .groupByRaw(dateExpr)
+        .orderByRaw(`${dateExpr} asc`)
+
+      return results.map((r) => ({
+        date: r.date,
+        revenue: Number.parseFloat(r.revenue ?? '0'),
+      }))
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getSalesTimeSeries: Error')
+      throw error
+    }
+  }
+
+  private async getProductPerformance(fromDate: Date, toDate: Date, limit: number = 20) {
+    try {
+      const results = await db
+        .from('customer_order_items as coi')
+        .join('customer_orders as co', 'co.id', 'coi.order_id')
+        .join('variations as v', 'v.id', 'coi.variation_id')
+        .select('v.sku', 'v.name as product_name', 'v.price', 'v.buying_price')
+        .select(db.raw('SUM(coi.quantity) as quantity_sold'))
+        .select(db.raw('SUM(coi.total_amount) as revenue'))
+        .whereBetween('co.created_at', [fromDate, toDate])
+        .whereNotIn('co.id', (subquery) => {
+          subquery
+            .from('order_status_histories as osh')
+            .select('osh.order_id')
+            .whereIn('osh.status', this.excludedStatuses)
+            .whereRaw(
+              'osh.created_at = (SELECT MAX(osh2.created_at) FROM order_status_histories osh2 WHERE osh2.order_id = osh.order_id)'
+            )
+        })
+        .groupBy('v.sku', 'v.name', 'v.price', 'v.buying_price')
+        .orderBy('revenue', 'desc')
+        .limit(limit)
+
+      return results.map((r, index) => {
+        const price = Number.parseFloat(r.price ?? '0')
+        const buyingPrice = r.buying_price ? Number.parseFloat(r.buying_price) : 0
+        const revenue = Number.parseFloat(r.revenue ?? '0')
+        const quantitySold = Number.parseInt(r.quantity_sold ?? '0', 10)
+
+        const cmRatio = price > 0 ? (((price - buyingPrice) / price) * 100).toFixed(2) + '%' : '0%'
+        const grossProfit = revenue - (buyingPrice * quantitySold)
+        const gmroi = (buyingPrice * quantitySold) > 0 ? grossProfit / (buyingPrice * quantitySold) : 0
+
+        return {
+          rank: index + 1,
+          sku: r.sku,
+          productName: r.product_name,
+          cmRatio,
+          gmroi: Number.parseFloat(gmroi.toFixed(2)),
+          revenue,
+          quantitySold,
+        }
       })
-      .sum('co.total_amount as totalSales')
-      .sum(db.raw('COALESCE(co.shipping_amount, 0) as "totalShipping"'))
-      .count('* as orderCount')
-      .first()
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getProductPerformance: Error')
+      throw error
+    }
+  }
 
-    const totalSales = Number.parseFloat(result?.totalSales ?? '0')
-    const totalShipping = Number.parseFloat(result?.totalShipping ?? '0')
-    const orderCount = Number.parseInt(result?.orderCount ?? '0', 10)
+  private async getStockoutRisk() {
+    try {
+      const thirtyDaysAgo = DateTime.now().minus({ days: 30 }).toJSDate()
 
-    logger.info(
-      'Sales summary: totalSales=%d, totalShipping=%d, orderCount=%d',
-      totalSales,
-      totalShipping,
-      orderCount
-    )
+      const velocityResults = await db
+        .from('customer_order_items as coi')
+        .join('customer_orders as co', 'co.id', 'coi.order_id')
+        .select('coi.variation_id')
+        .select(db.raw('SUM(coi.quantity) as total_sold'))
+        .where('co.created_at', '>=', thirtyDaysAgo)
+        .groupBy('coi.variation_id')
 
-    return {
-      fromDate:
-        fromDate instanceof Date ? fromDate.toISOString() : DateTime.fromJSDate(fromDate).toISO(),
-      toDate: toDate instanceof Date ? toDate.toISOString() : DateTime.fromJSDate(toDate).toISO(),
-      totalSales,
-      totalShipping,
-      orderCount,
+      const velocities = new Map(velocityResults.map(v => [v.variation_id, Number.parseFloat(v.total_sold ?? '0') / 30]))
+
+      const stocks = await db
+        .from('warehouse_stocks as ws')
+        .join('variations as v', 'v.id', 'ws.variation_id')
+        .select('v.id', 'v.name', 'v.sku')
+        .select(db.raw('SUM(ws.good) as current_stock'))
+        .groupBy('v.id', 'v.name', 'v.sku')
+
+      return stocks.map(s => {
+        const dailyVelocity = velocities.get(s.id) || 0
+        const currentStock = Number.parseInt(s.current_stock ?? '0', 10)
+        const daysLeft = dailyVelocity > 0 ? Math.floor(currentStock / dailyVelocity) : 999
+
+        return {
+          name: s.name,
+          sku: s.sku,
+          daysLeft,
+        }
+      }).filter(s => s.daysLeft < 15).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 5)
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getStockoutRisk: Error')
+      throw error
     }
   }
 }

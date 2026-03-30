@@ -333,4 +333,10 @@ router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
 
 // Sales
-router.get('/sales', [controllers.Sales, 'index']).use(middleware.auth())
+router.group(() => {
+  router.get('/sales', [controllers.Sales, 'index'])
+  router.get('/sales/summary', [controllers.Sales, 'summary'])
+  router.get('/sales/time-series', [controllers.Sales, 'timeSeries'])
+  router.get('/sales/performance', [controllers.Sales, 'performance'])
+  router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
+}).use(middleware.auth())

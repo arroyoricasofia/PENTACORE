@@ -224,6 +224,10 @@ export type ScannedRoutes = {
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
+    'sales.summary': { paramsTuple?: []; params?: {} }
+    'sales.time_series': { paramsTuple?: []; params?: {} }
+    'sales.performance': { paramsTuple?: []; params?: {} }
+    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -296,6 +300,10 @@ export type ScannedRoutes = {
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
+    'sales.summary': { paramsTuple?: []; params?: {} }
+    'sales.time_series': { paramsTuple?: []; params?: {} }
+    'sales.performance': { paramsTuple?: []; params?: {} }
+    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -368,6 +376,10 @@ export type ScannedRoutes = {
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
+    'sales.summary': { paramsTuple?: []; params?: {} }
+    'sales.time_series': { paramsTuple?: []; params?: {} }
+    'sales.performance': { paramsTuple?: []; params?: {} }
+    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'subscribe': { paramsTuple?: []; params?: {} }
