@@ -1,6 +1,6 @@
 ﻿export enum WarehouseReleaseQueueStatus {
     WAITING = 'waiting',
     COMPLETED = 'completed',
-    PROCESSING = 'processed',
+    PROCESSING = 'processing',
     SKIPPED = 'skipped',
 }

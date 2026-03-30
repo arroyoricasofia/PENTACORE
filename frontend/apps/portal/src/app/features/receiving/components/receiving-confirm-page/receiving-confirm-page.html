@@ -1,18 +1,17 @@
 <div class="receivingConfirmPage">
   <div class="pageTitle">
-    <p-button
-      variant="text"
-      [rounded]="true"
-      icon="pi pi-angle-left"
-      (click)="onCancel()"
-    />
-    <p>Confirm Receiving</p>
+    <p-button icon="pi pi-arrow-left" [rounded]="true" [text]="true" (onClick)="onCancel()" />
+    <p>Confirm Shipment Receipt</p>
   </div>
 
-  @if (order) {
+  @if (order && !isLoading) {
     <div class="topSection">
       <div class="requestCard">
-        <div class="cardTitle">Receive Request</div>
+        <div class="cardTitle">Order Information</div>
+        <div class="formRow">
+          <span class="formLabel">Reference:</span>
+          <span class="formValue">{{ order.id }}</span>
+        </div>
         <div class="formRow">
           <span class="formLabel">Type:</span>
           <span class="formValue">{{ isPurchaseOrder ? 'Purchase Order' : 'Transfer Order' }}</span>
@@ -24,94 +23,115 @@
         <div class="formRow">
           <span class="formLabel">Status:</span>
           <span class="statusChip" [ngClass]="getStatusClass(order.status)">
-            {{ statusLabel }}
+            {{ getStatusLabel(order.status) }}
           </span>
-        </div>
-        <div class="statsRow">
-          <div class="statGroup">
-            <span class="statLabel">Items</span>
-            <span class="statValue">{{ items.length }} Products</span>
-          </div>
-          <div class="statGroup">
-            <span class="statLabel">Units</span>
-            <span class="statValue">{{ totals.expected }} Units</span>
-          </div>
         </div>
       </div>
 
       <div class="infoCard">
-        <div class="cardTitle">System Information</div>
+        <div class="cardTitle">Instructions</div>
         <p class="infoText">
-          Arrival Date, Verification Date, and Assistant Administrator will be automatically recorded by the system upon completion.
+          Please verify each item's condition. Enter the quantity of units that are in <strong>Good</strong>,
+          <strong>Damaged</strong>, or <strong>Semi-Damaged</strong> condition.
+          Expected amounts represent the quantities stated in the original shipment.
+        </p>
+        <p class="infoText">
+          If items arrived that were not in the order, use the "Add Item" button below.
         </p>
       </div>
     </div>
 
     <div class="section verificationSection">
-      <div class="sectionTitle">Items Verification</div>
+      <div class="sectionHeaderRow">
+        <div class="sectionTitle">Items Verification</div>
+        <div class="sectionActions">
+          <p-button
+            label="Add Item Not in Order"
+            icon="pi pi-plus"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="onOpenVariationSelector()"
+          />
+        </div>
+      </div>
       <table class="verificationTable">
         <thead>
           <tr class="tableHeaderRow">
             <th class="colProduct">Product</th>
             <th class="colExpected">Expected</th>
-            <th class="colReceived">Received</th>
-            <th class="colDifference">Difference</th>
+            <th class="colGood">Good</th>
             <th class="colDamaged">Damaged</th>
+            <th class="colSemi">Semi Damaged</th>
+            <th class="colTotal">Total</th>
+            <th class="colDifference">Diff</th>
+            <th class="colActions"></th>
           </tr>
         </thead>
         <tbody>
           @for (item of items; track item.id) {
             <tr class="tableRow" [ngClass]="getRowClass(item)">
               <td class="colProduct">
-                <p class="itemName">{{ item.productName }}</p>
-                <p class="itemVariant">{{ item.variant }}</p>
-                <p class="itemSku">{{ item.sku }}</p>
+                <div class="productCell">
+                  @if (item.receivingType === 'unexpected') {
+                    <p-tag value="UNEXPECTED" severity="warn" [style]="{'font-size': '10px', 'margin-bottom': '4px'}" />
+                  }
+                  <p class="itemName">{{ item.productName }}</p>
+                  <p class="itemVariant">{{ item.variant }}</p>
+                  <p class="itemSku">{{ item.sku }}</p>
+                </div>
               </td>
               <td class="colExpected">
                 <span class="expectedQty">{{ item.amount }}</span>
               </td>
-              <td class="colReceived">
+              <td class="colGood">
                 <p-inputnumber
-                  [(ngModel)]="item.received"
+                  [(ngModel)]="item.good"
                   [showButtons]="true"
                   [min]="0"
                   size="small"
-                  inputStyleClass="receivedInput"
-                  (ngModelChange)="onReceivedChange()"
+                  inputStyleClass="qtyInput"
+                  (ngModelChange)="recalcTotals()"
                 />
+              </td>
+              <td class="colDamaged">
+                <p-inputnumber
+                  [(ngModel)]="item.damaged"
+                  [showButtons]="true"
+                  [min]="0"
+                  size="small"
+                  inputStyleClass="qtyInput"
+                  (ngModelChange)="recalcTotals()"
+                />
+              </td>
+              <td class="colSemi">
+                <p-inputnumber
+                  [(ngModel)]="item.semiDamaged"
+                  [showButtons]="true"
+                  [min]="0"
+                  size="small"
+                  inputStyleClass="qtyInput"
+                  (ngModelChange)="recalcTotals()"
+                />
+              </td>
+              <td class="colTotal">
+                <span class="totalValue">{{ item.totalReceived }}</span>
               </td>
               <td class="colDifference">
                 <span class="diffValue" [ngClass]="getDiffClass(item)">
                   {{ getDifference(item) }}
                 </span>
               </td>
-              <td class="colDamaged">
-                <div class="damagedGroup">
-                  <div class="damageField">
-                    <label class="damagedLabel" for="damaged-{{item.id}}">Damaged:</label>
-                    <p-inputnumber
-                      [id]="'damaged-' + item.id"
-                      [(ngModel)]="item.damaged"
-                      [showButtons]="true"
-                      [min]="0"
-                      size="small"
-                      inputStyleClass="damagedInput"
-                      (ngModelChange)="recalcTotals()"
-                    />
-                  </div>
-                  <div class="damageField">
-                    <label class="damagedLabel" for="semiDamaged-{{item.id}}">Semi Damaged:</label>
-                    <p-inputnumber
-                      [id]="'semiDamaged-' + item.id"
-                      [(ngModel)]="item.semiDamaged"
-                      [showButtons]="true"
-                      [min]="0"
-                      size="small"
-                      inputStyleClass="damagedInput"
-                      (ngModelChange)="recalcTotals()"
-                    />
-                  </div>
-                </div>
+              <td class="colActions">
+                @if (item.receivingType === 'unexpected') {
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    [rounded]="true"
+                    (onClick)="removeUnexpectedItem(item)"
+                  />
+                }
               </td>
             </tr>
           }
@@ -120,34 +140,31 @@
     </div>
 
     <div class="section confirmationSection">
-      <div class="sectionTitle">Confirmation</div>
-
+      <div class="sectionTitle">Final Confirmation</div>
       <div class="confirmationBody">
         <div class="confirmationForm">
           <div class="formField">
-            <label class="fieldLabel" for="supervisor-select">Warehouse Supervisor <span class="required">*</span></label>
+            <label class="fieldLabel" for="supervisor">Receiving Supervisor <span class="required">*</span></label>
             <p-select
-              id="supervisor-select"
-              [options]="supervisorOptions"
+              id="supervisor"
+              inputId="supervisor"
               [(ngModel)]="confirmation.warehouseSupervisor"
-              optionLabel="label"
-              optionValue="value"
+              [options]="supervisorOptions"
               placeholder="Select supervisor"
-              class="w-full"
+              [style]="{ width: '100%' }"
+              [appendTo]="'body'"
             />
             @if (submitted && !confirmation.warehouseSupervisor) {
-              <span class="error-msg">Warehouse Supervisor is required</span>
+              <small class="error-msg">Supervisor is required</small>
             }
           </div>
-
           <div class="formField">
-            <label class="fieldLabel" for="verification-notes">Verification Notes</label>
+            <label class="fieldLabel" for="notes">Receiver's Notes</label>
             <textarea
-              id="verification-notes"
+              id="notes"
+              class="notesInput"
               [(ngModel)]="confirmation.notes"
-              placeholder="Enter notes here"
-              class="notesInput w-full"
-              rows="4"
+              placeholder="Add any specific observations about the shipment condition..."
             ></textarea>
           </div>
         </div>
@@ -156,26 +173,22 @@
           <div class="totalsRow">
             <div class="totalItem">
               <span class="totalLabel">Expected</span>
-              <span class="totalValue">{{ totals.expected }} Units</span>
+              <span class="totalValLarge">{{ totals.expected }}</span>
             </div>
             <div class="totalItem">
-              <span class="totalLabel">Received</span>
-              <span class="totalValue">{{ totals.received }} Units</span>
-            </div>
-            <div class="totalItem">
-              <span class="totalLabel">Usable Stock</span>
-              <span class="totalValue">{{ totals.usableStock }} Units</span>
+              <span class="totalLabel">Total Received</span>
+              <span class="totalValLarge">{{ totals.totalReceived }}</span>
             </div>
           </div>
 
           @if (discrepancies.length > 0) {
             <div class="discrepancyBox">
               <div class="discrepancyHeader">
-                <i class="pi pi-exclamation-triangle discIcon"></i>
-                <span class="discTitle">Discrepancies Detected</span>
+                <i class="pi pi-exclamation-triangle"></i>
+                <span>Discrepancy Detected</span>
               </div>
               <ul class="discrepancyList">
-                @for (msg of discrepancies; track $index) {
+                @for (msg of discrepancies; track msg) {
                   <li>{{ msg }}</li>
                 }
               </ul>
@@ -186,7 +199,7 @@
     </div>
 
     <div class="formFooter">
-      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="onCancel()" />
       <p-button
         [label]="isPurchaseOrder ? 'Confirm Order' : 'Confirm Transfer'"
         severity="primary"
@@ -194,15 +207,22 @@
         (onClick)="onConfirm()"
       />
     </div>
+
+    <app-select-from-inventory-modal
+      [(visible)]="isVariationSelectorVisible"
+      [warehouseId]="order.warehouseId"
+      (itemsSelected)="onVariationsSelected($event)"
+    />
   } @else if (isLoading) {
-    <div class="section">
-      <p-skeleton width="100%" height="25rem" />
+    <div class="skeletonContainer">
+      <p-skeleton width="100%" height="200px" styleClass="mb-4" />
+      <p-skeleton width="100%" height="400px" />
     </div>
-  } @else {
-    <div class="section loadError">
-      <p>{{ loadError || 'Unable to load order details' }}</p>
-      <p-button label="Back to Receiving" (onClick)="navigateToReceive()" />
+  } @else if (loadError) {
+    <div class="loadError">
+      <i class="pi pi-exclamation-circle" style="font-size: 3rem"></i>
+      <p>{{ loadError }}</p>
+      <p-button label="Back to List" (onClick)="navigateToReceive()" />
     </div>
   }
 </div>
-<p-toast />

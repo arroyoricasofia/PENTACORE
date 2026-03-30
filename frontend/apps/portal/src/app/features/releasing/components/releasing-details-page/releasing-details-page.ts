@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,49 +9,35 @@ import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SplitButtonModule } from 'primeng/splitbutton';
-import { ConfirmationService, MenuItem } from 'primeng/api';
+import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ToastModule } from 'primeng/toast';
+import { ImageModule } from 'primeng/image';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+import { ReleasingApiService } from '../../services/releasing-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
-interface OrderInfo {
-  customerName: string;
-  orderNumber: string;
-  orderDate: Date;
-  phoneNumber: string;
-  salesManager: string;
-  barangayCity: string;
-  companyName: string;
-  address: string;
-}
-
-interface ReleaseHistoryItem {
-  productName: string;
-  variant: string;
-  sku: string;
-  quantity: number;
-}
-
-interface ReleaseHistory {
-  releaseId: string;
-  date: Date;
-  releasedBy: string;
-  items: ReleaseHistoryItem[];
-  images: string[];
-}
+import {
+  CustomerOrder,
+  CustomerOrderStatus,
+  ReleaseForm,
+  User,
+  Warehouse,
+  WarehouseReleaseQueueDto,
+  WarehouseReleaseQueueStatus,
+} from '@pentacore/models';
+import { Subject, takeUntil } from 'rxjs';
 
 interface ReleasingItem {
-  id: string;
+  id: number;
+  variationId: number;
   productName: string;
   variant: string;
   sku: string;
-  available: number;
   totalUnits: number;
+  releasedAlready: number;
   releaseQuantity: number | null;
   selected: boolean;
-}
-
-interface ConfirmationItem {
-  label: string;
-  qty: string;
 }
 
 interface UploadedImage {
@@ -59,11 +45,9 @@ interface UploadedImage {
   file: File;
 }
 
-interface Warehouse {
-  name: string;
-}
 @Component({
   selector: 'app-releasing-details-page',
+  standalone: true,
   imports: [
     CommonModule,
     DatePipe,
@@ -75,203 +59,502 @@ interface Warehouse {
     InputNumberModule,
     SplitButtonModule,
     ConfirmDialogModule,
+    ToastModule,
+    ImageModule,
   ],
-  providers: [ConfirmationService],
+  providers: [ConfirmationService, MessageService],
   templateUrl: './releasing-details-page.html',
   styleUrl: './releasing-details-page.scss',
 })
-export class ReleasingDetailsPage implements OnInit {
+export class ReleasingDetailsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
-
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
+  private apiService = inject(ReleasingApiService);
+  private warehouseApi = inject(WarehouseApiService);
+  private cdr = inject(ChangeDetectorRef);
+  private destroy$ = new Subject<void>();
 
   orderId: string | null = null;
   isReadOnly = false;
+  order: CustomerOrder | null = null;
+  isLoading = true;
+  loading = false;
+  readonly getImageUrl = getImageUrl;
 
-  forReleaseStyle = {
-    backgroundColor: '#dcfce7',
-    color: '#15803d',
-    border: '1.5px solid #86efac',
-    borderRadius: '1rem',
-    fontSize: '0.78rem',
-    fontWeight: '500',
-    padding: '0.25rem 0.75rem',
-  };
+  warehouseOptions: Warehouse[] = [];
+  selectedWarehouseId: string | null = null;
 
-  receiptMenuItems: MenuItem[] = [
-    {
-      label: 'Download',
-      command: () => this.onDownloadReceipt(),
-    },
-    {
-      label: 'Print',
-      command: () => this.onPrintReceipt(),
-    },
-  ];
+  releasingItems: ReleasingItem[] = [];
+  releaseHistory: ReleaseForm[] = [];
+  releaseImages: UploadedImage[] = [];
+  expandedHistoryImages = new Set<string>();
 
-  warehouseOptions: Warehouse[] = [
-    { name: 'Warehouse A' },
-    { name: 'Warehouse B' },
-    { name: 'Warehouse C' },
-  ];
-  selectedWarehouse: Warehouse = { name: 'Warehouse A' };
-  selectedReceiptOption: MenuItem | null = null;
+  warehouseStaff: User[] = [];
+  selectedCheckerId: string | null = null;
 
-  order: OrderInfo = {
-    customerName: 'Juan Dela Cruz',
-    orderNumber: '4839',
-    orderDate: new Date('2025-12-20'),
-    phoneNumber: '09xxxxxxxx',
-    salesManager: 'Agent1',
-    barangayCity: 'Novaliches, Quezon City',
-    companyName: 'ABC Company',
-    address: '1024 Street',
-  };
-
-  releaseHistory: ReleaseHistory[] = [
-    {
-      releaseId: 'REL-2026-002',
-      date: new Date('2026-01-05T13:16:00'),
-      releasedBy: '',
-      items: [
-        {
-          productName: 'Oak Marine Plywood',
-          variant: 'Oak, 4x8 ft, 1/4 8mm',
-          sku: 'MP01-4X8-OAK-6MM',
-          quantity: 10,
-        },
-      ],
-      images: ['', ''],
-    },
-  ];
-
-  releasingItems: ReleasingItem[] = [
-    {
-      id: '1',
-      productName: 'Oak Marine Plywood',
-      variant: 'Oak, 4x8 ft, 1/4 8mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      available: 200,
-      totalUnits: 8,
-      releaseQuantity: null,
-      selected: true,
-    },
-    {
-      id: '2',
-      productName: 'Oak Marine Plywood',
-      variant: 'Oak, 4x8 ft, 1/4 8mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      available: 200,
-      totalUnits: 8,
-      releaseQuantity: null,
-      selected: false,
-    },
-    {
-      id: '3',
-      productName: 'Oak Marine Plywood',
-      variant: 'Oak, 4x8 ft, 1/4 8mm',
-      sku: 'MP01-4X8-OAK-6MM',
-      available: 200,
-      totalUnits: 8,
-      releaseQuantity: null,
-      selected: false,
-    },
-  ];
-
-  confirmationItems: ConfirmationItem[] = [
-    { label: 'Oak Marine Plywood - Oak  |  4x8 ft  |  1/4 8mm', qty: '8 Units' },
-    { label: 'Oak Edgeband - 1mm', qty: '40 Feet' },
-  ];
-
-  totalReleasing = '2 Items, 8 Units, 40 Feet';
-  releaseImages: UploadedImage[] = [{ preview: '', file: new File([], '') }];
+  /** Active queue entry for this order (if any) */
+  activeQueueEntry: WarehouseReleaseQueueDto | null = null;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Releasing Details | Pentacore');
-    this.orderId = this.route.snapshot.queryParamMap.get('id');
+    this.titleService.setTitle('Release Details | Pentacore');
+    this.orderId = this.route.snapshot.paramMap.get('order-id');
     this.isReadOnly = this.route.snapshot.queryParamMap.get('mode') === 'view';
-    // TODO: fetch order details by this.orderId
+
+    this.loadWarehouses();
+    if (this.orderId) {
+      this.loadOrderDetails(this.orderId);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  loadWarehouses(): void {
+    this.warehouseApi
+      .getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((warehouses) => {
+        this.warehouseOptions = warehouses;
+        this.cdr.detectChanges();
+
+        if (this.selectedWarehouseId) {
+          this.loadWarehouseStaff(this.selectedWarehouseId)
+        }
+      });
+  }
+
+  onWarehouseChange(): void {
+    if (this.selectedWarehouseId) {
+      this.loadWarehouseStaff(this.selectedWarehouseId);
+    } else {
+      this.warehouseStaff = [];
+      this.selectedCheckerId = null;
+    }
+  }
+
+  loadWarehouseStaff(warehouseId: string): void {
+    this.warehouseApi
+      .get(warehouseId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.warehouseStaff = res.staff || [];
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  loadOrderDetails(id: string): void {
+    if (!this.order) {
+      this.isLoading = true;
+    }
+    this.loading = true;
+    this.cdr.detectChanges();
+
+    this.apiService
+      .getOrderReleases(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (order) => {
+          this.order = order;
+          this.releaseHistory = order.releaseForms || [];
+          this.selectedWarehouseId = order.warehouseId;
+
+          if (this.selectedWarehouseId && this.warehouseOptions.length) {
+             this.loadWarehouseStaff(this.selectedWarehouseId);
+          }
+
+          // Determine active queue entry
+          const queueEntries = order.queue || [];
+          this.activeQueueEntry =
+            queueEntries.find(
+              (q) =>
+                q.status === WarehouseReleaseQueueStatus.WAITING ||
+                q.status === WarehouseReleaseQueueStatus.PROCESSING,
+            ) ?? null;
+
+          // Map items to releasing items
+          this.releasingItems = (order.items || []).map((item) => ({
+            id: item.id,
+            variationId: item.variationId,
+            productName: item.variation?.product?.name || 'Unknown',
+            variant: item.variation?.name || 'Default',
+            sku: item.variation?.sku || 'N/A',
+            totalUnits: item.quantity,
+            releasedAlready: item.releasedQuantity || 0,
+            releaseQuantity: null,
+            selected: false,
+          }));
+
+          this.isLoading = false;
+          this.loading = false;
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.isLoading = false;
+          this.loading = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load order details',
+          });
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  // ── Status Helpers ───────────────────────────────────────
+  getStatusLabel(): string {
+    if (!this.order?.status) return 'Unknown';
+    switch (this.order.status) {
+      case CustomerOrderStatus.FOR_PICKUP:
+        return 'For Pickup';
+      case CustomerOrderStatus.FOR_DELIVERY:
+        return 'For Delivery';
+      case CustomerOrderStatus.IN_TRANSIT:
+        return 'In Transit';
+      case CustomerOrderStatus.COMPLETED:
+        return 'Completed';
+      case CustomerOrderStatus.CANCELLED:
+        return 'Cancelled';
+      case CustomerOrderStatus.CANCEL_REQUESTED:
+        return 'Cancel Requested';
+      case CustomerOrderStatus.FOR_RETURN:
+        return 'For Return';
+      default:
+        return this.order.status;
+    }
+  }
+
+  getStatusStyle(): Record<string, string> {
+    const status = this.order?.status;
+    if (
+      status === CustomerOrderStatus.FOR_PICKUP ||
+      status === CustomerOrderStatus.FOR_DELIVERY
+    ) {
+      return {
+        backgroundColor: '#dcfce7',
+        color: '#15803d',
+        border: '1.5px solid #86efac',
+        borderRadius: '1rem',
+        fontSize: '0.78rem',
+        fontWeight: '500',
+        padding: '0.25rem 0.75rem',
+      };
+    }
+    if (status === CustomerOrderStatus.COMPLETED) {
+      return {
+        backgroundColor: '#dbeafe',
+        color: '#1d4ed8',
+        border: '1.5px solid #93c5fd',
+        borderRadius: '1rem',
+        fontSize: '0.78rem',
+        fontWeight: '500',
+        padding: '0.25rem 0.75rem',
+      };
+    }
+    return {
+      backgroundColor: '#f3f4f6',
+      color: '#374151',
+      border: '1.5px solid #d1d5db',
+      borderRadius: '1rem',
+      fontSize: '0.78rem',
+      fontWeight: '500',
+      padding: '0.25rem 0.75rem',
+    };
+  }
+
+  getFulfillmentLabel(): string {
+    if (!this.order?.status) return 'N/A';
+    if (this.order.status === CustomerOrderStatus.FOR_PICKUP) return 'Pick up';
+    if (this.order.status === CustomerOrderStatus.FOR_DELIVERY) return 'Delivery';
+    return this.order.shippingMethod || 'N/A';
+  }
+
+  get isFullyReleased(): boolean {
+    return this.releasingItems.every((i) => i.releasedAlready >= i.totalUnits);
+  }
+
+  get isInQueue(): boolean {
+    return this.activeQueueEntry !== null;
+  }
+
+  get canRelease(): boolean {
+    return this.activeQueueEntry?.status === WarehouseReleaseQueueStatus.PROCESSING;
+  }
+
+  get isConfirmDisabled(): boolean {
+    if (this.isLoading) return true;
+    if (!this.canRelease) return true;
+
+    const hasItems = this.selectedItems.length > 0;
+    const hasChecker = !!this.selectedCheckerId;
+    return !hasItems || !hasChecker;
+  }
+
+  // ── Queue Actions ────────────────────────────────────────
+  onAddToQueue(): void {
+    if (!this.order || !this.selectedWarehouseId) return;
+
+    this.apiService
+      .addToQueue(this.order.trackingIdNumber, this.selectedWarehouseId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Queued',
+            detail: 'Order added to release queue',
+          });
+          if (this.orderId) this.loadOrderDetails(this.orderId);
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to add order to queue',
+          });
+        },
+      });
   }
 
   onRemoveFromQueue(): void {
-    console.log('Remove from queue');
+    if (!this.activeQueueEntry) return;
+
+    this.apiService
+      .cancelQueue(this.activeQueueEntry.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'info',
+            summary: 'Removed',
+            detail: 'Order removed from release queue',
+          });
+          if (this.orderId) this.loadOrderDetails(this.orderId);
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to remove from queue',
+          });
+        },
+      });
   }
 
-  onAddToReleaseQueue(): void {
-    console.log('Add to release queue');
+  onBeginProcessing(): void {
+    if (!this.activeQueueEntry) return;
+
+    this.apiService
+      .beginProcessing(this.activeQueueEntry.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Processing Started',
+            detail: 'Order is now in the processing state',
+          });
+          if (this.orderId) this.loadOrderDetails(this.orderId);
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to start processing',
+          });
+        },
+      });
   }
 
-  onDownloadReceipt(): void {
-    console.log('Download receipt');
+  // ── Receipt ──────────────────────────────────────────────
+  getReceiptMenuItems(releaseId: string): MenuItem[] {
+    return [
+      {
+        label: 'Download',
+        icon: 'pi pi-download',
+        command: () => this.onDownloadReceipt(releaseId),
+      },
+      {
+        label: 'Print',
+        icon: 'pi pi-print',
+        command: () => this.onPrintReceipt(releaseId),
+      },
+    ];
   }
 
-  onPrintReceipt(): void {
-    console.log('Print receipt');
+  toggleHistoryImages(id: string): void {
+    if (this.expandedHistoryImages.has(id)) {
+      this.expandedHistoryImages.delete(id);
+    } else {
+      this.expandedHistoryImages.add(id);
+    }
+    this.cdr.detectChanges();
   }
 
+  isHistoryImagesExpanded(id: string): boolean {
+    return this.expandedHistoryImages.has(id);
+  }
+
+  onDownloadReceipt(releaseId: string): void {
+    this.apiService.downloadPdf(releaseId).subscribe((blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Release-${releaseId}.pdf`;
+      a.click();
+    });
+  }
+
+  onPrintReceipt(releaseId: string): void {
+    this.apiService.downloadPdf(releaseId).subscribe((blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = url;
+      document.body.appendChild(iframe);
+      iframe.contentWindow?.print();
+    });
+  }
+
+  // ── Item Selection ───────────────────────────────────────
   selectAll(): void {
-    this.releasingItems.forEach(item => (item.selected = true));
+    this.releasingItems.forEach((item) => {
+      if (item.totalUnits > item.releasedAlready) {
+        item.selected = true;
+        item.releaseQuantity = item.totalUnits - item.releasedAlready;
+      }
+    });
   }
 
   deselectAll(): void {
-    this.releasingItems.forEach(item => (item.selected = false));
+    this.releasingItems.forEach((item) => {
+      item.selected = false;
+      item.releaseQuantity = null;
+    });
   }
 
   onItemSelectionChange(item: ReleasingItem): void {
-    if (!item.selected) {
+    if (item.selected) {
+      item.releaseQuantity = item.totalUnits - item.releasedAlready;
+    } else {
       item.releaseQuantity = null;
     }
   }
 
+  // ── Image Upload ─────────────────────────────────────────
   onReleaseImageUpload(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files) return;
-    Array.from(input.files).forEach(file => {
+    Array.from(input.files).forEach((file) => {
       this.releaseImages.push({ file, preview: URL.createObjectURL(file) });
     });
     input.value = '';
   }
 
+  onRemoveImage(index: number): void {
+    this.releaseImages.splice(index, 1);
+  }
+
+  private resetForm(): void {
+    this.selectedCheckerId = null;
+    this.releaseImages = [];
+    this.cdr.detectChanges();
+  }
+
+  // ── Confirmation ─────────────────────────────────────────
+  get selectedItems(): ReleasingItem[] {
+    return this.releasingItems.filter(
+      (i) => i.selected && (i.releaseQuantity || 0) > 0,
+    );
+  }
+
+  get totalReleasing(): string {
+    const selected = this.selectedItems;
+    const totalUnits = selected.reduce(
+      (sum, i) => sum + (i.releaseQuantity || 0),
+      0,
+    );
+    return `${selected.length} Items, ${totalUnits} Units`;
+  }
+
   onCancel(): void {
-    this.confirmationService.confirm({
-      message: 'Are you sure you want to leave? Any unsaved changes will be lost.',
-      header: 'Leave Page',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Leave',
-      rejectLabel: 'Stay',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['/releasing']),
+    this.router.navigate(['/releasing'], {
+      queryParams: this.route.snapshot.queryParams
     });
   }
 
   onConfirmRelease(): void {
-    console.log('Confirm release');
-  }
-
-  onReceiptOptionSelect(event: { value: MenuItem }): void {
-    if (event.value && event.value.command) {
-      event.value.command({ originalEvent: new Event('select'), item: event.value });
-      this.selectedReceiptOption = null; // Reset selection after command
+    const selected = this.selectedItems;
+    if (selected.length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'No Items Selected',
+        detail: 'Please select items and set release quantities.',
+      });
+      return;
     }
+    if (!this.selectedCheckerId) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Checker Required',
+        detail: 'Please select a warehouse staff who checked this release.',
+      });
+      return;
+    }
+    if (!this.selectedWarehouseId || !this.orderId) return;
+
+    this.confirmationService.confirm({
+      header: 'Confirm Release',
+      message: `Are you sure you want to release ${selected.length} item(s)? This action will reduce inventory levels.`,
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        const items: Record<string, number> = {};
+        selected.forEach((i) => {
+          items[String(i.id)] = i.releaseQuantity || 0;
+        });
+
+        const dto = {
+          customerOrderId: this.order!.id,
+          warehouseId: this.selectedWarehouseId!,
+          checkedBy: this.selectedCheckerId!,
+          items,
+        };
+
+        const images = this.releaseImages.map(img => img.file);
+
+        this.apiService.store(dto, images).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Released',
+              detail: 'Items released successfully',
+            });
+            this.resetForm();
+            // Reload to show changes
+            if (this.orderId) this.loadOrderDetails(this.orderId);
+          },
+          error: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to release items',
+            });
+          },
+        });
+      },
+    });
   }
 
   navigateToRelease(): void {
-    if (this.isReadOnly) {
-      this.router.navigate(['/releasing']);
-      return;
-    }
-    this.confirmationService.confirm({
-      message: 'Are you sure you want to leave? Any unsaved changes will be lost.',
-      header: 'Leave Page',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Leave',
-      rejectLabel: 'Stay',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['/releasing']),
+    this.router.navigate(['/releasing'], {
+      queryParams: this.route.snapshot.queryParams
     });
   }
 }

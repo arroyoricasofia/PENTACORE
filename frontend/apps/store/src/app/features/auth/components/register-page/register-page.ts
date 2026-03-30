@@ -88,9 +88,13 @@ export class RegisterPage implements OnInit {
         this.loading.set(false);
         this.router.navigate(['']);
       },
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
-        this.serverError.set('An Error Occurred, please try again');
+        if (err?.status === 409) {
+          this.serverError.set('This email is already registered. Please login or use a different email.');
+        } else {
+          this.serverError.set('An Error Occurred, please try again');
+        }
       },
     });
   }

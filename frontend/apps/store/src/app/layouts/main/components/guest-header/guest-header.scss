@@ -1,21 +1,21 @@
 nav {
-  //.nav-links {
-  //  display: flex;
-  //  justify-content: flex-end;
-  //  align-items: flex-end;
-  //  background-color: var(--p-blue-600);
-  //  color: var(--p-white-50);
-  //
-  //  a {
-  //    padding: 0.2rem 1rem;
-  //  }
-  //}
   .search-container {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 2rem;
+    gap: 1rem;
     background-color: transparent;
+    flex-wrap: wrap;
+    padding: 0.5rem 0;
+
+    /* Top row: logo + icons — always in one line */
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 1;
+      min-width: 0;
+    }
 
     .company-name {
       display: flex;
@@ -26,16 +26,36 @@ nav {
       color: var(--p-blue-600);
       gap: 0.5rem;
       margin: 0 1rem;
+      cursor: pointer;
+      white-space: nowrap;
 
       img {
         width: 50px;
       }
     }
 
+    .icon-group {
+      display: flex;
+      align-items: center;
+
+      a {
+        display: flex;
+        align-items: center;
+        padding: 0.25rem;
+      }
+    }
+
+    i {
+      font-size: x-large;
+      color: var(--p-blue-600);
+      margin: 0 1rem;
+    }
+
+    /* Search bar */
     .search {
       display: flex;
       flex-wrap: wrap;
-      padding: 1rem;
+      padding: 0.5rem 1rem;
       width: 100%;
       max-width: 500px;
       min-width: 100px;
@@ -48,11 +68,103 @@ nav {
         }
       }
     }
+  }
 
-    i {
-      font-size: x-large;
-      color: var(--p-blue-600);
-      margin: 0 1rem;
+  /* =========================================
+     RESPONSIVE
+     ========================================= */
+
+  /* Tablet and above: search bar stays beside the top-row */
+  @media (min-width: 769px) {
+    .search-container {
+      flex-wrap: nowrap;
+      flex-direction: row;
+      align-items: center;
+
+      .top-row {
+        flex: 0 0 auto;
+        width: auto;
+
+        /* Icons stay visible inside top-row on all screen sizes */
+        .icon-group {
+          display: flex;
+        }
+      }
+
+      .search {
+        flex: 1;
+        padding: 1rem;
+      }
+    }
+  }
+
+  /* Tablet-specific: larger header elements */
+  @media (min-width: 769px) and (max-width: 1024px) {
+    .search-container {
+      padding: 0.75rem 0;
+
+      .company-name {
+        font-size: 26px;
+        margin: 0 1.25rem;
+
+        img {
+          width: 48px;
+        }
+      }
+
+      i {
+        font-size: 2rem;
+        margin: 0 0.9rem;
+      }
+
+      .search {
+        padding: 0.75rem 1.25rem;
+
+        input {
+          font-size: 1rem;
+          padding: 0.75rem 1rem;
+        }
+      }
+    }
+  }
+
+  /* Mobile: stack search below logo+icons row */
+  @media (max-width: 768px) {
+    .search-container {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 0;
+
+      .top-row {
+        width: 100%;
+        padding: 0.5rem 0;
+      }
+
+      .company-name {
+        font-size: 20px;
+        margin: 0 0.75rem;
+
+        img {
+          width: 36px;
+        }
+
+        p {
+          display: none;
+        }
+      }
+
+      i {
+        font-size: 1.75rem;
+        margin: 0 0.6rem;
+      }
+
+      .search {
+        width: 100%;
+        max-width: 100%;
+        padding: 0.4rem 0.75rem 0.75rem;
+        box-sizing: border-box;
+      }
     }
   }
 }

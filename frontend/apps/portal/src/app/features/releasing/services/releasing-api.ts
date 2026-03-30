@@ -10,11 +10,12 @@ import {
   ReleaseForm,
   WarehouseReleaseQueueDto,
 } from '@pentacore/models';
-import { map, Observable } from 'rxjs';
+import { map, Observable, tap } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
+import { TransmitService } from '../../../shared/services/transmit.service';
 
 interface ReleasingPageResponse {
-  data: ReleaseForm[];
+  data: CustomerOrder[];
   meta: Meta;
 }
 
@@ -23,21 +24,42 @@ interface ReleasingPageResponse {
 })
 export class ReleasingApiService {
   private http = inject(HttpClient);
+  private transmitService = inject(TransmitService);
   private base = 'releasing';
 
-  getAll(params?: CustomerOrderReleaseIndex): Observable<{ releasing: ReleaseForm[]; meta: Meta }> {
+  getAll(params?: CustomerOrderReleaseIndex): Observable<{ releasing: CustomerOrder[]; meta: Meta }> {
     const httpParams = createParams(params);
+    console.log('[ReleasingApiService] GET /releasing request', {
+      params,
+      queryString: httpParams.toString(),
+    });
+
     return this.http
       .get<ReleasingPageResponse>(this.base, { params: httpParams })
-      .pipe(map(res => ({ releasing: res.data, meta: res.meta })));
+      .pipe(
+        tap((res) => {
+          console.log('[ReleasingApiService] GET /releasing response', res);
+        }),
+        map((res) => ({ releasing: res.data, meta: res.meta }))
+      );
   }
 
   getOrderReleases(orderId: string): Observable<CustomerOrder> {
     return this.http.get<CustomerOrder>(`${this.base}/order/${orderId}`);
   }
 
-  store(dto: CreateCustomerOrderReleaseRequest): Observable<ReleaseForm> {
-    return this.http.post<ReleaseForm>(this.base, dto);
+  store(dto: CreateCustomerOrderReleaseRequest, images: File[] = []): Observable<ReleaseForm> {
+    const formData = new FormData();
+    formData.append('customerOrderId', dto.customerOrderId);
+    formData.append('warehouseId', dto.warehouseId);
+    formData.append('checkedBy', dto.checkedBy);
+    formData.append('items', JSON.stringify(dto.items));
+    
+    if (images.length > 0) {
+      images.forEach(file => formData.append('images', file));
+    }
+
+    return this.http.post<ReleaseForm>(this.base, formData);
   }
 
   downloadPdf(releaseId: string): Observable<Blob> {
@@ -45,15 +67,12 @@ export class ReleasingApiService {
   }
 
   // Queue Management
+  getQueue(warehouseId: string): Observable<WarehouseReleaseQueueDto[]> {
+    return this.http.get<WarehouseReleaseQueueDto[]>(`${this.base}/queue/${warehouseId}`);
+  }
+
   getQueueStream(warehouseId: string): Observable<WarehouseReleaseQueueDto[]> {
-    return new Observable(observer => {
-      const es = new EventSource(`${this.base}/queue/stream/${warehouseId}`, { withCredentials: true })
-
-      es.onmessage = (event) => observer.next(JSON.parse(event.data))
-      es.onerror = (err) => observer.error(err)
-
-      return () => es.close()
-    })
+    return this.transmitService.subscribe<WarehouseReleaseQueueDto[]>(`releasing/queue/${warehouseId}`);
   }
 
   addToQueue(orderNumber: number, warehouseId: string): Observable<void> {

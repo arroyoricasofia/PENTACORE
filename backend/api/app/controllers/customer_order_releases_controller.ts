@@ -8,6 +8,8 @@ import {
 } from '@pentacore/validators'
 import { z } from 'zod'
 import { WarehouseReleaseQueueDto } from '@pentacore/models'
+import { randomUUID } from 'node:crypto'
+import drive from '@adonisjs/drive/services/main'
 
 @inject()
 export default class CustomerOrderReleasesController {
@@ -23,8 +25,12 @@ export default class CustomerOrderReleasesController {
     }
 
     const releases = await this.customerOrderReleases.index(validateRequest.data)
-    logger.info('Successfully retrieved release forms', releases)
-    return response.ok(releases)
+    logger.info('Successfully retrieved release forms', {
+      total: releases.meta?.total,
+      page: releases.meta?.currentPage,
+      resultCount: releases.data?.length,
+    })
+    return response.ok({ data: releases })
   }
 
   async stream({ params, response }: HttpContext) {
@@ -36,25 +42,57 @@ export default class CustomerOrderReleasesController {
       return response.badRequest(validateId.error.message)
     }
 
+    // Set headers for SSE
     response.response.setHeader('Content-Type', 'text/event-stream')
     response.response.setHeader('Cache-Control', 'no-cache')
     response.response.setHeader('Connection', 'keep-alive')
+    response.response.setHeader('X-Accel-Buffering', 'no') // Disable Nginx buffering
     response.response.flushHeaders()
 
     const send = (data: WarehouseReleaseQueueDto[]) => {
-      response.response.write(`data: ${JSON.stringify(data)}\n\n`)
+      try {
+        response.response.write(`data: ${JSON.stringify(data)}\n\n`)
+      } catch (err) {
+        logger.error('Failed to write to SSE stream', err)
+      }
     }
 
-    const orders = await this.customerOrderReleases.getQueue(validateId.data)
-    send(orders)
+    // Initial Send
+    try {
+      const orders = await this.customerOrderReleases.getQueue(validateId.data)
+      send(orders)
+    } catch (err) {
+      logger.error('Failed initial SSE fetch', err)
+    }
 
+    // Polling interval
     const interval = setInterval(async () => {
-      const queue = await this.customerOrderReleases.getQueue(validateId.data)
-      send(queue)
-    }, 5000)
+      try {
+        const queue = await this.customerOrderReleases.getQueue(validateId.data)
+        send(queue)
+      } catch (err) {
+        logger.error('Error during SSE polling', err)
+      }
+    }, 2000)
 
     // Cleanup when client disconnects
-    response.response.on('close', () => clearInterval(interval))
+    response.response.on('close', () => {
+      clearInterval(interval)
+      logger.info('SSE stream closed for %s', params.id)
+    })
+  }
+
+  async getQueue({ params, response }: HttpContext) {
+    logger.info('Fetching warehouse queue for %s', params.id)
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid Warehouse ID to get queue', validateId)
+      return response.badRequest(validateId.error.message)
+    }
+
+    const queue = await this.customerOrderReleases.getQueue(validateId.data)
+    return response.ok(queue)
   }
 
   async store({ request, response, auth }: HttpContext) {
@@ -64,16 +102,43 @@ export default class CustomerOrderReleasesController {
       return response.unauthorized('User must be logged in')
     }
 
-    const payload = request.body()
-    const validateRequest = CreateCustomerOrderReleaseRequestSchema.safeParse(payload)
+    const payload = request.all()
+    if (typeof payload.items === 'string') {
+      try {
+        payload.items = JSON.parse(payload.items)
+      } catch (e) {
+        logger.error('Failed to parse items from multipart request', { e })
+      }
+    }
+
+    const { images: image, ...metadata } = payload
+    const validateRequest = CreateCustomerOrderReleaseRequestSchema.safeParse(metadata)
 
     if (!validateRequest.success) {
-      logger.warn('invalid create release form request', validateRequest.error)
+      logger.warn(
+        `invalid create release form request ${validateRequest.error.message}`,
+        validateRequest.error
+      )
       return response.badRequest(validateRequest.error)
     }
 
+    const imageFiles = request.files('images', {
+      size: '5mb',
+      extnames: ['jpg', 'jpeg', 'png', 'webp'],
+    })
+
+    const imageUrls: string[] = []
+    for (const file of imageFiles) {
+      if (file.isValid) {
+        const fileName = `releases/${validateRequest.data.customerOrderId}/${randomUUID()}.${file.extname}`
+        await file.moveToDisk(fileName, 'fs')
+        const fileUrl = await drive.use('fs').getUrl(fileName)
+        imageUrls.push(fileUrl)
+      }
+    }
+
     const releaseForm = await this.customerOrderReleases.createReleaseForm(
-      validateRequest.data,
+      { ...validateRequest.data, images: imageUrls },
       user.id
     )
     return response.created(releaseForm)
@@ -83,9 +148,16 @@ export default class CustomerOrderReleasesController {
     logger.info('adding order to queue %s', params.id)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateOrderNumber = z
-      .string()
-      .regex(/^PO-\d+$/, 'Invalid tracking ID format')
-      .transform((val) => Number(val.replace('PO-', '')))
+      .union([
+        z
+          .string()
+          .regex(/^PO-\d+$/, 'Invalid tracking ID format')
+          .transform((val) => Number(val.replace('PO-', ''))),
+        z
+          .string()
+          .regex(/^\d+$/, 'Invalid tracking ID format')
+          .transform((val) => Number(val)),
+      ])
       .safeParse(params.id)
 
     if (!validateWarehouseId.success) {
@@ -121,7 +193,7 @@ export default class CustomerOrderReleasesController {
 
   async getOrderReleases({ params, response }: HttpContext) {
     logger.info('Fetching order releases for %s', params.id)
-    const validateId = z.uuid().safeParse(params.id)
+    const validateId = z.string().min(1).safeParse(params.id)
 
     if (!validateId.success) {
       logger.warn('Invalid Order ID', validateId)

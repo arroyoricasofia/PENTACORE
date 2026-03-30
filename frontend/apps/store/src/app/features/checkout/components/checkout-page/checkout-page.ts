@@ -1,9 +1,11 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
+import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { DividerModule } from 'primeng/divider';
 
 // --- 1. DATA CONTRACTS (API Interfaces) ---
 export interface UserInfo {
@@ -67,12 +69,13 @@ export interface CreateOrderPayload {
 @Component({
   selector: 'app-checkout-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, CardModule],
+  imports: [CommonModule, ButtonModule, CardModule, FormsModule, DividerModule],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
 })
 export class CheckoutPage implements OnInit {
   private titleService = inject(Title);
+  private location = inject(Location);
   // --- UI STATE ---
   isLoading = false;
   isSubmitting = false;
@@ -107,13 +110,15 @@ export class CheckoutPage implements OnInit {
     validUntil: 'Dec 31, 2025',
   };
 
-  points = 150;
-
   private http = inject(HttpClient);
 
   ngOnInit() {
     this.titleService.setTitle('Checkout');
     this.loadMockData();
+  }
+
+  navigateToPreviousPage() {
+    this.location.back();
   }
 
   // --- 2. MOCK DATA LOADER ---
@@ -211,18 +216,6 @@ export class CheckoutPage implements OnInit {
   onChangePromo() {
     alert('Change Promo button is working!');
     console.log('OPEN: Change Promo Dialog');
-  }
-
-  onRedeemPoints() {
-    // Keeping the logic here as it's a specific action
-    if (this.points > 0) {
-      if (confirm(`Redeem ${this.points} points?`)) {
-        this.points = 0; // Optimistic update
-        alert('Points redeemed successfully!');
-      }
-    } else {
-      alert('You have 0 points to redeem.');
-    }
   }
 
   // --- 5. MAIN ACTION: SUBMIT ---

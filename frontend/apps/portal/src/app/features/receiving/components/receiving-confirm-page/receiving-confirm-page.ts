@@ -9,6 +9,7 @@ import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TagModule } from 'primeng/tag';
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
@@ -20,10 +21,10 @@ import {
   InventoryOrderStatus,
   InventoryOrderType,
   ReceivingType,
-  SupplyType,
   TransferOrder,
   Variation,
 } from '@pentacore/models';
+import { SelectFromInventoryModal, InventoryItem } from '../select-from-inventory-modal/select-from-inventory-modal';
 import {
   ConfirmInventoryOrderItem,
   ConfirmPurchaseOrderRequest,
@@ -49,25 +50,26 @@ interface OrderInfo {
 
 interface EditableOrderItem {
   readonly id: string;
-  readonly itemId: number;
+  readonly itemId?: number;
   readonly variationId: number;
   readonly productName: string;
   readonly variant: string;
   readonly sku: string;
   readonly unit: string;
-  amount: number;
-  supplyType: SupplyType;
-  received: number;
+  readonly amount: number; // Expected
+  receivingType: ReceivingType;
+  good: number;
   damaged: number;
   semiDamaged: number;
+  readonly totalReceived: number;
 }
 
 interface Totals {
   expected: number;
-  received: number;
+  good: number;
   damaged: number;
   semiDamaged: number;
-  usableStock: number;
+  totalReceived: number;
 }
 
 interface Confirmation {
@@ -85,7 +87,9 @@ interface Confirmation {
     InputNumberModule,
     SelectModule,
     ToastModule,
+    TagModule,
     SkeletonModule,
+    SelectFromInventoryModal,
   ],
   providers: [MessageService],
   templateUrl: './receiving-confirm-page.html',
@@ -104,6 +108,7 @@ export class ReceivingConfirmPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   readonly OrderStatus = InventoryOrderStatus;
+  readonly ReceivingType = ReceivingType;
 
   orderId: string | null = null;
   isLoading = false;
@@ -117,10 +122,10 @@ export class ReceivingConfirmPage implements OnInit {
 
   totals: Totals = {
     expected: 0,
-    received: 0,
+    good: 0,
     damaged: 0,
     semiDamaged: 0,
-    usableStock: 0,
+    totalReceived: 0,
   };
 
   discrepancies: string[] = [];
@@ -129,6 +134,8 @@ export class ReceivingConfirmPage implements OnInit {
     warehouseSupervisor: '',
     notes: '',
   };
+
+  isVariationSelectorVisible = false;
 
   get isPurchaseOrder(): boolean {
     return this.order?.mode === 'PO';
@@ -224,21 +231,26 @@ export class ReceivingConfirmPage implements OnInit {
     };
 
     const rawItems = (order.items || []) as (InventoryOrderItem & { variation?: Variation })[];
-    this.items = rawItems.map((item) => ({
-      id: item.id.toString(),
-      itemId: item.id,
-      variationId: item.variationId,
-      productName: item.variation?.product?.name || 'Unknown Product',
-      variant: item.variation?.name || 'Unknown Variant',
-      sku: item.variation?.sku || 'N/A',
-      unit: ((item.variation?.product as { measurement?: string } | undefined)?.measurement ||
-        'Units'),
-      amount: item.expectedAmount || 0,
-      supplyType: item.supply,
-      received: item.received || 0,
-      damaged: item.receivedDamaged || 0,
-      semiDamaged: item.receivedSemiDamaged || 0,
-    }));
+    this.items = rawItems.map((item) => {
+      const self = {
+        id: item.id.toString(),
+        itemId: item.id,
+        variationId: item.variationId,
+        productName: item.variation?.product?.name || 'Unknown Product',
+        variant: item.variation?.name || 'Unknown Variant',
+        sku: item.variation?.sku || 'N/A',
+        unit: (item.variation?.product as Variation['product'] & { measurement?: string })?.measurement || 'Units',
+        amount: item.expectedAmount || 0,
+        receivingType: ReceivingType.EXPECTED,
+        good: item.received || 0,
+        damaged: item.receivedDamaged || 0,
+        semiDamaged: item.receivedSemiDamaged || 0,
+        get totalReceived(): number {
+          return this.good + this.damaged + this.semiDamaged;
+        }
+      };
+      return self as EditableOrderItem;
+    });
   }
 
   private getSourceLabel(order: InventoryOrder): string {
@@ -273,41 +285,37 @@ export class ReceivingConfirmPage implements OnInit {
   }
 
   getDifference(item: EditableOrderItem): string {
-    const diff = item.received - item.amount;
+    const diff = item.totalReceived - item.amount;
     return diff > 0 ? `+${diff}` : `${diff}`;
   }
 
   getDiffClass(item: EditableOrderItem): string {
-    const diff = item.received - item.amount;
+    const diff = item.totalReceived - item.amount;
     if (diff > 0) return 'diffPositive';
     if (diff < 0) return 'diffNegative';
     return 'diffZero';
   }
 
   getRowClass(item: EditableOrderItem): string {
-    const diff = item.received - item.amount;
+    const diff = item.totalReceived - item.amount;
     if (diff < 0) return 'rowShortage';
     if (diff > 0) return 'rowExcess';
     return '';
   }
 
-  onReceivedChange(): void {
-    this.recalcTotals();
-  }
-
   recalcTotals(): void {
     this.totals.expected = this.items.reduce((sum, item) => sum + item.amount, 0);
-    this.totals.received = this.items.reduce((sum, item) => sum + item.received, 0);
+    this.totals.good = this.items.reduce((sum, item) => sum + item.good, 0);
     this.totals.damaged = this.items.reduce((sum, item) => sum + item.damaged, 0);
     this.totals.semiDamaged = this.items.reduce((sum, item) => sum + item.semiDamaged, 0);
-    this.totals.usableStock = this.totals.received - this.totals.damaged - this.totals.semiDamaged;
+    this.totals.totalReceived = this.totals.good + this.totals.damaged + this.totals.semiDamaged;
     this.buildDiscrepancies();
   }
 
   buildDiscrepancies(): void {
     const messages: string[] = [];
     this.items.forEach((item) => {
-      const diff = item.received - item.amount;
+      const diff = item.totalReceived - item.amount;
       if (diff < 0) messages.push(`${item.productName} ${item.variant} - ${Math.abs(diff)} units short`);
       else if (diff > 0) messages.push(`${item.productName} ${item.variant} - ${diff} units above`);
     });
@@ -320,18 +328,73 @@ export class ReceivingConfirmPage implements OnInit {
     this.router.navigate(['/receiving', this.orderId, 'details']);
   }
 
+  onOpenVariationSelector(): void {
+    this.isVariationSelectorVisible = true;
+  }
+
+  onVariationsSelected(selected: InventoryItem[]): void {
+    selected.forEach(item => {
+      const exists = this.items.find(i => i.variationId === item.variationId);
+      if (exists) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Duplicate Item',
+          detail: `${item.productName} is already in the list.`
+        });
+        return;
+      }
+
+      this.items.push({
+        id: `unexpected-${item.variationId}-${Date.now()}`,
+        variationId: item.variationId!,
+        productName: item.productName,
+        variant: item.variant,
+        sku: item.sku,
+        unit: item.unit,
+        amount: 0,
+        receivingType: ReceivingType.UNEXPECTED,
+        good: 0,
+        damaged: 0,
+        semiDamaged: 0,
+        get totalReceived(): number {
+          return this.good + this.damaged + this.semiDamaged;
+        }
+      } as EditableOrderItem);
+    });
+    this.recalcTotals();
+  }
+
+  removeUnexpectedItem(item: EditableOrderItem): void {
+    this.items = this.items.filter(i => i.id !== item.id);
+    this.recalcTotals();
+  }
+
   onConfirm(): void {
     this.submitted = true;
     if (!this.isConfirmationValid || !this.order) return;
 
     this.isLoading = true;
-    const payloadItems: ConfirmInventoryOrderItem[] = this.items.map((item) => ({
-      receivingType: ReceivingType.EXPECTED,
-      itemId: item.itemId,
-      receivedGood: item.received || null,
-      receivedDamaged: item.damaged || null,
-      receivedSemiDamaged: item.semiDamaged || null,
-    }));
+    const payloadItems: ConfirmInventoryOrderItem[] = this.items.map((item) => {
+      const base = {
+        receivedGood: item.good || null,
+        receivedDamaged: item.damaged || null,
+        receivedSemiDamaged: item.semiDamaged || null,
+      };
+
+      if (item.receivingType === ReceivingType.EXPECTED) {
+        return {
+          ...base,
+          receivingType: ReceivingType.EXPECTED,
+          itemId: item.itemId!,
+        } as ConfirmInventoryOrderItem;
+      } else {
+        return {
+          ...base,
+          receivingType: ReceivingType.UNEXPECTED,
+          variationId: item.variationId,
+        } as ConfirmInventoryOrderItem;
+      }
+    });
 
     const basePayload = {
       note: this.confirmation.notes,
