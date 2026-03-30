@@ -151,6 +151,9 @@ export type ScannedRoutes = {
     'customer_orders.cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.approve_cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.confirm_cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_coupons.get_active': { paramsTuple?: []; params?: {} }
+    'customer_coupons.get_available': { paramsTuple?: []; params?: {} }
+    'customer_coupons.claim': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'cart.store': { paramsTuple?: []; params?: {} }
     'cart.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -271,6 +274,8 @@ export type ScannedRoutes = {
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
     'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_coupons.get_active': { paramsTuple?: []; params?: {} }
+    'customer_coupons.get_available': { paramsTuple?: []; params?: {} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -347,6 +352,8 @@ export type ScannedRoutes = {
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
     'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_coupons.get_active': { paramsTuple?: []; params?: {} }
+    'customer_coupons.get_available': { paramsTuple?: []; params?: {} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -414,6 +421,7 @@ export type ScannedRoutes = {
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
     'customer_orders.store': { paramsTuple?: []; params?: {} }
+    'customer_coupons.claim': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.store': { paramsTuple?: []; params?: {} }
     'releasing.store': { paramsTuple?: []; params?: {} }
     'customer_order_releases.add_to_queue': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'warehouse_id': ParamValue} }

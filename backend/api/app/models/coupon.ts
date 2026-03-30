@@ -18,7 +18,7 @@ export default class Coupon extends CouponSchema {
     localKey: 'id',
     pivotForeignKey: 'coupon_id',
     relatedKey: 'id',
-    pivotRelatedForeignKey: 'user_id',
+    pivotRelatedForeignKey: 'customer_id',
     pivotTimestamps: true,
   })
   declare customers: ManyToMany<typeof User>
