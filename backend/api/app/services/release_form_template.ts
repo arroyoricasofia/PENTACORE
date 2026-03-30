@@ -32,8 +32,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
     )
     .join('')
 
-  // Add empty rows to match the Excel look
-  const emptyRowsCount = Math.max(0, 15 - releaseForm.items.length)
+  const emptyRowsCount = Math.max(0, 10 - releaseForm.items.length)
   const emptyRowsHtml = Array.from({ length: emptyRowsCount })
     .map(
       () => `
@@ -110,7 +109,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
         table {
           width: 100%;
           border-collapse: collapse;
-          margin-bottom: 40px;
+          margin-bottom: 20px;
         }
         th, td {
           border: 1px solid black;
@@ -121,24 +120,25 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
           font-weight: bold;
           text-align: center;
         }
-        .td-qty { 
-          width: 80px; 
-          text-align: center; 
+        .td-qty {
+          width: 80px;
+          text-align: center;
           font-weight: bold;
         }
-        .td-unit { 
-          width: 100px; 
-          text-align: center; 
+        .td-unit {
+          width: 100px;
+          text-align: center;
           font-weight: bold;
         }
         .footer {
           display: flex;
           justify-content: space-between;
-          margin-top: 50px;
+          margin-top: 30px;
           text-align: center;
         }
         .signature-block {
           width: 30%;
+          break-inside: avoid;
         }
         .signature-name {
           font-weight: bold;
@@ -157,7 +157,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
         <h1>PentaCore</h1>
         <h2>RELEASE FORM</h2>
       </div>
-      
+
       <div class="info-section">
         <div class="info-left">
            <div class="font-bold">${orderDate}</div>
@@ -168,11 +168,11 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
         </div>
         <div class="info-right">
            <div class="text-red">${dateToday}</div>
-           <div class="text-red">RF# ${releaseForm.releaseNumber}</div>
+           <div class="text-red">RF# ${releaseForm.releaseName}</div>
            <div class="text-blue">PO# ${order.trackingIdNumber}</div>
-           <div>ADJ</div>
-           <div>SALES MANAGER:</div>
-           <div class="text-red" style="font-size: 11px;">Pentacore System Update DEC 1 ADJ</div>
+<!--           <div>ADJ</div>-->
+<!--           <div>SALES MANAGER:</div>-->
+           <div class="text-red" style="font-size: 11px;">Pentacore System</div>
         </div>
       </div>
 

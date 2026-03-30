@@ -1254,13 +1254,16 @@ export class ReleaseFormSchema extends BaseModel {
   static $columns = [
     'id',
     'orderId',
+    'status',
     'releaseNumber',
+    'releaseName',
     'warehouseId',
     'releasedBy',
     'checkedBy',
     'notes',
-    'createdAt',
     'images',
+    'pdfPath',
+    'createdAt',
   ] as const
   $columns = ReleaseFormSchema.$columns
   @column({ isPrimary: true })
@@ -1268,7 +1271,11 @@ export class ReleaseFormSchema extends BaseModel {
   @column()
   declare orderId: string | null
   @column()
+  declare status: string
+  @column()
   declare releaseNumber: number
+  @column()
+  declare releaseName: string
   @column()
   declare warehouseId: string | null
   @column()
@@ -1277,10 +1284,12 @@ export class ReleaseFormSchema extends BaseModel {
   declare checkedBy: string | null
   @column()
   declare notes: string | null
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
   @column()
   declare images: any | null
+  @column()
+  declare pdfPath: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
 }
 
 export class ReleaseItemSchema extends BaseModel {
