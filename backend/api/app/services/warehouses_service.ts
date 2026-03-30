@@ -201,6 +201,7 @@ export default class WarehousesService {
   }
 
   async assignStaffToWarehouse(warehouseId: string, staff: WarehouseStaffRequest) {
+    console.log('Assign staff payload:', JSON.stringify(staff, null, 2))
     logger.info('WarehousesService assignStaffToWarehouse called', { warehouseId, staff })
     const warehouse = await Warehouse.findOrFail(warehouseId)
 
@@ -224,11 +225,19 @@ export default class WarehousesService {
           throw Error(`User with ID ${member.id} is not a staff member`)
         }
 
-        if (user.warehouseScope !== WarehouseScope.SPECIFIC) {
+        // Users with ALL scope already have access to all warehouses
+        if (user.warehouseScope === WarehouseScope.ALL) {
           throw Error('User already has access to all warehouses')
         }
 
         if (member.action === 'add') {
+          // Set warehouseScope to SPECIFIC if not already set
+          if (user.warehouseScope !== WarehouseScope.SPECIFIC) {
+            user.useTransaction(trx).warehouseScope = WarehouseScope.SPECIFIC
+            await user.useTransaction(trx).save()
+            logger.info('Updated user warehouseScope to SPECIFIC', { userId: member.id })
+          }
+
           // Check if already attached to avoid unique constraint violations
           const exists = await warehouse
             .useTransaction(trx)
