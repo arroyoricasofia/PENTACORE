@@ -1,3 +1,6 @@
+<p-toast />
+<p-confirmDialog />
+
 <div class="couponsToolbar">
   <div class="searchContainer">
     <p-inputgroup>
@@ -52,7 +55,8 @@
       </td>
       <td>
         <p-button icon="pi pi-eye" [text]="true" (onClick)="onView(coupon)" />
-        <p-button icon="pi pi-ellipsis-v" [text]="true" />
+        <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="menu.toggle($event)" />
+        <p-menu #menu [model]="buildActionItems(coupon)" [popup]="true" appendTo="body" />
       </td>
     </tr>
   </ng-template>

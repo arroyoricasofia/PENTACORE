@@ -41,10 +41,10 @@ export default class CouponsController {
 
   async destroy({ params, response }: HttpContext) {
     logger.info('Destroy coupon request', { params, response })
-    const validateId = z.coerce.number().positive().safeParse(params.id)
+    const validateId = z.string().uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.warn('Invalid create coupon request', validateId.error)
+      logger.warn('Invalid destroy coupon request', validateId.error)
       return response.badRequest(validateId.error.message)
     }
 
