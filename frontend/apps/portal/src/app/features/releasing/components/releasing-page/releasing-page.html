@@ -1,4 +1,3 @@
-<!-- releasing-page.html -->
 <div class="releasingPage">
   <div class="releasingHeader">
     <div class="header">
@@ -15,9 +14,7 @@
         </p-inputgroup-addon>
         <p-autocomplete
           [(ngModel)]="searchQuery"
-          [suggestions]="searchSuggestions"
           (completeMethod)="onSearch($event)"
-          (onSelect)="applyFilters()"
           (onClear)="onSearchClear()"
           [showClear]="true"
           placeholder="Search by customer name, order id..."
@@ -29,288 +26,341 @@
     <div class="releasingFilters">
       <p-select
         [options]="warehouseOptions"
-        [(ngModel)]="selectedWarehouse"
-        optionLabel="name"
-        (ngModelChange)="applyFilters()"
+        [(ngModel)]="selectedWarehouseId"
+        optionLabel="label"
+        optionValue="value"
+        (ngModelChange)="onWarehouseChange()"
+        placeholder="Select Warehouse"
         class="warehouseSelect"
       >
         <ng-template #selectedItem let-item>
-          <div class="warehouseSelected">
-            <i class="pi pi-building"></i>
-            <span>{{ item.name }}</span>
-          </div>
+          @if (item) {
+            <div class="warehouseSelected">
+              <i class="pi pi-building"></i>
+              <span>{{ item.label }}</span>
+            </div>
+          } @else {
+            <span>Select Warehouse</span>
+          }
         </ng-template>
       </p-select>
 
       <div class="filterTabs">
-        <p-button
-          label="All"
-          [outlined]="activeTab !== 'all'"
-          (onClick)="setTab('all')"
-          size="small"
+        <button
           class="tabBtn"
-          [class.activeTab]="activeTab === 'all'"
-        />
-        <p-button
-          size="small"
-          [outlined]="activeTab !== 'queue'"
-          (onClick)="setTab('queue')"
-          class="tabBtn"
-          [class.activeTab]="activeTab === 'queue'"
+          [class.activeTab]="activeTab === 'ALL'"
+          (click)="setTab('ALL')"
         >
-          <i class="pi pi-clock tabIcon"></i>
-          <span>Queue ({{ queueOrders.length }})</span>
-        </p-button>
-        <p-button
-          size="small"
-          [outlined]="activeTab !== 'forRelease'"
-          (onClick)="setTab('forRelease')"
+          <span class="tabLabel">All</span>
+        </button>
+
+        <button
           class="tabBtn"
-          [class.activeTab]="activeTab === 'forRelease'"
+          [class.activeTab]="activeTab === 'FOR_RELEASE'"
+          (click)="setTab('FOR_RELEASE')"
         >
-          <i class="pi pi-list tabIcon"></i>
-          <span>For Release ({{ forReleaseOrders.length }})</span>
-        </p-button>
-        <p-button
-          size="small"
-          [outlined]="activeTab !== 'history'"
-          (onClick)="setTab('history')"
+          <span class="tabLabel">For Release</span>
+          @if (selectedWarehouseId && (processingOrders.length + waitingOrders.length) > 0) {
+            <span class="tabBadge processing">{{ processingOrders.length + waitingOrders.length }}</span>
+          }
+        </button>
+
+        <button
           class="tabBtn"
-          [class.activeTab]="activeTab === 'history'"
+          [class.activeTab]="activeTab === 'COMPLETED'"
+          (click)="setTab('COMPLETED')"
         >
-          <i class="pi pi-history tabIcon"></i>
-          <span>History ({{ completedOrders.length }})</span>
-        </p-button>
+          <span class="tabLabel">Completed</span>
+        </button>
       </div>
+
+      @if (selectedWarehouseId) {
+        <p-button
+          icon="pi pi-external-link"
+          label="Open Public Queue"
+          (onClick)="onOpenPublicQueue()"
+          severity="primary"
+          size="small"
+          class="publicQueueBtn"
+        />
+      }
     </div>
   </div>
 
-  <!-- Processing Section -->
-  @if (activeTab === 'all' || activeTab === 'queue') {
-    @if (processingOrders.length > 0) {
-      <div class="section">
-        <div class="sectionLabel">Processing</div>
-        @for (order of processingOrders; track order.id) {
-          <div class="orderCard">
-            <div class="cardTop">
-              <div class="customerInfo">
-                <span class="statusDot processing"></span>
-                <div>
-                  <p class="customerName">{{ order.customerName }}</p>
-                  <p class="companyName">{{ order.company }}</p>
+  <!-- Unified List: Processing / In Queue / For Release sections -->
+  @if (activeTab === 'ALL' || activeTab === 'FOR_RELEASE') {
+    <div class="unifiedList">
+
+      <!-- ── Processing Section ──────────────────────────────────── -->
+      @if (selectedWarehouseId && processingOrders.length > 0) {
+        <div class="sectionGroup">
+          <div class="sectionLabel">
+            <span class="sectionDot processing"></span>
+            Processing
+          </div>
+          @for (item of processingOrders; track item.id; let i = $index) {
+            <div class="orderCard queueCard processing">
+              <div class="cardContent">
+                <div class="cardMain">
+                  <div class="cardTop">
+                    <div class="customerHeader">
+                      <div style="display:flex; align-items:center; gap:0.75rem;">
+                        <div class="statusDot processing"></div>
+                        <p class="customerName">{{ item.customerName }}</p>
+                      </div>
+                      <span class="queueStatusChip processing">Processing</span>
+                    </div>
+                  </div>
+                    <div class="cardDetails">
+                      <div class="detailGroup">
+                        <span class="detailLabel">Order ID:</span>
+                        <span class="detailValue">ORD-{{ item.customerOrderTrackingId }}</span>
+                      </div>
+                      <div class="detailGroup">
+                        <span class="detailLabel">Warehouse:</span>
+                        <span class="detailValue">{{ getWarehouseName(item.warehouseId) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+                    <p-button
+                      label="Process Release"
+                      size="small"
+                      class="yellowBtn"
+                      (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                    />
+                  </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ── In Queue Section ────────────────────────────────────── -->
+      @if (selectedWarehouseId && waitingOrders.length > 0) {
+        <div class="sectionGroup">
+          <div class="sectionLabel">
+            <span class="sectionDot waiting"></span>
+            In Queue
+          </div>
+          @for (item of waitingOrders; track item.id; let j = $index) {
+            <div class="orderCard queueCard waiting">
+              <div class="cardContent">
+                <div class="cardMain">
+                  <div class="cardTop">
+                    <div class="customerHeader">
+                      <div style="display:flex; align-items:center; gap:0.75rem;">
+                        <span class="queueBadge">{{ j + 1 }}</span>
+                        <p class="customerName">{{ item.customerName }}</p>
+                      </div>
+                      <span class="queueStatusChip waiting">Waiting</span>
+                    </div>
+                  </div>
+                  <div class="cardDetails">
+                    <div class="detailGroup">
+                      <span class="detailLabel">Order ID:</span>
+                      <span class="detailValue">ORD-{{ item.customerOrderTrackingId }}</span>
+                    </div>
+                    <div class="detailGroup">
+                      <span class="detailLabel">Warehouse:</span>
+                      <span class="detailValue">{{ getWarehouseName(item.warehouseId) }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+                  <p-button
+                    label="View Details"
+                    size="small"
+                    severity="secondary"
+                    (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                  />
                 </div>
               </div>
             </div>
-            <div class="cardDetails">
-              <div class="detailGroup">
-                <span class="detailLabel">Order ID:</span>
-                <span class="detailValue">{{ order.orderId }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Order Date:</span>
-                <span class="detailValue">{{ order.orderDate | date: 'MMMM dd, yyyy' }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Fulfillment</span>
-                <span class="detailValue">{{ order.fulfillment }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Warehouse:</span>
-                <span class="detailValue">{{ order.warehouse }}</span>
-              </div>
+          }
+        </div>
+      }
+
+      <!-- ── For Release Section ─────────────────────────────────── -->
+      @if (activeTab === 'FOR_RELEASE' || activeTab === 'ALL') {
+        <div class="sectionGroup" [class.contentLoading]="loading">
+          @if (selectedWarehouseId && (processingOrders.length + waitingOrders.length) > 0) {
+            <div class="sectionLabel">
+              <span class="sectionDot release"></span>
+              For Release
             </div>
-            <div class="cardFooter">
-              <span class="preparedBy"
-                >Prepared by: <span class="footerValue">{{ order.preparedBy }}</span></span
-              >
-              <div class="cardActions">
-                <p-button
-                  label="Process Release"
-                  severity="primary"
-                  size="small"
-                  (onClick)="onProcessRelease(order)"
-                  class="processBtn"
-                />
-              </div>
-            </div>
+          }
+
+          <div class="paginationContainer topPagination">
+            <p-paginator
+              (onPageChange)="onPageChange($event)"
+              [first]="(currentPage - 1) * pageSize"
+              [rows]="pageSize"
+              [totalRecords]="totalRecords"
+              [rowsPerPageOptions]="[5, 10, 20, 30]"
+              class="customPaginator"
+            />
           </div>
-        }
-      </div>
-    }
+
+          @for (order of forReleaseOrders; track order.id) {
+            <div class="orderCard" (click)="onViewDetails(order)" (keydown.enter)="onViewDetails(order)" (keydown.space)="$event.preventDefault(); onViewDetails(order)" tabindex="0" role="button" [attr.aria-label]="'View details for order ' + order.trackingIdNumber">
+              <div class="cardContent">
+                <div class="cardMain">
+                  <div class="cardTop">
+                    <div class="customerHeader">
+                      <p class="customerName">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</p>
+                      <div class="orderStatus">
+                        <div class="statusChip" [ngClass]="getStatusClass(order.status)">
+                          <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+                          <span>{{ getStatusLabel(order.status) }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="cardDetails">
+                    <div class="detailGroup">
+                      <span class="detailLabel">Order ID:</span>
+                      <span class="detailValue">ORD-{{ order.trackingIdNumber }}</span>
+                    </div>
+                    <div class="detailGroup">
+                      <span class="detailLabel">Order Date:</span>
+                      <span class="detailValue">{{ order.createdAt | date: 'MMM dd, yyyy' }}</span>
+                    </div>
+                    <div class="detailGroup">
+                      <span class="detailLabel">Fulfillment:</span>
+                      <span class="detailValue">{{ getFulfillmentLabel(order) }}</span>
+                    </div>
+                    <div class="detailGroup">
+                      <span class="detailLabel">Warehouse:</span>
+                      <span class="detailValue">{{ order.warehouse?.name || '-' }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+                  @if (!activeQueuedTrackingIds.has(order.trackingIdNumber) && selectedWarehouseId && canAddToQueue(order.status)) {
+                    <p-button
+                      label="Add to Release Queue"
+                      size="small"
+                      class="yellowBtn"
+                      (onClick)="onAddToQueue(order.trackingIdNumber)"
+                    />
+                  }
+                  <p-button
+                    label="View Details"
+                    size="small"
+                    severity="secondary"
+                    (onClick)="onViewDetails(order)"
+                  />
+                </div>
+              </div>
+            </div>
+          } @empty {
+            @if (!loading) {
+              <div class="emptyState">
+                <i class="pi pi-inbox emptyIcon"></i>
+                <p>No orders found in this category.</p>
+              </div>
+            }
+          }
+
+          <div class="paginationContainer bottomPagination">
+            <p-paginator
+              (onPageChange)="onPageChange($event)"
+              [first]="(currentPage - 1) * pageSize"
+              [rows]="pageSize"
+              [totalRecords]="totalRecords"
+              [rowsPerPageOptions]="[5, 10, 20, 30]"
+              class="customPaginator"
+            />
+          </div>
+        </div>
+      }
+    </div>
   }
 
-  <!-- In Queue Section -->
-  @if (activeTab === 'all' || activeTab === 'queue') {
-    @if (queueOrders.length > 0) {
-      <div class="section">
-        <div class="sectionLabel">In Queue</div>
-        @for (order of queueOrders; track order.id) {
-          <div class="orderCard">
-            <div class="cardTop">
-              <div class="customerInfo">
-                <span class="queueBadge">{{ order.queueNumber }}</span>
-                <div>
-                  <p class="customerName">{{ order.customerName }}</p>
-                  <p class="companyName">{{ order.company }}</p>
-                </div>
-              </div>
-            </div>
-            <div class="cardDetails">
-              <div class="detailGroup">
-                <span class="detailLabel">Order ID:</span>
-                <span class="detailValue">{{ order.orderId }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Order Date:</span>
-                <span class="detailValue">{{ order.orderDate | date: 'MMMM dd, yyyy' }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Fulfillment</span>
-                <span class="detailValue">{{ order.fulfillment }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Warehouse:</span>
-                <span class="detailValue">{{ order.warehouse }}</span>
-              </div>
-            </div>
-            <div class="cardFooter">
-              <span class="assignedTo">
-                @if (order.assignedTo) {
-                  Assigned to: <span class="footerValue">{{ order.assignedTo }}</span>
-                } @else {
-                  <span class="notAssigned">Not Assigned</span>
-                }
-              </span>
-              <div class="cardActions">
-                <p-button
-                  label="Set for Processing"
-                  severity="primary"
-                  size="small"
-                  (onClick)="onSetForProcessing(order)"
-                  class="processBtn"
-                />
-                <p-button
-                  label="View Details"
-                  severity="secondary"
-                  size="small"
-                  (onClick)="onViewDetails(order)"
-                />
-              </div>
-            </div>
-          </div>
-        }
+  <!-- Completed tab keeps its own plain list -->
+  @if (activeTab === 'COMPLETED') {
+    <div class="section" [class.contentLoading]="loading">
+      <div class="paginationContainer topPagination">
+        <p-paginator
+          (onPageChange)="onPageChange($event)"
+          [first]="(currentPage - 1) * pageSize"
+          [rows]="pageSize"
+          [totalRecords]="totalRecords"
+          [rowsPerPageOptions]="[5, 10, 20, 30]"
+          class="customPaginator"
+        />
       </div>
-    }
-  }
 
-  <!-- For Release Section -->
-  @if (activeTab === 'all' || activeTab === 'forRelease') {
-    @if (forReleaseOrders.length > 0) {
-      <div class="section">
-        <div class="sectionLabel">For Release</div>
-        @for (order of forReleaseOrders; track order.id) {
-          <div class="orderCard">
-            <div class="cardTop">
-              <div class="customerInfo">
-                <div>
-                  <p class="customerName">{{ order.customerName }}</p>
-                  <p class="companyName">{{ order.company }}</p>
+      @for (order of allOrders; track order.id) {
+        <div class="orderCard" (click)="onViewDetails(order)" (keydown.enter)="onViewDetails(order)" (keydown.space)="$event.preventDefault(); onViewDetails(order)" tabindex="0" role="button" [attr.aria-label]="'View details for order ' + order.trackingIdNumber">
+          <div class="cardContent">
+            <div class="cardMain">
+              <div class="cardTop">
+                <div class="customerHeader">
+                  <p class="customerName">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</p>
+                  <div class="orderStatus">
+                    <div class="statusChip" [ngClass]="getStatusClass(order.status)">
+                      <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+                      <span>{{ getStatusLabel(order.status) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="cardDetails">
+                <div class="detailGroup">
+                  <span class="detailLabel">Order ID:</span>
+                  <span class="detailValue">ORD-{{ order.trackingIdNumber }}</span>
+                </div>
+                <div class="detailGroup">
+                  <span class="detailLabel">Order Date:</span>
+                  <span class="detailValue">{{ order.createdAt | date: 'MMM dd, yyyy' }}</span>
+                </div>
+                <div class="detailGroup">
+                  <span class="detailLabel">Fulfillment:</span>
+                  <span class="detailValue">{{ getFulfillmentLabel(order) }}</span>
                 </div>
               </div>
             </div>
-            <div class="cardDetails">
-              <div class="detailGroup">
-                <span class="detailLabel">Order ID:</span>
-                <span class="detailValue">{{ order.orderId }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Order Date:</span>
-                <span class="detailValue">{{ order.orderDate | date: 'MMMM dd, yyyy' }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Fulfillment</span>
-                <span class="detailValue">{{ order.fulfillment }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Warehouse:</span>
-                <span class="detailValue">{{ order.warehouse || '-' }}</span>
-              </div>
-            </div>
-            <div class="cardFooter">
-              <span class="preparedBy"
-                >Prepared by: <span class="footerValue">{{ order.preparedBy }}</span></span
-              >
-              <div class="cardActions">
+            <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+              @if (!activeQueuedTrackingIds.has(order.trackingIdNumber) && selectedWarehouseId && canAddToQueue(order.status)) {
                 <p-button
                   label="Add to Release Queue"
-                  severity="primary"
                   size="small"
-                  (onClick)="onAddToReleaseQueue(order)"
-                  class="processBtn"
+                  class="yellowBtn"
+                  (onClick)="onAddToQueue(order.trackingIdNumber)"
                 />
-                <p-button
-                  label="View Details"
-                  severity="secondary"
-                  size="small"
-                  (onClick)="onViewDetails(order)"
-                />
-              </div>
+              }
+              <p-button
+                label="Details"
+                size="small"
+                class="yellowBtn"
+                (onClick)="onViewDetails(order)"
+              />
             </div>
           </div>
+        </div>
+      } @empty {
+        @if (!loading) {
+          <div class="emptyState">
+            <i class="pi pi-inbox emptyIcon"></i>
+            <p>No completed orders found.</p>
+          </div>
         }
-      </div>
-    }
-  }
+      }
 
-  <!-- Completed Releases Section -->
-  @if (activeTab === 'all' || activeTab === 'history') {
-    @if (completedOrders.length > 0) {
-      <div class="section">
-        <div class="sectionLabel">Completed Releases</div>
-        @for (order of completedOrders; track order.id) {
-          <div class="orderCard">
-            <div class="cardTop">
-              <div class="customerInfo">
-                <div>
-                  <p class="customerName">{{ order.customerName }}</p>
-                  <p class="companyName">{{ order.company }}</p>
-                </div>
-              </div>
-            </div>
-            <div class="cardDetails">
-              <div class="detailGroup">
-                <span class="detailLabel">Order ID:</span>
-                <span class="detailValue">{{ order.orderId }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Completed:</span>
-                <span class="detailValue">{{ order.completedDate | date: 'MMMM dd, yyyy' }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Fulfillment</span>
-                <span class="detailValue">{{ order.fulfillment }}</span>
-              </div>
-              <div class="detailGroup">
-                <span class="detailLabel">Warehouse:</span>
-                <span class="detailValue">{{ order.warehouse }}</span>
-              </div>
-            </div>
-            <div class="cardFooter">
-              <span class="preparedBy"
-                >Released by: <span class="footerValue">{{ order.releasedBy }}</span></span
-              >
-              <div class="cardActions">
-                <p-button
-                  label="View Details"
-                  severity="secondary"
-                  size="small"
-                  (onClick)="onViewDetails(order)"
-                />
-              </div>
-            </div>
-          </div>
-        }
+      <div class="paginationContainer bottomPagination">
+        <p-paginator
+          (onPageChange)="onPageChange($event)"
+          [first]="(currentPage - 1) * pageSize"
+          [rows]="pageSize"
+          [totalRecords]="totalRecords"
+          [rowsPerPageOptions]="[5, 10, 20, 30]"
+          class="customPaginator"
+        />
       </div>
-    }
+    </div>
   }
 </div>
+
+<p-toast />

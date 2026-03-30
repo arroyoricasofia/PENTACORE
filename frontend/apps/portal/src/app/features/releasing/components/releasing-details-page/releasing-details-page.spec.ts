@@ -1,13 +1,29 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { ReleasingDetailsPage } from './releasing-details-page';
-import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { ReleasingApiService } from '../../services/releasing-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
 describe('ReleasingDetailsPage', () => {
   let component: ReleasingDetailsPage;
   let fixture: ComponentFixture<ReleasingDetailsPage>;
+
+  const releasingApiMock = {
+    getOrderReleases: () => of(null),
+    addToQueue: () => of(undefined),
+    cancelQueue: () => of(undefined),
+    beginProcessing: () => of(undefined),
+    downloadPdf: () => of(new Blob()),
+    store: () => of(null),
+  };
+
+  const warehouseApiMock = {
+    getAll: () => of([]),
+    get: () => of({ warehouse: null, staff: [] }),
+  };
 
   beforeEach(async () => {
     // Mock ResizeObserver which is used by PrimeNG components
@@ -21,8 +37,23 @@ describe('ReleasingDetailsPage', () => {
       disconnect() {}
     };
     await TestBed.configureTestingModule({
-      imports: [ReleasingDetailsPage, RouterTestingModule],
-      providers: [provideRouter([]), provideAnimationsAsync('noop')],
+      imports: [ReleasingDetailsPage],
+      providers: [
+        provideRouter([]),
+        provideAnimationsAsync('noop'),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({}),
+              queryParamMap: convertToParamMap({}),
+              queryParams: {},
+            },
+          },
+        },
+        { provide: ReleasingApiService, useValue: releasingApiMock },
+        { provide: WarehouseApiService, useValue: warehouseApiMock },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ReleasingDetailsPage);

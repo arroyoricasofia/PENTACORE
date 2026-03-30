@@ -8,7 +8,6 @@ import {
   CustomerOrderStatus,
   WarehouseReleaseQueueStatus,
   SupplyType,
-  CustomerOrderReleaseStatus,
   type WarehouseReleaseQueueDto,
 } from '@pentacore/models'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
@@ -21,40 +20,89 @@ import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
 import puppeteer from 'puppeteer'
 import { generateReleaseFormHtml } from '#services/release_form_template'
+import transmit from '@adonisjs/transmit/services/main'
 
 export class CustomerOrderReleasesService {
   async index(request: CustomerOrderReleaseIndex) {
     logger.info('Requesting to CustomerOrderReleasesService', request)
 
     const query = CustomerOrder.query()
-      .orderByRaw(
+      .preload('customer')
+      .preload('statusHistory')
+      .preload('warehouse')
+
+    if (request.warehouseId) {
+      query.where('warehouse_id', request.warehouseId)
+
+      // EXCLUDE currently queued items from the main paginated list
+      // because they are already shown in the special SSE sections at the top.
+      query.whereNotExists((subquery) => {
+        subquery
+          .from('warehouse_release_queues as wrq')
+          .whereRaw('wrq.customer_order_tracking_id = customer_orders.tracking_id_number')
+          .where('wrq.warehouse_id', request.warehouseId!)
+          .whereNull('wrq.completed_at')
+          .whereIn('wrq.status', [
+            WarehouseReleaseQueueStatus.WAITING,
+            WarehouseReleaseQueueStatus.PROCESSING,
+          ])
+      })
+
+      // For the remaining list, prioritize "Actionable" statuses first
+      query.orderByRaw(`
+        CASE
+          WHEN (
+            SELECT status FROM order_status_histories
+            WHERE order_status_histories.order_id = customer_orders.id
+            ORDER BY created_at DESC LIMIT 1
+          ) IN ('for pickup', 'for delivery') THEN 1
+          ELSE 2
+        END ASC
+      `)
+    } else {
+      // If no warehouse selected, we still prioritize items that are in ANY queue
+      // then actionable statuses, then the rest.
+      query.orderByRaw(
         `
-        CASE (
+        CASE
+          WHEN EXISTS (
+            SELECT 1 FROM warehouse_release_queues wrq
+            WHERE wrq.customer_order_tracking_id = customer_orders.tracking_id_number
+              AND wrq.completed_at IS NULL
+              AND wrq.status = 'processing'
+          ) THEN 1
+          WHEN EXISTS (
+            SELECT 1 FROM warehouse_release_queues wrq
+            WHERE wrq.customer_order_tracking_id = customer_orders.tracking_id_number
+              AND wrq.completed_at IS NULL
+              AND wrq.status = 'waiting'
+          ) THEN 2
+          WHEN (
+            SELECT status FROM order_status_histories
+            WHERE order_status_histories.order_id = customer_orders.id
+            ORDER BY created_at DESC LIMIT 1
+          ) IN ('for pickup', 'for delivery') THEN 3
+          ELSE 4
+        END ASC
+      `
+      )
+    }
+
+    query.orderBy('created_at', 'desc').whereRaw(
+      `(
           SELECT status
           FROM order_status_histories
           WHERE order_status_histories.order_id = customer_orders.id
           ORDER BY created_at DESC
           LIMIT 1
-        )
-          WHEN '${CustomerOrderStatus.FOR_PICKUP}' THEN 1
-          WHEN '${CustomerOrderStatus.FOR_DELIVERY}' THEN 1
-          WHEN '${CustomerOrderStatus.IN_TRANSIT}' THEN 2
-          WHEN '${CustomerOrderStatus.DELIVERED}' THEN 3
-          WHEN '${CustomerOrderStatus.COMPLETED}' THEN 5
-          ELSE 4
-        END ASC
-      `
-      )
-      .orderBy('created_at', 'desc')
-
-    if (request.warehouseId) {
-      query.where('warehouse_id', request.warehouseId)
-    }
+        ) NOT IN (?, ?)`,
+      [CustomerOrderStatus.PENDING, CustomerOrderStatus.PENDING_PAYMENT]
+    )
 
     if (request.query) {
       query.where((builder: any) => {
         builder
-          .whereILike('id', `%${request.query}%`)
+          .whereRaw('customer_orders.id::text ILIKE ?', [`%${request.query}%`])
           .orWhereILike('customer_email', `%${request.query}%`)
           .orWhereILike('customer_phone', `%${request.query}%`)
           .orWhereHas('releaseForms', (releaseQuery: any) => {
@@ -70,6 +118,15 @@ export class CustomerOrderReleasesService {
 
     if (request.range?.toDate) {
       query.where('created_at', '<=', request.range.toDate)
+    }
+
+    if (request.queueStatus) {
+      query.whereHas('queue', (queueQuery) => {
+        queueQuery.where('status', request.queueStatus!)
+        if (request.warehouseId) {
+          queueQuery.where('warehouse_id', request.warehouseId)
+        }
+      })
     }
 
     if (request.status && request.status.length > 0) {
@@ -117,7 +174,7 @@ export class CustomerOrderReleasesService {
       .where('warehouse_id', request.warehouseId)
       .whereIn('variation_id', variationIds)
 
-    return await db.transaction(async (trx) => {
+    const result = await db.transaction(async (trx) => {
       logger.info('Starting transaction for creating release form for order ID: %s', order.id)
 
       const maxReleaseForm = await ReleaseForm.query({ client: trx })
@@ -132,7 +189,7 @@ export class CustomerOrderReleasesService {
       releaseForm.releaseNumber = releaseNumber
       releaseForm.releasedBy = userId
       releaseForm.checkedBy = request.checkedBy
-      releaseForm.status = CustomerOrderReleaseStatus.PENDING
+      releaseForm.images = request.images ?? null
       releaseForm.useTransaction(trx)
 
       await releaseForm.save()
@@ -239,6 +296,10 @@ export class CustomerOrderReleasesService {
       const queue = await WarehouseReleaseQueue.query({ client: trx })
         .where('customer_order_tracking_id', order.trackingIdNumber)
         .where('warehouse_id', request.warehouseId)
+        .whereIn('status', [
+          WarehouseReleaseQueueStatus.WAITING,
+          WarehouseReleaseQueueStatus.PROCESSING,
+        ])
         .first()
 
       if (queue) {
@@ -252,22 +313,49 @@ export class CustomerOrderReleasesService {
       logger.info('Transaction successful, release form %s creation completed', releaseForm.id)
       return releaseForm
     })
+
+    // Broadcast update AFTER transaction is committed
+    if (request.warehouseId) {
+      this.broadcastQueueUpdate(request.warehouseId)
+    }
+
+    return result
   }
 
   async getOrderReleases(orderId: string) {
     logger.info(`Fetching customer order and its release forms for order ID: ${orderId}`)
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)
+
     const order = await CustomerOrder.query()
-      .where('id', orderId)
+      .where((q) => {
+        if (isUuid) {
+          q.where('id', orderId)
+        } else {
+          q.where('tracking_id_number', orderId)
+        }
+      })
+      .preload('customer', (customerQuery) => {
+        customerQuery.preload('customerProfile')
+      })
       .preload('items', (itemsQuery) => {
-        itemsQuery.select(['variationId', 'supply', 'quantity', 'released_quantity'])
         itemsQuery.preload('variation', (variationQuery) => {
-          variationQuery.select()
+          variationQuery.preload('product')
         })
       })
       .preload('statusHistory')
       .preload('warehouse')
+      .preload('queue')
       .preload('releaseForms', (releaseQuery) => {
-        releaseQuery.preload('items')
+        releaseQuery
+          .preload('releaser')
+          .preload('items', (itemQuery) => {
+            itemQuery.preload('orderItem', (orderItemQuery) => {
+              orderItemQuery.preload('variation', (variationQuery) => {
+                variationQuery.preload('product')
+              })
+            })
+          })
+          .orderBy('created_at', 'desc')
       })
       .firstOrFail()
 
@@ -306,6 +394,7 @@ export class CustomerOrderReleasesService {
 
     const browser = await puppeteer.launch({
       headless: true,
+      channel: 'chrome',
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
     })
 
@@ -339,15 +428,29 @@ export class CustomerOrderReleasesService {
       throw new Exception(`Order number ${orderNumber} does not belong to warehouse ${warehouseId}`)
     }
 
+    const activeQueue = await WarehouseReleaseQueue.query()
+      .where('customer_order_tracking_id', orderNumber)
+      .whereIn('status', [
+        WarehouseReleaseQueueStatus.WAITING,
+        WarehouseReleaseQueueStatus.PROCESSING,
+      ])
+      .first()
+
+    if (activeQueue) {
+      throw new Exception(`Order is already in the queue line.`)
+    }
+
     await WarehouseReleaseQueue.create({
       warehouseId: warehouseId,
       customerOrderTrackingId: orderNumber,
       status: WarehouseReleaseQueueStatus.WAITING,
     })
+
+    await this.broadcastQueueUpdate(warehouseId)
   }
 
   async beginProcessing(queueId: number) {
-    logger.info('cancelling queue for %d', queueId)
+    logger.info('beginning processing for queue %d', queueId)
 
     const queue = await WarehouseReleaseQueue.findOrFail(queueId)
 
@@ -355,6 +458,8 @@ export class CustomerOrderReleasesService {
     queue.startedAt = DateTime.now()
     await queue.save()
     logger.info('successfully started processing for queue %d', queueId)
+
+    await this.broadcastQueueUpdate(queue.warehouseId)
   }
 
   async cancelProcessing(queueId: number) {
@@ -364,7 +469,9 @@ export class CustomerOrderReleasesService {
 
     queue.status = WarehouseReleaseQueueStatus.WAITING
     await queue.save()
-    logger.info('successfully skipped queue for %d', queueId)
+    logger.info('successfully cancelled processing for %d', queueId)
+
+    await this.broadcastQueueUpdate(queue.warehouseId)
   }
 
   async cancelQueue(queueId: number) {
@@ -373,7 +480,10 @@ export class CustomerOrderReleasesService {
     const queue = await WarehouseReleaseQueue.findOrFail(queueId)
 
     queue.status = WarehouseReleaseQueueStatus.SKIPPED
-    logger.info('successfully skipped queue for %d', queueId)
+    await queue.save()
+    logger.info('successfully cancelled queue for %d', queueId)
+
+    await this.broadcastQueueUpdate(queue.warehouseId)
   }
 
   async getQueue(warehouseId: string): Promise<WarehouseReleaseQueueDto[]> {
@@ -385,6 +495,9 @@ export class CustomerOrderReleasesService {
         WarehouseReleaseQueueStatus.WAITING,
         WarehouseReleaseQueueStatus.PROCESSING,
       ])
+      .preload('order', (q) => {
+        q.preload('customer')
+      })
       .orderBy('position', 'asc')
 
     logger.info('Successfully retrieved warehouse queue for %s', warehouseId)
@@ -392,6 +505,11 @@ export class CustomerOrderReleasesService {
       id: entry.id,
       warehouseId: entry.warehouseId,
       customerOrderTrackingId: entry.customerOrderTrackingId,
+      customerName: entry.order
+        ? `${entry.order.customer.firstName} ${entry.order.customer.lastName}`
+        : 'Unknown',
+      trackingId:
+        entry.order?.trackingId ?? `PO-${String(entry.customerOrderTrackingId).padStart(6, '0')}`,
       status: entry.status as WarehouseReleaseQueueStatus,
       position: entry.position,
       startedAt: entry.startedAt?.toISO() ?? null,
@@ -399,5 +517,31 @@ export class CustomerOrderReleasesService {
       createdAt: entry.createdAt?.toISO() ?? '',
       updatedAt: entry.updatedAt?.toISO() ?? '',
     }))
+  }
+
+  private async broadcastQueueUpdate(warehouseId: string) {
+    try {
+      const queue = await this.getQueue(warehouseId)
+
+      // Transmit payload must not include undefined values.
+      const broadcastQueue: Array<Record<string, string | number | null>> = queue.map((entry) => ({
+        id: entry.id,
+        warehouseId: entry.warehouseId,
+        customerOrderTrackingId: entry.customerOrderTrackingId,
+        customerName: entry.customerName ?? null,
+        trackingId: entry.trackingId ?? null,
+        status: entry.status,
+        position: entry.position,
+        startedAt: entry.startedAt,
+        completedAt: entry.completedAt,
+        createdAt: entry.createdAt,
+        updatedAt: entry.updatedAt,
+      }))
+
+      transmit.broadcast(`releasing/queue/${warehouseId}`, broadcastQueue as any)
+      logger.info('Broadcasted queue update for warehouse %s via Transmit', warehouseId)
+    } catch (err) {
+      logger.error('Failed to broadcast queue update for warehouse %s', warehouseId, err)
+    }
   }
 }

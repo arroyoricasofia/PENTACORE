@@ -1,4 +1,8 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
+import { CustomerOrderFactory } from '#database/factories/customer_order_factory'
+import { CustomerOrderItemFactory } from '#database/factories/customer_order_item_factory'
+import { OrderStatusHistoryFactory } from '#database/factories/order_status_history_factory'
+import { WarehouseReleaseQueueFactory } from '#database/factories/warehouse_release_queue_factory'
 import { CountryFactory } from '#database/factories/country_factory'
 import { AddressFactory } from '#database/factories/address_factory'
 import { ReturnPolicyFactory } from '#database/factories/return_policy_factory'
@@ -29,7 +33,12 @@ import { StockMovementFactory } from '#database/factories/stock_movement_factory
 import { CustomerProfileFactory } from '#database/factories/customer_profile_factory'
 import type Product from '#models/product'
 import Permission from '#models/permission'
-import { StockSourceType } from '@pentacore/models'
+import {
+  StockSourceType,
+  CustomerOrderStatus,
+  WarehouseReleaseQueueStatus,
+} from '@pentacore/models'
+import { DateTime } from 'luxon'
 
 export default class MainSeeder extends BaseSeeder {
   async run() {
@@ -387,6 +396,67 @@ export default class MainSeeder extends BaseSeeder {
           reportId: report.id,
           variationId: variation.id,
         }).create()
+      }
+    }
+
+    const targetedCases = [
+      { status: CustomerOrderStatus.FOR_PICKUP, queueStatus: null, count: 2 },
+      { status: CustomerOrderStatus.FOR_DELIVERY, queueStatus: null, count: 2 },
+      { status: CustomerOrderStatus.COMPLETED, queueStatus: null, count: 2 },
+      {
+        status: CustomerOrderStatus.FOR_PICKUP,
+        queueStatus: WarehouseReleaseQueueStatus.PROCESSING,
+        count: 3,
+      },
+      {
+        status: CustomerOrderStatus.FOR_PICKUP,
+        queueStatus: WarehouseReleaseQueueStatus.WAITING,
+        count: 5,
+      },
+      { status: CustomerOrderStatus.CANCELLED, queueStatus: null, count: 1 },
+      { status: CustomerOrderStatus.IN_TRANSIT, queueStatus: null, count: 1 },
+      { status: CustomerOrderStatus.FOR_RETURN, queueStatus: null, count: 1 },
+    ]
+
+    for (const targetedCase of targetedCases) {
+      for (let i = 0; i < targetedCase.count; i++) {
+        // Pin queued items to the first warehouse to ensure a visible queue for testing
+        const warehouse = targetedCase.queueStatus
+          ? warehouses[0]
+          : warehouses[i % warehouses.length]
+        const customer = customerUsers[i % customerUsers.length]
+
+        const order = await CustomerOrderFactory.merge({
+          warehouseId: warehouse.id,
+          userId: customer.id,
+        }).create()
+
+        // Add items
+        const product = products[i % products.length]
+        await CustomerOrderItemFactory.merge({
+          orderId: order.id,
+          variationId: product.defaultVariationId,
+        }).createMany(Math.floor(Math.random() * 3) + 1)
+
+        // Add status history
+        const status = targetedCase.status || CustomerOrderStatus.PENDING
+        await OrderStatusHistoryFactory.merge({
+          orderId: order.id,
+          status: status,
+        }).create()
+
+        // Add to queue if queueStatus provided
+        if (targetedCase.queueStatus) {
+          await WarehouseReleaseQueueFactory.merge({
+            warehouseId: warehouse.id,
+            customerOrderTrackingId: order.trackingIdNumber,
+            status: targetedCase.queueStatus,
+            startedAt:
+              targetedCase.queueStatus === WarehouseReleaseQueueStatus.PROCESSING
+                ? DateTime.now()
+                : null,
+          }).create()
+        }
       }
     }
 

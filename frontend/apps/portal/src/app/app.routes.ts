@@ -5,6 +5,7 @@ import {authGuard} from './core/guards/auth-guard';
 import {inject} from '@angular/core';
 import {AuthService} from './core/services/auth-service';
 import {authPagesGuard} from './core/guards/auth-pages-guard';
+import { PublicQueuePage } from './features/releasing/components/public-queue-page/public-queue-page';
 
 export const routes: Routes = [
   {
@@ -26,6 +27,10 @@ export const routes: Routes = [
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
     canActivate: [authPagesGuard]
+  },
+  {
+    path: 'releasing/public/:id',
+    component: PublicQueuePage,
   },
   {
     path: '',

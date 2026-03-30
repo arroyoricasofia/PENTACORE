@@ -15,6 +15,10 @@ import transmit from '@adonisjs/transmit/services/main'
 // Register SSE endpoints: /__transmit/events, /__transmit/subscribe, /__transmit/unsubscribe
 transmit.registerRoutes()
 
+// Public Queue Stream
+router.get('releasing/queue/stream/:id', [controllers.CustomerOrderReleases, 'stream'])
+router.get('releasing/queue/:id', [controllers.CustomerOrderReleases, 'getQueue'])
+
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register'])
 router.post('/employee/login', [controllers.Auth, 'employeeLogin'])
@@ -240,7 +244,6 @@ router
     router.get('releasing/:id/pdf', [controllers.CustomerOrderReleases, 'getReleaseForm'])
 
     // Warehouse Release Queue
-    router.get('releasing/queue/stream/:id', [controllers.CustomerOrderReleases, 'stream'])
     router.post('releasing/queue/:id/add/:warehouse_id', [
       controllers.CustomerOrderReleases,
       'addToQueue',
