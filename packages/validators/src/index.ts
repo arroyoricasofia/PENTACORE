@@ -133,14 +133,6 @@ export * from './customer_cart_items/add_cart_item_request.validator.js'
 export * from './coupons/create_coupon_request.validator.js'
 export * from './coupons/update_coupons_request.validator.js'
 
-// events
-export * from './events/create_event_request.validator.js'
-export * from './events/update_event_request.validator.js'
-
-// point_settings
-export * from './point_settings/create_point_setting_request.validator.js'
-export * from './point_settings/update_point_setting_request.validator.js'
-
 // conversations
 export * from './conversations/assign_conversation.validator.js'
 export * from './conversations/create_conversation.validator.js'

@@ -1,20 +1,4 @@
 <div class="page-wrapper">
-  @if (loading) {
-  <div
-    class="loading-container"
-    style="
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 4rem;
-      gap: 1rem;
-    "
-  >
-    <i class="pi pi-spin pi-spinner" style="font-size: 3rem; color: var(--p-primary-color)"></i>
-    <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">Loading coupon details...</p>
-  </div>
-  } @else if (coupon) {
   <div class="page-header">
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
     <h1 class="page-title">Coupon Information</h1>
@@ -24,9 +8,9 @@
   <div class="card">
     <div class="card-header">
       <h2 class="coupon-code">{{ coupon.code }}</h2>
-      <span class="status-badge" [ngClass]="(coupon.status || 'active').toLowerCase()">
+      <span class="status-badge" [ngClass]="coupon.status.toLowerCase()">
         <span class="status-dot"></span>
-        {{ coupon.status || 'Active' }}
+        {{ coupon.status }}
       </span>
     </div>
 
@@ -34,18 +18,18 @@
     <div class="stats-grid">
       <div class="stat-card">
         <span class="stat-label">Total Redemptions</span>
-        <span class="stat-value">{{ coupon.totalRedemptions || 0 }}</span>
-        <span class="stat-trend">↑ {{ coupon.totalRedemptionsTrend || '0% vs prev' }}</span>
+        <span class="stat-value">{{ coupon.totalRedemptions }}</span>
+        <span class="stat-trend">↑ {{ coupon.totalRedemptionsTrend }}</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Total Savings</span>
-        <span class="stat-value">₱{{ (coupon.totalSavings || 0) | number: '1.2-2' }}</span>
-        <span class="stat-trend">↑ {{ coupon.totalSavingsTrend || '0% vs prev' }}</span>
+        <span class="stat-value">₱{{ coupon.totalSavings | number: '1.2-2' }}</span>
+        <span class="stat-trend">↑ {{ coupon.totalSavingsTrend }}</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Revenue Generated</span>
-        <span class="stat-value">₱{{ (coupon.revenueGenerated || 0) | number: '1.2-2' }}</span>
-        <span class="stat-trend">↑ {{ coupon.revenueGeneratedTrend || '0% vs prev' }}</span>
+        <span class="stat-value">₱{{ coupon.revenueGenerated | number: '1.2-2' }}</span>
+        <span class="stat-trend">↑ {{ coupon.revenueGeneratedTrend }}</span>
       </div>
     </div>
   </div>
@@ -59,26 +43,16 @@
       <span><strong>Coupon Type:</strong> {{ coupon.couponType }}</span>
       <span
         ><strong>Minimum Purchase Value:</strong> ₱{{
-          (coupon.minimumPurchaseAmount || 0) | number: '1.2-2'
+          coupon.minimumPurchaseValue | number: '1.2-2'
         }}</span
       >
-      <span
-        ><strong>Discount Value:</strong>
-        {{
-          coupon.percentageCoupon
-            ? coupon.percentageCoupon.percentage * 100 + '%'
-            : '₱' + (coupon.valueCoupon?.value || '0')
-        }}</span
-      >
-      <span><strong>Points Required:</strong> {{ coupon.pointsRequired || 0 }}</span>
+      <span><strong>Discount Value:</strong> {{ coupon.discountValue }}</span>
+      <span><strong>Points Required:</strong> {{ coupon.pointsRequired }}</span>
       <span></span><span></span>
-      <span><strong>Category:</strong> {{ coupon.category || 'All' }}</span>
-      <span
-        ><strong>Validity:</strong> {{ coupon.validityStart | date : 'MM/dd/yyyy' }} -
-        {{ coupon.validityEnd | date : 'MM/dd/yyyy' }}</span
-      >
-      <span><strong>Product:</strong> {{ coupon.product || 'All' }}</span>
-      <span><strong>Visibility:</strong> {{ coupon.visibility || 'Visible' }}</span>
+      <span><strong>Category:</strong> {{ coupon.category }}</span>
+      <span><strong>Validity:</strong> {{ coupon.validity }}</span>
+      <span><strong>Product:</strong> {{ coupon.product }}</span>
+      <span><strong>Visibility:</strong> {{ coupon.visibility }}</span>
     </div>
   </div>
 
@@ -143,23 +117,4 @@
       </ng-template>
     </p-table>
   </div>
-  } @else {
-  <div
-    class="error-container"
-    style="
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 4rem;
-      gap: 1rem;
-    "
-  >
-    <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
-    <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">
-      Unable to load coupon details.
-    </p>
-    <p-button label="Go Back to Coupons" icon="pi pi-arrow-left" (onClick)="goBack()" />
-  </div>
-  }
 </div>

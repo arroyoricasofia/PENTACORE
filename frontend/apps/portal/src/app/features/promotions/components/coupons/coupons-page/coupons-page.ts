@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TableModule } from 'primeng/table';
@@ -12,9 +12,16 @@ import {
   CouponFilterValues,
   CouponsFilterModal,
 } from '../coupons-filter-modal/coupons-filter-modal';
-import { CouponApiService } from '../../../services/coupon-api';
-import { Coupon } from '@pentacore/models';
-import { Coupon as CouponModel } from '@pentacore/models';
+
+interface Coupon {
+  code: string;
+  type: string;
+  value: string;
+  activeUsers: number | null;
+  expiry: string;
+  associatedEvent: string;
+  status: 'Active' | 'Disabled';
+}
 
 @Component({
   selector: 'app-coupons-page',
@@ -33,56 +40,62 @@ import { Coupon as CouponModel } from '@pentacore/models';
 })
 export class CouponsPage implements OnInit {
   private titleService = inject(Title);
-  private couponApi = inject(CouponApiService);
-  private router = inject(Router);
-  private cdr = inject(ChangeDetectorRef);
-
-  coupons: CouponModel[] = [];
-  loading = false;
-  totalRecords = 0;
 
   ngOnInit(): void {
     this.titleService.setTitle('Coupons | Pentacore');
-    this.loadCoupons();
   }
 
-  loadCoupons(query?: string): void {
-    this.loading = true;
-    this.couponApi.getAll({ query, page: 1, pageSize: 50 }).subscribe({
-      next: (res) => {
-        console.log('Raw coupons response:', res);
-        this.coupons = res.coupons ?? [];
-        this.totalRecords = res.meta?.total || 0;
-        this.filteredCoupons = [...this.coupons];
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading coupons', err);
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-    });
-  }
+  private router = inject(Router);
+
+  coupons: Coupon[] = [
+    {
+      code: 'MARINE10',
+      type: 'Percentage Discount',
+      value: '10%',
+      activeUsers: 15,
+      expiry: '2025-12-25',
+      associatedEvent: '',
+      status: 'Active',
+    },
+    {
+      code: 'MARINE20',
+      type: 'Fixed Amount Discount',
+      value: '10%',
+      activeUsers: null,
+      expiry: '2025-12-25',
+      associatedEvent: '',
+      status: 'Disabled',
+    },
+  ];
 
   showFilterDialog = false;
-  filteredCoupons: Coupon[] = [];
+  filteredCoupons: Coupon[] = [...this.coupons];
   suggestions: string[] = [];
 
   onFilterApplied(filter: CouponFilterValues): void {
-    // For now, client side filtering of the loaded list
-    // Ideally we pass these to the API
     let result = [...this.coupons];
 
     if (filter.couponType) {
-      result = result.filter(c => c.couponType === filter.couponType);
+      result = result.filter(c => c.type === filter.couponType);
     }
-    // ... filtering logic ...
+    if (filter.expiryStart) {
+      result = result.filter(c => new Date(c.expiry) >= filter.expiryStart!);
+    }
+    if (filter.expiryEnd) {
+      result = result.filter(c => new Date(c.expiry) <= filter.expiryEnd!);
+    }
+    if (filter.sortBy === 'code_asc') result.sort((a, b) => a.code.localeCompare(b.code));
+    if (filter.sortBy === 'code_desc') result.sort((a, b) => b.code.localeCompare(a.code));
+    if (filter.sortBy === 'expiry_asc') result.sort((a, b) => a.expiry.localeCompare(b.expiry));
+    if (filter.sortBy === 'expiry_desc') result.sort((a, b) => b.expiry.localeCompare(a.expiry));
+
     this.filteredCoupons = result;
   }
 
   onSearch(event: { query: string }): void {
-    this.loadCoupons(event.query);
+    this.suggestions = this.coupons
+      .map(c => c.code)
+      .filter(code => code.toLowerCase().includes(event.query.toLowerCase()));
   }
 
   onCreateCoupon(): void {
@@ -92,6 +105,6 @@ export class CouponsPage implements OnInit {
   }
 
   onView(coupon: Coupon): void {
-    this.router.navigate(['/promotions/coupons', coupon.id]);
+    this.router.navigate(['/promotions/coupons', coupon.code]);
   }
 }

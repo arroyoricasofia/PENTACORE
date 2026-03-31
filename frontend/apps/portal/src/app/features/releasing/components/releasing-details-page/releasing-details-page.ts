@@ -142,7 +142,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   loadWarehouseStaff(warehouseId: string): void {
     this.warehouseApi
-      .getById(warehouseId)
+      .get(warehouseId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {

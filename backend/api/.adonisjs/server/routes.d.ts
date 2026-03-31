@@ -151,9 +151,6 @@ export type ScannedRoutes = {
     'customer_orders.cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.approve_cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.confirm_cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_coupons.get_active': { paramsTuple?: []; params?: {} }
-    'customer_coupons.get_available': { paramsTuple?: []; params?: {} }
-    'customer_coupons.claim': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'cart.store': { paramsTuple?: []; params?: {} }
     'cart.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -189,25 +186,11 @@ export type ScannedRoutes = {
     'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }
-    'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.index': { paramsTuple?: []; params?: {} }
-    'events.store': { paramsTuple?: []; params?: {} }
-    'events.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.get_by_status': { paramsTuple: [ParamValue]; params: {'status': ParamValue} }
-    'events.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.index': { paramsTuple?: []; params?: {} }
-    'point_settings.store': { paramsTuple?: []; params?: {} }
-    'point_settings.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'permissions.index': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.store': { paramsTuple?: []; params?: {} }
@@ -227,10 +210,6 @@ export type ScannedRoutes = {
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.summary': { paramsTuple?: []; params?: {} }
-    'sales.time_series': { paramsTuple?: []; params?: {} }
-    'sales.performance': { paramsTuple?: []; params?: {} }
-    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -274,8 +253,6 @@ export type ScannedRoutes = {
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
     'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_coupons.get_active': { paramsTuple?: []; params?: {} }
-    'customer_coupons.get_available': { paramsTuple?: []; params?: {} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -287,14 +264,8 @@ export type ScannedRoutes = {
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
-    'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.index': { paramsTuple?: []; params?: {} }
-    'events.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.get_by_status': { paramsTuple: [ParamValue]; params: {'status': ParamValue} }
-    'point_settings.index': { paramsTuple?: []; params?: {} }
-    'point_settings.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'permissions.index': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -305,10 +276,6 @@ export type ScannedRoutes = {
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.summary': { paramsTuple?: []; params?: {} }
-    'sales.time_series': { paramsTuple?: []; params?: {} }
-    'sales.performance': { paramsTuple?: []; params?: {} }
-    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -352,8 +319,6 @@ export type ScannedRoutes = {
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
     'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_coupons.get_active': { paramsTuple?: []; params?: {} }
-    'customer_coupons.get_available': { paramsTuple?: []; params?: {} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -365,14 +330,8 @@ export type ScannedRoutes = {
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
-    'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.index': { paramsTuple?: []; params?: {} }
-    'events.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.get_by_status': { paramsTuple: [ParamValue]; params: {'status': ParamValue} }
-    'point_settings.index': { paramsTuple?: []; params?: {} }
-    'point_settings.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'permissions.index': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -383,10 +342,6 @@ export type ScannedRoutes = {
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.summary': { paramsTuple?: []; params?: {} }
-    'sales.time_series': { paramsTuple?: []; params?: {} }
-    'sales.performance': { paramsTuple?: []; params?: {} }
-    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'subscribe': { paramsTuple?: []; params?: {} }
@@ -421,7 +376,6 @@ export type ScannedRoutes = {
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
     'customer_orders.store': { paramsTuple?: []; params?: {} }
-    'customer_coupons.claim': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.store': { paramsTuple?: []; params?: {} }
     'releasing.store': { paramsTuple?: []; params?: {} }
     'customer_order_releases.add_to_queue': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'warehouse_id': ParamValue} }
@@ -430,8 +384,6 @@ export type ScannedRoutes = {
     'warehouses.physical_count_reports.store': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }
-    'events.store': { paramsTuple?: []; params?: {} }
-    'point_settings.store': { paramsTuple?: []; params?: {} }
     'roles.store': { paramsTuple?: []; params?: {} }
     'conversations.store': { paramsTuple?: []; params?: {} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
@@ -508,10 +460,6 @@ export type ScannedRoutes = {
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
@@ -540,8 +488,6 @@ export type ScannedRoutes = {
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
@@ -569,8 +515,6 @@ export type ScannedRoutes = {
     'refund_requests.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
     'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }

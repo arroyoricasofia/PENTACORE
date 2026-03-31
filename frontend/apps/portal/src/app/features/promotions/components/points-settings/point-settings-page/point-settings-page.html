@@ -40,7 +40,7 @@
   <p-button label="Create Points" (onClick)="onCreateNew()" severity="primary" />
 </div>
 
-<p-table [value]="settings" [loading]="loading">
+<p-table [value]="settings">
   <ng-template #header>
     <tr>
       <th>Category</th>
@@ -62,9 +62,9 @@
         per ₱ {{ setting.incrementalRuleAmount }}
       </td>
       <td>
-        <span class="status-badge" [ngClass]="(setting.status || 'Active').toLowerCase()">
+        <span class="status-badge" [ngClass]="setting.status.toLowerCase()">
           <span class="status-dot"></span>
-          {{ setting.status || 'Active' }}
+          {{ setting.status }}
         </span>
       </td>
       <td>

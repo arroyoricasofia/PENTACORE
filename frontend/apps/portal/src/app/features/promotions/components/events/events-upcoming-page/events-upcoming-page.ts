@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -10,8 +10,14 @@ import { MenuModule } from 'primeng/menu';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 
-import { EventsApiService, EventRecord } from '../../../services/events-api';
-import { PromotionStatus } from '@pentacore/models';
+interface EventRecord {
+  id: string;
+  name: string;
+  promotionPeriod: string;
+  actualEventPeriod: string;
+  coupons: number;
+  status: 'Active' | 'Inactive' | 'Scheduled' | 'Ended';
+}
 
 @Component({
   selector: 'app-events-upcoming-page',
@@ -30,48 +36,47 @@ import { PromotionStatus } from '@pentacore/models';
 })
 export class EventsUpcomingPage implements OnInit {
   private titleService = inject(Title);
-  private eventApi = inject(EventsApiService);
-  private router = inject(Router);
-  private confirmationService = inject(ConfirmationService);
-  private messageService = inject(MessageService);
-  private cdr = inject(ChangeDetectorRef);
-
-  events: EventRecord[] = [];
-  loading = false;
 
   ngOnInit(): void {
     this.titleService.setTitle('Upcoming Events | Pentacore');
-    this.loadEvents();
   }
 
-  loadEvents(): void {
-    this.loading = true;
-    this.eventApi.getByStatus(PromotionStatus.SCHEDULED).subscribe({
-      next: (res) => {
-        this.events = res.events;
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading upcoming events', err);
-        this.loading = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Load Failed',
-          detail: 'Unable to retrieve upcoming events. Please try again later.',
-          life: 5000,
-        });
-        this.cdr.detectChanges();
+  private router = inject(Router);
+  private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
+
+  events: EventRecord[] = [
+    {
+      id: 'EVT-001',
+      name: 'Summer Marine Sale 2025',
+      promotionPeriod: '2025-01-01 to 2025-01-31',
+      actualEventPeriod: '2025-01-10 to 2025-01-25',
+      coupons: 3,
+      status: 'Scheduled',
+    },
+    {
+      id: 'EVT-002',
+      name: 'New Year Sale',
+      promotionPeriod: '2025-01-01 to 2025-01-31',
+      actualEventPeriod: '2025-01-01 to 2025-01-31',
+      coupons: 2,
+      status: 'Scheduled',
+    },
+  ];
+
+  onViewEvent(event: EventRecord): void {
+    this.router.navigate(['/promotions/events', event.id], {
+      queryParams: {
+        status: event.status,
+        name: event.name,
+        promotionPeriod: event.promotionPeriod,
+        actualEventPeriod: event.actualEventPeriod,
       },
     });
   }
 
-  onViewEvent(event: EventRecord): void {
-    this.router.navigate(['/promotions/events', event.id]);
-  }
-
   buildActionItems(event: EventRecord): MenuItem[] {
-    const isEnded = event.status === PromotionStatus.ENDED;
+    const isEnded = event.status === 'Ended';
     return [
       {
         label: 'Edit Event',
@@ -89,8 +94,8 @@ export class EventsUpcomingPage implements OnInit {
       ...(!isEnded
         ? [
             {
-              label: event.status === PromotionStatus.ACTIVE ? 'Deactivate' : 'Activate',
-              icon: event.status === PromotionStatus.ACTIVE ? 'pi pi-ban' : 'pi pi-check-circle',
+              label: event.status === 'Active' ? 'Deactivate' : 'Activate',
+              icon: event.status === 'Active' ? 'pi pi-ban' : 'pi pi-check-circle',
               command: () => this.onToggleStatus(event),
             },
           ]
@@ -105,7 +110,7 @@ export class EventsUpcomingPage implements OnInit {
   }
 
   onToggleStatus(event: EventRecord): void {
-    const isActive = event.status === PromotionStatus.ACTIVE;
+    const isActive = event.status === 'Active';
     this.confirmationService.confirm({
       message: `Are you sure you want to ${isActive ? 'deactivate' : 'activate'} "${event.name}"?`,
       header: isActive ? 'Deactivate Event' : 'Activate Event',
@@ -115,7 +120,7 @@ export class EventsUpcomingPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        event.status = isActive ? PromotionStatus.INACTIVE : PromotionStatus.ACTIVE;
+        event.status = isActive ? 'Inactive' : 'Active';
         this.messageService.add({
           severity: isActive ? 'warn' : 'success',
           summary: isActive ? 'Event Deactivated' : 'Event Activated',
@@ -137,32 +142,17 @@ export class EventsUpcomingPage implements OnInit {
       message: `Permanently delete "${event.name}"? This cannot be undone.`,
       header: 'Delete Event',
       icon: 'pi pi-exclamation-triangle',
-      defaultFocus: 'none',
       acceptLabel: 'Yes, Delete',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.eventApi.delete(event.id).subscribe({
-          next: () => {
-            this.events = this.events.filter(e => e.id !== event.id);
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Event Deleted',
-              detail: `"${event.name}" has been deleted.`,
-              life: 4000,
-            });
-            this.cdr.detectChanges();
-          },
-          error: (err) => {
-            console.error('Error deleting event', err);
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Delete Failed',
-              detail: 'Unable to delete event. Please try again.',
-              life: 4000,
-            });
-          }
+        this.events = this.events.filter(e => e.id !== event.id);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Event Deleted',
+          detail: `"${event.name}" has been deleted.`,
+          life: 4000,
         });
       },
     });

@@ -1,6 +1,6 @@
 import logger from '@adonisjs/core/services/logger'
 import Coupon from '#models/coupon'
-import { CouponType } from '@pentacore/models'
+import { CouponType } from '@pentacore/models/enums/coupon_type.js'
 import { type UpdatePercentageCouponRequest } from '@pentacore/validators'
 import { DateTime } from 'luxon'
 import { type ModelAttributes } from '@adonisjs/lucid/types/model'

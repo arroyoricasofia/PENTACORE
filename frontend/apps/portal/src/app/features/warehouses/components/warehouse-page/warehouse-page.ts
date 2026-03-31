@@ -16,10 +16,8 @@ import {
   WarehouseFilters,
 } from '../warehouse-filter-modal/warehouse-filter-modal';
 import { WarehouseApiService } from '../../services/warehouse-api';
-import { WarehouseIndexParams } from '@pentacore/validators';
-import { Warehouse as WarehouseModel } from '@pentacore/models';
 
-export interface WarehouseListItem {
+export interface Warehouse {
   id: string;
   name: string;
   code: string;
@@ -58,9 +56,9 @@ export class WarehousePage implements OnInit {
 
   searchQuery = '';
 
-  warehouses: WarehouseListItem[] = [];
+  warehouses: Warehouse[] = [];
 
-  filteredWarehouses: WarehouseListItem[] = [];
+  filteredWarehouses: Warehouse[] = [];
 
   ngOnInit(): void {
     this.titleService.setTitle('Warehouses | Pentacore');
@@ -81,11 +79,9 @@ export class WarehousePage implements OnInit {
     }
   }
 
-  loadWarehouses(params?: WarehouseIndexParams): void {
-    this.warehouseApi.getAll(params).subscribe((response: WarehouseModel[]) => {
-      const data = response;
-      
-      this.warehouses = data.map((w: WarehouseModel) => ({
+  loadWarehouses(): void {
+    this.warehouseApi.getAll().subscribe((data) => {
+      this.warehouses = data.map((w) => ({
         id: w.id,
         name: w.name,
         code: w.id.substring(0, 8).toUpperCase(),
@@ -95,7 +91,7 @@ export class WarehousePage implements OnInit {
               .join(', ')
           : 'No Address',
         status: w.isActive ? 'Operational' : 'Offline',
-        releases: w.releases_count || 0,
+        releases: 0, // Placeholder
       }));
       this.applyFilters();
       this.cdr.detectChanges();
@@ -107,7 +103,7 @@ export class WarehousePage implements OnInit {
   onSearch(event: { query: string }): void {
     const q = event.query.toLowerCase().trim();
 
-    // Suggest based on loaded warehouses
+    // Build suggestions from name, code, and address fields
     const matches = new Set<string>();
     this.warehouses.forEach((w) => {
       if (w.name.toLowerCase().includes(q)) matches.add(w.name);
@@ -116,16 +112,11 @@ export class WarehousePage implements OnInit {
     });
 
     this.searchSuggestions = Array.from(matches);
-    
-    // Also trigger server-side search if needed
-    if (q.length > 2) {
-        this.loadWarehouses({ query: q });
-    }
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
-    this.loadWarehouses();
+    this.applyFilters();
   }
 
   applyFilters(): void {
@@ -147,15 +138,8 @@ export class WarehousePage implements OnInit {
   }
 
   onFiltersApplied(filters: WarehouseFilters): void {
+    // TODO: apply filter logic to filteredWarehouses
     console.log('Filters applied:', filters);
-    
-    const params: WarehouseIndexParams = {
-        status: filters.warehouseStatus ? [filters.warehouseStatus === 'operational' ? 'active' : 'inactive'] : undefined,
-        managedBy: filters.managedBy || undefined,
-        location: filters.location || undefined,
-    };
-
-    this.loadWarehouses(params);
   }
 
   onFiltersReset(): void {
@@ -166,11 +150,11 @@ export class WarehousePage implements OnInit {
     this.router.navigate(['/warehouses/create']);
   }
 
-  onVisit(warehouse: WarehouseListItem): void {
+  onVisit(warehouse: Warehouse): void {
     this.router.navigate(['/warehouses', warehouse.id]);
   }
 
-  onEdit(warehouse: WarehouseListItem): void {
+  onEdit(warehouse: Warehouse): void {
     this.router.navigate(['/warehouses/create'], {
       queryParams: { id: warehouse.id },
     });

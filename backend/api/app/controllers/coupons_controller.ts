@@ -10,7 +10,7 @@ export default class CouponsController {
   constructor(protected coupons: CouponsService) {}
   async index({ request, response }: HttpContext) {
     logger.info('Coupon index', { request, response })
-    const validateRequest = PageRequestSchema.safeParse(request.qs())
+    const validateRequest = PageRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
       logger.warn('Invalid coupon index request', validateRequest.error)
@@ -21,21 +21,16 @@ export default class CouponsController {
     return response.ok(coupons)
   }
 
-  async show({ params, response }: HttpContext) {
-    const coupon = await this.coupons.getCoupon(params.id)
-    return response.ok(coupon)
-  }
-
   async store({ request, response }: HttpContext) {
     logger.info('Create coupon requested', { request, response })
-    const validateRequest = CreateCouponRequestSchema.safeParse(request.body())
+    const validateRequest = CreateCouponRequestSchema.safeParse(request.body)
 
     if (!validateRequest.success) {
-      logger.warn('Invalid create coupon request', validateRequest.error)
+      logger.warn('Invalid create coupon request')
       return response.badRequest(validateRequest.error.message)
     }
 
-    const coupon = await this.coupons.createCoupon(validateRequest.data)
+    const coupon = this.coupons.createCoupon(validateRequest.data)
     return response.created(coupon)
   }
 
