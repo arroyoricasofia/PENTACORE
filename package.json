@@ -20,5 +20,10 @@
     "frontend/**",
     "backend/**",
     "*"
-  ]
+  ],
+  "pnpm": {
+    "overrides": {
+      "axios": "1.14.0"
+    }
+  }
 }

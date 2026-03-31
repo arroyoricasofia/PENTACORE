@@ -14,35 +14,46 @@
     />
   </div>
 
+  <!-- ── Loading Spinner ─────────────────────────────────────────────────────── -->
+  @if (loading) {
+    <div
+      class="loading-container animate-fade"
+      style="display: flex; justify-content: center; padding: 4rem"
+    >
+      <i class="pi pi-spin pi-spinner" style="font-size: 2.5rem; color: #1e3a5f"></i>
+    </div>
+  }
+
   <!-- ── Orders List ─────────────────────────────────────────────────────── -->
   <div class="orders-list">
     @for (order of orders; track order.id) {
-      <div class="order-card">
+      @let bucket = getStatusBucket(order.status);
+      <div class="order-card animate-fade">
         <!-- Top Row: Image + Info -->
         <div class="order-top">
           <img
-            [src]="order.productImage"
-            [alt]="order.productName"
+            [src]="getOrderImage(order)"
+            [alt]="getOrderDisplayName(order)"
             class="order-image"
             onerror="this.src = 'https://placehold.co/80x80?text=IMG'"
           />
           <div class="order-info">
             <span
               class="order-name"
-              [class.underlined]="order.status === 'Ongoing'"
+              [class.underlined]="bucket === 'Ongoing'"
               role="button"
               tabindex="0"
               (click)="onViewDetails(order)"
               (keydown.enter)="onViewDetails(order)"
               (keydown.space)="onViewDetails(order)"
-              >{{ order.productName }}</span
+              >{{ getOrderDisplayName(order) }}</span
             >
-            <span class="order-id">{{ order.orderId }}</span>
-            <span class="order-date">{{ order.date }}</span>
+            <span class="order-id">{{ order.trackingId }}</span>
+            <span class="order-date">{{ order.createdAt | date: 'MMMM d, y' }}</span>
             <div class="order-status-row">
               <span class="order-status-label">Order Status:</span>
-              <span class="status-badge" [ngClass]="order.status.toLowerCase()">
-                {{ order.status }}
+              <span class="status-badge" [ngClass]="bucket.toLowerCase()">
+                {{ bucket }}
               </span>
             </div>
           </div>
@@ -58,37 +69,28 @@
             (onClick)="onViewDetails(order)"
           />
 
-          @if (order.status === 'Received') {
-            <p-button
-              label="Request Refund"
-              severity="primary"
-              [rounded]="true"
-              (onClick)="onRequestRefund(order)"
-            />
-            <p-button
-              label="Buy Again"
-              styleClass="btn-yellow"
-              [rounded]="true"
-              (onClick)="onBuyAgain(order)"
-            />
-          }
 
-          @if (order.status === 'Ongoing') {
-            <p-button
-              label="Request Return"
-              severity="primary"
-              [rounded]="true"
-              (onClick)="onRequestReturn(order)"
-            />
-            <p-button
-              label="Order Received"
-              styleClass="btn-yellow"
-              [rounded]="true"
-              (onClick)="onOrderReceived(order)"
-            />
+          @if (bucket === 'Ongoing') {
+            @if (order.status === 'delivered') {
+              <p-button
+                label="Order Received"
+                styleClass="btn-yellow"
+                [rounded]="true"
+                (onClick)="onOrderReceived(order)"
+              />
+            }
           }
         </div>
       </div>
+    } @empty {
+      @if (!loading) {
+        <div class="empty-orders" style="text-align: center; padding: 5rem; color: #6b7280">
+          <i class="pi pi-shopping-bag" style="font-size: 4rem; margin-bottom: 1.5rem"></i>
+          <p style="font-size: 1.1rem; font-weight: 500">You haven't placed any orders yet.</p>
+          <p style="margin-bottom: 2rem">Once you make a purchase, your orders will appear here.</p>
+          <p-button label="Explore Shop" [text]="true" routerLink="/"></p-button>
+        </div>
+      }
     }
   </div>
 </div>

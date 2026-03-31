@@ -1,0 +1,23 @@
+import type { RefundRequestStatus } from '../../enums/refund_request_status.js'
+import type { RefundType } from '../../enums/refund_type.js'
+import type { CustomerOrder } from '../releasing/customer-order.dto.js'
+import type { User } from '../user/user.dto.js'
+import type { RefundRequestItem } from './refund-request-item.dto.js'
+
+export interface RefundRequest {
+  id: number
+  orderId: string
+  customerId: string
+  refundType: RefundType
+  status: RefundRequestStatus
+  reason: string
+  totalRefund: string | null
+  refundMethod: string | null
+  reviewedBy: string | null
+  createdAt: string
+  updatedAt: string
+  order: CustomerOrder | null
+  customer: User | null
+  reviewer: User | null
+  items: RefundRequestItem[] | null
+}

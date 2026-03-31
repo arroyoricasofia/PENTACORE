@@ -1,48 +1,97 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
+import { ButtonModule } from 'primeng/button';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { OrdersApiService } from '../../services/orders-api.service';
+import { ReturnsApiService } from '../../../returns/services/returns-api.service';
+import { CustomerOrder, RefundType } from '@pentacore/models';
 
 @Component({
   selector: 'app-orders-request-return-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CardModule, DividerModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CardModule,
+    DividerModule,
+    ButtonModule,
+    ToastModule,
+  ],
+  providers: [MessageService],
   templateUrl: './orders-request-return-page.html',
   styleUrl: './orders-request-return-page.scss',
 })
 export class OrdersRequestReturnPage implements OnInit {
   private titleService = inject(Title);
   private fb = inject(FormBuilder);
+  private route = inject(ActivatedRoute);
+  public router = inject(Router);
+  private ordersApi = inject(OrdersApiService);
+  private returnsApi = inject(ReturnsApiService);
+  private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
+  private platformId = inject(PLATFORM_ID);
 
   returnForm!: FormGroup;
-
-  readonly UNIT_PRICE = 1170.0;
-  readonly MAX_QTY = 10;
-
-  replacementItem = {
-    name: 'Dark Grey Melamine Laminated Marine Plywood',
-    specs: "4' x 8', 18mm, Double Faced",
-    price: 1900.0,
-  };
+  order: CustomerOrder | null = null;
+  loading = true;
+  submitting = false;
 
   reasons = [
     { label: 'Damaged Item', value: 'damaged' },
     { label: 'Wrong Item Received', value: 'wrong' },
     { label: 'Item not as described', value: 'description' },
+    { label: 'Other', value: 'other' },
   ];
 
   ngOnInit(): void {
     this.titleService.setTitle('Request Return');
+    this.initForm();
+
+    this.route.paramMap.subscribe((params) => {
+      const orderId = params.get('order_id');
+      if (orderId && isPlatformBrowser(this.platformId)) {
+        this.fetchOrder(orderId);
+      } else if (!orderId) {
+        this.router.navigate(['/account/orders']);
+      }
+    });
+  }
+
+  private initForm() {
     this.returnForm = this.fb.group({
-      requestType: ['Full Refund'],
+      requestType: ['Full Refund', Validators.required],
       itemReceived: ['Yes'],
-      refundQty: [5],
-      replacementQty: [2],
       reason: [null, Validators.required],
       description: [''],
       imageFile: [null],
+    });
+  }
+
+  private fetchOrder(id: string) {
+    this.loading = true;
+    this.ordersApi.getOrder(id).subscribe({
+      next: (order) => {
+        this.order = order;
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        console.error('Failed to fetch order', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load order details',
+        });
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
     });
   }
 
@@ -51,20 +100,7 @@ export class OrdersRequestReturnPage implements OnInit {
   }
 
   get refundAmount(): number {
-    if (this.currentType === 'Full Refund') return 9750.0;
-    return this.returnForm.get('refundQty')?.value * this.UNIT_PRICE;
-  }
-
-  get exchangeAmount(): number {
-    return this.returnForm.get('replacementQty')?.value * this.replacementItem.price;
-  }
-
-  updateQty(controlName: string, delta: number) {
-    const control = this.returnForm.get(controlName);
-    const newVal = (control?.value || 0) + delta;
-    if (newVal >= 1 && newVal <= this.MAX_QTY) {
-      control?.setValue(newVal);
-    }
+    return Number(this.order?.totalAmount || 0);
   }
 
   onFileSelected(event: Event) {
@@ -73,8 +109,48 @@ export class OrdersRequestReturnPage implements OnInit {
   }
 
   submitRequest() {
-    if (this.returnForm.valid) {
-      console.log('Submitting:', this.returnForm.value);
+    if (this.returnForm.invalid || !this.order) {
+      this.returnForm.markAllAsTouched();
+      return;
     }
+
+    this.submitting = true;
+    const formValue = this.returnForm.value;
+
+    // For Full Refund, we include all items from the order
+    const items =
+      this.order.items?.map((item) => ({
+        variationId: item.variationId,
+        quantity: item.quantity,
+      })) || [];
+
+    const payload = {
+      orderId: this.order.id,
+      refundType: RefundType.FULL,
+      reason: `${formValue.reason}${formValue.description ? ': ' + formValue.description : ''}`,
+      items: items,
+    };
+
+    this.returnsApi.createReturn(payload).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Return request submitted successfully',
+        });
+        setTimeout(() => {
+          this.router.navigate(['/account/returns']);
+        }, 1500);
+      },
+      error: (err) => {
+        console.error('Failed to submit return request', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err.error?.message || 'Failed to submit request',
+        });
+        this.submitting = false;
+      },
+    });
   }
 }

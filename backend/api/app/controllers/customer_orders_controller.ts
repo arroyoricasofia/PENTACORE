@@ -13,8 +13,9 @@ import logger from '@adonisjs/core/services/logger'
 export default class CustomerOrdersController {
   constructor(protected customerOrders: CustomerOrdersService) {}
 
-  async index({ request, response }: HttpContext) {
-    logger.info('Received request to list customer orders:', request.qs())
+  async index({ request, response, auth }: HttpContext) {
+    logger.info('>>> CUSTOMER_ORDERS_INDEX_CALLED')
+    logger.info({ qs: request.qs() }, 'Received request to list customer orders')
     const validateRequest = CustomerOrderIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
@@ -22,11 +23,21 @@ export default class CustomerOrdersController {
       return response.badRequest(validateRequest.error)
     }
 
-    const orders = await this.customerOrders.index(validateRequest.data)
+    const user = auth.user!
+    const filters = validateRequest.data
+
+    // Security: If the user is a customer, they can only see their own orders.
+    // They cannot override this by passing a different userId in the query string.
+    if (user.userType !== UserType.EMPLOYEE) {
+      filters.userId = user.id
+    }
+
+    const orders = await this.customerOrders.index(filters)
     return response.ok({ data: orders })
   }
 
   async store({ request, response, auth }: HttpContext) {
+    logger.info('>>> CUSTOMER_ORDERS_STORE_CALLED')
     logger.info('Received request to create customer order')
     const validateRequest = CustomerOrderCreateRequestSchema.safeParse(request.body())
 
@@ -46,16 +57,20 @@ export default class CustomerOrdersController {
     }
   }
 
-  async show({ request, response }: HttpContext) {
+  async show({ request, response, auth }: HttpContext) {
     const orderId = request.param('id')
-    logger.info('Received request to show customer order details:', { orderId })
+    logger.info('>>> CUSTOMER_ORDERS_SHOW_CALLED')
+    logger.info({ orderId }, 'Received request to show customer order details')
+
+    const user = auth.user!
+    const userId = user.userType !== UserType.EMPLOYEE ? user.id : undefined
 
     try {
-      const order = await this.customerOrders.show(orderId)
+      const order = await this.customerOrders.show(orderId, userId)
       return response.ok({ data: order })
     } catch (error: any) {
       if (error.name === 'E_ROW_NOT_FOUND') {
-        logger.error('Customer order not found:', { orderId })
+        logger.error('Customer order not found or unauthorized:', { orderId, userId })
         return response.notFound({ message: 'Order not found' })
       }
       logger.error('Failed to fetch customer order details', error)
@@ -70,7 +85,8 @@ export default class CustomerOrdersController {
     const user = auth.user!
     const role = user.userType === 'employee' ? 'employee' : 'customer'
 
-    logger.info('Received request to update customer order:', { orderId, role })
+    logger.info('>>> CUSTOMER_ORDERS_UPDATE_CALLED')
+    logger.info({ orderId, role }, 'Received request to update customer order')
 
     const validateRequest = CustomerOrderUpdateRequestSchema.safeParse(request.body())
 

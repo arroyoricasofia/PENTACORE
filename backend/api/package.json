@@ -85,7 +85,7 @@
     "@pentacore/utils": "workspace:*",
     "@pentacore/validators": "workspace:*",
     "@vinejs/vine": "^4.3.0",
-    "axios": "^1.13.6",
+    "axios": "1.14.0",
     "cron": "^4.4.0",
     "isomorphic-dompurify": "^3.0.0",
     "luxon": "^3.7.2",

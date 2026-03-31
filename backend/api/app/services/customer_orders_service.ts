@@ -20,7 +20,7 @@ export class CustomerOrdersService {
   constructor(protected stocks: StocksService) {}
 
   async index(request: CustomerOrderIndexRequest) {
-    logger.info('Fetching customer orders with filters:', request)
+    logger.info({ request }, 'Fetching customer orders with filters')
     const query = CustomerOrder.query()
     const pageSize = 20
     const offset = (request.page - 1) * pageSize
@@ -67,13 +67,13 @@ export class CustomerOrdersService {
       logger.info('Customer orders fetched successfully')
       return orders
     } catch (error) {
-      logger.error('Error fetching customer orders:', error)
+      logger.error({ error }, 'Error fetching customer orders')
       throw error
     }
   }
 
   async store(data: CustomerOrderCreateRequest, userId?: string) {
-    logger.info('Creating customer order:', data)
+    logger.info({ data, userId }, 'Creating customer order')
     const trx = await db.transaction()
 
     try {
@@ -226,10 +226,10 @@ export class CustomerOrdersService {
     }
   }
 
-  async show(orderId: string) {
-    logger.info('Fetching customer order details for ID:', orderId)
+  async show(orderId: string, userId?: string) {
+    logger.info({ orderId, userId }, 'Fetching customer order details')
     try {
-      const order = await CustomerOrder.query()
+      const query = CustomerOrder.query()
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('warehouse')
@@ -239,7 +239,12 @@ export class CustomerOrdersService {
             variationQuery.preload('product')
           })
         })
-        .firstOrFail()
+
+      if (userId) {
+        query.where('user_id', userId)
+      }
+
+      const order = await query.firstOrFail()
 
       logger.info('Customer order details fetched successfully')
       return order
@@ -256,6 +261,7 @@ export class CustomerOrdersService {
       const order = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('items')
+        .preload('statusHistory')
         .firstOrFail()
 
       if (role === 'employee') {
@@ -298,9 +304,28 @@ export class CustomerOrdersService {
         }
       } else if (role === 'customer') {
         if (data.status !== undefined) {
-          throw new Error('Customers are not authorized to update the order status directly.')
+          if (
+            data.status === CustomerOrderStatus.COMPLETED &&
+            order.status === CustomerOrderStatus.DELIVERED
+          ) {
+            logger.info('Customer confirming receipt, updating order status to COMPLETED')
+            await OrderStatusHistory.create(
+              { orderId: order.id, status: CustomerOrderStatus.COMPLETED },
+              { client: trx }
+            )
+          } else {
+            throw new Error('Customers are not authorized to update the order status directly.')
+          }
         }
-        if (order.status !== CustomerOrderStatus.PENDING && order.status !== null) {
+
+        const otherFields = Object.keys(data).filter(
+          (k) => k !== 'status' && (data as any)[k] !== undefined
+        )
+        if (
+          otherFields.length > 0 &&
+          order.status !== CustomerOrderStatus.PENDING &&
+          order.status !== null
+        ) {
           throw new Error('Customers can only update orders in PENDING status')
         }
 

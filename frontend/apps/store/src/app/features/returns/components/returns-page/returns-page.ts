@@ -1,9 +1,11 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { Title } from '@angular/platform-browser';
-import { Router, ActivatedRoute } from '@angular/router'; // 1. Import ActivatedRoute
+import { Router, ActivatedRoute } from '@angular/router';
+import { ReturnsApiService } from '../../services/returns-api.service';
+import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
 
 @Component({
   selector: 'app-returns-page',
@@ -14,28 +16,55 @@ import { Router, ActivatedRoute } from '@angular/router'; // 1. Import Activated
 })
 export class ReturnsPage implements OnInit {
   private titleService = inject(Title);
-  requests = [
-    {
-      id: 'REQ-2026-001',
-      orderId: 'ORD-2025-003',
-      productName: 'Oak Marine Laminated Plywood',
-      status: 'Ongoing',
-      image:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAJrXkTDDEAKw7WfBLGsR0PDAUYFY67kwstg&s',
-    },
-  ];
-
-  private router = inject(Router);
+  public router = inject(Router);
   private route = inject(ActivatedRoute);
+  private returnsApi = inject(ReturnsApiService);
+  private cdr = inject(ChangeDetectorRef);
+  private platformId = inject(PLATFORM_ID);
 
-  viewDetails(returnId: string) {
-    // 3. Update Navigation Logic
-    // This tells Angular: "Take current URL, add the ID, then add '/details'"
-    // Result: /account/returns/REQ-2026-001/details
-    this.router.navigate([returnId, 'details'], { relativeTo: this.route });
-  }
+  refundRequests: RefundRequest[] = [];
+  meta: Meta | null = null;
+  loading = true;
 
   ngOnInit() {
-    this.titleService.setTitle('Returns');
+    this.titleService.setTitle('Returns & Exchanges');
+    if (isPlatformBrowser(this.platformId)) {
+      this.fetchReturns();
+    }
+  }
+
+  fetchReturns(page = 1) {
+    this.loading = true;
+    this.returnsApi.getReturns({ page }).subscribe({
+      next: (response) => {
+        this.refundRequests = response.data;
+        this.meta = response.meta;
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        console.error('Failed to fetch return requests', err);
+        this.loading = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  getStatusSeverity(status: RefundRequestStatus): "success" | "info" | "warn" | "danger" | "secondary" {
+    switch (status) {
+      case RefundRequestStatus.APPROVED: return 'success';
+      case RefundRequestStatus.PENDING: return 'warn';
+      case RefundRequestStatus.REJECTED: return 'danger';
+      case RefundRequestStatus.COMPLETED: return 'info';
+      default: return 'secondary';
+    }
+  }
+
+  viewDetails(id: number) {
+    this.router.navigate([id, 'details'], { relativeTo: this.route });
+  }
+
+  formatId(id: number): string {
+    return `REQ-${String(id).padStart(6, '0')}`;
   }
 }

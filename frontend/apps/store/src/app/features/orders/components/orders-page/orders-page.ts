@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -6,17 +6,8 @@ import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
-
-export type OrderStatus = 'Received' | 'Ongoing' | 'Cancelled' | 'Refunded';
-
-export interface Order {
-  id: string;
-  productName: string;
-  productImage: string;
-  orderId: string;
-  date: string;
-  status: OrderStatus;
-}
+import { OrdersApiService } from '../../services/orders-api.service';
+import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
 
 @Component({
   selector: 'app-orders-page',
@@ -31,81 +22,119 @@ export class OrdersPage implements OnInit {
   private router = inject(Router);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  private ordersApi = inject(OrdersApiService);
+  private cdr = inject(ChangeDetectorRef);
 
-  orders: Order[] = [
-    {
-      id: '1',
-      productName: 'Oak Marine Laminated Plywood',
-      productImage: 'assets/images/plywood.jpg',
-      orderId: 'ORD-2025-003',
-      date: 'January 1, 2025',
-      status: 'Received',
-    },
-    {
-      id: '2',
-      productName: 'White Marine Laminated Plywood',
-      productImage: 'assets/images/plywood.jpg',
-      orderId: 'ORD-2025-004',
-      date: 'January 12, 2025',
-      status: 'Ongoing',
-    },
-  ];
+  orders: CustomerOrder[] = [];
+  loading = true;
 
   get totalCount(): number {
-    return this.orders.length;
+    return this.orders?.length ?? 0;
   }
 
-  onViewDetails(order: Order): void {
-    this.router.navigate(['/account/orders', order.id, 'details']);
+  ngOnInit() {
+    this.titleService.setTitle('Orders');
+    this.fetchOrders();
   }
 
-  onRequestRefund(order: Order): void {
-    this.confirmationService.confirm({
-      header: 'Request Refund',
-      message: `Are you sure you want to request a refund for order ${order.orderId}?`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Yes, Request',
-      rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => {
+  fetchOrders() {
+    this.loading = true;
+    this.ordersApi.getOrders().subscribe({
+      next: (orders) => {
+        this.orders = orders;
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
         this.messageService.add({
-          severity: 'success',
-          summary: 'Refund Requested',
-          detail: `Refund request for ${order.orderId} has been submitted.`,
-          life: 4000,
+          severity: 'error',
+          summary: 'Fetch Error',
+          detail: 'Failed to load your orders.',
         });
+        this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
 
-  onBuyAgain(order: Order): void {
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Added to Cart',
-      detail: `${order.productName} has been added to your cart.`,
-      life: 4000,
-    });
+  getStatusBucket(
+    status: CustomerOrderStatus | null
+  ): 'Received' | 'Ongoing' | 'Cancelled' | 'Refunded' {
+    if (!status) return 'Ongoing';
+
+    switch (status) {
+      case CustomerOrderStatus.DELIVERED:
+      case CustomerOrderStatus.COMPLETED:
+        return 'Received';
+      case CustomerOrderStatus.CANCELLED:
+      case CustomerOrderStatus.FAILED_TRANSIT:
+        return 'Cancelled';
+      case CustomerOrderStatus.RETURNED:
+      case CustomerOrderStatus.FOR_RETURN:
+        return 'Refunded';
+      default:
+        return 'Ongoing';
+    }
   }
 
-  onRequestReturn(order: Order): void {
+  getOrderDisplayName(order: CustomerOrder): string {
+    const items = order.items || [];
+    if (items.length === 0) return 'Order ' + order.trackingId;
+
+    const firstItem = items[0];
+    const productName = firstItem.variation?.product?.name || 'Unknown Product';
+
+    if (items.length > 1) {
+      return `${productName} and ${items.length - 1} more`;
+    }
+    return productName;
+  }
+
+  getOrderImage(order: CustomerOrder): string {
+    const items = order.items || [];
+    if (items.length > 0) {
+      const firstItem = items[0];
+      const image = firstItem.variation?.product?.images?.[0]?.imageUrl;
+      if (image) return image;
+    }
+    return 'https://placehold.co/80x80?text=IMG';
+  }
+
+  onViewDetails(order: CustomerOrder): void {
+    this.router.navigate(['/account/orders', order.id, 'details']);
+  }
+
+
+  onRequestReturn(order: CustomerOrder): void {
     this.router.navigate(['/account/orders', order.id, 'request-return']);
   }
 
-  onOrderReceived(order: Order): void {
+  onOrderReceived(order: CustomerOrder): void {
     this.confirmationService.confirm({
       header: 'Confirm Order Received',
-      message: `Confirm that you have received order ${order.orderId}?`,
+      message: `Confirm that you have received order ${order.trackingId}?`,
       icon: 'pi pi-check-circle',
       acceptLabel: 'Yes, Received',
       rejectLabel: 'Cancel',
       accept: () => {
-        const found = this.orders.find(o => o.id === order.id);
-        if (found) found.status = 'Received';
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Order Confirmed',
-          detail: `Order ${order.orderId} marked as received.`,
-          life: 4000,
+        this.ordersApi.updateOrderStatus(order.id, CustomerOrderStatus.COMPLETED).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Order Confirmed',
+              detail: `Order ${order.trackingId} marked as received.`,
+              life: 4000,
+            });
+            this.fetchOrders(); // Refresh list to update status
+            this.cdr.markForCheck();
+          },
+          error: (err) => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Update Failed',
+              detail: err.error?.message || 'Could not confirm order receipt.',
+            });
+          },
         });
       },
     });
@@ -114,9 +143,5 @@ export class OrdersPage implements OnInit {
   onFilter(): void {
     // Open filter modal — stub for now
     console.log('Filter clicked');
-  }
-
-  ngOnInit() {
-    this.titleService.setTitle('Orders');
   }
 }
