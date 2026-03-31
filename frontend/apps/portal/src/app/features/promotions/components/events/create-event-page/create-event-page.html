@@ -1,6 +1,6 @@
 <div class="page-wrapper">
   <div class="pageHeader">
-    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="handleCancel()" />
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onCancel()" />
     <p>{{ mode === 'edit' ? 'Edit Event' : 'Create Event' }}</p>
   </div>
 
@@ -255,7 +255,7 @@
 
     <!-- ── Footer ─────────────────────────────────────────────────────────── -->
     <div class="form-footer">
-      <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="handleCancel()" />
+      <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="onCancel()" />
       <p-button
         [label]="mode === 'edit' ? 'Save Changes' : 'Save Event'"
         severity="primary"

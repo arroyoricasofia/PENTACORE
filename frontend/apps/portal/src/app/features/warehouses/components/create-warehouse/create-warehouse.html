@@ -1,7 +1,7 @@
 <p-confirmDialog />
 <p-toast></p-toast>
 
-<div class="createWarehousePage" [formGroup]="form">
+<div class="createWarehousePage">
   <div class="pageHeader">
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onBack()" />
     <h1 class="pageTitle">{{ isEditMode ? 'Edit Warehouse' : 'Create Warehouse' }}</h1>
@@ -21,7 +21,7 @@
         <input
           pInputText
           id="warehouseName"
-          formControlName="name"
+          [(ngModel)]="warehouseName"
           placeholder="Enter warehouse name"
           class="formInput"
           [class.input-invalid]="isWarehouseNameInvalid"
@@ -38,7 +38,7 @@
         <textarea
           pTextarea
           id="streetAddress"
-          formControlName="addressLine"
+          [(ngModel)]="streetAddress"
           placeholder="Enter street address"
           class="formTextarea"
           [class.textarea-invalid]="isStreetAddressInvalid"
@@ -54,7 +54,7 @@
         <p-select
           inputId="city"
           [options]="cities"
-          formControlName="cityMunicipality"
+          [(ngModel)]="selectedCityName"
           optionLabel="name"
           optionValue="name"
           placeholder="Select a city"
@@ -72,7 +72,7 @@
         <p-select
           inputId="country"
           [options]="countries"
-          formControlName="countryId"
+          [(ngModel)]="selectedCountryId"
           optionLabel="name"
           optionValue="id"
           placeholder="Select a country"
@@ -94,7 +94,7 @@
         <p-select
           inputId="selectedStatus"
           [options]="statusOptions"
-          formControlName="status"
+          [(ngModel)]="selectedStatus"
           optionLabel="label"
           optionValue="value"
           class="formSelect"
@@ -107,7 +107,7 @@
         <p-select
           inputId="province"
           [options]="provinces"
-          formControlName="province"
+          [(ngModel)]="selectedProvinceCode"
           optionLabel="name"
           optionValue="code"
           placeholder="Select a province"
@@ -127,15 +127,15 @@
       <p class="subheader">List staffs to be assigned in a particular warehouse</p>
     </div>
 
-    <div class="staffList" formArrayName="staff">
-      @for (staffControl of staffControls.controls; let i = $index; track staffControl) {
-        <div class="staffRow" [formGroupName]="i">
+    <div class="staffList">
+      @for (staff of staffList; track staff.id) {
+        <div class="staffRow">
           <div class="staffField">
-            <label class="fieldLabel" [for]="'staffName-' + i">Name</label>
+            <label class="fieldLabel" [for]="'staffName-' + staff.id">Name</label>
             <p-select
-              [inputId]="'staffName-' + i"
+              [inputId]="'staffName-' + staff.id"
               [options]="staffNameOptions"
-              formControlName="name"
+              [(ngModel)]="staff.name"
               optionLabel="label"
               optionValue="value"
               placeholder="Select name"
@@ -143,11 +143,11 @@
             />
           </div>
           <div class="staffField">
-            <label class="fieldLabel" [for]="'staffRole-' + i">Role</label>
+            <label class="fieldLabel" [for]="'staffRole-' + staff.id">Role</label>
             <p-select
-              [inputId]="'staffRole-' + i"
+              [inputId]="'staffRole-' + staff.id"
               [options]="staffRoleOptions"
-              formControlName="role"
+              [(ngModel)]="staff.role"
               optionLabel="label"
               optionValue="value"
               placeholder="Select role"
@@ -160,7 +160,7 @@
               severity="secondary"
               [outlined]="true"
               size="small"
-              (onClick)="removeStaff(i)"
+              (onClick)="removeStaff(staff.id)"
             />
           </div>
         </div>

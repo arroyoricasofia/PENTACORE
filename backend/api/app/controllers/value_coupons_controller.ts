@@ -9,7 +9,7 @@ import { UpdateValueCouponSchema } from '@pentacore/validators'
 export default class ValueCouponsController {
   constructor(protected valueCoupons: ValueCouponsService) {}
   async show({ params, response }: HttpContext) {
-    logger.info('Retrieve value coupon request with ID: %s', params.id)
+    logger.info('Retrieve value coupon request with ID: %d', params.id)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
@@ -17,7 +17,7 @@ export default class ValueCouponsController {
       return response.badRequest(validateId.error.message)
     }
 
-    const coupon = await this.valueCoupons.getCoupon(validateId.data)
+    const coupon = this.valueCoupons.getCoupon(validateId.data)
     return response.ok(coupon)
   }
 
@@ -35,7 +35,7 @@ export default class ValueCouponsController {
       return response.badRequest(validateRequest.error.message)
     }
 
-    const coupon = await this.valueCoupons.updateCoupon(validateId.data, validateRequest.data)
+    const coupon = this.valueCoupons.updateCoupon(validateId.data, validateRequest.data)
     return response.ok(coupon)
   }
 }

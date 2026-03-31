@@ -39,7 +39,6 @@ export * from './enums/conversation_status.js'
 export * from './enums/social_platform.js'
 export * from './enums/refund_request_status.js'
 export * from './enums/refund_type.js'
-export * from './enums/promotion_status.js'
 
 
 // dtos
@@ -95,4 +94,3 @@ export type * from './Dtos/conversation/conversation.dto.js'
 export type * from './Dtos/conversation/message.dto.js'
 export type * from './Dtos/quotation/quotation.dto.js'
 export type * from './Dtos/cart/cart-item.dto.js'
-export type * from './Dtos/customer-coupon/customer-coupon.dto.js'

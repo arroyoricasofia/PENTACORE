@@ -19,9 +19,6 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CouponApiService } from '../../../services/coupon-api';
-import { CreateCouponRequest } from '@pentacore/validators';
-import { CouponType } from '@pentacore/models';
 
 function dateRangeValidator(s: string, e: string) {
   return (g: AbstractControl): ValidationErrors | null => {
@@ -125,7 +122,7 @@ export class CreateCouponsPage implements OnInit {
 
   couponTypes = [
     { label: 'Percentage Discount', value: 'percentage' },
-    { label: 'Fixed Amount Discount', value: 'value' },
+    { label: 'Fixed Amount Discount', value: 'fixed' },
   ];
 
   categoryOptions = [
@@ -254,47 +251,25 @@ export class CreateCouponsPage implements OnInit {
     }
   }
 
-  private couponApi = inject(CouponApiService);
-
   onSave(): void {
     this.formSubmitted = true;
 
-    if (this.form.invalid) return;
-
-    const raw = this.form.value as CouponPayload;
-    const baseDto = {
-      code: raw.couponCode || '',
-      name: raw.couponCode || '', 
-      validityStart: (raw.validityStart || raw.eventStartDate || new Date()),
-      validityEnd: (raw.validityEnd || raw.eventEndDate || new Date()),
-      minimumPurchaseAmount: raw.minimumPurchaseValue || 0,
-      maximumDiscount: raw.discountCap || null,
-    };
-
-    let dto: CreateCouponRequest;
-    if (raw.couponType === 'percentage') {
-      dto = {
-        ...baseDto,
-        couponType: CouponType.PERCENTAGE,
-        percentage: (raw.discountValue || 0) / 100,
-      };
-    } else {
-      dto = {
-        ...baseDto,
-        couponType: CouponType.VALUE,
-        value: raw.discountValue || 0,
-      };
+    // Apply required validators conditionally
+    const etype = this.eligibilityType;
+    if (etype === 'event') {
+      this.form.get('eventName')?.setValidators(Validators.required);
     }
+    if (this.validityMode === 'duration') {
+      this.form.get('durationDays')?.setValidators([Validators.required, Validators.min(1)]);
+    } else {
+      this.form.get('validityStart')?.setValidators(Validators.required);
+      this.form.get('validityEnd')?.setValidators(Validators.required);
+    }
+    this.form.updateValueAndValidity();
 
-    console.log('Submitting coupon payload:', dto);
-
-    this.couponApi.create(dto).subscribe({
-      next: () => {
-        console.log('Coupon saved successfully');
-        this.router.navigateByUrl(this.returnUrl);
-      },
-      error: (err) => console.error('Error saving coupon', err),
-    });
+    if (this.form.invalid) return;
+    console.log('Coupon saved:', this.form.value);
+    this.router.navigateByUrl(this.returnUrl);
   }
 
   onCancel(): void {

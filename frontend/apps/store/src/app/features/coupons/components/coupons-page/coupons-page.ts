@@ -1,9 +1,6 @@
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
-import { CouponsApiService } from '../../services/coupons-api';
-import { CustomerCouponWithDetails } from '@pentacore/models';
-import { Clipboard } from '@angular/cdk/clipboard';
 
 @Component({
   selector: 'app-coupons-page',
@@ -14,88 +11,24 @@ import { Clipboard } from '@angular/cdk/clipboard';
 })
 export class CouponsPage implements OnInit {
   private titleService = inject(Title);
-  private couponsApi = inject(CouponsApiService);
-  private clipboard = inject(Clipboard);
-  private cdr = inject(ChangeDetectorRef);
+  activeCoupons = [
+    { code: 'MARINE10', discount: '10% OFF', min: '4,000.00', date: 'Dec 31, 2026' },
+    { code: 'MARINE20', discount: '20% OFF', min: '4,000.00', date: 'Dec 31, 2026' },
+    { code: '100 OFF', discount: '100 OFF', min: '1,000.00', date: 'Dec 31, 2026' },
+    { code: 'MARINE50', discount: '50% OFF', min: '4,000.00', date: 'Dec 31, 2026' },
+    { code: '500 OFF', discount: '500 OFF', min: '4,000.00', date: 'Dec 31, 2026' },
+  ];
 
-  activeCoupons: CustomerCouponWithDetails[] = [];
-  availableCoupons: CustomerCouponWithDetails[] = [];
-  
-  isLoading = false;
-  error: string | null = null;
+  availableCoupons = [
+    { code: 'MARINE30', discount: '30% OFF', min: '4,000.00', date: 'Dec 31, 2026', points: 50 },
+    { code: '500 OFF', discount: '500 OFF', min: '5,000.00', date: 'Dec 31, 2026', points: 200 },
+  ];
+
+  onAction(msg: string) {
+    alert(`⚠️ Coupon activated!\n\n${msg}`);
+  }
 
   ngOnInit() {
     this.titleService.setTitle('Coupons');
-    this.loadCoupons();
-  }
-
-  loadCoupons() {
-    this.isLoading = true;
-    this.error = null;
-
-    this.couponsApi.getActiveCoupons().subscribe({
-      next: (coupons) => {
-        this.activeCoupons = coupons;
-        this.checkLoadingComplete();
-        this.cdr.detectChanges();
-      },
-      error: (_err) => {
-        this.error = 'Failed to load active coupons.';
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      }
-    });
-
-    this.couponsApi.getAvailableCoupons().subscribe({
-      next: (coupons) => {
-        this.availableCoupons = coupons;
-        this.checkLoadingComplete();
-        this.cdr.detectChanges();
-      },
-      error: (_err) => {
-        this.error = 'Failed to load available coupons.';
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  private checkLoadingComplete() {
-    if (this.activeCoupons !== undefined && this.availableCoupons !== undefined) {
-      this.isLoading = false;
-    }
-  }
-
-  onClaim(couponId: string) {
-    this.couponsApi.claimCoupon(couponId).subscribe({
-      next: () => {
-        alert('Coupon claimed successfully!');
-        this.loadCoupons();
-      },
-      error: () => {
-        alert('Failed to claim coupon. It might already be claimed or expired.');
-      }
-    });
-  }
-
-  onUse(code: string) {
-    const pending = this.clipboard.beginCopy(code);
-    let remainingAttempts = 3;
-    const attempt = () => {
-      const result = pending.copy();
-      if (!result && --remainingAttempts) {
-        setTimeout(attempt);
-      } else {
-        pending.destroy();
-        if (result) {
-          alert(`Coupon code ${code} copied to clipboard!`);
-        }
-      }
-    };
-    attempt();
-  }
-
-  onAction(msg: string) {
-    alert(msg);
   }
 }

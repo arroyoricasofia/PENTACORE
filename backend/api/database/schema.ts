@@ -611,57 +611,6 @@ export class DiscountSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
-export class EventCouponSchema extends BaseModel {
-  static $columns = ['id', 'eventId', 'couponId', 'createdAt', 'updatedAt'] as const
-  $columns = EventCouponSchema.$columns
-  @column({ isPrimary: true })
-  declare id: number
-  @column()
-  declare eventId: string | null
-  @column()
-  declare couponId: string | null
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
-export class EventSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'name',
-    'status',
-    'promotionStart',
-    'promotionEnd',
-    'eventStart',
-    'eventEnd',
-    'bannerUrls',
-    'createdAt',
-    'updatedAt',
-  ] as const
-  $columns = EventSchema.$columns
-  @column({ isPrimary: true })
-  declare id: string
-  @column()
-  declare name: string
-  @column()
-  declare status: string
-  @column.dateTime()
-  declare promotionStart: DateTime
-  @column.dateTime()
-  declare promotionEnd: DateTime
-  @column.dateTime()
-  declare eventStart: DateTime
-  @column.dateTime()
-  declare eventEnd: DateTime
-  @column()
-  declare bannerUrls: string | null
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
 export class FacebookPageSchema extends BaseModel {
   static $columns = [
     'id',
@@ -1123,39 +1072,6 @@ export class PhysicalCountVarianceSchema extends BaseModel {
   declare hasVariance: boolean | null
   @column()
   declare isClosingComplete: boolean | null
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
-export class PointSettingSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'category',
-    'baseRulePoints',
-    'baseRuleAmount',
-    'incrementalRulePoints',
-    'incrementalRuleAmount',
-    'status',
-    'createdAt',
-    'updatedAt',
-  ] as const
-  $columns = PointSettingSchema.$columns
-  @column({ isPrimary: true })
-  declare id: number
-  @column()
-  declare category: string
-  @column()
-  declare baseRulePoints: number
-  @column()
-  declare baseRuleAmount: string
-  @column()
-  declare incrementalRulePoints: number
-  @column()
-  declare incrementalRuleAmount: string
-  @column()
-  declare status: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1720,7 +1636,6 @@ export class VariationSchema extends BaseModel {
     'createdAt',
     'updatedAt',
     'deletedAt',
-    'buyingPrice',
   ] as const
   $columns = VariationSchema.$columns
   @column({ isPrimary: true })
@@ -1747,8 +1662,6 @@ export class VariationSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column.dateTime()
   declare deletedAt: DateTime | null
-  @column()
-  declare buyingPrice: string | null
 }
 
 export class WarehouseReleaseQueueSchema extends BaseModel {

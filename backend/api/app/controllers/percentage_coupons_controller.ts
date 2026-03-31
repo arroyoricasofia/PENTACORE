@@ -16,7 +16,7 @@ export default class PercentageCouponsController {
       return response.badRequest(validateId.error.message)
     }
 
-    const coupon = await this.percentageCoupons.getCoupon(validateId.data)
+    const coupon = this.percentageCoupons.getCoupon(validateId.data)
     return response.ok(coupon)
   }
 

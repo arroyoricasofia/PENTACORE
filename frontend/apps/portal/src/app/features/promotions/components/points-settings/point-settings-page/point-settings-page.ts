@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TableModule } from 'primeng/table';
@@ -10,12 +10,19 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { SelectModule } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
-import { TagModule } from 'primeng/tag';
 import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
-import { PointsSettingsApiService, PointSettingRecord } from '../../../services/points-settings-api';
+
+interface PointSetting {
+  category: string;
+  baseRulePoints: number;
+  baseRuleAmount: number;
+  incrementalRulePoints: number;
+  incrementalRuleAmount: number;
+  status: 'Active' | 'Disabled';
+}
 
 @Component({
   selector: 'app-point-settings-page',
@@ -29,7 +36,6 @@ import { PointsSettingsApiService, PointSettingRecord } from '../../../services/
     InputGroupAddonModule,
     SelectModule,
     FormsModule,
-    TagModule,
     MenuModule,
     ConfirmDialogModule,
     ToastModule,
@@ -40,36 +46,27 @@ import { PointsSettingsApiService, PointSettingRecord } from '../../../services/
 })
 export class PointSettingsPage implements OnInit {
   private titleService = inject(Title);
-  private pointSettingsApi = inject(PointsSettingsApiService);
-  private router = inject(Router);
-  private confirmationService = inject(ConfirmationService);
-  private messageService = inject(MessageService);
-  private cdr = inject(ChangeDetectorRef);
-
-  settings: PointSettingRecord[] = [];
-  loading = false;
-  suggestions: string[] = [];
 
   ngOnInit(): void {
     this.titleService.setTitle('Point Settings | Pentacore');
-    this.loadSettings();
   }
 
-  loadSettings(): void {
-    this.loading = true;
-    this.pointSettingsApi.getAll({ query: undefined, page: 1, pageSize: 50 }).subscribe({
-      next: (res) => {
-        this.settings = res.settings;
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading point settings', err);
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-    });
-  }
+  private router = inject(Router);
+  private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
+
+  suggestions: string[] = [];
+
+  settings: PointSetting[] = [
+    {
+      category: 'Marine Laminated Plywood',
+      baseRulePoints: 100,
+      baseRuleAmount: 4000.0,
+      incrementalRulePoints: 10,
+      incrementalRuleAmount: 150,
+      status: 'Active',
+    },
+  ];
 
   filterForm = {
     category: null,
@@ -79,7 +76,7 @@ export class PointSettingsPage implements OnInit {
 
   statusOptions = [
     { label: 'Active', value: 'active' },
-    { label: 'Disabled', value: 'inactive' },
+    { label: 'Disabled', value: 'disabled' },
   ];
 
   sortOptions = [
@@ -103,21 +100,21 @@ export class PointSettingsPage implements OnInit {
     this.router.navigate(['/promotions/points-settings/settings']);
   }
 
-  onView(setting: PointSettingRecord): void {
+  onView(setting: PointSetting): void {
     this.router.navigate(['/promotions/points-settings/settings'], {
-      queryParams: { mode: 'view', id: setting.id },
+      queryParams: { mode: 'view', category: setting.category },
     });
   }
 
-  buildActionItems(setting: PointSettingRecord): MenuItem[] {
-    const isActive = setting.status === 'active';
+  buildActionItems(setting: PointSetting): MenuItem[] {
+    const isActive = setting.status === 'Active';
     return [
       {
         label: 'Edit',
         icon: 'pi pi-pencil',
         command: () =>
           this.router.navigate(['/promotions/points-settings/settings'], {
-            queryParams: { mode: 'edit', id: setting.id },
+            queryParams: { mode: 'edit', category: setting.category },
           }),
       },
       {
@@ -134,8 +131,8 @@ export class PointSettingsPage implements OnInit {
     ];
   }
 
-  onToggleStatus(setting: PointSettingRecord): void {
-    const isActive = setting.status === 'active';
+  onToggleStatus(setting: PointSetting): void {
+    const isActive = setting.status === 'Active';
     this.confirmationService.confirm({
       message: `Are you sure you want to ${isActive ? 'disable' : 'enable'} the rule for "${setting.category}"?`,
       header: isActive ? 'Disable Rule' : 'Enable Rule',
@@ -145,20 +142,18 @@ export class PointSettingsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.pointSettingsApi.toggleStatus(setting.id).subscribe(() => {
-          this.loadSettings();
-          this.messageService.add({
-            severity: isActive ? 'warn' : 'success',
-            summary: isActive ? 'Rule Disabled' : 'Rule Enabled',
-            detail: `"${setting.category}" rule has been ${isActive ? 'disabled' : 'enabled'}.`,
-            life: 4000,
-          });
+        setting.status = isActive ? 'Disabled' : 'Active';
+        this.messageService.add({
+          severity: isActive ? 'warn' : 'success',
+          summary: isActive ? 'Rule Disabled' : 'Rule Enabled',
+          detail: `"${setting.category}" rule has been ${isActive ? 'disabled' : 'enabled'}.`,
+          life: 4000,
         });
       },
     });
   }
 
-  onDelete(setting: PointSettingRecord): void {
+  onDelete(setting: PointSetting): void {
     this.confirmationService.confirm({
       message: `Permanently delete the rule for "${setting.category}"? This cannot be undone.`,
       header: 'Delete Rule',
@@ -168,14 +163,12 @@ export class PointSettingsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.pointSettingsApi.delete(setting.id).subscribe(() => {
-          this.loadSettings();
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Rule Deleted',
-            detail: `"${setting.category}" rule has been deleted.`,
-            life: 4000,
-          });
+        this.settings = this.settings.filter(s => s.category !== setting.category);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Rule Deleted',
+          detail: `"${setting.category}" rule has been deleted.`,
+          life: 4000,
         });
       },
     });

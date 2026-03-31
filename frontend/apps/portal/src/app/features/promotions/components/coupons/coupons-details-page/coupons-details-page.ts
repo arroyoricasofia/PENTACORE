@@ -1,47 +1,21 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 
 interface ActiveUser {
+  // add fields as needed when real data is available
   id: string;
   name: string;
-  email: string;
-  dateRedeemed: string;
-  expiryDate: string;
 }
 
 interface UsageHistoryEntry {
+  // add fields as needed when real data is available
   id: string;
-  orderId: string;
-  customerName: string;
-  orderTotal: number;
-  discountGiven: number;
-  dateUsed: string;
-}
-
-import { CouponApiService } from '../../../services/coupon-api';
-import { Coupon, PercentageCoupon } from '@pentacore/models';
-
-interface ExtendedPercentageCoupon extends Omit<PercentageCoupon, 'percentage'> {
-  percentage: number;
-}
-
-interface ExtendedCoupon extends Omit<Coupon, 'percentageCoupon'> {
-  percentageCoupon?: ExtendedPercentageCoupon | null;
-  status?: string;
-  totalRedemptions?: number;
-  totalRedemptionsTrend?: string;
-  totalSavings?: number;
-  totalSavingsTrend?: string;
-  revenueGenerated?: number;
-  revenueGeneratedTrend?: string;
-  pointsRequired?: number;
-  category?: string;
-  product?: string;
-  visibility?: string;
+  date: string;
+  amount: number;
 }
 
 @Component({
@@ -52,14 +26,30 @@ interface ExtendedCoupon extends Omit<Coupon, 'percentageCoupon'> {
 })
 export class CouponsDetailsPage implements OnInit {
   private titleService = inject(Title);
-  private couponApi = inject(CouponApiService);
+
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private cdr = inject(ChangeDetectorRef);
 
   couponId = '';
-  coupon: ExtendedCoupon | null = null;
-  loading = false;
+
+  coupon = {
+    code: 'MARINE10',
+    status: 'Active',
+    totalRedemptions: 85,
+    totalRedemptionsTrend: '12.4% vs previous period',
+    totalSavings: 15400.75,
+    totalSavingsTrend: '3.8% vs previous period',
+    revenueGenerated: 15400.75,
+    revenueGeneratedTrend: '8.2% vs previous period',
+    couponType: 'Percentage Discount',
+    discountValue: '10%',
+    minimumPurchaseValue: 4000.0,
+    pointsRequired: 100,
+    category: 'Marine Laminated Plywood',
+    product: 'Oak Marine Laminated Plywood',
+    validity: '14 Days',
+    visibility: 'Visible on Checkout',
+  };
 
   activeUsers: ActiveUser[] = [];
   usageHistory: UsageHistoryEntry[] = [];
@@ -67,50 +57,6 @@ export class CouponsDetailsPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Coupon Details | Pentacore');
     this.couponId = this.route.snapshot.paramMap.get('coupon-id') ?? '';
-    console.log('Coupon Details Page initialized with ID:', this.couponId);
-    if (this.couponId) {
-      this.loadCoupon(this.couponId);
-    }
-  }
-
-  loadCoupon(id: string): void {
-    console.log('Fetching coupon details for:', id);
-    this.loading = true;
-    this.cdr.detectChanges();
-
-    this.couponApi.get(id).subscribe({
-      next: (res) => {
-        console.log('Successfully loaded coupon:', res);
-        const data = res as unknown as ExtendedCoupon;
-        this.coupon = {
-          ...res,
-          status: data.status || 'Active',
-          totalRedemptions: data.totalRedemptions || 0,
-          totalRedemptionsTrend: data.totalRedemptionsTrend || '0% vs prev',
-          totalSavings: data.totalSavings || 0,
-          totalSavingsTrend: data.totalSavingsTrend || '0% vs prev',
-          revenueGenerated: data.revenueGenerated || 0,
-          revenueGeneratedTrend: data.revenueGeneratedTrend || '0% vs prev',
-          pointsRequired: data.pointsRequired || 0,
-          category: data.category || 'All',
-          product: data.product || 'All',
-          visibility: data.visibility || 'Visible',
-          percentageCoupon: res.percentageCoupon
-            ? {
-                ...res.percentageCoupon,
-                percentage: parseFloat(res.percentageCoupon.percentage),
-              }
-            : null,
-        } as ExtendedCoupon;
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Failed to load coupon details:', err);
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-    });
   }
 
   goBack(): void {
