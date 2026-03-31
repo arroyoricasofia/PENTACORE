@@ -330,6 +330,9 @@ router
 
     // Attachments
     router.post('/messages/:message_id/attachments', [controllers.Attachments, 'store'])
+
+    // Facebook Pages Management
+    router.resource('facebook-pages', controllers.FacebookPages).apiOnly()
   })
   .use(middleware.auth())
 

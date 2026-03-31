@@ -27,6 +27,7 @@ export default class ConversationsService {
     const query = Conversation.query()
       .orderBy('updated_at', 'desc')
       .preload('customer')
+      .preload('facebookPage')
       .withCount('messages', (q) => {
         q.where('is_read', false).where('direction', MessageDirection.INBOUND).as('unreadCount')
       })
@@ -42,7 +43,18 @@ export default class ConversationsService {
     const paginated = await query.paginate(request.page, 20)
 
     logger.info('Successfully fetched %d conversations', paginated.total)
-    return paginated.toJSON()
+
+    // Manually serialize since paginate.toJSON() doesn't include custom non-column attributes properly mapped across relationships by default without custom serialize logic, but using toJSON on the instances will serialize the preloads.
+    const json = paginated.toJSON()
+    json.data = paginated.all().map((conv) => {
+      const cJson = conv.toJSON()
+      return {
+        ...cJson,
+        facebookPageName: conv.facebookPage?.name || null,
+      }
+    })
+
+    return json
   }
 
   async get(conversationId: string) {
@@ -51,13 +63,18 @@ export default class ConversationsService {
     const conversation = await Conversation.query()
       .where('id', conversationId)
       .preload('customer')
+      .preload('facebookPage')
       .withCount('messages', (q) => {
         q.where('is_read', false).where('direction', MessageDirection.INBOUND).as('unreadCount')
       })
       .firstOrFail()
 
     logger.info('Successfully fetched conversation %s', conversationId)
-    return conversation.toJSON()
+    const json = conversation.toJSON()
+    return {
+      ...json,
+      facebookPageName: conversation.facebookPage?.name || null,
+    }
   }
 
   async createInApp(senderId: string, request: CreateConversationRequest) {
@@ -119,6 +136,10 @@ export default class ConversationsService {
         priority: ConversationPriority.NORMAL,
         status: ConversationStatus.OPEN,
       })
+
+      // Load the relation for serialization
+      await conversation.load('facebookPage')
+
       logger.info(
         'Created new Facebook conversation %s with sender name %s',
         conversation.id,
@@ -126,6 +147,7 @@ export default class ConversationsService {
       )
     } else {
       logger.info('Found existing Facebook conversation %s', conversation.id)
+      await conversation.load('facebookPage')
     }
 
     return {
@@ -135,6 +157,7 @@ export default class ConversationsService {
       externalSenderId: conversation.externalSenderId,
       externalSenderName: conversation.externalSenderName,
       facebookPageId: conversation.facebookPageId,
+      facebookPageName: conversation.facebookPage?.name || null,
       channelConversationId: conversation.channelConversationId,
       priority: conversation.priority ?? ConversationPriority.NORMAL,
       status: (conversation.status as ConversationStatus) ?? ConversationStatus.OPEN,

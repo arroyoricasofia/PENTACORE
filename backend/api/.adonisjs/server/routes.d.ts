@@ -224,6 +224,11 @@ export type ScannedRoutes = {
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
+    'facebook_pages.index': { paramsTuple?: []; params?: {} }
+    'facebook_pages.store': { paramsTuple?: []; params?: {} }
+    'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'facebook_pages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
@@ -303,6 +308,8 @@ export type ScannedRoutes = {
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'facebook_pages.index': { paramsTuple?: []; params?: {} }
+    'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
     'sales.summary': { paramsTuple?: []; params?: {} }
@@ -381,6 +388,8 @@ export type ScannedRoutes = {
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'facebook_pages.index': { paramsTuple?: []; params?: {} }
+    'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
     'sales.summary': { paramsTuple?: []; params?: {} }
@@ -436,6 +445,7 @@ export type ScannedRoutes = {
     'conversations.store': { paramsTuple?: []; params?: {} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
+    'facebook_pages.store': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
   }
   PATCH: {
@@ -515,6 +525,7 @@ export type ScannedRoutes = {
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PUT: {
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -543,6 +554,7 @@ export type ScannedRoutes = {
     'events.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'point_settings.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
     'customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -572,6 +584,7 @@ export type ScannedRoutes = {
     'events.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'point_settings.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'facebook_pages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

@@ -8,6 +8,7 @@ export interface ConversationDto {
     externalSenderId: string | null
     externalSenderName: string | null
     facebookPageId: string | null
+    facebookPageName?: string | null
     channelConversationId: string | null
     priority: string
     status: ConversationStatus

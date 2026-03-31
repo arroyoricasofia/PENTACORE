@@ -2,6 +2,7 @@ import { ConversationSchema } from '#database/schema'
 import { beforeCreate, belongsTo, hasMany, column } from '@adonisjs/lucid/orm'
 import User from '#models/user'
 import Message from '#models/message'
+import FacebookPage from '#models/facebook_page'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { randomUUID } from 'node:crypto'
 
@@ -20,6 +21,12 @@ export default class Conversation extends ConversationSchema {
     foreignKey: 'customerId',
   })
   declare customer: BelongsTo<typeof User>
+
+  @belongsTo(() => FacebookPage, {
+    localKey: 'pageId',
+    foreignKey: 'facebookPageId',
+  })
+  declare facebookPage: BelongsTo<typeof FacebookPage>
 
   @hasMany(() => Message, {
     foreignKey: 'conversationId',

@@ -60,7 +60,12 @@
                       <p-badge [value]="conversation.unreadCount.toString()" severity="danger" />
                     }
                   </div>
-                  <p class="contact-channel">{{ conversation.channel }}</p>
+                  <p class="contact-channel">
+                    {{ conversation.channel }}
+                    @if (conversation.channel === ConversationChannel.FACEBOOK && conversation.facebookPageName) {
+                      - {{ conversation.facebookPageName }}
+                    }
+                  </p>
                 </div>
               </div>
             }
@@ -85,7 +90,12 @@
             </div>
             <div>
               <strong>{{ getConversationName(selectedConversation) }}</strong>
-              <span class="chat-header-channel">{{ selectedConversation.channel }}</span>
+              <span class="chat-header-channel">
+                {{ selectedConversation.channel }}
+                @if (selectedConversation.channel === ConversationChannel.FACEBOOK && selectedConversation.facebookPageName) {
+                  - {{ selectedConversation.facebookPageName }}
+                }
+              </span>
             </div>
           </div>
         </header>

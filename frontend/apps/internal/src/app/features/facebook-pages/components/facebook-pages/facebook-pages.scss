@@ -1,0 +1,117 @@
+.facebook-pages {
+  .page-header {
+    margin-bottom: 0.5rem;
+    .main-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin: 0;
+    }
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+
+    .subtitle {
+      margin: 0;
+      color: var(--p-text-muted-color);
+      font-size: 0.9rem;
+    }
+  }
+
+  .pages-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .page-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: var(--p-border-radius);
+    background: var(--p-content-background);
+    transition: border-color 0.15s;
+
+    &:hover {
+      border-color: var(--p-primary-color);
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+
+      .card-header-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .page-name {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+
+      .page-id,
+      .page-date {
+        font-size: 0.8rem;
+        color: var(--p-text-muted-color);
+      }
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--p-text-muted-color);
+
+    .empty-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      opacity: 0.4;
+    }
+
+    p {
+      margin: 0 0 1rem 0;
+    }
+  }
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 6px;
+  border: 1px solid var(--p-content-border-color);
+  background: transparent;
+  cursor: pointer;
+  color: var(--p-text-color);
+  transition: all 0.15s;
+
+  &:hover {
+    background: var(--p-content-hover-background);
+  }
+
+  &.danger {
+    color: var(--p-red-500);
+    border-color: var(--p-red-200);
+
+    &:hover {
+      background: var(--p-red-50);
+    }
+  }
+}

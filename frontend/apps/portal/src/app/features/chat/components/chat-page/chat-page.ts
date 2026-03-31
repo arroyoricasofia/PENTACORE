@@ -99,6 +99,9 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly MessageDirection = MessageDirection;
   readonly skeletonItems = Array(6);
 
+  // Cache previously loaded messages for immediate display
+  messagesCache = new Map<string, { messages: MessageDto[]; meta: Meta | null; page: number }>();
+
   ngOnInit(): void {
     this.titleService.setTitle('Chat | Pentacore');
     this.loadConversations();
@@ -148,13 +151,36 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   selectConversation(conversation: ConversationDto): void {
     if (this.selectedConversation?.id === conversation.id) return;
 
+    // Cache the current conversation state before leaving
+    if (this.selectedConversation) {
+      this.messagesCache.set(this.selectedConversation.id, {
+        messages: this.messages,
+        meta: this.messagesMeta,
+        page: this.currentPage
+      });
+    }
+
     // Optimistic unread reset
     conversation.unreadCount = 0;
 
     this.selectedConversation = conversation;
-    this.messages = [];
-    this.currentPage = 1;
-    this.loadMessages(conversation.id);
+
+    if (this.messagesCache.has(conversation.id)) {
+      // Immediate load from cache (Stale-While-Revalidate)
+      const cached = this.messagesCache.get(conversation.id)!;
+      this.messages = cached.messages;
+      this.messagesMeta = cached.meta;
+      this.currentPage = cached.page;
+      this.shouldScrollToBottom = true;
+      this.loadMessages(conversation.id, 1, true); // Silent background fetch
+    } else {
+      // First time loading - show skeletons
+      this.messages = [];
+      this.messagesMeta = null;
+      this.currentPage = 1;
+      this.loadMessages(conversation.id, 1, false);
+    }
+
     this.subscribeToChannel(conversation.id);
     this.markAsRead(conversation.id);
   }
@@ -192,25 +218,56 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
   // ── Messages ───────────────────────────────────────────────
 
-  loadMessages(conversationId: string, page = 1): void {
-    this.isLoadingMessages = true;
+  loadMessages(conversationId: string, page = 1, silent = false): void {
+    if (!silent) {
+      this.isLoadingMessages = true;
+    }
+    
     this.chatApi.getMessages(conversationId, page).subscribe({
       next: (res) => {
-        this.messages = res.messages;
-        this.messagesMeta = res.meta;
-        this.isLoadingMessages = false;
-        this.shouldScrollToBottom = true;
-        this.cdr.detectChanges();
+        if (this.selectedConversation?.id === conversationId) {
+          if (page === 1) {
+            // Only update messages array directly if loading page 1 
+            // Also be careful not to trigger a re-render if deep equal, but for now simple overwrite is fine
+            // We want to retain any unread messages we received over SSE since the request began
+            // The simplest approach is to just keep the new list and append SSE payloads
+            const previousCount = this.messages.length;
+            this.messages = res.messages;
+            this.messagesMeta = res.meta;
+            
+            if (!silent || this.messages.length > previousCount) {
+              this.shouldScrollToBottom = true;
+            }
+          }
+          if (!silent) {
+            this.isLoadingMessages = false;
+          }
+          this.cdr.detectChanges();
+        } else {
+          // If the user already switched away, update the cache for when they return
+          if (page === 1) {
+            const cached = this.messagesCache.get(conversationId);
+            this.messagesCache.set(conversationId, {
+              messages: res.messages,
+              meta: res.meta,
+              page: cached ? cached.page : 1
+            });
+          }
+        }
       },
       error: (err) => {
         console.error('Failed to load messages', err);
-        this.isLoadingMessages = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load messages',
-        });
-        this.cdr.detectChanges();
+        if (this.selectedConversation?.id === conversationId) {
+          if (!silent) {
+            this.isLoadingMessages = false;
+          }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load messages',
+          });
+          this.cdr.detectChanges();
+        }
       },
     });
   }
