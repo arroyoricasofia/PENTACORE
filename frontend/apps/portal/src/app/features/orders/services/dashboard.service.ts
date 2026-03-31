@@ -1,10 +1,10 @@
 import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { pipe, switchMap, tap, timer, forkJoin, map, combineLatest, startWith, Observable, catchError, of, EMPTY } from 'rxjs';
+import { pipe, switchMap, tap, timer, forkJoin, catchError, EMPTY } from 'rxjs';
 import { DashboardApiService } from './dashboard-api';
 import { TransmitService } from '../../../shared/services/transmit.service';
-import { ConversationDto, CustomerOrderStatus, MessageDto } from '@pentacore/models';
+import { ConversationDto, CustomerOrderStatus, MessageDto, MessageDirection } from '@pentacore/models';
 import { InactiveCustomer } from '../components/orders-dashboard-page/orders-dashboard-page';
 
 interface OrdersDashboardState {
@@ -129,45 +129,79 @@ export const OrdersDashboardStore = signalStore(
         pipe(
           tap(() => patchState(store, { isLoadingConversations: true })),
           switchMap(() => {
-            const initial$: Observable<ConversationDto[]> = api.getConversations({ page: 1 }).pipe(
-              map(res => res?.data || []),
+            // Initial Load
+            console.log('[Dashboard] Triggering getConversations API call...');
+            return api.getConversations({ page: 1, unreadOnly: true, withLatestMessage: true }).pipe(
+              tap((res) => {
+                console.log('[Dashboard] API Response Received:', res);
+                patchState(store, { 
+                  conversations: res?.data || [], 
+                  isLoadingConversations: false 
+                });
+              }),
+              switchMap(() => {
+                // Subscribe to SSE and dynamically update state
+                return transmit.subscribe<unknown>(GLOBAL_CHANNEL).pipe(
+                  tap((event) => {
+                    if (!event) return;
+
+                    // Handle Read Receipts
+                    if (typeof event === 'object' && 'type' in event && event.type === 'read_receipt') {
+                      const payload = event as { type: string, conversationId: string };
+                      const current = store.conversations();
+                      const existingIndex = current.findIndex(c => c.id === payload.conversationId);
+                      
+                      // If it was in the list but is now fully read, we might want to remove it
+                      // But the read receipt payload doesn't necessarily mean unreadCount = 0 for the whole conversation if there are multiple.
+                      // For safety and simplicity, if a read receipt arrives, we could just remove it or decrement.
+                      if (existingIndex >= 0) {
+                        const updatedList = [...current];
+                        updatedList[existingIndex] = { ...updatedList[existingIndex], unreadCount: 0 };
+                        // Remove if unreadOnly logic dictates
+                        const filteredList = updatedList.filter(c => c.unreadCount > 0);
+                        patchState(store, { conversations: filteredList });
+                      }
+                      return;
+                    }
+
+                    // Handle New Messages
+                    const message = event as MessageDto;
+                    if (!message.conversationId) return;
+
+                    const current = store.conversations();
+                    const existingIndex = current.findIndex(c => c.id === message.conversationId);
+                    
+                    if (existingIndex >= 0) {
+                      // Update existing conversation in the list
+                      const updatedList = [...current];
+                      const [conv] = updatedList.splice(existingIndex, 1);
+                      
+                      const newConv = { ...conv, latestMessage: message };
+                      if (message.direction === MessageDirection.INBOUND) {
+                        newConv.unreadCount = (newConv.unreadCount || 0) + 1;
+                      }
+                      
+                      patchState(store, { conversations: [newConv, ...updatedList] });
+                    } else {
+                      // It's a brand new conversation, or an old one that is now newly unread
+                      if (message.direction === MessageDirection.INBOUND) {
+                        console.log('[Dashboard] Brand new inbound SSE message received. Refetching list...');
+                        // Refetch fully to secure customer/facebookPage data perfectly
+                        api.getConversations({ page: 1, unreadOnly: true, withLatestMessage: true }).subscribe(res => {
+                          console.log('[Dashboard] Refetch response:', res);
+                          patchState(store, { conversations: res?.data || [] });
+                        });
+                      }
+                    }
+                  }),
+                  catchError((error) => {
+                    console.error('SSE Subscription error:', error);
+                    return EMPTY;
+                  })
+                );
+              }),
               catchError((error) => {
                 console.error('Failed to load initial conversations:', error);
-                return of([]);
-              })
-            );
-
-            const sse$: Observable<unknown> = transmit.subscribe<unknown>(GLOBAL_CHANNEL).pipe(
-              startWith(null),
-              catchError((error) => {
-                console.error('SSE Subscription error:', error);
-                return of(null);
-              })
-            );
-
-            return combineLatest([initial$, sse$]).pipe(
-              map(([list, event]: [ConversationDto[], unknown]): ConversationDto[] => {
-                if (!event) return list;
-
-                const message = event as MessageDto;
-                if (!message.conversationId) return list;
-
-                const existingIndex = list.findIndex(c => c.id === message.conversationId);
-                
-                if (existingIndex >= 0) {
-                  const updatedList = [...list];
-                  const [conv] = updatedList.splice(existingIndex, 1);
-                  return [conv, ...updatedList];
-                }
-                
-                return list;
-              }),
-              tap((conversations) => {
-                const validConversations = Array.isArray(conversations) ? conversations : [];
-                patchState(store, { conversations: validConversations, isLoadingConversations: false });
-              }),
-              catchError((error) => {
-                console.error('Error in conversation stream mesh:', error);
                 patchState(store, { isLoadingConversations: false });
                 return EMPTY;
               })

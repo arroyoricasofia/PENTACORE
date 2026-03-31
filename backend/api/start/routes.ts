@@ -318,6 +318,8 @@ router
       .apiOnly()
       .only(['index', 'show', 'store'])
     router.patch('conversations/:id/close', [controllers.Conversations, 'close'])
+    router.patch('conversations/:id/block', [controllers.Conversations, 'block'])
+    router.patch('conversations/:id/unblock', [controllers.Conversations, 'unblock'])
     router.get('conversations/:id/stream', [controllers.Conversations, 'stream'])
 
     // Messages

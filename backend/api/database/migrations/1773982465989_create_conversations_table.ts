@@ -15,6 +15,7 @@ export default class extends BaseSchema {
       table.string('channel_conversation_id').nullable()
       table.enum('priority', Object.values(ConversationPriority)).defaultTo('normal')
       table.enum('status', Object.values(ConversationStatus)).defaultTo('open')
+      table.boolean('is_blocked').defaultTo(false)
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').notNullable()
     })

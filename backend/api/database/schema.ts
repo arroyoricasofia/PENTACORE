@@ -319,6 +319,7 @@ export class ConversationSchema extends BaseModel {
     'channelConversationId',
     'priority',
     'status',
+    'isBlocked',
     'createdAt',
     'updatedAt',
   ] as const
@@ -341,6 +342,8 @@ export class ConversationSchema extends BaseModel {
   declare priority: string | null
   @column()
   declare status: string | null
+  @column()
+  declare isBlocked: boolean | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })

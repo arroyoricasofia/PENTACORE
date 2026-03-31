@@ -112,9 +112,16 @@
         } @else if (store.conversations().length > 0) {
           <ul class="message-list">
             @for (msg of store.conversations(); track msg.id) {
-              <li>
-                <strong>Customer Juan Dela Cruz sent a message:</strong>
-                <span class="text-muted">Lorem ipsum dolor sit amet...</span>
+              <li class="conversation-item" tabindex="0" (click)="onViewConversation(msg.id)" (keydown.enter)="onViewConversation(msg.id)" style="cursor: pointer; padding: 0.5rem; border-radius: 6px; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--p-grey-50)'" onmouseout="this.style.backgroundColor='transparent'">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                  <strong>{{ msg.channel === ConversationChannel.FACEBOOK ? (msg.externalSenderName || 'Facebook User') : (msg['customer']?.['firstName'] ? msg['customer']?.['firstName'] + ' ' + msg['customer']?.['lastName'] : 'Store Customer') }}</strong>
+                  @if (msg.unreadCount > 0) {
+                    <p-badge [value]="msg.unreadCount.toString()" severity="danger" />
+                  }
+                </div>
+                <div class="text-muted" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem;">
+                  {{ msg.latestMessage?.body || '[Attachment/System]' }}
+                </div>
               </li>
             }
           </ul>

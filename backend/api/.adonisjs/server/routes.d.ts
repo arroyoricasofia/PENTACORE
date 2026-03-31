@@ -219,6 +219,8 @@ export type ScannedRoutes = {
     'conversations.store': { paramsTuple?: []; params?: {} }
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'conversations.block': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'conversations.unblock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
@@ -524,6 +526,8 @@ export type ScannedRoutes = {
     'point_settings.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'conversations.block': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'conversations.unblock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }

@@ -17,6 +17,9 @@ export default class Conversation extends ConversationSchema {
   @column()
   declare externalSenderName: string | null
 
+  @column()
+  declare isBlocked: boolean
+
   @belongsTo(() => User, {
     foreignKey: 'customerId',
   })

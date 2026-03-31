@@ -89,6 +89,44 @@ export default class ConversationController {
     }
   }
 
+  async block({ params, response }: HttpContext) {
+    logger.info('Blocking conversation', { params })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      return response.badRequest(validateId.error)
+    }
+
+    try {
+      const result = await this.conversations.block(validateId.data)
+      logger.info('Successfully blocked conversation', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to block conversation', error)
+      return response.internalServerError({ message: 'Unable to block conversation' })
+    }
+  }
+
+  async unblock({ params, response }: HttpContext) {
+    logger.info('Unblocking conversation', { params })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      return response.badRequest(validateId.error)
+    }
+
+    try {
+      const result = await this.conversations.unblock(validateId.data)
+      logger.info('Successfully unblocked conversation', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to unblock conversation', error)
+      return response.internalServerError({ message: 'Unable to unblock conversation' })
+    }
+  }
+
   async stream({ params, response }: HttpContext) {
     logger.info('Retrieving conversation stream', { params })
     const validateId = z.uuid().safeParse(params.id)

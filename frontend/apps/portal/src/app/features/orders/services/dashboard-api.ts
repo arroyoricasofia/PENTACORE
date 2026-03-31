@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { map, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import {
   CustomerOrder,
   ConversationDto,
@@ -31,19 +31,16 @@ export class DashboardApiService {
 
   getOrders(params?: Partial<CustomerOrderIndexRequest>): Observable<PaginatedResponse<CustomerOrder>> {
     const httpParams = createParams(params);
-    return this.http.get<ApiResponse<PaginatedResponse<CustomerOrder>>>('customer-orders', { params: httpParams })
-      .pipe(map(res => res.data));
+    return this.http.get<PaginatedResponse<CustomerOrder>>('customer-orders', { params: httpParams });
   }
 
   getCustomers(params?: Partial<CustomerIndexRequest>): Observable<PaginatedResponse<User>> {
     const httpParams = createParams(params);
-    return this.http.get<ApiResponse<PaginatedResponse<User>>>('customers', { params: httpParams })
-      .pipe(map(res => res.data));
+    return this.http.get<PaginatedResponse<User>>('customers', { params: httpParams });
   }
 
   getConversations(params?: Partial<ConversationsIndexRequest>): Observable<PaginatedResponse<ConversationDto>> {
     const httpParams = createParams(params);
-    return this.http.get<ApiResponse<PaginatedResponse<ConversationDto>>>('conversations', { params: httpParams })
-      .pipe(map(res => res.data));
+    return this.http.get<PaginatedResponse<ConversationDto>>('conversations', { params: httpParams });
   }
 }

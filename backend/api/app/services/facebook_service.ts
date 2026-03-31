@@ -46,7 +46,10 @@ export default class FacebookService {
 
   async getPageToken(pageId: string): Promise<string> {
     // 1. Check the database for a page-specific token
-    const page = await FacebookPage.query().where('pageId', pageId).where('isActive', true).first()
+    const page = await FacebookPage.query()
+      .where('page_id', pageId)
+      .where('is_active', true)
+      .first()
 
     if (page) {
       logger.info('Using stored token for page %s (%s)', page.name ?? pageId, pageId)

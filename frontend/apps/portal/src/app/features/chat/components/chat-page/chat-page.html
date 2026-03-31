@@ -49,6 +49,7 @@
                 (click)="selectConversation(conversation)"
                 (keydown.enter)="selectConversation(conversation)"
                 [class.active]="selectedConversation?.id === conversation.id"
+                [class.blocked]="conversation.isBlocked"
               >
                 <div class="contact-avatar">
                   <i [class]="getChannelIcon(conversation.channel)"></i>
@@ -65,8 +66,19 @@
                     @if (conversation.channel === ConversationChannel.FACEBOOK && conversation.facebookPageName) {
                       - {{ conversation.facebookPageName }}
                     }
+                    @if (conversation.isBlocked) {
+                      <span class="blocked-tag">Blocked</span>
+                    }
                   </p>
                 </div>
+                <button
+                  class="contact-menu-btn"
+                  (click)="openConversationMenu($event, conversation, convMenu)"
+                  aria-label="Conversation options"
+                >
+                  <i class="pi pi-ellipsis-v"></i>
+                </button>
+                <p-menu #convMenu [popup]="true" [model]="conversationMenuItems" appendTo="body" />
               </div>
             }
           }
@@ -181,64 +193,71 @@
 
         <!-- Composer Footer -->
         <footer class="chat-input-bar">
-          @if (selectedFiles.length > 0) {
-            <div class="file-preview-bar">
-              @for (file of selectedFiles; track file.name) {
-                <div class="file-chip">
-                  <i class="pi pi-file"></i>
-                  <span>{{ file.name }}</span>
-                  <button
-                    type="button"
-                    class="file-chip-remove"
-                    (click)="removeFile($index)"
-                    aria-label="Remove file"
-                  >
-                    <i class="pi pi-times"></i>
-                  </button>
-                </div>
-              }
+          @if (selectedConversation.isBlocked) {
+            <div class="blocked-banner">
+              <i class="pi pi-ban"></i>
+              <span>This conversation is blocked. Unblock to send messages.</span>
+            </div>
+          } @else {
+            @if (selectedFiles.length > 0) {
+              <div class="file-preview-bar">
+                @for (file of selectedFiles; track file.name) {
+                  <div class="file-chip">
+                    <i class="pi pi-file"></i>
+                    <span>{{ file.name }}</span>
+                    <button
+                      type="button"
+                      class="file-chip-remove"
+                      (click)="removeFile($index)"
+                      aria-label="Remove file"
+                    >
+                      <i class="pi pi-times"></i>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            <div class="composer-row">
+              <div class="attachment-icons">
+                <input
+                  type="file"
+                  #fileInput
+                  (change)="onFileSelected($event)"
+                  multiple
+                  accept="image/*,.pdf,.doc,.docx"
+                  style="display: none"
+                />
+                <p-button
+                  icon="pi pi-paperclip"
+                  [rounded]="true"
+                  [text]="true"
+                  pTooltip="Attach file"
+                  tooltipPosition="top"
+                  (onClick)="fileInput.click()"
+                />
+              </div>
+              <div class="input-wrapper">
+                <input
+                  pInputText
+                  type="text"
+                  [(ngModel)]="newMessage"
+                  (keyup.enter)="sendMessage()"
+                  placeholder="Write a message..."
+                  [disabled]="isSending"
+                  id="chat-message-input"
+                />
+              </div>
+              <p-button
+                icon="pi pi-send"
+                severity="primary"
+                [rounded]="true"
+                [disabled]="isSending || (!newMessage.trim() && selectedFiles.length === 0)"
+                (onClick)="sendMessage()"
+                pTooltip="Send"
+                tooltipPosition="top"
+              />
             </div>
           }
-          <div class="composer-row">
-            <div class="attachment-icons">
-              <input
-                type="file"
-                #fileInput
-                (change)="onFileSelected($event)"
-                multiple
-                accept="image/*,.pdf,.doc,.docx"
-                style="display: none"
-              />
-              <p-button
-                icon="pi pi-paperclip"
-                [rounded]="true"
-                [text]="true"
-                pTooltip="Attach file"
-                tooltipPosition="top"
-                (onClick)="fileInput.click()"
-              />
-            </div>
-            <div class="input-wrapper">
-              <input
-                pInputText
-                type="text"
-                [(ngModel)]="newMessage"
-                (keyup.enter)="sendMessage()"
-                placeholder="Write a message..."
-                [disabled]="isSending"
-                id="chat-message-input"
-              />
-            </div>
-            <p-button
-              icon="pi pi-send"
-              severity="primary"
-              [rounded]="true"
-              [disabled]="isSending || (!newMessage.trim() && selectedFiles.length === 0)"
-              (onClick)="sendMessage()"
-              pTooltip="Send"
-              tooltipPosition="top"
-            />
-          </div>
         </footer>
       }
     </main>

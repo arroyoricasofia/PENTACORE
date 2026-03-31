@@ -74,6 +74,13 @@ export default class MessagesService {
     request: CreateMessageRequest,
     files?: MultipartFile[]
   ) {
+    // Check if conversation is blocked
+    const conversation = await Conversation.find(conversationId)
+    if (conversation?.isBlocked) {
+      logger.warn('Message rejected: conversation %s is blocked', conversationId)
+      throw new Error('CONVERSATION_BLOCKED')
+    }
+
     const direction =
       sender.userType === UserType.CUSTOMER ? MessageDirection.INBOUND : MessageDirection.OUTBOUND
 
@@ -102,6 +109,11 @@ export default class MessagesService {
       logger.info('Uploaded %d attachments for message %s', uploadedAttachments.length, message.id)
     }
 
+    if (conversation) {
+      conversation.updatedAt = DateTime.now()
+      await conversation.save()
+    }
+
     logger.info('Created message %s in conversation %s', message.id, conversationId)
 
     const payload = {
@@ -114,10 +126,10 @@ export default class MessagesService {
 
     // If this is a Facebook conversation and the sender is an employee, push to Facebook
     if (direction === MessageDirection.OUTBOUND) {
-      const conversation = await Conversation.find(conversationId)
-      if (conversation && conversation.channel === ConversationChannel.FACEBOOK) {
-        const recipientId = conversation.externalSenderId
-        const pageId = conversation.facebookPageId
+      const conv = await Conversation.find(conversationId)
+      if (conv && conv.channel === ConversationChannel.FACEBOOK) {
+        const recipientId = conv.externalSenderId
+        const pageId = conv.facebookPageId
         if (recipientId && pageId) {
           logger.info('Forwarding outbound message to Facebook for conversation %s', conversationId)
           try {
@@ -179,6 +191,25 @@ export default class MessagesService {
   ): Promise<MessageDto> {
     logger.info('Creating Facebook message in conversation %s', conversationId)
 
+    // Check if conversation is blocked — silently drop the message
+    const conv = await Conversation.find(conversationId)
+    if (conv?.isBlocked) {
+      logger.info('Dropping inbound Facebook message: conversation %s is blocked', conversationId)
+      return {
+        id: '',
+        conversationId,
+        senderId: null,
+        externalSenderId: messaging.sender.id,
+        direction: MessageDirection.INBOUND,
+        channelMessageId: messaging.message?.mid ?? null,
+        body: messaging.message?.text ?? null,
+        isRead: false,
+        readAt: null,
+        createdAt: '',
+        attachments: [],
+      } as MessageDto
+    }
+
     const fbMessage = messaging.message
     if (!fbMessage) {
       logger.warn(
@@ -223,6 +254,11 @@ export default class MessagesService {
       channelMessageId: fbMessage.mid,
       body: fbMessage.text ?? null,
     })
+
+    if (conv) {
+      conv.updatedAt = DateTime.now()
+      await conv.save()
+    }
 
     logger.info('Created Facebook message %s (mid: %s)', message.id, fbMessage.mid)
 
