@@ -23,7 +23,7 @@
   </div>
 </div>
 
-<p-table [value]="filteredCoupons">
+<p-table [value]="filteredCoupons" [loading]="loading">
   <ng-template #header>
     <tr>
       <th>Code</th>
@@ -39,15 +39,15 @@
   <ng-template #body let-coupon>
     <tr>
       <td>{{ coupon.code }}</td>
-      <td>{{ coupon.type }}</td>
-      <td>{{ coupon.value }}</td>
-      <td>{{ coupon.activeUsers }}</td>
-      <td>{{ coupon.expiry }}</td>
-      <td>{{ coupon.associatedEvent }}</td>
+      <td>{{ coupon.couponType }}</td>
+      <td>{{ coupon.percentage ? coupon.percentage + '%' : '₱' + (coupon.valueCoupon?.value || '0') }}</td>
+      <td>{{ coupon.activeUsers || 0 }}</td>
+      <td>{{ coupon.validityEnd | date : 'MM/dd/yyyy' }}</td>
+      <td>{{ coupon.associatedEvent || 'None' }}</td>
       <td>
-        <span class="status-badge" [ngClass]="coupon.status.toLowerCase()">
+        <span class="status-badge" [ngClass]="(coupon.status || 'Active').toLowerCase()">
           <span class="status-dot"></span>
-          {{ coupon.status }}
+          {{ coupon.status || 'Active' }}
         </span>
       </td>
       <td>

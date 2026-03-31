@@ -8,6 +8,9 @@ import { SelectModule } from 'primeng/select';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
+import { PointsSettingsApiService } from '../../../services/points-settings-api';
+import { PromotionStatus } from '@pentacore/models';
+import { CreatePointSettingRequest } from '@pentacore/validators';
 
 @Component({
   selector: 'app-point-earnings-config-page',
@@ -25,46 +28,56 @@ import { ConfirmationService } from 'primeng/api';
 })
 export class PointEarningsConfigPage implements OnInit {
   private titleService = inject(Title);
-
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private route = inject(ActivatedRoute);
+  private pointSettingsApi = inject(PointsSettingsApiService);
 
   form!: FormGroup;
   formSubmitted = false;
-  mode: 'create' | 'view' = 'create';
+  mode: 'create' | 'edit' | 'view' = 'create';
+  settingId: number | null = null;
 
   categoryOptions = [
-    { label: 'Marine Laminated Plywood', value: 'marine' },
-    { label: 'Hardware', value: 'hardware' },
-    { label: 'Paint', value: 'paint' },
+    { label: 'Marine Laminated Plywood', value: 'Marine Laminated Plywood' },
+    { label: 'Hardware', value: 'Hardware' },
+    { label: 'Paint', value: 'Paint' },
   ];
 
   ngOnInit(): void {
     this.titleService.setTitle('Point Earnings Config | Pentacore');
-    this.mode = (this.route.snapshot.queryParamMap.get('mode') as 'create' | 'view') ?? 'create';
+    this.mode = (this.route.snapshot.queryParamMap.get('mode') as 'create' | 'edit' | 'view') ?? 'create';
+    const id = this.route.snapshot.queryParamMap.get('id');
+    this.settingId = id ? parseInt(id, 10) : null;
 
     this.form = this.fb.group({
       category: [null, Validators.required],
-      baseAmountNeeded: [null, [Validators.required, Validators.min(1)]],
-      basePointsGiven: [null, [Validators.required, Validators.min(1)]],
-      incrementalEveryAdditional: [null, [Validators.required, Validators.min(1)]],
-      incrementalPointsGiven: [null, [Validators.required, Validators.min(1)]],
+      baseAmountNeeded: [null, [Validators.required, Validators.min(0.01)]],
+      basePointsGiven: [null, [Validators.required, Validators.min(0)]],
+      incrementalEveryAdditional: [null, [Validators.required, Validators.min(0.01)]],
+      incrementalPointsGiven: [null, [Validators.required, Validators.min(0)]],
     });
+
+    if (this.settingId && (this.mode === 'edit' || this.mode === 'view')) {
+      this.loadSetting(this.settingId);
+    }
 
     if (this.mode === 'view') {
       this.form.disable();
-
-      const _category = this.route.snapshot.queryParamMap.get('category');
-      this.form.patchValue({
-        category: 'marine',
-        baseAmountNeeded: 4000,
-        basePointsGiven: 100,
-        incrementalEveryAdditional: 150,
-        incrementalPointsGiven: 10,
-      });
     }
+  }
+
+  loadSetting(id: number): void {
+    this.pointSettingsApi.get(id).subscribe((setting) => {
+      this.form.patchValue({
+        category: setting.category,
+        baseAmountNeeded: parseFloat(setting.baseRuleAmount),
+        basePointsGiven: setting.baseRulePoints,
+        incrementalEveryAdditional: parseFloat(setting.incrementalRuleAmount),
+        incrementalPointsGiven: setting.incrementalRulePoints,
+      });
+    });
   }
 
   isInvalid(field: string): boolean {
@@ -83,7 +96,26 @@ export class PointEarningsConfigPage implements OnInit {
   onSave(): void {
     this.formSubmitted = true;
     if (this.form.invalid) return;
-    console.log('Saved:', this.form.value);
+
+    const raw = this.form.value;
+    const dto: CreatePointSettingRequest = {
+      category: raw.category,
+      baseRuleAmount: raw.baseAmountNeeded,
+      baseRulePoints: raw.basePointsGiven,
+      incrementalRuleAmount: raw.incrementalEveryAdditional,
+      incrementalRulePoints: raw.incrementalPointsGiven,
+      status: PromotionStatus.ACTIVE,
+    };
+
+    if (this.mode === 'edit' && this.settingId) {
+      this.pointSettingsApi.update(this.settingId, dto).subscribe(() => {
+        this.router.navigate(['/promotions/points-settings']);
+      });
+    } else {
+      this.pointSettingsApi.create(dto).subscribe(() => {
+        this.router.navigate(['/promotions/points-settings']);
+      });
+    }
   }
 
   onCancel(): void {

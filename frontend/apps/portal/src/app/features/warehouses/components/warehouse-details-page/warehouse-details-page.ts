@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -43,6 +43,7 @@ export class WarehouseDetailsPage implements OnInit {
   private route = inject(ActivatedRoute);
   private warehouseApi = inject(WarehouseApiService);
   private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
 
   warehouseId: string | null = null;
 
@@ -61,23 +62,25 @@ export class WarehouseDetailsPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle('Warehouse Details | Pentacore');
-    this.warehouseId = this.route.snapshot.paramMap.get('id');
+    this.warehouseId = this.route.snapshot.paramMap.get('warehouse_id');
     if (this.warehouseId) {
       this.loadWarehouse(this.warehouseId);
     }
   }
 
   loadWarehouse(id: string): void {
-    this.warehouseApi.get(id).subscribe({
-      next: (data: { warehouse: Warehouse; staff: User[] }) => {
-        const w = data.warehouse;
-        const staff = data.staff;
+    this.warehouseApi.getById(id).subscribe({
+      next: (response: { warehouse: Warehouse; staff: User[] }) => {
+        console.log('Warehouse details response:', response);
+        
+        const w = response.warehouse;
+        const staff = response.staff || [];
 
         this.warehouse = {
-          id: w.id,
-          name: w.name,
+          id: w.id || '',
+          name: w.name || 'N/A',
           status: w.isActive ? 'Operational' : 'Offline',
-          warehouseId: w.id.substring(0, 8).toUpperCase(),
+          warehouseId: w.id ? w.id.substring(0, 8).toUpperCase() : 'N/A',
           dateCreated: w.createdAt ? new Date(w.createdAt) : new Date(),
           streetAddress: w.address?.street || 'N/A',
           city: w.address?.cityMunicipality || 'N/A',
@@ -86,15 +89,16 @@ export class WarehouseDetailsPage implements OnInit {
           staff: staff.map((s: User) => ({
             id: s.id,
             name: `${s.firstName} ${s.lastName}`,
-            // Backend limitation: getWarehouseById only selects id, firstName, lastName, email
-            // for staff users. The User model has userType and roles[] but they are not included
-            // in the staff query. Using userType as a fallback label if available.
-            role: s.userType ?? 'Staff Member',
+            role: s.roles && s.roles.length > 0 
+                ? s.roles.map(r => r.roleName).join(', ') 
+                : (s.userType || 'Staff Member'),
             // Backend limitation: createdAt is available on the User model but is not selected
             // in the staff query. Using it if present, otherwise null.
             dateAdded: s.createdAt ? new Date(s.createdAt) : null,
           })),
         };
+
+        this.cdr.detectChanges();
       },
       error: (err: HttpErrorResponse) => {
         let detail = 'Failed to load warehouse details.';
