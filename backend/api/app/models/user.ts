@@ -133,7 +133,7 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @manyToMany(() => Coupon, {
     pivotTable: 'customer_coupons',
     localKey: 'id',
-    pivotForeignKey: 'user_id',
+    pivotForeignKey: 'customer_id',
     relatedKey: 'id',
     pivotRelatedForeignKey: 'coupon_id',
     pivotTimestamps: true,

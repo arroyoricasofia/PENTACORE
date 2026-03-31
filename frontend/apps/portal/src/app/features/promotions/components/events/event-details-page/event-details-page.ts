@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -22,7 +22,7 @@ export interface BannerItem {
 export interface EventDetails {
   id: string;
   eventName: string;
-  status: 'Active' | 'Inactive' | 'Scheduled' | 'Expired' | 'Ended';
+  status: 'active' | 'inactive' | 'scheduled' | 'expired' | 'ended';
   promotionPeriod: { start: string; end: string };
   actualEventPeriod: { start: string; end: string };
   desktopBanners: BannerItem[];
@@ -32,6 +32,9 @@ export interface EventDetails {
   createdAt: string;
   lastModified: string;
 }
+
+import { EventsApiService } from '../../../services/events-api';
+import { Coupon, PromotionStatus } from '@pentacore/models';
 
 @Component({
   selector: 'app-event-details-page',
@@ -43,24 +46,28 @@ export interface EventDetails {
 })
 export class EventDetailsPage implements OnInit {
   private titleService = inject(Title);
-
+  private eventApi = inject(EventsApiService);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
-  event!: EventDetails;
+  event: EventDetails | null = null;
+  loading = false;
 
   activeBannerTab: 'desktop' | 'mobile' = 'desktop';
   activeBannerIndex = 0;
 
   get activeBanners(): BannerItem[] {
+    if (!this.event) return [];
     return this.activeBannerTab === 'desktop'
-      ? this.event.desktopBanners
-      : this.event.mobileBanners;
+      ? this.event.desktopBanners || []
+      : this.event.mobileBanners || [];
   }
 
   get activeBannerHint(): string {
+    if (!this.event) return 'No banners uploaded';
     const count = this.activeBanners.length;
     const res = this.activeBannerTab === 'desktop' ? '1920×600px' : '750×400px';
     return count > 0
@@ -71,45 +78,57 @@ export class EventDetailsPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Event Details | Pentacore');
     const id = this.route.snapshot.paramMap.get('events_id');
-    const qp = this.route.snapshot.queryParamMap;
+    if (id) {
+      this.loadEvent(id);
+    }
+  }
 
-    const promotionParts = (qp.get('promotionPeriod') ?? 'MM/DD/YYYY to MM/DD/YYYY').split(' to ');
-    const actualParts = (qp.get('actualEventPeriod') ?? 'MM/DD/YYYY to MM/DD/YYYY').split(' to ');
+  loadEvent(id: string): void {
+    this.loading = true;
+    this.cdr.detectChanges();
 
-    this.event = {
-      id: id ?? 'EVT-001',
-      eventName: qp.get('name') ?? 'SUMMER SALE 2025',
-      status: (qp.get('status') as EventDetails['status']) ?? 'Active',
-      promotionPeriod: {
-        start: promotionParts[0]?.trim() ?? 'MM/DD/YYYY',
-        end: promotionParts[1]?.trim() ?? 'MM/DD/YYYY',
+    this.eventApi.get(id).subscribe({
+      next: (res) => {
+        const statusMap: Record<PromotionStatus, EventDetails['status']> = {
+          [PromotionStatus.ACTIVE]: 'active',
+          [PromotionStatus.INACTIVE]: 'inactive',
+          [PromotionStatus.SCHEDULED]: 'scheduled',
+          [PromotionStatus.ENDED]: 'ended',
+        };
+
+        this.event = {
+          ...res,
+          eventName: res.name,
+          status: statusMap[res.status as PromotionStatus] || 'inactive',
+          promotionPeriod: {
+            start: new Date(res.promotionStart).toLocaleDateString(),
+            end: new Date(res.promotionEnd).toLocaleDateString(),
+          },
+          actualEventPeriod: {
+            start: new Date(res.eventStart).toLocaleDateString(),
+            end: new Date(res.eventEnd).toLocaleDateString(),
+          },
+          coupons: (res.coupons || []).map((c: Coupon) => ({
+            code: c.code,
+            discountValue: c.percentageCoupon ? parseFloat(c.percentageCoupon.percentage) * 100 + '%' : '₱' + (c.valueCoupon?.value || '0'),
+            couponType: c.couponType,
+            expiryDate: new Date(c.validityEnd).toLocaleDateString(),
+          })),
+          desktopBanners: [],
+          mobileBanners: [],
+          enabledImmediately: res.status === PromotionStatus.ACTIVE,
+          createdAt: res.createdAt || new Date().toISOString(),
+          lastModified: res.updatedAt || res.createdAt || new Date().toISOString(),
+        };
+        this.loading = false;
+        this.cdr.detectChanges();
       },
-      actualEventPeriod: {
-        start: actualParts[0]?.trim() ?? 'MM/DD/YYYY',
-        end: actualParts[1]?.trim() ?? 'MM/DD/YYYY',
+      error: (err) => {
+        console.error('Error loading event', err);
+        this.loading = false;
+        this.cdr.detectChanges();
       },
-      desktopBanners: [
-        { url: null, label: 'Banner 1' },
-        { url: null, label: 'Banner 2' },
-        { url: null, label: 'Banner 3' },
-      ],
-      mobileBanners: [
-        { url: null, label: 'Banner 1' },
-        { url: null, label: 'Banner 2' },
-        { url: null, label: 'Banner 3' },
-      ],
-      coupons: [
-        {
-          code: 'MARINE10',
-          discountValue: '10%',
-          couponType: 'Fixed Amount Discount',
-          expiryDate: 'MM/DD/YYYY',
-        },
-      ],
-      enabledImmediately: true,
-      createdAt: 'May 15, 2026',
-      lastModified: 'May 20, 2026',
-    };
+    });
   }
 
   onTabChange(tab: 'desktop' | 'mobile'): void {
@@ -122,15 +141,18 @@ export class EventDetailsPage implements OnInit {
   }
 
   onEdit(): void {
+    if (!this.event) return;
     this.router.navigate(['/promotions/events/create'], {
       queryParams: { mode: 'edit', id: this.event.id },
     });
   }
 
   onToggleStatus(): void {
-    const isActive = this.event.status === 'Active';
+    if (!this.event) return;
+    const currentEvent = this.event;
+    const isActive = currentEvent.status === 'active';
     this.confirmationService.confirm({
-      message: `Are you sure you want to ${isActive ? 'deactivate' : 'activate'} "${this.event.eventName}"?`,
+      message: `Are you sure you want to ${isActive ? 'deactivate' : 'activate'} "${currentEvent.eventName}"?`,
       header: isActive ? 'Deactivate Event' : 'Activate Event',
       icon: isActive ? 'pi pi-ban' : 'pi pi-check-circle',
       acceptLabel: 'Yes',
@@ -138,11 +160,15 @@ export class EventDetailsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.event = { ...this.event, status: isActive ? 'Inactive' : 'Active' };
+        this.event = { 
+          ...currentEvent, 
+          status: isActive ? 'inactive' : 'active',
+          enabledImmediately: !isActive 
+        };
         this.messageService.add({
           severity: isActive ? 'warn' : 'success',
           summary: isActive ? 'Event Deactivated' : 'Event Activated',
-          detail: `"${this.event.eventName}" has been ${isActive ? 'deactivated' : 'activated'}.`,
+          detail: `"${currentEvent.eventName}" has been ${isActive ? 'deactivated' : 'activated'}.`,
           life: 4000,
         });
       },
@@ -150,22 +176,39 @@ export class EventDetailsPage implements OnInit {
   }
 
   onDelete(): void {
+    if (!this.event) return;
+    const currentEvent = this.event;
     this.confirmationService.confirm({
-      message: `This will permanently delete "${this.event.eventName}" and all its linked coupons. This cannot be undone.`,
+      message: `This will permanently delete "${currentEvent.eventName}" and all its linked coupons. This cannot be undone.`,
       header: 'Delete Event',
       icon: 'pi pi-exclamation-triangle',
+      defaultFocus: 'none',
       acceptLabel: 'Yes, Delete',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Event Deleted',
-          detail: `"${this.event.eventName}" has been deleted.`,
-          life: 4000,
+        console.log('Deleting event with ID:', currentEvent.id);
+        this.eventApi.delete(currentEvent.id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Event Deleted',
+              detail: `"${currentEvent.eventName}" has been deleted.`,
+              life: 4000,
+            });
+            this.router.navigate(['/promotions/events']);
+          },
+          error: (err) => {
+            console.error('Error deleting event', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Delete Failed',
+              detail: 'Unable to delete event. Please try again.',
+              life: 4000,
+            });
+          },
         });
-        this.router.navigate(['/promotions/events']);
       },
     });
   }

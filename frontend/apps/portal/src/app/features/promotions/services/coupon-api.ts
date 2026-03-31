@@ -31,6 +31,10 @@ export class CouponApiService {
       .pipe(map((res) => ({ coupons: res.data, meta: res.meta })));
   }
 
+  get(id: string | number): Observable<Coupon> {
+    return this.http.get<Coupon>(`${this.base}/${id}`);
+  }
+
   create(dto: CreateCouponRequest): Observable<Coupon> {
     return this.http.post<Coupon>(this.base, dto);
   }
