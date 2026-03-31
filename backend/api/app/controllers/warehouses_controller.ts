@@ -149,9 +149,17 @@ export default class WarehousesController {
       return response.badRequest(validateRequest.error)
     }
 
-    const result = await this.warehouses.assignStaffToWarehouse(params.id, validateRequest.data)
-    logger.info('Warehouse staff assignment updated successfully', { result })
-
-    return response.ok(result)
+    try {
+      const result = await this.warehouses.assignStaffToWarehouse(params.id, validateRequest.data)
+      logger.info('Warehouse staff assignment updated successfully', { result })
+      return response.ok(result)
+    } catch (error) {
+      console.error('Assign staff error:', error)
+      logger.error('Error in assignStaff', { error })
+      return response.internalServerError({
+        message: 'Failed to assign staff',
+        error: error.message,
+      })
+    }
   }
 }

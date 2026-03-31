@@ -1,7 +1,7 @@
 <p-toast />
 <p-confirmDialog />
 
-<p-table [value]="events">
+<p-table [value]="events" [loading]="loading">
   <ng-template #header>
     <tr>
       <th>Event Name</th>
@@ -15,13 +15,13 @@
   <ng-template #body let-event>
     <tr>
       <td>{{ event.name }}</td>
-      <td>{{ event.promotionPeriod }}</td>
-      <td>{{ event.actualEventPeriod }}</td>
-      <td>{{ event.coupons }}</td>
+      <td>{{ event.promotionStart | date : 'MM/dd/yyyy' }} - {{ event.promotionEnd | date : 'MM/dd/yyyy' }}</td>
+      <td>{{ event.eventStart | date : 'MM/dd/yyyy' }} - {{ event.eventEnd | date : 'MM/dd/yyyy' }}</td>
+      <td>{{ event.coupons?.length || 0 }}</td>
       <td>
-        <span class="status-badge" [ngClass]="event.status.toLowerCase()">
+        <span class="status-badge" [ngClass]="(event.status || 'Ended').toLowerCase()">
           <span class="status-dot"></span>
-          {{ event.status }}
+          {{ event.status || 'Ended' }}
         </span>
       </td>
       <td>

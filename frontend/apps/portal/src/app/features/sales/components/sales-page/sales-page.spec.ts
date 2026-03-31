@@ -2,13 +2,60 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SalesPage } from './sales-page';
 
+import { Title } from '@angular/platform-browser';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { SalesApiService } from '../../services/sales-api';
+
+// Mock Canvas getContext
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = vi.fn().mockImplementation(() => ({
+    fillRect: vi.fn(),
+    clearRect: vi.fn(),
+    getImageData: vi.fn(),
+    putImageData: vi.fn(),
+    createImageData: vi.fn(),
+    setTransform: vi.fn(),
+    drawImage: vi.fn(),
+    save: vi.fn(),
+    fillText: vi.fn(),
+    restore: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
+    stroke: vi.fn(),
+    translate: vi.fn(),
+    scale: vi.fn(),
+    rotate: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+    measureText: vi.fn(() => ({ width: 0 })),
+    transform: vi.fn(),
+    rect: vi.fn(),
+    clip: vi.fn(),
+  } as unknown as CanvasRenderingContext2D));
+}
+
 describe('SalesPage', () => {
   let component: SalesPage;
   let fixture: ComponentFixture<SalesPage>;
 
+  const salesApiMock = {
+    getSales: () => of({
+      summary: { totalSales: 0, averageOrderValue: 0, orderCount: 0, conversionRate: 0 },
+      stockoutRisk: [],
+      timeSeries: []
+    }),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SalesPage],
+      providers: [
+        { provide: SalesApiService, useValue: salesApiMock },
+        Title
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(SalesPage);

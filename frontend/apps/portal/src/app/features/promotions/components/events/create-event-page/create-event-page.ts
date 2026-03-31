@@ -16,7 +16,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LinkCouponsModal, Coupon } from '../link-coupons-modal/link-coupons-modal';
+import { LinkCouponsModal, Coupon as LocalCoupon } from '../link-coupons-modal/link-coupons-modal';
 
 export interface BannerFile {
   file: File;
@@ -36,6 +36,10 @@ function dateRangeValidator(startKey: string, endKey: string) {
   };
 }
 
+import { CreateEventRequest } from '@pentacore/validators';
+import { EventsApiService } from '../../../services/events-api';
+import { PromotionStatus, Coupon } from '@pentacore/models';
+
 @Component({
   selector: 'app-create-event-page',
   imports: [
@@ -54,7 +58,7 @@ function dateRangeValidator(startKey: string, endKey: string) {
 })
 export class CreateEventPage implements OnInit {
   private titleService = inject(Title);
-
+  private eventApi = inject(EventsApiService);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
@@ -119,25 +123,26 @@ export class CreateEventPage implements OnInit {
     }
   }
 
-  private loadEventData(_id: string): void {
-    // Replace with real service call
-    this.form.patchValue({
-      eventName: 'Summer Sale 2026',
-      promotionStartDate: new Date('2026-06-01'),
-      promotionEndDate: new Date('2026-06-30'),
-      actualStartDate: new Date('2026-06-05'),
-      actualEndDate: new Date('2026-06-28'),
-      enableImmediately: true,
-    });
+  private loadEventData(id: string): void {
+    this.eventApi.get(id).subscribe((event) => {
+      this.form.patchValue({
+        eventName: event.name,
+        promotionStartDate: new Date(event.promotionStart),
+        promotionEndDate: new Date(event.promotionEnd),
+        actualStartDate: new Date(event.eventStart),
+        actualEndDate: new Date(event.eventEnd),
+        enableImmediately: event.status === PromotionStatus.ACTIVE,
+      });
 
-    this.linkedCoupons = [
-      {
-        code: 'MARINE10',
-        discountValue: '10%',
-        couponType: 'Fixed Amount Discount',
-        expiry: 'MM/DD/YYYY',
-      },
-    ];
+      if (event.coupons) {
+        this.linkedCoupons = event.coupons.map((c: Coupon) => ({
+          code: c.code,
+          discountValue: c.percentageCoupon ? c.percentageCoupon.percentage + '%' : '₱' + (c.valueCoupon?.value || '0'),
+          couponType: c.couponType,
+          expiry: c.validityEnd,
+        }));
+      }
+    });
   }
 
   // ─── Validation ────────────────────────────────────────────────────────────
@@ -250,7 +255,7 @@ export class CreateEventPage implements OnInit {
   }
 
   // ─── Coupons ───────────────────────────────────────────────────────────────
-  onCouponsLinked(selected: Coupon[]): void {
+  onCouponsLinked(selected: LocalCoupon[]): void {
     const incoming = selected.map(c => ({
       code: c.code,
       discountValue: c.value,
@@ -279,20 +284,30 @@ export class CreateEventPage implements OnInit {
     this.formSubmitted = true;
     if (this.form.invalid) return;
 
-    if (this.mode === 'edit') {
-      console.log('Updating event', this.eventId, this.form.value);
-      this.router.navigate(['/promotions/events/create'], {
-        queryParams: { id: this.eventId },
+    const raw = this.form.value;
+    const dto: CreateEventRequest = {
+      name: raw.eventName,
+      promotionStart: raw.promotionStartDate,
+      promotionEnd: raw.promotionEndDate,
+      eventStart: raw.actualStartDate,
+      eventEnd: raw.actualEndDate,
+      status: raw.enableImmediately ? PromotionStatus.ACTIVE : PromotionStatus.INACTIVE,
+      couponIds: this.linkedCoupons.map((c) => c.code),
+    };
+
+    if (this.mode === 'edit' && this.eventId) {
+      this.eventApi.update(this.eventId, dto).subscribe(() => {
+        this.router?.navigate(['/promotions/events']);
       });
-      this.router.navigate(['/promotions/events', this.eventId]);
     } else {
-      console.log('Creating event', this.form.value);
-      this.router.navigate(['/promotions/events']);
+      this.eventApi.create(dto).subscribe(() => {
+        this.router?.navigate(['/promotions/events']);
+      });
     }
   }
 
-  onCancel(): void {
-    this.confirmationService.confirm({
+  handleCancel(): void {
+    this.confirmationService?.confirm({
       message: 'You have unsaved changes. Are you sure you want to cancel?',
       header: 'Discard Changes',
       icon: 'pi pi-exclamation-triangle',
@@ -303,9 +318,9 @@ export class CreateEventPage implements OnInit {
       accept: () => {
         this.resetForm();
         if (this.mode === 'edit' && this.eventId) {
-          this.router.navigate(['/promotions/events', this.eventId]);
+          this.router?.navigate(['/promotions/events', this.eventId]);
         } else {
-          this.router.navigate(['/promotions/events']);
+          this.router?.navigate(['/promotions/events']);
         }
       },
     });
