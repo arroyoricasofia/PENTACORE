@@ -1,68 +1,69 @@
 <div class="facebook-pages">
-  <header class="page-header">
-    <h1 class="main-title">Facebook Pages</h1>
-  </header>
-
-  <div class="toolbar">
-    <p class="subtitle">Manage the Facebook Pages connected to your system for messaging integration.</p>
-    <p-button label="Add Page" icon="pi pi-plus" severity="primary" (click)="navigateToCreate()" />
-  </div>
-
-  <div class="pages-list">
-    @if (isLoading()) {
-      @for (i of [1, 2, 3]; track i) {
-        <div class="page-card">
-          <div class="card-body">
-            <p-skeleton width="40%" height="1.2rem" styleClass="mb-2" />
-            <p-skeleton width="25%" height="0.9rem" />
-          </div>
-          <div class="card-actions">
-            <p-skeleton width="2rem" height="2rem" shape="circle" />
-            <p-skeleton width="2rem" height="2rem" shape="circle" />
-          </div>
-        </div>
-      }
-    } @else if (pages().length === 0) {
-      <div class="empty-state">
-        <i class="pi pi-facebook empty-icon"></i>
-        <p>No Facebook Pages connected yet.</p>
-        <p-button label="Add Your First Page" icon="pi pi-plus" [outlined]="true" (click)="navigateToCreate()" />
-      </div>
-    } @else {
-      @for (page of pages(); track page.id) {
-        <div class="page-card">
-          <div class="card-body">
-            <div class="card-header-row">
-              <h3 class="page-name">{{ page.name || 'Unnamed Page' }}</h3>
-              <p-tag
-                [severity]="page.isActive ? 'success' : 'danger'"
-                [value]="page.isActive ? 'Active' : 'Inactive'"
-              />
+  <div class="page-container">
+    <header class="page-header">
+      <h1 class="main-title">Facebook Pages</h1>
+    </header>
+  
+    <div class="toolbar">
+      <p class="subtitle">Manage the Facebook Pages connected to your system for messaging integration.</p>
+      <p-button label="Add Page" icon="pi pi-plus" severity="primary" (click)="navigateToCreate()" />
+    </div>
+  
+    <div class="pages-list">
+      @if (isLoading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <div class="page-card">
+            <div class="card-body">
+              <p-skeleton width="40%" height="1.2rem" styleClass="mb-2" />
+              <p-skeleton width="25%" height="0.9rem" />
             </div>
-            <span class="page-id">Page ID: {{ page.pageId }}</span>
-            <span class="page-date">Added {{ page.createdAt | date:'mediumDate' }}</span>
+            <div class="card-actions">
+              <p-skeleton width="2rem" height="2rem" shape="circle" />
+              <p-skeleton width="2rem" height="2rem" shape="circle" />
+            </div>
           </div>
-          <div class="card-actions">
-            <button
-              class="btn-icon outline"
-              (click)="navigateToEdit(page)"
-              pTooltip="Edit"
-              aria-label="Edit page"
-            >
-              <i class="pi pi-pencil"></i>
-            </button>
-            <button
-              class="btn-icon outline danger"
-              (click)="confirmDelete(page)"
-              pTooltip="Delete"
-              aria-label="Delete page"
-            >
-              <i class="pi pi-trash"></i>
-            </button>
-          </div>
+        }
+      } @else if (pages().length === 0) {
+        <div class="empty-state">
+          <i class="pi pi-facebook empty-icon"></i>
+          <p>No Facebook Pages connected yet.</p>
+          <p-button label="Add Your First Page" icon="pi pi-plus" [outlined]="true" (click)="navigateToCreate()" />
         </div>
+      } @else {
+        @for (page of pages(); track page.id) {
+          <div class="page-card">
+            <div class="card-body">
+              <div class="card-header-row">
+                <h3 class="page-name">{{ page.name || 'Unnamed Page' }}</h3>
+                <span class="status-badge" [ngClass]="page.isActive ? 'badge-active' : 'badge-inactive'">
+                  {{ page.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+              <span class="page-id">Page ID: {{ page.pageId }}</span>
+              <span class="page-date">Added {{ page.createdAt | date:'mediumDate' }}</span>
+            </div>
+            <div class="card-actions">
+              <button
+                class="btn-icon outline"
+                (click)="navigateToEdit(page)"
+                pTooltip="Edit"
+                aria-label="Edit page"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button
+                class="btn-icon outline danger"
+                (click)="confirmDelete(page)"
+                pTooltip="Delete"
+                aria-label="Delete page"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+        }
       }
-    }
+    </div>
   </div>
 </div>
 
