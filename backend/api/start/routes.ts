@@ -229,6 +229,11 @@ router
       'confirmCancelRequest',
     ])
 
+    // Customer Coupons
+    router.get('customer/coupons/active', [controllers.CustomerCoupons, 'getActive'])
+    router.get('customer/coupons/available', [controllers.CustomerCoupons, 'getAvailable'])
+    router.post('customer/coupons/:id/claim', [controllers.CustomerCoupons, 'claim'])
+
     // Customer Cart Items
     router.resource('cart', controllers.CustomerCartItems).apiOnly().except(['update', 'show'])
     router.patch('cart/increment/:id', [controllers.CustomerCartItems, 'increment'])
@@ -285,12 +290,21 @@ router
 router.resource('suppliers', controllers.Suppliers).apiOnly()
 
 // Coupons
-router.resource('coupons', controllers.Coupons).apiOnly().except(['update', 'show'])
+router.resource('coupons', controllers.Coupons).apiOnly().except(['update'])
 router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])
 router
   .resource('percentage-coupons', controllers.PercentageCoupons)
   .apiOnly()
   .only(['update', 'show'])
+
+// Events
+router.resource('events', controllers.Events).apiOnly()
+router.get('events/status/:status', [controllers.Events, 'getByStatus'])
+router.patch('events/:id/toggle-status', [controllers.Events, 'toggleStatus'])
+
+// Point Settings
+router.resource('point-settings', controllers.PointSettings).apiOnly()
+router.patch('point-settings/:id/toggle-status', [controllers.PointSettings, 'toggleStatus'])
 
 // Conversations
 router
@@ -304,6 +318,8 @@ router
       .apiOnly()
       .only(['index', 'show', 'store'])
     router.patch('conversations/:id/close', [controllers.Conversations, 'close'])
+    router.patch('conversations/:id/block', [controllers.Conversations, 'block'])
+    router.patch('conversations/:id/unblock', [controllers.Conversations, 'unblock'])
     router.get('conversations/:id/stream', [controllers.Conversations, 'stream'])
 
     // Messages
@@ -316,6 +332,9 @@ router
 
     // Attachments
     router.post('/messages/:message_id/attachments', [controllers.Attachments, 'store'])
+
+    // Facebook Pages Management
+    router.resource('facebook-pages', controllers.FacebookPages).apiOnly()
   })
   .use(middleware.auth())
 
@@ -324,4 +343,12 @@ router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
 
 // Sales
-router.get('/sales', [controllers.Sales, 'index']).use(middleware.auth())
+router
+  .group(() => {
+    router.get('/sales', [controllers.Sales, 'index'])
+    router.get('/sales/summary', [controllers.Sales, 'summary'])
+    router.get('/sales/time-series', [controllers.Sales, 'timeSeries'])
+    router.get('/sales/performance', [controllers.Sales, 'performance'])
+    router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
+  })
+  .use(middleware.auth())

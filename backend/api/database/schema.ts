@@ -319,6 +319,7 @@ export class ConversationSchema extends BaseModel {
     'channelConversationId',
     'priority',
     'status',
+    'isBlocked',
     'createdAt',
     'updatedAt',
   ] as const
@@ -341,6 +342,8 @@ export class ConversationSchema extends BaseModel {
   declare priority: string | null
   @column()
   declare status: string | null
+  @column()
+  declare isBlocked: boolean | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -605,6 +608,57 @@ export class DiscountSchema extends BaseModel {
   $columns = DiscountSchema.$columns
   @column({ isPrimary: true })
   declare id: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class EventCouponSchema extends BaseModel {
+  static $columns = ['id', 'eventId', 'couponId', 'createdAt', 'updatedAt'] as const
+  $columns = EventCouponSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare eventId: string | null
+  @column()
+  declare couponId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class EventSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'name',
+    'status',
+    'promotionStart',
+    'promotionEnd',
+    'eventStart',
+    'eventEnd',
+    'bannerUrls',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = EventSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string
+  @column()
+  declare status: string
+  @column.dateTime()
+  declare promotionStart: DateTime
+  @column.dateTime()
+  declare promotionEnd: DateTime
+  @column.dateTime()
+  declare eventStart: DateTime
+  @column.dateTime()
+  declare eventEnd: DateTime
+  @column()
+  declare bannerUrls: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1078,6 +1132,39 @@ export class PhysicalCountVarianceSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class PointSettingSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'category',
+    'baseRulePoints',
+    'baseRuleAmount',
+    'incrementalRulePoints',
+    'incrementalRuleAmount',
+    'status',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = PointSettingSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare category: string
+  @column()
+  declare baseRulePoints: number
+  @column()
+  declare baseRuleAmount: string
+  @column()
+  declare incrementalRulePoints: number
+  @column()
+  declare incrementalRuleAmount: string
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class ProductCouponSchema extends BaseModel {
   static $columns = ['id', 'couponId', 'productId', 'createdAt', 'updatedAt'] as const
   $columns = ProductCouponSchema.$columns
@@ -1254,13 +1341,16 @@ export class ReleaseFormSchema extends BaseModel {
   static $columns = [
     'id',
     'orderId',
+    'status',
     'releaseNumber',
+    'releaseName',
     'warehouseId',
     'releasedBy',
     'checkedBy',
     'notes',
-    'createdAt',
     'images',
+    'pdfPath',
+    'createdAt',
   ] as const
   $columns = ReleaseFormSchema.$columns
   @column({ isPrimary: true })
@@ -1268,7 +1358,11 @@ export class ReleaseFormSchema extends BaseModel {
   @column()
   declare orderId: string | null
   @column()
+  declare status: string
+  @column()
   declare releaseNumber: number
+  @column()
+  declare releaseName: string
   @column()
   declare warehouseId: string | null
   @column()
@@ -1277,10 +1371,12 @@ export class ReleaseFormSchema extends BaseModel {
   declare checkedBy: string | null
   @column()
   declare notes: string | null
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
   @column()
   declare images: any | null
+  @column()
+  declare pdfPath: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
 }
 
 export class ReleaseItemSchema extends BaseModel {
@@ -1627,6 +1723,7 @@ export class VariationSchema extends BaseModel {
     'createdAt',
     'updatedAt',
     'deletedAt',
+    'buyingPrice',
   ] as const
   $columns = VariationSchema.$columns
   @column({ isPrimary: true })
@@ -1653,6 +1750,8 @@ export class VariationSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare buyingPrice: string | null
 }
 
 export class WarehouseReleaseQueueSchema extends BaseModel {

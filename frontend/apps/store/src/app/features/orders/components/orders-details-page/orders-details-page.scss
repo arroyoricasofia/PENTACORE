@@ -15,6 +15,24 @@ $mobile-breakpoint: 576px;
   @media screen and (max-width: $tablet-breakpoint) {
     padding: 1rem;
   }
+
+  .loading-state, .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    background: var(--p-white-50);
+    border-radius: var(--p-border-radius-lg);
+    border: 1px solid var(--p-blue-600);
+    text-align: center;
+    gap: 1rem;
+
+    p {
+      margin: 0;
+      color: var(--p-grey-600);
+    }
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -285,6 +303,19 @@ $mobile-breakpoint: 576px;
       font-size: 0.8rem;
       color: var(--p-grey-500);
       font-style: italic;
+    }
+
+    .refund-action {
+      ::ng-deep .p-button.p-button-link {
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: underline;
+        color: var(--p-red-600);
+        
+        &:hover {
+          color: var(--p-red-800);
+        }
+      }
     }
   }
 

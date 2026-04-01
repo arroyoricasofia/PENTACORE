@@ -21,8 +21,15 @@ import { DateTime } from 'luxon'
 import puppeteer from 'puppeteer'
 import { generateReleaseFormHtml } from '#services/release_form_template'
 import transmit from '@adonisjs/transmit/services/main'
+import drive from '@adonisjs/drive/services/main'
+import { buffer as streamToBuffer } from 'node:stream/consumers'
 
 export class CustomerOrderReleasesService {
+  private isPdfBuffer(value: Buffer): boolean {
+    if (!value.length) return false
+    return value.subarray(0, 4).toString('utf8') === '%PDF'
+  }
+
   async index(request: CustomerOrderReleaseIndex) {
     logger.info('Requesting to CustomerOrderReleasesService', request)
 
@@ -177,23 +184,32 @@ export class CustomerOrderReleasesService {
     const result = await db.transaction(async (trx) => {
       logger.info('Starting transaction for creating release form for order ID: %s', order.id)
 
+      const now = DateTime.now()
+      const startOfCurrentMonth = now.startOf('month')
+
       const maxReleaseForm = await ReleaseForm.query({ client: trx })
+        .where('created_at', '>=', startOfCurrentMonth.toSQL())
         .orderBy('release_number', 'desc')
         .first()
 
       const releaseNumber = maxReleaseForm ? maxReleaseForm.releaseNumber + 1 : 1
+      const month = now.toFormat('MM')
+      const year = now.toFormat('yyyy')
+      const formattedNum = String(releaseNumber).padStart(3, '0')
+      const releaseName = `REL-${month}-${year}-${formattedNum}`
 
       const releaseForm = new ReleaseForm()
       releaseForm.orderId = order.id
       releaseForm.warehouseId = request.warehouseId
       releaseForm.releaseNumber = releaseNumber
+      releaseForm.releaseName = releaseName
       releaseForm.releasedBy = userId
       releaseForm.checkedBy = request.checkedBy
       releaseForm.images = request.images ?? null
       releaseForm.useTransaction(trx)
 
       await releaseForm.save()
-      logger.info('Created release form %s (#%d)', releaseForm.id, releaseNumber)
+      logger.info('Created release form %s (%s)', releaseForm.id, releaseName)
 
       for (const [itemIdStr, releaseQty] of Object.entries(request.items)) {
         const itemId = Number(itemIdStr)
@@ -310,9 +326,18 @@ export class CustomerOrderReleasesService {
         logger.info('Queue item %d marked as completed', queue.id)
       }
 
-      logger.info('Transaction successful, release form %s creation completed', releaseForm.id)
+      logger.info('Release form creation workflow completed successfully for order %s', order.id)
       return releaseForm
     })
+
+    // Generate and save PDF after transaction is completed
+    try {
+      this.downloadReleaseForm(result.id).catch((err) => {
+        logger.error('Failed to pre-generate PDF for release form %s', result.id, err)
+      })
+    } catch (err) {
+      logger.error('Error initiating PDF pre-generation for release form %s', result.id, err)
+    }
 
     // Broadcast update AFTER transaction is committed
     if (request.warehouseId) {
@@ -363,33 +388,79 @@ export class CustomerOrderReleasesService {
     return order.toJSON()
   }
 
-  async downloadReleaseForm(releaseId: string) {
-    logger.info('Downloading release form for release ID: %s', releaseId)
+  async downloadReleaseForm(
+    releaseId: string
+  ): Promise<{ pdfBuffer: Buffer; releaseName: string }> {
+    logger.info('Processing download request for release form ID: %s', releaseId)
+
     const releaseForm = await ReleaseForm.query()
       .where('id', releaseId)
-      .preload('customerOrder', (orderQuery) => {
-        orderQuery.preload('customer', (customerQuery) => {
-          customerQuery.preload('customerProfile')
-        })
-        orderQuery.preload('items', (itemsQuery) => {
-          itemsQuery.select(['variationId', 'supply', 'quantity', 'released_quantity'])
-          itemsQuery.preload('variation', (variationQuery) => {
-            variationQuery.select(['name'])
+      .preload('customerOrder', (query) => {
+        query.preload('customer')
+      })
+      .preload('warehouse')
+      .preload('items', (query) => {
+        query.preload('orderItem', (oi) => {
+          oi.preload('variation', (v) => {
+            v.preload('product')
           })
         })
-        orderQuery.preload('warehouse')
       })
       .preload('releaser')
       .preload('checker')
-      .preload('items', (itemsQuery) => {
-        itemsQuery.preload('orderItem', (orderItemQuery) => {
-          orderItemQuery.preload('variation', (variationQuery) => {
-            variationQuery.select(['name'])
-          })
-        })
-      })
       .firstOrFail()
 
+    const releaseName = releaseForm.releaseName || `release-form-${releaseId}`
+
+    // 1. Check if PDF already exists in storage
+    if (releaseForm.pdfPath) {
+      try {
+        const exists = await drive.use('fs').exists(releaseForm.pdfPath)
+        if (exists) {
+          logger.info('Serving existing PDF from storage for release ID: %s', releaseId)
+          const pdfStream = await drive.use('fs').getStream(releaseForm.pdfPath)
+          const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
+
+          if (this.isPdfBuffer(pdfBuffer)) {
+            return { pdfBuffer, releaseName }
+          }
+
+          logger.warn(
+            'Stored PDF is invalid/corrupt for release ID: %s. Regenerating release form PDF.',
+            releaseId
+          )
+        } else {
+          logger.warn(
+            'PDF path exists in DB but file not found on disk for release ID: %s',
+            releaseId
+          )
+        }
+      } catch (err) {
+        logger.error('Error reading PDF from storage for release ID: %s', releaseId, err)
+      }
+    }
+
+    // 2. Generate PDF if it doesn't exist or failed to load from storage
+    logger.info('Generating new PDF for release ID: %s', releaseId)
+    const pdfBuffer = await this.generateReleaseFormBuffer(releaseForm)
+
+    // 3. Save to storage for future requests
+    try {
+      const fileName = `releases/pdfs/${releaseName}_${DateTime.now().toMillis()}.pdf`
+      await drive.use('fs').put(fileName, pdfBuffer)
+
+      releaseForm.pdfPath = fileName
+      await releaseForm.save()
+      logger.info('Saved generated PDF to storage: %s', fileName)
+    } catch (err) {
+      logger.error('Failed to save generated PDF to storage for release ID: %s', releaseId, err)
+      // We still return the buffer even if storage fails
+    }
+
+    return { pdfBuffer, releaseName }
+  }
+
+  private async generateReleaseFormBuffer(releaseForm: ReleaseForm): Promise<Buffer> {
     const htmlContent = generateReleaseFormHtml(releaseForm)
 
     const browser = await puppeteer.launch({
@@ -408,8 +479,8 @@ export class CustomerOrderReleasesService {
         printBackground: true,
       })
 
-      logger.info('Successfully generated PDF for release ID: %s', releaseId)
-      return pdfBuffer
+      logger.info('Successfully generated PDF buffer for release ID: %s', releaseForm.id)
+      return Buffer.from(pdfBuffer)
     } finally {
       await browser.close()
     }

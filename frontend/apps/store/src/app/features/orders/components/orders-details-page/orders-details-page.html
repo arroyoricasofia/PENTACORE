@@ -1,103 +1,155 @@
+<p-toast />
+<p-confirmDialog />
+
 <div class="orders-container">
-  <div class="header-section">
-    <div class="header-nav">
-      <p-button
-        icon="pi pi-angle-left"
-        [text]="true"
-        [rounded]="true"
-        (click)="navigateToPreviousPage()"
-      />
-      <h1>Order Details</h1>
+  @if (loading) {
+    <div class="loading-state">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+      <p>Loading order details...</p>
+    </div>
+  } @else if (order) {
+    <div class="header-section">
+      <div class="header-nav">
+        <p-button
+          icon="pi pi-angle-left"
+          [text]="true"
+          [rounded]="true"
+          (click)="navigateToPreviousPage()"
+        />
+        <h1>Order Details</h1>
+      </div>
+
+      <div class="action-buttons">
+        <p-button
+          label="View Transaction History"
+          severity="secondary"
+          [rounded]="true"
+          (onClick)="onViewHistory()"
+        >
+        </p-button>
+        
+        @if (showConfirmReceipt) {
+          <p-button 
+            label="Confirm Receipt" 
+            severity="success" 
+            [rounded]="true" 
+            (onClick)="onConfirmReceipt()">
+          </p-button>
+        }
+
+        @if (showBuyAgain) {
+          <p-button 
+            label="Buy Again" 
+            severity="primary" 
+            [rounded]="true" 
+            (onClick)="onBuyAgain()">
+          </p-button>
+        }
+      </div>
     </div>
 
-    <div class="action-buttons">
-      <p-button
-        label="View Transaction History"
-        severity="secondary"
-        [rounded]="true"
-        (onClick)="onViewHistory()"
-      >
-      </p-button>
-      <p-button label="Buy Again" severity="primary" [rounded]="true" (onClick)="onBuyAgain()">
-      </p-button>
-    </div>
-  </div>
+    @for (item of order.items; track item.id) {
+      <div class="info-card product-card">
+        <div class="product-content">
+          <img 
+            [src]="item.variation?.image?.imageUrl || 'assets/images/placeholder.png'" 
+            alt="Product Image" 
+            class="product-img" 
+          />
 
-  <div class="info-card product-card">
-    <div class="product-content">
-      <img [src]="mockOrder.product.image" alt="Product Image" class="product-img" />
-
-      <div class="product-details">
-        <div class="product-header">
-          <h2>{{ mockOrder.product.name }}</h2>
-          <span class="price">{{
-            mockOrder.product.price | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-          }}</span>
-        </div>
-
-        <div class="attributes-grid">
-          <!-- ✅ Fix 1: Replaced *ngFor with @for -->
-          @for (attr of mockOrder.product.attributes; track attr.label) {
-            <div class="attr-col">
-              <span class="attr-label">{{ attr.label }}</span>
-              <span class="attr-value">{{ attr.value }}</span>
+          <div class="product-details">
+            <div class="product-header">
+              <h2>{{ item.variation?.product?.name || 'Unknown Product' }}</h2>
+              <span class="price">{{
+                (item.variation?.price || 0) | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+              }}</span>
             </div>
-          }
-          <div class="attr-col quantity-col">
-            <span class="attr-label">Quantity:</span>
-            <span class="attr-value">{{ mockOrder.product.quantity }}</span>
+
+            <div class="attributes-grid">
+              @for (attr of item.variation?.attributeValues; track attr.id) {
+                <div class="attr-col">
+                  <span class="attr-label">{{ attr.attribute?.name }}</span>
+                  <span class="attr-value">{{ attr.value }}</span>
+                </div>
+              }
+              <div class="attr-col quantity-col">
+                <span class="attr-label">Quantity:</span>
+                <span class="attr-value">{{ item.quantity }}</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
+    }
 
-  <div class="info-card order-info-card">
-    <div class="info-group">
-      <h3>Order ID</h3>
-      <p>{{ mockOrder.id }}</p>
+    <div class="info-card order-info-card">
+      <div class="info-group">
+        <h3>Order ID</h3>
+        <p>{{ order.trackingId }}</p>
+      </div>
+
+      <div class="info-group">
+        <h3>Mode of Payment</h3>
+        <p>{{ order.shippingMethod || 'Standard Payment' }}</p>
+      </div>
+
+      <div class="info-group">
+        <h3>Order Timeline</h3>
+        <ul class="timeline-list">
+          @for (time of getTimeline(); track time.label) {
+            <li>{{ time.label }} {{ time.value }}</li>
+          }
+        </ul>
+      </div>
     </div>
 
-    <div class="info-group">
-      <h3>Mode of Payment</h3>
-      <p>{{ mockOrder.paymentMode }}</p>
-    </div>
+    <div class="bottom-section">
+      <div class="info-card customer-card">
+        <h3>Customer Information</h3>
+        <p class="customer-name">{{ order.customer?.name || 'N/A' }}</p>
+        <p>{{ order.customerEmail }}</p>
+        <p>{{ order.customerPhone }}</p>
+        <div class="shipping-info" style="margin-top: 1rem;">
+          <h4 style="margin: 0; font-size: 0.9rem; color: #666;">Shipping Address</h4>
+          <p style="margin: 0.2rem 0;">{{ order.shippingAddress }}</p>
+        </div>
+      </div>
 
-    <div class="info-group">
-      <h3>Order Timeline</h3>
-      <ul class="timeline-list">
-        <!-- ✅ Fix 2: Replaced *ngFor with @for -->
-        @for (time of mockOrder.timeline; track time.label) {
-          <li>{{ time.label }} {{ time.value }}</li>
+      <div class="info-card summary-card">
+        <h3>Total Summary</h3>
+
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <!-- Assuming subtotal logic is needed if not in DTO, or use order props -->
+          <span>{{ (order.items && order.items.length > 0 ? (order.items[0].variation?.price || 0) * order.items[0].quantity : 0) | currency: 'PHP' : 'symbol-narrow' }}</span>
+        </div>
+
+        <hr class="divider" />
+
+        @if (showRefundReturn) {
+          <div class="refund-action" style="margin-bottom: 1rem;">
+            <p-button 
+              label="Request Refund/Return" 
+              [link]="true" 
+              severity="danger" 
+              (onClick)="onRequestRefund()"
+              styleClass="p-0"
+            />
+          </div>
         }
-      </ul>
-    </div>
-  </div>
 
-  <div class="bottom-section">
-    <div class="info-card customer-card">
-      <h3>Customer Information</h3>
-      <p class="customer-name">{{ mockOrder.customer.name }}</p>
-      <p>{{ mockOrder.customer.email }}</p>
-      <p>{{ mockOrder.customer.phone }}</p>
-    </div>
+        <div class="summary-row total-row">
+          <span>Total (Vat Included)</span>
+          <span>{{ (order.items && order.items.length > 0 ? (order.items[0].variation?.price || 0) * order.items[0].quantity : 0) | currency: 'PHP' : 'symbol-narrow' }}</span>
+        </div>
 
-    <div class="info-card summary-card">
-      <h3>Total Summary</h3>
-
-      <div class="summary-row">
-        <span>Subtotal ({{ mockOrder.product.quantity }} items)</span>
-        <span>{{ mockOrder.summary.subtotal | currency: 'PHP' : 'symbol-narrow' }}</span>
+        <p class="paid-by">{{ order.shippingMethod }}</p>
       </div>
-
-      <hr class="divider" />
-
-      <div class="summary-row total-row">
-        <span>Total(Vat Include)</span>
-        <span>{{ mockOrder.summary.total | currency: 'PHP' : 'symbol-narrow' }}</span>
-      </div>
-
-      <p class="paid-by">{{ mockOrder.summary.method }}</p>
     </div>
-  </div>
+  } @else {
+    <div class="error-state">
+      <p>Order not found.</p>
+      <p-button label="Back to Orders" (onClick)="navigateToPreviousPage()" />
+    </div>
+  }
 </div>

@@ -40,7 +40,7 @@ export class CustomerCartItemsService {
       if (existingCartItem) {
         existingCartItem.useTransaction(trx)
         existingCartItem.quantity += request.quantity
-        existingCartItem.checked = true
+        existingCartItem.checked = false
         await existingCartItem.save()
 
         logger.info(
@@ -58,7 +58,7 @@ export class CustomerCartItemsService {
       newCartItem.userId = userId
       newCartItem.variationId = request.variationId
       newCartItem.quantity = request.quantity
-      newCartItem.checked = true
+      newCartItem.checked = false
       await newCartItem.save()
       return newCartItem
     })

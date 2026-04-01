@@ -39,6 +39,11 @@ export default class Variation extends BaseModel {
   @column({
     consume: (value) => Number.parseFloat(value),
   })
+  declare buyingPrice: number | null
+
+  @column({
+    consume: (value) => Number.parseFloat(value),
+  })
   declare srp: number
 
   @column()

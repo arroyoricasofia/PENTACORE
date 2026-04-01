@@ -22,7 +22,7 @@ describe('ReleasingDetailsPage', () => {
 
   const warehouseApiMock = {
     getAll: () => of([]),
-    get: () => of({ warehouse: null, staff: [] }),
+    getById: () => of({ warehouse: null, staff: [] }),
   };
 
   beforeEach(async () => {

@@ -8,6 +8,7 @@ import { SelectModule } from 'primeng/select';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
+import { User } from '@pentacore/models';
 
 export interface WarehouseFilters {
   sortBy: string;
@@ -74,8 +75,10 @@ export class WarehouseFilterModal implements OnInit {
     this.staffError = '';
 
     this.accountsApi.getAll().subscribe({
-      next: (users) => {
-        this.managedByOptions = users.map((u) => ({
+      next: (response: User[]) => {
+        console.log('Raw users response:', response);
+        const users = response || [];
+        this.managedByOptions = users.map((u: User) => ({
           label: `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.email,
           value: u.id,
         }));

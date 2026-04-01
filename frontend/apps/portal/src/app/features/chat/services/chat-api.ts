@@ -54,6 +54,14 @@ export class ChatApiService {
     return this.http.patch<ConversationDto>(`${this.base}/${id}/close`, {});
   }
 
+  blockConversation(id: string): Observable<ConversationDto> {
+    return this.http.patch<ConversationDto>(`${this.base}/${id}/block`, {});
+  }
+
+  unblockConversation(id: string): Observable<ConversationDto> {
+    return this.http.patch<ConversationDto>(`${this.base}/${id}/unblock`, {});
+  }
+
   // ─── Messages ───────────────────────────────────────────────
 
   getMessages(

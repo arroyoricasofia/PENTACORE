@@ -41,38 +41,53 @@
       <span class="table-label">EMPLOYEES</span>
     </div>
 
+    @if (store.error()) {
+      <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-3" />
+    }
+
     <p-table
-      [value]="filteredEmployees"
+      [value]="store.accounts()"
       [paginator]="true"
-      [rows]="10"
-      [rowsPerPageOptions]="[10, 20]"
+      [rows]="store.pageSize()"
+      [totalRecords]="store.totalRecords()"
+      [lazy]="true"
+      (onPage)="onPageChange($event)"
+      [loading]="store.loading()"
       [rowHover]="true"
       styleClass="p-datatable-sm"
     >
       <ng-template #header>
         <tr>
           <th style="width: 18%">Name</th>
-          <th style="width: 20%">Email Address</th>
-          <th style="width: 15%">Role</th>
-          <!-- ← add back -->
-          <th style="width: 15%">Contact Number</th>
+          <th style="width: 22%">Email Address</th>
+          <th style="width: 18%">Role</th>
           <th style="width: 12%; text-align: center">Status</th>
+          <th style="width: 12%">Date Added</th>
           <th style="width: 13%">Last Login</th>
-          <th class="action-col"><i class="pi pi-cog settings-icon"></i></th>
+          <th class="action-col">
+            <i class="pi pi-cog settings-icon"></i>
+          </th>
         </tr>
       </ng-template>
 
       <ng-template #body let-employee>
         <tr>
-          <td>{{ employee.name }}</td>
-          <td>{{ employee.email }}</td>
-          <td>{{ employee.role }}</td>
-          <!-- ← add back -->
-          <td>{{ employee.contactNumber }}</td>
-          <td style="text-align: center">
-            <p-tag [value]="employee.status" [style]="getStatusStyle(employee.status)"></p-tag>
+          <td>
+            {{ (employee.firstName || employee.lastName)
+                ? (employee.firstName + ' ' + (employee.lastName || '')).trim()
+                : '—' }}
           </td>
-          <td>{{ employee.lastLogin }}</td>
+          <td>{{ employee.email }}</td>
+          <td>{{ (employee.roles && employee.roles[0]?.roleName) || 'N/A' }}</td>
+          <td style="text-align: center">
+            @if (employee.isActive !== undefined) {
+              <p-tag [value]="employee.isActive ? 'Active' : 'Deactivated'" [style]="getStatusStyle(employee.isActive)"></p-tag>
+            } @else {
+              <p-tag value="N/A" severity="secondary"></p-tag>
+            }
+          </td>
+          <td>{{ (employee.createdAt | date:'yyyy-MM-dd') || 'N/A' }}</td>
+          <td>{{ (employee.lastLoginAt | date:'yyyy-MM-dd HH:mm') || 'N/A' }}</td>
           <td class="action-col">
             <p-button
               icon="pi pi-ellipsis-v"
@@ -80,7 +95,7 @@
               [rounded]="true"
               size="small"
               severity="secondary"
-              (onClick)="menu.toggle($event)"
+              (click)="menu.toggle($event)"
             />
             <p-menu #menu [model]="buildActionItems(employee)" [popup]="true" appendTo="body" />
           </td>

@@ -12,6 +12,15 @@ export default class ReleaseForm extends ReleaseFormSchema {
   @column()
   declare status: CustomerOrderReleaseStatus
 
+  @column()
+  declare releaseNumber: number
+
+  @column()
+  declare releaseName: string
+
+  @column()
+  declare pdfPath: string | null
+
   @beforeCreate()
   static assignUuid(releaseForm: ReleaseForm) {
     if (!releaseForm.id) {

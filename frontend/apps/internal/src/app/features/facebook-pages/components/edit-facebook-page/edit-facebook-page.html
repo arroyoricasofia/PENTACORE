@@ -1,0 +1,55 @@
+<p-toast />
+<div class="edit-page">
+  <header class="page-header">
+    <button class="btn-icon outline" (click)="goBack()" aria-label="Go back">
+      <i class="pi pi-arrow-left"></i>
+    </button>
+    <h1 class="main-title">Edit Facebook Page</h1>
+  </header>
+
+  @if (isLoading()) {
+    <div class="form-card">
+      <div class="field">
+        <p-skeleton width="100px" height="1rem" styleClass="mb-2" />
+        <p-skeleton width="100%" height="2.5rem" />
+      </div>
+      <div class="field">
+        <p-skeleton width="120px" height="1rem" styleClass="mb-2" />
+        <p-skeleton width="100%" height="2.5rem" />
+      </div>
+      <div class="field">
+        <p-skeleton width="150px" height="1rem" styleClass="mb-2" />
+        <p-skeleton width="100%" height="2.5rem" />
+      </div>
+    </div>
+  } @else {
+    <div class="form-card">
+      <div class="field">
+        <label for="facebookPageId">Facebook Page ID</label>
+        <input id="facebookPageId" type="text" pInputText [value]="facebookPageId()" [disabled]="true" />
+        <small class="field-help">Page ID cannot be changed after creation.</small>
+      </div>
+
+      <div class="field">
+        <label for="name">Page Name</label>
+        <input id="name" type="text" pInputText [ngModel]="formData().name" (ngModelChange)="updateField('name', $event)" placeholder="e.g. Pentacore Official" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="accessToken">Page Access Token</label>
+        <input id="accessToken" type="password" pInputText [ngModel]="formData().accessToken" (ngModelChange)="updateField('accessToken', $event)" placeholder="Leave blank to keep existing token" autocomplete="new-password" />
+        <small class="field-help">Only provide a new token if you need to replace the existing one.</small>
+      </div>
+
+      <div class="field-checkbox">
+        <p-checkbox [ngModel]="formData().isActive" (ngModelChange)="updateField('isActive', $event)" [binary]="true" inputId="isActive" />
+        <label for="isActive">Page is Active</label>
+      </div>
+
+      <div class="form-actions">
+        <p-button label="Cancel" [outlined]="true" severity="secondary" (click)="goBack()" />
+        <p-button label="Save Changes" icon="pi pi-check" [loading]="isSubmitting()" (click)="onSubmit()" />
+      </div>
+    </div>
+  }
+</div>

@@ -13,6 +13,7 @@ import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ImageModule } from 'primeng/image';
+import { MenuModule } from 'primeng/menu';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
@@ -61,6 +62,7 @@ interface UploadedImage {
     ConfirmDialogModule,
     ToastModule,
     ImageModule,
+    MenuModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './releasing-details-page.html',
@@ -89,6 +91,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   releasingItems: ReleasingItem[] = [];
   releaseHistory: ReleaseForm[] = [];
+  receiptMenuItemsMap: Record<string, MenuItem[]> = {};
   releaseImages: UploadedImage[] = [];
   expandedHistoryImages = new Set<string>();
 
@@ -139,7 +142,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   loadWarehouseStaff(warehouseId: string): void {
     this.warehouseApi
-      .get(warehouseId)
+      .getById(warehouseId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
@@ -163,6 +166,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         next: (order) => {
           this.order = order;
           this.releaseHistory = order.releaseForms || [];
+          this.buildReceiptMenuItems();
           this.selectedWarehouseId = order.warehouseId;
 
           if (this.selectedWarehouseId && this.warehouseOptions.length) {
@@ -374,19 +378,22 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   // ── Receipt ──────────────────────────────────────────────
-  getReceiptMenuItems(releaseId: string): MenuItem[] {
-    return [
-      {
-        label: 'Download',
-        icon: 'pi pi-download',
-        command: () => this.onDownloadReceipt(releaseId),
-      },
-      {
-        label: 'Print',
-        icon: 'pi pi-print',
-        command: () => this.onPrintReceipt(releaseId),
-      },
-    ];
+  private buildReceiptMenuItems(): void {
+    this.receiptMenuItemsMap = {};
+    this.releaseHistory.forEach((h) => {
+      this.receiptMenuItemsMap[h.id] = [
+        {
+          label: 'Download',
+          icon: 'pi pi-download',
+          command: () => this.onDownloadReceipt(h.id),
+        },
+        {
+          label: 'Print',
+          icon: 'pi pi-print',
+          command: () => this.onPrintReceipt(h.id),
+        },
+      ];
+    });
   }
 
   toggleHistoryImages(id: string): void {
@@ -403,23 +410,94 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   onDownloadReceipt(releaseId: string): void {
+    const history = this.releaseHistory.find((h) => h.id === releaseId);
+    const fileName = history?.releaseName || `Release-${releaseId}`;
+    console.log('[ReleasingDetailsPage] Downloading receipt', { releaseId, fileName });
+
     this.apiService.downloadPdf(releaseId).subscribe((blob) => {
-      const url = window.URL.createObjectURL(blob);
+      if (!blob.size) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid File',
+          detail: 'The release form file is empty.',
+        });
+        return;
+      }
+
+      const fileBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(fileBlob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Release-${releaseId}.pdf`;
+      a.download = `${fileName}.pdf`;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
     });
   }
 
   onPrintReceipt(releaseId: string): void {
+    console.log('[ReleasingDetailsPage] Initiating print for release ID:', releaseId);
+
     this.apiService.downloadPdf(releaseId).subscribe((blob) => {
-      const url = window.URL.createObjectURL(blob);
+      if (!blob.size) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid File',
+          detail: 'The release form file is empty and cannot be printed.',
+        });
+        return;
+      }
+
+      const fileBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(fileBlob);
       const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
+      iframe.style.position = 'fixed';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
       iframe.src = url;
       document.body.appendChild(iframe);
-      iframe.contentWindow?.print();
+
+      let cleanedUp = false;
+      const cleanup = () => {
+        if (cleanedUp) {
+          return;
+        }
+        cleanedUp = true;
+
+        if (iframe.parentNode) {
+          document.body.removeChild(iframe);
+        }
+        window.URL.revokeObjectURL(url);
+      };
+
+      iframe.onload = () => {
+        const frameWindow = iframe.contentWindow;
+        if (!frameWindow) {
+          cleanup();
+          return;
+        }
+
+        // Cleanup only after print lifecycle events; avoid killing iframe early.
+        frameWindow.addEventListener('afterprint', cleanup, { once: true });
+        frameWindow.addEventListener('pagehide', cleanup, { once: true });
+
+        // Delay slightly so PDF renderer can finish painting before print is called.
+        setTimeout(() => {
+          frameWindow.focus();
+          frameWindow.print();
+        }, 250);
+      };
+
+      // Final safety fallback in case browser never emits print lifecycle events.
+      setTimeout(cleanup, 120000);
+    }, () => {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Failed to retrieve release form PDF for printing.',
+      });
     });
   }
 

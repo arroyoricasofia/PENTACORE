@@ -19,7 +19,8 @@ import { BadgeModule } from 'primeng/badge';
 import { TooltipModule } from 'primeng/tooltip';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { MenuModule } from 'primeng/menu';
+import { MessageService, type MenuItem } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import {
   type ConversationDto,
@@ -58,6 +59,7 @@ type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload;
     TooltipModule,
     SkeletonModule,
     ToastModule,
+    MenuModule,
   ],
   providers: [MessageService],
   templateUrl: './chat-page.html',
@@ -98,6 +100,13 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly ConversationChannel = ConversationChannel;
   readonly MessageDirection = MessageDirection;
   readonly skeletonItems = Array(6);
+
+  // Three-dots menu items for the hovered conversation
+  conversationMenuItems: MenuItem[] = [];
+  activeMenuConversation: ConversationDto | null = null;
+
+  // Cache previously loaded messages for immediate display
+  messagesCache = new Map<string, { messages: MessageDto[]; meta: Meta | null; page: number }>();
 
   ngOnInit(): void {
     this.titleService.setTitle('Chat | Pentacore');
@@ -148,13 +157,36 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   selectConversation(conversation: ConversationDto): void {
     if (this.selectedConversation?.id === conversation.id) return;
 
+    // Cache the current conversation state before leaving
+    if (this.selectedConversation) {
+      this.messagesCache.set(this.selectedConversation.id, {
+        messages: this.messages,
+        meta: this.messagesMeta,
+        page: this.currentPage
+      });
+    }
+
     // Optimistic unread reset
     conversation.unreadCount = 0;
 
     this.selectedConversation = conversation;
-    this.messages = [];
-    this.currentPage = 1;
-    this.loadMessages(conversation.id);
+
+    if (this.messagesCache.has(conversation.id)) {
+      // Immediate load from cache (Stale-While-Revalidate)
+      const cached = this.messagesCache.get(conversation.id)!;
+      this.messages = cached.messages;
+      this.messagesMeta = cached.meta;
+      this.currentPage = cached.page;
+      this.shouldScrollToBottom = true;
+      this.loadMessages(conversation.id, 1, true); // Silent background fetch
+    } else {
+      // First time loading - show skeletons
+      this.messages = [];
+      this.messagesMeta = null;
+      this.currentPage = 1;
+      this.loadMessages(conversation.id, 1, false);
+    }
+
     this.subscribeToChannel(conversation.id);
     this.markAsRead(conversation.id);
   }
@@ -192,25 +224,56 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
   // ── Messages ───────────────────────────────────────────────
 
-  loadMessages(conversationId: string, page = 1): void {
-    this.isLoadingMessages = true;
+  loadMessages(conversationId: string, page = 1, silent = false): void {
+    if (!silent) {
+      this.isLoadingMessages = true;
+    }
+
     this.chatApi.getMessages(conversationId, page).subscribe({
       next: (res) => {
-        this.messages = res.messages;
-        this.messagesMeta = res.meta;
-        this.isLoadingMessages = false;
-        this.shouldScrollToBottom = true;
-        this.cdr.detectChanges();
+        if (this.selectedConversation?.id === conversationId) {
+          if (page === 1) {
+            // Only update messages array directly if loading page 1
+            // Also be careful not to trigger a re-render if deep equal, but for now simple overwrite is fine
+            // We want to retain any unread messages we received over SSE since the request began
+            // The simplest approach is to just keep the new list and append SSE payloads
+            const previousCount = this.messages.length;
+            this.messages = res.messages;
+            this.messagesMeta = res.meta;
+
+            if (!silent || this.messages.length > previousCount) {
+              this.shouldScrollToBottom = true;
+            }
+          }
+          if (!silent) {
+            this.isLoadingMessages = false;
+          }
+          this.cdr.detectChanges();
+        } else {
+          // If the user already switched away, update the cache for when they return
+          if (page === 1) {
+            const cached = this.messagesCache.get(conversationId);
+            this.messagesCache.set(conversationId, {
+              messages: res.messages,
+              meta: res.meta,
+              page: cached ? cached.page : 1
+            });
+          }
+        }
       },
       error: (err) => {
         console.error('Failed to load messages', err);
-        this.isLoadingMessages = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load messages',
-        });
-        this.cdr.detectChanges();
+        if (this.selectedConversation?.id === conversationId) {
+          if (!silent) {
+            this.isLoadingMessages = false;
+          }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load messages',
+          });
+          this.cdr.detectChanges();
+        }
       },
     });
   }
@@ -437,11 +500,73 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
       // New conversation (e.g., first Facebook message) — fetch it
       this.chatApi.getConversation(message.conversationId).subscribe({
         next: (newConv) => {
+          // Ensure it's a number. If the DB count query was slightly stale relative to the commit,
+          // forcibly set it to 1 since we know this new conversation was just created by an inbound message.
+          newConv.unreadCount = Number(newConv.unreadCount) || 0;
+          if (message.direction === MessageDirection.INBOUND && newConv.unreadCount === 0 && this.selectedConversation?.id !== newConv.id) {
+            newConv.unreadCount = 1;
+          }
+
           this.conversations.unshift(newConv);
           this.cdr.detectChanges();
         },
         error: (err) => console.error('Failed to fetch new conversation', err),
       });
     }
+  }
+
+  // ── Block / Unblock ────────────────────────────────────────
+
+  openConversationMenu(event: Event, conversation: ConversationDto, menu: unknown): void {
+    event.stopPropagation();
+    this.activeMenuConversation = conversation;
+    this.conversationMenuItems = this.getMenuItems(conversation);
+    (menu as { toggle: (e: Event) => void }).toggle(event);
+  }
+
+  private getMenuItems(conversation: ConversationDto): MenuItem[] {
+    return [
+      {
+        label: conversation.isBlocked ? 'Unblock' : 'Block',
+        icon: conversation.isBlocked ? 'pi pi-unlock' : 'pi pi-ban',
+        command: () => this.toggleBlock(conversation),
+      },
+    ];
+  }
+
+  toggleBlock(conversation: ConversationDto): void {
+    const action$ = conversation.isBlocked
+      ? this.chatApi.unblockConversation(conversation.id)
+      : this.chatApi.blockConversation(conversation.id);
+
+    // Optimistic update
+    conversation.isBlocked = !conversation.isBlocked;
+    if (this.selectedConversation?.id === conversation.id) {
+      this.selectedConversation = { ...this.selectedConversation, isBlocked: conversation.isBlocked };
+    }
+    this.cdr.detectChanges();
+
+    action$.subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: conversation.isBlocked ? 'Blocked' : 'Unblocked',
+          detail: `Conversation has been ${conversation.isBlocked ? 'blocked' : 'unblocked'}.`,
+        });
+      },
+      error: () => {
+        // Revert
+        conversation.isBlocked = !conversation.isBlocked;
+        if (this.selectedConversation?.id === conversation.id) {
+          this.selectedConversation = { ...this.selectedConversation, isBlocked: conversation.isBlocked };
+        }
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update block status.',
+        });
+        this.cdr.detectChanges();
+      },
+    });
   }
 }

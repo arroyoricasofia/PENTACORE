@@ -71,6 +71,10 @@ export default class MessageController {
       logger.info('Successfully created new message')
       return response.ok(result)
     } catch (error) {
+      if (error instanceof Error && error.message === 'CONVERSATION_BLOCKED') {
+        logger.warn('Message rejected: conversation is blocked')
+        return response.forbidden({ message: 'This conversation is blocked' })
+      }
       logger.error('Unable to create new message', error)
       return response.internalServerError({ message: 'Unable to create new message' })
     }
