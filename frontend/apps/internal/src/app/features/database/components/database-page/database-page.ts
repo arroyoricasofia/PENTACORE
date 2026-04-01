@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 
 interface BackupEntry {
@@ -14,7 +15,9 @@ interface BackupEntry {
   templateUrl: './database-page.html',
   styleUrl: './database-page.scss',
 })
-export class DatabasePage {
+export class DatabasePage implements OnInit {
+  private title = inject(Title);
+
   public isBackingUp = false;
   public isClearing = false;
 
@@ -22,6 +25,10 @@ export class DatabasePage {
     { filename: 'backup_2026-01-01.sql', size: '2.3 GB', timestamp: '5 days ago' },
     { filename: 'backup_2025-01-01.sql', size: '2.3 GB', timestamp: '1 year ago' },
   ];
+
+  ngOnInit(): void {
+    this.title.setTitle('Database │ Pentacore');
+  }
 
   // Logic for Creating a Backup
   onCreateBackup() {

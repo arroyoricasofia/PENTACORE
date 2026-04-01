@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 
 // PrimeNG Modules
@@ -17,7 +18,9 @@ interface SystemStatus {
   templateUrl: './maintenance-page.html',
   styleUrl: './maintenance-page.scss',
 })
-export class MaintenancePage {
+export class MaintenancePage implements OnInit {
+  private title = inject(Title);
+
   // Dynamic list of systems for easy scaling
   systems: SystemStatus[] = [
     {
@@ -31,6 +34,10 @@ export class MaintenancePage {
       isUnderMaintenance: false,
     },
   ];
+
+  ngOnInit(): void {
+    this.title.setTitle('Maintenance │ Pentacore');
+  }
 
   toggleMaintenance(system: SystemStatus) {
     // In a real app, this would call an API service.

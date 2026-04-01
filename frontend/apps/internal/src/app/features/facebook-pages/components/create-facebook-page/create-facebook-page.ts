@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -22,10 +23,11 @@ import { FacebookPagesApiService } from '../../services/facebook-pages-api';
   templateUrl: './create-facebook-page.html',
   styleUrl: './create-facebook-page.scss',
 })
-export class CreateFacebookPage {
+export class CreateFacebookPage implements OnInit {
   private router = inject(Router);
   private api = inject(FacebookPagesApiService);
   private messageService = inject(MessageService);
+  private title = inject(Title);
 
   formData = signal({
     pageId: '',
@@ -34,6 +36,10 @@ export class CreateFacebookPage {
   });
 
   isSubmitting = signal(false);
+
+  ngOnInit(): void {
+    this.title.setTitle('Create Facebook Page │ Pentacore');
+  }
 
   updateField<K extends keyof ReturnType<typeof this.formData>>(field: K, value: ReturnType<typeof this.formData>[K]) {
     this.formData.update((v) => ({ ...v, [field]: value }));

@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -8,7 +9,9 @@ import { CommonModule } from '@angular/common';
   templateUrl: './monitoring-page.html',
   styleUrl: './monitoring-page.scss',
 })
-export class MonitoringPage {
+export class MonitoringPage implements OnInit {
+  private title = inject(Title);
+
   // Metric data could be fetched from an API in a real application
   public metrics = {
     cpu: '50%',
@@ -18,4 +21,8 @@ export class MonitoringPage {
     uptime: '54 days 10 hours',
     users: 4,
   };
+
+  ngOnInit(): void {
+    this.title.setTitle('Monitoring │ Pentacore');
+  }
 }

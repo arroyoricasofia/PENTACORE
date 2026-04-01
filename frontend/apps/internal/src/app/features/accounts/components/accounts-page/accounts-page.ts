@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -62,8 +63,10 @@ export class AccountsPage implements OnInit {
 
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  private title = inject(Title);
 
   ngOnInit() {
+    this.title.setTitle('Accounts │ Pentacore');
     this.store.load(this.store.apiParams());
   }
 

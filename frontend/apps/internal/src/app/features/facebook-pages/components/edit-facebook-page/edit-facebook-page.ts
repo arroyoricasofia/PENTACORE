@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -32,6 +33,7 @@ export class EditFacebookPage implements OnInit {
   private router = inject(Router);
   private api = inject(FacebookPagesApiService);
   private messageService = inject(MessageService);
+  private title = inject(Title);
 
   pageId = '';
   isLoading = signal(true);
@@ -50,6 +52,7 @@ export class EditFacebookPage implements OnInit {
   }
 
   ngOnInit() {
+    this.title.setTitle('Edit Facebook Page │ Pentacore');
     this.pageId = this.route.snapshot.paramMap.get('id') ?? '';
     if (this.pageId) {
       this.loadPage();

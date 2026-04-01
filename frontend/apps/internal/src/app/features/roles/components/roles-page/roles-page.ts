@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, Subscription } from 'rxjs';
@@ -42,6 +43,7 @@ export class RolesPage implements OnInit, OnDestroy {
   private readonly rolesApi = inject(RolesApiService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
+  private readonly title = inject(Title);
 
   @ViewChild(CreateRoles) createRolesDialog!: CreateRoles;
 
@@ -55,6 +57,7 @@ export class RolesPage implements OnInit, OnDestroy {
   private searchSub?: Subscription;
 
   ngOnInit(): void {
+    this.title.setTitle('Roles │ Pentacore');
     this.store.loadRoles();
     this.store.loadPermissions();
 

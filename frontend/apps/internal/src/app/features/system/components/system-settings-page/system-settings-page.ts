@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 
@@ -9,10 +10,11 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
   templateUrl: './system-settings-page.html',
   styleUrl: './system-settings-page.scss',
 })
-export class SystemSettingsPage {
+export class SystemSettingsPage implements OnInit {
   shopConfigForm: FormGroup;
   erpConfigForm: FormGroup;
   private fb = inject(FormBuilder);
+  private title = inject(Title);
 
   constructor() {
     // Initialize Shop Configuration Form
@@ -26,6 +28,10 @@ export class SystemSettingsPage {
       erpName: ['', Validators.required],
       baseUrl: ['', Validators.required],
     });
+  }
+
+  ngOnInit(): void {
+    this.title.setTitle('System │ Pentacore');
   }
 
   saveShopConfig() {

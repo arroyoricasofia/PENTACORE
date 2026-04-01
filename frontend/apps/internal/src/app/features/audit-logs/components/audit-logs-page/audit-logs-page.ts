@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -84,7 +85,10 @@ export class AuditLogsPage implements OnInit {
 
   specificTime = '';
 
+  private title = inject(Title);
+
   ngOnInit() {
+    this.title.setTitle('Audit Logs │ Pentacore');
     // Generate mock data
     this.auditLogs = [
       {

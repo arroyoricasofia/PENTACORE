@@ -1,4 +1,4 @@
-import {Component, inject, signal} from '@angular/core';
+import {Component, inject, signal, OnInit} from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -6,6 +6,7 @@ import { PasswordModule } from 'primeng/password';
 import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {AuthService} from '../../../../core/services/auth-service';
 import {Message} from 'primeng/message';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-login-page',
@@ -13,10 +14,11 @@ import {Message} from 'primeng/message';
   templateUrl: './login-page.html',
   styleUrls: ['./login-page.scss'],
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
   private router = inject(Router);
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
+  private title = inject(Title);
 
   loading = signal(false);
   serverError = signal<string | null>(null);
@@ -34,6 +36,10 @@ export class LoginPage {
   }
   get passwordControl(): FormControl<string> {
     return this.form.controls.password;
+  }
+
+  ngOnInit(): void {
+    this.title.setTitle('Login │ Pentacore');
   }
 
   onLogin(): void {
