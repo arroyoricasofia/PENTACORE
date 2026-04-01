@@ -1,192 +1,265 @@
-<p-dialog
-  [(visible)]="visible"
-  (onHide)="onClose()"
-  [modal]="true"
-  [closable]="false"
-  [draggable]="false"
-  [resizable]="false"
-  styleClass="add-employee-dialog"
-  [style]="{ width: '520px' }"
->
-  <ng-template pTemplate="header">
-    <div class="dialog-header">
-      <button class="close-btn" (click)="onClose()">
-        <i class="pi pi-times"></i>
-      </button>
-      <span class="dialog-title">{{ isEdit ? 'EDIT EMPLOYEE' : 'ADD NEW EMPLOYEE' }}</span>
-    </div>
-  </ng-template>
+<ng-container>
+  <p-dialog
+    [(visible)]="visible"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '500px' }"
+    styleClass="employee-dialog"
+    (onShow)="onOpen()"
+    [closable]="false"
+  >
+    <ng-template pTemplate="header">
+      <div class="dialog-header">
+        <span class="dialog-title">{{ dialogTitle }}</span>
+        <p-button
+          icon="pi pi-times"
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          size="small"
+          (click)="onCloseAttempt()"
+        />
+      </div>
+    </ng-template>
 
-  <ng-template pTemplate="content">
-    <form [formGroup]="form" class="dialog-form">
+    <form [formGroup]="form">
       <!-- Personal Details -->
-      <div class="form-section">
-        <div class="section-title">PERSONAL DETAILS</div>
+      <div class="dialog-section">
+        <p class="dialog-section-title">Personal Details</p>
+        <p-divider />
 
-        <!-- Full Name -->
-        <div class="form-field">
-          <div class="form-row">
-            <label class="form-label" for="fullName">Full Name:</label>
-            <input
-              pInputText
-              id="fullName"
-              formControlName="fullName"
-              class="form-input form-input--full"
-              [ngClass]="{ 'input-error': isInvalid('fullName') }"
-            />
-          </div>
-          @if (isInvalid('fullName')) {
-            <div class="error-row">
-              <span class="error-msg">{{ getError('fullName') }}</span>
+        <div class="dialog-form">
+          <!-- Name Fields -->
+          <div class="flex gap-3">
+            <!-- First Name -->
+            <div class="dialog-field flex-1">
+              <label for="firstName">First Name @if (!isEditMode) { <span class="required">*</span> }</label>
+              <div class="input-wrapper">
+                <input
+                  id="firstName"
+                  pInputText
+                  formControlName="firstName"
+                  placeholder="Enter first name"
+                  class="w-full"
+                  [class.ng-invalid]="firstName?.invalid && firstName?.touched"
+                />
+                @if (firstName?.touched && firstName?.hasError('required')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="First name is required"
+                  />
+                } @else if (firstName?.touched && firstName?.hasError('minlength')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Must be at least 2 characters"
+                  />
+                }
+              </div>
             </div>
-          }
-        </div>
 
-        <!-- Email -->
-        <div class="form-field">
-          <div class="form-row">
-            <label class="form-label" for="email">Email Address:</label>
-            <input
-              pInputText
-              id="email"
-              formControlName="email"
-              class="form-input form-input--full"
-              [ngClass]="{ 'input-error': isInvalid('email') }"
-            />
-          </div>
-          @if (isInvalid('email')) {
-            <div class="error-row">
-              <span class="error-msg">{{ getError('email') }}</span>
+            <!-- Last Name -->
+            <div class="dialog-field flex-1">
+              <label for="lastName">Last Name @if (!isEditMode) { <span class="required">*</span> }</label>
+              <div class="input-wrapper">
+                <input
+                  id="lastName"
+                  pInputText
+                  formControlName="lastName"
+                  placeholder="Enter last name"
+                  class="w-full"
+                  [class.ng-invalid]="lastName?.invalid && lastName?.touched"
+                />
+                @if (lastName?.touched && lastName?.hasError('required')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Last name is required"
+                  />
+                }
+              </div>
             </div>
-          }
-        </div>
+          </div>
 
-        <!-- Password -->
-        @if (!isEdit) {
-          <div class="form-field">
-            <div class="form-row">
-              <label class="form-label" for="password">Password:</label>
-              <p-password
-                inputId="password"
-                formControlName="password"
-                styleClass="form-password"
-                [ngClass]="{ 'field-invalid': isInvalid('password') }"
-                [feedback]="false"
-                [toggleMask]="true"
+          <!-- Email -->
+          <div class="dialog-field">
+            <label for="empEmail">Email Address @if (!isEditMode) { <span class="required">*</span> }</label>
+            <div class="input-wrapper">
+              <input
+                id="empEmail"
+                pInputText
+                type="email"
+                formControlName="email"
+                placeholder="Enter email address"
+                class="w-full"
+                [class.ng-invalid]="email?.invalid && email?.touched"
               />
+              @if (email?.touched && email?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Email is required"
+                />
+              } @else if (email?.touched && email?.hasError('email')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Enter a valid email address"
+                />
+              }
             </div>
-            @if (isInvalid('password')) {
-              <div class="error-row">
-                <span class="error-msg">{{ getError('password') }}</span>
-              </div>
-            }
           </div>
 
-          <!-- Confirm Password -->
-          <div class="form-field">
-            <div class="form-row">
-              <label class="form-label" for="confirmPassword">Confirm Password:</label>
-              <p-password
-                inputId="confirmPassword"
-                formControlName="confirmPassword"
-                styleClass="form-password"
-                [ngClass]="{
-                  'field-invalid':
-                    isInvalid('confirmPassword') || isGroupInvalid('passwordMismatch'),
-                }"
-                [feedback]="false"
-                [toggleMask]="true"
-              />
+          <!-- Password Management Section -->
+          <div class="dialog-field password-management-field">
+            <label for="password">Password</label>
+            <div class="password-content">
+              @if (isEditMode && !isCreated()) {
+                <div class="reset-password-container">
+                  <p-button
+                    label="Reset Password"
+                    icon="pi pi-refresh"
+                    [outlined]="true"
+                    severity="warn"
+                    size="small"
+                    (click)="onResetPassword()"
+                    [loading]="submitting()"
+                  />
+                </div>
+              }
+
+              @if (generatedPassword()) {
+                <div class="generated-password-box p-3 border-round bg-yellow-50 text-yellow-900 border-1 border-yellow-200 shadow-1 transition-all">
+                  <p class="m-0 text-sm font-bold flex align-items-center gap-2">
+                    <i class="pi pi-key"></i>
+                    New Generated Password:
+                  </p>
+                  <code class="text-xl font-mono block mt-2 p-2 bg-white-alpha-50 border-round text-center">{{ generatedPassword() }}</code>
+                  <div class="flex align-items-center gap-2 mt-2 text-yellow-700">
+                    <i class="pi pi-info-circle text-xs"></i>
+                    <p class="m-0 text-xs">Please provide this to the employee. It will not be shown again.</p>
+                  </div>
+                </div>
+              } @else if (!isEditMode) {
+                <p-message
+                  severity="info"
+                  size="small"
+                  variant="simple"
+                  styleClass="text-sm"
+                  text="A password will be generated and displayed here after creation."
+                />
+              }
             </div>
-            @if (isInvalid('confirmPassword')) {
-              <div class="error-row">
-                <span class="error-msg">{{ getError('confirmPassword') }}</span>
-              </div>
-            }
-            @if (!isInvalid('confirmPassword') && isGroupInvalid('passwordMismatch')) {
-              <div class="error-row">
-                <span class="error-msg">Passwords do not match.</span>
-              </div>
-            }
           </div>
-        }
+        </div>
       </div>
 
       <!-- System Access and Roles -->
-      <div class="form-section">
-        <div class="section-title">SYSTEM ACCESS AND ROLES</div>
+      <div class="dialog-section">
+        <p class="dialog-section-title">System Access and Roles</p>
+        <p-divider />
 
-        <!-- Assigned Role -->
-        <div class="form-field">
-          <div class="form-row">
-            <label class="form-label" for="assignedRole">Assigned Role:</label>
-            <p-select
-              inputId="assignedRole"
-              formControlName="assignedRole"
-              [options]="roleOptions"
-              optionLabel="label"
-              optionValue="value"
-              styleClass="form-select"
-              [style]="{ width: '220px' }"
-              [ngClass]="{ 'field-invalid': isInvalid('assignedRole') }"
-              placeholder=" "
-            />
-          </div>
-          @if (isInvalid('assignedRole')) {
-            <div class="error-row">
-              <span class="error-msg">{{ getError('assignedRole') }}</span>
-            </div>
-          }
-        </div>
-
-        <!-- Warehouse Access -->
-        <div class="form-field">
-          <div class="subsection-label">Warehouse Access:</div>
-          <div class="checkbox-grid">
-            @for (wh of warehouseOptions; track wh) {
-              <div class="checkbox-item">
-                <p-checkbox formControlName="warehouseAccess" [value]="wh" [inputId]="'wh-' + wh" />
-                <label [for]="'wh-' + wh" class="checkbox-label">{{ wh }}</label>
-              </div>
-            }
-          </div>
-        </div>
-
-        <!-- Account Status -->
-        <div class="form-field">
-          <div class="subsection-label">Account Status:</div>
-          <div class="radio-group">
-            <div class="radio-item">
-              <p-radiobutton
-                formControlName="accountStatus"
-                value="Active"
-                inputId="status-active"
+        <div class="dialog-form">
+          <!-- Assigned Role -->
+          <div class="dialog-field">
+            <label for="assignedRole">Assigned Role <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <p-select
+                id="assignedRole"
+                [options]="roleOptions()"
+                formControlName="assignedRole"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select role"
+                styleClass="w-full"
+                [class.ng-invalid]="assignedRole?.invalid && assignedRole?.touched"
+                appendTo="body"
               />
-              <label for="status-active" class="radio-label">Active</label>
-            </div>
-            <div class="radio-item">
-              <p-radiobutton
-                formControlName="accountStatus"
-                value="Inactive"
-                inputId="status-inactive"
-              />
-              <label for="status-inactive" class="radio-label">Inactive</label>
+              @if (assignedRole?.touched && assignedRole?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Please assign a role"
+                />
+              }
             </div>
           </div>
+
         </div>
       </div>
     </form>
-  </ng-template>
 
-  <ng-template pTemplate="footer">
-    <div class="dialog-footer">
-      <p-button
-        [label]="isEdit ? 'Save Changes' : 'Create Employee'"
-        severity="primary"
-        (onClick)="onSubmit()"
-      />
-    </div>
-  </ng-template>
-</p-dialog>
+    <!-- Error Message -->
+    @if (submitError()) {
+      <div class="dialog-section">
+        <p-message severity="error" [text]="submitError()!" styleClass="w-full" />
+      </div>
+    }
 
-<p-confirmDialog />
+    <ng-template pTemplate="footer">
+      <div class="dialog-footer">
+        <p-button
+          [label]="submitLabel"
+          [severity]="isCreated() ? 'secondary' : 'primary'"
+          styleClass="w-full"
+          (click)="onSubmit()"
+          [loading]="submitting()"
+          [disabled]="submitting()"
+        />
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Confirm Discard Dialog -->
+  <p-dialog
+    [modal]="true"
+    [(visible)]="confirmVisible"
+    [style]="{ width: '22rem' }"
+    [draggable]="false"
+    [resizable]="false"
+    [baseZIndex]="10000"
+    [closable]="false"
+    appendTo="body"
+  >
+    <ng-template #headless>
+      <div class="confirm-dialog">
+        <div class="confirm-dialog-header">
+          <span class="confirm-dialog-title">Discard Changes</span>
+          <p-button
+            icon="pi pi-times"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            size="small"
+            (click)="onCancelDiscard()"
+          />
+        </div>
+
+        <div class="confirm-dialog-body">
+          <i class="pi pi-exclamation-triangle confirm-dialog-icon"></i>
+          <p class="confirm-dialog-message">
+            Are you sure you want to cancel? All unsaved changes will be lost.
+          </p>
+        </div>
+
+        <div class="confirm-dialog-footer">
+          <p-button
+            label="Keep editing"
+            severity="secondary"
+            [outlined]="true"
+            (click)="onCancelDiscard()"
+          />
+          <p-button label="Yes, discard" severity="danger" (click)="onConfirmDiscard()" />
+        </div>
+      </div>
+    </ng-template>
+  </p-dialog>
+</ng-container>

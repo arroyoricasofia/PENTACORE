@@ -1,32 +1,74 @@
 <div class="page-container">
   <div class="header-section">
-    <h2>Return & Exchange Requests ({{ requests.length }})</h2>
-    <i class="pi pi-filter filter-icon"></i>
+    <h2>Return & Exchange Requests ({{ meta?.total || 0 }})</h2>
+    <div class="header-actions">
+      <i class="pi pi-filter filter-icon"></i>
+    </div>
   </div>
 
-  <div class="request-list">
-    @for (item of requests; track item.id) {
-      <div class="request-card">
-        <div class="card-content">
-          <img [src]="item.image" class="product-image" alt="Product" />
-          <div class="details">
-            <div class="title-row">
-              <span class="product-name">{{ item.productName }}</span>
-              <span class="status-badge">{{ item.status }}</span>
-            </div>
-            <div class="info-row">
-              <span class="label">{{ item.id }}</span>
-              <span class="label">{{ item.orderId }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-actions">
-          <button pButton class="p-button-outlined custom-view-btn" (click)="viewDetails(item.id)">
-            View Details
+  <!-- Loading State -->
+  @if (loading) {
+    <div class="loading-state">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+      <p>Loading your requests...</p>
+    </div>
+  } @else {
+    <div class="request-list">
+      @if (refundRequests.length === 0) {
+        <div class="empty-state">
+          <i class="pi pi-info-circle" style="font-size: 3rem; color: #94a3b8; margin-bottom: 1rem"></i>
+          <p>You haven't made any return requests yet.</p>
+          <button pButton class="p-button-text p-button-sm" (click)="router.navigate(['/account/orders'])">
+            View Recent Orders
           </button>
         </div>
-      </div>
+      }
+
+      @for (item of refundRequests; track item.id) {
+        <div class="request-card">
+          <div class="card-content">
+            <img [src]="item.items?.[0]?.orderItem?.variation?.product?.thumbnail?.imageUrl || 'assets/placeholder-product.png'" 
+                 class="product-image" 
+                 alt="Product" />
+            <div class="details">
+              <div class="title-row">
+                <span class="product-name">
+                  {{ item.items?.[0]?.orderItem?.variation?.product?.name || 'Multiple Items' }}
+                  @if ((item.items?.length || 0) > 1) {
+                    <small>and {{ (item.items?.length || 0) - 1 }} more</small>
+                  }
+                </span>
+                <p-tag [value]="item.status" [severity]="getStatusSeverity(item.status)"></p-tag>
+              </div>
+              <div class="info-row">
+                <span class="label">{{ formatId(item.id) }}</span>
+                <span class="label">Order: {{ item.order?.trackingId || 'N/A' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button pButton class="p-button-outlined custom-view-btn" (click)="viewDetails(item.id)">
+              View Details
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Simple Pagination (Placeholder) -->
+    @if ((meta?.lastPage || 1) > 1) {
+       <div class="pagination-footer">
+          <button pButton icon="pi pi-chevron-left" class="p-button-text" 
+                  [disabled]="meta?.currentPage === 1" 
+                  (click)="fetchReturns((meta?.currentPage || 1) - 1)">
+          </button>
+          <span>Page {{ meta?.currentPage }} of {{ meta?.lastPage }}</span>
+          <button pButton icon="pi pi-chevron-right" class="p-button-text" 
+                  [disabled]="meta?.currentPage === meta?.lastPage" 
+                  (click)="fetchReturns((meta?.currentPage || 1) + 1)">
+          </button>
+       </div>
     }
-  </div>
+  }
 </div>

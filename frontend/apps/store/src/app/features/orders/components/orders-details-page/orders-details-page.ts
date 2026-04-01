@@ -1,65 +1,162 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
+import { MessageService, ConfirmationService } from 'primeng/api';
+import { OrdersApiService } from '../../services/orders-api.service';
+import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
+import { ToastModule } from 'primeng/toast';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
 @Component({
   selector: 'app-orders-details-page',
-  imports: [CommonModule, ButtonModule],
+  standalone: true,
+  imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './orders-details-page.html',
   styleUrl: './orders-details-page.scss',
 })
 export class OrdersDetailsPage implements OnInit {
   private titleService = inject(Title);
   private location = inject(Location);
-  mockOrder = {
-    id: 'ORD-2026-001',
-    product: {
-      name: 'Oak Marine Laminated Plywood',
-      price: 1968.0,
-      image:
-        'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAJrXkTDDEAKw7WfBLGsR0PDAUYFY67kwstg&s',
-      quantity: 10,
-      attributes: [
-        { label: 'Size', value: "4' x 8'" },
-        { label: 'Faces', value: 'Double Faced' },
-        { label: 'Thickness', value: '8 mm' },
-        { label: 'Edging', value: 'With Edging' },
-        { label: 'Edging Length', value: '10 feet' },
-      ],
-    },
-    paymentMode: 'Credit/Debit Card',
-    timeline: [
-      { label: 'Placed on', value: '18 Dec 2025 20:43:32' },
-      { label: 'Shipped on', value: '18 Dec 2025 22:05:38' },
-      { label: 'Delivered on', value: '18 Dec 2025 23:25:09' },
-      { label: 'Completed on', value: '29 Dec 2025 23:25:22' },
-    ],
-    customer: {
-      name: 'JUAN, DELA CRUZ',
-      email: 'ju***************@gmail.com',
-      phone: '0987654321',
-    },
-    summary: {
-      subtotal: 19680.0,
-      total: 19680.0,
-      method: 'Paid by Bank Transfer',
-    },
-  };
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private ordersApi = inject(OrdersApiService);
+  private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
+  private cdr = inject(ChangeDetectorRef);
 
-  onViewHistory() {
-    alert('View Transaction History button is working!');
+  order: CustomerOrder | null = null;
+  loading = true;
+
+  ngOnInit() {
+    this.titleService.setTitle('Order Details');
+    this.route.params.subscribe((params) => {
+      const orderId = params['order_id'];
+      if (orderId) {
+        this.fetchOrderDetails(orderId);
+      }
+    });
+  }
+
+  fetchOrderDetails(id: string) {
+    this.loading = true;
+    this.ordersApi.getOrder(id).subscribe({
+      next: (order) => {
+        this.order = order;
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Fetch Error',
+          detail: 'Failed to load order details.',
+        });
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  getTimeline(): { label: string; value: string }[] {
+    if (!this.order?.statusHistory) return [];
+
+    const history = this.order.statusHistory;
+    const findStatus = (status: CustomerOrderStatus) =>
+      history.find((h) => h.status === status);
+
+    const timeline = [];
+
+    const placed = findStatus(CustomerOrderStatus.PENDING);
+    if (placed) timeline.push({ label: 'Placed on', value: this.formatDate(placed.createdAt) });
+
+    const shipped = findStatus(CustomerOrderStatus.FOR_DELIVERY); // Mapping to mock "Shipped on"
+    if (shipped) timeline.push({ label: 'Shipped on', value: this.formatDate(shipped.createdAt) });
+
+    const delivered = findStatus(CustomerOrderStatus.DELIVERED);
+    if (delivered) timeline.push({ label: 'Delivered on', value: this.formatDate(delivered.createdAt) });
+
+    const completed = findStatus(CustomerOrderStatus.COMPLETED);
+    if (completed) timeline.push({ label: 'Completed on', value: this.formatDate(completed.createdAt) });
+
+    const returned = findStatus(CustomerOrderStatus.RETURNED);
+    if (returned) timeline.push({ label: 'Returned on', value: this.formatDate(returned.createdAt) });
+
+    return timeline;
+  }
+
+  formatDate(dateStr: string): string {
+    const date = new Date(dateStr);
+    return date.toLocaleString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  }
+
+  onConfirmReceipt() {
+    if (!this.order) return;
+
+    this.confirmationService.confirm({
+      header: 'Confirm Order Received',
+      message: `Confirm that you have received order ${this.order.trackingId}?`,
+      icon: 'pi pi-check-circle',
+      accept: () => {
+        this.ordersApi.updateOrderStatus(this.order!.id, CustomerOrderStatus.COMPLETED).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Order Confirmed',
+              detail: 'Order marked as received.',
+            });
+            this.fetchOrderDetails(this.order!.id);
+          },
+          error: (err) => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Update Failed',
+              detail: err.error?.message || 'Could not confirm receipt.',
+            });
+          },
+        });
+      },
+    });
   }
 
   onBuyAgain() {
-    alert('Buy Again button is working!');
+    if (!this.order) return;
+    this.router.navigate(['/checkout'], { queryParams: { fromOrder: this.order.id } });
+  }
+
+  onRequestRefund() {
+    if (!this.order) return;
+    this.router.navigate(['/account/orders', this.order.id, 'request-return']);
+  }
+
+  onViewHistory() {
+    // Placeholder or implement logic if desired
+    alert('View Transaction History button is working!');
   }
 
   navigateToPreviousPage() {
     this.location.back();
   }
 
-  ngOnInit() {
-    this.titleService.setTitle('Order Details');
+  // --- Helper Getters for Template Visibility ---
+  get showConfirmReceipt(): boolean {
+    return this.order?.status === CustomerOrderStatus.DELIVERED;
+  }
+
+  get showBuyAgain(): boolean {
+    return this.order?.status === CustomerOrderStatus.COMPLETED;
+  }
+
+  get showRefundReturn(): boolean {
+    return this.order?.status === CustomerOrderStatus.COMPLETED;
   }
 }

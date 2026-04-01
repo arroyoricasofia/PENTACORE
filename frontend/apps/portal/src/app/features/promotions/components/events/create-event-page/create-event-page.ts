@@ -16,7 +16,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LinkCouponsModal, Coupon } from '../link-coupons-modal/link-coupons-modal';
+import { LinkCouponsModal, Coupon as LocalCoupon } from '../link-coupons-modal/link-coupons-modal';
 
 export interface BannerFile {
   file: File;
@@ -36,8 +36,9 @@ function dateRangeValidator(startKey: string, endKey: string) {
   };
 }
 
+import { CreateEventRequest } from '@pentacore/validators';
 import { EventsApiService } from '../../../services/events-api';
-import { PromotionStatus } from '@pentacore/models';
+import { PromotionStatus, Coupon } from '@pentacore/models';
 
 @Component({
   selector: 'app-create-event-page',
@@ -134,9 +135,9 @@ export class CreateEventPage implements OnInit {
       });
 
       if (event.coupons) {
-        this.linkedCoupons = event.coupons.map((c: any) => ({
+        this.linkedCoupons = event.coupons.map((c: Coupon) => ({
           code: c.code,
-          discountValue: c.percentage ? c.percentage + '%' : '₱' + c.valueCoupon?.value,
+          discountValue: c.percentageCoupon ? c.percentageCoupon.percentage + '%' : '₱' + (c.valueCoupon?.value || '0'),
           couponType: c.couponType,
           expiry: c.validityEnd,
         }));
@@ -254,7 +255,7 @@ export class CreateEventPage implements OnInit {
   }
 
   // ─── Coupons ───────────────────────────────────────────────────────────────
-  onCouponsLinked(selected: Coupon[]): void {
+  onCouponsLinked(selected: LocalCoupon[]): void {
     const incoming = selected.map(c => ({
       code: c.code,
       discountValue: c.value,
@@ -284,7 +285,7 @@ export class CreateEventPage implements OnInit {
     if (this.form.invalid) return;
 
     const raw = this.form.value;
-    const dto: any = {
+    const dto: CreateEventRequest = {
       name: raw.eventName,
       promotionStart: raw.promotionStartDate,
       promotionEnd: raw.promotionEndDate,

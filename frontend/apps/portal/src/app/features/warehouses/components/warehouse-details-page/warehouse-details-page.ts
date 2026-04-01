@@ -70,12 +70,11 @@ export class WarehouseDetailsPage implements OnInit {
 
   loadWarehouse(id: string): void {
     this.warehouseApi.getById(id).subscribe({
-      next: (response: any) => {
+      next: (response: { warehouse: Warehouse; staff: User[] }) => {
         console.log('Warehouse details response:', response);
         
-        // Correctly extract warehouse and staff from the response
-        const w = response.warehouse || (response.data && response.data.warehouse) || response.data || response;
-        const staff = response.staff || (response.data && response.data.staff) || [];
+        const w = response.warehouse;
+        const staff = response.staff || [];
 
         this.warehouse = {
           id: w.id || '',
@@ -83,7 +82,7 @@ export class WarehouseDetailsPage implements OnInit {
           status: w.isActive ? 'Operational' : 'Offline',
           warehouseId: w.id ? w.id.substring(0, 8).toUpperCase() : 'N/A',
           dateCreated: w.createdAt ? new Date(w.createdAt) : new Date(),
-          streetAddress: w.address?.addressLine || w.address?.street || 'N/A',
+          streetAddress: w.address?.street || 'N/A',
           city: w.address?.cityMunicipality || 'N/A',
           province: w.address?.province || 'N/A',
           country: w.address?.country?.name || 'N/A',

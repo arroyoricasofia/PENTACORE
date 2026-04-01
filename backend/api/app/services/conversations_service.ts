@@ -25,8 +25,10 @@ export default class ConversationsService {
     logger.info('Fetching conversations list', request)
 
     const query = Conversation.query()
+      .has('messages')
       .orderBy('updated_at', 'desc')
       .preload('customer')
+      .preload('facebookPage')
       .withCount('messages', (q) => {
         q.where('is_read', false).where('direction', MessageDirection.INBOUND).as('unreadCount')
       })
@@ -39,10 +41,52 @@ export default class ConversationsService {
       query.where('status', request.status)
     }
 
+    if (request.unreadOnly) {
+      query.whereHas('messages', (q) => {
+        q.where('is_read', false).where('direction', MessageDirection.INBOUND)
+      })
+    }
+
+    if (request.withLatestMessage) {
+      // We cannot use .preload('messages') with .limit(1) safely in Lucid for multiple parents.
+      // We will fetch them manually after pagination.
+    }
+
     const paginated = await query.paginate(request.page, 20)
 
     logger.info('Successfully fetched %d conversations', paginated.total)
-    return paginated.toJSON()
+
+    const json = paginated.toJSON()
+
+    // Fetch latest message per conversation safely to bypass N+1 limit bug across the relation
+    const conversations = paginated.all()
+    const mappedData = await Promise.all(
+      conversations.map(async (conv) => {
+        const cJson = conv.toJSON()
+
+        let latestMessage = null
+        if (request.withLatestMessage) {
+          const msg = await conv
+            .related('messages')
+            .query()
+            .preload('attachments')
+            .orderBy('created_at', 'desc')
+            .first()
+          if (msg) latestMessage = msg.toJSON()
+        }
+
+        return {
+          ...cJson,
+          latestMessage,
+          facebookPageName: conv.facebookPage?.name || null,
+          unreadCount: Number(conv.$extras.unreadCount || cJson.meta?.unreadCount || 0),
+        }
+      })
+    )
+
+    json.data = mappedData
+
+    return json
   }
 
   async get(conversationId: string) {
@@ -51,13 +95,19 @@ export default class ConversationsService {
     const conversation = await Conversation.query()
       .where('id', conversationId)
       .preload('customer')
+      .preload('facebookPage')
       .withCount('messages', (q) => {
         q.where('is_read', false).where('direction', MessageDirection.INBOUND).as('unreadCount')
       })
       .firstOrFail()
 
     logger.info('Successfully fetched conversation %s', conversationId)
-    return conversation.toJSON()
+    const json = conversation.toJSON()
+    return {
+      ...json,
+      facebookPageName: conversation.facebookPage?.name || null,
+      unreadCount: Number(conversation.$extras.unreadCount || json.meta?.unreadCount || 0),
+    }
   }
 
   async createInApp(senderId: string, request: CreateConversationRequest) {
@@ -119,6 +169,10 @@ export default class ConversationsService {
         priority: ConversationPriority.NORMAL,
         status: ConversationStatus.OPEN,
       })
+
+      // Load the relation for serialization
+      await conversation.load('facebookPage')
+
       logger.info(
         'Created new Facebook conversation %s with sender name %s',
         conversation.id,
@@ -126,6 +180,7 @@ export default class ConversationsService {
       )
     } else {
       logger.info('Found existing Facebook conversation %s', conversation.id)
+      await conversation.load('facebookPage')
     }
 
     return {
@@ -135,9 +190,11 @@ export default class ConversationsService {
       externalSenderId: conversation.externalSenderId,
       externalSenderName: conversation.externalSenderName,
       facebookPageId: conversation.facebookPageId,
+      facebookPageName: conversation.facebookPage?.name || null,
       channelConversationId: conversation.channelConversationId,
       priority: conversation.priority ?? ConversationPriority.NORMAL,
       status: (conversation.status as ConversationStatus) ?? ConversationStatus.OPEN,
+      isBlocked: conversation.isBlocked ?? false,
       unreadCount: 0,
       createdAt: conversation.createdAt?.toISO() ?? '',
       updatedAt: conversation.updatedAt?.toISO() ?? '',
@@ -155,6 +212,28 @@ export default class ConversationsService {
     return conversation.toJSON()
   }
 
+  async block(conversationId: string) {
+    logger.info('Blocking conversation %s', conversationId)
+
+    const conversation = await Conversation.findOrFail(conversationId)
+    conversation.isBlocked = true
+    await conversation.save()
+
+    logger.info('Successfully blocked conversation %s', conversationId)
+    return conversation.toJSON()
+  }
+
+  async unblock(conversationId: string) {
+    logger.info('Unblocking conversation %s', conversationId)
+
+    const conversation = await Conversation.findOrFail(conversationId)
+    conversation.isBlocked = false
+    await conversation.save()
+
+    logger.info('Successfully unblocked conversation %s', conversationId)
+    return conversation.toJSON()
+  }
+
   async getStream(conversationId: string) {
     logger.info('Requesting stream info for conversation %s', conversationId)
 
@@ -169,6 +248,18 @@ export default class ConversationsService {
 
   async getMyActive(customerId: string) {
     logger.info('Fetching active conversation for customer %s', customerId)
+
+    // Check if any existing conversation for this customer is blocked
+    const blockedConversation = await Conversation.query()
+      .where('customer_id', customerId)
+      .where('channel', ConversationChannel.IN_APP)
+      .where('is_blocked', true)
+      .first()
+
+    if (blockedConversation) {
+      logger.info('Customer %s is blocked from in-app conversations', customerId)
+      return { blocked: true }
+    }
 
     let conversation = await Conversation.query()
       .where('customer_id', customerId)

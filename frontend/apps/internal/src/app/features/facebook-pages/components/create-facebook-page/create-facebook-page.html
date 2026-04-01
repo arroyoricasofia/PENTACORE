@@ -1,0 +1,33 @@
+<p-toast />
+<div class="create-page">
+  <header class="page-header">
+    <button class="btn-icon outline" (click)="goBack()" aria-label="Go back">
+      <i class="pi pi-arrow-left"></i>
+    </button>
+    <h1 class="main-title">Add Facebook Page</h1>
+  </header>
+
+  <div class="form-card">
+    <div class="field">
+      <label for="name">Page Name</label>
+      <input id="name" type="text" pInputText [ngModel]="formData().name" (ngModelChange)="updateField('name', $event)" placeholder="e.g. Pentacore Official" autocomplete="off" />
+    </div>
+
+    <div class="field">
+      <label for="pageId">Facebook Page ID</label>
+      <input id="pageId" type="text" pInputText [ngModel]="formData().pageId" (ngModelChange)="updateField('pageId', $event)" placeholder="Numeric ID from Facebook" autocomplete="off" />
+      <small class="field-help">You can find this in your Facebook Page's About section or via the Graph API.</small>
+    </div>
+
+    <div class="field">
+      <label for="accessToken">Page Access Token</label>
+      <input id="accessToken" type="password" pInputText [ngModel]="formData().accessToken" (ngModelChange)="updateField('accessToken', $event)" placeholder="EAA..." autocomplete="new-password" />
+      <small class="field-help">Use a never-expiring Page Access Token generated from the Facebook Developer portal.</small>
+    </div>
+
+    <div class="form-actions">
+      <p-button label="Cancel" [outlined]="true" severity="secondary" (click)="goBack()" />
+      <p-button label="Create Page" icon="pi pi-check" [loading]="isSubmitting()" (click)="onSubmit()" />
+    </div>
+  </div>
+</div>

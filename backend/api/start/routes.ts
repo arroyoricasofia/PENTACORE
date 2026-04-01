@@ -318,6 +318,8 @@ router
       .apiOnly()
       .only(['index', 'show', 'store'])
     router.patch('conversations/:id/close', [controllers.Conversations, 'close'])
+    router.patch('conversations/:id/block', [controllers.Conversations, 'block'])
+    router.patch('conversations/:id/unblock', [controllers.Conversations, 'unblock'])
     router.get('conversations/:id/stream', [controllers.Conversations, 'stream'])
 
     // Messages
@@ -330,6 +332,9 @@ router
 
     // Attachments
     router.post('/messages/:message_id/attachments', [controllers.Attachments, 'store'])
+
+    // Facebook Pages Management
+    router.resource('facebook-pages', controllers.FacebookPages).apiOnly()
   })
   .use(middleware.auth())
 
@@ -338,10 +343,12 @@ router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
 
 // Sales
-router.group(() => {
-  router.get('/sales', [controllers.Sales, 'index'])
-  router.get('/sales/summary', [controllers.Sales, 'summary'])
-  router.get('/sales/time-series', [controllers.Sales, 'timeSeries'])
-  router.get('/sales/performance', [controllers.Sales, 'performance'])
-  router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
-}).use(middleware.auth())
+router
+  .group(() => {
+    router.get('/sales', [controllers.Sales, 'index'])
+    router.get('/sales/summary', [controllers.Sales, 'summary'])
+    router.get('/sales/time-series', [controllers.Sales, 'timeSeries'])
+    router.get('/sales/performance', [controllers.Sales, 'performance'])
+    router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
+  })
+  .use(middleware.auth())

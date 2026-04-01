@@ -31,7 +31,7 @@ export default class SalesController {
   async summary({ request, response }: HttpContext) {
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
-    
+
     const sales = await this.sales.getSales(validateRequest.data)
     return response.ok(sales.summary)
   }
@@ -39,7 +39,7 @@ export default class SalesController {
   async timeSeries({ request, response }: HttpContext) {
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
-    
+
     const sales = await this.sales.getSales(validateRequest.data)
     return response.ok(sales.timeSeries)
   }
@@ -47,13 +47,18 @@ export default class SalesController {
   async performance({ request, response }: HttpContext) {
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
-    
+
     const sales = await this.sales.getSales(validateRequest.data)
     return response.ok(sales.productPerformance)
   }
 
   async stockoutRisk({ response }: HttpContext) {
-    const sales = await this.sales.getSales({ fromDate: undefined, toDate: undefined, groupBy: 'day', limit: 20 })
+    const sales = await this.sales.getSales({
+      fromDate: undefined,
+      toDate: undefined,
+      groupBy: 'day',
+      limit: 20,
+    })
     return response.ok(sales.stockoutRisk)
   }
 }

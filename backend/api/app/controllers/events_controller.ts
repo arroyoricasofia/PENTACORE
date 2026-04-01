@@ -1,9 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import { EventsService } from '#services/events_service'
-import { CreateEventRequestSchema, UpdateEventRequestSchema, PageRequestSchema } from '@pentacore/validators'
+import {
+  CreateEventRequestSchema,
+  PageRequestSchema,
+  UpdateEventRequestSchema,
+} from '@pentacore/validators'
 import { PromotionStatus } from '@pentacore/models'
-import logger from '@adonisjs/core/services/logger'
+import { EventsService } from '#services/events_service'
 
 @inject()
 export default class EventsController {

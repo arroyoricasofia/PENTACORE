@@ -17,7 +17,11 @@ export class SalesService {
       const fromDate = request.fromDate ?? DateTime.now().startOf('month').toJSDate()
       const toDate = request.toDate ?? DateTime.now().toJSDate()
 
-      logger.info('SalesService.getSales: Fetching data from %s to %s', fromDate.toISOString(), toDate.toISOString())
+      logger.info(
+        'SalesService.getSales: Fetching data from %s to %s',
+        fromDate.toISOString(),
+        toDate.toISOString()
+      )
 
       const [summary, timeSeries, productPerformance, stockoutRisk] = await Promise.all([
         this.getSalesSummary(fromDate, toDate),
@@ -63,7 +67,11 @@ export class SalesService {
         )
         .first()
 
-      const customerCountResult = await db.from('users').where('user_type', 'customer').count('* as count').first()
+      const customerCountResult = await db
+        .from('users')
+        .where('user_type', 'customer')
+        .count('* as count')
+        .first()
 
       const totalSales = Number.parseFloat(result?.total_sales ?? '0')
       const totalShipping = Number.parseFloat(result?.total_shipping ?? '0')
@@ -86,9 +94,14 @@ export class SalesService {
     }
   }
 
-  private async getSalesTimeSeries(fromDate: Date, toDate: Date, groupBy: 'day' | 'week' | 'month' = 'day') {
+  private async getSalesTimeSeries(
+    fromDate: Date,
+    toDate: Date,
+    groupBy: 'day' | 'week' | 'month' = 'day'
+  ) {
     try {
-      const dateFormat = groupBy === 'day' ? 'YYYY-MM-DD' : groupBy === 'week' ? 'IYYY-IW' : 'YYYY-MM'
+      const dateFormat =
+        groupBy === 'day' ? 'YYYY-MM-DD' : groupBy === 'week' ? 'IYYY-IW' : 'YYYY-MM'
       const dateExpr = `TO_CHAR(co.created_at, '${dateFormat}')`
 
       const results = await db
@@ -148,8 +161,9 @@ export class SalesService {
         const quantitySold = Number.parseInt(r.quantity_sold ?? '0', 10)
 
         const cmRatio = price > 0 ? (((price - buyingPrice) / price) * 100).toFixed(2) + '%' : '0%'
-        const grossProfit = revenue - (buyingPrice * quantitySold)
-        const gmroi = (buyingPrice * quantitySold) > 0 ? grossProfit / (buyingPrice * quantitySold) : 0
+        const grossProfit = revenue - buyingPrice * quantitySold
+        const gmroi =
+          buyingPrice * quantitySold > 0 ? grossProfit / (buyingPrice * quantitySold) : 0
 
         return {
           rank: index + 1,
@@ -179,7 +193,9 @@ export class SalesService {
         .where('co.created_at', '>=', thirtyDaysAgo)
         .groupBy('coi.variation_id')
 
-      const velocities = new Map(velocityResults.map(v => [v.variation_id, Number.parseFloat(v.total_sold ?? '0') / 30]))
+      const velocities = new Map(
+        velocityResults.map((v) => [v.variation_id, Number.parseFloat(v.total_sold ?? '0') / 30])
+      )
 
       const stocks = await db
         .from('warehouse_stocks as ws')
@@ -188,17 +204,21 @@ export class SalesService {
         .select(db.raw('SUM(ws.good) as current_stock'))
         .groupBy('v.id', 'v.name', 'v.sku')
 
-      return stocks.map(s => {
-        const dailyVelocity = velocities.get(s.id) || 0
-        const currentStock = Number.parseInt(s.current_stock ?? '0', 10)
-        const daysLeft = dailyVelocity > 0 ? Math.floor(currentStock / dailyVelocity) : 999
+      return stocks
+        .map((s) => {
+          const dailyVelocity = velocities.get(s.id) || 0
+          const currentStock = Number.parseInt(s.current_stock ?? '0', 10)
+          const daysLeft = dailyVelocity > 0 ? Math.floor(currentStock / dailyVelocity) : 999
 
-        return {
-          name: s.name,
-          sku: s.sku,
-          daysLeft,
-        }
-      }).filter(s => s.daysLeft < 15).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 5)
+          return {
+            name: s.name,
+            sku: s.sku,
+            daysLeft,
+          }
+        })
+        .filter((s) => s.daysLeft < 15)
+        .sort((a, b) => a.daysLeft - b.daysLeft)
+        .slice(0, 5)
     } catch (error) {
       logger.error({ err: error }, 'SalesService.getStockoutRisk: Error')
       throw error

@@ -5,7 +5,7 @@ import {
   UpdateEventRequest,
   PageRequest,
 } from '@pentacore/validators';
-import { Meta, PromotionStatus } from '@pentacore/models';
+import { Meta, PromotionStatus, Coupon } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -22,7 +22,7 @@ export interface EventRecord {
   bannerUrls: string | null;
   createdAt: string | null;
   updatedAt: string | null;
-  coupons?: any[];
+  coupons?: Coupon[];
 }
 
 interface EventPageResponse {

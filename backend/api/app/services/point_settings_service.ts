@@ -1,6 +1,10 @@
 import logger from '@adonisjs/core/services/logger'
 import PointSetting from '#models/point_setting'
-import type { CreatePointSettingRequest, UpdatePointSettingRequest, PageRequest } from '@pentacore/validators'
+import type {
+  CreatePointSettingRequest,
+  UpdatePointSettingRequest,
+  PageRequest,
+} from '@pentacore/validators'
 import { PromotionStatus } from '@pentacore/models'
 
 export class PointSettingsService {
@@ -46,9 +50,12 @@ export class PointSettingsService {
     const data: any = {}
     if (request.category) data.category = request.category
     if (request.baseRulePoints !== undefined) data.baseRulePoints = request.baseRulePoints
-    if (request.baseRuleAmount !== undefined) data.baseRuleAmount = request.baseRuleAmount.toString()
-    if (request.incrementalRulePoints !== undefined) data.incrementalRulePoints = request.incrementalRulePoints
-    if (request.incrementalRuleAmount !== undefined) data.incrementalRuleAmount = request.incrementalRuleAmount.toString()
+    if (request.baseRuleAmount !== undefined)
+      data.baseRuleAmount = request.baseRuleAmount.toString()
+    if (request.incrementalRulePoints !== undefined)
+      data.incrementalRulePoints = request.incrementalRulePoints
+    if (request.incrementalRuleAmount !== undefined)
+      data.incrementalRuleAmount = request.incrementalRuleAmount.toString()
     if (request.status) data.status = request.status
 
     setting.merge(data)
@@ -67,7 +74,8 @@ export class PointSettingsService {
 
   async toggleStatus(id: number) {
     const setting = await PointSetting.findOrFail(id)
-    setting.status = setting.status === PromotionStatus.ACTIVE ? PromotionStatus.INACTIVE : PromotionStatus.ACTIVE
+    setting.status =
+      setting.status === PromotionStatus.ACTIVE ? PromotionStatus.INACTIVE : PromotionStatus.ACTIVE
     await setting.save()
     logger.info('Point setting status toggled', { id, newStatus: setting.status })
     return setting

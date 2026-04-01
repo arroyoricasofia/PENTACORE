@@ -23,6 +23,26 @@ interface UsageHistoryEntry {
 }
 
 import { CouponApiService } from '../../../services/coupon-api';
+import { Coupon, PercentageCoupon } from '@pentacore/models';
+
+interface ExtendedPercentageCoupon extends Omit<PercentageCoupon, 'percentage'> {
+  percentage: number;
+}
+
+interface ExtendedCoupon extends Omit<Coupon, 'percentageCoupon'> {
+  percentageCoupon?: ExtendedPercentageCoupon | null;
+  status?: string;
+  totalRedemptions?: number;
+  totalRedemptionsTrend?: string;
+  totalSavings?: number;
+  totalSavingsTrend?: string;
+  revenueGenerated?: number;
+  revenueGeneratedTrend?: string;
+  pointsRequired?: number;
+  category?: string;
+  product?: string;
+  visibility?: string;
+}
 
 @Component({
   selector: 'app-coupons-details-page',
@@ -38,7 +58,7 @@ export class CouponsDetailsPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   couponId = '';
-  coupon: any = null;
+  coupon: ExtendedCoupon | null = null;
   loading = false;
 
   activeUsers: ActiveUser[] = [];
@@ -61,7 +81,27 @@ export class CouponsDetailsPage implements OnInit {
     this.couponApi.get(id).subscribe({
       next: (res) => {
         console.log('Successfully loaded coupon:', res);
-        this.coupon = res;
+        const data = res as unknown as ExtendedCoupon;
+        this.coupon = {
+          ...res,
+          status: data.status || 'Active',
+          totalRedemptions: data.totalRedemptions || 0,
+          totalRedemptionsTrend: data.totalRedemptionsTrend || '0% vs prev',
+          totalSavings: data.totalSavings || 0,
+          totalSavingsTrend: data.totalSavingsTrend || '0% vs prev',
+          revenueGenerated: data.revenueGenerated || 0,
+          revenueGeneratedTrend: data.revenueGeneratedTrend || '0% vs prev',
+          pointsRequired: data.pointsRequired || 0,
+          category: data.category || 'All',
+          product: data.product || 'All',
+          visibility: data.visibility || 'Visible',
+          percentageCoupon: res.percentageCoupon
+            ? {
+                ...res.percentageCoupon,
+                percentage: parseFloat(res.percentageCoupon.percentage),
+              }
+            : null,
+        } as ExtendedCoupon;
         this.loading = false;
         this.cdr.detectChanges();
       },

@@ -39,7 +39,7 @@ export class CouponsPage implements OnInit {
         this.checkLoadingComplete();
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: (_err) => {
         this.error = 'Failed to load active coupons.';
         this.isLoading = false;
         this.cdr.detectChanges();
@@ -52,7 +52,7 @@ export class CouponsPage implements OnInit {
         this.checkLoadingComplete();
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: (_err) => {
         this.error = 'Failed to load available coupons.';
         this.isLoading = false;
         this.cdr.detectChanges();

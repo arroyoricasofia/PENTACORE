@@ -1,7 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { PointSettingsService } from '#services/point_settings_service'
-import { CreatePointSettingRequestSchema, UpdatePointSettingRequestSchema, PageRequestSchema } from '@pentacore/validators'
+import {
+  CreatePointSettingRequestSchema,
+  UpdatePointSettingRequestSchema,
+  PageRequestSchema,
+} from '@pentacore/validators'
 import { z } from 'zod'
 
 @inject()
@@ -39,7 +43,10 @@ export default class PointSettingsController {
     const validateRequest = UpdatePointSettingRequestSchema.safeParse(request.body())
     if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
 
-    const setting = await this.pointSettings.updatePointSetting(validateId.data, validateRequest.data)
+    const setting = await this.pointSettings.updatePointSetting(
+      validateId.data,
+      validateRequest.data
+    )
     return response.ok(setting)
   }
 

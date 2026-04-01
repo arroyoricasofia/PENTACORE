@@ -12,7 +12,8 @@ import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { ChartModule } from 'primeng/chart';
 import { SalesApiService } from '../../services/sales-api';
-import { ProductPerformance, SalesSummary, StockoutRisk } from '@pentacore/models';
+import { SalesSummary, SalesTimeSeries, ProductPerformance, StockoutRisk } from '@pentacore/models';
+import { ChartData, ChartOptions } from 'chart.js';
 import { finalize } from 'rxjs';
 
 interface KpiCard {
@@ -59,8 +60,8 @@ export class SalesPage implements OnInit {
   products = signal<ProductPerformance[]>([]);
   stockoutRisks = signal<StockoutRisk[]>([]);
   
-  revenueChartData: any;
-  revenueChartOptions: any;
+  revenueChartData: ChartData | undefined;
+  revenueChartOptions: ChartOptions | undefined;
 
   currentPage = 0;
   rowsPerPage = 8;
@@ -81,7 +82,12 @@ export class SalesPage implements OnInit {
 
   loadDashboardData(): void {
     this.isLoading.set(true);
-    this.salesApi.getSales({ limit: 20 })
+    this.salesApi.getSales({ 
+      fromDate: new Date(new Date().setDate(new Date().getDate() - 30)),
+      toDate: new Date(),
+      groupBy: 'day',
+      limit: 20 
+    })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe((data) => {
         console.log('Sales Dashboard API Response:', data);
@@ -102,7 +108,7 @@ export class SalesPage implements OnInit {
     ]);
   }
 
-  updateRevenueChart(timeSeries: any[]): void {
+  updateRevenueChart(timeSeries: SalesTimeSeries[]): void {
     this.revenueChartData = {
       labels: timeSeries.map(t => t.date),
       datasets: [
@@ -126,7 +132,7 @@ export class SalesPage implements OnInit {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (context: any) => {
+            label: (context: { dataset: { label?: string }; parsed: { y: number | null } }) => {
               let label = context.dataset.label || '';
               if (label) label += ': ';
               if (context.parsed.y !== null) {
@@ -144,17 +150,19 @@ export class SalesPage implements OnInit {
         },
         y: { 
           grid: { 
-            color: '#f1f5f9',
-            drawBorder: false
+            color: '#f1f5f9'
+          },
+          border: {
+            display: false
           },
           ticks: { 
             color: '#64748b',
-            callback: (value: any) => {
+            callback: (value: string | number) => {
               return new Intl.NumberFormat('en-PH', { 
                 style: 'currency', 
                 currency: 'PHP',
                 maximumSignificantDigits: 3 
-              }).format(value);
+              }).format(Number(value));
             }
           }
         }

@@ -10,7 +10,7 @@ import {
   ReleaseForm,
   WarehouseReleaseQueueDto,
 } from '@pentacore/models';
-import { map, Observable, tap } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 import { TransmitService } from '../../../shared/services/transmit.service';
 
@@ -29,17 +29,10 @@ export class ReleasingApiService {
 
   getAll(params?: CustomerOrderReleaseIndex): Observable<{ releasing: CustomerOrder[]; meta: Meta }> {
     const httpParams = createParams(params);
-    console.log('[ReleasingApiService] GET /releasing request', {
-      params,
-      queryString: httpParams.toString(),
-    });
 
     return this.http
       .get<ReleasingPageResponse>(this.base, { params: httpParams })
       .pipe(
-        tap((res) => {
-          console.log('[ReleasingApiService] GET /releasing response', res);
-        }),
         map((res) => ({ releasing: res.data, meta: res.meta }))
       );
   }
@@ -54,7 +47,7 @@ export class ReleasingApiService {
     formData.append('warehouseId', dto.warehouseId);
     formData.append('checkedBy', dto.checkedBy);
     formData.append('items', JSON.stringify(dto.items));
-    
+
     if (images.length > 0) {
       images.forEach(file => formData.append('images', file));
     }

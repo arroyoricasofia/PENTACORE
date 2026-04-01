@@ -85,7 +85,8 @@ export class EventsService {
 
   async toggleStatus(id: string) {
     const event = await Event.findOrFail(id)
-    event.status = event.status === PromotionStatus.ACTIVE ? PromotionStatus.INACTIVE : PromotionStatus.ACTIVE
+    event.status =
+      event.status === PromotionStatus.ACTIVE ? PromotionStatus.INACTIVE : PromotionStatus.ACTIVE
     await event.save()
     logger.info('Event status toggled', { id, newStatus: event.status })
     return event

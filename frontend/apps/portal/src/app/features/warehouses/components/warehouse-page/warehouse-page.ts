@@ -17,8 +17,9 @@ import {
 } from '../warehouse-filter-modal/warehouse-filter-modal';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { WarehouseIndexParams } from '@pentacore/validators';
+import { Warehouse as WarehouseModel } from '@pentacore/models';
 
-export interface Warehouse {
+export interface WarehouseListItem {
   id: string;
   name: string;
   code: string;
@@ -57,9 +58,9 @@ export class WarehousePage implements OnInit {
 
   searchQuery = '';
 
-  warehouses: Warehouse[] = [];
+  warehouses: WarehouseListItem[] = [];
 
-  filteredWarehouses: Warehouse[] = [];
+  filteredWarehouses: WarehouseListItem[] = [];
 
   ngOnInit(): void {
     this.titleService.setTitle('Warehouses | Pentacore');
@@ -81,11 +82,10 @@ export class WarehousePage implements OnInit {
   }
 
   loadWarehouses(params?: WarehouseIndexParams): void {
-    this.warehouseApi.getAll(params).subscribe((response: any) => {
-      // Handle both paginated response and direct array (for backward compatibility if needed)
-      const data = Array.isArray(response) ? response : response.data;
+    this.warehouseApi.getAll(params).subscribe((response: WarehouseModel[]) => {
+      const data = response;
       
-      this.warehouses = data.map((w: any) => ({
+      this.warehouses = data.map((w: WarehouseModel) => ({
         id: w.id,
         name: w.name,
         code: w.id.substring(0, 8).toUpperCase(),
@@ -166,11 +166,11 @@ export class WarehousePage implements OnInit {
     this.router.navigate(['/warehouses/create']);
   }
 
-  onVisit(warehouse: Warehouse): void {
+  onVisit(warehouse: WarehouseListItem): void {
     this.router.navigate(['/warehouses', warehouse.id]);
   }
 
-  onEdit(warehouse: Warehouse): void {
+  onEdit(warehouse: WarehouseListItem): void {
     this.router.navigate(['/warehouses/create'], {
       queryParams: { id: warehouse.id },
     });

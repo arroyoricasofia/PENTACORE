@@ -35,6 +35,10 @@ export class RefundRequestsService {
       query.where('order_id', request.orderId)
     }
 
+    if (request.customerId) {
+      query.where('customer_id', request.customerId)
+    }
+
     if (request.status) {
       query.where('status', request.status)
     }
@@ -50,15 +54,20 @@ export class RefundRequestsService {
     return await query.orderBy('created_at', 'desc').paginate(request.page, 10)
   }
 
-  async show(id: number) {
-    logger.info('RefundRequestsService show called', { id })
-    return await RefundRequest.query()
+  async show(id: number, customerId?: string) {
+    logger.info('RefundRequestsService show called', { id, customerId })
+    const query = RefundRequest.query()
       .where('id', id)
       .preload('order', (q) => q.preload('statusHistory'))
       .preload('customer')
       .preload('reviewer')
       .preload('items', (q) => q.preload('orderItem', (oi) => oi.preload('variation')))
-      .firstOrFail()
+
+    if (customerId) {
+      query.where('customer_id', customerId)
+    }
+
+    return await query.firstOrFail()
   }
 
   async store(request: RefundRequestCreateRequest, customerId: string) {

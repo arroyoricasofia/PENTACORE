@@ -8,12 +8,13 @@ import {
   RefundRequestIndexSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import { UserType } from '@pentacore/models'
 
 @inject()
 export default class RefundRequestsController {
   constructor(protected service: RefundRequestsService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ auth, request, response }: HttpContext) {
     logger.info('RefundRequestsController index called')
     const validateRequest = RefundRequestIndexSchema.safeParse(request.qs())
 
@@ -21,11 +22,18 @@ export default class RefundRequestsController {
       return response.badRequest(validateRequest.error)
     }
 
-    const requests = await this.service.index(validateRequest.data)
+    const user = auth.user!
+    const filters = validateRequest.data
+
+    if (user.userType !== UserType.EMPLOYEE) {
+      filters.customerId = user.id
+    }
+
+    const requests = await this.service.index(filters)
     return response.ok({ data: requests })
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ auth, params, response }: HttpContext) {
     logger.info('RefundRequestsController show called', { params })
     const id = z.coerce.number().safeParse(params.id)
 
@@ -33,8 +41,15 @@ export default class RefundRequestsController {
       return response.badRequest(id.error)
     }
 
-    const request = await this.service.show(id.data)
-    return response.ok({ data: request })
+    const user = auth.user!
+    const customerId = user.userType !== UserType.EMPLOYEE ? user.id : undefined
+
+    try {
+      const request = await this.service.show(id.data, customerId)
+      return response.ok({ data: request })
+    } catch (error) {
+      return response.notFound({ message: 'Refund request not found' })
+    }
   }
 
   async store({ auth, request, response }: HttpContext) {

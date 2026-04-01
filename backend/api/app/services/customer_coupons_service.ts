@@ -13,12 +13,15 @@ export class CustomerCouponsService {
     const today = DateTime.now().toSQLDate()
 
     // DEBUG: Log all coupons to see what's in the DB
-    const allCoupons = await Coupon.query()
-      .preload('percentageCoupon')
-      .preload('valueCoupon')
-    logger.info('All coupons in DB:', { count: allCoupons.length, codes: allCoupons.map(c => c.code) })
-    allCoupons.forEach(c => {
-      logger.info(`Coupon ${c.code}: start=${c.validityStart.toISODate()}, end=${c.validityEnd.toISODate()}, today=${today}`)
+    const allCoupons = await Coupon.query().preload('percentageCoupon').preload('valueCoupon')
+    logger.info('All coupons in DB:', {
+      count: allCoupons.length,
+      codes: allCoupons.map((c) => c.code),
+    })
+    allCoupons.forEach((c) => {
+      logger.info(
+        `Coupon ${c.code}: start=${c.validityStart.toISODate()}, end=${c.validityEnd.toISODate()}, today=${today}`
+      )
     })
 
     // Query coupons where validityStart <= today AND validityEnd >= today
@@ -35,7 +38,10 @@ export class CustomerCouponsService {
       .preload('percentageCoupon')
       .preload('valueCoupon')
 
-    logger.info('Available coupons found after filtering:', { count: coupons.length, codes: coupons.map(c => c.code) })
+    logger.info('Available coupons found after filtering:', {
+      count: coupons.length,
+      codes: coupons.map((c) => c.code),
+    })
 
     return coupons.map((c) => this.mapToDto(c))
   }
@@ -54,9 +60,7 @@ export class CustomerCouponsService {
         q.preload('percentageCoupon').preload('valueCoupon')
       })
 
-    return customerCoupons
-      .filter((cc) => cc.coupon)
-      .map((cc) => this.mapToDto(cc.coupon))
+    return customerCoupons.filter((cc) => cc.coupon).map((cc) => this.mapToDto(cc.coupon))
   }
 
   async claimCoupon(userId: string, couponId: string) {

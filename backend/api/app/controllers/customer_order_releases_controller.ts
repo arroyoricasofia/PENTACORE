@@ -183,10 +183,14 @@ export default class CustomerOrderReleasesController {
       return response.badRequest(validateId.error.message)
     }
 
-    const pdfBuffer = await this.customerOrderReleases.downloadReleaseForm(validateId.data)
+    const { pdfBuffer, releaseName } = await this.customerOrderReleases.downloadReleaseForm(
+      validateId.data
+    )
 
     response.header('Content-Type', 'application/pdf')
-    response.header('Content-Disposition', `inline; filename="release-form-${validateId.data}.pdf"`)
+    response.header('Content-Disposition', `inline; filename="${releaseName}.pdf"`)
+    response.header('Content-Length', String(pdfBuffer.length))
+    response.header('Cache-Control', 'no-store')
 
     return response.send(pdfBuffer)
   }

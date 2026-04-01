@@ -10,6 +10,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { PointsSettingsApiService } from '../../../services/points-settings-api';
 import { PromotionStatus } from '@pentacore/models';
+import { CreatePointSettingRequest } from '@pentacore/validators';
 
 @Component({
   selector: 'app-point-earnings-config-page',
@@ -97,7 +98,7 @@ export class PointEarningsConfigPage implements OnInit {
     if (this.form.invalid) return;
 
     const raw = this.form.value;
-    const dto: any = {
+    const dto: CreatePointSettingRequest = {
       category: raw.category,
       baseRuleAmount: raw.baseAmountNeeded,
       baseRulePoints: raw.basePointsGiven,

@@ -20,7 +20,7 @@ export class EmployeesService {
     const employees = User.query()
       .preload('roles')
       .where('userType', UserType.EMPLOYEE)
-      .orderBy('first_name', 'desc')
+      .orderBy('created_at', 'desc')
 
     if (request.search) {
       employees.andWhere((q) => {
@@ -35,33 +35,33 @@ export class EmployeesService {
       employees.andWhere('is_active', isActive)
     }
 
-    if (request.role) {
-      employees.andWhereIn('role', request.role)
+    if (request.role && request.role.length > 0) {
+      employees.whereHas('roles', (innerQuery) => {
+        innerQuery.whereIn('roles.id', request.role!)
+      })
     }
 
-    if (request.scope) {
-      if (request.scope === WarehouseScope.ALL) {
-        employees.andWhere('scope', request.scope)
-      } else if (request.scope === WarehouseScope.SPECIFIC) {
-        employees.andWhere('warehouses', request.warehouses)
+    if (request.scope && request.scope !== WarehouseScope.ALL) {
+      if (request.scope === WarehouseScope.SPECIFIC && request.warehouses) {
+        employees.whereHas('warehouses', (innerQuery) => {
+          innerQuery.whereIn('warehouses.id', request.warehouses!)
+        })
       }
     }
 
     const paginatedEmployees = await employees.paginate(request.page, 20)
-    logger.info('successfully retrieved employees', employees)
+    logger.info('successfully retrieved employees index')
 
-    return paginatedEmployees.length > 0
-      ? paginatedEmployees.serialize({
-          fields: ['id', 'firstName', 'lastName', 'email', 'isActive', 'createdAt', 'lastLogin_at'],
-          relations: {
-            roles: {
-              fields: {
-                pick: ['roleName'],
-              },
-            },
-          },
-        })
-      : []
+    // Simplify: serialize the paginator directly.
+    // Lucid's paginator.serialize() returns { meta: {...}, data: [...] }
+    return paginatedEmployees.serialize({
+      fields: ['id', 'firstName', 'lastName', 'email', 'isActive', 'createdAt', 'lastLoginAt'],
+      relations: {
+        roles: {
+          fields: ['roleName'],
+        },
+      },
+    })
   }
 
   async createEmployee(request: CreateEmployeeRequest) {
@@ -74,22 +74,43 @@ export class EmployeesService {
       throw new Exception('User already exists', { status: 400 })
     }
 
-    const password = crypto.randomBytes(8).toString('base64url')
+    const trx = await db.transaction()
 
-    const user = await User.create({
-      firstName: request.firstName,
-      lastName: request.lastName,
-      email: request.email,
-      password: password,
-      userType: UserType.EMPLOYEE,
-      normalizedUsername: normalize(request.firstName, request.lastName),
-      lastLoginAt: DateTime.now(),
-    })
+    try {
+      const password = crypto.randomBytes(8).toString('base64url')
 
-    logger.info('User created successfully', user)
-    return {
-      ...user.serialize(),
-      password: password,
+      const user = await User.create(
+        {
+          firstName: request.firstName,
+          lastName: request.lastName,
+          email: request.email,
+          password: password,
+          userType: UserType.EMPLOYEE,
+          normalizedUsername: normalize(request.firstName, request.lastName),
+          lastLoginAt: DateTime.now(),
+          warehouseScope: request.scope,
+        },
+        { client: trx }
+      )
+
+      const role = await Role.findOrFail(request.role, { client: trx })
+      await user.related('roles').attach([role.id], trx)
+
+      if (request.scope === WarehouseScope.SPECIFIC && request.warehouses) {
+        await user.related('warehouses').attach(request.warehouses, trx)
+      }
+
+      await trx.commit()
+
+      logger.info('User created successfully', user)
+      return {
+        ...user.serialize(),
+        password: password,
+      }
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Failed to create user', error)
+      throw error
     }
   }
 
@@ -175,7 +196,7 @@ export class EmployeesService {
         employee.useTransaction(trx).warehouseScope = WarehouseScope.SPECIFIC
       }
 
-      employee.useTransaction(trx).related('roles').sync(request.warehouses)
+      employee.useTransaction(trx).related('warehouses').sync(request.warehouses)
 
       logger.info('successfully updated user warehouseScope', {
         userId,

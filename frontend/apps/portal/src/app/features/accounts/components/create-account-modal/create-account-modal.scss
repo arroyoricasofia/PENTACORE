@@ -1,22 +1,17 @@
 // ─── Dialog ───────────────────────────────────────────────────────────────────
-::ng-deep .add-employee-dialog {
-  &.p-dialog {
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-
+::ng-deep {
+  .employee-dialog {
     .p-dialog-header {
-      padding: 1.25rem 1.5rem 0.5rem;
-      border-bottom: none;
+      padding: 1.25rem 1.5rem 0.75rem;
+      border-bottom: 1px solid var(--p-grey-100);
     }
 
     .p-dialog-content {
-      padding: 0.25rem 1.5rem 0.75rem;
+      padding: 0 !important;
     }
 
     .p-dialog-footer {
-      padding: 0.75rem 1.5rem 1.5rem;
-      border-top: none;
+      padding: 0 1.5rem 1.5rem;
     }
   }
 }
@@ -25,184 +20,167 @@
 .dialog-header {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0.25rem;
-  display: flex;
-  align-items: center;
-  color: #0a0a0a;
-  border-radius: 4px;
-  transition: background 0.15s;
-
-  &:hover {
-    background: #f1f5f9;
-  }
-  .pi {
-    font-size: 1rem;
-  }
+  justify-content: space-between;
+  width: 100%;
 }
 
 .dialog-title {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 600;
+  text-transform: uppercase;
+}
+
+// ─── Dialog Sections ──────────────────────────────────────────────────────────
+.dialog-section {
+  padding: 1rem 1.5rem 0.5rem;
+
+  .dialog-section-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0 0 0.25rem;
+  }
 }
 
 // ─── Form Layout ──────────────────────────────────────────────────────────────
 .dialog-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
+  padding: 0.5rem 0 0.75rem;
 }
 
-.form-section {
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 0.875rem 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-.section-title {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 0.25rem;
-}
-
-.subsection-label {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.form-row {
+.dialog-field {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-}
+  gap: 1rem;
 
-.form-label {
-  font-size: 16px;
-  font-weight: 600;
-  white-space: nowrap;
-  min-width: 140px;
-}
-
-.error-row {
-  padding-left: 156px;
-}
-
-.error-msg {
-  font-size: 0.72rem;
-  color: var(--p-red-300);
-  font-weight: 500;
-}
-
-// ─── Inputs ───────────────────────────────────────────────────────────────────
-.form-input {
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 0.45rem 0.75rem;
-  font-size: 0.875rem;
-  font-family: inherit;
-  height: 2.25rem;
-  transition: border-color 0.15s;
-
-  &--full {
-    flex: 1;
-    width: 100%;
+  .required {
+    color: var(--p-red-200);
   }
-}
 
-.input-error {
-  border-color: var(--p-red-300) !important;
-  &:focus {
-    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15) !important;
-  }
-}
-
-::ng-deep .form-password {
-  &.p-password {
+  input,
+  p-select,
+  p-password {
     flex: 1;
   }
 
-  .p-inputtext {
-    border: 1px solid var(--p-grey-50);
-    border-radius: 8px;
-    height: 2.25rem;
-    font-size: 0.875rem;
-    width: 100%;
-  }
+  &.password-management-field {
+    align-items: flex-start;
+    margin-top: 0.5rem;
 
-  &.field-invalid .p-inputtext {
-    border-color: var(--p-red-300) !important;
-  }
-}
-
-::ng-deep .form-select {
-  &.p-select {
-    border: 1px solid var(--p-grey-50);
-    border-radius: 8px;
-    height: 2.25rem;
-
-    .p-select-label {
-      font-size: 0.875rem;
-      padding: 0.4rem 0.75rem;
+    .password-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
     }
   }
-
-  &.field-invalid.p-select {
-    border-color: var(--p-red-300) !important;
-  }
 }
 
-// ─── Checkboxes ───────────────────────────────────────────────────────────────
-.checkbox-grid {
+// ─── Warehouse ────────────────────────────────────────────────────────────────
+.warehouse-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.4rem 1.25rem;
+  gap: 0.5rem 1.5rem;
+  flex: 1;
+  margin-top: 0.5rem;
 }
 
-.checkbox-item {
+.dialog {
+  padding: 0.5rem;
+  border: 1px solid var(--p-grey-100);
+  border-radius: 6px;
+}
+
+.warehouse-option {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
 
-.checkbox-label {
-  font-size: 16px;
-  cursor: pointer;
+  label {
+    font-size: 0.85rem;
+    color: #374151;
+    cursor: pointer;
+    font-weight: 400 !important;
+    min-width: unset !important;
+    text-align: left !important;
+  }
 }
 
 // ─── Radio Buttons ────────────────────────────────────────────────────────────
-.radio-group {
+.status-radio-group {
   display: flex;
   gap: 1.5rem;
+  flex: 1;
 }
 
-.radio-item {
+.status-radio-option {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
 
-.radio-label {
-  font-size: 16px;
-  cursor: pointer;
+  label {
+    font-size: 0.85rem;
+    color: #374151;
+    cursor: pointer;
+    font-weight: 400 !important;
+    min-width: unset !important;
+    text-align: left !important;
+  }
 }
 
 // ─── Footer ───────────────────────────────────────────────────────────────────
 .dialog-footer {
+  padding-top: 0.75rem;
+}
+
+// ─── Confirm Discard Dialog ───────────────────────────────────────────────────
+.confirm-dialog {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.5rem;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 22rem;
+}
+
+.confirm-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.confirm-dialog-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.confirm-dialog-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.confirm-dialog-icon {
+  font-size: 1.25rem;
+  color: #6b7280;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.confirm-dialog-message {
+  font-size: 0.9rem;
+  color: #374151;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.confirm-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
 }

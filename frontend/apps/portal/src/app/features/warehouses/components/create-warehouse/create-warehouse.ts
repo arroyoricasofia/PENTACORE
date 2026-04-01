@@ -2,8 +2,6 @@ import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { forkJoin, of } from 'rxjs';
-import { map, switchMap, catchError, finalize } from 'rxjs/operators';
 import { ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators, FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -121,10 +119,10 @@ export class CreateWarehouse implements OnInit {
   private initializeData(): void {
     // Load Employees independently
     this.accountsApi.getAll().subscribe({
-      next: (res: any) => {
-        this.employees = res.data || res || [];
+      next: (res: User[]) => {
+        this.employees = res || [];
       },
-      error: (err) => console.error('Failed to load employees', err)
+      error: (err: HttpErrorResponse) => console.error('Failed to load employees', err)
     });
 
     // Load Countries first, then Warehouse Data if in edit mode
@@ -136,7 +134,7 @@ export class CreateWarehouse implements OnInit {
           this.loadWarehouse(this.warehouseId);
         }
       },
-      error: (err: unknown) => {
+      error: (err: HttpErrorResponse) => {
         console.error('Failed to load countries', err);
         this.messageService.add({
           severity: 'error',
@@ -149,9 +147,9 @@ export class CreateWarehouse implements OnInit {
 
   private loadWarehouse(id: string): void {
     this.warehouseApi.getById(id).subscribe({
-      next: (response: any) => {
-        const w = response.warehouse || (response.data && response.data.warehouse) || response.data || response;
-        const staff = response.staff || (response.data && response.data.staff) || [];
+      next: (response: { warehouse: Warehouse; staff: User[] }) => {
+        const w = response.warehouse;
+        const staff = response.staff || [];
         
         console.log('Warehouse data:', w);
 
@@ -159,7 +157,7 @@ export class CreateWarehouse implements OnInit {
         this.form.patchValue({
           name: w.name,
           status: w.isActive,
-          addressLine: w.address?.addressLine || w.address?.street || '',
+          addressLine: w.address?.street || '',
         });
 
         // Handle cascading address fields in STRICT order
@@ -172,7 +170,7 @@ export class CreateWarehouse implements OnInit {
           this.addressApi.getProvinces().subscribe({
             next: (provinces: Psgc[]) => {
               this.provinces = provinces;
-              const matchedProvince = provinces.find((p) => p.name === w.address.province);
+              const matchedProvince = provinces.find((p) => p.name === w.address?.province);
               
               if (matchedProvince) {
                 // 3. Patch Province
@@ -185,7 +183,7 @@ export class CreateWarehouse implements OnInit {
                     this.cities = cities;
                     
                     // 5. Finally patch city once options are ready
-                    const matchedCity = cities.find((c) => c.name === w.address.cityMunicipality);
+                    const matchedCity = cities.find((c) => c.name === w.address?.cityMunicipality);
                     if (matchedCity) {
                       this.form.patchValue({ cityMunicipality: matchedCity.name });
                     }
@@ -370,7 +368,7 @@ export class CreateWarehouse implements OnInit {
   private updateStaff(warehouseId: string): void {
     const currentStaffIds = Array.from(new Set(
         this.form.value.staff
-            .map((s: any) => s.name)
+            .map((s: { name: string; role: string }) => s.name)
             .filter((id: string) => !!id)
     ));
 

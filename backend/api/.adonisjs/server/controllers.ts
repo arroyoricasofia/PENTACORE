@@ -23,6 +23,7 @@ export const controllers = {
   Customers: () => import('#controllers/customers_controller'),
   Employees: () => import('#controllers/employees_controller'),
   Events: () => import('#controllers/events_controller'),
+  FacebookPages: () => import('#controllers/facebook_pages_controller'),
   FacebookWebhooks: () => import('#controllers/facebook_webhooks_controller'),
   GuestCustomers: () => import('#controllers/guest_customers_controller'),
   Inventories: () => import('#controllers/inventories_controller'),

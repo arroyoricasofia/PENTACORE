@@ -6,6 +6,7 @@ export interface ReleaseForm {
     id: string
     orderId: string | null
     releaseNumber: number
+    releaseName: string
     warehouseId: string | null
     releasedBy: string
     checkedBy: string | null

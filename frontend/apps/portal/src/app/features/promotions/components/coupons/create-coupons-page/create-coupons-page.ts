@@ -20,6 +20,8 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CouponApiService } from '../../../services/coupon-api';
+import { CreateCouponRequest } from '@pentacore/validators';
+import { CouponType } from '@pentacore/models';
 
 function dateRangeValidator(s: string, e: string) {
   return (g: AbstractControl): ValidationErrors | null => {
@@ -83,7 +85,6 @@ export class CreateCouponsPage implements OnInit {
   private titleService = inject(Title);
 
   @Input() mode: 'create' | 'edit' = 'create';
-  @Input() id: string | null = null;
   @Output() cancelled = new EventEmitter<void>();
   @Output() saved = new EventEmitter<CouponPayload>();
 
@@ -91,7 +92,6 @@ export class CreateCouponsPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
-  private couponApi = inject(CouponApiService);
 
   form!: FormGroup;
   formSubmitted = false;
@@ -160,7 +160,7 @@ export class CreateCouponsPage implements OnInit {
     return this.form.get('validityMode')?.value;
   }
   ngOnInit(): void {
-    this.titleService.setTitle(this.mode === 'edit' ? 'Edit Coupon | Pentacore' : 'Create Coupon | Pentacore');
+    this.titleService.setTitle('Create Coupon | Pentacore');
     this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/promotions/coupons';
 
     this.form = this.fb.group(
@@ -210,32 +210,6 @@ export class CreateCouponsPage implements OnInit {
         ],
       }
     );
-
-    if (this.mode === 'edit' && this.id) {
-      this.loadCouponData(this.id);
-    }
-  }
-
-  private loadCouponData(id: string): void {
-    this.couponApi.get(id).subscribe((coupon) => {
-      let discountValue = null;
-      if (coupon.couponType === 'percentage') {
-        discountValue = coupon.percentageCoupon ? coupon.percentageCoupon.percentage * 100 : 0;
-      } else {
-        discountValue = coupon.valueCoupon ? coupon.valueCoupon.value : 0;
-      }
-
-      this.form.patchValue({
-        couponCode: coupon.code,
-        couponType: coupon.couponType,
-        discountValue: discountValue,
-        discountCap: coupon.maximumDiscount,
-        minimumPurchaseValue: coupon.minimumPurchaseAmount,
-        validityStart: coupon.validityStart ? new Date(coupon.validityStart) : null,
-        validityEnd: coupon.validityEnd ? new Date(coupon.validityEnd) : null,
-        validityMode: coupon.validityStart ? 'custom' : 'duration',
-      });
-    });
   }
 
   isInvalid(field: string): boolean {
@@ -280,47 +254,47 @@ export class CreateCouponsPage implements OnInit {
     }
   }
 
+  private couponApi = inject(CouponApiService);
+
   onSave(): void {
     this.formSubmitted = true;
 
     if (this.form.invalid) return;
 
-    const raw = this.form.value;
-    const dto: any = {
-      code: raw.couponCode,
-      name: raw.couponCode,
-      couponType: raw.couponType,
-      validityStart: (raw.validityStart || raw.eventStartDate || new Date()).toISOString(),
-      validityEnd: (raw.validityEnd || raw.eventEndDate || new Date()).toISOString(),
+    const raw = this.form.value as CouponPayload;
+    const baseDto = {
+      code: raw.couponCode || '',
+      name: raw.couponCode || '', 
+      validityStart: (raw.validityStart || raw.eventStartDate || new Date()),
+      validityEnd: (raw.validityEnd || raw.eventEndDate || new Date()),
       minimumPurchaseAmount: raw.minimumPurchaseValue || 0,
-      maximumDiscount: raw.discountCap,
+      maximumDiscount: raw.discountCap || null,
     };
 
+    let dto: CreateCouponRequest;
     if (raw.couponType === 'percentage') {
-      dto.percentage = raw.discountValue / 100;
+      dto = {
+        ...baseDto,
+        couponType: CouponType.PERCENTAGE,
+        percentage: (raw.discountValue || 0) / 100,
+      };
     } else {
-      dto.value = raw.discountValue;
+      dto = {
+        ...baseDto,
+        couponType: CouponType.VALUE,
+        value: raw.discountValue || 0,
+      };
     }
 
-    if (this.mode === 'edit' && this.id) {
-      const updateObs = raw.couponType === 'percentage' 
-        ? this.couponApi.updatePercentageCoupon(this.id, dto)
-        : this.couponApi.updateValueCoupon(this.id, dto);
+    console.log('Submitting coupon payload:', dto);
 
-      updateObs.subscribe({
-        next: () => {
-          this.router.navigateByUrl(this.returnUrl);
-        },
-        error: (err) => console.error('Error updating coupon', err),
-      });
-    } else {
-      this.couponApi.create(dto).subscribe({
-        next: () => {
-          this.router.navigateByUrl(this.returnUrl);
-        },
-        error: (err) => console.error('Error saving coupon', err),
-      });
-    }
+    this.couponApi.create(dto).subscribe({
+      next: () => {
+        console.log('Coupon saved successfully');
+        this.router.navigateByUrl(this.returnUrl);
+      },
+      error: (err) => console.error('Error saving coupon', err),
+    });
   }
 
   onCancel(): void {

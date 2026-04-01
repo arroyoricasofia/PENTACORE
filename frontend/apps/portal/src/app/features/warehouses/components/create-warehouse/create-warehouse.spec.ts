@@ -42,6 +42,7 @@ describe('CreateWarehouse', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
+              paramMap: convertToParamMap({}),
               queryParamMap: convertToParamMap({}),
             },
           },

@@ -7,6 +7,9 @@ export interface CustomerOrderItem {
     variationId: number
     supply: SupplyType
     quantity: number
+    unitPrice: string
+    subtotal: string
+    totalAmount: string
     releasedQuantity: number
     createdAt: string
     updatedAt: string

@@ -58,9 +58,14 @@
   cursor: pointer;
   border-bottom: 1px solid #f3f4f6;
   transition: background-color 0.15s ease;
+  position: relative;
 
   &:hover {
     background-color: #f0f4ff;
+
+    .contact-menu-btn {
+      opacity: 1;
+    }
   }
 
   &.active {
@@ -68,9 +73,63 @@
     border-left: 3px solid #2563eb;
   }
 
+  &.blocked {
+    opacity: 0.7;
+  }
+
   &:focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: -2px;
+  }
+}
+
+.contact-menu-btn {
+  opacity: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 4px;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity 0.15s, background-color 0.15s;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.06);
+    color: #111827;
+  }
+}
+
+.blocked-tag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.65rem;
+  background: #fecaca;
+  color: #b91c1c;
+  border-radius: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.blocked-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  color: #b91c1c;
+  background: #fef2f2;
+  border-top: 1px solid #fecaca;
+  font-size: 0.85rem;
+  font-weight: 500;
+
+  i {
+    font-size: 1rem;
   }
 }
 

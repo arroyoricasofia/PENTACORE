@@ -41,7 +41,9 @@
               <p class="sub-detail">Valid Until: {{ c.validityEnd }}</p>
             </div>
             <div class="footer-bar">
-              <span class="points" *ngIf="false">Points Required: 0 Points</span>
+              @if (false) {
+                <span class="points">Points Required: 0 Points</span>
+              }
               <button class="claim-btn" (click)="onClaim(c.id)">Claim</button>
             </div>
           </div>

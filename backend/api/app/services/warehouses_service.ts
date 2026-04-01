@@ -18,47 +18,21 @@ export default class WarehousesService {
   constructor(protected stocks: StocksService) {}
 
   async getWarehouses(params?: WarehouseIndexParams) {
-    logger.info('WarehousesService getWarehouses called', { params })
+    logger.info('WarehousesService getWarehouses called')
     const warehouses = Warehouse.query().withScopes((scopes) => scopes.ignoreDeleted)
 
     if (params?.query) {
       warehouses.whereILike('name', `%${params.query}%`)
     }
 
-    if (params?.status && params.status.length > 0) {
-      const boolValues = params.status.map((s) => s === 'active')
-      warehouses.whereIn('is_active', boolValues)
+    if (params?.status) {
+      warehouses.whereIn('status', params.status)
     }
 
-    if (params?.location || params?.cityMunicipality) {
-      warehouses.whereHas('address', (query) => {
-        if (params.location) {
-          query.where('province', params.location)
-        }
-        if (params.cityMunicipality) {
-          query.where('cityMunicipality', params.cityMunicipality)
-        }
-      })
-    }
+    warehouses.select('id', 'name', 'is_active').orderBy('created_at', 'desc')
 
-    if (params?.managedBy) {
-      warehouses.whereHas('users', (query) => {
-        query.where('id', params.managedBy!)
-      })
-    }
-
-    warehouses
-      .select('id', 'name', 'is_active', 'address_id', 'created_at')
-      .preload('address')
-      .withCount('releaseForms', (query) => {
-        query.as('releases_count')
-      })
-      .orderBy('created_at', 'desc')
-
-    const result = await warehouses.paginate(params?.page || 1, params?.pageSize || 10)
-
-    logger.info('paginated warehouses retrieved', { count: result.length })
-    return result
+    logger.info('paginated warehouses retrieved', { warehouses })
+    return warehouses
   }
 
   async createWarehouse(request: WarehouseCreateRequest, address: string) {
@@ -116,7 +90,9 @@ export default class WarehousesService {
       if (error instanceof Exception) {
         throw error
       }
-      throw new Error(`Failed to create warehouse: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      throw new Error(
+        `Failed to create warehouse: ${error instanceof Error ? error.message : 'Unknown error'}`
+      )
     }
   }
 

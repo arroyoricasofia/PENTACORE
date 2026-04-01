@@ -38,6 +38,11 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES),
       },
       {
+        path: 'facebook-pages',
+        loadChildren: () =>
+          import('./features/facebook-pages/facebook-pages.routes').then(m => m.FACEBOOK_PAGES_ROUTES),
+      },
+      {
         path: 'roles',
         loadChildren: () => import('./features/roles/roles.routes').then(m => m.ROLES_ROUTES),
       },

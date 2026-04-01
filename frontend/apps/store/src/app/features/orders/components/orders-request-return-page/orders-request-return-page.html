@@ -1,9 +1,33 @@
+<p-toast></p-toast>
+
 <div class="returns-container" [formGroup]="returnForm">
   <h1>Return & Exchange Request</h1>
 
   <div class="policy-banner">ⓘ Return and Exchange Policy</div>
 
-  <div class="layout-grid">
+  <!-- Loading State -->
+  @if (loading) {
+    <div class="loading-overlay">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+      <p>Loading order details...</p>
+    </div>
+  }
+
+  <!-- Error State (Order Not Found) -->
+  @if (!loading && !order) {
+    <div class="error-container">
+      <div class="error-box">
+        <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: #ef4444"></i>
+        <h2>Order Not Found</h2>
+        <p>We couldn't retrieve the details for this order. It may have been removed or the ID is invalid.</p>
+        <button class="back-btn" (click)="router.navigate(['/account/orders'])">Go Back to Orders</button>
+      </div>
+    </div>
+  }
+
+  <!-- Main Content -->
+  @if (!loading && order) {
+    <div class="layout-grid">
     <main class="form-card">
       <h2>Return Request Form</h2>
 
@@ -15,14 +39,12 @@
               ><input type="radio" formControlName="requestType" value="Full Refund" /> Full
               Refund</label
             >
-            <label
-              ><input type="radio" formControlName="requestType" value="Partial Refund" /> Partial
-              Refund</label
-            >
-            <label
-              ><input type="radio" formControlName="requestType" value="Item Change" /> Item
-              Change</label
-            >
+            @if (false) {
+              <label><input type="radio" formControlName="requestType" value="Partial Refund" /> Partial Refund</label>
+            }
+            @if (false) {
+              <label><input type="radio" formControlName="requestType" value="Item Change" /> Item Change</label>
+            }
           </div>
         </fieldset>
       </section>
@@ -41,55 +63,26 @@
 
       <section class="field">
         <p class="field-label">
-          {{ currentType === 'Item Change' ? 'Product to be Changed' : 'Product to be Refunded' }}
+          {{ currentType === 'Item Change' ? 'Products to be Changed' : 'Products to be Refunded' }}
         </p>
-        <div class="product-box">
-          <img src="" alt="product" />
-          <div class="details">
-            <p class="p-name">Oak Marine Laminated Plywood</p>
-            <p class="p-meta">4' x 8', 8mm, Double Faced, With Edging</p>
-
-            @if (currentType !== 'Full Refund') {
-              <div class="qty-counter-row">
-                <span>Quantity to be Refunded:</span>
-                <div class="counter">
-                  <button (click)="updateQty('refundQty', -1)">-</button>
-                  <span>{{ returnForm.get('refundQty')?.value }}</span>
-                  <button (click)="updateQty('refundQty', 1)">+</button>
-                  <span class="of-text">of {{ MAX_QTY }}</span>
+        <div class="product-list-container">
+          @for (item of order.items; track item.id) {
+            <div class="product-box">
+              <img [src]="item.variation?.product?.thumbnail?.imageUrl" alt="product" />
+              <div class="details">
+                <p class="p-name">{{ item.variation?.product?.name }}</p>
+                <p class="p-meta">{{ item.variation?.name }}</p>
+                <div class="qty-info">
+                  <span>Quantity: {{ item.quantity }}</span>
+                </div>
+                <div class="price-info">
+                  Php {{ item.unitPrice | number: '1.2-2' }}
                 </div>
               </div>
-            }
-
-            <div class="total-blue-text">
-              {{ currentType === 'Item Change' ? 'Refund:' : 'Total:' }} Php
-              {{ refundAmount | number: '1.2-2' }}
             </div>
-          </div>
+          }
         </div>
       </section>
-
-      @if (currentType === 'Item Change') {
-        <section class="field animate-fade">
-          <div class="flex-header">
-            <p class="field-label">Select Replacement Item</p>
-            <button class="select-btn">Select</button>
-          </div>
-          <div class="product-box replacement">
-            <img src="" alt="replacement" />
-            <div class="details">
-              <p class="p-name">{{ replacementItem.name }}</p>
-              <p class="p-meta">{{ replacementItem.specs }}</p>
-              <p class="unit-price">Php {{ replacementItem.price | number: '1.2-2' }}/ea</p>
-              <div class="counter">
-                <button (click)="updateQty('replacementQty', -1)">-</button>
-                <span>{{ returnForm.get('replacementQty')?.value }}</span>
-                <button (click)="updateQty('replacementQty', 1)">+</button>
-              </div>
-            </div>
-          </div>
-        </section>
-      }
 
       <section class="field">
         <label for="reason">Reason for Request <span class="required">*</span></label>
@@ -111,73 +104,58 @@
         ></textarea>
       </section>
 
-      <section class="field">
-        <label for="imageFile">Images</label>
-        <div
-          class="upload-zone"
-          (click)="fileInp.click()"
-          (keydown.enter)="fileInp.click()"
-          (keydown.space)="fileInp.click()"
-          role="button"
-          tabindex="0"
-          aria-label="Upload image"
-        >
-          <input type="file" id="imageFile" #fileInp (change)="onFileSelected($event)" hidden />
-          <span class="icon">↑</span>
-          <span>{{ returnForm.get('imageFile')?.value?.name || 'Upload' }}</span>
-        </div>
-      </section>
+      @if (false) {
+        <section class="field"> <!-- Hidden for now as per feedback -->
+          <label for="imageFile">Images</label>
+          <div
+            class="upload-zone"
+            (click)="fileInp.click()"
+            (keydown.enter)="fileInp.click()"
+            (keydown.space)="fileInp.click()"
+            role="button"
+            tabindex="0"
+            aria-label="Upload image"
+          >
+            <input type="file" id="imageFile" #fileInp (change)="onFileSelected($event)" hidden />
+            <span class="icon">↑</span>
+            <span>{{ returnForm.get('imageFile')?.value?.name || 'Upload' }}</span>
+          </div>
+        </section>
+      }
     </main>
 
     <aside class="summary-card">
       <h3>Summary</h3>
-      <p class="sum-name">Oak Marine Laminated Plywood</p>
-      @if (currentType === 'Full Refund') {
-        <p class="sum-meta">4' x 8', 8mm, Double Faced, With Edging</p>
-      }
-      @if (currentType !== 'Full Refund') {
-        <p class="sum-meta">
-          {{ returnForm.get('refundQty')?.value }} of {{ MAX_QTY }} pcs x
-          {{ UNIT_PRICE | number: '1.2-2' }}
-        </p>
-      }
+      <div class="summary-items">
+        @for (item of order.items; track item.id) {
+          <div class="summary-item">
+            <span class="sum-name">{{ item.variation?.product?.name }}</span>
+            <span class="sum-count">x {{ item.quantity }}</span>
+          </div>
+        }
+      </div>
 
       <p-divider></p-divider>
 
-      @if (currentType !== 'Item Change') {
-        <div>
-          <div class="total-row">
-            <span>Total Refund:</span>
-            <span class="price">Php {{ refundAmount | number: '1.2-2' }}</span>
-          </div>
-          <div class="alert-box">
-            Refund will be processed to your original payment method within 5-7 business days.
-          </div>
+      <div>
+        <div class="total-row">
+          <span>Total Refund:</span>
+          <span class="price">Php {{ refundAmount | number: '1.2-2' }}</span>
         </div>
-      }
-
-      @if (currentType === 'Item Change') {
-        <div>
-          <div class="row">
-            <span>Refund Amount:</span> <span>Php {{ refundAmount | number: '1.2-2' }}</span>
-          </div>
-          <div class="row">
-            <span>Exchange Amount:</span> <span>Php {{ exchangeAmount | number: '1.2-2' }}</span>
-          </div>
-          <p-divider></p-divider>
-          <div class="total-row">
-            <span>Refund to E-Wallet:</span>
-            <span class="price">Php {{ refundAmount - exchangeAmount | number: '1.2-2' }}</span>
-          </div>
-          <div class="alert-box e-wallet">
-            The excess amount will be automatically credited to your e-wallet after the exchange is
-            complete.
-          </div>
+        <div class="alert-box">
+          Refund will be processed to your original payment method within 5-7 business days.
         </div>
-      }
+      </div>
 
-      <button class="submit-btn" (click)="submitRequest()">Submit Request</button>
+      <button
+        class="submit-btn"
+        [disabled]="returnForm.invalid || submitting"
+        (click)="submitRequest()"
+      >
+        {{ submitting ? 'Submitting...' : 'Submit Request' }}
+      </button>
       <p class="disclaimer">By submitting, you agree to our return and exchange policy.</p>
     </aside>
-  </div>
+    </div>
+  }
 </div>

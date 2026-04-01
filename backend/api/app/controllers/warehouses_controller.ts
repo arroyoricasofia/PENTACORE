@@ -156,7 +156,10 @@ export default class WarehousesController {
     } catch (error) {
       console.error('Assign staff error:', error)
       logger.error('Error in assignStaff', { error })
-      return response.internalServerError({ message: 'Failed to assign staff', error: error.message })
+      return response.internalServerError({
+        message: 'Failed to assign staff',
+        error: error instanceof Error ? error.message : 'Unknown error',
+      })
     }
   }
 }

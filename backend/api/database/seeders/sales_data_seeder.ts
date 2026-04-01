@@ -36,10 +36,12 @@ export default class SalesDataSeeder extends BaseSeeder {
       const customer = customers[Math.floor(Math.random() * customers.length)]
       const warehouse = warehouses[Math.floor(Math.random() * warehouses.length)]
       const randomDaysAgo = Math.floor(Math.random() * 30)
-      const createdAt = DateTime.now().minus({ days: randomDaysAgo }).set({
-        hour: Math.floor(Math.random() * 24),
-        minute: Math.floor(Math.random() * 60),
-      })
+      const createdAt = DateTime.now()
+        .minus({ days: randomDaysAgo })
+        .set({
+          hour: Math.floor(Math.random() * 24),
+          minute: Math.floor(Math.random() * 60),
+        })
 
       const order = await CustomerOrderFactory.merge({
         userId: customer.id,
@@ -72,7 +74,9 @@ export default class SalesDataSeeder extends BaseSeeder {
       }
 
       order.subtotal = orderSubtotal.toFixed(2)
-      order.totalAmount = (orderSubtotal + Number.parseFloat(order.shippingAmount)).toFixed(2)
+      order.totalAmount = (orderSubtotal + Number.parseFloat(order.shippingAmount || '0')).toFixed(
+        2
+      )
       await order.save()
 
       await OrderStatusHistoryFactory.merge({

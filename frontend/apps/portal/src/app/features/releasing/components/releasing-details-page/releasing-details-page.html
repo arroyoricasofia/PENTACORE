@@ -100,19 +100,21 @@
         @for (history of releaseHistory; track history.id) {
           <div class="historyCard">
             <div class="historyHeader">
-              <span class="releaseId">REL-{{ history.releaseNumber }}</span>
+              <span class="releaseId">{{ history.releaseName || 'REL-' + history.releaseNumber }}</span>
               <span class="releaseDate">{{ history.createdAt | date: "MMMM d, yyyy 'at' h:mm a" }}</span>
               <div class="historyActions">
                 <div class="receiptBtn">
-                  <p-splitbutton
-                    label="Receipt"
-                    icon="pi pi-file-pdf"
-                    [model]="getReceiptMenuItems(history.id)"
-                    (onClick)="onDownloadReceipt(history.id)"
+                  <p-button
                     size="small"
                     severity="secondary"
                     [outlined]="true"
-                  />
+                    (click)="receiptMenu.toggle($event)"
+                  >
+                    <i class="pi pi-file-pdf"></i>
+                    <span style="margin: 0 0.5rem;">Receipt</span>
+                    <i class="pi pi-chevron-down" style="font-size: 0.75rem;"></i>
+                  </p-button>
+                  <p-menu #receiptMenu [model]="receiptMenuItemsMap[history.id]" [popup]="true" appendTo="body" />
                 </div>
               </div>
             </div>
@@ -285,7 +287,7 @@
             [(ngModel)]="selectedCheckerId"
             optionLabel="firstName"
             optionValue="id"
-            placeholder="Select checking staff"
+            placeholder="Select staff"
             [style]="{ width: '100%' }"
             [disabled]="isReadOnly || warehouseStaff.length === 0"
           >
