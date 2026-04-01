@@ -15,10 +15,7 @@
 }
 
 .details-layout {
-  display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 1.25rem;
-  align-items: start;
+  display: block;
 }
 
 .card {
@@ -105,39 +102,6 @@
   text-align: center;
 }
 
-// Note card
-.note-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
-
-  .card-title {
-    margin-bottom: 0;
-  }
-}
-
-.note-textarea {
-  width: 100%;
-  resize: vertical;
-
-  &:disabled {
-    background-color: #f9fafb;
-    color: #374151;
-    cursor: default;
-    opacity: 1;
-  }
-}
-
-.note-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.note-meta {
-  font-size: 0.8rem;
-  color: #6b7280;
-  margin-top: 0.75rem;
+.text-center {
+  text-align: center;
 }

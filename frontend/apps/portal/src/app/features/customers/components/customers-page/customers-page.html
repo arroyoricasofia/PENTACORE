@@ -7,12 +7,12 @@
         <p-inputGroupAddon>
           <i class="pi pi-search"></i>
         </p-inputGroupAddon>
-        <p-autoComplete
-          [(ngModel)]="searchValue"
-          [suggestions]="filteredSuggestions"
-          (completeMethod)="onSearchComplete($event)"
+        <input
+          pInputText
+          [ngModel]="searchValue()"
+          (ngModelChange)="searchValue.set($event)"
           placeholder="Search..."
-          styleClass="w-full"
+          class="w-full"
         />
       </p-inputGroup>
     </div>
@@ -25,12 +25,20 @@
   <p-selectButton
     [options]="filterOptions"
     [(ngModel)]="selectedFilter"
+    (onChange)="onTabChange()"
     optionLabel="label"
     optionValue="value"
     styleClass="filter-select"
   />
 
   <div class="customer-list">
+    @if (store.loading() && !store.customers().length) {
+      <div class="loading-state">
+        <i class="pi pi-spin pi-spinner"></i>
+        <span>Loading customers...</span>
+      </div>
+    }
+
     @for (customer of filteredCustomers; track customer.id) {
       <div
         class="customer-card"
@@ -60,17 +68,20 @@
               <i class="pi pi-shopping-cart"></i> {{ customer.orders }} orders
             </span>
           </div>
-
-          @if (customer.note) {
-            <div class="card-note"><i class="pi pi-file"></i> {{ customer.note }}</div>
-          }
         </div>
         <div class="card-action">
           <i class="pi pi-angle-right"></i>
         </div>
       </div>
+    } @empty {
+        @if (!store.loading()) {
+            <div class="empty-state">
+                <i class="pi pi-users"></i>
+                <p>No customers found matching your criteria.</p>
+            </div>
+        }
     }
   </div>
 </div>
 
-<app-create-customer [(visible)]="showCreateDialog" />
+<app-create-customer [(visible)]="showCreateDialog" (customerCreated)="handleCustomerCreated()" />

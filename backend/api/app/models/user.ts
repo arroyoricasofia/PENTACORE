@@ -28,6 +28,7 @@ import Coupon from '#models/coupon'
 import ReleaseForm from '#models/release_form'
 import CartItem from '#models/cart_item'
 import CustomerSocial from '#models/customer_social'
+import CustomerOrder from '#models/customer_order'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -231,6 +232,11 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   @hasMany(() => CustomerSocial)
   declare customerSocials: HasMany<typeof CustomerSocial>
+
+  @hasMany(() => CustomerOrder, {
+    foreignKey: 'userId',
+  })
+  declare customerOrders: HasMany<typeof CustomerOrder>
 
   static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

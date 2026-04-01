@@ -10,7 +10,7 @@
         <div class="kpi-card">
           <div class="kpi-header">
             <span class="kpi-title">New Orders</span>
-            <a href="#" class="kpi-link" (click)="$event.preventDefault(); onView('New Orders')"
+            <a href="javascript:void(0)" class="kpi-link" (click)="$event.preventDefault(); onView('New Orders')" (keydown.enter)="$event.preventDefault(); onView('New Orders')"
               >View</a
             >
           </div>
@@ -34,7 +34,7 @@
         <div class="kpi-card">
           <div class="kpi-header">
             <span class="kpi-title">Total Orders</span>
-            <a href="#" class="kpi-link" (click)="$event.preventDefault(); onView('Total Orders')"
+            <a href="javascript:void(0)" class="kpi-link" (click)="$event.preventDefault(); onView('Total Orders')" (keydown.enter)="$event.preventDefault(); onView('Total Orders')"
               >View</a
             >
           </div>

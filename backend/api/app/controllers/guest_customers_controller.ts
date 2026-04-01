@@ -32,13 +32,37 @@ export default class GuestCustomersController {
     const validateRequest = GuestCustomerCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid parameters for GuestCustomersController store', validateRequest.error)
+      logger.error('Invalid parameters for GuestCustomersController store', {
+        errors: validateRequest.error.format(),
+      })
       return response.badRequest(validateRequest.error)
     }
 
-    const guestCustomer = await this.guestCustomers.store(validateRequest.data)
-    logger.info('GuestCustomersController store succeeded', { guestCustomerId: guestCustomer.id })
-    return response.created({ data: guestCustomer })
+    try {
+      const guestCustomer = await this.guestCustomers.store(validateRequest.data)
+      logger.info('GuestCustomersController store succeeded', { guestCustomerId: guestCustomer.id })
+      return response.created({ data: guestCustomer })
+    } catch (error) {
+      logger.error('GuestCustomersController store failed', {
+        message: error.message,
+        code: error.code,
+      })
+
+      // Handle duplicate email specifically (Pre-check or Database constraint)
+      if (error.code === 'E_DUPLICATE_EMAIL' || error.code === '23505') {
+        return response.conflict({
+          message:
+            'A user with this email address already exists. Please use a different email or proceed as an existing customer.',
+          error: error.message,
+        })
+      }
+
+      return response.internalServerError({
+        message:
+          'Failed to create guest customer. Please ensure all required fields are provided correctly.',
+        error: error.message,
+      })
+    }
   }
 
   async show({ params, response }: HttpContext) {

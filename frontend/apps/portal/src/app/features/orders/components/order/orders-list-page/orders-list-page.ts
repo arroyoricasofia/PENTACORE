@@ -3,12 +3,15 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { TableModule } from 'primeng/table';
+import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
+import { AutoCompleteModule } from 'primeng/autocomplete';
+import { MessageModule } from 'primeng/message';
 import { Router } from '@angular/router';
 import { OrderFilter, OrdersFilterModal } from '../../orders-filter-modal/orders-filter-modal';
+import { CustomerOrdersStore } from '../../../store/customer-orders.store';
+import { CustomerOrderStatus } from '@pentacore/models';
 
 @Component({
   selector: 'app-orders-list-page',
@@ -22,65 +25,72 @@ import { OrderFilter, OrdersFilterModal } from '../../orders-filter-modal/orders
     InputGroupAddonModule,
     AutoCompleteModule,
     OrdersFilterModal,
+    MessageModule,
   ],
   templateUrl: './orders-list-page.html',
   styleUrl: './orders-list-page.scss',
 })
 export class OrdersListPage implements OnInit {
   private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Orders | Pentacore');
-  }
-
+  protected store = inject(CustomerOrdersStore);
   private router = inject(Router);
 
   showFilterDialog = false;
-
-  orders = [
-    { id: '1001', date: '2024-05-20', customer: 'John Doe', total: 150.0, status: 'Pending' },
-    { id: '1002', date: '2024-05-21', customer: 'Jane Smith', total: 245.5, status: 'Completed' },
-    { id: '1003', date: '2024-05-22', customer: 'Bob Johnson', total: 89.99, status: 'Cancelled' },
-  ];
-
   searchValue = '';
-  filteredSuggestions: string[] = [];
 
-  get filteredOrders() {
-    if (!this.searchValue) return this.orders;
-    const query = this.searchValue.toLowerCase();
-    return this.orders.filter(
-      o => o.customer.toLowerCase().includes(query) || o.id.toLowerCase().includes(query)
-    );
+  ngOnInit(): void {
+    this.titleService.setTitle('Orders | Pentacore');
+    this.store.load();
   }
 
-  onSearchComplete(event: AutoCompleteCompleteEvent) {
-    this.filteredSuggestions = this.orders
-      .map(o => o.customer)
-      .filter(name => name.toLowerCase().includes(event.query.toLowerCase()));
+  onSearch() {
+    this.store.setSearch(this.searchValue);
+    this.store.load();
+  }
+
+  onPageChange(event: TableLazyLoadEvent) {
+    const rows = event.rows ?? 20;
+    const first = event.first ?? 0;
+    const pageIndex = Math.floor(first / rows);
+    this.store.setPage(pageIndex + 1);
+    this.store.load();
   }
 
   onFilterApplied(filter: OrderFilter) {
-    console.log('Filter applied:', filter);
-    // apply filter logic here
-  }
-
-  onCreate() {
-    this.router.navigate(['orders', 'create']);
+    this.store.setStatus(filter.status);
+    this.store.setFrom(filter.from);
+    this.store.setTo(filter.to);
+    this.store.setWarehouseId(filter.warehouseId);
+    this.store.setUserId(filter.userId);
+    this.store.load();
   }
 
   onView(orderId: string) {
     this.router.navigate(['orders', orderId]);
   }
 
-  getStatusSeverity(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'completed':
+  onCreate() {
+    this.router.navigate(['orders', 'create'], { queryParams: { openSearch: 'true' } });
+  }
+
+  getStatusSeverity(status: CustomerOrderStatus | null): string {
+    if (!status) return 'secondary';
+    switch (status) {
+      case CustomerOrderStatus.COMPLETED:
+      case CustomerOrderStatus.DELIVERED:
         return 'success';
-      case 'pending':
+      case CustomerOrderStatus.PENDING:
+      case CustomerOrderStatus.PENDING_PAYMENT:
+      case CustomerOrderStatus.FOR_DELIVERY:
+      case CustomerOrderStatus.FOR_PICKUP:
         return 'warn';
-      case 'cancelled':
+      case CustomerOrderStatus.CANCELLED:
+      case CustomerOrderStatus.FAILED_TRANSIT:
+      case CustomerOrderStatus.RETURNED:
         return 'danger';
+      case CustomerOrderStatus.IN_TRANSIT:
+      case CustomerOrderStatus.CANCEL_REQUESTED:
+        return 'info';
       default:
         return 'secondary';
     }

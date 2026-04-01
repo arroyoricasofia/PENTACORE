@@ -3,24 +3,40 @@
 
 <p-dialog
   [(visible)]="visible"
+  (onHide)="visibleChange.emit(false)"
   [modal]="true"
   [closable]="true"
   [draggable]="false"
-  [style]="{ width: '500px' }"
+  [style]="{ width: '700px' }"
   header="Create Guest Customer"
 >
   <form [formGroup]="form" class="modal-body">
     <div class="form-group">
-      <label for="customerName">Customer Name: <span class="required">*</span></label>
+      <label for="firstName">First Name: <span class="required">*</span></label>
       <div class="input-wrapper">
         <input
-          id="customerName"
+          id="firstName"
           pInputText
-          formControlName="customerName"
-          [class.ng-invalid]="isInvalid('customerName')"
+          formControlName="firstName"
+          [class.ng-invalid]="isInvalid('firstName')"
         />
-        @if (isInvalid('customerName')) {
-          <small class="error-msg">{{ getError('customerName') }}</small>
+        @if (isInvalid('firstName')) {
+          <small class="error-msg">{{ getError('firstName') }}</small>
+        }
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="lastName">Last Name: <span class="required">*</span></label>
+      <div class="input-wrapper">
+        <input
+          id="lastName"
+          pInputText
+          formControlName="lastName"
+          [class.ng-invalid]="isInvalid('lastName')"
+        />
+        @if (isInvalid('lastName')) {
+          <small class="error-msg">{{ getError('lastName') }}</small>
         }
       </div>
     </div>
@@ -33,7 +49,7 @@
     </div>
 
     <div class="form-group">
-      <label for="emailAddress">Email Address: <span class="required">*</span></label>
+      <label for="emailAddress">Email Address:</label>
       <div class="input-wrapper">
         <input
           id="emailAddress"
@@ -49,51 +65,64 @@
     </div>
 
     <div class="form-group">
-      <label for="phoneNumber">Phone Number: <span class="required">*</span></label>
+      <label for="contactNo">Contact Number:</label>
       <div class="input-wrapper">
         <input
-          id="phoneNumber"
+          id="contactNo"
           pInputText
           type="tel"
-          formControlName="phoneNumber"
-          [class.ng-invalid]="isInvalid('phoneNumber')"
+          formControlName="contactNo"
+          [class.ng-invalid]="isInvalid('contactNo')"
         />
-        @if (isInvalid('phoneNumber')) {
-          <small class="error-msg">{{ getError('phoneNumber') }}</small>
+        @if (isInvalid('contactNo')) {
+          <small class="error-msg">{{ getError('contactNo') }}</small>
         }
       </div>
     </div>
 
     <div class="form-group socials-group">
-      <label for="facebook">Socials:</label>
-      <div class="socials-inputs">
-        <div class="social-row">
-          <i class="pi pi-facebook social-icon"></i>
-          <div class="input-wrapper">
-            <input id="facebook" pInputText formControlName="facebook" placeholder="Facebook" />
-          </div>
+      <label for="socialUrlInput">Social Media Links:</label>
+      <div class="social-input-wrapper">
+        <div class="input-group">
+          <input
+            id="socialUrlInput"
+            pInputText
+            formControlName="socialUrlInput"
+            placeholder="Paste social media URL here..."
+            [class.ng-invalid]="isInvalid('socialUrlInput')"
+            (keydown.enter)="$event.preventDefault(); addSocial()"
+          />
+          <p-button
+            icon="pi pi-plus"
+            [text]="true"
+            severity="primary"
+            (click)="addSocial()"
+            [disabled]="!form.get('socialUrlInput')?.value || isInvalid('socialUrlInput')"
+          />
         </div>
-        <div class="social-row">
-          <i class="pi pi-linkedin social-icon"></i>
-          <div class="input-wrapper">
-            <input id="linkedin" pInputText formControlName="linkedin" placeholder="LinkedIn" />
-          </div>
-        </div>
-        <div class="social-row">
-          <i class="pi pi-globe social-icon"></i>
-          <div class="input-wrapper">
-            <input
-              id="website"
-              pInputText
-              formControlName="website"
-              placeholder="Website"
-              [class.ng-invalid]="isInvalid('website')"
-            />
-            @if (isInvalid('website')) {
-              <small class="error-msg">{{ getError('website') }}</small>
+        @if (isInvalid('socialUrlInput')) {
+          <small class="error-msg">{{ getError('socialUrlInput') }}</small>
+        }
+
+        @if (addedSocials().length > 0) {
+          <div class="added-socials-list">
+            @for (social of addedSocials(); track $index) {
+              <div class="social-item">
+                <div class="social-info">
+                  <i class="pi" [ngClass]="getSocialIcon(social.platform)"></i>
+                  <span class="social-url">{{ social.url }}</span>
+                </div>
+                <p-button
+                  icon="pi pi-times"
+                  [text]="true"
+                  severity="danger"
+                  size="small"
+                  (click)="removeSocial($index)"
+                />
+              </div>
             }
           </div>
-        </div>
+        }
       </div>
     </div>
   </form>

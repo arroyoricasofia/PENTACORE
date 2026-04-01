@@ -23,16 +23,13 @@ export class CustomerOrdersService {
     logger.info({ request }, 'Fetching customer orders with filters')
     const query = CustomerOrder.query()
     const pageSize = 20
-    const offset = (request.page - 1) * pageSize
-
     query
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .preload('warehouse')
       .preload('customerCoupon')
       .preload('variations')
+      .preload('customer')
       .orderBy('created_at', 'desc')
-      .offset(offset)
-      .limit(pageSize)
 
     if (request.userId) {
       query.where('user_id', request.userId)
@@ -62,9 +59,27 @@ export class CustomerOrdersService {
       })
     }
 
+    if (request.search) {
+      const search = `%${request.search.toLowerCase()}%`
+      query.where((q) => {
+        q.whereRaw('id::text ILIKE ?', [search]).orWhereIn('user_id', (subQuery) => {
+          subQuery
+            .select('id')
+            .from('users')
+            .whereILike('first_name', search)
+            .orWhereILike('last_name', search)
+        })
+      })
+    }
+
+    logger.info({ request }, 'Fetching customer orders with filters')
+
     try {
-      const orders = await query
-      logger.info('Customer orders fetched successfully')
+      const orders = await query.paginate(request.page, pageSize)
+      logger.info(
+        { count: orders.length, meta: orders.getMeta() },
+        'Customer orders fetched successfully'
+      )
       return orders
     } catch (error) {
       logger.error({ error }, 'Error fetching customer orders')
@@ -234,6 +249,7 @@ export class CustomerOrdersService {
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('warehouse')
         .preload('customerCoupon')
+        .preload('customer')
         .preload('items', (itemsQuery) => {
           itemsQuery.preload('variation', (variationQuery) => {
             variationQuery.preload('product')

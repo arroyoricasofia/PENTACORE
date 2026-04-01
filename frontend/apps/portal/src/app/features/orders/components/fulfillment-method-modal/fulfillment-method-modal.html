@@ -1,0 +1,172 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="close()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  styleClass="fulfillment-dialog"
+  [style]="{ width: '550px' }"
+  header="Fulfillment Method"
+>
+
+  <div class="modal-body">
+
+    <!-- Method Tabs -->
+     <div class="method-tabs">
+      <p-selectButton
+      [options]="fulfillmentOptions"
+      [ngModel]="selectedMethod()"
+      (ngModelChange)="setMethod($event)"
+      [allowEmpty]="false"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="fulfillment-tabs"
+      >
+      <ng-template pTemplate="item" let-item>
+        <div class="tab-item">
+          <i [class]="item.icon"></i>
+          <span>{{ item.label }}</span>
+        </div>
+      </ng-template>
+    </p-selectButton>
+     </div>
+
+    <!-- ── Warehouse Pickup View ── -->
+    @if (selectedMethod() === 'pickup') {
+
+      <div class="search-container">
+        <p-iconField iconPosition="left" styleClass="search-field w-full">
+        <p-inputIcon class="pi pi-search" />
+        <input
+          type="text"
+          pInputText
+          placeholder="Search warehouses..."
+          (input)="onSearch($event)"
+          class="w-full"
+        />
+      </p-iconField>
+      </div>
+
+      <p-scrollPanel styleClass="warehouse-scroll" [style]="{ width: '100%', height: '380px' }">
+        <div class="selection-list">
+          @for (warehouse of filteredWarehouses(); track warehouse.id) {
+            @let status = getStockStatus(warehouse);
+            @let stockItems = getStockItems(warehouse);
+            <div
+              class="selection-card"
+              [class.selected]="selectedId() === warehouse.id"
+              tabindex="0"
+              (click)="selectedId.set(warehouse.id)"
+              (keydown.enter)="selectedId.set(warehouse.id)"
+            >
+              <div class="card-radio">
+                <p-radioButton
+                  name="warehouse"
+                  [value]="warehouse.id"
+                  [ngModel]="selectedId()"
+                  (ngModelChange)="selectedId.set($event)"
+                />
+              </div>
+
+              <div class="card-content">
+                <div class="card-header">
+                  <div class="warehouse-name">{{ warehouse.name }}</div>
+                  <div class="warehouse-location">
+                    {{ warehouse.address?.cityMunicipality }}, {{ warehouse.address?.province }}, {{ warehouse.address?.country || 'Philippines' }}
+                  </div>
+                </div>
+
+                <div class="stock-availability">
+                  <div class="stock-label">Stock Availability:</div>
+                  <div class="stock-list">
+                    @for (item of stockItems; track item.name) {
+                      <div class="stock-item">
+                        <span class="item-name">{{ item.name }}</span>
+                        <span class="item-qty">{{ item.qty }} available</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <div class="status-section">
+                  <span class="status-label">Status:</span>
+                  <div class="status-badge" [class]="status.severity">
+                    <span class="badge-dot"></span>
+                    <span class="badge-text">{{ status.label }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">
+              <i class="pi pi-inbox"></i>
+              <p>No warehouses match your search.</p>
+            </div>
+          }
+        </div>
+      </p-scrollPanel>
+    }
+
+    <!-- ── Company Delivery View ── -->
+    @if (selectedMethod() === 'delivery') {
+      <div class="address-section-label">
+        <i class="pi pi-map-marker"></i>
+        Shipping Addresses
+      </div>
+
+      <p-scrollPanel styleClass="warehouse-scroll" [style]="{ width: '100%', height: '380px' }">
+        <div class="selection-list">
+          @for (addr of addresses(); track addr.id) {
+            <div
+              class="address-card"
+              [class.selected]="selectedId() === addr.id.toString()"
+              tabindex="0"
+              (click)="selectedId.set(addr.id.toString())"
+              (keydown.enter)="selectedId.set(addr.id.toString())"
+            >
+              <div class="card-radio">
+                <p-radioButton
+                  name="address"
+                  [value]="addr.id.toString()"
+                  [ngModel]="selectedId()"
+                  (ngModelChange)="selectedId.set($event)"
+                />
+              </div>
+              <div class="card-content">
+                <div class="address-line">{{ addr.addressLine }}</div>
+                <div class="address-sub">
+                  {{ addr.cityMunicipality }}, {{ addr.province }}, Philippines
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">
+              <i class="pi pi-inbox"></i>
+              <p>No active shipping addresses found.</p>
+            </div>
+          }
+        </div>
+      </p-scrollPanel>
+    }
+
+  </div>
+  
+  <!-- Footer -->
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      (click)="close()"
+    />
+    <p-button
+      label="Apply Selection"
+      icon="pi pi-check"
+      iconPos="left"
+      [disabled]="!selectedId()"
+      (click)="apply()"
+      severity="primary"
+    />
+  </ng-template>
+</p-dialog>

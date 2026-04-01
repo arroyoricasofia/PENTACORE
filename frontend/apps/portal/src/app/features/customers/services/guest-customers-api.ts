@@ -9,11 +9,11 @@ import { GuestCustomerIndexResponse, Meta, User } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
+// The global apiResponseInterceptor unwraps the top-level { data: ... }
+// So the response type here reflects the inner content
 export interface GuestCustomerPageResponse {
-  data: {
-    meta: Meta;
-    data: GuestCustomerIndexResponse[];
-  };
+  meta: Meta;
+  data: GuestCustomerIndexResponse[];
 }
 
 @Injectable({
@@ -28,7 +28,7 @@ export class GuestCustomersApiService {
 
     return this.http
       .get<GuestCustomerPageResponse>(this.base, { params: httpParams })
-      .pipe(map(res => ({ guestCustomers: res.data.data, meta: res.data.meta })));
+      .pipe(map(res => ({ guestCustomers: res.data, meta: res.meta })));
   }
 
   get(id: string): Observable<User> {

@@ -1,7 +1,7 @@
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
-import { UserType } from '@pentacore/models'
+import { UserType, DeliveryMethod, PaymentMethod } from '@pentacore/models'
 import { randomUUID } from 'node:crypto'
 import {
   type GuestCustomerCreateRequest,
@@ -14,54 +14,90 @@ export class GuestCustomersService {
     logger.info('Retrieving guest customers list')
 
     const query = User.query()
+      .withScopes((scopes) => scopes.ignoreDeleted)
       .select('id', 'firstName', 'lastName', 'contactNo')
       .where('userType', UserType.GUEST_CUSTOMER)
 
     if (payload.query) {
       query.where((q) => {
-        q.whereILike('firstName', `%${payload.query}%`)
-          .orWhereILike('lastName', `%${payload.query}%`)
-          .orWhereILike('contactNo', `%${payload.query}%`)
+        q.whereILike('first_name', `%${payload.query}%`)
+          .orWhereILike('last_name', `%${payload.query}%`)
+          .orWhereILike('contact_no', `%${payload.query}%`)
       })
     }
 
-    query.orderBy('firstName', 'asc')
+    query.orderBy('created_at', 'desc')
 
     return await query.paginate(payload.page, payload.pageSize)
   }
 
   async store(payload: GuestCustomerCreateRequest) {
-    logger.info('Creating new guest customer')
+    logger.info('Creating new guest customer', { payload })
 
-    const userEmail = payload.email || `guest_${randomUUID()}@noreply.com`
+    // If email is an empty string from frontend, treat it as undefined to trigger fallback
+    const emailToUse = payload.email && payload.email.trim() !== '' ? payload.email : undefined
+    const userEmail = emailToUse || `guest_${randomUUID()}@noreply.com`
 
-    return await db.transaction(async (trx) => {
-      const user = new User()
-      user.useTransaction(trx)
-      user.fill({
-        firstName: payload.firstName,
-        lastName: payload.lastName,
-        contactNo: payload.contactNo || null,
-        email: userEmail,
-        password: null,
-        userType: UserType.GUEST_CUSTOMER,
-        isEmailVerified: false,
-        isActive: true,
-      })
-      await user.save()
-
-      await user.related('customerProfile').create({})
-
-      if (payload.socials && payload.socials.length > 0) {
-        await user.related('customerSocials').createMany(payload.socials)
+    // Pre-check if email exists to provide a better error message
+    if (emailToUse) {
+      const existingUser = await User.query().where('email', emailToUse).first()
+      if (existingUser) {
+        logger.warn('Attempted to create guest customer with existing email', { email: emailToUse })
+        const error = new Error('A user with this email address already exists.')
+        // @ts-ignore
+        error.code = 'E_DUPLICATE_EMAIL'
+        throw error
       }
+    }
 
-      await user.load('customerSocials')
-      await user.load('customerProfile')
+    try {
+      return await db.transaction(async (trx) => {
+        logger.info('Starting transaction for guest customer creation')
+        const user = new User()
+        user.useTransaction(trx)
+        user.fill({
+          firstName: payload.firstName,
+          lastName: payload.lastName,
+          contactNo: payload.contactNo || null,
+          email: userEmail,
+          password: null,
+          userType: UserType.GUEST_CUSTOMER,
+          isEmailVerified: false,
+          isActive: true,
+        })
+        await user.save()
 
-      logger.info('Successfully created guest customer', { userId: user.id })
-      return user
-    })
+        logger.info('Successfully saved user, creating profile...', { userId: user.id })
+
+        // Create the profile with company name if provided
+        // Using defaults for non-nullable methods as migrations have them notNullable
+        await user.related('customerProfile').create({
+          companyName: payload.companyName || null,
+          defaultDeliveryMethod: DeliveryMethod.PICKUP,
+          defaultPaymentMethod: PaymentMethod.BANK_DEPOSIT,
+        })
+
+        if (payload.socials && payload.socials.length > 0) {
+          logger.info('Adding socials to customer...', { count: payload.socials.length })
+          await user.related('customerSocials').createMany(payload.socials)
+        }
+
+        logger.info('Loading relations for return object...')
+        await user.load('customerSocials')
+        await user.load('customerProfile')
+
+        logger.info('Successfully created guest customer', { userId: user.id })
+        return user
+      })
+    } catch (error) {
+      logger.error('Failed to create guest customer', {
+        error: error.message,
+        code: error.code,
+        stack: error.stack,
+        payload,
+      })
+      throw error // Re-throw to let the controller handle it
+    }
   }
 
   async update(id: string, payload: GuestCustomerUpdateRequest) {
