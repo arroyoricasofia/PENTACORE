@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { PROVIDER, UserType } from '@pentacore/models'
 import env from '#start/env'
 import { getNames, getRefreshToken } from '#helpers/providers_helper'
+import { parseError } from '#helpers/error_narrowing'
 
 @inject()
 export default class AuthController {
@@ -81,11 +82,15 @@ export default class AuthController {
       logger.info(`User ${user.normalizedUsername} logged in`)
       return response.ok({ message: 'User logged in successfully', user })
     } catch (error) {
-      logger.error('Login failed with error:', { message: error.message, code: error.code })
+      const parsedError = parseError(error)
+      logger.error('Login failed with error:', {
+        message: parsedError.message,
+        code: parsedError.code,
+      })
       return response.badRequest({
         message: 'Login failed',
-        error: error.message,
-        code: error.code,
+        error: parsedError.message,
+        code: parsedError.code,
         debug:
           'Confirm your email and password. Customers must use an account created via the Store registration.',
       })
@@ -120,11 +125,15 @@ export default class AuthController {
       logger.info(`User ${user.normalizedUsername} logged in`)
       return response.ok({ message: 'User logged in successfully', user })
     } catch (error) {
-      logger.error('Login failed with error:', { message: error.message, code: error.code })
+      const parsedError = parseError(error)
+      logger.error('Login failed with error:', {
+        message: parsedError.message,
+        code: parsedError.code,
+      })
       return response.badRequest({
         message: 'Login failed',
-        error: error.message,
-        code: error.code,
+        error: parsedError.message,
+        code: parsedError.code,
       })
     }
   }
@@ -175,11 +184,15 @@ export default class AuthController {
       logger.info(`User ${user.normalizedUsername} logged in`)
       return response.ok({ message: 'User logged in successfully', user })
     } catch (error) {
-      logger.error('Login failed with error:', { message: error.message, code: error.code })
+      const parsedError = parseError(error)
+      logger.error('Login failed with error:', {
+        message: parsedError.message,
+        code: parsedError.code,
+      })
       return response.badRequest({
         message: 'Login failed',
-        error: error.message,
-        code: error.code,
+        error: parsedError.message,
+        code: parsedError.code,
         debug:
           'Confirm your email and password. Use testadmin@pentacore.com / password for verification.',
       })
