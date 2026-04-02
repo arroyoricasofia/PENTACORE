@@ -116,10 +116,11 @@ export class CouponsService {
 
       await trx.commit()
       logger.info('Coupon and related records deleted successfully', { id })
-    } catch (error) {
+    } catch (error: unknown) {
       await trx.rollback()
       logger.error('Failed to delete coupon', { id, error })
-      throw new Error(`Failed to delete coupon: ${error.message || 'Unknown error'}`)
+      const message = error instanceof Error ? error.message : 'Unknown error'
+      throw new Error(`Failed to delete coupon: ${message}`)
     }
   }
 
