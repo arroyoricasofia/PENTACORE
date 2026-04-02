@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -31,11 +32,13 @@ export class FacebookPages implements OnInit {
   private api = inject(FacebookPagesApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  private title = inject(Title);
 
   pages = signal<FacebookPageDto[]>([]);
   isLoading = signal(true);
 
   ngOnInit() {
+    this.title.setTitle('Facebook Pages │ Pentacore');
     this.loadPages();
   }
 

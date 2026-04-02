@@ -95,11 +95,32 @@ export class CouponsService {
     }
   }
 
-  async deleteCoupon(id: number) {
+  async deleteCoupon(id: string) {
     logger.info('Deleting coupon', { id })
     const coupon = await Coupon.findOrFail(id)
-    await coupon.delete()
-    logger.info('Coupon deleted successfully', { id })
+
+    const trx = await db.transaction()
+
+    try {
+      // Delete from related tables that don't have CASCADE
+      await trx.from('customer_coupons').where('coupon_id', id).delete()
+      await trx.from('product_coupons').where('coupon_id', id).delete()
+      await trx.from('category_coupons').where('coupon_id', id).delete()
+      await trx.from('value_coupons').where('coupon_id', id).delete()
+      await trx.from('percentage_coupons').where('coupon_id', id).delete()
+
+      // event_coupons usually has CASCADE but we can be explicit if needed
+      // based on the migration check earlier, it has CASCADE
+
+      await coupon.useTransaction(trx).delete()
+
+      await trx.commit()
+      logger.info('Coupon and related records deleted successfully', { id })
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Failed to delete coupon', { id, error })
+      throw new Error(`Failed to delete coupon: ${error.message || 'Unknown error'}`)
+    }
   }
 
   async getCoupon(id: string) {

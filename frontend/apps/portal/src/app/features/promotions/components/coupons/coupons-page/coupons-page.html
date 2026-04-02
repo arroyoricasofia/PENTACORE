@@ -1,3 +1,6 @@
+<p-toast />
+<p-confirmDialog />
+
 <div class="couponsToolbar">
   <div class="searchContainer">
     <p-inputgroup>
@@ -52,11 +55,14 @@
       </td>
       <td>
         <p-button icon="pi pi-eye" [text]="true" (onClick)="onView(coupon)" />
-        <p-button icon="pi pi-ellipsis-v" [text]="true" />
+        <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="onShowMenu($event, coupon)" />
       </td>
     </tr>
   </ng-template>
 </p-table>
+
+<p-menu #menu [model]="actionItems" [popup]="true" appendTo="body" />
+
 <app-coupons-filter-modal
   [(visible)]="showFilterDialog"
   (filterApplied)="onFilterApplied($event)"
