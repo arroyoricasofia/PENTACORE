@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TableModule } from 'primeng/table';
@@ -8,16 +8,20 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { ToastModule } from 'primeng/toast';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { MenuModule, Menu } from 'primeng/menu';
+import { MenuItem, MessageService, ConfirmationService } from 'primeng/api';
 import {
   CouponFilterValues,
   CouponsFilterModal,
 } from '../coupons-filter-modal/coupons-filter-modal';
 import { CouponApiService } from '../../../services/coupon-api';
 import { Coupon } from '@pentacore/models';
-import { Coupon as CouponModel } from '@pentacore/models';
 
 @Component({
   selector: 'app-coupons-page',
+  standalone: true,
   imports: [
     CommonModule,
     TableModule,
@@ -26,20 +30,35 @@ import { Coupon as CouponModel } from '@pentacore/models';
     AutoCompleteModule,
     InputGroupModule,
     InputGroupAddonModule,
+    ToastModule,
+    ConfirmDialogModule,
+    MenuModule,
     CouponsFilterModal,
   ],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './coupons-page.html',
   styleUrl: './coupons-page.scss',
 })
 export class CouponsPage implements OnInit {
+  @ViewChild('menu') menu!: Menu;
+
   private titleService = inject(Title);
   private couponApi = inject(CouponApiService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
-  coupons: CouponModel[] = [];
+  coupons: Coupon[] = [];
   loading = false;
   totalRecords = 0;
+  showFilterDialog = false;
+  filteredCoupons: Coupon[] = [];
+  suggestions: string[] = [];
+  actionItems: MenuItem[] = [];
+
+  constructor(
+    private confirmationService: ConfirmationService,
+    private messageService: MessageService
+  ) {}
 
   ngOnInit(): void {
     this.titleService.setTitle('Coupons | Pentacore');
@@ -65,19 +84,12 @@ export class CouponsPage implements OnInit {
     });
   }
 
-  showFilterDialog = false;
-  filteredCoupons: Coupon[] = [];
-  suggestions: string[] = [];
-
   onFilterApplied(filter: CouponFilterValues): void {
-    // For now, client side filtering of the loaded list
-    // Ideally we pass these to the API
     let result = [...this.coupons];
 
     if (filter.couponType) {
       result = result.filter(c => c.couponType === filter.couponType);
     }
-    // ... filtering logic ...
     this.filteredCoupons = result;
   }
 
@@ -93,5 +105,53 @@ export class CouponsPage implements OnInit {
 
   onView(coupon: Coupon): void {
     this.router.navigate(['/promotions/coupons', coupon.id]);
+  }
+
+  onShowMenu(event: any, coupon: Coupon): void {
+    this.actionItems = this.buildActionItems(coupon);
+    this.menu.toggle(event);
+  }
+
+  buildActionItems(coupon: Coupon): MenuItem[] {
+    return [
+      {
+        label: 'View',
+        icon: 'pi pi-eye',
+        command: () => this.onView(coupon),
+      },
+      {
+        label: 'Delete',
+        icon: 'pi pi-trash',
+        command: () => this.onDelete(coupon),
+      },
+    ];
+  }
+
+  onDelete(coupon: Coupon): void {
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete coupon "${coupon.code}"?`,
+      header: 'Confirm Delete',
+      icon: 'pi pi-exclamation-triangle',
+      accept: () => {
+        this.couponApi.delete(coupon.id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Deleted',
+              detail: 'Coupon deleted successfully',
+            });
+            this.loadCoupons();
+          },
+          error: (err) => {
+            console.error('Error deleting coupon', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to delete coupon',
+            });
+          },
+        });
+      },
+    });
   }
 }

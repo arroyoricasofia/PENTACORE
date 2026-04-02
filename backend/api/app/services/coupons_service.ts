@@ -132,14 +132,4 @@ export class CouponsService {
       .firstOrFail()
     return coupon
   }
-
-  async getCoupon(id: string) {
-    logger.info('Retrieving coupon', { id })
-    const coupon = await Coupon.query()
-      .where('id', id)
-      .preload('percentageCoupon')
-      .preload('valueCoupon')
-      .firstOrFail()
-    return coupon
-  }
 }
