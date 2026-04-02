@@ -46,6 +46,8 @@ export class CouponsPage implements OnInit {
   private couponApi = inject(CouponApiService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+  private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
 
   coupons: Coupon[] = [];
   loading = false;
@@ -54,11 +56,6 @@ export class CouponsPage implements OnInit {
   filteredCoupons: Coupon[] = [];
   suggestions: string[] = [];
   actionItems: MenuItem[] = [];
-
-  constructor(
-    private confirmationService: ConfirmationService,
-    private messageService: MessageService
-  ) {}
 
   ngOnInit(): void {
     this.titleService.setTitle('Coupons | Pentacore');
@@ -107,7 +104,7 @@ export class CouponsPage implements OnInit {
     this.router.navigate(['/promotions/coupons', coupon.id]);
   }
 
-  onShowMenu(event: any, coupon: Coupon): void {
+  onShowMenu(event: MouseEvent, coupon: Coupon): void {
     this.actionItems = this.buildActionItems(coupon);
     this.menu.toggle(event);
   }
