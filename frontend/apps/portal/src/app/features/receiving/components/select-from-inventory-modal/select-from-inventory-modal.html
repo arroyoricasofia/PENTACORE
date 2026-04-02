@@ -43,20 +43,22 @@
       }
     </div>
 
-    <!-- Supply Type Radio -->
-    <div class="supplyTypeGroup">
-      @for (opt of supplyTypeOptions; track opt.value) {
-        <div class="supplyTypeItem">
-          <p-radiobutton
-            [inputId]="opt.value"
-            [value]="opt.value"
-            [(ngModel)]="selectedSupplyType"
-            (ngModelChange)="applyFilters()"
-          />
-          <label [for]="opt.value">{{ opt.label }}</label>
-        </div>
-      }
-    </div>
+    @if (isTransferOrder) {
+      <!-- Supply Type Radio -->
+      <div class="supplyTypeGroup">
+        @for (opt of supplyTypeOptions; track opt.value) {
+          <div class="supplyTypeItem">
+            <p-radiobutton
+              [inputId]="opt.value"
+              [value]="opt.value"
+              [(ngModel)]="selectedSupplyType"
+              (ngModelChange)="applyFilters()"
+            />
+            <label [for]="opt.value">{{ opt.label }}</label>
+          </div>
+        }
+      </div>
+    }
   </div>
 
   <!-- Table -->

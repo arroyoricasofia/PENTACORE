@@ -90,7 +90,14 @@ export class AccountsApiService {
   /** Simple listing for other features (warehouses, receiving). */
   getAll(params?: EmployeeIndexRequest): Observable<User[]> {
     const httpParams = createParams(params);
-    return this.http.get<User[]>(this.base, { params: httpParams });
+    return this.http
+      .get<User[] | RawGetAccountsResponse>(this.base, { params: httpParams })
+      .pipe(
+        map((response) => {
+          const users = Array.isArray(response) ? response : (response.data ?? []);
+          return users.map((user) => this.mapUser(user as unknown as RawUser));
+        })
+      );
   }
 
   getAccounts(request?: GetAccountsRequest): Observable<GetAccountsResponse> {

@@ -254,7 +254,18 @@
 
     <div class="formFooter">
       <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-      
+
+      @if (canCancelOrder) {
+        <p-button
+          label="Cancel Order"
+          icon="pi pi-times"
+          severity="danger"
+          [outlined]="true"
+          [loading]="isCancellingOrder"
+          (onClick)="onCancelOrder()"
+        />
+      }
+
       @if (!isEditing && order.status === OrderStatus.PENDING) {
         <p-button
           label="Edit"
@@ -305,8 +316,10 @@
   <app-select-from-inventory-modal
     [visible]="showSelectFromInventoryModal"
     [warehouseId]="order.warehouseId"
+    [isTransferOrder]="!isPurchaseOrder"
     (visibleChange)="showSelectFromInventoryModal = $event"
     (itemsSelected)="onInventoryAdded($event)"
   />
 }
+<p-confirmDialog />
 <p-toast />

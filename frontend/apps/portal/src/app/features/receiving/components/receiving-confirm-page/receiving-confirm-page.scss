@@ -142,12 +142,57 @@
 .itemVariant { font-size: 0.78rem; color: #64748b; margin: 0; }
 .itemSku { font-size: 0.72rem; color: #3b82f6; font-family: monospace; margin: 0; }
 
-.colExpected, .colGood, .colDamaged, .colSemi, .colTotal, .colDifference { text-align: center; width: 10%; }
+.colExpected, .colGood, .colDamaged, .colSemi, .colTotal, .colDifference, .colSupplyType {
+  text-align: center;
+  width: 10%;
+}
 .colActions { width: 5%; text-align: center; }
 
+.supplyTypeText {
+  font-size: 0.76rem;
+  color: #334155;
+  font-weight: 600;
+}
+
+.expectedCell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.expectedSupplyType {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #334155;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  padding: 0.1rem 0.5rem;
+}
+
 ::ng-deep .qtyInput {
-  width: 70px !important;
+  width: 104px !important;
   text-align: center;
+  color: #0f172a !important;
+  background: #ffffff !important;
+  border-color: #94a3b8 !important;
+  opacity: 1 !important;
+}
+
+::ng-deep .p-inputnumber {
+  width: 104px;
+}
+
+::ng-deep .p-inputnumber .qtyInput:focus {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 1px #2563eb33 !important;
+}
+
+::ng-deep .p-inputnumber .p-inputnumber-button {
+  color: #334155 !important;
+  background: #ffffff !important;
+  border-color: #94a3b8 !important;
 }
 
 .totalValue { font-weight: 600; color: #1e293b; }

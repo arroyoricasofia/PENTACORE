@@ -532,12 +532,22 @@ export default class InventoryOrdersService {
 
         logger.info('Unreserving stock from origin warehouse before cancellation')
         for (const item of order.items) {
-          await this.stocks.unreserveStock(
+          const unreserved = await this.stocks.unreserveStock(
             transferOrder.fromWarehouseId,
             item.variationId,
             item.expectedAmount,
-            trx
+            trx,
+            { allowPartial: true }
           )
+
+          logger.info('Transfer cancellation unreserve result', {
+            inventoryOrderId,
+            fromWarehouseId: transferOrder.fromWarehouseId,
+            variationId: item.variationId,
+            supply: item.supply,
+            requestedUnreserve: item.expectedAmount,
+            actualUnreserved: unreserved,
+          })
         }
       }
 

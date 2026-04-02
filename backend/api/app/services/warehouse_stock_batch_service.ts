@@ -72,6 +72,8 @@ export default class WarehouseStockBatchService {
       .orderBy('created_at', 'asc')
       .forUpdate()
 
+    await this.backfillBatchCoverageIfNeeded(warehouseStock, supplyType, batches, trx)
+
     this.assertSufficientBatchStock(batches, supplyType, quantity, warehouseStock.id)
 
     const consumed: BatchConsumptionResult[] = []
@@ -99,6 +101,66 @@ export default class WarehouseStockBatchService {
 
     logger.info('Batch consumption complete', { consumed })
     return consumed
+  }
+
+  async getAvailableBatchQuantity(
+    warehouseStock: WarehouseStock,
+    supplyType: SupplyType,
+    trx: TransactionClientContract
+  ): Promise<number> {
+    const propertyMap: Record<SupplyType, string> = {
+      'good': 'good',
+      'semi damaged': 'semiDamaged',
+      'damaged': 'damaged',
+    }
+
+    const batches = await WarehouseStockBatch.query({ client: trx })
+      .where('warehouse_stock_id', warehouseStock.id)
+      .where(propertyMap[supplyType], '>', 0)
+      .orderBy('created_at', 'asc')
+      .forUpdate()
+
+    await this.backfillBatchCoverageIfNeeded(warehouseStock, supplyType, batches, trx)
+
+    return batches.reduce((sum, batch) => sum + batch.getQuantity(supplyType), 0)
+  }
+
+  private async backfillBatchCoverageIfNeeded(
+    warehouseStock: WarehouseStock,
+    supplyType: SupplyType,
+    batches: WarehouseStockBatch[],
+    trx: TransactionClientContract
+  ): Promise<void> {
+    const batchTotal = batches.reduce((sum, batch) => sum + batch.getQuantity(supplyType), 0)
+    const stockTotal = warehouseStock.getQuantity(supplyType)
+
+    if (stockTotal <= batchTotal) {
+      return
+    }
+
+    const missingQuantity = stockTotal - batchTotal
+    logger.warn('Backfilling missing batch stock coverage', {
+      warehouseStockId: warehouseStock.id,
+      supplyType,
+      stockTotal,
+      batchTotal,
+      missingQuantity,
+    })
+
+    const batch = new WarehouseStockBatch()
+    batch.warehouseStockId = warehouseStock.id
+    batch.supplierId = null
+    batch.sourceWarehouseId = null
+    batch.sourceType = StockSourceType.WAREHOUSE
+    batch.lotNumber = this.generateLotNumber()
+    batch.good = 0
+    batch.semiDamaged = 0
+    batch.damaged = 0
+    batch.setQuantity(supplyType, missingQuantity)
+    batch.useTransaction(trx)
+    await batch.save()
+
+    batches.push(batch)
   }
 
   private assertSufficientBatchStock(

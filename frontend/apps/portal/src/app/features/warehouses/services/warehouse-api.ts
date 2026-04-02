@@ -7,7 +7,7 @@ import {
   WarehouseUpdateRequest,
 } from '@pentacore/validators';
 import { Warehouse, User, Meta } from '@pentacore/models';
-import { map, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
 export interface WarehousePageResponse {
@@ -24,9 +24,7 @@ export class WarehouseApiService {
 
   getAll(params?: WarehouseIndexParams): Observable<Warehouse[]> {
     const httpParams = createParams(params);
-    return this.http
-      .get<WarehousePageResponse>(this.base, { params: httpParams })
-      .pipe(map((res) => res.data));
+    return this.http.get<Warehouse[]>(this.base, { params: httpParams });
   }
 
   getById(id: string): Observable<{ warehouse: Warehouse; staff: User[] }> {

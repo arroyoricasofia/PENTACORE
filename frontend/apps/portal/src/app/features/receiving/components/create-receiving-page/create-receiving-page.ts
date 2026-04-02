@@ -50,6 +50,7 @@ interface StockBreakdown {
 }
 
 interface ReceiveItem {
+  rowId: string;
   variationId: number;
   inventoryId: number;
   productName: string;
@@ -58,6 +59,7 @@ interface ReceiveItem {
   amount: number;
   unit: string;
   supplyType: SupplyType;
+  previousSupplyType: SupplyType;
   isDisabled: boolean;
   /** Stock in the destination (receiving) warehouse */
   destinationStock: StockBreakdown;
@@ -171,7 +173,79 @@ export class CreateReceivingPage implements OnInit {
     }
   }
 
+  private resolveItemSupplyType(inputSupply: SupplyType | undefined): SupplyType {
+    if (this.orderType !== 'transfer') {
+      return SupplyType.GOOD;
+    }
+
+    return inputSupply ?? SupplyType.GOOD;
+  }
+
   items: ReceiveItem[] = [];
+  private nextRowId = 1;
+
+  private buildItemKey(variationId: number, supplyType: SupplyType): string {
+    return `${variationId}:${supplyType}`;
+  }
+
+  private createRowId(): string {
+    const rowId = String(this.nextRowId);
+    this.nextRowId += 1;
+    return rowId;
+  }
+
+  private addItemsWithRules(
+    selected: readonly (SupplyItem | InventoryItem)[],
+    toItem: (source: SupplyItem | InventoryItem) => ReceiveItem
+  ): void {
+    const existingVariationIds = new Set(this.items.map((item) => item.variationId));
+    const existingTransferKeys = new Set(
+      this.items.map((item) => this.buildItemKey(item.variationId, item.supplyType))
+    );
+
+    const newItems: ReceiveItem[] = [];
+
+    for (const selectedItem of selected) {
+      const item = toItem(selectedItem);
+
+      if (this.orderType === 'order') {
+        if (existingVariationIds.has(item.variationId)) {
+          this.messageService.add({
+            severity: 'warn',
+            summary: 'Duplicate Item',
+            detail: `${item.productName} is already in the list.`,
+          });
+          continue;
+        }
+
+        existingVariationIds.add(item.variationId);
+        existingTransferKeys.add(this.buildItemKey(item.variationId, item.supplyType));
+        newItems.push(item);
+        continue;
+      }
+
+      const transferKey = this.buildItemKey(item.variationId, item.supplyType);
+      if (existingTransferKeys.has(transferKey)) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Duplicate Item',
+          detail: `${item.productName} (${this.getSupplyTypeLabel(item.supplyType)}) is already in the list.`,
+        });
+        continue;
+      }
+
+      existingVariationIds.add(item.variationId);
+      existingTransferKeys.add(transferKey);
+      newItems.push(item);
+    }
+
+    if (newItems.length === 0) {
+      return;
+    }
+
+    this.items = [...this.items, ...newItems];
+    this.refreshAllStocks();
+  }
 
   ngOnInit(): void {
     this.titleService.setTitle('Create Receiving | Pentacore');
@@ -352,6 +426,38 @@ export class CreateReceivingPage implements OnInit {
     }
   }
 
+  onSupplyTypeChange(item: ReceiveItem, newSupplyType: SupplyType): void {
+    if (this.orderType !== 'transfer') {
+      item.supplyType = item.previousSupplyType;
+      return;
+    }
+
+    const duplicateExists = this.items.some(
+      (existing) =>
+        existing.rowId !== item.rowId &&
+        existing.variationId === item.variationId &&
+        existing.supplyType === newSupplyType
+    );
+
+    if (duplicateExists) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Duplicate Item',
+        detail: `${item.productName} already exists with ${this.getSupplyTypeLabel(newSupplyType)}.`,
+      });
+
+      setTimeout(() => {
+        item.supplyType = item.previousSupplyType;
+        this.onItemChange(item);
+      });
+      return;
+    }
+
+    item.supplyType = newSupplyType;
+    item.previousSupplyType = newSupplyType;
+    this.onItemChange(item);
+  }
+
   onSelectFromNeeded(): void {
     this.showSelectFromNeededModal = true;
   }
@@ -361,58 +467,60 @@ export class CreateReceivingPage implements OnInit {
   }
 
   onNeededAdded(selected: SupplyItem[]): void {
-    const existingIds = new Set(this.items.map(i => i.variationId));
-    const newItems: ReceiveItem[] = selected
-      .filter(i => !existingIds.has(i.variationId || Number(i.id)))
-      .map(i => ({
-        variationId: i.variationId || Number(i.id),
+    this.addItemsWithRules(selected, (source) => {
+      const item = source as SupplyItem;
+      const supplyType = this.resolveItemSupplyType(item.supply);
+      return {
+        rowId: this.createRowId(),
+        variationId: item.variationId || Number(item.id),
         inventoryId: -1,
-        productName: i.productName,
-        variant: i.variant,
-        sku: i.sku,
+        productName: item.productName,
+        variant: item.variant,
+        sku: item.sku,
         amount: 0,
-        unit: i.unit,
-        supplyType: SupplyType.GOOD,
+        unit: item.unit,
+        supplyType,
+        previousSupplyType: supplyType,
         isDisabled: false,
         destinationStock: {
-          good: i.stockGood ?? i.currentStock ?? 0,
-          semiDamaged: i.stockSemiDamaged ?? 0,
-          damaged: i.stockDamaged ?? 0,
+          good: item.stockGood ?? item.currentStock ?? 0,
+          semiDamaged: item.stockSemiDamaged ?? 0,
+          damaged: item.stockDamaged ?? 0,
           reserved: 0,
         },
         sourceStock: this.emptyStock(),
-      }));
-    this.items = [...this.items, ...newItems];
-    this.refreshAllStocks();
+      };
+    });
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
-    const existingIds = new Set(this.items.map(i => i.variationId));
-    const newItems: ReceiveItem[] = selected
-      .filter(i => !existingIds.has(i.variationId || Number(i.id)))
-      .map(i => ({
-        variationId: i.variationId || Number(i.id),
-        inventoryId: i.inventoryId,
-        productName: i.productName,
-        variant: i.variant,
-        sku: i.sku,
-        amount: i.orderAmount ?? 0,
-        unit: i.unit,
-        supplyType: SupplyType.GOOD,
+    this.addItemsWithRules(selected, (source) => {
+      const item = source as InventoryItem;
+      const supplyType = this.resolveItemSupplyType(item.supply);
+      return {
+        rowId: this.createRowId(),
+        variationId: item.variationId || Number(item.id),
+        inventoryId: item.inventoryId,
+        productName: item.productName,
+        variant: item.variant,
+        sku: item.sku,
+        amount: item.orderAmount ?? 0,
+        unit: item.unit,
+        supplyType,
+        previousSupplyType: supplyType,
         isDisabled: false,
         destinationStock: {
-          good: i.stockGood ?? i.currentStock ?? 0,
-          semiDamaged: i.stockSemiDamaged ?? 0,
-          damaged: i.stockDamaged ?? 0,
+          good: item.stockGood ?? item.currentStock ?? 0,
+          semiDamaged: item.stockSemiDamaged ?? 0,
+          damaged: item.stockDamaged ?? 0,
           reserved: 0,
         },
         sourceStock: this.emptyStock(),
-      }));
-    this.items = [...this.items, ...newItems];
-    this.refreshAllStocks();
+      };
+    });
   }
 
-  removeItem(variationId: number): void {
+  removeItem(rowId: string): void {
     this.confirmationService.confirm({
       message: 'Are you sure you want to remove this item?',
       header: 'Remove Item',
@@ -422,7 +530,7 @@ export class CreateReceivingPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.items = this.items.filter(i => i.variationId !== variationId);
+        this.items = this.items.filter((item) => item.rowId !== rowId);
       },
     });
   }

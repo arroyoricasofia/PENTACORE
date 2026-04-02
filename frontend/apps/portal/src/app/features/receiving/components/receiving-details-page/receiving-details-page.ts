@@ -8,10 +8,11 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
-import { MessageService } from 'primeng/api';
+import { MessageService, ConfirmationService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TextareaModule } from 'primeng/textarea';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
@@ -87,8 +88,9 @@ interface Totals {
     SkeletonModule,
     TextareaModule,
     SelectFromInventoryModal,
+    ConfirmDialogModule,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './receiving-details-page.html',
   styleUrl: './receiving-details-page.scss',
 })
@@ -97,6 +99,7 @@ export class ReceivingDetailsPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
 
   private inventoryOrderApi = inject(InventoryOrderApiService);
   private purchaseOrderApi = inject(PurchaseOrderApiService);
@@ -112,6 +115,7 @@ export class ReceivingDetailsPage implements OnInit {
   isSavingEdits = false;
   loadError: string | null = null;
   editSubmitted = false;
+  isCancellingOrder = false;
 
   // New flags for refinement
   isEditing = false;
@@ -152,6 +156,17 @@ export class ReceivingDetailsPage implements OnInit {
     return (
       !this.isViewOnly &&
       !this.isEditing &&
+      (this.order?.status === InventoryOrderStatus.PENDING ||
+        this.order?.status === InventoryOrderStatus.SHIPPED)
+    );
+  }
+
+  get canCancelOrder(): boolean {
+    return (
+      !this.isViewOnly &&
+      !this.isEditing &&
+      !this.isSavingEdits &&
+      !this.isCancellingOrder &&
       (this.order?.status === InventoryOrderStatus.PENDING ||
         this.order?.status === InventoryOrderStatus.SHIPPED)
     );
@@ -426,18 +441,15 @@ export class ReceivingDetailsPage implements OnInit {
         detail: `An entry for ${item.productName} with ${this.getSupplyTypeLabel(newType)} supply already exists.`,
       });
       // Revert supply type - find old value from initial data if possible, or just don't change it
-      // Since ngModel updated it, we need to force it back. 
+      // Since ngModel updated it, we need to force it back.
       // We can use a small delay or manual reset.
       const _previousValue = this.items.find(i => i.id === item.id)?.supplyType;
       // Wait, item is reactive. If we show error, we must revert it.
-      // Actually, we can just find what it was before this change.
-      // But we don't have a reliable "previousState" for each row readily available without a lot of overhead.
-      // However, we can just filter it out or block the change.
-      
-      // I'll try to find the previous value from the initialData if it's there, 
+      // Actually, we can just find the previous value from the initialData if it's there,
       // otherwise we might need to track it.
+
       // For now, I'll just restore it to GOOD if all else fails, but better to keep track.
-      
+
       // Let's just find the item in this.items (it's already changed by ngModel)
       // and change it back.
       setTimeout(() => {
@@ -598,6 +610,41 @@ export class ReceivingDetailsPage implements OnInit {
     });
   }
 
+  onCancelOrder(): void {
+    if (!this.order || !this.canCancelOrder) {
+      return;
+    }
+
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to cancel this order? This action cannot be undone.',
+      header: 'Cancel Order',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Cancel Order',
+      rejectLabel: 'Keep Order',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.isCancellingOrder = true;
+        this.inventoryOrderApi.delete(this.order!.id).subscribe({
+          next: () => {
+            this.isCancellingOrder = false;
+            this.router.navigate(['/receiving'], {
+              queryParams: { toast: 'order-cancelled' },
+            });
+          },
+          error: (err) => {
+            this.isCancellingOrder = false;
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err?.error?.message || 'Failed to cancel order.',
+            });
+          },
+        });
+      },
+    });
+  }
+
   navigateToConfirm(): void {
     if (this.orderId) {
       this.router.navigate(['/receiving', this.orderId, 'confirm']);
@@ -614,3 +661,4 @@ export class ReceivingDetailsPage implements OnInit {
     }
   }
 }
+

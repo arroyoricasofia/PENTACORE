@@ -56,6 +56,7 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
   @Input() visible = false;
   @Input() warehouseId = '';
+  @Input() isTransferOrder = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() itemsSelected = new EventEmitter<SupplyItem[]>();
 
@@ -230,11 +231,15 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
   }
 
   onAddSelected(): void {
+    const selectedSupply = this.isTransferOrder
+      ? (this.selectedSupplyType as SupplyType)
+      : SupplyType.GOOD;
+
     const selected = this.allItems.filter(i => i.selected).map(i => ({
       ...i,
       variationId: Number(i.id),
       amount: 0,
-      supply: this.selectedSupplyType as SupplyType
+      supply: selectedSupply,
     }));
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
