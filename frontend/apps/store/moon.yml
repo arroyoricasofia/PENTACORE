@@ -14,6 +14,13 @@ dependsOn:
   - 'ui'
 
 tasks:
+  typecheck:
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'validators:build'
+      - 'ui:build'
+
   ng:
     command: 'pnpm exec ng'
 
@@ -35,7 +42,7 @@ tasks:
       - 'ui:build'
 
   watch:
-    command: 'pnpm exec ng build  store--watch --configuration development'
+    command: 'pnpm exec ng build store --watch --configuration development'
     options:
       runInCI: false
     deps:

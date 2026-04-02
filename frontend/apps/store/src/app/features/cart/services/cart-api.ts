@@ -27,6 +27,10 @@ export class CartApiService {
     return this.http.patch<void>(`${this.baseUrl}/decrement/${id}`, {});
   }
 
+  updateQuantity(id: number, quantity: number): Observable<void> {
+    return this.http.put<void>(`cart/${id}`, { quantity });
+  }
+
   toggleCheck(id: number): Observable<boolean> {
     return this.http.patch<boolean>(`${this.baseUrl}/check/${id}`, {});
   }

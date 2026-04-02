@@ -2,7 +2,7 @@
   <div class="content-wrapper">
     <div class="page-header">
       <p-button icon="pi pi-angle-left" (click)="navigateToPreviousPage()" (keydown.enter)="navigateToPreviousPage()"
-  (keydown.space)="navigateToPreviousPage()" variant="text" [rounded]="true"/>
+  (keydown.space)="navigateToPreviousPage()" variant="text" [rounded]="true" aria-label="Go back to cart"/>
       <h1>Checkout</h1>
     </div>
 
@@ -13,21 +13,44 @@
             <span class="card-title">Shipping Information</span>
           </div>
           <div class="card-content">
-            <div class="user-name mb-3">{{ userInfo.name }}</div>
+            <div class="user-name mb-3">{{ userName() }}</div>
             
             <div class="input-group mb-3">
               <label for="company">Company Name</label>
-              <input id="company" type="text" [(ngModel)]="userInfo.company" placeholder="Enter company name" />
+              <input 
+                id="company" 
+                pInputText
+                type="text" 
+                [ngModel]="userCompany()"
+                (ngModelChange)="userCompanyOverride.set($event)"
+                placeholder="Enter company name" 
+              />
             </div>
 
             <div class="input-group mb-4">
               <label for="address">Address</label>
-              <input type="text" [(ngModel)]="userInfo.address" placeholder="Enter shipping address" />
+              <p-autoComplete 
+                id="address"
+                [ngModel]="userAddress()" 
+                (ngModelChange)="userAddress.set($event)"
+                [suggestions]="filteredAddresses()" 
+                (completeMethod)="filterAddresses($event)"
+                placeholder="Enter shipping address"
+                [dropdown]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+              />
             </div>
 
-            <div class="contact-info mb-4">
-              <div>{{ userInfo.email }}</div>
-              <div>{{ userInfo.phone }}</div>
+            <div class="contact-info flex gap-4 mb-4">
+              <div class="input-group flex-1">
+                <label for="email">Email</label>
+                <input id="email" pInputText type="email" [ngModel]="userEmail()" (ngModelChange)="userEmail.set($event)" placeholder="Email"/>
+              </div>
+              <div class="input-group flex-1">
+                <label for="phone">Phone</label>
+                <input id="phone" pInputText type="tel" [ngModel]="userPhone()" (ngModelChange)="userPhone.set($event)" placeholder="Phone"/>
+              </div>
             </div>
 
             <!-- Fulfillment & Payment moved here -->
@@ -38,8 +61,25 @@
                   <p-button [outlined]="true" severity="secondary" (click)="onChangeFulfillment()" label="Change"/>
                 </div>
                 <div class="box-content">
-                  <div class="box-detail">{{ fulfillment.method }}</div>
-                <div class="box-subtext">Charge: ₱ {{ fulfillment.charge | number: '1.2-2' }}</div>
+                  <div class="box-detail flex align-items-center gap-2">
+                    {{ fulfillment.method }}
+                    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
+                        <span class="status-pill" [class.partial]="hasFulfillmentIssues()" [class.ready]="!hasFulfillmentIssues()">
+                            {{ hasFulfillmentIssues() ? 'Partial Stock' : 'Ready for Pickup' }}
+                        </span>
+                    }
+                  </div>
+                  @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
+                    <div class="box-detail font-bold mt-2">
+                        <i class="pi pi-building mr-1"></i>
+                        {{ checkoutStore.selectedWarehouse()?.name }}
+                    </div>
+                    <div class="box-subtext">
+                        {{ checkoutStore.selectedWarehouse()?.address?.cityMunicipality }}, {{ checkoutStore.selectedWarehouse()?.address?.province }}
+                    </div>
+                  } @else {
+                    <div class="box-subtext">Charge: ₱ {{ fulfillment.charge | number: '1.2-2' }}</div>
+                  }
                 </div>
                 
               </div>
@@ -57,7 +97,7 @@
           </div>
         </div>
 
-        @for (item of items; track item.id) {
+        @for (item of items(); track item.id) {
           <div class="card product-card">
             <div class="product-layout">
               <div class="product-img">
@@ -120,7 +160,7 @@
           </div>
           <div class="summary-content">
             <div class="summary-row">
-              <span>Subtotal ({{ items.length }} items)</span>
+              <span>Subtotal ({{ items().length }} items)</span>
               <span class="val">₱ {{ subtotal | number: '1.2-2' }}</span>
             </div>
             <div class="summary-row">
@@ -140,9 +180,175 @@
               <span class="total-val">₱ {{ total | number: '1.2-2' }}</span>
             </div>
 
-            <p-button class="proceed-btn" [rounded]="true" (click)="onProceed()" label="Proceed with Purchase"/>
+            <p-button class="proceed-btn" 
+                      [rounded]="true" 
+                      (click)="onProceed()" 
+                      [loading]="checkoutStore.isSubmitting()" 
+                      [disabled]="isCheckoutIncomplete() || checkoutStore.isSubmitting()"
+                      [label]="checkoutStore.isSubmitting() ? 'Processing...' : 'Proceed with Purchase'"/>
+            
+            @if (isCheckoutIncomplete()) {
+                <div class="validation-error text-red-500 mt-2 text-center text-xs">
+                    <i class="pi pi-exclamation-circle mr-1"></i>
+                    {{ validationMessage() }}
+                </div>
+            }
         </div>
       </div>
     </div>
   </div>
 </div>
+
+<!-- ======================= DIALOGS ======================= -->
+
+<!-- ADDRESS DIALOG -->
+<p-dialog header="Select Shipping Address" [(visible)]="showAddressDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '500px'}">
+  <div class="address-list flex flex-column gap-3 py-2">
+    @for (addr of checkoutStore.addresses(); track addr.id) {
+      <div class="address-item p-3 border-2 border-round cursor-pointer transition-all hover:surface-100 flex align-items-start gap-3"
+           [class.border-primary]="checkoutStore.shippingAddress()?.id === addr.id"
+           [class.border-200]="checkoutStore.shippingAddress()?.id !== addr.id"
+           tabindex="0"
+           (click)="selectAddress(addr)"
+           (keydown.enter)="selectAddress(addr)"
+           (keydown.space)="selectAddress(addr)">
+        <i class="pi pi-home text-xl mt-1" [class.text-primary]="checkoutStore.shippingAddress()?.id === addr.id" [class.text-400]="checkoutStore.shippingAddress()?.id !== addr.id"></i>
+        <div class="flex-grow-1">
+          <div class="font-bold text-900">{{ addr.street || 'No Street Address' }}</div>
+          <div class="text-sm text-600 mt-1">{{ addr.cityMunicipality }}, {{ addr.province }}</div>
+          @if (checkoutStore.shippingAddress()?.id === addr.id) {
+            <span class="text-xs font-bold text-primary mt-2 block"><i class="pi pi-check mr-1"></i>Selected Shipping Address</span>
+          }
+        </div>
+      </div>
+    }
+    @if (checkoutStore.addresses().length === 0) {
+        <div class="text-center p-4 text-500">
+            No save addresses found. Please enter your address manually in the checkout form.
+        </div>
+    }
+  </div>
+</p-dialog>
+
+
+<!-- FULFILLMENT DIALOG -->
+<p-dialog header="Delivery & Warehouse" [(visible)]="showFulfillmentDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '580px'}">
+  <div class="dialog-inner">
+    <span class="section-label">1. Choose Delivery Method</span>
+    <div class="selection-grid mb-5">
+      <!-- Delivery Card -->
+      <div class="selection-card" 
+           [class.active]="checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY"
+           tabindex="0"
+           (click)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)"
+           (keydown.enter)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)"
+           (keydown.space)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)">
+        <div class="icon-wrapper">
+          <i class="pi pi-truck"></i>
+        </div>
+        <div class="card-info">
+          <p class="card-title">Company Delivery</p>
+          <p class="card-desc">Direct to your doorstep. Safe & reliable transport.</p>
+        </div>
+        <span class="price-tag paid">₱ 150.00</span>
+        <div class="check-badge"><i class="pi pi-check"></i></div>
+      </div>
+
+      <!-- Pickup Card -->
+      <div class="selection-card" 
+           [class.active]="checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP"
+           tabindex="0"
+           (click)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)"
+           (keydown.enter)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)"
+           (keydown.space)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)">
+        <div class="icon-wrapper">
+          <i class="pi pi-map"></i>
+        </div>
+        <div class="card-info">
+          <p class="card-title">Store Pickup</p>
+          <p class="card-desc">Collect from our warehouse. Fast & convenient.</p>
+        </div>
+        <span class="price-tag free">FREE</span>
+        <div class="check-badge"><i class="pi pi-check"></i></div>
+      </div>
+    </div>
+
+    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP) {
+      <span class="section-label">2. Select Warehouse Location</span>
+      
+      <div class="warehouse-selection-container relative" style="min-height: 200px;">
+        @if (checkoutStore.isLoading()) {
+          <div class="loading-overlay flex justify-content-center align-items-center py-5">
+            <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" fill="var(--surface-ground)" animationDuration=".5s" />
+          </div>
+        }
+
+        <div class="warehouse-grid mt-2" [class.opacity-50]="checkoutStore.isLoading()">
+          @for (item of checkoutStore.warehousesWithStockStatus(); track item.warehouse.id) {
+            <div class="warehouse-card" 
+                 [class.active]="checkoutStore.selectedWarehouse()?.id === item.warehouse.id"
+                 [class.insufficient]="!item.isFullyStocked"
+                 tabindex="0"
+                 (click)="selectWarehouse(item.warehouse)"
+                 (keydown.enter)="selectWarehouse(item.warehouse)"
+                 (keydown.space)="selectWarehouse(item.warehouse)">
+              
+              <div class="card-info">
+                <div class="warehouse-name text-truncate" [title]="item.warehouse.name">{{ item.warehouse.name }}</div>
+              </div>
+              <div class="warehouse-sub text-truncate">
+                <i class="pi pi-map-marker"></i>
+                {{ item.warehouse.address?.cityMunicipality }}
+              </div>
+              
+              <div class="check-badge mini"><i class="pi pi-check"></i></div>
+            </div>
+          }
+        </div>
+        @if (checkoutStore.warehousesWithStockStatus().length === 0 && !checkoutStore.isLoading()) {
+          <div class="text-center p-5 text-500 border-2 border-dashed border-200 border-round">
+             <i class="pi pi-inbox text-4xl mb-3 block opacity-50"></i>
+             <div class="font-bold text-900 mb-1">No Fulfillment Locations Found</div>
+             <p class="text-sm line-height-3">We couldn't find any warehouses that can fulfill these items. Try adjusting your cart or quantities.</p>
+          </div>
+        }
+        </div>
+    }
+  </div>
+</p-dialog>
+
+<!-- PAYMENT DIALOG -->
+<p-dialog header="Select Payment Method" [(visible)]="showPaymentDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '480px'}">
+  <div class="dialog-inner">
+    <span class="section-label mb-3">Trusted Payment Options</span>
+    <div class="flex flex-column gap-3">
+       @for (pm of [PaymentMethod.GCASH, PaymentMethod.MAYA, PaymentMethod.VISA, PaymentMethod.MASTERCARD]; track pm) {
+          <div class="selection-card payment-card"
+               [class.active]="checkoutStore.paymentMethod() === pm"
+               tabindex="0"
+               (click)="selectPayment(pm)"
+               (keydown.enter)="selectPayment(pm)"
+               (keydown.space)="selectPayment(pm)">
+            <div class="icon-wrapper">
+              <i class="pi text-xl" 
+                 [class.pi-wallet]="pm === PaymentMethod.GCASH || pm === PaymentMethod.MAYA" 
+                 [class.pi-credit-card]="pm === PaymentMethod.VISA || pm === PaymentMethod.MASTERCARD"></i>
+            </div>
+            <div class="card-info">
+              <span class="card-title">{{ pm }}</span>
+              <span class="card-desc">Secure via {{ pm === PaymentMethod.GCASH ? 'GCash' : (pm === PaymentMethod.MAYA ? 'Maya' : 'Standard Gateway') }}</span>
+            </div>
+            <div class="check-badge"><i class="pi pi-check"></i></div>
+          </div>
+       }
+    </div>
+    
+    <div class="mt-4 p-3 surface-50 border-round flex align-items-center gap-3">
+        <i class="pi pi-shield text-blue-600 text-xl"></i>
+        <div class="text-xs text-700">
+            Your payment information is encrypted and processed securely. We do not store your full card details.
+        </div>
+    </div>
+  </div>
+</p-dialog>
+

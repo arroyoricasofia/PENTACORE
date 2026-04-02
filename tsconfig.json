@@ -45,7 +45,9 @@
       "@pentacore/utils": ["./packages/utils/dist"],
       "@pentacore/utils/*": ["./packages/utils/dist/*"],
       "@pentacore/validators": ["./packages/validators/dist"],
-      "@pentacore/validators/*": ["./packages/validators/dist/*"]
+      "@pentacore/validators/*": ["./packages/validators/dist/*"],
+      "@pentacore/ui": ["./frontend/dist/ui"],
+      "@pentacore/ui/*": ["./frontend/dist/ui/*"]
     }
   }
 }

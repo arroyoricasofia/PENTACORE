@@ -226,7 +226,13 @@ export class CustomerOrdersService {
 
       // 6. Reserve stock
       for (const item of orderItemsData) {
-        await this.stocks.reserveStock(data.warehouseId, item.variationId, item.quantity, trx)
+        await this.stocks.reserveStock(
+          data.warehouseId,
+          item.variationId,
+          item.quantity,
+          trx,
+          SupplyType.GOOD
+        )
       }
 
       await trx.commit()
@@ -313,7 +319,8 @@ export class CustomerOrdersService {
                 order.warehouseId!,
                 item.variationId!,
                 item.quantity!,
-                trx
+                trx,
+                { allowPartial: true }
               )
             }
           }
@@ -362,7 +369,8 @@ export class CustomerOrdersService {
               order.warehouseId!,
               item.variationId!,
               item.quantity!,
-              trx
+              trx,
+              { allowPartial: true }
             )
           }
 
@@ -394,7 +402,8 @@ export class CustomerOrdersService {
               order.warehouseId!,
               newItem.variationId,
               newItem.quantity,
-              trx
+              trx,
+              SupplyType.GOOD
             )
           }
 
@@ -472,7 +481,13 @@ export class CustomerOrdersService {
       )
 
       for (const item of order.items) {
-        await this.stocks.unreserveStock(order.warehouseId!, item.variationId!, item.quantity!, trx)
+        await this.stocks.unreserveStock(
+          order.warehouseId!,
+          item.variationId!,
+          item.quantity!,
+          trx,
+          { allowPartial: true }
+        )
       }
 
       await trx.commit()

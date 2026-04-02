@@ -1,16 +1,26 @@
 import {computed, inject, Injectable, PLATFORM_ID, signal} from '@angular/core'
-import {finalize, of, switchMap, tap} from 'rxjs'
+import {finalize, of, Subject, switchMap, tap} from 'rxjs'
 import { User } from '@pentacore/models'
 import { ChangePasswordRequest, LoginRequest, RegisterRequest, UpdateCustomerRequest } from '@pentacore/validators'
 import {AuthApiService} from '../../features/auth/services/auth-api';
 import {isPlatformBrowser} from '@angular/common';
 import {environment} from '../../../environments/environment';
 
+export enum AuthEventType {
+  LOGIN = 'LOGIN',
+  LOGOUT = 'LOGOUT',
+  REGISTER = 'REGISTER',
+  CHECK_AUTH = 'CHECK_AUTH',
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private platformId = inject(PLATFORM_ID)
 
   private authApi = inject(AuthApiService)
+
+  private authEvents$ = new Subject<{ type: AuthEventType; user: User | null }>()
+  authEvents = this.authEvents$.asObservable()
 
   private _currentUser = signal<User | null>(null)
 
@@ -37,20 +47,27 @@ export class AuthService {
   checkAuth() {
     return this.authApi.status().pipe(
       tap(({ authenticated, user }) => {
-        this._currentUser.set(authenticated ? user : null)
+        this._currentUser.set(authenticated ? user : null);
+        this.authEvents$.next({ type: AuthEventType.CHECK_AUTH, user: authenticated ? user : null });
       })
     )
   }
 
   login(dto: LoginRequest) {
     return this.authApi.login(dto).pipe(
-      tap(({ user }) => this._currentUser.set(user))
+      tap(({ user }: { user: User }) => {
+          this._currentUser.set(user);
+          this.authEvents$.next({ type: AuthEventType.LOGIN, user });
+      })
     )
   }
 
   register(dto: RegisterRequest) {
     return this.authApi.register(dto).pipe(
-      tap(({ user }) => this._currentUser.set(user))
+      tap(({ user }: { user: User }) => {
+          this._currentUser.set(user);
+          this.authEvents$.next({ type: AuthEventType.REGISTER, user });
+      })
     )
   }
 
@@ -60,7 +77,10 @@ export class AuthService {
 
   logout() {
     return this.authApi.logout().pipe(
-      finalize(() => this._currentUser.set(null))
+      finalize(() => {
+          this._currentUser.set(null);
+          this.authEvents$.next({ type: AuthEventType.LOGOUT, user: null });
+      })
     )
   }
 

@@ -72,6 +72,7 @@ export * from './warehouse/warehouse_index_params.validator.js'
 export * from './warehouse/warehouse_create_request.validator.js'
 export * from './warehouse/warehouse_staff_request.validator.js'
 export * from './warehouse/warehouse_update_request.validator.js'
+export * from './warehouse/warehouse_availability_request.validator.js'
 
 // return_policy
 export * from './return_policy/return_policy_create.request.validator.js'
