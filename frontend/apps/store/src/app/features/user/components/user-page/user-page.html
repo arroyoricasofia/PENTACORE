@@ -1,47 +1,49 @@
-<div class="page-wrapper">
-  <!-- ── Page Header ─────────────────────────────────────────────────────── -->
-  <div class="page-header">
-    <h1 class="page-title">My Profile</h1>
-    <p-button label="Edit Profile" (onClick)="onEditProfile()" severity="secondary" />
+@if (profile(); as p) {
+  <div class="page-wrapper">
+    <!-- ── Page Header ─────────────────────────────────────────────────────── -->
+    <div class="page-header">
+      <h1 class="page-title">My Profile</h1>
+      <p-button label="Edit Profile" (onClick)="onEditProfile()" severity="secondary" />
+    </div>
+
+    <!-- ── Profile Card ────────────────────────────────────────────────────── -->
+    <div class="profile-card">
+      <div class="profile-field">
+        <span class="field-label">Full Name</span>
+        <span class="field-value">{{ p.fullName }}</span>
+      </div>
+
+      <div class="profile-field">
+        <span class="field-label">Company Name</span>
+        <span class="field-value">{{ p.companyName }}</span>
+      </div>
+
+      <div class="profile-field">
+        <span class="field-label">Email Address</span>
+        <span class="field-value">{{ p.email }}</span>
+      </div>
+
+      <div class="profile-field">
+        <span class="field-label">Mobile Number</span>
+        <span class="field-value">{{ p.mobileNumber }}</span>
+      </div>
+
+      <div class="profile-field">
+        <span class="field-label">Address</span>
+        <span class="field-value">{{ p.address }}</span>
+      </div>
+
+      <div class="card-footer">
+        <p-button label="Change Password" (onClick)="onChangePassword()" severity="secondary" />
+      </div>
+    </div>
   </div>
 
-  <!-- ── Profile Card ────────────────────────────────────────────────────── -->
-  <div class="profile-card">
-    <div class="profile-field">
-      <span class="field-label">Full Name</span>
-      <span class="field-value">{{ profile.fullName }}</span>
-    </div>
-
-    <div class="profile-field">
-      <span class="field-label">Company Name</span>
-      <span class="field-value">{{ profile.companyName }}</span>
-    </div>
-
-    <div class="profile-field">
-      <span class="field-label">Email Address</span>
-      <span class="field-value">{{ profile.email }}</span>
-    </div>
-
-    <div class="profile-field">
-      <span class="field-label">Mobile Number</span>
-      <span class="field-value">{{ profile.mobileNumber }}</span>
-    </div>
-
-    <div class="profile-field">
-      <span class="field-label">Address</span>
-      <span class="field-value">{{ profile.address }}</span>
-    </div>
-
-    <div class="card-footer">
-      <p-button label="Change Password" (onClick)="onChangePassword()" severity="secondary" />
-    </div>
-  </div>
-</div>
-
-<app-edit-profile-modal
-  [(visible)]="showEditProfile"
-  [profile]="profile"
-  (profileSaved)="onProfileSaved($event)"
-></app-edit-profile-modal>
+  <app-edit-profile-modal
+    [(visible)]="showEditProfile"
+    [profile]="p"
+    (profileSaved)="onProfileSaved($event)"
+  ></app-edit-profile-modal>
+}
 
 <app-edit-password-modal [(visible)]="showChangePassword"></app-edit-password-modal>

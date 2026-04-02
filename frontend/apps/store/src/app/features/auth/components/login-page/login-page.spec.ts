@@ -2,6 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { LoginPage } from './login-page';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../../../../core/services/auth-service';
+import { MessageService } from 'primeng/api';
+import { vi } from 'vitest';
 
 describe('LoginPage', () => {
   let component: LoginPage;
@@ -10,7 +13,11 @@ describe('LoginPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [LoginPage],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { login: vi.fn() } },
+        MessageService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(LoginPage);

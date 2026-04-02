@@ -104,8 +104,8 @@ export class CustomersService {
       await customer.customerProfile.save()
     }
 
-    logger.info('customer profile updated', { id })
-    return customer.customerProfile
+    await customer.load('customerProfile')
+    return customer
   }
 
   async deleteCustomer(id: string) {

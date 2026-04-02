@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   AbstractControl,
@@ -13,6 +13,8 @@ import { ButtonModule } from 'primeng/button';
 import { PasswordModule } from 'primeng/password';
 import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
+import { AuthService } from '../../../../core/services/auth-service';
+import { finalize } from 'rxjs';
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
   const newPassword = control.get('newPassword')?.value;
@@ -39,12 +41,15 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
 })
 export class SettingsPage implements OnInit {
   private titleService = inject(Title);
+  private fb = inject(FormBuilder);
+  protected authService = inject(AuthService);
+
+  isLoading = signal(false);
+  statusMessage = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
 
   ngOnInit(): void {
     this.titleService.setTitle('Settings | Pentacore');
   }
-
-  private fb = inject(FormBuilder);
 
   activeSection = 'profile';
 
@@ -75,7 +80,41 @@ export class SettingsPage implements OnInit {
   onSavePassword(): void {
     this.passwordForm.markAllAsTouched();
     if (this.passwordForm.invalid) return;
-    console.log('Password changed:', this.passwordForm.value);
-    this.passwordForm.reset();
+
+    this.isLoading.set(true);
+    this.statusMessage.set(null);
+
+    const { currentPassword, newPassword, confirmPassword } = this.passwordForm.value;
+
+    this.authService
+      .changePassword({
+        password: currentPassword,
+        newPassword,
+        confirmPassword,
+      })
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: () => {
+          this.statusMessage.set({
+            severity: 'success',
+            text: 'Password updated successfully.',
+          });
+          this.passwordForm.reset();
+        },
+        error: (err) => {
+          let errorMessage = 'Failed to update password. Please try again.';
+          if (typeof err.error === 'string') {
+            errorMessage = err.error;
+          } else if (err.error?.message) {
+            errorMessage = err.error.message;
+          } else if (err.message) {
+            errorMessage = err.message;
+          }
+          this.statusMessage.set({
+            severity: 'error',
+            text: errorMessage,
+          });
+        },
+      });
   }
 }

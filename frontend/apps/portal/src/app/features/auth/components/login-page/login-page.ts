@@ -66,9 +66,10 @@ export class LoginPage implements OnInit {
         this.loading.set(false);
         this.router.navigate(['dashboard']);
       },
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
-        this.serverError.set('An Error Occurred, please try again');
+        const errorMessage = err.error?.message || 'Invalid email or password. Please try again.';
+        this.serverError.set(errorMessage);
       },
     });
   }

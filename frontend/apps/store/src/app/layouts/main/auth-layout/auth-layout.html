@@ -8,9 +8,9 @@
           <a routerLink="/about" class="nav-item">ABOUT US</a>
           <button type="button" (click)="showContactDialog()" class="nav-item">CONTACT US</button>
           <a routerLink="/" class="nav-item">STORE</a>
-          <a routerLink="/" class="nav-item">MY ORDERS</a>
-          <a routerLink="/" class="nav-item">REWARDS</a>
-          <a routerLink="/" class="nav-item">{{ this.auth.formattedName() }}</a>
+          <a routerLink="/account/orders" class="nav-item">MY ORDERS</a>
+          <a routerLink="/account/rewards" class="nav-item">REWARDS</a>
+          <a routerLink="/account/user" class="nav-item">{{ this.auth.formattedName() }}</a>
         } @else {
           <a routerLink="/" class="nav-item">STORE</a>
           <a routerLink="/about" class="nav-item">ABOUT US</a>

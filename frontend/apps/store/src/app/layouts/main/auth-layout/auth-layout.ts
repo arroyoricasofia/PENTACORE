@@ -21,8 +21,9 @@ export class AuthLayout {
   }
 
   onLogout() {
-    this.auth.logout().subscribe(() => {
-      this.router.navigate(['auth/login']);
+    this.auth.logout().subscribe({
+      next: () => this.router.navigate(['/']),
+      error: () => this.router.navigate(['/'])
     });
   }
 }

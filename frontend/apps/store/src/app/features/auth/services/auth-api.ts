@@ -5,8 +5,9 @@ import {
   ChangePasswordRequest,
   LoginRequest,
   RegisterRequest,
+  UpdateCustomerRequest,
 } from '@pentacore/validators';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import {createParams} from '../../../shared/utils/create-params';
 
 
@@ -56,6 +57,12 @@ export class AuthApiService {
 
   changePassword(dto: ChangePasswordRequest): Observable<void> {
     return this.http.patch<void>('change-password', dto);
+  }
+
+  updateProfile(id: string, dto: UpdateCustomerRequest): Observable<User> {
+    return this.http
+      .patch<User | { data: User }>(`customers/${id}`, dto)
+      .pipe(map((res) => (res && 'data' in res ? res.data : res)));
   }
 
   getRedirectUrl(provider: string): Observable<string> {

@@ -53,8 +53,8 @@ export class AuthService {
     const isPasswordValid = await hash.verify(user.password, request.password)
 
     if (!isPasswordValid) {
-      logger.error('Passwords do not match')
-      throw new Exception('Passwords do not match', { status: 400 })
+      logger.error('Current password is incorrect', { email: user.email })
+      throw new Exception('Current password is incorrect', { status: 400 })
     }
 
     user.password = request.newPassword

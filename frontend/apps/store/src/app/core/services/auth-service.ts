@@ -1,7 +1,7 @@
-﻿import {computed, inject, Injectable, PLATFORM_ID, signal} from '@angular/core'
-import {of, switchMap, tap} from 'rxjs'
+import {computed, inject, Injectable, PLATFORM_ID, signal} from '@angular/core'
+import {finalize, of, switchMap, tap} from 'rxjs'
 import { User } from '@pentacore/models'
-import { LoginRequest, RegisterRequest } from '@pentacore/validators'
+import { ChangePasswordRequest, LoginRequest, RegisterRequest, UpdateCustomerRequest } from '@pentacore/validators'
 import {AuthApiService} from '../../features/auth/services/auth-api';
 import {isPlatformBrowser} from '@angular/common';
 import {environment} from '../../../environments/environment';
@@ -60,8 +60,20 @@ export class AuthService {
 
   logout() {
     return this.authApi.logout().pipe(
-      tap(() => this._currentUser.set(null))
+      finalize(() => this._currentUser.set(null))
     )
+  }
+
+  changePassword(dto: ChangePasswordRequest) {
+    return this.authApi.changePassword(dto)
+  }
+
+  updateProfile(id: string, dto: UpdateCustomerRequest) {
+    return this.authApi.updateProfile(id, dto).pipe(
+      tap((user) => {
+        this._currentUser.set(user);
+      })
+    );
   }
 
   hasRole(...roles: string[]) {
