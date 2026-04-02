@@ -8,6 +8,7 @@ import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
 import Variation from '#models/variation'
 import StocksService from '#services/stocks_service'
+import { toError } from '#helpers/to_error'
 import { CustomerOrderStatus, CouponType, DeliveryMethod, SupplyType } from '@pentacore/models'
 import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators'
 import { DateTime } from 'luxon'
@@ -154,11 +155,13 @@ export class QuotationsService {
       await order.load('statusHistory')
       await order.load('items')
       return order
-    } catch (error) {
+    } catch (error: unknown) {
+      const parsedError = toError(error)
+
       if (typeof trx !== 'undefined') await trx.rollback()
       logger.error('Error in QuotationsService.store', {
-        message: error.message,
-        stack: error.stack,
+        message: parsedError.message,
+        stack: parsedError.stack,
         request,
       })
       throw error

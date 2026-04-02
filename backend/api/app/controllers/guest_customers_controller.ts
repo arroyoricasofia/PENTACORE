@@ -8,6 +8,7 @@ import {
   GuestCustomerIndexRequestSchema,
   UuidSchema,
 } from '@pentacore/validators'
+import { toError } from '#helpers/to_error'
 
 @inject()
 export default class GuestCustomersController {
@@ -42,25 +43,27 @@ export default class GuestCustomersController {
       const guestCustomer = await this.guestCustomers.store(validateRequest.data)
       logger.info('GuestCustomersController store succeeded', { guestCustomerId: guestCustomer.id })
       return response.created({ data: guestCustomer })
-    } catch (error) {
+    } catch (error: unknown) {
+      const parsedError = toError(error) as Error & { code?: string }
+
       logger.error('GuestCustomersController store failed', {
-        message: error.message,
-        code: error.code,
+        message: parsedError.message,
+        code: parsedError.code,
       })
 
       // Handle duplicate email specifically (Pre-check or Database constraint)
-      if (error.code === 'E_DUPLICATE_EMAIL' || error.code === '23505') {
+      if (parsedError.code === 'E_DUPLICATE_EMAIL' || parsedError.code === '23505') {
         return response.conflict({
           message:
             'A user with this email address already exists. Please use a different email or proceed as an existing customer.',
-          error: error.message,
+          error: parsedError.message,
         })
       }
 
       return response.internalServerError({
         message:
           'Failed to create guest customer. Please ensure all required fields are provided correctly.',
-        error: error.message,
+        error: parsedError.message,
       })
     }
   }

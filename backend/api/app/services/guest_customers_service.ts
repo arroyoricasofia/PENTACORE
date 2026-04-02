@@ -8,6 +8,7 @@ import {
   type GuestCustomerUpdateRequest,
   type GuestCustomerIndexRequest,
 } from '@pentacore/validators'
+import { toError } from '#helpers/to_error'
 
 export class GuestCustomersService {
   async index(payload: GuestCustomerIndexRequest) {
@@ -43,10 +44,13 @@ export class GuestCustomersService {
       const existingUser = await User.query().where('email', emailToUse).first()
       if (existingUser) {
         logger.warn('Attempted to create guest customer with existing email', { email: emailToUse })
-        const error = new Error('A user with this email address already exists.')
-        // @ts-ignore
-        error.code = 'E_DUPLICATE_EMAIL'
-        throw error
+        const duplicateEmailError = new Error(
+          'A user with this email address already exists.'
+        ) as Error & {
+          code?: string
+        }
+        duplicateEmailError.code = 'E_DUPLICATE_EMAIL'
+        throw duplicateEmailError
       }
     }
 
@@ -89,11 +93,13 @@ export class GuestCustomersService {
         logger.info('Successfully created guest customer', { userId: user.id })
         return user
       })
-    } catch (error) {
+    } catch (error: unknown) {
+      const parsedError = toError(error) as Error & { code?: string }
+
       logger.error('Failed to create guest customer', {
-        error: error.message,
-        code: error.code,
-        stack: error.stack,
+        error: parsedError.message,
+        code: parsedError.code,
+        stack: parsedError.stack,
         payload,
       })
       throw error // Re-throw to let the controller handle it

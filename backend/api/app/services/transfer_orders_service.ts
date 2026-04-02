@@ -102,6 +102,15 @@ export default class TransferOrdersService {
       logger.info('unreserving stock from origin warehouse')
       await inventoryOrder.load('items')
       for (const item of inventoryOrder.items) {
+        logger.info('Transfer confirm unreserve attempt', {
+          orderId,
+          transferOrderId: transferOrder.id,
+          fromWarehouseId: transferOrder.fromWarehouseId,
+          variationId: item.variationId,
+          supply: item.supply,
+          expectedAmount: item.expectedAmount,
+        })
+
         await this.stocks.unreserveStock(
           transferOrder.fromWarehouseId,
           item.variationId,
@@ -128,6 +137,19 @@ export default class TransferOrdersService {
             (item.receivedGood || 0) + (item.receivedSemiDamaged || 0) + (item.receivedDamaged || 0)
 
           if (totalReceived > 0) {
+            logger.info('Transfer confirm source deduction (expected item)', {
+              orderId,
+              transferOrderId: transferOrder.id,
+              fromWarehouseId: transferOrder.fromWarehouseId,
+              itemId: item.itemId,
+              variationId: orderItem.variationId,
+              expectedSupply: orderItem.supply,
+              totalReceived,
+              receivedGood: item.receivedGood || 0,
+              receivedSemiDamaged: item.receivedSemiDamaged || 0,
+              receivedDamaged: item.receivedDamaged || 0,
+            })
+
             await this.stocks.updateStock(
               transferOrder.fromWarehouseId,
               orderItem.variationId,
@@ -145,6 +167,15 @@ export default class TransferOrdersService {
 
         // Unexpected items are not reserved; deduct directly by entered received buckets.
         if (item.receivedGood && item.receivedGood > 0) {
+          logger.info('Transfer confirm source deduction (unexpected item)', {
+            orderId,
+            transferOrderId: transferOrder.id,
+            fromWarehouseId: transferOrder.fromWarehouseId,
+            variationId: item.variationId,
+            supply: SupplyType.GOOD,
+            quantity: item.receivedGood,
+          })
+
           await this.stocks.updateStock(
             transferOrder.fromWarehouseId,
             item.variationId,
@@ -158,6 +189,15 @@ export default class TransferOrdersService {
         }
 
         if (item.receivedSemiDamaged && item.receivedSemiDamaged > 0) {
+          logger.info('Transfer confirm source deduction (unexpected item)', {
+            orderId,
+            transferOrderId: transferOrder.id,
+            fromWarehouseId: transferOrder.fromWarehouseId,
+            variationId: item.variationId,
+            supply: SupplyType.SEMI_DAMAGED,
+            quantity: item.receivedSemiDamaged,
+          })
+
           await this.stocks.updateStock(
             transferOrder.fromWarehouseId,
             item.variationId,
@@ -171,6 +211,15 @@ export default class TransferOrdersService {
         }
 
         if (item.receivedDamaged && item.receivedDamaged > 0) {
+          logger.info('Transfer confirm source deduction (unexpected item)', {
+            orderId,
+            transferOrderId: transferOrder.id,
+            fromWarehouseId: transferOrder.fromWarehouseId,
+            variationId: item.variationId,
+            supply: SupplyType.DAMAGED,
+            quantity: item.receivedDamaged,
+          })
+
           await this.stocks.updateStock(
             transferOrder.fromWarehouseId,
             item.variationId,
