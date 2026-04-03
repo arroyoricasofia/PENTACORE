@@ -8,5 +8,9 @@ export const WarehouseIndexParamsSchema = z.object({
     managedBy: z.string().uuid().optional(),
     location: z.string().optional(),
     cityMunicipality: z.string().optional(),
+    ordersInMin: z.coerce.number().optional(),
+    ordersInMax: z.coerce.number().optional(),
+    ordersOutMin: z.coerce.number().optional(),
+    ordersOutMax: z.coerce.number().optional(),
 })
 export type WarehouseIndexParams = z.infer<typeof WarehouseIndexParamsSchema>
