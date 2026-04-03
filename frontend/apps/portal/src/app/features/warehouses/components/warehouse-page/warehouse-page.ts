@@ -153,6 +153,10 @@ export class WarehousePage implements OnInit {
         status: filters.warehouseStatus ? [filters.warehouseStatus === 'operational' ? 'active' : 'inactive'] : undefined,
         managedBy: filters.managedBy || undefined,
         location: filters.location || undefined,
+        ordersInMin: filters.ordersInMin !== null ? filters.ordersInMin : undefined,
+        ordersInMax: filters.ordersInMax !== null ? filters.ordersInMax : undefined,
+        ordersOutMin: filters.ordersOutMin !== null ? filters.ordersOutMin : undefined,
+        ordersOutMax: filters.ordersOutMax !== null ? filters.ordersOutMax : undefined,
     };
 
     this.loadWarehouses(params);

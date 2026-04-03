@@ -247,6 +247,7 @@ export class CreateWarehouse implements OnInit {
   }
 
   get staffNameOptions() {
+    if (!Array.isArray(this.employees)) return [];
     return this.employees.map((e) => ({
       label: `${e.firstName} ${e.lastName}`,
       value: e.id,
@@ -374,7 +375,10 @@ export class CreateWarehouse implements OnInit {
 
     const staffToAdd = currentStaffIds
         .filter((id): id is string => !this.originalStaffIds.includes(id as string))
-        .map((id): { id: string; action: 'add' } => ({ id: id as string, action: 'add' as const }));
+        .map((id): { id: string; action: 'add'; role?: string } => {
+            const memberRole = this.form.value.staff.find((s: { name: string; role: string }) => s.name === id)?.role;
+            return { id: id as string, action: 'add' as const, role: memberRole };
+        });
 
     const staffToRemove = this.originalStaffIds
         .filter((id): id is string => !currentStaffIds.includes(id as string))

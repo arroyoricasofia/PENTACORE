@@ -89,12 +89,11 @@ export class WarehouseDetailsPage implements OnInit {
           staff: staff.map((s: User) => ({
             id: s.id,
             name: `${s.firstName} ${s.lastName}`,
-            role: s.roles && s.roles.length > 0 
+            role: (s as any).$extras?.pivot_role || (s.roles && s.roles.length > 0 
                 ? s.roles.map(r => r.roleName).join(', ') 
-                : (s.userType || 'Staff Member'),
-            // Backend limitation: createdAt is available on the User model but is not selected
-            // in the staff query. Using it if present, otherwise null.
-            dateAdded: s.createdAt ? new Date(s.createdAt) : null,
+                : (s.userType || 'Staff Member')),
+            // Use pivot creation date (actual assignment date) over account creation date
+            dateAdded: (s as any).$extras?.pivot_created_at ? new Date((s as any).$extras.pivot_created_at) : (s.createdAt ? new Date(s.createdAt) : null),
           })),
         };
 
