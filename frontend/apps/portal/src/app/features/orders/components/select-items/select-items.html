@@ -1,5 +1,6 @@
 <p-dialog
   [(visible)]="visible"
+  (onHide)="visibleChange.emit(false)"
   [modal]="true"
   [closable]="true"
   [draggable]="false"
@@ -7,103 +8,148 @@
   header="Search Items"
 >
   <div class="modal-body">
-    <div class="search-section">
-      <p-inputGroup class="search-wrapper">
-        <p-inputGroupAddon><i class="pi pi-search"></i></p-inputGroupAddon>
-        <input pInputText [(ngModel)]="searchQuery" placeholder="Search..." />
-      </p-inputGroup>
-      <p-select
-        [(ngModel)]="selectedWarehouse"
-        [options]="warehouseOptions"
-        placeholder="All Warehouses"
-        styleClass="warehouse-select"
-      />
-    </div>
+    @if (!selectedInventory) {
+      <div class="search-section">
+        <p-iconField iconPosition="left" class="w-full">
+          <p-inputIcon class="pi pi-search" />
+          <input 
+            pInputText 
+            (input)="onSearch($event)" 
+            placeholder="Search items by name or SKU..." 
+            class="w-full"
+          />
+        </p-iconField>
+      </div>
 
-    <div class="product-info">
-      <div class="details">
-        <h3>{{ product.name }}</h3>
-        <p>{{ product.description }}</p>
-        <p class="sku">{{ product.sku }}</p>
+      <p-table 
+        [value]="searchResults" 
+        [loading]="loading"
+        styleClass="mt-4 p-datatable-sm" 
+        [paginator]="true" 
+        [rows]="5"
+        selectionMode="single"
+        (onRowSelect)="selectResult($any($event).data)"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th>SKU</th>
+            <th>Name</th>
+            <th>Price</th>
+            <th>Usable</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-inv>
+          <tr [pSelectableRow]="inv" class="cursor-pointer">
+            <td>{{ inv.variation?.sku }}</td>
+            <td>{{ inv.variation?.product?.name }}</td>
+            <td>₱ {{ (inv.variation?.price || 0) | number: '1.2-2' }}</td>
+            <td>{{ inv.good }}</td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="4" class="text-center p-4 text-gray-500">
+              @if (!warehouseId) {
+                Please select a warehouse on the main form first.
+              } @else if (hasSearched) {
+                No items found for "{{ searchQuery }}".
+              } @else {
+                Search for items to add to the quotation.
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    } @else {
+      <!-- Selected Item View -->
+      <div class="mb-4">
+        <p-button icon="pi pi-arrow-left" label="Back to Search" [text]="true" size="small" (click)="selectedInventory = null"></p-button>
       </div>
-      <div class="pricing-status">
-        <div class="price">Php. {{ product.basePrice | number: '1.2-2' }}</div>
-        <ul class="status-legend">
-          <li><span class="dot usable"></span> Usable</li>
-          <li><span class="dot semi-damaged"></span> Semi-Damaged</li>
-          <li><span class="dot damaged"></span> Damaged</li>
-        </ul>
+      <div class="product-info">
+        <div class="details">
+          <h3>{{ selectedInventory.variation?.product?.name }}</h3>
+          <p>{{ selectedInventory.variation?.product?.description }}</p>
+          <p class="sku">{{ selectedInventory.variation?.sku }}</p>
+        </div>
+        <div class="pricing-status">
+          <div class="price">Php. {{ (selectedInventory.variation?.price || 0) | number: '1.2-2' }}</div>
+          <ul class="status-legend">
+            <li><span class="dot usable"></span> Usable</li>
+            <li><span class="dot semi-damaged"></span> Semi-Damaged</li>
+            <li><span class="dot damaged"></span> Damaged</li>
+          </ul>
+        </div>
       </div>
-    </div>
 
     <div class="selection-section">
       <span class="section-label">Select Stock Type <span class="required">*</span></span>
       <div class="stock-cards">
         <div
           class="card usable"
-          [class.active]="selectedStockType === 'usable'"
+          [class.active]="selectedSupply === SupplyTypeEnum.GOOD"
           tabindex="0"
-          (click)="selectStock('usable')"
-          (keydown.enter)="selectStock('usable')"
+          (click)="selectSupply(SupplyTypeEnum.GOOD)"
+          (keydown.enter)="selectSupply(SupplyTypeEnum.GOOD)"
         >
           <h4>Usable Stock</h4>
-          <p class="available">Available: 120</p>
+          <p class="available">Available: {{ selectedInventory.good }}</p>
           <p class="price-type">Store Price</p>
         </div>
         <div
           class="card semi-damaged"
-          [class.active]="selectedStockType === 'semi-damaged'"
+          [class.active]="selectedSupply === SupplyTypeEnum.SEMI_DAMAGED"
           tabindex="0"
-          (click)="selectStock('semi-damaged')"
-          (keydown.enter)="selectStock('semi-damaged')"
+          (click)="selectSupply(SupplyTypeEnum.SEMI_DAMAGED)"
+          (keydown.enter)="selectSupply(SupplyTypeEnum.SEMI_DAMAGED)"
         >
           <h4>Semi-Damaged</h4>
-          <p class="available">Available: 30</p>
+          <p class="available">Available: {{ selectedInventory.semiDamaged }}</p>
           <p class="price-type custom">Custom Price</p>
         </div>
         <div
           class="card damaged"
-          [class.active]="selectedStockType === 'damaged'"
+          [class.active]="selectedSupply === SupplyTypeEnum.DAMAGED"
           tabindex="0"
-          (click)="selectStock('damaged')"
-          (keydown.enter)="selectStock('damaged')"
+          (click)="selectSupply(SupplyTypeEnum.DAMAGED)"
+          (keydown.enter)="selectSupply(SupplyTypeEnum.DAMAGED)"
         >
           <h4>Damaged</h4>
-          <p class="available">Available: 10</p>
+          <p class="available">Available: {{ selectedInventory.damaged }}</p>
           <p class="price-type custom">Custom Price</p>
         </div>
       </div>
     </div>
 
-    <div class="input-section">
-      <div class="input-group">
-        <label for="quantity">Quantity</label>
-        <input
-          id="quantity"
-          pInputText
-          type="number"
-          [(ngModel)]="quantity"
-          (ngModelChange)="calculateTotal()"
-          placeholder="0"
-        />
+      <div class="input-section">
+        <div class="input-group">
+          <label for="quantity">Quantity</label>
+          <input
+            id="quantity"
+            pInputText
+            type="number"
+            [(ngModel)]="quantity"
+            (ngModelChange)="calculateTotal()"
+            placeholder="0"
+          />
+        </div>
+        <div class="input-group">
+          <label for="price">Price per quantity</label>
+          <input
+            id="price"
+            pInputText
+            type="number"
+            [(ngModel)]="price"
+            (ngModelChange)="calculateTotal()"
+            placeholder="0.00"
+          />
+        </div>
       </div>
-      <div class="input-group">
-        <label for="price">Price</label>
-        <input
-          id="price"
-          pInputText
-          type="number"
-          [(ngModel)]="price"
-          (ngModelChange)="calculateTotal()"
-          placeholder="0.00"
-        />
-      </div>
-    </div>
 
-    <div class="total-bar">
-      <span>Total</span>
-      <span>₱ {{ total | number: '1.2-2' }}</span>
-    </div>
+      <div class="total-bar">
+        <span>Total</span>
+        <span>₱ {{ total | number: '1.2-2' }}</span>
+      </div>
+    } <!-- End of @else (selectedInventory) -->
   </div>
 
   <ng-template pTemplate="footer">

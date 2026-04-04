@@ -8,6 +8,7 @@ import {
   GuestCustomerIndexRequestSchema,
   UuidSchema,
 } from '@pentacore/validators'
+import { toError } from '#helpers/to_error'
 
 @inject()
 export default class GuestCustomersController {
@@ -32,13 +33,39 @@ export default class GuestCustomersController {
     const validateRequest = GuestCustomerCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid parameters for GuestCustomersController store', validateRequest.error)
+      logger.error('Invalid parameters for GuestCustomersController store', {
+        errors: validateRequest.error.format(),
+      })
       return response.badRequest(validateRequest.error)
     }
 
-    const guestCustomer = await this.guestCustomers.store(validateRequest.data)
-    logger.info('GuestCustomersController store succeeded', { guestCustomerId: guestCustomer.id })
-    return response.created({ data: guestCustomer })
+    try {
+      const guestCustomer = await this.guestCustomers.store(validateRequest.data)
+      logger.info('GuestCustomersController store succeeded', { guestCustomerId: guestCustomer.id })
+      return response.created({ data: guestCustomer })
+    } catch (error: unknown) {
+      const parsedError = toError(error) as Error & { code?: string }
+
+      logger.error('GuestCustomersController store failed', {
+        message: parsedError.message,
+        code: parsedError.code,
+      })
+
+      // Handle duplicate email specifically (Pre-check or Database constraint)
+      if (parsedError.code === 'E_DUPLICATE_EMAIL' || parsedError.code === '23505') {
+        return response.conflict({
+          message:
+            'A user with this email address already exists. Please use a different email or proceed as an existing customer.',
+          error: parsedError.message,
+        })
+      }
+
+      return response.internalServerError({
+        message:
+          'Failed to create guest customer. Please ensure all required fields are provided correctly.',
+        error: parsedError.message,
+      })
+    }
   }
 
   async show({ params, response }: HttpContext) {

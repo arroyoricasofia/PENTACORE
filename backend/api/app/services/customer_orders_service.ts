@@ -23,16 +23,13 @@ export class CustomerOrdersService {
     logger.info({ request }, 'Fetching customer orders with filters')
     const query = CustomerOrder.query()
     const pageSize = 20
-    const offset = (request.page - 1) * pageSize
-
     query
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .preload('warehouse')
       .preload('customerCoupon')
       .preload('variations')
+      .preload('customer')
       .orderBy('created_at', 'desc')
-      .offset(offset)
-      .limit(pageSize)
 
     if (request.userId) {
       query.where('user_id', request.userId)
@@ -62,9 +59,27 @@ export class CustomerOrdersService {
       })
     }
 
+    if (request.search) {
+      const search = `%${request.search.toLowerCase()}%`
+      query.where((q) => {
+        q.whereRaw('id::text ILIKE ?', [search]).orWhereIn('user_id', (subQuery) => {
+          subQuery
+            .select('id')
+            .from('users')
+            .whereILike('first_name', search)
+            .orWhereILike('last_name', search)
+        })
+      })
+    }
+
+    logger.info({ request }, 'Fetching customer orders with filters')
+
     try {
-      const orders = await query
-      logger.info('Customer orders fetched successfully')
+      const orders = await query.paginate(request.page, pageSize)
+      logger.info(
+        { count: orders.length, meta: orders.getMeta() },
+        'Customer orders fetched successfully'
+      )
       return orders
     } catch (error) {
       logger.error({ error }, 'Error fetching customer orders')
@@ -211,7 +226,13 @@ export class CustomerOrdersService {
 
       // 6. Reserve stock
       for (const item of orderItemsData) {
-        await this.stocks.reserveStock(data.warehouseId, item.variationId, item.quantity, trx)
+        await this.stocks.reserveStock(
+          data.warehouseId,
+          item.variationId,
+          item.quantity,
+          trx,
+          SupplyType.GOOD
+        )
       }
 
       await trx.commit()
@@ -234,6 +255,7 @@ export class CustomerOrdersService {
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('warehouse')
         .preload('customerCoupon')
+        .preload('customer')
         .preload('items', (itemsQuery) => {
           itemsQuery.preload('variation', (variationQuery) => {
             variationQuery.preload('product')
@@ -297,7 +319,8 @@ export class CustomerOrdersService {
                 order.warehouseId!,
                 item.variationId!,
                 item.quantity!,
-                trx
+                trx,
+                { allowPartial: true }
               )
             }
           }
@@ -346,7 +369,8 @@ export class CustomerOrdersService {
               order.warehouseId!,
               item.variationId!,
               item.quantity!,
-              trx
+              trx,
+              { allowPartial: true }
             )
           }
 
@@ -378,7 +402,8 @@ export class CustomerOrdersService {
               order.warehouseId!,
               newItem.variationId,
               newItem.quantity,
-              trx
+              trx,
+              SupplyType.GOOD
             )
           }
 
@@ -456,7 +481,13 @@ export class CustomerOrdersService {
       )
 
       for (const item of order.items) {
-        await this.stocks.unreserveStock(order.warehouseId!, item.variationId!, item.quantity!, trx)
+        await this.stocks.unreserveStock(
+          order.warehouseId!,
+          item.variationId!,
+          item.quantity!,
+          trx,
+          { allowPartial: true }
+        )
       }
 
       await trx.commit()

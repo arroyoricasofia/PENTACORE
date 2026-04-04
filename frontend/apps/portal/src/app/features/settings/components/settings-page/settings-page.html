@@ -29,19 +29,19 @@
           <p-divider />
           <div class="profile-field">
             <span class="field-label">Full Name</span>
-            <span class="field-value">Juan Dela Cruze</span>
+            <span class="field-value">{{ authService.fullName() || 'N/A' }}</span>
           </div>
           <div class="profile-field">
             <span class="field-label">Email Address</span>
-            <span class="field-value">jdc&#64;gmail.com</span>
+            <span class="field-value">{{ authService.currentUser()?.email || 'N/A' }}</span>
           </div>
           <div class="profile-field">
             <span class="field-label">Role</span>
-            <span class="field-value">Sales Manager</span>
+            <span class="field-value">{{ authService.currentUser()?.roles?.[0]?.roleName || 'N/A' }}</span>
           </div>
           <div class="profile-field">
             <span class="field-label">Member Since</span>
-            <span class="field-value">MM/DD/YYYY</span>
+            <span class="field-value">{{ authService.currentUser()?.createdAt | date: 'MMMM dd, yyyy' }}</span>
           </div>
         </div>
       }
@@ -51,6 +51,18 @@
         <div class="panel-section">
           <h2 class="panel-title">Change Password</h2>
           <p-divider />
+
+          @if (statusMessage(); as msg) {
+            <div class="mb-4">
+              <p-message
+                [severity]="msg.severity"
+                [text]="msg.text"
+                variant="simple"
+                size="small"
+              />
+            </div>
+          }
+
           <form [formGroup]="passwordForm" (ngSubmit)="onSavePassword()">
             <div class="password-fields">
               <p-password
@@ -123,7 +135,13 @@
                 />
               }
 
-              <p-button label="Save" severity="primary" type="submit" styleClass="save-btn" />
+              <p-button
+                label="Save"
+                severity="primary"
+                type="submit"
+                styleClass="save-btn"
+                [loading]="isLoading()"
+              />
             </div>
           </form>
         </div>

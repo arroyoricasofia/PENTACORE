@@ -17,6 +17,10 @@
   grid-template-columns: 1fr 1.6fr;
   gap: 1rem;
   align-items: start;
+
+  @media (max-width: 992px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 // ─── Balance Card ─────────────────────────────────────────────────────────────
@@ -59,6 +63,10 @@
   font-size: 2rem;
   font-weight: 700;
   color: #0a0a0a;
+
+  @media (max-width: 480px) {
+    font-size: 1.5rem;
+  }
 }
 
 .balance-date {
@@ -126,6 +134,10 @@
 
   &:hover {
     background: #f8fafc;
+  }
+
+  @media (max-width: 480px) {
+    padding: 0.75rem 1rem;
   }
 }
 

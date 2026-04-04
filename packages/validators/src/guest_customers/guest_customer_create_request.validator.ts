@@ -6,6 +6,7 @@ export const GuestCustomerCreateRequestSchema = z.object({
   lastName: z.string(),
   email: z.string().email().optional(),
   contactNo: z.string().nullable().optional(),
+  companyName: z.string().optional(),
   socials: z.array(CustomerSocialCreateRequestSchema).optional(),
 })
 

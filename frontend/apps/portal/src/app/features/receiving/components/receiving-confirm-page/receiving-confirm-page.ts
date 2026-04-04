@@ -21,6 +21,7 @@ import {
   InventoryOrderStatus,
   InventoryOrderType,
   ReceivingType,
+  SupplyType,
   TransferOrder,
   Variation,
 } from '@pentacore/models';
@@ -57,11 +58,27 @@ interface EditableOrderItem {
   readonly sku: string;
   readonly unit: string;
   readonly amount: number; // Expected
+  readonly supplyType: SupplyType;
   receivingType: ReceivingType;
   good: number;
   damaged: number;
   semiDamaged: number;
   readonly totalReceived: number;
+}
+
+interface GroupedExpectedItem {
+  readonly key: string;
+  readonly variationId: number;
+  readonly productName: string;
+  readonly variant: string;
+  readonly sku: string;
+  readonly unit: string;
+  expectedGood: number;
+  expectedSemiDamaged: number;
+  expectedDamaged: number;
+  receivedGood: number;
+  receivedSemiDamaged: number;
+  receivedDamaged: number;
 }
 
 interface Totals {
@@ -117,6 +134,7 @@ export class ReceivingConfirmPage implements OnInit {
 
   order: OrderInfo | null = null;
   items: EditableOrderItem[] = [];
+  groupedExpectedItems: GroupedExpectedItem[] = [];
 
   supervisorOptions: SelectOption[] = [];
 
@@ -141,6 +159,10 @@ export class ReceivingConfirmPage implements OnInit {
     return this.order?.mode === 'PO';
   }
 
+  get isTransferOrder(): boolean {
+    return this.order?.mode === 'TO';
+  }
+
   get statusLabel(): string {
     if (!this.order) return '';
     return this.getStatusLabel(this.order.status);
@@ -148,6 +170,10 @@ export class ReceivingConfirmPage implements OnInit {
 
   get isConfirmationValid(): boolean {
     return !!this.confirmation.warehouseSupervisor;
+  }
+
+  get unexpectedItems(): EditableOrderItem[] {
+    return this.items.filter((item) => item.receivingType === ReceivingType.UNEXPECTED);
   }
 
   ngOnInit(): void {
@@ -241,6 +267,7 @@ export class ReceivingConfirmPage implements OnInit {
         sku: item.variation?.sku || 'N/A',
         unit: (item.variation?.product as Variation['product'] & { measurement?: string })?.measurement || 'Units',
         amount: item.expectedAmount || 0,
+        supplyType: item.supply || SupplyType.GOOD,
         receivingType: ReceivingType.EXPECTED,
         good: item.received || 0,
         damaged: item.receivedDamaged || 0,
@@ -251,6 +278,118 @@ export class ReceivingConfirmPage implements OnInit {
       };
       return self as EditableOrderItem;
     });
+
+    this.rebuildGroupedExpectedItems();
+  }
+
+  private rebuildGroupedExpectedItems(): void {
+    const grouped = new Map<number, GroupedExpectedItem>();
+
+    for (const item of this.items) {
+      if (item.receivingType !== ReceivingType.EXPECTED) {
+        continue;
+      }
+
+      const existing = grouped.get(item.variationId);
+      if (!existing) {
+        grouped.set(item.variationId, {
+          key: String(item.variationId),
+          variationId: item.variationId,
+          productName: item.productName,
+          variant: item.variant,
+          sku: item.sku,
+          unit: item.unit,
+          expectedGood: 0,
+          expectedSemiDamaged: 0,
+          expectedDamaged: 0,
+          receivedGood: 0,
+          receivedSemiDamaged: 0,
+          receivedDamaged: 0,
+        });
+      }
+
+      const row = grouped.get(item.variationId)!;
+      if (item.supplyType === SupplyType.GOOD) {
+        row.expectedGood += item.amount;
+      } else if (item.supplyType === SupplyType.SEMI_DAMAGED) {
+        row.expectedSemiDamaged += item.amount;
+      } else if (item.supplyType === SupplyType.DAMAGED) {
+        row.expectedDamaged += item.amount;
+      }
+
+      row.receivedGood += item.good;
+      row.receivedSemiDamaged += item.semiDamaged;
+      row.receivedDamaged += item.damaged;
+    }
+
+    this.groupedExpectedItems = Array.from(grouped.values());
+  }
+
+  private syncGroupedExpectedItemToRaw(grouped: GroupedExpectedItem): void {
+    const expectedItems = this.items.filter(
+      (item) => item.receivingType === ReceivingType.EXPECTED && item.variationId === grouped.variationId
+    );
+
+    if (expectedItems.length === 0) {
+      return;
+    }
+
+    expectedItems.forEach((item) => {
+      item.good = 0;
+      item.semiDamaged = 0;
+      item.damaged = 0;
+    });
+
+    const fallback = expectedItems[0];
+    const goodTarget = expectedItems.find((item) => item.supplyType === SupplyType.GOOD) ?? fallback;
+    const semiTarget =
+      expectedItems.find((item) => item.supplyType === SupplyType.SEMI_DAMAGED) ?? fallback;
+    const damagedTarget =
+      expectedItems.find((item) => item.supplyType === SupplyType.DAMAGED) ?? fallback;
+
+    goodTarget.good = grouped.receivedGood;
+    semiTarget.semiDamaged = grouped.receivedSemiDamaged;
+    damagedTarget.damaged = grouped.receivedDamaged;
+  }
+
+  onGroupedExpectedValuesChange(grouped: GroupedExpectedItem): void {
+    this.syncGroupedExpectedItemToRaw(grouped);
+    this.recalcTotals();
+  }
+
+  getGroupedExpectedTotal(grouped: GroupedExpectedItem): number {
+    return grouped.expectedGood + grouped.expectedSemiDamaged + grouped.expectedDamaged;
+  }
+
+  getGroupedSupplyTypesLabel(grouped: GroupedExpectedItem): string {
+    const labels: string[] = [];
+    if (grouped.expectedGood > 0) labels.push('Good');
+    if (grouped.expectedSemiDamaged > 0) labels.push('Semi Damaged');
+    if (grouped.expectedDamaged > 0) labels.push('Damaged');
+    return labels.join(', ') || 'N/A';
+  }
+
+  getGroupedTotalReceived(grouped: GroupedExpectedItem): number {
+    return grouped.receivedGood + grouped.receivedSemiDamaged + grouped.receivedDamaged;
+  }
+
+  getGroupedDifference(grouped: GroupedExpectedItem): string {
+    const diff = this.getGroupedTotalReceived(grouped) - this.getGroupedExpectedTotal(grouped);
+    return diff > 0 ? `+${diff}` : `${diff}`;
+  }
+
+  getGroupedDiffClass(grouped: GroupedExpectedItem): string {
+    const diff = this.getGroupedTotalReceived(grouped) - this.getGroupedExpectedTotal(grouped);
+    if (diff > 0) return 'diffPositive';
+    if (diff < 0) return 'diffNegative';
+    return 'diffZero';
+  }
+
+  getGroupedRowClass(grouped: GroupedExpectedItem): string {
+    const diff = this.getGroupedTotalReceived(grouped) - this.getGroupedExpectedTotal(grouped);
+    if (diff < 0) return 'rowShortage';
+    if (diff > 0) return 'rowExcess';
+    return '';
   }
 
   private getSourceLabel(order: InventoryOrder): string {
@@ -281,6 +420,19 @@ export class ReceivingConfirmPage implements OnInit {
       case InventoryOrderStatus.COMPLETED: return 'Completed';
       case InventoryOrderStatus.CANCELLED: return 'Cancelled';
       default: return status;
+    }
+  }
+
+  getSupplyTypeLabel(type: SupplyType): string {
+    switch (type) {
+      case SupplyType.GOOD:
+        return 'Good';
+      case SupplyType.SEMI_DAMAGED:
+        return 'Semi Damaged';
+      case SupplyType.DAMAGED:
+        return 'Damaged';
+      default:
+        return type;
     }
   }
 
@@ -316,8 +468,12 @@ export class ReceivingConfirmPage implements OnInit {
     const messages: string[] = [];
     this.items.forEach((item) => {
       const diff = item.totalReceived - item.amount;
-      if (diff < 0) messages.push(`${item.productName} ${item.variant} - ${Math.abs(diff)} units short`);
-      else if (diff > 0) messages.push(`${item.productName} ${item.variant} - ${diff} units above`);
+      const itemLabel = this.isTransferOrder
+        ? `${item.productName} ${item.variant} (${this.getSupplyTypeLabel(item.supplyType)})`
+        : `${item.productName} ${item.variant}`;
+
+      if (diff < 0) messages.push(`${itemLabel} - ${Math.abs(diff)} units short`);
+      else if (diff > 0) messages.push(`${itemLabel} - ${diff} units above`);
     });
     if (this.totals.damaged > 0) messages.push(`${this.totals.damaged} units damaged`);
     if (this.totals.semiDamaged > 0) messages.push(`${this.totals.semiDamaged} units semi damaged`);
@@ -334,12 +490,24 @@ export class ReceivingConfirmPage implements OnInit {
 
   onVariationsSelected(selected: InventoryItem[]): void {
     selected.forEach(item => {
-      const exists = this.items.find(i => i.variationId === item.variationId);
+      const selectedSupply = this.isTransferOrder
+        ? (item.supply as SupplyType) || SupplyType.GOOD
+        : SupplyType.GOOD;
+
+      const exists = this.items.find((existing) =>
+        this.isTransferOrder
+          ? existing.variationId === item.variationId && existing.supplyType === selectedSupply
+          : existing.variationId === item.variationId
+      );
+
       if (exists) {
+        const supplyText = this.isTransferOrder
+          ? ` (${this.getSupplyTypeLabel(selectedSupply)})`
+          : '';
         this.messageService.add({
           severity: 'warn',
           summary: 'Duplicate Item',
-          detail: `${item.productName} is already in the list.`
+          detail: `${item.productName}${supplyText} is already in the list.`
         });
         return;
       }
@@ -352,6 +520,7 @@ export class ReceivingConfirmPage implements OnInit {
         sku: item.sku,
         unit: item.unit,
         amount: 0,
+        supplyType: selectedSupply,
         receivingType: ReceivingType.UNEXPECTED,
         good: 0,
         damaged: 0,
@@ -361,11 +530,13 @@ export class ReceivingConfirmPage implements OnInit {
         }
       } as EditableOrderItem);
     });
+    this.rebuildGroupedExpectedItems();
     this.recalcTotals();
   }
 
   removeUnexpectedItem(item: EditableOrderItem): void {
     this.items = this.items.filter(i => i.id !== item.id);
+    this.rebuildGroupedExpectedItems();
     this.recalcTotals();
   }
 
@@ -396,13 +567,21 @@ export class ReceivingConfirmPage implements OnInit {
       }
     });
 
+    const staffIds = [this.confirmation.warehouseSupervisor].filter(
+      (staffId): staffId is string => staffId.trim().length > 0
+    );
+
+    const normalizedNote = this.confirmation.notes?.trim()
+      ? this.confirmation.notes.trim()
+      : undefined;
+
     const basePayload = {
-      note: this.confirmation.notes,
+      note: normalizedNote,
       items: payloadItems,
-      staff: [this.confirmation.warehouseSupervisor],
+      staff: staffIds,
     };
 
-    const request$ = this.isPurchaseOrder 
+    const request$ = this.isPurchaseOrder
       ? this.purchaseOrderApi.confirm(this.order.id, basePayload as ConfirmPurchaseOrderRequest)
       : this.transferOrderApi.confirm(this.order.id, basePayload as ConfirmTransferOrderRequest);
 
@@ -423,3 +602,5 @@ export class ReceivingConfirmPage implements OnInit {
     this.router.navigate(['/receiving']);
   }
 }
+
+

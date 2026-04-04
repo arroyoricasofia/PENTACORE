@@ -8,6 +8,7 @@ import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
 import Variation from '#models/variation'
 import StocksService from '#services/stocks_service'
+import { toError } from '#helpers/to_error'
 import { CustomerOrderStatus, CouponType, DeliveryMethod, SupplyType } from '@pentacore/models'
 import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators'
 import { DateTime } from 'luxon'
@@ -17,135 +18,154 @@ export class QuotationsService {
   constructor(protected stocks: StocksService) {}
 
   async store(request: QuotationCreateRequest) {
-    logger.info('QuotationsService store called', { customerId: request.customerId })
-    const trx = await db.transaction()
+    let trx
+    try {
+      logger.info('QuotationsService store called', {
+        customerId: request.customerId,
+        itemsCount: request.items.length,
+      })
 
-    const variationIds = request.items.map((i) => i.variationId)
-    const variations = await Variation.query({ client: trx }).whereIn('id', variationIds)
+      const userId = request.customerId
+      trx = await db.transaction()
 
-    let subtotal = 0
-    const orderItemsData = request.items.map((item) => {
-      const variation = variations.find((v) => v.id === item.variationId)
-      if (!variation) throw new Error(`Variation ${item.variationId} not found`)
+      const variationIds = request.items.map((i) => i.variationId)
+      const variations = await Variation.query({ client: trx }).whereIn('id', variationIds)
 
-      const price = item.customPrice ?? variation.price ?? 0
-      const itemSubtotal = price * item.quantity
+      let subtotal = 0
+      const orderItemsData = request.items.map((item) => {
+        const variation = variations.find((v) => v.id === item.variationId)
+        if (!variation) throw new Error(`Variation ${item.variationId} not found`)
 
-      subtotal += itemSubtotal
+        const price = item.customPrice ?? variation.price ?? 0
+        const itemSubtotal = price * item.quantity
 
-      return {
-        variationId: item.variationId,
-        quantity: item.quantity,
-        unitPrice: price.toFixed(2),
-        subtotal: itemSubtotal.toFixed(2),
-        discountTotal: '0.00',
-        totalAmount: itemSubtotal.toFixed(2),
-        supply: item.supply,
-        releasedQuantity: 0,
-      }
-    })
+        subtotal += itemSubtotal
 
-    // Coupon logic — dynamically mint a CustomerCoupon for the guest
-    let discountTotal = 0
-    let couponCode: string | null = null
-    let customerCouponId: number | null = null
-
-    if (request.couponId) {
-      const coupon = await Coupon.query({ client: trx })
-        .where('id', request.couponId)
-        .preload('percentageCoupon')
-        .preload('valueCoupon')
-        .firstOrFail()
-
-      couponCode = coupon.code
-
-      const minPurchase = Number.parseFloat(coupon.minimumPurchaseAmount) || 0
-      if (subtotal >= minPurchase) {
-        if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
-          const percentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
-          discountTotal = subtotal * (percentage / 100)
-        } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
-          discountTotal = Number.parseFloat(coupon.valueCoupon.value) || 0
+        return {
+          variationId: item.variationId,
+          quantity: item.quantity,
+          unitPrice: price.toFixed(2),
+          subtotal: itemSubtotal.toFixed(2),
+          discountTotal: '0.00',
+          totalAmount: itemSubtotal.toFixed(2),
+          supply: item.supply,
+          releasedQuantity: 0,
         }
+      })
 
-        if (coupon.maximumDiscount) {
-          const maxDiscount = Number.parseFloat(coupon.maximumDiscount)
-          if (discountTotal > maxDiscount) {
-            discountTotal = maxDiscount
+      // Coupon logic — dynamically mint a CustomerCoupon for the guest
+      let discountTotal = 0
+      let couponCode: string | null = null
+      let customerCouponId: number | null = null
+
+      if (request.couponId) {
+        const coupon = await Coupon.query({ client: trx })
+          .where('id', request.couponId)
+          .preload('percentageCoupon')
+          .preload('valueCoupon')
+          .firstOrFail()
+
+        couponCode = coupon.code
+
+        const minPurchase = Number.parseFloat(coupon.minimumPurchaseAmount) || 0
+        if (subtotal >= minPurchase) {
+          if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
+            const percentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+            discountTotal = subtotal * (percentage / 100)
+          } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
+            discountTotal = Number.parseFloat(coupon.valueCoupon.value) || 0
           }
+
+          if (coupon.maximumDiscount) {
+            const maxDiscount = Number.parseFloat(coupon.maximumDiscount)
+            if (discountTotal > maxDiscount) {
+              discountTotal = maxDiscount
+            }
+          }
+
+          if (discountTotal > subtotal) {
+            discountTotal = subtotal
+          }
+        } else {
+          logger.warn('Subtotal does not meet minimum purchase for coupon', {
+            subtotal,
+            minPurchase,
+            couponCode: coupon.code,
+          })
         }
 
-        if (discountTotal > subtotal) {
-          discountTotal = subtotal
-        }
-      } else {
-        logger.warn('Subtotal does not meet minimum purchase for coupon', {
-          subtotal,
-          minPurchase,
-          couponCode: coupon.code,
-        })
+        // Mint a CustomerCoupon for the guest customer
+        const customerCoupon = await CustomerCoupon.create(
+          {
+            customerId: userId,
+            couponId: coupon.id,
+            isActive: false,
+            expiresAt: DateTime.now(),
+            discountAmount: discountTotal.toFixed(2),
+          },
+          { client: trx }
+        )
+
+        customerCouponId = customerCoupon.id
       }
 
-      // Mint a CustomerCoupon for the guest customer
-      const customerCoupon = await CustomerCoupon.create(
+      // Create order
+      const totalAmount = subtotal - discountTotal
+      const order = await CustomerOrder.create(
         {
-          customerId: request.customerId,
-          couponId: coupon.id,
-          isActive: false,
-          expiresAt: DateTime.now(),
-          discountAmount: discountTotal.toFixed(2),
+          userId: userId,
+          warehouseId: request.warehouseId,
+          shippingAddress: request.shippingAddress,
+          billingAddress: request.billingAddress,
+          customerEmail: request.customerEmail,
+          customerPhone: request.customerPhone,
+          shippingMethod: request.shippingMethod,
+          subtotal: subtotal.toFixed(2),
+          discountTotal: discountTotal.toFixed(2),
+          totalAmount: totalAmount.toFixed(2),
+          customerCouponId,
+          couponCode,
+          shippingAmount: '0.00',
         },
         { client: trx }
       )
 
-      customerCouponId = customerCoupon.id
+      if (customerCouponId) {
+        await CustomerCoupon.query({ client: trx })
+          .where('id', customerCouponId)
+          .update({ orderId: order.id })
+      }
+
+      // Create items
+      await order.useTransaction(trx).related('items').createMany(orderItemsData)
+
+      // Create status history — PENDING_PAYMENT (no stock reservation yet)
+      await OrderStatusHistory.create(
+        {
+          orderId: order.id,
+          status: CustomerOrderStatus.PENDING_PAYMENT,
+        },
+        { client: trx }
+      )
+
+      await trx.commit()
+      logger.info('Quotation created successfully', { orderId: order.id })
+
+      await order.refresh()
+      await order.load('statusHistory')
+      await order.load('items')
+      return order
+    } catch (error: unknown) {
+      const parsedError = toError(error)
+
+      if (typeof trx !== 'undefined') await trx.rollback()
+      logger.error('Error in QuotationsService.store', {
+        message: parsedError.message,
+        stack: parsedError.stack,
+        request,
+      })
+      throw error
     }
-
-    // Create order
-    const totalAmount = subtotal - discountTotal
-    const order = await CustomerOrder.create(
-      {
-        userId: request.customerId,
-        warehouseId: request.warehouseId,
-        shippingAddress: request.shippingAddress,
-        billingAddress: request.billingAddress,
-        customerEmail: request.customerEmail,
-        customerPhone: request.customerPhone,
-        shippingMethod: request.shippingMethod,
-        subtotal: subtotal.toFixed(2),
-        discountTotal: discountTotal.toFixed(2),
-        totalAmount: totalAmount.toFixed(2),
-        customerCouponId,
-        couponCode,
-        shippingAmount: '0.00',
-      },
-      { client: trx }
-    )
-
-    if (customerCouponId) {
-      await CustomerCoupon.query({ client: trx })
-        .where('id', customerCouponId)
-        .update({ orderId: order.id })
-    }
-
-    // Create items
-    await order.useTransaction(trx).related('items').createMany(orderItemsData)
-
-    // Create status history — PENDING_PAYMENT (no stock reservation yet)
-    await OrderStatusHistory.create(
-      {
-        orderId: order.id,
-        status: CustomerOrderStatus.PENDING_PAYMENT,
-      },
-      { client: trx }
-    )
-
-    await trx.commit()
-    logger.info('Quotation created successfully', { orderId: order.id })
-
-    await order.load('statusHistory')
-    await order.load('items')
-    return order
   }
 
   async update(id: string, request: QuotationUpdateRequest) {

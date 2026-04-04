@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -8,56 +8,144 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
+import { CustomerOrdersApiService } from '../../../services/customer-orders-api';
+import { QuotationsApiService } from '../../../services/quotations-api';
+import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
+import { MessageModule } from 'primeng/message';
+
+interface QuotationDetail extends CustomerOrder {
+  id: string;
+  subtotal?: string;
+  discountTotal?: string;
+  shippingAmount?: string;
+}
+
+interface QuotationItemDetail extends CustomerOrderItem {
+  unitPrice: string;
+  subtotal: string;
+  discountTotal?: string;
+  totalAmount: string;
+}
+
+interface MappedOrderItem {
+  qty: number;
+  unit: string;
+  description: string;
+  unitPrice: number;
+  discountPrice: number;
+  total: number;
+}
+
 @Component({
   selector: 'app-quotation-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, TableModule, ConfirmDialogModule, ToastModule],
+  imports: [CommonModule, ButtonModule, TableModule, ConfirmDialogModule, ToastModule, MessageModule],
   providers: [ConfirmationService, MessageService],
   templateUrl: './quotation-details-page.html',
   styleUrl: './quotation-details-page.scss',
 })
 export class QuotationDetailsPage implements OnInit {
   private titleService = inject(Title);
+  private customerOrdersApi = inject(CustomerOrdersApiService);
+  private quotationsApi = inject(QuotationsApiService);
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
 
   status = 'For Payment Review';
-
   orderId: string | null = null;
+  order: QuotationDetail | null = null;
+  loading = false;
+  
+  readonly CustomerOrderStatus = CustomerOrderStatus;
+  Number = Number;
 
-  items = [
-    {
-      qty: 2,
-      unit: 'pcs',
-      description: 'Oak Marine Plywood',
-      less: 0,
-      unitPrice: 1950,
-      discountPrice: 0,
-      companyPrice: 1800,
-      totalDiscount: 0,
-      total: 3900,
-    },
-  ];
+  items: MappedOrderItem[] = [];
 
   getStatusClass(status: string): string {
     switch (status) {
+      case CustomerOrderStatus.PENDING:
+      case CustomerOrderStatus.PENDING_PAYMENT:
       case 'For Payment Review':
         return 'badge-warn';
+      case CustomerOrderStatus.DELIVERED:
+      case CustomerOrderStatus.COMPLETED:
+      case CustomerOrderStatus.FOR_PICKUP:
+      case CustomerOrderStatus.FOR_DELIVERY:
       case 'Payment Confirmed':
         return 'badge-success';
+      case CustomerOrderStatus.CANCELLED:
       case 'Cancelled':
         return 'badge-danger';
       default:
-        return '';
+        return 'badge-info';
     }
   }
 
   ngOnInit() {
     this.titleService.setTitle('Quotation Details | Pentacore');
     this.orderId = this.route.snapshot.paramMap.get('order-id');
+
+    if (this.orderId) {
+      this.fetchQuotation();
+    } else {
+       this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Quotation ID not found.',
+      });
+    }
+  }
+
+  fetchQuotation() {
+    if (!this.orderId) return;
+
+    this.loading = true;
+    this.customerOrdersApi.get(this.orderId).subscribe({
+      next: (res) => {
+        try {
+          const orderData = (res as Record<string, unknown>)['data'] ?? res;
+          
+          if (!orderData || typeof orderData !== 'object') {
+             this.loading = false;
+             return;
+          }
+
+          this.order = orderData as unknown as QuotationDetail;
+          this.status = this.order.status || 'PENDING';
+          
+          // Cast items to the local detail interface to ensure property visibility
+          const orderItems = (this.order.items || []) as unknown as QuotationItemDetail[];
+          
+          this.items = orderItems.map(item => ({
+            qty: item.quantity,
+            unit: item.variation?.product?.measurement || 'pcs',
+            description: item.variation?.product?.name || 'N/A',
+            unitPrice: Number(item.unitPrice || 0),
+            discountPrice: Number(item.discountTotal || 0),
+            total: Number(item.totalAmount || 0),
+          }));
+
+          this.loading = false;
+          this.cdr.detectChanges();
+        } catch (e) {
+          console.error('Failed to process order details', e);
+          this.loading = false;
+        }
+      },
+      error: (err) => {
+        console.error('Failed to fetch quotation details', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to fetch quotation details.',
+        });
+        this.loading = false;
+      },
+    });
   }
 
   exportToCsv(): void {
@@ -74,24 +162,65 @@ export class QuotationDetailsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.status = 'Cancelled';
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Order Cancelled',
-          detail: 'The order has been successfully cancelled.',
-          life: 4000,
+        if (!this.orderId) return;
+        this.loading = true;
+        this.customerOrdersApi.update(this.orderId, { status: CustomerOrderStatus.CANCELLED }).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Order Cancelled',
+              detail: 'The order has been successfully cancelled.',
+              life: 4000,
+            });
+            this.fetchQuotation();
+          },
+          error: (err) => {
+            console.error('Failed to cancel order', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to cancel order.',
+            });
+            this.loading = false;
+          }
         });
       },
     });
   }
 
   confirmPayment(): void {
-    this.status = 'Payment Confirmed';
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Payment Confirmed',
-      detail: 'The payment has been confirmed successfully.',
-      life: 4000,
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to confirm payment for this order? This will reserve stocks and proceed to fulfillment.',
+      header: 'Confirm Payment',
+      icon: 'pi pi-check-circle',
+      acceptLabel: 'Yes, confirm payment',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        if (!this.orderId) return;
+        this.loading = true;
+        this.quotationsApi.confirm(this.orderId).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Payment Confirmed',
+              detail: 'The payment has been confirmed and stocks are now reserved.',
+              life: 4000,
+            });
+            this.fetchQuotation();
+          },
+          error: (err) => {
+            console.error('Failed to confirm payment', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to confirm payment.',
+            });
+            this.loading = false;
+          }
+        });
+      },
     });
   }
 

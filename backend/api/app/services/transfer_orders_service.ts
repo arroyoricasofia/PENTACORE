@@ -12,11 +12,11 @@ import {
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
-import { normalizeConfirmItems } from '#helpers/normalize_confirm_inventory_order_items'
 
 import {
   InventoryOrderStatus,
   InventoryOrderType,
+  ReceivingType,
   StockMovementTransaction,
   StockMovementReference,
   SupplyType,
@@ -54,7 +54,13 @@ export default class TransferOrdersService {
 
       logger.info('Reserving stock from origin warehouse')
       for (const item of request.items) {
-        await this.stocks.reserveStock(request.fromWarehouseId, item.variationId, item.amount, trx)
+        await this.stocks.reserveStock(
+          request.fromWarehouseId,
+          item.variationId,
+          item.amount,
+          trx,
+          item.supply
+        )
       }
 
       await trx.commit()
@@ -96,6 +102,15 @@ export default class TransferOrdersService {
       logger.info('unreserving stock from origin warehouse')
       await inventoryOrder.load('items')
       for (const item of inventoryOrder.items) {
+        logger.info('Transfer confirm unreserve attempt', {
+          orderId,
+          transferOrderId: transferOrder.id,
+          fromWarehouseId: transferOrder.fromWarehouseId,
+          variationId: item.variationId,
+          supply: item.supply,
+          expectedAmount: item.expectedAmount,
+        })
+
         await this.stocks.unreserveStock(
           transferOrder.fromWarehouseId,
           item.variationId,
@@ -105,9 +120,62 @@ export default class TransferOrdersService {
       }
 
       logger.info('reducing stocks from origin warehouse')
-      const items = await normalizeConfirmItems(request.items)
-      for (const item of items) {
+      const expectedItemsById = new Map(
+        inventoryOrder.items.map((item) => [item.id, item] as const)
+      )
+
+      for (const item of request.items) {
+        if (item.receivingType === ReceivingType.EXPECTED) {
+          const orderItem = expectedItemsById.get(item.itemId)
+          if (!orderItem) {
+            throw new Exception('Expected item does not belong to this transfer order.', {
+              status: 400,
+            })
+          }
+
+          const totalReceived =
+            (item.receivedGood || 0) + (item.receivedSemiDamaged || 0) + (item.receivedDamaged || 0)
+
+          if (totalReceived > 0) {
+            logger.info('Transfer confirm source deduction (expected item)', {
+              orderId,
+              transferOrderId: transferOrder.id,
+              fromWarehouseId: transferOrder.fromWarehouseId,
+              itemId: item.itemId,
+              variationId: orderItem.variationId,
+              expectedSupply: orderItem.supply,
+              totalReceived,
+              receivedGood: item.receivedGood || 0,
+              receivedSemiDamaged: item.receivedSemiDamaged || 0,
+              receivedDamaged: item.receivedDamaged || 0,
+            })
+
+            await this.stocks.updateStock(
+              transferOrder.fromWarehouseId,
+              orderItem.variationId,
+              -totalReceived,
+              orderItem.supply,
+              StockMovementTransaction.TRANSFER,
+              StockMovementReference.TransferOrder,
+              transferOrder.id.toString(),
+              trx
+            )
+          }
+
+          continue
+        }
+
+        // Unexpected items are not reserved; deduct directly by entered received buckets.
         if (item.receivedGood && item.receivedGood > 0) {
+          logger.info('Transfer confirm source deduction (unexpected item)', {
+            orderId,
+            transferOrderId: transferOrder.id,
+            fromWarehouseId: transferOrder.fromWarehouseId,
+            variationId: item.variationId,
+            supply: SupplyType.GOOD,
+            quantity: item.receivedGood,
+          })
+
           await this.stocks.updateStock(
             transferOrder.fromWarehouseId,
             item.variationId,
@@ -121,6 +189,15 @@ export default class TransferOrdersService {
         }
 
         if (item.receivedSemiDamaged && item.receivedSemiDamaged > 0) {
+          logger.info('Transfer confirm source deduction (unexpected item)', {
+            orderId,
+            transferOrderId: transferOrder.id,
+            fromWarehouseId: transferOrder.fromWarehouseId,
+            variationId: item.variationId,
+            supply: SupplyType.SEMI_DAMAGED,
+            quantity: item.receivedSemiDamaged,
+          })
+
           await this.stocks.updateStock(
             transferOrder.fromWarehouseId,
             item.variationId,
@@ -134,6 +211,15 @@ export default class TransferOrdersService {
         }
 
         if (item.receivedDamaged && item.receivedDamaged > 0) {
+          logger.info('Transfer confirm source deduction (unexpected item)', {
+            orderId,
+            transferOrderId: transferOrder.id,
+            fromWarehouseId: transferOrder.fromWarehouseId,
+            variationId: item.variationId,
+            supply: SupplyType.DAMAGED,
+            quantity: item.receivedDamaged,
+          })
+
           await this.stocks.updateStock(
             transferOrder.fromWarehouseId,
             item.variationId,
@@ -200,7 +286,8 @@ export default class TransferOrdersService {
             request.fromWarehouseId,
             item.variationId,
             item.expectedAmount,
-            trx
+            trx,
+            item.supply
           )
         }
 
@@ -311,7 +398,13 @@ export default class TransferOrdersService {
           { client: trx }
         )
 
-        await this.stocks.reserveStock(fromWarehouseId, item.variationId, item.amount, trx)
+        await this.stocks.reserveStock(
+          fromWarehouseId,
+          item.variationId,
+          item.amount,
+          trx,
+          item.supply
+        )
       }
 
       await trx.commit()

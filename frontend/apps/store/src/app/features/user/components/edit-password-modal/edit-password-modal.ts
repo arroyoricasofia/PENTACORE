@@ -6,8 +6,10 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../../../core/services/auth-service';
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -19,6 +21,7 @@ import {
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { PasswordModule } from 'primeng/password';
+import { MessageService } from 'primeng/api';
 
 function passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
   const newPw = group.get('newPassword')?.value;
@@ -39,15 +42,18 @@ export class EditPasswordModal implements OnChanges {
 
   form!: FormGroup;
   formSubmitted = false;
+  loading = signal(false);
 
   private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
+  private messageService = inject(MessageService);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true) {
       this.formSubmitted = false;
       this.form = this.fb.group(
         {
-          currentPassword: ['', Validators.required],
+          password: ['', Validators.required],
           newPassword: ['', [Validators.required, Validators.minLength(8)]],
           confirmPassword: ['', Validators.required],
         },
@@ -80,8 +86,28 @@ export class EditPasswordModal implements OnChanges {
   onSubmit(): void {
     this.formSubmitted = true;
     if (this.form.invalid) return;
-    console.log('Password changed');
-    this.passwordChanged.emit();
-    this.onClose();
+
+    this.loading.set(true);
+    this.authService.changePassword(this.form.getRawValue()).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Password has been changed successfully.',
+        });
+        this.passwordChanged.emit();
+        this.onClose();
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err.error?.message || 'Failed to change password. Please check your current password.',
+        });
+        console.error('Password change failed', err);
+      },
+    });
   }
 }

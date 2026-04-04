@@ -114,6 +114,11 @@ export class ReceivingPage implements OnInit, OnDestroy {
         summary: 'Transfer Confirmed',
         detail: 'The transfer order has been successfully confirmed.',
       },
+      'order-cancelled': {
+        severity: 'success',
+        summary: 'Order Cancelled',
+        detail: 'The inventory order has been cancelled.',
+      },
     };
 
     const toast = this.route.snapshot.queryParamMap.get('toast');

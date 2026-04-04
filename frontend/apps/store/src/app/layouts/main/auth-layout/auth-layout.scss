@@ -3,7 +3,11 @@
    ========================================= */
 :host {
   display: block;
-  padding-top: 3rem;
+  padding-top: 4.5rem;
+
+  @media (max-width: 960px) {
+    padding-top: 3rem;
+  }
 }
 
 .navbar-fixed {
@@ -18,30 +22,99 @@
   background-color: #0d47a1;
   border: none;
   border-radius: 0;
-  padding: 0.5rem 2rem;
-  min-height: 30px;
+  padding: 0.5rem 1rem;
+  min-height: 60px;
   display: flex;
   align-items: center;
+
+  .p-menubar-root-list {
+    margin-left: 2rem;
+
+    @media (max-width: 960px) {
+      margin-left: 0;
+      background-color: #0d47a1;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 1rem 0;
+    }
+
+    .p-menubaritem, .p-menubar-item-content {
+      background-color: transparent !important;
+      background: transparent !important;
+    }
+
+    .p-menubar-item-link {
+      padding: 0.5rem 1rem;
+      background-color: transparent !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      color: white !important;
+
+      span {
+        color: white !important;
+        font-weight: 700;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+      }
+
+      .p-menuitem-icon {
+        color: white !important;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.1) !important;
+          span {
+            color: white !important;
+          }
+        }
+      }
+
+      &:focus, &.p-focus, &.p-menubar-item-active, &:active {
+        background-color: transparent !important;
+        background: transparent !important;
+        outline: none !important;
+        box-shadow: none !important;
+      }
+
+      &.p-menubar-item-link-active {
+        background-color: white !important;
+        background: white !important;
+        span {
+          color: black !important;
+        }
+      }
+    }
+  }
+
+  .p-menubar-button {
+    color: white !important;
+    box-shadow: none !important;
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    i {
+      color: white !important;
+    }
+  }
 }
 
-.right-links {
+.right-links-desktop {
   display: flex;
-  gap: 30px;
-  margin-left: auto;
   align-items: center;
-}
+  margin-left: 1rem;
+  padding-left: 1rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
 
-.nav-item {
-  color: white;
-  text-decoration: none;
-  font-weight: 700;
-  font-size: 0.8rem;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: opacity 0.2s;
-  &:hover {
-    opacity: 0.8;
+  .user-name {
+    color: white;
+    font-weight: 600;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 960px) {
+    display: none;
   }
 }
 

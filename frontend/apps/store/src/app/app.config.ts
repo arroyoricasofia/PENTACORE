@@ -13,6 +13,7 @@ import {
 import { apiInterceptor } from './core/interceptors/api-interceptor';
 import {apiResponseInterceptor} from './core/interceptors/api-response-interceptor';
 import {AuthService} from './core/services/auth-service';
+import { MessageService } from 'primeng/api';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -39,5 +40,6 @@ export const appConfig: ApplicationConfig = {
       const authService = inject(AuthService)
       return authService.initApp()
     }),
+    MessageService,
   ],
 };

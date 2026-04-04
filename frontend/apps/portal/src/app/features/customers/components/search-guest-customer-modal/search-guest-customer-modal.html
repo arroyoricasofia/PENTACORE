@@ -1,0 +1,90 @@
+<p-dialog
+  header="Select Customer Profile"
+  [visible]="visible"
+  [modal]="true"
+  [style]="{ width: '750px' }"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  (onHide)="onDialogHide()"
+  (onShow)="onDialogShow()"
+  class="customer-search-dialog"
+>
+  <div class="search-modal-content">
+    <div class="search-header">
+      <p-iconField iconPosition="left">
+        <p-inputIcon class="pi pi-search" />
+        <input
+          pInputText
+          type="text"
+          [value]="searchQuery"
+          placeholder="Search by name or contact number..."
+          (input)="onSearch($event)"
+          class="w-full"
+        />
+      </p-iconField>
+      <p-button
+        label="Create New Profile"
+        icon="pi pi-plus"
+        severity="primary"
+        (click)="onCreateNew()"
+        styleClass="p-button-raised"
+      />
+    </div>
+
+    <p-table
+      [value]="customers"
+      [loading]="loading"
+      [lazy]="true"
+      (onLazyLoad)="onLazyLoad($event)"
+      [paginator]="true"
+      [rows]="pageSize"
+      [totalRecords]="totalRecords"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+      [scrollable]="true"
+      scrollHeight="400px"
+      selectionMode="single"
+      (onRowSelect)="selectCustomer($any($event).data)"
+      class="customer-table"
+      responsiveLayout="scroll"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Name</th>
+          <th>Contact</th>
+          <th style="width: 100px;">Type</th>
+          <th style="width: 50px;"></th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-customer>
+        <tr [pSelectableRow]="customer">
+          <td>{{ customer.firstName }} {{ customer.lastName }}</td>
+          <td>{{ customer.contactNo || '-' }}</td>
+          <td>
+            <span class="customer-badge guest">Guest</span>
+          </td>
+          <td>
+            <p-button
+              icon="pi pi-angle-right"
+              [text]="true"
+              (click)="selectCustomer(customer); $event.stopPropagation()"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="3" class="empty-msg">No guest customers found.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="modal-footer">
+      <p-button label="Cancel" icon="pi pi-times" [outlined]="true" (click)="close()" />
+    </div>
+  </ng-template>
+</p-dialog>

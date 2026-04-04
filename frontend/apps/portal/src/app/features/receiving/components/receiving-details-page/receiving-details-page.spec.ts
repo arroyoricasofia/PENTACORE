@@ -1,39 +1,61 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { of } from 'rxjs';
 
 import { ReceivingDetailsPage } from './receiving-details-page';
+import { InventoryOrderApiService } from '../../services/inventory-order-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { PurchaseOrderApiService } from '../../services/purchase-order-api';
+import { TransferOrderApiService } from '../../services/transfer-order-api';
+import { InventoryOrderType, InventoryOrderStatus } from '@pentacore/models';
 
 describe('ReceivingDetailsPage', () => {
   let component: ReceivingDetailsPage;
   let fixture: ComponentFixture<ReceivingDetailsPage>;
-  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
+    const mockInventoryOrderApi = {
+      get: () => of({
+        id: '1',
+        type: InventoryOrderType.PURCHASE,
+        status: InventoryOrderStatus.PENDING,
+        warehouseId: 'w-1',
+        name: 'PO-1',
+        items: []
+      }),
+    };
+
+    const mockWarehouseApi = {
+      getAll: () => of([]),
+    };
+
+    const mockPurchaseOrderApi = {
+      update: () => of({}),
+    };
+
+    const mockTransferOrderApi = {
+      update: () => of({}),
+    };
+
     await TestBed.configureTestingModule({
       imports: [ReceivingDetailsPage],
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        { provide: InventoryOrderApiService, useValue: mockInventoryOrderApi },
+        { provide: WarehouseApiService, useValue: mockWarehouseApi },
+        { provide: PurchaseOrderApiService, useValue: mockPurchaseOrderApi },
+        { provide: TransferOrderApiService, useValue: mockTransferOrderApi },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
-    httpMock = TestBed.inject(HttpTestingController);
-
     fixture = TestBed.createComponent(ReceivingDetailsPage);
     component = fixture.componentInstance;
     fixture.detectChanges();
-
-    httpMock.match(() => true).forEach(req => req.flush([]));
   });
-
-  afterEach(() => httpMock.verify());
 
   it('should create', () => {
     expect(component).toBeTruthy();

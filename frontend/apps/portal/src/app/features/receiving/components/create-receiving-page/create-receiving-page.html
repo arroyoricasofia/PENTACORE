@@ -156,7 +156,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (item of items; track item.variationId) {
+        @for (item of items; track item.rowId) {
           <tr class="tableRow">
             <td class="colProduct">
               <p class="itemName">{{ item.productName }}</p>
@@ -194,6 +194,7 @@
                 optionValue="value"
                 size="small"
                 class="supplySelect"
+                (onChange)="onSupplyTypeChange(item, $event.value)"
               />
             </td>
             }
@@ -217,7 +218,7 @@
                 [text]="true"
                 severity="danger"
                 size="small"
-                (onClick)="removeItem(item.variationId)"
+                (onClick)="removeItem(item.rowId)"
               />
             </td>
           </tr>
@@ -276,6 +277,7 @@
 <app-select-from-needed-modal
   [visible]="showSelectFromNeededModal"
   [warehouseId]="selectedWarehouse"
+  [isTransferOrder]="orderType === 'transfer'"
   (visibleChange)="showSelectFromNeededModal = $event"
   (itemsSelected)="onNeededAdded($event)"
 />
@@ -283,6 +285,7 @@
 <app-select-from-inventory-modal
   [visible]="showSelectFromInventoryModal"
   [warehouseId]="selectedWarehouse"
+  [isTransferOrder]="orderType === 'transfer'"
   (visibleChange)="showSelectFromInventoryModal = $event"
   (itemsSelected)="onInventoryAdded($event)"
 />

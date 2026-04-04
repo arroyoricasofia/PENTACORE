@@ -327,4 +327,60 @@ export default class VariationsService {
       throw new Error('Variation does not belong to the specified product')
     }
   }
+
+  async getStocks(ids: number[]) {
+    logger.info(`Fetching stocks for variations: ${ids.join(', ')}`)
+    const variations = await Variation.query()
+      .whereIn('id', ids)
+      .preload('stocks', (stocksQuery) => {
+        stocksQuery.preload('warehouse', (warehouseQuery) => {
+          warehouseQuery.where('is_active', true).preload('address')
+        })
+      })
+
+    return variations
+  }
+
+  async getPickupAvailability(requirements: { variationId: number; quantity: number }[]) {
+    logger.info(`Checking pickup availability for ${requirements.length} variations`)
+    const variationIds = requirements.map((r) => r.variationId)
+
+    // Fetch all active warehouses
+    const warehouses = await Warehouse.query().where('isActive', true).preload('address')
+
+    // Fetch relevant stocks
+    const variations = await Variation.query()
+      .whereIn('id', variationIds)
+      .preload('stocks', (stocksQuery) => {
+        stocksQuery.whereIn(
+          'warehouse_id',
+          warehouses.map((w) => w.id)
+        )
+      })
+
+    const results = warehouses.map((warehouse) => {
+      let isFullyStocked = true
+      let hasAnyStock = false
+
+      requirements.forEach((req) => {
+        const variation = variations.find((v) => v.id === req.variationId)
+        const stock = variation?.stocks?.find((s) => s.warehouseId === warehouse.id)
+        const available = (stock?.good || 0) - (stock?.reserved || 0)
+
+        if (available < req.quantity) {
+          isFullyStocked = false
+        }
+        if (available > 0) {
+          hasAnyStock = true
+        }
+      })
+
+      return {
+        warehouse,
+        status: !hasAnyStock ? 'NONE' : isFullyStocked ? 'FULL' : 'PARTIAL',
+      }
+    })
+
+    return results.filter((r) => r.status !== 'NONE')
+  }
 }

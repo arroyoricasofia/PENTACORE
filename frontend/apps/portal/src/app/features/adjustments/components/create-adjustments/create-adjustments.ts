@@ -115,7 +115,8 @@ export class CreateAdjustments implements OnInit {
     this.titleService.setTitle('Create Adjustment | Pentacore');
     this.isLoadingWarehouses = true;
     this.warehouseApi.getAll().subscribe({
-      next: (warehouses: Warehouse[]) => {
+      next: (response: Warehouse[] | { data?: Warehouse[] } | null | undefined) => {
+        const warehouses = Array.isArray(response) ? response : response?.data ?? [];
         this.warehouseOptions = warehouses.map(w => ({ label: w.name, value: w.id }));
         this.isLoadingWarehouses = false;
       },
@@ -143,7 +144,7 @@ export class CreateAdjustments implements OnInit {
   onItemsAdded(selected: AdjustmentInventoryItem[]): void {
     selected.forEach(item => {
       const supplyType = item.supply || SupplyType.GOOD;
-      
+
       const isDuplicate = this.adjustmentItems.some(
         (existing) => existing.variationId === item.variationId && existing.stockType === supplyType
       );
@@ -254,7 +255,7 @@ export class CreateAdjustments implements OnInit {
 
   onCreateRequest(): void {
     this.submitted = true;
-    
+
     if (this.adjustmentItems.length > 0 && this.adjustmentItems.some(item => !item.adjustment)) {
       this.messageService.add({
         severity: 'error',

@@ -54,7 +54,7 @@
       <div class="dialog-section">
         <div class="section-title">Attached Photos</div>
         <div class="image-grid">
-          @for (img of selectedFeedback.images || [null, null]; track img) {
+          @for (img of selectedFeedback.images || [null, null]; track $index) {
             <div class="image-placeholder">
               @if (img) {
                 <img [src]="img" alt="Feedback photo" />

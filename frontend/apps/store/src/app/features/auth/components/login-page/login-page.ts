@@ -69,12 +69,16 @@ export class LoginPage implements OnInit{
     this.auth.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['dashboard']);
+        this.router.navigate(['account']);
       },
 
-      error: () => {
+      error: (err) => {
         this.loading.set(false);
-        this.serverError.set('An Error Occurred, please try again');
+        const serverMessage = err.error?.error || err.error?.message;
+        const debugInfo = err.error?.debug;
+        this.serverError.set(
+          debugInfo ? `${serverMessage} (${debugInfo})` : serverMessage || 'An error occurred. Please try again.'
+        );
       },
     });
   }

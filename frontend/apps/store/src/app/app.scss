@@ -1,3 +1,32 @@
 router-outlet {
   font-family: var(--main-font);
 }
+
+/* Global overrides for PrimeNG Menubar to ensure white text */
+.p-menubar {
+  .p-menubaritem, .p-menubar-item-content {
+    background-color: transparent !important;
+    background: transparent !important;
+  }
+  .p-menubar-item-link {
+    color: #ffffff !important;
+    background-color: transparent !important;
+    span, .p-menuitem-icon, .p-submenu-icon {
+      color: #ffffff !important;
+    }
+
+    &.p-menubar-item-link-active {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      span, .p-menuitem-icon, .p-submenu-icon {
+        color: #000000 !important;
+      }
+    }
+  }
+  .p-menubar-button {
+    color: #ffffff !important;
+    i {
+      color: #ffffff !important;
+    }
+  }
+}

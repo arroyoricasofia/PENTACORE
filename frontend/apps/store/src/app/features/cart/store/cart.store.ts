@@ -3,18 +3,22 @@ import {
   patchState,
   signalStore,
   withComputed,
+  withHooks,
   withMethods,
   withState,
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import { forkJoin, pipe, mergeMap, tap, delay } from 'rxjs';
+import { forkJoin, pipe, mergeMap, tap } from 'rxjs';
 import { CartApiService } from '../services/cart-api';
 import { CartItem as CartItemDto } from '@pentacore/models';
 import { AddCartItemsRequest } from '@pentacore/validators';
+import { AuthService, AuthEventType } from '../../../core/services/auth-service';
 
 export interface CartItem {
   id: number;
+  productId: number;
+  variationId: number;
   name: string;
   price: number;
   quantity: number;
@@ -25,19 +29,25 @@ export interface CartItem {
 
 export interface CartState {
   items: CartItem[];
+  updatingItemIds: number[];
+  isGlobalUpdating: boolean;
   loading: boolean;
   error: string | null;
 }
 
 const initialState: CartState = {
   items: [],
-  loading: true,
+  updatingItemIds: [],
+  isGlobalUpdating: false,
+  loading: false,
   error: null,
 };
 
 function mapDtoToUi(dto: CartItemDto): CartItem {
   return {
     id: dto.id,
+    productId: dto.variation?.productId || 0,
+    variationId: dto.variationId,
     name: dto.variation?.product?.name || dto.variation?.name || 'Unknown Product',
     price: dto.variation?.price || 0,
     quantity: dto.quantity,
@@ -65,14 +75,16 @@ export const CartStore = signalStore(
     isAllSelected: computed(() =>
       store.items().length > 0 && store.items().every(item => item.selected)
     ),
+    isAnythingUpdating: computed(() => (store.updatingItemIds() || []).length > 0 || store.isGlobalUpdating() || store.loading()),
   })),
 
   withMethods((store, cartApi = inject(CartApiService)) => {
     return {
       loadItems: rxMethod<void>(
         pipe(
-          tap(() => patchState(store, { loading: true })),
-          delay(800),
+          tap(() => {
+            if (store.items().length === 0) patchState(store, { loading: true });
+          }),
           mergeMap(() =>
             cartApi.getCartItems().pipe(
               tapResponse({
@@ -116,49 +128,100 @@ export const CartStore = signalStore(
       ),
 
       increment: (id: number) => {
-        cartApi.increment(id).subscribe(() => {
-          patchState(store, (state) => ({
-            items: state.items.map(item =>
-              item.id === id ? { ...item, quantity: item.quantity + 1 } : item
-            ),
-          }));
+        patchState(store, (state) => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+        cartApi.increment(id).subscribe({
+          next: () => {
+            patchState(store, (state) => ({
+              items: state.items.map(item =>
+                item.id === id ? { ...item, quantity: item.quantity + 1 } : item
+              ),
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+            }));
+          },
+          error: (err) => patchState(store, (state) => ({ 
+              error: err.message, 
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id) 
+          }))
         });
       },
 
       decrement: (id: number) => {
-        cartApi.decrement(id).subscribe(() => {
-          patchState(store, (state) => {
-            const item = state.items.find(i => i.id === id);
-            if (item && item.quantity > 1) {
-              return {
-                items: state.items.map(i =>
-                  i.id === id ? { ...i, quantity: i.quantity - 1 } : i
-                ),
-              };
-            } else {
-              return {
-                items: state.items.filter(i => i.id !== id),
-              };
-            }
-          });
+        patchState(store, (state) => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+        cartApi.decrement(id).subscribe({
+          next: () => {
+            patchState(store, (state) => {
+              const item = state.items.find(i => i.id === id);
+              if (item && item.quantity > 1) {
+                return {
+                  items: state.items.map(i =>
+                    i.id === id ? { ...i, quantity: i.quantity - 1 } : i
+                  ),
+                  updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+                };
+              } else {
+                return {
+                  items: state.items.filter(i => i.id !== id),
+                  updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+                };
+              }
+            });
+          },
+          error: (err) => patchState(store, (state) => ({ 
+              error: err.message, 
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id)
+          }))
+        });
+      },
+
+      updateQuantity: (id: number, quantity: number) => {
+        patchState(store, (state) => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+        cartApi.updateQuantity(id, quantity).subscribe({
+          next: () => {
+            patchState(store, (state) => ({
+              items: state.items.map(item =>
+                item.id === id ? { ...item, quantity } : item
+              ),
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+            }));
+          },
+          error: (err) => patchState(store, (state) => ({ 
+              error: err.message, 
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id)
+          }))
         });
       },
 
       toggleCheck: (id: number) => {
-        cartApi.toggleCheck(id).subscribe((checked) => {
-          patchState(store, (state) => ({
-            items: state.items.map(item =>
-              item.id === id ? { ...item, selected: checked } : item
-            ),
-          }));
+        patchState(store, (state) => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+        cartApi.toggleCheck(id).subscribe({
+          next: (checked) => {
+            patchState(store, (state) => ({
+              items: state.items.map(item =>
+                item.id === id ? { ...item, selected: checked } : item
+              ),
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+            }));
+          },
+          error: (err) => patchState(store, (state) => ({ 
+              error: err.message, 
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id)
+          }))
         });
       },
 
       removeItem: (id: number) => {
-        cartApi.removeItem(id).subscribe(() => {
-          patchState(store, (state) => ({
-            items: state.items.filter(item => item.id !== id),
-          }));
+        patchState(store, (state) => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+        cartApi.removeItem(id).subscribe({
+          next: () => {
+            patchState(store, (state) => ({
+              items: state.items.filter(item => item.id !== id),
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+            }));
+          },
+          error: (err) => patchState(store, (state) => ({ 
+              error: err.message, 
+              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id)
+          }))
         });
       },
 
@@ -168,11 +231,16 @@ export const CartStore = signalStore(
 
         if (itemsToToggle.length === 0) return;
 
+        patchState(store, { isGlobalUpdating: true });
         const requests = itemsToToggle.map(item => cartApi.toggleCheck(item.id));
-        forkJoin(requests).subscribe(() => {
-          patchState(store, (state) => ({
-            items: state.items.map(item => ({ ...item, selected: targetStatus })),
-          }));
+        forkJoin(requests).subscribe({
+          next: () => {
+            patchState(store, (state) => ({
+              items: state.items.map(item => ({ ...item, selected: targetStatus })),
+              isGlobalUpdating: false
+            }));
+          },
+          error: (err) => patchState(store, { error: err.message, isGlobalUpdating: false })
         });
       },
 
@@ -180,13 +248,31 @@ export const CartStore = signalStore(
         const selectedItems = store.items().filter(item => item.selected);
         if (selectedItems.length === 0) return;
 
+        patchState(store, { isGlobalUpdating: true });
         const requests = selectedItems.map(item => cartApi.removeItem(item.id));
-        forkJoin(requests).subscribe(() => {
-          patchState(store, (state) => ({
-            items: state.items.filter(item => !item.selected),
-          }));
+        forkJoin(requests).subscribe({
+          next: () => {
+            patchState(store, (state) => ({
+              items: state.items.filter(item => !item.selected),
+              isGlobalUpdating: false
+            }));
+          },
+          error: (err) => patchState(store, { error: err.message, isGlobalUpdating: false })
         });
       },
     };
+  }),
+  withHooks({
+    onInit(store, authService = inject(AuthService)) {
+      authService.authEvents.subscribe((event) => {
+        if (
+          event.type === AuthEventType.LOGIN ||
+          event.type === AuthEventType.REGISTER ||
+          (event.type === AuthEventType.CHECK_AUTH && event.user)
+        ) {
+          store.loadItems();
+        }
+      });
+    },
   })
 );

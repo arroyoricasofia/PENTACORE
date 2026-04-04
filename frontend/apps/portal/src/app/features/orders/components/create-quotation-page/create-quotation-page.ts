@@ -1,9 +1,9 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
@@ -17,16 +17,24 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CreateCustomer } from '../../../customers/components/create-customer/create-customer';
 import { SelectedItem, SelectItems } from '../select-items/select-items';
+import { FormArray } from '@angular/forms';
+import { SearchGuestCustomerModal } from '../../../customers/components/search-guest-customer-modal/search-guest-customer-modal';
+import { FulfillmentMethodModal, FulfillmentSelection } from '../fulfillment-method-modal/fulfillment-method-modal';
+import { GuestCustomerIndexResponse, Warehouse, SupplyType, DeliveryMethod } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
+import { QuotationsApiService } from '../../services/quotations-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { QuotationCreateRequest } from '@pentacore/validators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 interface QuotationItem {
+  variationId: number;
   qty: number | null;
-  unit: string;
   description: string;
-  less: number | null;
+  unit: string;
   unitPrice: number | null;
   discountPrice: number | null;
-  companyPrice: number | null;
-  totalDiscount: number | null;
+  supply: SupplyType;
 }
 
 @Component({
@@ -48,6 +56,8 @@ interface QuotationItem {
     ToastModule,
     CreateCustomer,
     SelectItems,
+    SearchGuestCustomerModal,
+    FulfillmentMethodModal,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './create-quotation-page.html',
@@ -55,36 +65,106 @@ interface QuotationItem {
 })
 export class CreateQuotationPage implements OnInit {
   private titleService = inject(Title);
+  private guestApi = inject(WarehouseApiService); // just for naming conventions, using warehouseApi next
+  private warehouseApi = inject(WarehouseApiService);
+  private quotationsApi = inject(QuotationsApiService);
+  private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  
+  warehouses = signal<Warehouse[]>([]);
 
   ngOnInit(): void {
     this.titleService.setTitle('Create Quotation | Pentacore');
+    
+    // Load warehouses on init
+    this.warehouseApi.getAll()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(res => {
+        this.warehouses.set(res);
+      });
+
+    // Check for auto-open query param
+    const openSearch = this.route.snapshot.queryParamMap.get('openSearch');
+    if (openSearch === 'true') {
+      setTimeout(() => this.showSearchModal.set(true), 0);
+    }
   }
 
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private auth = inject(AuthService);
 
   showCreateCustomerDialog = false;
-  showItemsDialog = false;
+  showItemsDialog = signal(false);
+  showSearchModal = signal(false);
+  showFulfillmentModal = signal(false);
 
   form: FormGroup = this.fb.group({
-    date: [null, Validators.required],
-    salesManager: ['', Validators.required],
-    customerProfile: [''],
-    companyName: ['', Validators.required],
+    customerProfile: ['', Validators.required],
+    warehouseId: ['', Validators.required],
     clientName: ['', Validators.required],
+    companyName: ['', Validators.required],
     contactNo: ['', [Validators.required, Validators.pattern(/^[0-9]{10,11}$/)]],
     address: ['', Validators.required],
-    facebook: [''],
-    linkedin: [''],
-    website: [''],
     city: [null, Validators.required],
     province: [null, Validators.required],
     deliveryCharge: [0],
+    shippingMethod: [DeliveryMethod.DELIVERY],
+    socials: this.fb.array([]),
   });
 
-  items: QuotationItem[] = [];
+  get socials(): FormArray {
+    return this.form.get('socials') as FormArray;
+  }
+
+  addSocial() {
+    this.socials.push(this.fb.group({
+      siteName: [''],
+      url: ['']
+    }));
+  }
+
+  removeSocial(index: number) {
+    this.socials.removeAt(index);
+  }
+
+  onCustomerSelected(customer: GuestCustomerIndexResponse) {
+    this.form.patchValue({
+      customerProfile: customer.id,
+      clientName: `${customer.firstName} ${customer.lastName}`.trim(),
+      companyName: '',
+      contactNo: customer.contactNo,
+    });
+    
+    this.onSearchModalHide();
+  }
+
+  onSearchModalHide() {
+    this.showSearchModal.set(false);
+  }
+
+  items = signal<QuotationItem[]>([]);
+
+  onFulfillmentSelected(selection: FulfillmentSelection) {
+    if (selection.method === 'pickup') {
+      this.form.patchValue({
+        shippingMethod: DeliveryMethod.PICKUP,
+        warehouseId: selection.id,
+      });
+    } else {
+      this.form.patchValue({
+        shippingMethod: DeliveryMethod.DELIVERY,
+        address: selection.label,
+      });
+    }
+    this.showFulfillmentModal.set(false);
+  }
+
+  onChangeFulfillment() {
+    this.showFulfillmentModal.set(true);
+  }
 
   customerSuggestions: string[] = [];
   cityOptions = ['Mandaluyong', 'Makati', 'Quezon City', 'Manila', 'Pasig'];
@@ -113,23 +193,22 @@ export class CreateQuotationPage implements OnInit {
     );
   }
   onItemAdded(item: SelectedItem) {
-    this.items = [
-      ...this.items,
+    this.items.update(prev => [
+      ...prev,
       {
+        variationId: item.variationId,
         qty: item.qty,
-        unit: '',
         description: item.description,
-        less: null,
+        unit: 'pcs',
         unitPrice: item.unitPrice,
-        discountPrice: null,
-        companyPrice: null,
-        totalDiscount: null,
+        discountPrice: 0,
+        supply: item.supply,
       },
-    ];
+    ]);
   }
 
   removeItem(index: number) {
-    this.items = this.items.filter((_, i) => i !== index);
+    this.items.update(prev => prev.filter((_, i) => i !== index));
   }
 
   getRowTotal(item: QuotationItem): number {
@@ -139,12 +218,17 @@ export class CreateQuotationPage implements OnInit {
     return qty * (price - discount);
   }
 
+  getWarehouseName(id: string | null): string {
+    if (!id) return 'Select Warehouse';
+    return this.warehouses().find(w => w.id === id)?.name || 'Select Warehouse';
+  }
+
   get subtotal(): number {
-    return this.items.reduce((sum, item) => sum + this.getRowTotal(item), 0);
+    return this.items().reduce((sum, item) => sum + this.getRowTotal(item), 0);
   }
 
   get totalDiscount(): number {
-    return this.items.reduce((sum, item) => {
+    return this.items().reduce((sum, item) => {
       return sum + (item.qty ?? 0) * (item.discountPrice ?? 0);
     }, 0);
   }
@@ -159,14 +243,17 @@ export class CreateQuotationPage implements OnInit {
   }
 
   onCreateCustomer() {
-    alert('Open Create New Customer Profile Modal');
+    this.showCreateCustomerDialog = true;
+    this.showSearchModal.set(false);
   }
 
-  onChangeFulfillment() {
-    alert('Open Fulfillment Method options');
-  }
 
   onBack() {
+    if (!this.form.dirty && this.items().length === 0) {
+      this.router.navigate(['orders']);
+      return;
+    }
+
     this.confirmationService.confirm({
       message: 'Are you sure you want to go back? All entered information will be lost.',
       header: 'Leave this page?',
@@ -180,6 +267,11 @@ export class CreateQuotationPage implements OnInit {
   }
 
   onCancel() {
+    if (!this.form.dirty && this.items().length === 0) {
+      this.router.navigate(['orders']);
+      return;
+    }
+
     this.confirmationService.confirm({
       message: 'Are you sure you want to cancel? All entered information will be lost.',
       header: 'Discard Changes?',
@@ -203,11 +295,53 @@ export class CreateQuotationPage implements OnInit {
       });
       return;
     }
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Quotation Created',
-      detail: 'The quotation has been created successfully.',
-      life: 4000,
+
+    if (this.items().length === 0) {
+       this.messageService.add({
+        severity: 'error',
+        summary: 'Validation Error',
+        detail: 'Please add at least one item.',
+        life: 4000,
+      });
+      return;
+    }
+
+    const val = this.form.value;
+    const req: QuotationCreateRequest = {
+      customerId: val.customerProfile,
+      warehouseId: val.warehouseId,
+      shippingAddress: `${val.address}, ${val.city}, ${val.province}`,
+      billingAddress: `${val.address}, ${val.city}, ${val.province}`,
+      customerPhone: val.contactNo,
+      shippingMethod: val.shippingMethod,
+      items: this.items().map(item => ({
+        variationId: item.variationId,
+        quantity: item.qty || 1,
+        supply: item.supply,
+        customPrice: item.unitPrice || 0
+      }))
+    };
+
+    this.quotationsApi.store(req).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Quotation Created',
+          detail: 'The quotation has been created successfully.',
+          life: 4000,
+        });
+        setTimeout(() => {
+          this.router.navigate(['orders']);
+        }, 1500);
+      },
+      error: () => {
+         this.messageService.add({
+          severity: 'error',
+          summary: 'Creation Failed',
+          detail: 'Failed to create quotation. Please try again.',
+          life: 4000,
+        });
+      }
     });
   }
 }

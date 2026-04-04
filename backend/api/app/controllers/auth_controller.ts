@@ -14,6 +14,7 @@ import { z } from 'zod'
 import { PROVIDER, UserType } from '@pentacore/models'
 import env from '#start/env'
 import { getNames, getRefreshToken } from '#helpers/providers_helper'
+import { parseError } from '#helpers/error_narrowing'
 
 @inject()
 export default class AuthController {
@@ -49,90 +50,153 @@ export default class AuthController {
   }
 
   async customerLogin({ request, response, auth }: HttpContext) {
-    logger.info('logging in customer', request.body())
+    logger.info('logging in customer', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.info(validateRequest.error)
       logger.error('Invalid login request', validateRequest.error)
-      return response.badRequest('Invalid login request')
+      return response.badRequest({ message: 'Invalid login request', error: validateRequest.error })
     }
 
-    const user = await User.verifyCredentials(
-      validateRequest.data.email,
-      validateRequest.data.password
-    )
+    try {
+      const user = await User.verifyCredentials(
+        validateRequest.data.email,
+        validateRequest.data.password
+      )
 
-    if (user.userType !== UserType.CUSTOMER) {
-      logger.warn('Invalid customer login, employee tried to log in')
-      return response.badRequest('This user is not a customer, register a new account')
+      if (user.userType !== UserType.CUSTOMER) {
+        logger.warn('Invalid customer login, employee tried to log in', {
+          email: validateRequest.data.email,
+        })
+        return response.badRequest({
+          message: 'Login failed',
+          error: 'This user is not a customer, register a new account',
+        })
+      }
+
+      await auth.use('web').login(user, validateRequest.data.rememberMe)
+
+      user.lastLoginAt = DateTime.now()
+      await user.save()
+
+      logger.info(`User ${user.normalizedUsername} logged in`)
+      return response.ok({ message: 'User logged in successfully', user })
+    } catch (error) {
+      const parsedError = parseError(error)
+      logger.error('Login failed with error:', {
+        message: parsedError.message,
+        code: parsedError.code,
+      })
+      return response.badRequest({
+        message: 'Login failed',
+        error: parsedError.message,
+        code: parsedError.code,
+        debug:
+          'Confirm your email and password. Customers must use an account created via the Store registration.',
+      })
     }
-
-    await auth.use('web').login(user, validateRequest.data.rememberMe)
-
-    user.lastLoginAt = DateTime.now()
-    await user.save()
-
-    logger.info(`User ${user.normalizedUsername} logged in`)
-    response.ok({ message: 'User logged in successfully', user })
   }
 
   async rootLogin({ request, response, auth }: HttpContext) {
-    logger.info('logging in root administrator', request.body())
+    logger.info('logging in root administrator', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.info(validateRequest.error)
       logger.error('Invalid login request', validateRequest.error)
-      return response.badRequest('Invalid login request')
+      return response.badRequest({ message: 'Invalid login request', error: validateRequest.error })
     }
 
-    const user = await User.verifyCredentials(
-      validateRequest.data.email,
-      validateRequest.data.password
-    )
+    try {
+      const user = await User.verifyCredentials(
+        validateRequest.data.email,
+        validateRequest.data.password
+      )
 
-    if (user.userType !== UserType.EMPLOYEE) {
-      logger.warn('Invalid root login')
-      return response.badRequest('Invalid login request')
+      if (user.userType !== UserType.EMPLOYEE) {
+        logger.warn('Invalid root login', { email: validateRequest.data.email })
+        return response.badRequest({ message: 'Login failed', error: 'User is not an employee' })
+      }
+
+      await auth.use('web').login(user, validateRequest.data.rememberMe)
+
+      user.lastLoginAt = DateTime.now()
+      await user.save()
+
+      logger.info(`User ${user.normalizedUsername} logged in`)
+      return response.ok({ message: 'User logged in successfully', user })
+    } catch (error) {
+      const parsedError = parseError(error)
+      logger.error('Login failed with error:', {
+        message: parsedError.message,
+        code: parsedError.code,
+      })
+      return response.badRequest({
+        message: 'Login failed',
+        error: parsedError.message,
+        code: parsedError.code,
+      })
     }
-
-    await auth.use('web').login(user, validateRequest.data.rememberMe)
-
-    user.lastLoginAt = DateTime.now()
-    await user.save()
-
-    logger.info(`User ${user.normalizedUsername} logged in`)
-    response.ok({ message: 'User logged in successfully', user })
   }
 
   async employeeLogin({ request, response, auth }: HttpContext) {
-    logger.info('logging in employee', request.body())
+    logger.info('logging in employee', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.info(validateRequest.error)
       logger.error('Invalid login request', validateRequest.error)
-      return response.badRequest('Invalid login request')
+      return response.badRequest({
+        message: 'Invalid login request',
+        errors: validateRequest.error.issues,
+      })
     }
 
-    const user = await User.verifyCredentials(
-      validateRequest.data.email,
-      validateRequest.data.password
-    )
+    try {
+      logger.info('Attempting login', { email: validateRequest.data.email })
+      const initialUser = await User.findBy('email', validateRequest.data.email)
+      if (initialUser) {
+        logger.info('User found in DB', {
+          email: initialUser.email,
+          hashPrefix: initialUser.password?.substring(0, 20),
+        })
+      } else {
+        logger.warn('User NOT found in DB', { email: validateRequest.data.email })
+      }
 
-    if (user.userType !== UserType.EMPLOYEE) {
-      logger.warn('Invalid employee login, customer tried to log in')
-      return response.badRequest('Invalid login request')
+      const user = await User.verifyCredentials(
+        validateRequest.data.email,
+        validateRequest.data.password
+      )
+
+      logger.info('User authenticated', { email: user.email, userType: user.userType })
+
+      if (user.userType !== UserType.EMPLOYEE) {
+        logger.warn('Invalid employee login type', { email: user.email, actualType: user.userType })
+        return response.badRequest({
+          message: `This user is a ${user.userType}. Only employees can log in here.`,
+        })
+      }
+
+      await auth.use('web').login(user, validateRequest.data.rememberMe)
+
+      user.lastLoginAt = DateTime.now()
+      await user.save()
+
+      logger.info(`User ${user.normalizedUsername} logged in`)
+      return response.ok({ message: 'User logged in successfully', user })
+    } catch (error) {
+      const parsedError = parseError(error)
+      logger.error('Login failed with error:', {
+        message: parsedError.message,
+        code: parsedError.code,
+      })
+      return response.badRequest({
+        message: 'Login failed',
+        error: parsedError.message,
+        code: parsedError.code,
+        debug:
+          'Confirm your email and password. Use testadmin@pentacore.com / password for verification.',
+      })
     }
-
-    await auth.use('web').login(user, validateRequest.data.rememberMe)
-
-    user.lastLoginAt = DateTime.now()
-    await user.save()
-
-    logger.info(`User ${user.normalizedUsername} logged in`)
-    response.ok({ message: 'User logged in successfully', user })
   }
 
   async redirect({ ally, params, response }: HttpContext) {
@@ -242,7 +306,10 @@ export default class AuthController {
 
     if (!validateRequest.success) {
       logger.error('Invalid change password request', validateRequest.error)
-      return response.badRequest('Invalid change password')
+      return response.badRequest({
+        message: 'Invalid change password',
+        errors: validateRequest.error.issues,
+      })
     }
 
     const success = await this.users.changePassword(auth.user!.email, validateRequest.data)

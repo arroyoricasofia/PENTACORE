@@ -1,5 +1,7 @@
 <p-toast position="top-right" />
 <p-confirmDialog />
+
+@if (order) {
 <div class="quotation-container">
   <div class="page-header">
     <div class="page-title">
@@ -17,36 +19,40 @@
   <div class="card order-summary-card">
     <div class="card-header-main">
       <div class="order-title-group">
-        <h2>ORD-2026-0124</h2>
+        <h2>{{ order.trackingId || order.id }}</h2>
         <span class="badge" [ngClass]="getStatusClass(status)">{{ status }}</span>
       </div>
       <div class="order-actions">
-        <p-button
-          label="Cancel Order"
+        @if (status !== CustomerOrderStatus.CANCELLED && status !== CustomerOrderStatus.COMPLETED) {
+          <p-button
+            label="Cancel Order"
           icon="pi pi-times"
           [outlined]="true"
           severity="danger"
           size="small"
           (click)="cancelOrder()"
         />
-        <p-button
-          label="Confirm Payment"
-          icon="pi pi-check"
-          severity="primary"
-          size="small"
-          (click)="confirmPayment()"
-        />
+        }
+        @if (status === CustomerOrderStatus.PENDING_PAYMENT) {
+          <p-button
+            label="Confirm Payment"
+            icon="pi pi-check"
+            severity="primary"
+            size="small"
+            (click)="confirmPayment()"
+          />
+        }
       </div>
     </div>
 
     <div class="order-meta-grid">
       <div class="meta-item">
         <span class="label">Created Date:</span>
-        <span class="value">January 04, 2026</span>
+        <span class="value">{{ order.createdAt | date: 'MMMM dd, yyyy' }}</span>
       </div>
       <div class="meta-item">
         <span class="label">Fulfillment Method:</span>
-        <span class="value">Delivery</span>
+        <span class="value">{{ order.shippingMethod || 'N/A' }}</span>
       </div>
       <div class="meta-item">
         <span class="label">Order Type:</span>
@@ -55,7 +61,7 @@
       <div class="meta-item"></div>
       <div class="meta-item">
         <span class="label">Sales Manager:</span>
-        <span class="value">Kim Chiu</span>
+        <span class="value">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</span>
       </div>
     </div>
   </div>
@@ -67,27 +73,19 @@
     <div class="info-list">
       <div class="info-row">
         <span class="label">Company Name:</span>
-        <span class="value">PentaCore</span>
+        <span class="value">{{ order.customer?.email }}</span>
       </div>
       <div class="info-row">
         <span class="label">Client Name:</span>
-        <span class="value">Juan Dela Cruz</span>
+        <span class="value">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</span>
       </div>
       <div class="info-row">
         <span class="label">Contact No.:</span>
-        <span class="value">09123456789</span>
+        <span class="value">{{ order.customerPhone || 'N/A' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Address:</span>
-        <span class="value">Novaliches, Quezon City, Philippines</span>
-      </div>
-      <div class="info-row social-media-row">
-        <span class="label">Social Media and Website:</span>
-        <div class="social-links">
-          <span><i class="pi pi-facebook"></i> PentaCore</span>
-          <span><i class="pi pi-linkedin"></i> PentaCore</span>
-          <span><i class="pi pi-globe"></i> pentacoreconstructions.com</span>
-        </div>
+        <span class="value">{{ order.shippingAddress || 'N/A' }}</span>
       </div>
     </div>
   </div>
@@ -100,35 +98,29 @@
     <p-table [value]="items" [tableStyle]="{ 'min-width': '900px' }">
       <ng-template pTemplate="header">
         <tr>
-          <th>QTY</th>
-          <th>UNIT</th>
-          <th>DESCRIPTION</th>
-          <th>LESS</th>
-          <th>UNIT PRICE</th>
-          <th>DISCOUNT PRICE</th>
-          <th>COMPANY PRICE</th>
-          <th>TOTAL DISCOUNT</th>
-          <th>TOTAL</th>
+          <th>Quantity</th>
+          <th>Description</th>
+          <th>Unit</th>
+          <th>Price</th>
+          <th>Discount</th>
+          <th>Total</th>
         </tr>
       </ng-template>
 
       <ng-template pTemplate="body" let-item>
         <tr>
           <td>{{ item.qty }}</td>
-          <td>{{ item.unit }}</td>
           <td>{{ item.description }}</td>
-          <td>{{ item.less }}</td>
+          <td>{{ item.unit }}</td>
           <td>₱ {{ item.unitPrice | number: '1.2-2' }}</td>
           <td>₱ {{ item.discountPrice | number: '1.2-2' }}</td>
-          <td>₱ {{ item.companyPrice | number: '1.2-2' }}</td>
-          <td>₱ {{ item.totalDiscount | number: '1.2-2' }}</td>
           <td>₱ {{ item.total | number: '1.2-2' }}</td>
         </tr>
       </ng-template>
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="9" class="empty-row"></td>
+          <td colspan="6" class="empty-row text-center p-4">No items listed in this quotation.</td>
         </tr>
       </ng-template>
     </p-table>
@@ -136,30 +128,45 @@
     <div class="totals-section">
       <div class="totals-grid">
         <div class="total-row">
-          <span class="total-label">SUBTOTAL</span><span class="total-value">—</span>
+          <span class="total-label">SUBTOTAL</span>
+          <span class="total-value">₱ {{ order.subtotal || 0 | number: '1.2-2' }}</span>
         </div>
         <div class="total-row">
-          <span class="total-label">DISCOUNT</span><span class="total-value">—</span>
+          <span class="total-label">DISCOUNT</span>
+          <span class="total-value">₱ {{ order.discountTotal || 0 | number: '1.2-2' }}</span>
         </div>
         <div class="total-row">
-          <span class="total-label">VAT</span><span class="total-value">—</span>
+          <span class="total-label">VAT</span>
+          <span class="total-value">₱ {{ (order.totalAmount ? Number(order.totalAmount) * 0.12 : 0) | number: '1.2-2' }}</span>
         </div>
         <div class="total-row">
-          <span class="total-label">SALES INVOICE TAX</span><span class="total-value">—</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">DELIVERY CHARGE</span><span class="total-value">—</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">ADVANCE PAYMENT</span><span class="total-value">—</span>
+          <span class="total-label">DELIVERY CHARGE</span>
+          <span class="total-value">₱ {{ order.shippingAmount || 0 | number: '1.2-2' }}</span>
         </div>
         <hr />
         <div class="total-row grand-total">
           <span class="total-label font-bold">GRAND TOTAL</span>
-          <span class="total-value grand">—</span>
+          <span class="total-value grand">₱ {{ order.totalAmount || 0 | number: '1.2-2' }}</span>
         </div>
         <small class="vat-note">*all prices are inclusive of VAT</small>
       </div>
     </div>
   </div>
 </div>
+} @else {
+  <ng-container [ngTemplateOutlet]="stateTemplate"></ng-container>
+}
+
+<ng-template #stateTemplate>
+  @if (loading) {
+    <div class="loading-state" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; gap: 1rem;">
+       <i class="pi pi-spin pi-spinner" style="font-size: 3rem; color: var(--p-primary-color)"></i>
+       <p style="font-size: 1.2rem; color: var(--p-grey-600)">Loading order details...</p>
+    </div>
+  }
+  @if (!loading && !order) {
+    <div class="empty-state" style="padding: 2rem;">
+       <p-message severity="info" text="No order details found or data is still loading." styleClass="w-full"></p-message>
+    </div>
+  }
+</ng-template>

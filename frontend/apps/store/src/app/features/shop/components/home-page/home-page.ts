@@ -54,6 +54,7 @@ export class HomePage implements OnInit {
   responsiveOptions = [
     { breakpoint: '1024px', numVisible: 1, numScroll: 1 },
     { breakpoint: '768px', numVisible: 1, numScroll: 1 },
+    { breakpoint: '480px', numVisible: 1, numScroll: 1 },
   ];
 
   private router = inject(Router);
@@ -78,10 +79,15 @@ export class HomePage implements OnInit {
 
   onCategorySelect(category: Category) {
     this.store.setCategory(category.slug);
+    // If it's a leaf category (no subcategories), close dropdown
+    if (!category.subCategories || category.subCategories.length === 0) {
+      this.isCategoryDropdownOpen = false;
+    }
   }
 
   onSubCategorySelect(subCategory: SubCategory) {
     this.store.setSubCategory(subCategory.slug);
+    this.isCategoryDropdownOpen = false;
   }
 
   viewProduct(product: Product) {

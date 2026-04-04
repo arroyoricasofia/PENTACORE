@@ -19,17 +19,37 @@ export class CustomersService {
   async customersIndex(request: CustomerIndexRequest) {
     logger.info(`Fetching customers`, request)
 
-    const customersQuery = User.query().preload('customerProfile').preload('addresses')
+    const customersQuery = User.query()
+      .preload('customerProfile')
+      .preload('addresses')
+      .withCount('customerOrders', (q) => q.as('ordersCount'))
 
-    if (request.type) {
-      customersQuery.whereIn('userType', request.type)
+    if (request.type && request.type.length > 0) {
+      customersQuery.whereIn('user_type', request.type)
     } else {
-      customersQuery.whereIn('userType', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
+      customersQuery.whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
     }
+
+    if (request.query) {
+      customersQuery.where((builder) => {
+        builder
+          .whereILike('first_name', `%${request.query}%`)
+          .orWhereILike('last_name', `%${request.query}%`)
+          .orWhereILike('email', `%${request.query}%`)
+      })
+    }
+
+    // Order by most recently created first
+    customersQuery.orderBy('created_at', 'desc')
 
     const paginatedCustomers = await customersQuery.paginate(request.page, 10)
 
-    logger.info('retrieved customers', paginatedCustomers)
+    logger.info('Customers query executed', {
+      sql: customersQuery.toSQL().sql,
+      total: paginatedCustomers.total,
+      count: paginatedCustomers.length,
+    })
+
     return paginatedCustomers
   }
 
@@ -37,7 +57,7 @@ export class CustomersService {
     logger.info('Fetching customer with id', { id })
     const customer = await User.query()
       .where('id', id)
-      .where('userType', UserType.CUSTOMER)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .preload('customerProfile', (profile) => {
         profile.preload('shippingAddress')
         profile.preload('billingAddress')
@@ -45,6 +65,7 @@ export class CustomersService {
       .preload('addresses', (address) => {
         address.preload('country')
       })
+      .preload('customerSocials')
       .firstOrFail()
 
     logger.info('retrieved customer', customer)
@@ -83,8 +104,8 @@ export class CustomersService {
       await customer.customerProfile.save()
     }
 
-    logger.info('customer profile updated', { id })
-    return customer.customerProfile
+    await customer.load('customerProfile')
+    return customer
   }
 
   async deleteCustomer(id: string) {

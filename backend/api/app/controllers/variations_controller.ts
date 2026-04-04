@@ -6,6 +6,7 @@ import {
   VariationCreateRequestSchema,
   VariationSetPriceRequestSchema,
   VariationUpdateRequestSchema,
+  WarehouseAvailabilityRequestSchema,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 
@@ -243,5 +244,42 @@ export default class VariationsController {
       validateId.data
     )
     return response.ok({ data: variation })
+  }
+
+  async getStocks({ request, response }: HttpContext) {
+    logger.info('Fetching stocks for variations via query params')
+    const validateRequest = z
+      .object({
+        ids: z
+          .preprocess((val) => (Array.isArray(val) ? val.join(',') : val), z.string())
+          .transform((val) =>
+            val
+              .split(',')
+              .map((v) => Number.parseInt(v, 10))
+              .filter((v) => !Number.isNaN(v))
+          ),
+      })
+      .safeParse(request.qs())
+
+    if (!validateRequest.success) {
+      logger.error('Invalid variation IDs provided', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const variations = await this.variations.getStocks(validateRequest.data.ids)
+    return response.ok({ data: variations })
+  }
+
+  async pickupAvailability({ request, response }: HttpContext) {
+    logger.info('Checking pickup availability')
+    const validateRequest = WarehouseAvailabilityRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.error('Invalid request body for pickupAvailability', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const data = await this.variations.getPickupAvailability(validateRequest.data.items)
+    return response.ok({ data })
   }
 }

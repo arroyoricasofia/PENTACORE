@@ -11,6 +11,7 @@
         <li class="sidebar-menu-item">
           <a
             [routerLink]="item.routerLink"
+            [queryParams]="item.queryParams || {}"
             routerLinkActive="active-route"
             [routerLinkActiveOptions]="{ exact: false }"
             class="sidebar-item"
@@ -36,6 +37,7 @@
                 <li>
                   <a
                     [routerLink]="child.routerLink"
+                    [queryParams]="child.queryParams || {}"
                     routerLinkActive="active-route"
                     class="sidebar-item sidebar-subitem"
                   >

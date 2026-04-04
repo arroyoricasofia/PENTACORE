@@ -31,8 +31,9 @@ export default class WarehousesService {
 
     warehouses.select('id', 'name', 'is_active').orderBy('created_at', 'desc')
 
-    logger.info('paginated warehouses retrieved', { warehouses })
-    return warehouses
+    const records = await warehouses
+    logger.info('warehouses retrieved', { count: records.length })
+    return records.map((warehouse) => warehouse.serialize())
   }
 
   async createWarehouse(request: WarehouseCreateRequest, address: string) {

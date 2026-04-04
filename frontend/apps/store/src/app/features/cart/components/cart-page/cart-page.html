@@ -17,18 +17,32 @@
               type="checkbox"
               (click)="store.toggleAll()"
               [checked]="store.isAllSelected()"
+              [disabled]="store.isAnythingUpdating()"
             />
             <span class="checkmark"></span>
             Select All
           </label>
-          <button class="btn-delete" (click)="store.deleteSelected()">
+          <button class="btn-delete" (click)="store.deleteSelected()" [disabled]="store.isAnythingUpdating()">
             <i class="pi pi-trash"></i> Delete
           </button>
         }
       </div>
 
-      <div class="items-container">
-        @if (store.loading()) {
+        @if (store.error()) {
+          <div class="error-container p-4 mb-4 rounded-lg bg-red-50 border border-red-200">
+            <div class="flex items-center gap-3">
+              <i class="pi pi-exclamation-circle text-red-500 text-xl"></i>
+              <div class="flex-1">
+                <p class="text-red-700 font-medium">Failed to load cart items</p>
+                <p class="text-red-600 text-sm opacity-80">{{ store.error() }}</p>
+              </div>
+              <p-button label="Retry" icon="pi pi-refresh" (click)="store.loadItems()" severity="danger" [text]="true" size="small"/>
+            </div>
+          </div>
+        }
+
+        <div class="items-container">
+        @if (store.loading() && store.items().length === 0) {
           @for (n of [1, 2, 3]; track n) {
             <div class="product-card">
               <div class="col-check">
@@ -51,13 +65,13 @@
           }
         } @else {
           @for (item of store.items(); track item.id) {
-            <div class="product-card" [class.is-selected]="item.selected">
-              <div class="col-check">
-                <label class="custom-check">
-                  <input type="checkbox" [checked]="item.selected" (click)="store.toggleCheck(item.id)" />
-                  <span class="checkmark"></span>
-                </label>
-              </div>
+          <div class="product-card" [class.is-selected]="item.selected" [class.is-updating]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">
+            <div class="col-check">
+              <label class="custom-check">
+                <input type="checkbox" [checked]="item.selected" (click)="store.toggleCheck(item.id)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()" />
+                <span class="checkmark"></span>
+              </label>
+            </div>
   
               <div class="col-image">
                 <div class="image-frame">
@@ -81,15 +95,14 @@
                 </div>
   
                 <div class="qty-bar">
-                  <button (click)="store.decrement(item.id)">-</button>
+                  <button (click)="store.decrement(item.id)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">-</button>
                   <input
                     type="number"
                     [ngModel]="item.quantity"
-                    (change)="store.loadItems()"
                     min="1"
                     readonly
                   />
-                  <button (click)="store.increment(item.id)">+</button>
+                  <button (click)="store.increment(item.id)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">+</button>
                 </div>
               </div>
             </div>
@@ -110,11 +123,15 @@
             <span class="total-val">₱ {{ store.subtotal() | number: '1.2-2' }}</span>
           }
         </div>        
-        @if (store.loading()) {
-          <p-skeleton width="100%" height="3rem" borderRadius="2rem" styleClass="mt-3"></p-skeleton>
-        } @else {
-          <p-button class="checkout-button" label="Proceed to Checkout" [disabled]="store.selectedCount() === 0" severity="primary" rounded="true"/>
-        }
+        <p-button 
+          class="checkout-button" 
+          label="Proceed to Checkout" 
+          (click)="navigateToCheckout()" 
+          [disabled]="store.selectedCount() === 0 || store.isAnythingUpdating()" 
+          [loading]="store.isAnythingUpdating()" 
+          severity="primary" 
+          [rounded]="true"
+        />
       </div>
     </aside>
   </div>

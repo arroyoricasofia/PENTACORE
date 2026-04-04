@@ -80,7 +80,7 @@
     &.badge-guest {
       background-color: rgb(218, 225, 228);
       color: var(--p-grey-500);
-      border: 1px solid var(--p-grey-50); // Adding a subtle border for guest to match standard UI patterns
+      border: 1px solid var(--p-grey-50);
     }
   }
 
@@ -107,19 +107,30 @@
     }
   }
 
-  .card-note {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    color: var(--p-blue-500);
-    font-size: 0.85rem;
-    font-weight: 500;
-    margin-top: 0.5rem;
-  }
-
   .card-action {
     color: var(--p-grey-600);
     font-size: 1.5rem;
     padding-left: 1rem;
+  }
+}
+
+.filter-select {
+  margin-top: 0.5rem;
+}
+
+/* Loading & Empty States (Retained but styled to match) */
+.loading-state, .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  gap: 1rem;
+  border: 1px solid var(--p-grey-100);
+  border-radius: 8px;
+  color: var(--p-grey-500);
+  
+  i {
+    font-size: 2rem;
   }
 }

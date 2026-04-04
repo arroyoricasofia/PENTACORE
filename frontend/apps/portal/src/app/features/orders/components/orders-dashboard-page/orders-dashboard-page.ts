@@ -37,7 +37,7 @@ export class OrdersDashboardPage implements OnInit {
   }
 
   onCreateQuotation(): void {
-    this.router.navigate(['orders', 'create']);
+    this.router.navigate(['orders', 'create'], { queryParams: { openSearch: 'true' } });
   }
 
   onView(type: string): void {

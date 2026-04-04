@@ -2,16 +2,20 @@ import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {AuthService} from '../../../core/services/auth-service';
+
 interface MenuItem {
   icon: string;
   label: string;
-  routerLink?: string;
+  routerLink?: string | unknown[];
+  queryParams?: Record<string, string>;
   children?: MenuItem[];
   isOpen?: boolean;
   isActive?: boolean;
 }
+
 @Component({
   selector: 'app-sidebar',
+  standalone: true,
   imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
@@ -27,11 +31,11 @@ export class Sidebar {
     {
       label: 'Dashboard',
       icon: 'pi pi-fw pi-home',
-      routerLink: '/dashboard', // Add your actual route
+      routerLink: '/dashboard',
     },
     {
       label: 'Inventory',
-      icon: 'pi pi-fw pi-sitemap', // Add an icon for the parent
+      icon: 'pi pi-fw pi-sitemap',
       children: [
         {
           label: 'Inventory',
@@ -115,6 +119,12 @@ export class Sidebar {
           icon: 'pi pi-fw pi-comments',
           routerLink: '/chat',
         },
+        {
+          label: 'Create Quotation',
+          icon: 'pi pi-fw pi-plus-circle',
+          routerLink: '/orders/create',
+          queryParams: { openSearch: 'true' }
+        },
       ],
     },
     {
@@ -126,11 +136,6 @@ export class Sidebar {
           icon: 'pi pi-fw pi-user',
           routerLink: '/accounts',
         },
-        // {
-        //   label: 'Budgeting',
-        //   icon: 'pi pi-fw pi-dollar',
-        //   routerLink: '/budgeting',
-        // },
         {
           label: 'Content Management',
           icon: 'pi pi-fw pi-file-edit',
@@ -159,7 +164,7 @@ export class Sidebar {
   onLogout() {
     this.auth.logout().subscribe({
       next: () => this.router.navigate(['/auth/login']),
-      error: () => this.router.navigate(['/auth/login']), // navigate anyway on error
+      error: () => this.router.navigate(['/auth/login']),
     })
   }
 }

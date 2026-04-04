@@ -13,6 +13,7 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { UserProfile } from '../user-page/user-page';
 
 @Component({
@@ -24,6 +25,7 @@ import { UserProfile } from '../user-page/user-page';
     ButtonModule,
     InputTextModule,
     TextareaModule,
+    InputNumberModule,
   ],
   templateUrl: './edit-profile-modal.html',
   styleUrl: './edit-profile-modal.scss',

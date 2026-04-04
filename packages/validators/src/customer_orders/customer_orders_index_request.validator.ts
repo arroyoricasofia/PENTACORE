@@ -6,6 +6,7 @@ export const CustomerOrderIndexRequestRawSchema = z.object({
   status: z.nativeEnum(CustomerOrderStatus).optional(),
   warehouseId: z.string().uuid().optional(),
   userId: z.string().uuid().optional(),
+  search: z.string().optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
 }).refine(
@@ -25,6 +26,7 @@ export const CustomerOrderIndexRequestSchema = CustomerOrderIndexRequestRawSchem
   status: data.status,
   warehouseId: data.warehouseId,
   userId: data.userId,
+  search: data.search,
   from: data.from,
   to: data.to,
 }))

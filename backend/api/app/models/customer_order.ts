@@ -19,7 +19,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
       customerOrder.id = randomUUID()
     }
   }
-  @computed()
+  @computed({ serializeAs: 'status' })
   get status(): CustomerOrderStatus | null {
     if (!this.statusHistory || this.statusHistory.length === 0) return null
 
@@ -27,7 +27,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
       .status as CustomerOrderStatus
   }
 
-  @computed()
+  @computed({ serializeAs: 'trackingId' })
   get trackingId(): string {
     return `PO-${String(this.trackingIdNumber).padStart(6, '0')}`
   }
@@ -80,6 +80,8 @@ export default class CustomerOrder extends CustomerOrderSchema {
   @belongsTo(() => Warehouse)
   declare warehouse: BelongsTo<typeof Warehouse>
 
-  @belongsTo(() => User)
+  @belongsTo(() => User, {
+    foreignKey: 'userId',
+  })
   declare customer: BelongsTo<typeof User>
 }

@@ -11,15 +11,16 @@ export interface CustomerOrder {
     trackingIdNumber: number
     trackingId: string
     status: CustomerOrderStatus | null
+    subtotal?: string
+    discountTotal?: string
+    shippingAmount?: string
+    totalAmount?: string
+    statusHistory?: { status: string; createdAt: string }[]
     warehouseId: string | null
     customerPhone: string | null
     customerEmail: string | null
     shippingAddress: string | null
     shippingMethod: string | null
-    subtotal: string
-    discountTotal: string
-    totalAmount: string
-    shippingAmount: string
     couponCode: string | null
     customerCouponId: string | null
     createdAt: string
@@ -29,5 +30,4 @@ export interface CustomerOrder {
     customer: User | null
     releaseForms: ReleaseForm[] | null
     queue: WarehouseReleaseQueueDto[] | null
-    statusHistory: OrderStatusHistory[] | null
 }

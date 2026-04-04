@@ -1,6 +1,7 @@
 import { UserType } from '../../enums/user_type.js'
 import type { Role } from '../role/role.dto.js'
 import type { CustomerProfile } from '../customer-profile/customer-profile.dto.js'
+import type { CustomerSocial } from '../customer-social/customer-social.dto.js'
 import { WarehouseScope } from '../../enums/warehouse_scope.js'
 
 export interface User {
@@ -21,4 +22,5 @@ export interface User {
     updatedAt: string | null
     roles: Role[] | null
     customerProfile: CustomerProfile | null
+    customerSocials: CustomerSocial[] | null
 }

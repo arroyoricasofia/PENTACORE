@@ -183,7 +183,7 @@
           </div>
           <p class="label mt">Images</p>
           <div class="image-grid">
-            @for (img of request.issue.images; track img) {
+            @for (img of request.issue.images; track $index) {
               <div class="image-placeholder">
                 @if (img) {
                   <img [src]="img" alt="Issue image" />

@@ -28,6 +28,7 @@ import Coupon from '#models/coupon'
 import ReleaseForm from '#models/release_form'
 import CartItem from '#models/cart_item'
 import CustomerSocial from '#models/customer_social'
+import CustomerOrder from '#models/customer_order'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -45,25 +46,25 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column({ serializeAs: null })
   declare password: string | null
 
-  @column()
+  @column({ serializeAs: 'isEmailVerified' })
   declare isEmailVerified: boolean
 
-  @column.dateTime()
+  @column.dateTime({ serializeAs: 'emailVerifiedAt' })
   declare emailVerifiedAt: DateTime | null
 
-  @column()
+  @column({ serializeAs: 'userType' })
   declare userType: UserType
 
-  @column()
+  @column({ serializeAs: 'firstName' })
   declare firstName: string
 
-  @column()
+  @column({ serializeAs: 'lastName' })
   declare lastName: string
 
-  @column()
+  @column({ serializeAs: 'normalizedUsername' })
   declare normalizedUsername: string
 
-  @column()
+  @column({ serializeAs: 'contactNo' })
   declare contactNo: string | null
 
   @column()
@@ -72,7 +73,7 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column()
   declare isActive: boolean
 
-  @column.dateTime()
+  @column.dateTime({ serializeAs: 'lastLoginAt' })
   declare lastLoginAt: DateTime | null
 
   @column.dateTime({ autoCreate: true, serializeAs: 'createdAt' })
@@ -231,6 +232,11 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   @hasMany(() => CustomerSocial)
   declare customerSocials: HasMany<typeof CustomerSocial>
+
+  @hasMany(() => CustomerOrder, {
+    foreignKey: 'userId',
+  })
+  declare customerOrders: HasMany<typeof CustomerOrder>
 
   static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

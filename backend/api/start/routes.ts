@@ -235,6 +235,8 @@ router
     router.post('customer/coupons/:id/claim', [controllers.CustomerCoupons, 'claim'])
 
     // Customer Cart Items
+    router.get('variations/stock', [controllers.Variations, 'getStocks'])
+    router.post('variations/pickup-availability', [controllers.Variations, 'pickupAvailability'])
     router.resource('cart', controllers.CustomerCartItems).apiOnly().except(['update', 'show'])
     router.patch('cart/increment/:id', [controllers.CustomerCartItems, 'increment'])
     router.patch('cart/decrement/:id', [controllers.CustomerCartItems, 'decrement'])

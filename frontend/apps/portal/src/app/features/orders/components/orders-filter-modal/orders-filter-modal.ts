@@ -11,14 +11,14 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { DatePickerModule } from 'primeng/datepicker';
 
+import { CustomerOrderStatus } from '@pentacore/models';
+
 export interface OrderFilter {
-  statuses: string[];
-  product: string | null;
-  soldToParty: string;
-  amountMin: number | null;
-  amountMax: number | null;
-  startDate: Date | null;
-  endDate: Date | null;
+  status: CustomerOrderStatus | null;
+  warehouseId: string | null;
+  userId: string | null;
+  from: Date | null;
+  to: Date | null;
 }
 
 @Component({
@@ -49,37 +49,33 @@ export class OrdersFilterModal implements OnInit {
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<OrderFilter>();
 
-  statusOptions = ['Ongoing', 'Action Required', 'For Release', 'Cancelled', 'Completed'];
-  productOptions = ['Oak Marine Plywood', 'Melamine Board', 'Plywood 3/4', 'MDF Board'];
+  statusOptions = Object.values(CustomerOrderStatus).map(s => ({
+    label: s.charAt(0).toUpperCase() + s.slice(1),
+    value: s
+  }));
 
-  selectedStatuses: string[] = [];
-  selectedProduct: string | null = null;
-  soldToParty = '';
-  amountMin: number | null = null;
-  amountMax: number | null = null;
+  selectedStatus: CustomerOrderStatus | null = null;
+  warehouseId: string | null = null;
+  userId: string | null = null;
   startDate: Date | null = null;
   endDate: Date | null = null;
 
   onApply() {
     this.filterApplied.emit({
-      statuses: this.selectedStatuses,
-      product: this.selectedProduct,
-      soldToParty: this.soldToParty,
-      amountMin: this.amountMin,
-      amountMax: this.amountMax,
-      startDate: this.startDate,
-      endDate: this.endDate,
+      status: this.selectedStatus,
+      warehouseId: this.warehouseId,
+      userId: this.userId,
+      from: this.startDate,
+      to: this.endDate,
     });
     this.visible = false;
     this.visibleChange.emit(false);
   }
 
   onReset() {
-    this.selectedStatuses = [];
-    this.selectedProduct = null;
-    this.soldToParty = '';
-    this.amountMin = null;
-    this.amountMax = null;
+    this.selectedStatus = null;
+    this.warehouseId = null;
+    this.userId = null;
     this.startDate = null;
     this.endDate = null;
   }

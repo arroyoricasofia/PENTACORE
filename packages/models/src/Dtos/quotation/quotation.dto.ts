@@ -1,6 +1,7 @@
 import type { SupplyType } from '../../enums/supply_type.js'
 import type { CustomerOrderStatus } from '../../enums/customer_order_status.js'
 import type { DeliveryMethod } from '../../enums/delivery_method.js'
+import type { Variation } from '../variation/variation.dto.js'
 
 export interface QuotationItem {
   id: number
@@ -15,6 +16,7 @@ export interface QuotationItem {
   releasedQuantity: number
   createdAt: string
   updatedAt: string
+  variation: Variation | null
 }
 
 export interface Quotation {

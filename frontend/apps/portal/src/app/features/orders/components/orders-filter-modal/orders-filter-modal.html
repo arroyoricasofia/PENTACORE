@@ -9,55 +9,19 @@
   <div class="filter-body">
     <!-- Status -->
     <div class="filter-group">
-      <span class="filter-label">Status:</span>
-      <div class="checkbox-grid">
-        @for (status of statusOptions; track status) {
-          <div class="checkbox-item">
-            <p-checkbox [(ngModel)]="selectedStatuses" [value]="status" [inputId]="status" />
-            <label [for]="status">{{ status }}</label>
-          </div>
-        }
-      </div>
-    </div>
-
-    <!-- Product Sold -->
-    <div class="filter-group">
-      <label for="selectedProduct" class="filter-label">Product Sold:</label>
+      <label for="status" class="filter-label">Status:</label>
       <p-select
-        inputId="selectedProduct"
-        [(ngModel)]="selectedProduct"
-        [options]="productOptions"
+        id="status"
+        [(ngModel)]="selectedStatus"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select Status"
         styleClass="w-full"
       />
     </div>
 
-    <!-- Sold-To-Party -->
-    <div class="filter-group">
-      <label for="soldToParty" class="filter-label">Sold-To-Party:</label>
-      <input id="soldToParty" pInputText [(ngModel)]="soldToParty" class="w-full" />
-    </div>
-
-    <!-- Amount Range -->
-    <div class="filter-group">
-      <span class="filter-label">Amount Range:</span>
-      <div class="range-row">
-        <div class="range-input">
-          <span class="range-label">Min:</span>
-          <p-inputGroup>
-            <p-inputGroupAddon>₱</p-inputGroupAddon>
-            <input pInputText [(ngModel)]="amountMin" type="number" placeholder="0" />
-          </p-inputGroup>
-        </div>
-        <div class="range-input">
-          <span class="range-label">Max:</span>
-          <p-inputGroup>
-            <p-inputGroupAddon>₱</p-inputGroupAddon>
-            <input pInputText [(ngModel)]="amountMax" type="number" placeholder="0" />
-          </p-inputGroup>
-        </div>
-      </div>
-    </div>
-
+    <!-- Warehouse ID (optional, can be added if needed, for now just date) -->
     <!-- Date -->
     <div class="filter-group">
       <span class="filter-label">Date:</span>

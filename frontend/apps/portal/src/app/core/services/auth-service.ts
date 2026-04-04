@@ -1,8 +1,8 @@
-﻿import { computed, inject, Injectable, signal } from '@angular/core'
+import { computed, inject, Injectable, signal } from '@angular/core'
 import { switchMap, tap } from 'rxjs'
 import { User } from '@pentacore/models'
-import { LoginRequest } from '@pentacore/validators'
-import {AuthApiService} from '../../features/auth/services/auth-api';
+import { ChangePasswordRequest, LoginRequest } from '@pentacore/validators'
+import { AuthApiService } from '../../features/auth/services/auth-api'
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -20,9 +20,7 @@ export class AuthService {
   })
 
   initApp() {
-    return this.authApi.getCsrfToken().pipe(
-      switchMap(() => this.checkAuth())
-    )
+    return this.authApi.getCsrfToken().pipe(switchMap(() => this.checkAuth()))
   }
 
   checkAuth() {
@@ -34,15 +32,15 @@ export class AuthService {
   }
 
   login(dto: LoginRequest) {
-    return this.authApi.login(dto).pipe(
-      tap(({ user }) => this._currentUser.set(user))
-    )
+    return this.authApi.login(dto).pipe(tap(({ user }) => this._currentUser.set(user)))
   }
 
   logout() {
-    return this.authApi.logout().pipe(
-      tap(() => this._currentUser.set(null))
-    )
+    return this.authApi.logout().pipe(tap(() => this._currentUser.set(null)))
+  }
+
+  changePassword(dto: ChangePasswordRequest) {
+    return this.authApi.changePassword(dto)
   }
 
   hasRole(...roles: string[]) {

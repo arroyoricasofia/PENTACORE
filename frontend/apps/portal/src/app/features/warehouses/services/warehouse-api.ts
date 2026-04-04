@@ -6,9 +6,14 @@ import {
   WarehouseStaffRequest,
   WarehouseUpdateRequest,
 } from '@pentacore/validators';
-import {Warehouse, User} from '@pentacore/models';
+import { Warehouse, User, Meta } from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
+
+export interface WarehousePageResponse {
+  data: Warehouse[];
+  meta: Meta;
+}
 
 @Injectable({
   providedIn: 'root',

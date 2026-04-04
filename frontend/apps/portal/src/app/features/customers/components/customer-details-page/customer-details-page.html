@@ -4,115 +4,98 @@
     <h1>Customer Details</h1>
   </div>
 
-  <div class="details-layout">
-    <!-- LEFT COLUMN -->
-    <div class="left-column">
-      <!-- Customer Info Card -->
-      <div class="card">
-        <div class="customer-header">
-          <h2 class="customer-name">{{ customer.name }}</h2>
-          <span
-            class="badge"
-            [ngClass]="customer.type === 'Registered' ? 'badge-registered' : 'badge-guest'"
-          >
-            {{ customer.type }}
-          </span>
-        </div>
-
-        <div class="info-block">
-          <span class="info-label">Customer ID:</span>
-          <span class="info-value">{{ customer.id }}</span>
-        </div>
-
-        <div class="info-block">
-          <span class="info-label">Company Name:</span>
-          <span class="info-value">{{ customer.companyName }}</span>
-        </div>
-
-        <div class="info-block">
-          <span class="info-label">Email Address:</span>
-          <span class="info-value">{{ customer.email }}</span>
-        </div>
-
-        <div class="info-block">
-          <span class="info-label">Last Online:</span>
-          <span class="info-value">{{ customer.lastOnline }}</span>
-        </div>
-
-        <div class="info-block">
-          <span class="info-label">Social Media and Website:</span>
-        </div>
-        <div class="social-links">
-          <span><i class="pi pi-facebook"></i> {{ customer.facebook }}</span>
-          <span><i class="pi pi-linkedin"></i> {{ customer.linkedin }}</span>
-          <span><i class="pi pi-globe"></i> {{ customer.website }}</span>
-        </div>
-      </div>
-
-      <!-- Order History Card -->
-      <div class="card">
-        <h2 class="card-title">Order History</h2>
-        <p-table [value]="customer.orders" [tableStyle]="{ 'min-width': '100%' }">
-          <ng-template pTemplate="header">
-            <tr>
-              <th>Order ID</th>
-              <th>Order Date</th>
-              <th>Total</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-order>
-            <tr>
-              <td>{{ order.orderId }}</td>
-              <td>{{ order.orderDate }}</td>
-              <td>₱ {{ order.total | number: '1.2-2' }}</td>
-              <td>{{ order.status }}</td>
-              <td class="col-center">
-                <p-button
-                  [text]="true"
-                  icon="pi pi-info-circle"
-                  (click)="viewOrder(order.orderId)"
-                />
-              </td>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="emptymessage">
-            <tr>
-              <td colspan="5" class="text-center">No orders found.</td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </div>
+  @if (loading()) {
+    <div class="loading-container" style="text-align: center; padding: 3rem;">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: #3b82f6;"></i>
+      <p style="margin-top: 1rem; color: #6b7280;">Loading customer details...</p>
     </div>
-
-    <!-- RIGHT COLUMN -->
-    <div class="right-column">
-      <div class="card">
-        <div class="note-header">
-          <h2 class="card-title">Employee Note</h2>
-          <p-button label="Edit Note" [text]="true" (click)="editNote()" />
-        </div>
-        <textarea
-          pTextarea
-          [(ngModel)]="customer.note"
-          [disabled]="!isEditingNote"
-          rows="10"
-          class="note-textarea"
-          placeholder="Add a note..."
-        ></textarea>
-        @if (isEditingNote) {
-          <div class="note-actions">
-            <p-button label="Cancel" [text]="true" (click)="cancelNote()" />
-            <p-button label="Save Note" severity="primary" (click)="saveNote()" />
+  } @else if (customer(); as c) {
+    <div class="details-layout">
+      <!-- LEFT COLUMN -->
+      <div class="left-column">
+        <!-- Customer Info Card -->
+        <div class="card">
+          <div class="customer-header">
+            <h2 class="customer-name">{{ c.name }}</h2>
+            <span
+              class="badge"
+              [ngClass]="c.type === 'Registered' ? 'badge-registered' : 'badge-guest'"
+            >
+              {{ c.type }}
+            </span>
           </div>
-        }
-        @if (customer.noteMeta) {
-          <p class="note-meta">{{ customer.noteMeta }}</p>
-        }
+
+          <div class="info-block">
+            <span class="info-label">Customer ID:</span>
+            <span class="info-value">{{ c.id }}</span>
+          </div>
+
+          <div class="info-block">
+            <span class="info-label">Company Name:</span>
+            <span class="info-value">{{ c.companyName }}</span>
+          </div>
+
+          <div class="info-block">
+            <span class="info-label">Email Address:</span>
+            <span class="info-value">{{ c.email }}</span>
+          </div>
+
+          <div class="info-block">
+            <span class="info-label">Last Online:</span>
+            <span class="info-value">{{ c.lastOnline }}</span>
+          </div>
+
+          <div class="info-block">
+            <span class="info-label">Social Media and Website:</span>
+          </div>
+          <div class="social-links">
+            <span><i class="pi pi-facebook"></i> {{ c.facebook }}</span>
+            <span><i class="pi pi-linkedin"></i> {{ c.linkedin }}</span>
+            <span><i class="pi pi-globe"></i> {{ c.website }}</span>
+          </div>
+        </div>
+
+        <!-- Order History Card -->
+        <div class="card">
+          <h2 class="card-title">Order History</h2>
+          <p-table [value]="c.orders" [tableStyle]="{ 'min-width': '100%' }">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Order ID</th>
+                <th>Order Date</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-order>
+              <tr>
+                <td>{{ order.orderId }}</td>
+                <td>{{ order.orderDate }}</td>
+                <td>₱ {{ order.total | number: '1.2-2' }}</td>
+                <td>{{ order.status }}</td>
+                <td class="col-center">
+                  <p-button
+                    [text]="true"
+                    icon="pi pi-info-circle"
+                    (click)="viewOrder(order.orderId)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="5" class="text-center">No orders found.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
       </div>
     </div>
-  </div>
+  } @else {
+    <div class="error-container" style="text-align: center; padding: 3rem;">
+        <p style="color: #ef4444;">Customer not found or failed to load.</p>
+        <p-button label="Go Back" [text]="true" (click)="onBack()" />
+    </div>
+  }
 </div>
-
-<p-confirmDialog />

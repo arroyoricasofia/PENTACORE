@@ -1,4 +1,13 @@
-<ng-template pTemplate="content">
+<p-dialog
+  header="Edit Profile"
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  (onHide)="onClose()"
+  [style]="{ width: '500px' }"
+>
   @if (form) {
     <form [formGroup]="form" class="profile-form">
       <div class="form-card">
@@ -37,6 +46,7 @@
             formControlName="email"
             id="email"
             class="text-input"
+            [readonly]="true"
             [ngClass]="{ 'input-error': isInvalid('email') }"
           />
           @if (isInvalid('email')) {
@@ -46,11 +56,12 @@
 
         <div class="form-field">
           <label class="field-label" for="mobileNumber">Mobile Number</label>
-          <input
-            pInputText
+          <p-inputNumber
             formControlName="mobileNumber"
-            id="mobileNumber"
-            class="text-input text-input--half"
+            inputId="mobileNumber"
+            [useGrouping]="false"
+            styleClass="w-full"
+            inputStyleClass="text-input text-input--half"
             [ngClass]="{ 'input-error': isInvalid('mobileNumber') }"
           />
           @if (isInvalid('mobileNumber')) {
@@ -76,4 +87,20 @@
       </div>
     </form>
   }
-</ng-template>
+
+  <ng-template pTemplate="footer">
+    <div class="modal-footer">
+      <p-button
+        label="Cancel"
+        (onClick)="onClose()"
+        severity="secondary"
+        [text]="true"
+      />
+      <p-button
+        label="Save Changes"
+        (onClick)="onSave()"
+        severity="primary"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

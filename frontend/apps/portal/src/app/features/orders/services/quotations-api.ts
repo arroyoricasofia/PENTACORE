@@ -1,0 +1,33 @@
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { CustomerOrder } from '@pentacore/models';
+import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class QuotationsApiService {
+  private http = inject(HttpClient);
+  private base = 'quotations';
+
+  store(dto: QuotationCreateRequest): Observable<{ data: CustomerOrder }> {
+    return this.http.post<{ data: CustomerOrder }>(this.base, dto);
+  }
+
+  update(id: string, dto: QuotationUpdateRequest): Observable<{ data: CustomerOrder }> {
+    return this.http.patch<{ data: CustomerOrder }>(`${this.base}/${id}`, dto);
+  }
+
+  destroy(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  get(id: string): Observable<{ data: CustomerOrder }> {
+    return this.http.get<{ data: CustomerOrder }>(`${this.base}/${id}`);
+  }
+
+  confirm(id: string): Observable<{ data: CustomerOrder }> {
+    return this.http.patch<{ data: CustomerOrder }>(`${this.base}/${id}/confirm`, {});
+  }
+}

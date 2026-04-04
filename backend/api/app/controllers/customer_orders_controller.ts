@@ -26,14 +26,26 @@ export default class CustomerOrdersController {
     const user = auth.user!
     const filters = validateRequest.data
 
-    // Security: If the user is a customer, they can only see their own orders.
-    // They cannot override this by passing a different userId in the query string.
-    if (user.userType !== UserType.EMPLOYEE) {
+    logger.info(
+      { userType: user.userType, userId: user.id },
+      'Processing order list request for user'
+    )
+
+    // Security: Only Customers are restricted to their own orders.
+    // Admins and Employees can see all orders.
+    if (user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER) {
       filters.userId = user.id
+    } else {
+      // If the user is staff, ensure that any "userId" sent from the frontend
+      // (e.g. from an accidental filter or stale state) is removed unless
+      // they explicitly searched for it (handled by the search logic).
+      if (typeof filters.userId !== 'undefined' && filters.userId === user.id) {
+        delete filters.userId
+      }
     }
 
     const orders = await this.customerOrders.index(filters)
-    return response.ok({ data: orders })
+    return response.ok(orders)
   }
 
   async store({ request, response, auth }: HttpContext) {

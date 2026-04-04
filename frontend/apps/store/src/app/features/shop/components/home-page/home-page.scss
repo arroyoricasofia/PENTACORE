@@ -10,6 +10,10 @@
   .hero-section .hero-image {
     aspect-ratio: 3 / 1;
 
+    @media (max-width: 768px) {
+      aspect-ratio: 21 / 9;
+    }
+
     ::ng-deep .p-skeleton {
       height: 100% !important;
       display: block;
@@ -98,6 +102,20 @@
   padding: 0 8%;
   margin-bottom: 2rem;
 
+  @media (max-width: 992px) {
+    padding: 0 4%;
+  }
+
+  @media (max-width: 768px) {
+    padding: 0 2%;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 480px) {
+    padding: 0 1%;
+    margin-bottom: 1rem;
+  }
+
   .hero-image {
     width: 100%;
     display: block;
@@ -122,6 +140,10 @@
       width: 100%;
       aspect-ratio: 3 / 1; /* Panoramic Aspect Ratio */
 
+      @media (max-width: 768px) {
+        aspect-ratio: 21 / 9;
+      }
+
       img {
         width: 100%;
         height: 100%;
@@ -141,10 +163,30 @@
   padding: 0 5% 4rem 5%;
   flex: 1;
 
+  @media (max-width: 992px) {
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 0 4% 3rem 4%;
+  }
+
+  @media (max-width: 768px) {
+    padding: 0 3% 2rem 3%;
+    gap: 1rem;
+  }
+
+  @media (max-width: 480px) {
+    padding: 0 2% 1.5rem 2%;
+    gap: 0.75rem;
+  }
+
   /* Sidebar */
   .sidebar {
     width: 250px;
     flex-shrink: 0;
+
+    @media (max-width: 992px) {
+      width: 100%;
+    }
 
     /* Desktop-only header with Reset Filter button */
     .desktop-header {
@@ -152,6 +194,10 @@
       align-items: center;
       justify-content: space-between;
       margin-bottom: 1rem;
+
+      @media (max-width: 992px) {
+        display: none;
+      }
 
       h3 {
         font-size: 1.1rem;
@@ -163,17 +209,43 @@
     /* Mobile toggle header — hidden on desktop */
     .mobile-category-toggle {
       display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      background: white;
+      border: 1px solid var(--p-grey-100);
+      border-radius: var(--p-border-radius-sm);
+      cursor: pointer;
+      margin-bottom: 0.5rem;
+
+      @media (max-width: 992px) {
+        display: flex;
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      h3 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .toggle-icon {
+        transition: transform 0.3s ease;
+        &.rotated {
+          transform: rotate(180deg);
+        }
+      }
     }
 
     /* Mobile reset button — hidden on desktop */
     .mobile-reset-btn {
       display: none;
-    }
+      margin-bottom: 1rem;
+      padding-left: 0.5rem;
 
-    h3 {
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: var(--p-text-color);
+      @media (max-width: 992px) {
+        display: block;
+      }
     }
 
     .category-menu {
@@ -181,6 +253,21 @@
       border-radius: var(--p-border-radius-sm);
       overflow: hidden;
       background: white;
+      transition: all 0.3s ease;
+
+      @media (max-width: 992px) {
+        max-height: 0;
+        opacity: 0;
+        border: none;
+        margin-top: 0;
+
+        &.mobile-open {
+          max-height: 1000px; /* Large enough to fit content */
+          opacity: 1;
+          border: 1px solid var(--p-grey-100);
+          margin-top: 0.5rem;
+        }
+      }
 
       .menu-item {
         border-bottom: 1px solid var(--p-grey-100);
@@ -228,7 +315,15 @@
   .product-card {
     display: flex;
     gap: 1.5rem;
+    padding-bottom: 1.5rem;
     border-bottom: 1px solid var(--p-grey-100);
+
+    @media (max-width: 768px) {
+      flex-direction: row;
+      gap: 1rem;
+      align-items: center;
+      padding: 1rem 0;
+    }
 
     /* Clickable Cues */
     cursor: pointer;
@@ -253,6 +348,12 @@
       align-items: center;
       justify-content: center;
       border: 1px solid var(--p-grey-100);
+
+      @media (max-width: 768px) {
+        width: 120px;
+        height: 120px;
+        flex-shrink: 0;
+      }
       img {
         width: 100%;
         height: 100%;
@@ -271,11 +372,13 @@
       flex-direction: column;
       justify-content: center;
       flex: 1;
-      h2 {
-        font-size: 1.25rem;
-        margin: 0 0 0.5rem 0;
-        font-weight: 700;
-        color: var(--p-text-color);
+      @media (max-width: 768px) {
+        h2 {
+          font-size: 1rem;
+          margin-bottom: 0.25rem;
+          word-break: break-word;
+          overflow-wrap: break-word;
+        }
       }
 
       .pricing {
@@ -301,7 +404,9 @@
         gap: 0.25rem;
         font-size: 0.7rem;
         color: var(--p-grey-600);
-        margin-bottom: 1rem;
+        @media (max-width: 768px) {
+          margin-bottom: 0.5rem;
+        }
         background-color: var(--p-grey-50);
         padding: 0.2rem 0.45rem;
         border-radius: var(--p-border-radius-sm);
@@ -369,4 +474,5 @@
 
 /* =========================================
    FOOTER
-   ========================================= */
+   ========================================= */
+

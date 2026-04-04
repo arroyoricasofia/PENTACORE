@@ -67,7 +67,14 @@ export default class StocksService {
         await trx.commit()
       }
     } catch (error) {
-      logger.error('Error updating stock', { warehouseId, variationId, supply, quantity, error })
+      logger.error('Error updating stock', {
+        warehouseId,
+        variationId,
+        supply,
+        quantity,
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : undefined,
+      })
       if (!transaction) {
         await trx.rollback()
       }
@@ -79,19 +86,29 @@ export default class StocksService {
     warehouseId: string,
     variationId: number,
     quantity: number,
-    transaction?: TransactionClientContract
+    transaction?: TransactionClientContract,
+    supply?: SupplyType
   ) {
-    logger.info('Reserving stock', { warehouseId, variationId, quantity })
+    logger.info('Reserving stock', { warehouseId, variationId, quantity, supply })
     const trx = transaction ?? (await db.transaction())
 
     const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
-    const available = stock.good + stock.semiDamaged + stock.damaged - stock.reserved
+    const totalAvailable = stock.good + stock.semiDamaged + stock.damaged - stock.reserved
+    const batchAvailable =
+      supply !== undefined
+        ? await this.batches.getAvailableBatchQuantity(stock, supply, trx)
+        : undefined
+
+    const available =
+      supply !== undefined
+        ? Math.min(stock.getQuantity(supply), batchAvailable ?? 0, totalAvailable)
+        : totalAvailable
 
     if (available < quantity) {
       if (!transaction) await trx.rollback()
       throw new Error(
         `Insufficient available stock to reserve: warehouseId=${warehouseId} variationId=${variationId} ` +
-          `available=${available} requested=${quantity}`
+          `available=${available} requested=${quantity} supply=${supply ?? 'any'}`
       )
     }
 
@@ -115,28 +132,64 @@ export default class StocksService {
     warehouseId: string,
     variationId: number,
     quantity: number,
-    transaction?: TransactionClientContract
-  ) {
+    transaction?: TransactionClientContract,
+    options?: { allowPartial?: boolean }
+  ): Promise<number> {
     logger.info('Unreserving stock', { warehouseId, variationId, quantity })
     const trx = transaction ?? (await db.transaction())
 
     const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
+    const reservedBefore = stock.reserved
 
-    if (stock.reserved < quantity) {
+    let quantityToUnreserve = quantity
+    if (stock.reserved < quantityToUnreserve) {
+      if (options?.allowPartial) {
+        quantityToUnreserve = stock.reserved
+      }
+
+      if (quantityToUnreserve === 0) {
+        logger.info('Unreserve stock no-op', {
+          warehouseId,
+          variationId,
+          requestedQuantity: quantity,
+          unreservedQuantity: 0,
+          reservedBefore,
+          reservedAfter: stock.reserved,
+          allowPartial: Boolean(options?.allowPartial),
+        })
+        if (!transaction) {
+          await trx.commit()
+        }
+        return 0
+      }
+    }
+
+    if (stock.reserved < quantityToUnreserve) {
       if (!transaction) await trx.rollback()
       throw new Error(
         `Cannot unreserve more stock than is currently reserved: warehouseId=${warehouseId} variationId=${variationId} ` +
-          `reserved=${stock.reserved} requested=${quantity}`
+          `reserved=${stock.reserved} requested=${quantityToUnreserve}`
       )
     }
 
     try {
-      stock.useTransaction(trx).reserved -= quantity
+      stock.useTransaction(trx).reserved -= quantityToUnreserve
       await stock.save()
+
+      logger.info('Unreserve stock applied', {
+        warehouseId,
+        variationId,
+        requestedQuantity: quantity,
+        unreservedQuantity: quantityToUnreserve,
+        reservedBefore,
+        reservedAfter: stock.reserved,
+        allowPartial: Boolean(options?.allowPartial),
+      })
 
       if (!transaction) {
         await trx.commit()
       }
+      return quantityToUnreserve
     } catch (error) {
       logger.error('Error unreserving stock', { warehouseId, variationId, quantity, error })
       if (!transaction) {

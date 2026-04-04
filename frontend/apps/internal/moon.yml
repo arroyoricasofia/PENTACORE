@@ -14,6 +14,13 @@ dependsOn:
   - 'ui'
 
 tasks:
+  typecheck:
+    deps:
+      - 'models:build'
+      - 'utils:build'
+      - 'validators:build'
+      - 'ui:build'
+
   ng:
     command: 'pnpm exec ng'
 

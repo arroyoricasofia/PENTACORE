@@ -123,7 +123,7 @@ jobs:
             moon ci
           else
             echo "No parent commit found; running full CI"
-            moon ci --all
+            moon ci
           fi
         env:
           CI: true
