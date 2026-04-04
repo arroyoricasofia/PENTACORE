@@ -25,14 +25,6 @@
     </div>
     <div class="warehouseFilters">
       <p-button
-        label="Filter"
-        icon="pi pi-filter"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="onFilter()"
-        class="filterBtn"
-      />
-      <p-button
         label="Add Warehouse"
         icon="pi pi-plus"
         severity="primary"
@@ -102,8 +94,4 @@
   </div>
 </div>
 
-<app-warehouse-filter-modal
-  [(visible)]="showFilterModal"
-  (filtersApplied)="onFiltersApplied($event)"
-  (filtersReset)="onFiltersReset()"
-/>
+
