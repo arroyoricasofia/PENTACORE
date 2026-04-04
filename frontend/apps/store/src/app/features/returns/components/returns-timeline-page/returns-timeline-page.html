@@ -1,1 +1,18 @@
-<p>returns-timeline-page works!</p>
+<div class="timeline">
+  @for (step of steps; track step.id; let last = $last) {
+    <div class="timeline-step">
+      <div class="step-left">
+        <div class="step-icon status-{{step.status}}">
+          <i [class]="step.icon"></i>
+        </div>
+        @if (!last) {
+          <div class="step-connector status-{{step.status}}"></div>
+        }
+      </div>
+      <div class="step-content">
+        <span class="step-label status-{{step.status}}">{{ step.label }}</span>
+        <span class="step-sub">{{ step.subLabel }}</span>
+      </div>
+    </div>
+  }
+</div>

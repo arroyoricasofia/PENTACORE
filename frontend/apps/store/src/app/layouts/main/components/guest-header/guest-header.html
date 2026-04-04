@@ -24,7 +24,9 @@
           pInputText
           pAutoComplete
           placeholder="Search for products"
+          [value]="store.query()"
           (input)="onSearch($event)"
+          (keydown.enter)="onSearch($event)"
         />
         <p-inputicon class="pi pi-search" />
       </p-iconfield>
