@@ -1,15 +1,28 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { MainLayout } from './main-layout';
 import { provideRouter } from '@angular/router';
+import { NotificationsStateService } from '../../../features/notifications/services/notifications-state.service';
 
 describe('MainLayout', () => {
   let component: MainLayout;
   let fixture: ComponentFixture<MainLayout>;
 
+  const notificationsStateMock = {
+    notifications: signal([]),
+    unreadCount: signal(0),
+    markAsRead: () => undefined,
+    markAllAsRead: () => undefined,
+    remove: () => undefined,
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MainLayout],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: NotificationsStateService, useValue: notificationsStateMock },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MainLayout);

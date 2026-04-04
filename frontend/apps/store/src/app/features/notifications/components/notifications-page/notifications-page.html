@@ -1,0 +1,88 @@
+<div class="notifications-page">
+  <div class="page-header">
+    <h2>Notifications</h2>
+    <button
+      pButton
+      [text]="true"
+      icon="pi pi-check-circle"
+      (click)="markAllAsRead()"
+    >Mark all as read</button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <i class="pi pi-spinner pi-spin"></i>
+      <span>Loading notifications...</span>
+    </div>
+  } @else if (notifications().length === 0) {
+    <div class="empty-state">
+      <i class="pi pi-bell-slash"></i>
+      <h3>No notifications</h3>
+      <p>You're all caught up!</p>
+    </div>
+  } @else {
+    <div class="notification-list">
+      @for (n of notifications(); track n.id) {
+        <div
+          class="notification-item"
+          [class.unread]="!n.isRead"
+          (click)="onNotificationClick(n)"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="n.title"
+          (keydown.enter)="onNotificationClick(n)"
+        >
+          <div class="notification-indicator">
+            @if (!n.isRead) {
+              <span class="unread-dot" aria-label="Unread"></span>
+            }
+          </div>
+
+          <div class="notification-content">
+            <div class="notification-meta">
+              <span class="notification-title">{{ n.title }}</span>
+              <span class="notification-time">{{ n.createdAt | date: 'medium' }}</span>
+            </div>
+            <p class="notification-body">{{ n.content }}</p>
+            @if (n.actionUrl) {
+              <span class="notification-link">View details →</span>
+            }
+          </div>
+
+          <button
+            pButton
+            icon="pi pi-trash"
+            [text]="true"
+            severity="danger"
+            size="small"
+            (click)="deleteNotification($event, n.id)"
+            aria-label="Delete notification"
+          ></button>
+        </div>
+      }
+    </div>
+
+    @if (meta()) {
+      <div class="pagination">
+        <button
+          pButton
+          icon="pi pi-chevron-left"
+          [text]="true"
+          [disabled]="!hasPrevPage"
+          (click)="prevPage()"
+        >Previous</button>
+        <span class="page-info">
+          Page {{ currentPage() }} of {{ meta()!.lastPage }}
+        </span>
+        <button
+          pButton
+          icon="pi pi-chevron-right"
+          iconPos="right"
+          [text]="true"
+          [disabled]="!hasNextPage"
+          (click)="nextPage()"
+        >Next</button>
+      </div>
+    }
+  }
+</div>

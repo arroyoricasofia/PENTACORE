@@ -1,15 +1,28 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RegisteredHeader } from './registered-header';
+import { NotificationsStateService } from '../../../../features/notifications/services/notifications-state.service';
 
 describe('RegisteredHeader', () => {
   let component: RegisteredHeader;
   let fixture: ComponentFixture<RegisteredHeader>;
 
+  const notificationsStateMock = {
+    notifications: signal([]),
+    unreadCount: signal(0),
+    markAsRead: () => undefined,
+    markAllAsRead: () => undefined,
+    remove: () => undefined,
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [RegisteredHeader],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: NotificationsStateService, useValue: notificationsStateMock },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RegisteredHeader);

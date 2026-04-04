@@ -8,7 +8,7 @@ export const CustomerIndexRequestSchema =
         type: z.preprocess((val) => {
             if (typeof val === 'string') return [val];
             return val;
-        }, z.nativeEnum(UserType).array().optional()),
+        }, z.enum(UserType).array().optional()),
         query: z.string().optional(),
     })
 

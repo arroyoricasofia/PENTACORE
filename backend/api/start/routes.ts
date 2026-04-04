@@ -279,6 +279,13 @@ router
       .resource('refund-requests.items', controllers.RefundRequestItems)
       .apiOnly()
       .except(['index', 'show'])
+
+    // Notifications
+    router.get('notifications', [controllers.Notifications, 'index'])
+    router.get('notifications/unread-count', [controllers.Notifications, 'unreadCount'])
+    router.patch('notifications/:id/read', [controllers.Notifications, 'markAsRead'])
+    router.patch('notifications/read-all', [controllers.Notifications, 'markAllAsRead'])
+    router.delete('notifications/:id', [controllers.Notifications, 'destroy'])
   })
   .use(middleware.auth())
 
