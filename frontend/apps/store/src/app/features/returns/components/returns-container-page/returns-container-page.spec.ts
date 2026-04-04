@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ReturnsContainerPage } from './returns-container-page';
+import { provideRouter } from '@angular/router';
 
 describe('ReturnsContainerPage', () => {
   let component: ReturnsContainerPage;
@@ -9,6 +10,7 @@ describe('ReturnsContainerPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ReturnsContainerPage],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ReturnsContainerPage);

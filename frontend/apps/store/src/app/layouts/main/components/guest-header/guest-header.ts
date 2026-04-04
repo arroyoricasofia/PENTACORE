@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -19,11 +19,17 @@ import { BadgeModule } from 'primeng/badge';
 export class GuestHeader {
   readonly store = inject(ProductsStore);
   readonly cartStore = inject(CartStore);
+  private router = inject(Router);
 
 
   onSearch(event: Event) {
     const query = (event.target as HTMLInputElement).value;
     this.store.setQuery(query);
+
+    // If query is not empty and not on home page, navigate to home
+    if (query.trim() && this.router.url !== '/' && this.router.url !== '/shop') {
+      this.router.navigate(['/']);
+    }
   }
 }
 

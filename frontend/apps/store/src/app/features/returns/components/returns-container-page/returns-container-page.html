@@ -1,2 +1,43 @@
-<p>returns-container-page works!</p>
-<router-outlet></router-outlet>
+<p-toast />
+<p-confirmDialog />
+
+<div class="page-wrapper">
+
+  <h1 class="page-title">{{ pageTitle }}</h1>
+
+  <div class="page-layout">
+
+    <!-- ── Main Column ──────────────────────────────────────────────────── -->
+    <div class="main-column">
+      <app-returns-tabs [activeTab]="activeTab" />
+      <router-outlet />
+    </div>
+
+    <!-- ── Sidebar ───────────────────────────────────────────────────────── -->
+    <div class="sidebar">
+
+      <div class="sidebar-card">
+        <h3 class="sidebar-title">Action</h3>
+        <p-button
+          label="Cancel Request"
+          severity="danger"
+          [outlined]="true"
+          styleClass="btn-cancel-full"
+          (onClick)="onCancelRequest()"
+        />
+      </div>
+
+      <div class="sidebar-card">
+        <h3 class="sidebar-title">Amount Summary</h3>
+        <div class="amount-row">
+          <span class="amount-label">Total Refund Amount:</span>
+          <span class="amount-value">Php {{ request.totalRefundAmount | number: '1.2-2' }}</span>
+        </div>
+        <div class="amount-note">
+          Refund will be credited to your original payment method within 5–7 business days after verification.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

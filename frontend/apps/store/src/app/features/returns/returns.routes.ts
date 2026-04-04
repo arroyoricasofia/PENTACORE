@@ -10,15 +10,20 @@ export const RETURNS_ROUTES: Routes = [
     component: ReturnsPage,
   },
   {
-    path: '',
+    path: ':return_id',
     component: ReturnsContainerPage,
     children: [
       {
-        path: ':return_id/details',
+        path: '',
+        redirectTo: 'details',
+        pathMatch: 'full'
+      },
+      {
+        path: 'details',
         component: ReturnsDetailsPage,
       },
       {
-        path: ':return_id/timeline',
+        path: 'timeline',
         component: ReturnsTimelinePage,
       },
     ]
