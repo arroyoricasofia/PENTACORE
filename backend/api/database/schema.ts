@@ -890,6 +890,42 @@ export class MessageSchema extends BaseModel {
   declare readAt: DateTime | null
 }
 
+export class NotificationSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'userId',
+    'title',
+    'content',
+    'actionUrl',
+    'notificationType',
+    'isRead',
+    'createdAt',
+    'updatedAt',
+    'deletedAt',
+  ] as const
+  $columns = NotificationSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare userId: string
+  @column()
+  declare title: string
+  @column()
+  declare content: string
+  @column()
+  declare actionUrl: string | null
+  @column()
+  declare notificationType: string | null
+  @column()
+  declare isRead: boolean
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+}
+
 export class OAuthProviderSchema extends BaseModel {
   static $columns = [
     'id',

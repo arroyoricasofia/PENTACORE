@@ -176,3 +176,6 @@ export * from './customer_returns/refund_request_update.validator.js'
 export * from './customer_returns/refund_request_item.validator.js'
 export * from './customer_returns/refund_request_index.validator.js'
 
+// Notifications
+export * from './notifications/notifications_index_request.validator.js'
+export * from './notifications/create_notification_request.validator.js'

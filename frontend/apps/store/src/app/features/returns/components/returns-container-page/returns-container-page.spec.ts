@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { NotificationsPopup } from './notifications-popup';
+import { ReturnsContainerPage } from './returns-container-page';
 
-describe('NotificationsPopup', () => {
-  let component: NotificationsPopup;
-  let fixture: ComponentFixture<NotificationsPopup>;
+describe('ReturnsContainerPage', () => {
+  let component: ReturnsContainerPage;
+  let fixture: ComponentFixture<ReturnsContainerPage>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [NotificationsPopup],
+      imports: [ReturnsContainerPage],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(NotificationsPopup);
+    fixture = TestBed.createComponent(ReturnsContainerPage);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

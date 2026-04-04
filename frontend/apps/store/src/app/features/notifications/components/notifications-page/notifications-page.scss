@@ -1,0 +1,147 @@
+.notifications-page {
+  max-width: 720px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+
+    h2 {
+      margin: 0;
+      font-weight: 700;
+    }
+  }
+
+  .loading-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 4rem 0;
+    color: var(--p-text-muted-color);
+
+    i {
+      font-size: 1.5rem;
+    }
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 4rem 0;
+    color: var(--p-text-muted-color);
+
+    i {
+      font-size: 3rem;
+    }
+
+    h3 {
+      margin: 0;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+  }
+
+  .notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--p-surface-100);
+    }
+
+    &.unread {
+      background-color: var(--p-blue-50);
+
+      .notification-title {
+        font-weight: 600;
+      }
+    }
+  }
+
+  .notification-indicator {
+    width: 12px;
+    min-width: 12px;
+    padding-top: 6px;
+  }
+
+  .unread-dot {
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--p-blue-500);
+  }
+
+  .notification-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .notification-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+  .notification-title {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--p-text-color);
+  }
+
+  .notification-time {
+    font-size: 0.75rem;
+    color: var(--p-text-muted-color);
+    white-space: nowrap;
+  }
+
+  .notification-body {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--p-text-muted-color);
+    line-height: 1.4;
+  }
+
+  .notification-link {
+    font-size: 0.8125rem;
+    color: var(--p-blue-500);
+    font-weight: 500;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem 0;
+
+    .page-info {
+      font-size: 0.875rem;
+      color: var(--p-text-muted-color);
+    }
+  }
+}

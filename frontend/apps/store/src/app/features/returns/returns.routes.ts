@@ -2,6 +2,7 @@
 import { ReturnsPage } from './components/returns-page/returns-page';
 import { ReturnsDetailsPage } from './components/returns-details-page/returns-details-page';
 import { ReturnsTimelinePage } from './components/returns-timeline-page/returns-timeline-page';
+import {ReturnsContainerPage} from './components/returns-container-page/returns-container-page';
 
 export const RETURNS_ROUTES: Routes = [
   {
@@ -9,11 +10,17 @@ export const RETURNS_ROUTES: Routes = [
     component: ReturnsPage,
   },
   {
-    path: ':return_id/details',
-    component: ReturnsDetailsPage,
-  },
-  {
-    path: ':return_id/timeline',
-    component: ReturnsTimelinePage,
+    path: '',
+    component: ReturnsContainerPage,
+    children: [
+      {
+        path: ':return_id/details',
+        component: ReturnsDetailsPage,
+      },
+      {
+        path: ':return_id/timeline',
+        component: ReturnsTimelinePage,
+      },
+    ]
   },
 ];

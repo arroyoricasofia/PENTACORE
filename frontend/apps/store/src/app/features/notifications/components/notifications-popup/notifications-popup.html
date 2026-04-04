@@ -1,0 +1,68 @@
+<div class="notifications-popup">
+  <div class="popup-header">
+    <h4>Notifications</h4>
+    <div class="header-actions">
+      @if (notifications.unreadCount() > 0) {
+        <button
+          pButton
+          [text]="true"
+          size="small"
+          (click)="notifications.markAllAsRead()"
+        >Mark all read</button>
+      }
+      <button
+        pButton
+        icon="pi pi-times"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        size="small"
+        aria-label="Close"
+        (click)="closePopup.emit()"
+      ><span class="p-sr-only">Close</span></button>
+    </div>
+  </div>
+
+  <p-divider />
+
+  @if (recentNotifications.length === 0) {
+    <div class="empty-state">
+      <i class="pi pi-bell-slash"></i>
+      <p>No notifications yet</p>
+    </div>
+  } @else {
+    <div class="notification-list">
+      @for (n of recentNotifications; track n.id) {
+        <div
+          class="notification-item"
+          [class.unread]="!n.isRead"
+          (click)="onNotificationClick(n)"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="n.title"
+          (keydown.enter)="onNotificationClick(n)"
+        >
+          <div class="notification-content">
+            <span class="notification-title">{{ n.title }}</span>
+            <span class="notification-body">{{ n.content }}</span>
+            <span class="notification-time">{{ n.createdAt | date: 'short' }}</span>
+          </div>
+          @if (!n.isRead) {
+            <span class="unread-dot" aria-label="Unread"></span>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <p-divider />
+
+  <div class="popup-footer">
+    <button
+      pButton
+      [text]="true"
+      size="small"
+      (click)="viewAll()"
+    >View All Notifications</button>
+  </div>
+</div>

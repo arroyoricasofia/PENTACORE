@@ -30,6 +30,11 @@ export const routes: Routes = [
             loadChildren: () => import('./features/shop/shop.routes').then(m => m.SHOP_ROUTES),
           },
           {
+            path: 'notifications',
+            loadChildren: () =>
+              import('./features/notifications/notifications.routes').then(m => m.NOTIFICATIONS_ROUTES),
+          },
+          {
             path: 'product/:slug-and-id',
             loadChildren: () =>
               import('./features/product/product.routes').then(m => m.PRODUCT_ROUTES),
