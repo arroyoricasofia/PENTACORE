@@ -29,8 +29,16 @@ interface WarehouseDetail {
   staff: StaffMember[];
 }
 
+interface UserWithPivot extends User {
+  $extras?: {
+    pivot_role?: string;
+    pivot_created_at?: string;
+  };
+}
+
 @Component({
   selector: 'app-warehouse-details-page',
+  standalone: true,
   imports: [CommonModule, DatePipe, ButtonModule, ToastModule],
   providers: [MessageService],
   templateUrl: './warehouse-details-page.html',
@@ -70,11 +78,11 @@ export class WarehouseDetailsPage implements OnInit {
 
   loadWarehouse(id: string): void {
     this.warehouseApi.getById(id).subscribe({
-      next: (response: { warehouse: Warehouse; staff: User[] }) => {
+      next: (response: { warehouse: Warehouse; staff: UserWithPivot[] }) => {
         console.log('Warehouse details response:', response);
         
         const w = response.warehouse;
-        const staff = response.staff || [];
+        const staff = (response.staff || []) as UserWithPivot[];
 
         this.warehouse = {
           id: w.id || '',
@@ -86,14 +94,14 @@ export class WarehouseDetailsPage implements OnInit {
           city: w.address?.cityMunicipality || 'N/A',
           province: w.address?.province || 'N/A',
           country: w.address?.country?.name || 'N/A',
-          staff: staff.map((s: User) => ({
+          staff: staff.map((s: UserWithPivot) => ({
             id: s.id,
             name: `${s.firstName} ${s.lastName}`,
-            role: (s as any).$extras?.pivot_role || (s.roles && s.roles.length > 0 
+            role: s.$extras?.pivot_role || (s.roles && s.roles.length > 0 
                 ? s.roles.map(r => r.roleName).join(', ') 
                 : (s.userType || 'Staff Member')),
             // Use pivot creation date (actual assignment date) over account creation date
-            dateAdded: (s as any).$extras?.pivot_created_at ? new Date((s as any).$extras.pivot_created_at) : (s.createdAt ? new Date(s.createdAt) : null),
+            dateAdded: s.$extras?.pivot_created_at ? new Date(s.$extras.pivot_created_at) : (s.createdAt ? new Date(s.createdAt) : null),
           })),
         };
 
@@ -151,4 +159,3 @@ export class WarehouseDetailsPage implements OnInit {
     }
   }
 }
-
