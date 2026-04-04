@@ -11,10 +11,6 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import {
-  WarehouseFilterModal,
-  WarehouseFilters,
-} from '../warehouse-filter-modal/warehouse-filter-modal';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { WarehouseIndexParams } from '@pentacore/validators';
 import { Warehouse as WarehouseModel } from '@pentacore/models';
@@ -39,7 +35,6 @@ export interface WarehouseListItem {
     InputGroupAddonModule,
     AutoCompleteModule,
     ToastModule,
-    WarehouseFilterModal,
   ],
   providers: [MessageService],
   templateUrl: './warehouse-page.html',
@@ -53,8 +48,6 @@ export class WarehousePage implements OnInit {
   private messageService = inject(MessageService);
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
-
-  showFilterModal = false;
 
   searchQuery = '';
 
@@ -142,26 +135,6 @@ export class WarehousePage implements OnInit {
     );
   }
 
-  onFilter(): void {
-    this.showFilterModal = true;
-  }
-
-  onFiltersApplied(filters: WarehouseFilters): void {
-    console.log('Filters applied:', filters);
-    
-    const params: WarehouseIndexParams = {
-        status: filters.warehouseStatus ? [filters.warehouseStatus === 'operational' ? 'active' : 'inactive'] : undefined,
-        managedBy: filters.managedBy || undefined,
-        location: filters.location || undefined,
-    };
-
-    this.loadWarehouses(params);
-  }
-
-  onFiltersReset(): void {
-    this.applyFilters();
-  }
-
   onAddWarehouse(): void {
     this.router.navigate(['/warehouses/create']);
   }
@@ -176,4 +149,5 @@ export class WarehousePage implements OnInit {
     });
   }
 }
+
 

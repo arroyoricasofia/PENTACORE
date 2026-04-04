@@ -106,13 +106,13 @@ export const routes: Routes = [
       //   loadChildren: () =>
       //     import('./features/budgeting/budgeting.routes').then(m => m.BUDGETING_ROUTES),
       // },
-      {
+      /* {
         path: 'content-management',
         loadComponent: () =>
           import(
             './features/content-management/components/content-manage-page/content-manage-page'
           ).then(c => c.ContentManagePage),
-      },
+      }, */
       {
         path: 'promotions',
         loadChildren: () =>

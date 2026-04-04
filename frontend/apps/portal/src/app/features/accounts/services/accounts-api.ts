@@ -1,10 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Meta, Role, User, WarehouseScope } from '@pentacore/models';
-import {
-  CreateEmployeeRequest,
-  EmployeeIndexRequest,
-} from '@pentacore/validators';
+import { CreateEmployeeRequest, EmployeeIndexRequest } from '@pentacore/validators';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -90,26 +87,24 @@ export class AccountsApiService {
   /** Simple listing for other features (warehouses, receiving). */
   getAll(params?: EmployeeIndexRequest): Observable<User[]> {
     const httpParams = createParams(params);
-    return this.http
-      .get<User[] | RawGetAccountsResponse>(this.base, { params: httpParams })
-      .pipe(
-        map((response) => {
-          const users = Array.isArray(response) ? response : (response.data ?? []);
-          return users.map((user) => this.mapUser(user as unknown as RawUser));
-        })
-      );
+    return this.http.get<User[] | RawGetAccountsResponse>(this.base, { params: httpParams }).pipe(
+      map(response => {
+        const users = Array.isArray(response) ? response : (response.data ?? []);
+        return users.map(user => this.mapUser(user as unknown as RawUser));
+      })
+    );
   }
 
   getAccounts(request?: GetAccountsRequest): Observable<GetAccountsResponse> {
     let params = new HttpParams();
     if (request) {
-      if (request.page)   params = params.set('page',   String(request.page));
-      if (request.limit)  params = params.set('limit',  String(request.limit));
+      if (request.page) params = params.set('page', String(request.page));
+      if (request.limit) params = params.set('limit', String(request.limit));
       if (request.search) params = params.set('search', request.search);
       if (request.status) params = params.set('status', request.status);
 
       if (request.role && request.role.length) {
-        request.role.forEach((r) => {
+        request.role.forEach(r => {
           params = params.append('role[]', String(r));
         });
       }
@@ -117,14 +112,14 @@ export class AccountsApiService {
         params = params.set('scope', request.scope);
       }
       if (request.scope === 'specific' && 'warehouses' in request) {
-        request.warehouses.forEach((w) => {
+        request.warehouses.forEach(w => {
           params = params.append('warehouses[]', w);
         });
       }
     }
 
     return this.http.get<RawGetAccountsResponse>('employees', { params }).pipe(
-      map((res) => ({
+      map(res => ({
         meta: {
           total: res.meta.total,
           perPage: res.meta.per_page ?? res.meta.perPage ?? 0,
@@ -141,17 +136,16 @@ export class AccountsApiService {
     );
   }
 
-
   create(dto: CreateEmployeeRequest): Observable<User & { password?: string }> {
-    return this.http.post<RawUser>(this.base, dto).pipe(
-      map((user) => this.mapUser(user) as User & { password?: string })
-    );
+    return this.http
+      .post<RawUser>(this.base, dto)
+      .pipe(map(user => this.mapUser(user) as User & { password?: string }));
   }
 
   updateAccount(id: string, data: Partial<User>): Observable<User> {
-    return this.http.patch<RawUser>(`${this.base}/${id}`, data).pipe(
-      map((user) => this.mapUser(user))
-    );
+    return this.http
+      .patch<RawUser>(`${this.base}/${id}`, data)
+      .pipe(map(user => this.mapUser(user)));
   }
 
   setActive(id: string): Observable<void> {
@@ -167,15 +161,18 @@ export class AccountsApiService {
   }
 
   updateRole(id: string, roleId: number): Observable<User> {
-    return this.http.patch<RawUser>(`${this.base}/${id}/update-role/${roleId}`, {}).pipe(
-      map((user) => this.mapUser(user))
-    );
+    return this.http
+      .patch<RawUser>(`${this.base}/${id}/update-role/${roleId}`, {})
+      .pipe(map(user => this.mapUser(user)));
   }
 
-  updateWarehousePermission(id: string, dto: { scope: WarehouseScope; warehouses: string[] }): Observable<User> {
-    return this.http.patch<RawUser>(`${this.base}/${id}/update-warehouse-permission`, dto).pipe(
-      map((user) => this.mapUser(user))
-    );
+  updateWarehousePermission(
+    id: string,
+    dto: { scope: WarehouseScope; warehouses: string[] }
+  ): Observable<User> {
+    return this.http
+      .patch<RawUser>(`${this.base}/${id}/update-warehouse-permission`, dto)
+      .pipe(map(user => this.mapUser(user)));
   }
 
   private mapUser(user: RawUser): User {
