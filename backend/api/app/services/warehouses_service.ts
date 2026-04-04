@@ -224,11 +224,14 @@ export default class WarehousesService {
             .first()
 
           if (!exists) {
-            await warehouse.useTransaction(trx).related('users').attach({
-              [member.id]: {
-                role: member.role || null,
-              }
-            })
+            await warehouse
+              .useTransaction(trx)
+              .related('users')
+              .attach({
+                [member.id]: {
+                  role: member.role || null,
+                },
+              })
             logger.info('Staff member added to warehouse', { warehouseId, staffId: member.id })
           }
         } else if (member.action === 'remove') {
