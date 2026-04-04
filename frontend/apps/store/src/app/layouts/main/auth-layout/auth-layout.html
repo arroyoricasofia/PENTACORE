@@ -1,22 +1,9 @@
 <div class="navbar-fixed">
-  <p-menubar>
+  <p-menubar [model]="menuItems()">
     <ng-template pTemplate="end">
-      <div class="right-links">
+      <div class="right-links-desktop">
         @if (this.auth.isLoggedIn()) {
-          <button class="nav-item" type="button" (click)="onLogout()">LOG OUT</button>
-          <a routerLink="/feedback" class="nav-item">FEEDBACK</a>
-          <a routerLink="/about" class="nav-item">ABOUT US</a>
-          <button type="button" (click)="showContactDialog()" class="nav-item">CONTACT US</button>
-          <a routerLink="/" class="nav-item">STORE</a>
-          <a routerLink="/account/orders" class="nav-item">MY ORDERS</a>
-          <a routerLink="/account/rewards" class="nav-item">REWARDS</a>
-          <a routerLink="/account/user" class="nav-item">{{ this.auth.formattedName() }}</a>
-        } @else {
-          <a routerLink="/" class="nav-item">STORE</a>
-          <a routerLink="/about" class="nav-item">ABOUT US</a>
-          <button type="button" (click)="showContactDialog()" class="nav-item">CONTACT US</button>
-          <a routerLink="/auth/login" class="nav-item">LOG IN</a>
-          <a routerLink="/auth/register" class="nav-item">SIGN UP</a>
+          <span class="user-name">{{ this.auth.fullName() }}</span>
         }
       </div>
     </ng-template>

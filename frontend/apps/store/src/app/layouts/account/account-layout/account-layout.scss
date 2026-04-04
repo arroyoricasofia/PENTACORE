@@ -4,6 +4,14 @@
   gap: 1.5rem;
   min-height: calc(100vh - 80px);
   align-items: flex-start;
+  padding: 1.5rem;
+
+  @media (max-width: 992px) {
+    flex-direction: column;
+    padding: 1rem;
+    gap: 1rem;
+    align-items: stretch;
+  }
 }
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
@@ -17,6 +25,11 @@
   position: sticky;
   top: 1.5rem;
   overflow: hidden;
+
+  @media (max-width: 992px) {
+    width: 100%;
+    position: static;
+  }
 }
 
 // ─── User Summary ─────────────────────────────────────────────────────────────
@@ -149,4 +162,8 @@
 .content {
   flex: 1;
   min-width: 0;
+
+  @media (max-width: 992px) {
+    width: 100%;
+  }
 }
