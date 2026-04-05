@@ -1347,6 +1347,7 @@ export class RefundRequestSchema extends BaseModel {
     'reviewedBy',
     'createdAt',
     'updatedAt',
+    'notes',
   ] as const
   $columns = RefundRequestSchema.$columns
   @column({ isPrimary: true })
@@ -1371,6 +1372,8 @@ export class RefundRequestSchema extends BaseModel {
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+  @column()
+  declare notes: string | null
 }
 
 export class ReleaseFormSchema extends BaseModel {

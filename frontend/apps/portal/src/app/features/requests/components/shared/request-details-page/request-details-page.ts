@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, OnInit, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,6 +14,9 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
+import { InputTextModule } from 'primeng/inputtext';
+import { RefundsStore } from '../../../store/refunds.store';
+import { RefundRequestStatus, RefundType } from '@pentacore/models';
 
 @Component({
   selector: 'app-request-details-page',
@@ -30,6 +33,7 @@ import { ToastModule } from 'primeng/toast';
     InputNumberModule,
     TextareaModule,
     ToastModule,
+    InputTextModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './request-details-page.html',
@@ -37,72 +41,104 @@ import { ToastModule } from 'primeng/toast';
 })
 export class RequestDetailsPage implements OnInit {
   private titleService = inject(Title);
-
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
 
-  requestId: string | null = null;
-  selectedStatus = '';
+  readonly store = inject(RefundsStore);
+
+  requestId: number | null = null;
   showApproveDialog = false;
   showRejectDialog = false;
   approveRefundAmount: number | null = null;
+  approveRefundMethod = '';
   rejectReason = '';
 
-  statusOptions = [
-    { label: 'Ongoing', value: 'Ongoing' },
-    { label: 'Accepted', value: 'Accepted' },
-    { label: 'Rejected', value: 'Rejected' },
-    { label: 'Completed', value: 'Completed' },
+  /** Tracks whether the employee has modified any dialog field. */
+  isDirty = false;
+
+  readonly statusOptions = [
+    { label: 'Pending', value: RefundRequestStatus.PENDING },
+    { label: 'Under Review', value: RefundRequestStatus.UNDER_REVIEW },
+    { label: 'Accepted', value: RefundRequestStatus.APPROVED },
+    { label: 'Rejected', value: RefundRequestStatus.REJECTED },
+    { label: 'Completed', value: RefundRequestStatus.COMPLETED },
   ];
 
-  // Mock data — replace with real API call using requestId
-  request = {
-    type: 'Partial Refund',
-    status: 'Ongoing',
-    dateSubmitted: 'January 1, 2026',
-    customer: {
-      name: 'Gloria Dela Masinto',
-      company: 'PENTACORE',
-      email: 'abc@gmail.com',
-      phone: '09876352212',
-      facebook: 'PentaCore',
-      linkedin: 'PentaCore',
-      website: 'pentacoreconstructions.com',
-    },
-    order: {
-      productName: 'Oak Marine Laminated Plywood',
-      orderId: 'ORD-2025-008',
-      imageUrl: 'https://placehold.co/64x64',
-    },
-    issue: {
-      reason: 'Damaged Item',
-      description: 'Item arrived damaged. cannot be use anymore.',
-      images: [null, null], // replace with actual image URLs
-    },
-    refund: {
-      amount: 1968.0,
-      originalMethod: 'Credit/Debit Card',
-      refundMethod: 'Credit/Debit Card',
-    },
-  };
+  constructor() {
+    // Show success/rejection toast only after the API call resolves.
+    effect(() => {
+      const action = this.store.lastAction();
+      if (action === 'approve') {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Request Approved',
+          detail: `Refund of ₱${this.approveRefundAmount ?? this.store.selectedRefund()?.totalRefund ?? 0} has been processed successfully.`,
+          life: 4000,
+        });
+      } else if (action === 'reject') {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Request Rejected',
+          detail: 'The request has been rejected.',
+          life: 4000,
+        });
+      }
+    });
+
+    // Surface API errors to the user via toast.
+    effect(() => {
+      const err = this.store.error();
+      if (err) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Action Failed',
+          detail: err,
+          life: 6000,
+        });
+      }
+    });
+  }
 
   ngOnInit() {
     this.titleService.setTitle('Request Details | Pentacore');
-    this.requestId = this.route.snapshot.paramMap.get('request_id');
-    this.selectedStatus = this.request.status;
+    const idParam = this.route.snapshot.paramMap.get('request_id');
+    if (idParam) {
+      this.requestId = Number(idParam);
+      this.store.loadById(this.requestId);
+    }
+  }
+
+  get request() {
+    return this.store.selectedRefund();
+  }
+
+  /** True only when the current status allows employee action. */
+  get canAct(): boolean {
+    const s = this.request?.status;
+    return s === RefundRequestStatus.PENDING || s === RefundRequestStatus.UNDER_REVIEW;
+  }
+
+  getTypeLabel(type: string): string {
+    return type === RefundType.FULL ? 'Full Refund' : 'Partial Refund';
+  }
+
+  getStatusLabel(status: string): string {
+    const option = this.statusOptions.find((o) => o.value === status);
+    return option ? option.label : status;
   }
 
   getStatusPillClass(status: string): string {
     switch (status) {
-      case 'Accepted':
+      case RefundRequestStatus.APPROVED:
         return 'pill-accepted';
-      case 'Completed':
+      case RefundRequestStatus.COMPLETED:
         return 'pill-completed';
-      case 'Ongoing':
+      case RefundRequestStatus.PENDING:
+      case RefundRequestStatus.UNDER_REVIEW:
         return 'pill-ongoing';
-      case 'Rejected':
+      case RefundRequestStatus.REJECTED:
         return 'pill-rejected';
       default:
         return '';
@@ -110,38 +146,44 @@ export class RequestDetailsPage implements OnInit {
   }
 
   onApprove() {
-    this.approveRefundAmount = this.request.refund.amount;
+    this.approveRefundAmount = Number(this.request?.totalRefund || 0);
+    this.approveRefundMethod = this.request?.refundMethod || '';
+    this.isDirty = false;
     this.showApproveDialog = true;
   }
 
   onReject() {
     this.rejectReason = '';
+    this.isDirty = false;
     this.showRejectDialog = true;
   }
 
   confirmApprove() {
-    this.selectedStatus = 'Accepted';
-    this.showApproveDialog = false;
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Request Approved',
-      detail: `Refund of ₱${this.approveRefundAmount} has been processed successfully.`,
-      life: 4000,
+    if (!this.requestId) return;
+    this.store.approve({
+      id: this.requestId,
+      refundMethod: this.approveRefundMethod || undefined,
+      totalRefund: this.approveRefundAmount ?? undefined,
     });
+    this.showApproveDialog = false;
+    this.isDirty = false;
   }
 
   confirmReject() {
-    this.selectedStatus = 'Rejected';
-    this.showRejectDialog = false;
-    this.messageService.add({
-      severity: 'error',
-      summary: 'Request Rejected',
-      detail: 'The request has been rejected and the customer has been notified.',
-      life: 4000,
+    if (!this.requestId) return;
+    this.store.reject({
+      id: this.requestId,
+      reason: this.rejectReason || undefined,
     });
+    this.showRejectDialog = false;
+    this.isDirty = false;
   }
 
   onBack() {
+    if (!this.isDirty) {
+      this.router.navigate(['requests/refunds']);
+      return;
+    }
     this.confirmationService.confirm({
       message: 'Are you sure you want to go back? Any unsaved changes will be lost.',
       header: 'Leave this page?',

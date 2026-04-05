@@ -1,149 +1,165 @@
 <p-toast position="top-right" />
 
-<div class="details-container">
-  <!-- Page Header -->
-  <div class="page-header">
-    <div class="title-header">
-      <p-button [text]="true" icon="pi pi-angle-left" [rounded]="true" (click)="onBack()" />
-      <h1>Customer Request Details</h1>
-    </div>
-    <div class="header-meta">
-      <span class="type-badge badge-partial">{{ request.type }}</span>
-      <span class="status-pill" [ngClass]="getStatusPillClass(selectedStatus)">{{
-        selectedStatus
-      }}</span>
-      <span class="submitted-date">Submitted {{ request.dateSubmitted }}</span>
-    </div>
-  </div>
-
-  <div class="details-layout">
-    <!-- LEFT COLUMN -->
-    <div class="left-column">
-      <!-- Customer Information -->
-      <div class="card">
-        <div class="headerContainer">
-          <h2 class="header">Customer Information</h2>
-        </div>
-        <div class="infoContainer">
-          <p class="customer-name">{{ request.customer.name }}</p>
-          <p><span class="label">Company Name: </span>{{ request.customer.company }}</p>
-          <p>
-            <span class="label">Email Address: </span>
-            <a [href]="'mailto:' + request.customer.email">{{ request.customer.email }}</a>
-          </p>
-          <p><span class="label">Phone Number: </span>{{ request.customer.phone }}</p>
-          <p class="label">Social Media and Website:</p>
-          <div class="social-links">
-            <span><i class="pi pi-facebook"></i> {{ request.customer.facebook }}</span>
-            <span><i class="pi pi-linkedin"></i> {{ request.customer.linkedin }}</span>
-            <span><i class="pi pi-globe"></i> {{ request.customer.website }}</span>
-          </div>
-        </div>
+@if (request) {
+  <div class="details-container">
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="title-header">
+        <p-button [text]="true" icon="pi pi-angle-left" [rounded]="true" (click)="onBack()" />
+        <h1>Customer Request Details</h1>
       </div>
-
-      <!-- Related Order -->
-      <div class="card">
-        <div class="headerContainer">
-          <h2 class="header">Related Order</h2>
-        </div>
-        <div class="order-card">
-          <img [src]="request.order.imageUrl" [alt]="request.order.productName" class="order-img" />
-          <div>
-            <p class="order-product">{{ request.order.productName }}</p>
-            <p class="order-id">Order ID: {{ request.order.orderId }}</p>
-          </div>
-        </div>
+      <div class="header-meta">
+        <span class="type-badge" [ngClass]="request.refundType === 'full' ? 'badge-full' : 'badge-partial'">
+          {{ getTypeLabel(request.refundType) }}
+        </span>
+        <span class="status-pill" [ngClass]="getStatusPillClass(request.status)">
+          {{ getStatusLabel(request.status) }}
+        </span>
+        <span class="submitted-date">Submitted {{ request.createdAt | date: 'medium' }}</span>
       </div>
+    </div>
 
-      <!-- Issue Details -->
-      <div class="card">
-        <div class="headerContainer">
-          <h2 class="header">Issue Details</h2>
-        </div>
-        <div class="detailsContainer">
-          <p class="label">Reason</p>
-          <span class="reason-badge">{{ request.issue.reason }}</span>
-          <p class="label mt">Description</p>
-          <div class="description-box">
-            <p>{{ request.issue.description }}</p>
+    <div class="details-layout">
+      <!-- LEFT COLUMN -->
+      <div class="left-column">
+        <!-- Customer Information -->
+        <div class="card">
+          <div class="headerContainer">
+            <h2 class="header">Customer Information</h2>
           </div>
-          <p class="label mt">Images</p>
-          <div class="image-grid">
-            @for (img of request.issue.images; track $index) {
-              <div class="image-placeholder">
-                @if (img) {
-                  <img [src]="img" alt="Issue image" />
-                }
+          <div class="infoContainer">
+            <p class="customer-name">{{ request.customer?.firstName }} {{ request.customer?.lastName }}</p>
+            <p><span class="label">Email Address: </span>
+              <a [href]="'mailto:' + request.customer?.email">{{ request.customer?.email }}</a>
+            </p>
+            <p><span class="label">Phone Number: </span>{{ request.customer?.contactNo || 'N/A' }}</p>
+          </div>
+        </div>
+
+        <!-- Related Order -->
+        <div class="card">
+          <div class="headerContainer">
+            <h2 class="header">Related Order</h2>
+          </div>
+          <div class="order-card">
+            <div>
+              <p class="order-id">Tracking ID: {{ request.order?.trackingId }}</p>
+              <p class="order-id">Order ID: {{ request.order?.id }}</p>
+              <p class="order-id">Warehouse ID: {{ request.order?.warehouseId }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Items to be Refunded -->
+        <div class="card">
+          <div class="headerContainer">
+            <h2 class="header">Items to be Refunded</h2>
+          </div>
+          <div class="items-list">
+            @for (item of request.items; track item.id) {
+              <div class="item-row">
+                <div class="item-info">
+                  <p class="product-name">{{ item.orderItem?.variation?.product?.name || 'Unknown Product' }}</p>
+                  <p class="variation-name">{{ item.orderItem?.variation?.name || 'Default' }}</p>
+                  <p class="sku">SKU: {{ item.orderItem?.variation?.sku || 'N/A' }}</p>
+                </div>
+                <div class="item-meta">
+                  <p class="quantity">Qty: {{ item.quantity }}</p>
+                  <p class="amount">₱ {{ item.refundAmount | number: '1.2-2' }}</p>
+                </div>
               </div>
             }
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- RIGHT COLUMN -->
-    <div class="right-column">
-      <!-- Request Status -->
-      <div class="card">
-        <div class="headerContainer">
-          <h2 class="header">Request Status</h2>
-        </div>
-        <div class="statusContainer">
-          <label for="selectedStatus" class="label">Current Status</label>
-          <p-select
-            inputId="selectedStatus"
-            [(ngModel)]="selectedStatus"
-            [options]="statusOptions"
-            placeholder=" "
-            styleClass="w-full"
-          />
+        <!-- Issue Details -->
+        <div class="card">
+          <div class="headerContainer">
+            <h2 class="header">Issue Details</h2>
+          </div>
+          <div class="detailsContainer">
+            <p class="label">Reason provided by Customer</p>
+            <div class="description-box">
+              <p>{{ request.reason }}</p>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Actions -->
-      <div class="card">
-        <div class="headerContainer">
-          <h2 class="header">Actions</h2>
-        </div>
-        <div class="actionsContainer">
-          <p-button
-            label="Approve Request"
-            styleClass="btn-approve"
-            severity="success"
-            (click)="onApprove()"
-            [style]="{ width: '100%' }"
-          />
-          <p-button
-            label="Reject Request"
-            styleClass="btn-reject"
-            severity="danger"
-            (click)="onReject()"
-            [style]="{ width: '100%' }"
-          />
-        </div>
-      </div>
+      <!-- RIGHT COLUMN -->
+      <div class="right-column">
+        <!-- Actions -->
+        @if (canAct) {
+          <div class="card">
+            <div class="headerContainer">
+              <h2 class="header">Actions</h2>
+            </div>
+            <div class="actionsContainer">
+              <p-button
+                label="Approve Request"
+                styleClass="btn-approve"
+                severity="success"
+                (click)="onApprove()"
+                [disabled]="store.loading()"
+                [loading]="store.loading()"
+                [style]="{ width: '100%' }"
+              />
+              <p-button
+                label="Reject Request"
+                styleClass="btn-reject"
+                severity="danger"
+                (click)="onReject()"
+                [disabled]="store.loading()"
+                [loading]="store.loading()"
+                [style]="{ width: '100%' }"
+              />
+              @if (store.error()) {
+                <div class="error-banner" role="alert" aria-live="assertive">
+                  <i class="pi pi-exclamation-circle"></i>
+                  <span>{{ store.error() }}</span>
+                  <p-button
+                    [text]="true"
+                    icon="pi pi-times"
+                    (click)="store.clearError()"
+                    aria-label="Dismiss error"
+                    [style]="{ padding: '0', marginLeft: 'auto' }"
+                  />
+                </div>
+              }
+            </div>
+          </div>
+        }
 
-      <!-- Refund Details -->
-      <div class="card">
-        <div class="headerContainer">
-          <h2 class="header">Refund Details</h2>
-        </div>
-        <div class="refund-amount-box">
-          <p class="label">Refund Amount</p>
-          <p class="refund-amount">₱ {{ request.refund.amount | number: '1.2-2' }} Php.</p>
-        </div>
-        <div class="refund-meta">
-          <span class="label">Original Payment Method</span>
-          <span>{{ request.refund.originalMethod }}</span>
-        </div>
-        <div class="refund-meta">
-          <span class="label">Refund Method</span>
-          <span>{{ request.refund.refundMethod }}</span>
+        <!-- Refund Details -->
+        <div class="card">
+          <div class="headerContainer">
+            <h2 class="header">Refund Details</h2>
+          </div>
+          <div class="refund-amount-box">
+            <p class="label">Total Refund Amount</p>
+            <p class="refund-amount">₱ {{ request.totalRefund | number: '1.2-2' }} Php.</p>
+          </div>
+          <div class="refund-meta">
+            <span class="label">Refund Method</span>
+            <span>{{ request.refundMethod || 'TBD' }}</span>
+          </div>
+          @if (request.notes) {
+            <div class="refund-meta">
+              <span class="label">Notes</span>
+              <span>{{ request.notes }}</span>
+            </div>
+          }
         </div>
       </div>
     </div>
   </div>
-</div>
+} @else {
+  <div class="loading-container">
+    <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+    <p>Loading request details...</p>
+  </div>
+}
+
 
 <!-- Approve Dialog -->
 <p-dialog
@@ -164,17 +180,32 @@
 
   <div class="dialog-body">
     <div class="dialog-field">
-      <label for="integeronly" class="field-label">Refund Amount</label>
+      <label for="approveAmount" class="field-label">Refund Amount</label>
       <p-inputGroup class="search-wrapper">
         <p-inputGroupAddon> ₱ </p-inputGroupAddon>
-        <p-inputnumber inputId="integeronly" [(ngModel)]="approveRefundAmount" />
+        <p-inputnumber
+          inputId="approveAmount"
+          [(ngModel)]="approveRefundAmount"
+          (ngModelChange)="isDirty = true"
+        />
       </p-inputGroup>
     </div>
-    <div class="dialog-info-box info-green">
+    <div class="dialog-field mt">
+      <label for="refundMethod" class="field-label">Refund Method</label>
+      <input
+        pInputText
+        id="refundMethod"
+        [(ngModel)]="approveRefundMethod"
+        (ngModelChange)="isDirty = true"
+        class="w-full"
+        placeholder="e.g. GCash, Bank Transfer"
+      />
+    </div>
+    <div class="dialog-info-box info-green mt">
       <p><strong>This action will:</strong></p>
       <ul>
         <li>Mark this request as Approved</li>
-        <li>Notify the customer via email</li>
+        <li>Restock the returned items in the warehouse</li>
         <li>Process the refund amount entered</li>
       </ul>
     </div>
@@ -183,7 +214,13 @@
   <ng-template pTemplate="footer">
     <div class="dialog-footer">
       <p-button label="Cancel" [text]="true" (click)="showApproveDialog = false" />
-      <p-button label="Confirm Approval" severity="success" (click)="confirmApprove()" />
+      <p-button
+        label="Confirm Approval"
+        severity="success"
+        (click)="confirmApprove()"
+        [disabled]="store.loading()"
+        [loading]="store.loading()"
+      />
     </div>
   </ng-template>
 </p-dialog>
@@ -210,15 +247,17 @@
     <textarea
       pTextarea
       [(ngModel)]="rejectReason"
+      (ngModelChange)="isDirty = true"
       rows="5"
       class="w-full"
-      placeholder="Please provide a clear reason for denying the request. This will be sent to the customer."
+      placeholder="Please provide a clear reason for denying the request. This will be saved with the record."
     ></textarea>
     <div class="dialog-info-box info-red mt">
       <p><strong>This action will:</strong></p>
       <ul>
         <li>Mark this request as Rejected</li>
-        <li>Send the denial reason to the customer</li>
+        <li>Save the reason to the refund record</li>
+        <li>Restore the order status to Completed</li>
       </ul>
     </div>
   </div>
@@ -226,7 +265,13 @@
   <ng-template pTemplate="footer">
     <div class="dialog-footer">
       <p-button label="Cancel" [text]="true" (click)="showRejectDialog = false" />
-      <p-button label="Confirm Rejection" severity="danger" (click)="confirmReject()" />
+      <p-button
+        label="Confirm Rejection"
+        severity="danger"
+        (click)="confirmReject()"
+        [disabled]="store.loading()"
+        [loading]="store.loading()"
+      />
     </div>
   </ng-template>
 </p-dialog>

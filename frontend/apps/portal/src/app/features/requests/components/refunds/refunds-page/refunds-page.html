@@ -20,7 +20,17 @@
     </div>
   </div>
 
-  <p-table [value]="requests" [tableStyle]="{ 'min-width': '60rem' }">
+  <p-table
+    [value]="store.refunds()"
+    [lazy]="true"
+    (onLazyLoad)="onLazyLoad($event)"
+    [paginator]="true"
+    [rows]="store.pageSize()"
+    [totalRecords]="store.totalRecords()"
+    [loading]="store.loading()"
+    [tableStyle]="{ 'min-width': '60rem' }"
+    [rowsPerPageOptions]="[10, 20, 50]"
+  >
     <ng-template pTemplate="header">
       <tr>
         <th>Order Number</th>
@@ -35,24 +45,24 @@
     <ng-template pTemplate="body" let-req>
       <tr>
         <td class="col-order">
-          {{ req.orderNumber }}
+          {{ req.order?.trackingId || 'PO-000000' }}
         </td>
-        <td>{{ req.customerName }}</td>
+        <td>{{ req.customer?.firstName }} {{ req.customer?.lastName }}</td>
         <td>
-          <span class="type-badge" [ngClass]="getTypeClass(req.type)">
-            {{ req.type }}
+          <span class="type-badge" [ngClass]="getTypeClass(req.refundType)">
+            {{ getTypeLabel(req.refundType) }}
           </span>
         </td>
-        <td>{{ req.dateSubmitted }}</td>
+        <td>{{ req.createdAt | date: 'mediumDate' }}</td>
         <td class="col-center">
           @if (req.status) {
             <span class="badge" [ngClass]="getStatusClass(req.status)">
-              {{ req.status }}
+              {{ getStatusLabel(req.status) }}
             </span>
           }
         </td>
         <td class="col-actions col-center">
-          <p-button [text]="true" icon="pi pi-eye" (click)="viewDetails(req.orderNumber)" />
+          <p-button [text]="true" icon="pi pi-eye" (click)="viewDetails(req.id)" />
         </td>
       </tr>
     </ng-template>

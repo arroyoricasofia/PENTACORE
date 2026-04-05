@@ -24,6 +24,50 @@ import {
 export class RefundRequestsService {
   constructor(protected stocks: StocksService) {}
 
+  private formatPayload(model: any) {
+    if (!model) return model
+    let refund = model
+    if (typeof model.toJSON === 'function') {
+      refund = model.toJSON()
+    }
+    return {
+      ...refund,
+      id: Number(refund.id),
+      orderId: refund.order_id || refund.orderId,
+      customerId: refund.customer_id || refund.customerId,
+      refundType: refund.refund_type || refund.refundType,
+      totalRefund: refund.total_refund || refund.totalRefund,
+      refundMethod: refund.refund_method || refund.refundMethod,
+      reviewedBy: refund.reviewed_by || refund.reviewedBy,
+      createdAt: refund.created_at || refund.createdAt,
+      updatedAt: refund.updated_at || refund.updatedAt,
+      reason: refund.reason,
+      status: refund.status,
+      notes: refund.notes ?? null,
+      order: refund.order
+        ? {
+            ...refund.order,
+            trackingIdNumber: refund.order.tracking_id_number || refund.order.trackingIdNumber,
+            trackingId:
+              refund.order.trackingId ||
+              `PO-${String(refund.order.tracking_id_number || '').padStart(6, '0')}`,
+          }
+        : undefined,
+      customer: refund.customer ? { ...refund.customer } : undefined,
+      items: refund.items
+        ? refund.items.map((item: any) => ({
+            ...item,
+            id: Number(item.id),
+            refundRequestId: Number(item.refund_request_id || item.refundRequestId),
+            orderItemId: Number(item.order_item_id || item.orderItemId),
+            refundAmount: item.refund_amount || item.refundAmount,
+            createdAt: item.created_at || item.createdAt,
+            updatedAt: item.updated_at || item.updatedAt,
+          }))
+        : undefined,
+    }
+  }
+
   async index(request: RefundRequestIndexRequest) {
     logger.info('RefundRequestsService index called', { request })
     const query = RefundRequest.query()
@@ -33,6 +77,33 @@ export class RefundRequestsService {
 
     if (request.orderId) {
       query.where('order_id', request.orderId)
+    }
+
+    if (request.query) {
+      const searchTerm = request.query.toLowerCase()
+      // Matches "po-123" or "po-000123" or just "123"
+      const poMatch = searchTerm.match(/^po-?(\d+)$/)
+      const rawNum = poMatch ? poMatch[1] : /^\d+$/.test(searchTerm) ? searchTerm : null
+
+      query.where((builder) => {
+        if (rawNum) {
+          builder.whereHas('order', (orderQuery) => {
+            orderQuery.where('tracking_id_number', Number.parseInt(rawNum, 10))
+          })
+        }
+
+        builder.orWhereHas('customer', (customerQuery) => {
+          customerQuery
+            .whereILike('email', `%${searchTerm}%`)
+            .orWhereILike('first_name', `%${searchTerm}%`)
+            .orWhereILike('last_name', `%${searchTerm}%`)
+        })
+
+        // Also search by internal ID if it's a number
+        if (!Number.isNaN(Number(searchTerm))) {
+          builder.orWhere('id', Number(searchTerm))
+        }
+      })
     }
 
     if (request.customerId) {
@@ -51,7 +122,13 @@ export class RefundRequestsService {
       query.where('created_at', '<=', request.to)
     }
 
-    return await query.orderBy('created_at', 'desc').paginate(request.page, 10)
+    const paginated = await query.orderBy('created_at', 'desc').paginate(request.page, 10)
+    const json = paginated.toJSON()
+
+    // Cast IDs and remap properties in the paginated results
+    json.data = json.data.map((refund: any) => this.formatPayload(refund))
+
+    return json
   }
 
   async show(id: number, customerId?: string) {
@@ -61,13 +138,31 @@ export class RefundRequestsService {
       .preload('order', (q) => q.preload('statusHistory'))
       .preload('customer')
       .preload('reviewer')
-      .preload('items', (q) => q.preload('orderItem', (oi) => oi.preload('variation')))
+      .preload('items', (q) =>
+        q.preload('orderItem', (oi) => oi.preload('variation', (v) => v.preload('product')))
+      )
 
     if (customerId) {
       query.where('customer_id', customerId)
     }
 
-    return await query.firstOrFail()
+    const refundRequest = await query.firstOrFail()
+
+    // Rescue: If orderItem is null due to BigInt/Integer type mismatch, manually fetch and attach
+    for (const item of refundRequest.items) {
+      if (!item.orderItem) {
+        const rescuedOrderItem = await CustomerOrderItem.query()
+          .where('id', Number(item.orderItemId))
+          .preload('variation', (v) => v.preload('product'))
+          .first()
+        if (rescuedOrderItem) {
+          item.orderItem = rescuedOrderItem as any
+        }
+      }
+    }
+
+    // Explicit Serialization Mapping
+    return this.formatPayload(refundRequest) as RefundRequest
   }
 
   async store(request: RefundRequestCreateRequest, customerId: string) {
@@ -103,14 +198,14 @@ export class RefundRequestsService {
       const orderItems = await CustomerOrderItem.query({ client: trx })
         .where('order_id', order.id)
         .whereIn(
-          'variation_id',
-          request.items.map((i) => i.variationId)
+          'id',
+          request.items.map((i) => i.orderItemId)
         )
 
       const itemsToCreate = request.items.map((item) => {
-        const orderItem = orderItems.find((oi) => oi.variationId === item.variationId)
+        const orderItem = orderItems.find((oi) => Number(oi.id) === item.orderItemId)
         if (!orderItem)
-          throw new Error(`Variation ${item.variationId} not found in order ${order.id}`)
+          throw new Error(`Order item ${item.orderItemId} not found in order ${order.id}`)
 
         if (item.quantity > orderItem.quantity) {
           throw new Error(
@@ -150,8 +245,28 @@ export class RefundRequestsService {
       await trx.commit()
       logger.info('Refund request created', { id: refundRequest.id })
 
-      await refundRequest.load('items')
-      return refundRequest
+      // Reload with deep preloads
+      await refundRequest.load('items', (q) =>
+        q.preload('orderItem', (oi) => oi.preload('variation', (v) => v.preload('product')))
+      )
+      await refundRequest.load('order', (q) => q.preload('statusHistory'))
+      await refundRequest.load('customer')
+
+      // Rescue: If orderItem is null due to BigInt/Integer type mismatch, manually fetch and attach
+      for (const item of refundRequest.items) {
+        if (!item.orderItem) {
+          const rescuedOrderItem = await CustomerOrderItem.query()
+            .where('id', Number(item.orderItemId))
+            .preload('variation', (v) => v.preload('product'))
+            .first()
+          if (rescuedOrderItem) {
+            item.orderItem = rescuedOrderItem as any
+          }
+        }
+      }
+
+      // Explicit Serialization Mapping
+      return this.formatPayload(refundRequest) as RefundRequest
     } catch (error) {
       await trx.rollback()
       logger.error('Failed to create refund request', error)
@@ -171,7 +286,7 @@ export class RefundRequestsService {
     if (request.refundType !== undefined) refundRequest.refundType = request.refundType
 
     await refundRequest.save()
-    return refundRequest
+    return this.formatPayload(refundRequest) as RefundRequest
   }
 
   async destroy(id: number) {
@@ -197,7 +312,11 @@ export class RefundRequestsService {
     }
   }
 
-  async approve(id: number, employeeId: string, data: { refundMethod?: string }) {
+  async approve(
+    id: number,
+    employeeId: string,
+    data: { refundMethod?: string; totalRefund?: string }
+  ) {
     logger.info('RefundRequestsService approve called', { id, employeeId })
     const trx = await db.transaction()
 
@@ -207,6 +326,17 @@ export class RefundRequestsService {
         .preload('items', (q) => q.preload('orderItem'))
         .preload('order', (q) => q.preload('statusHistory'))
         .firstOrFail()
+
+      for (const item of refundRequest.items) {
+        if (!item.orderItem) {
+          const rescuedOrderItem = await CustomerOrderItem.query({ client: trx })
+            .where('id', Number(item.orderItemId))
+            .first()
+          if (rescuedOrderItem) {
+            item.orderItem = rescuedOrderItem as any
+          }
+        }
+      }
 
       if (
         refundRequest.status !== RefundRequestStatus.PENDING &&
@@ -218,6 +348,8 @@ export class RefundRequestsService {
       refundRequest.status = RefundRequestStatus.APPROVED
       refundRequest.reviewedBy = employeeId
       if (data.refundMethod) refundRequest.refundMethod = data.refundMethod
+      if (data.totalRefund) refundRequest.totalRefund = data.totalRefund
+      // notes remains null for approved requests
       await refundRequest.useTransaction(trx).save()
 
       // Restock items
@@ -244,14 +376,32 @@ export class RefundRequestsService {
       )
 
       await trx.commit()
-      return refundRequest
+
+      // Rescue: If orderItem is null due to BigInt/Integer type mismatch, manually fetch and attach
+      await refundRequest.load('items', (q) =>
+        q.preload('orderItem', (oi) => oi.preload('variation', (v) => v.preload('product')))
+      )
+      for (const item of refundRequest.items) {
+        if (!item.orderItem) {
+          const rescuedOrderItem = await CustomerOrderItem.query()
+            .where('id', Number(item.orderItemId))
+            .preload('variation', (v) => v.preload('product'))
+            .first()
+          if (rescuedOrderItem) {
+            item.orderItem = rescuedOrderItem as any
+          }
+        }
+      }
+
+      // Explicit Serialization Mapping
+      return this.formatPayload(refundRequest) as RefundRequest
     } catch (error) {
       await trx.rollback()
       throw error
     }
   }
 
-  async reject(id: number, employeeId: string) {
+  async reject(id: number, employeeId: string, data?: { reason?: string }) {
     logger.info('RefundRequestsService reject called', { id, employeeId })
     const refundRequest = await RefundRequest.findOrFail(id)
 
@@ -264,6 +414,7 @@ export class RefundRequestsService {
 
     refundRequest.status = RefundRequestStatus.REJECTED
     refundRequest.reviewedBy = employeeId
+    refundRequest.notes = data?.reason ?? null
     await refundRequest.save()
 
     // Reset order status if rejected via status history
@@ -274,7 +425,7 @@ export class RefundRequestsService {
       })
     }
 
-    return refundRequest
+    return this.formatPayload(refundRequest) as RefundRequest
   }
 
   async complete(id: number) {
@@ -289,6 +440,6 @@ export class RefundRequestsService {
 
     refundRequest.status = RefundRequestStatus.COMPLETED
     await refundRequest.save()
-    return refundRequest
+    return this.formatPayload(refundRequest) as RefundRequest
   }
 }

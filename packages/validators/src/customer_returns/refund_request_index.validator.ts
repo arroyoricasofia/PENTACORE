@@ -8,6 +8,7 @@ export const RefundRequestIndexSchema = z.object({
   status: z.nativeEnum(RefundRequestStatus).optional(),
   from: z.string().optional(),
   to: z.string().optional(),
+  query: z.string().optional(),
 })
 
 export type RefundRequestIndexRequest = z.infer<typeof RefundRequestIndexSchema>

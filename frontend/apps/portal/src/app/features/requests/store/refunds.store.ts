@@ -1,0 +1,199 @@
+import { computed, inject } from '@angular/core';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
+import { rxMethod } from '@ngrx/signals/rxjs-interop';
+import { tapResponse } from '@ngrx/operators';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  pipe,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { RefundsApiService } from '../services/refunds-api.service';
+import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
+
+type LastAction = 'approve' | 'reject' | 'complete' | null;
+
+interface RefundsState {
+  refunds: RefundRequest[];
+  selectedRefund: RefundRequest | null;
+  meta: Meta | null;
+  loading: boolean;
+  error: string | null;
+  query: string;
+  status: RefundRequestStatus[];
+  page: number;
+  pageSize: number;
+  lastAction: LastAction;
+}
+
+const initialState: RefundsState = {
+  refunds: [],
+  selectedRefund: null,
+  meta: null,
+  loading: false,
+  error: null,
+  query: '',
+  status: [],
+  page: 1,
+  pageSize: 10,
+  lastAction: null,
+};
+
+export const RefundsStore = signalStore(
+  withState<RefundsState>(initialState),
+
+  withComputed((store) => ({
+    apiParams: computed(() => ({
+      page: store.page(),
+      query: store.query() || undefined,
+      status: store.status().length > 0 ? store.status() : undefined,
+      page_size: store.pageSize(),
+    })),
+
+    totalRecords: computed(() => store.meta()?.total ?? 0),
+  })),
+
+  withMethods((store, api = inject(RefundsApiService)) => ({
+    setQuery: (query: string) => patchState(store, { query, page: 1 }),
+    setStatus: (status: RefundRequestStatus[]) => patchState(store, { status, page: 1 }),
+    setPage: (page: number) => patchState(store, { page }),
+    setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
+    clearError: () => patchState(store, { error: null }),
+
+    loadAll: rxMethod<void>(
+      pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        tap(() => patchState(store, { loading: true, error: null })),
+        switchMap(() =>
+          api.getAll(store.apiParams()).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, {
+                  refunds: response.refunds,
+                  meta: response.meta,
+                  loading: false,
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to load refund requests',
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
+
+    loadById: rxMethod<number>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null })),
+        switchMap((id) =>
+          api.get(id).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, {
+                  selectedRefund: response.data,
+                  loading: false,
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to load refund request details',
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
+
+    approve: rxMethod<{ id: number; refundMethod?: string; totalRefund?: number }>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
+        switchMap(({ id, refundMethod, totalRefund }) =>
+          api.approve(id, { refundMethod, totalRefund }).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, {
+                  selectedRefund: response.data,
+                  loading: false,
+                  lastAction: 'approve',
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to approve refund request',
+                  lastAction: null,
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
+
+    reject: rxMethod<{ id: number; reason?: string }>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
+        switchMap(({ id, reason }) =>
+          api.reject(id, { reason }).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, {
+                  selectedRefund: response.data,
+                  loading: false,
+                  lastAction: 'reject',
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to reject refund request',
+                  lastAction: null,
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
+
+    complete: rxMethod<number>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
+        switchMap((id) =>
+          api.complete(id).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, {
+                  selectedRefund: response.data,
+                  loading: false,
+                  lastAction: 'complete',
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to complete refund request',
+                  lastAction: null,
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
+  }))
+);

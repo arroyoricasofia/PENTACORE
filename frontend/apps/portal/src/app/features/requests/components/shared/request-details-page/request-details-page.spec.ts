@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { RefundsStore } from '../../../store/refunds.store';
 
 describe('RequestDetailsPage', () => {
   let component: RequestDetailsPage;
@@ -18,6 +19,7 @@ describe('RequestDetailsPage', () => {
         provideAnimationsAsync('noop'),
         provideHttpClient(),
         provideHttpClientTesting(),
+        RefundsStore
       ],
     }).compileComponents();
 

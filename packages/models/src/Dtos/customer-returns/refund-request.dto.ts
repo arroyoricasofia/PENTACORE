@@ -20,4 +20,5 @@ export interface RefundRequest {
   customer: User | null
   reviewer: User | null
   items: RefundRequestItem[] | null
+  notes: string | null
 }

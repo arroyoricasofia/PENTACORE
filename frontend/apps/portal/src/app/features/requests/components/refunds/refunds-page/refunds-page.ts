@@ -4,10 +4,12 @@ import { CommonModule } from '@angular/common';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
-import { TableModule } from 'primeng/table';
+import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { RefundsStore } from '../../../store/refunds.store';
+import { RefundRequestStatus, RefundType } from '@pentacore/models';
 
 @Component({
   selector: 'app-refunds-page',
@@ -26,81 +28,37 @@ import { ActivatedRoute, Router } from '@angular/router';
 })
 export class RefundsPage implements OnInit {
   private titleService = inject(Title);
-
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
-  requests = [
-    {
-      orderNumber: 'ORD-2025-001',
-      customerName: 'Juan Dela Cruz',
-      type: 'Full Refund',
-      dateSubmitted: '',
-      status: 'Accepted',
-      isLink: false,
-    },
-    {
-      orderNumber: 'ORD-2025-002',
-      customerName: 'Pepito Dela Cruz',
-      type: 'Partial Refund',
-      dateSubmitted: '',
-      status: 'Completed',
-      isLink: false,
-    },
-    {
-      orderNumber: 'ORD-2025-003',
-      customerName: 'Juan Del Mundo',
-      type: 'Full Refund',
-      dateSubmitted: '',
-      status: 'Accepted',
-      isLink: false,
-    },
-    {
-      orderNumber: 'ORD-2025-004',
-      customerName: 'Juan Del Mundo',
-      type: 'Partial Refund',
-      dateSubmitted: '',
-      status: 'Rejected',
-      isLink: true,
-    },
-    {
-      orderNumber: 'ORD-2025-005',
-      customerName: 'Juan Del Mundo',
-      type: 'Partial Refund',
-      dateSubmitted: '',
-      status: 'Rejected',
-      isLink: false,
-    },
-    {
-      orderNumber: 'ORD-2025-006',
-      customerName: 'Juan Del Mundo',
-      type: 'Partial Refund',
-      dateSubmitted: '',
-      status: 'Rejected',
-      isLink: false,
-    },
-    {
-      orderNumber: 'ORD-2025-007',
-      customerName: 'Juan Del Mundo',
-      type: 'Full Refund',
-      dateSubmitted: '',
-      status: '',
-      isLink: false,
-    },
-  ];
-
-  ngOnInit() {
-    this.titleService.setTitle('Refunds | Pentacore');
-    this.route.snapshot.paramMap.get('request_id');
-  }
+  readonly store = inject(RefundsStore);
 
   searchValue = '';
   filteredSuggestions: string[] = [];
 
+  ngOnInit() {
+    this.titleService.setTitle('Refunds | Pentacore');
+    this.store.loadAll();
+  }
+
+  onSearch() {
+    this.store.setQuery(this.searchValue);
+  }
+
   onSearchComplete(event: AutoCompleteCompleteEvent) {
-    this.filteredSuggestions = this.requests
-      .map(r => r.orderNumber)
-      .filter(o => o.toLowerCase().includes(event.query.toLowerCase()));
+    // This could ideally call a lightweight search API, but for now we filter locally or just use the current data
+    this.filteredSuggestions = this.store
+      .refunds()
+      .map((r) => r.order?.trackingId)
+      .filter((o): o is string => !!o && o.toLowerCase().includes(event.query.toLowerCase()));
+  }
+
+  onLazyLoad(event: TableLazyLoadEvent) {
+    const page = (event.first ?? 0) / (event.rows ?? 10) + 1;
+    this.store.setPage(page);
+    if (event.rows) {
+      this.store.setPageSize(event.rows);
+    }
   }
 
   onFilter() {
@@ -111,24 +69,48 @@ export class RefundsPage implements OnInit {
     this.router.navigate(['requests/refunds', requestId]);
   }
 
+  getTypeLabel(type: string): string {
+    return type === RefundType.FULL ? 'Full Refund' : 'Partial Refund';
+  }
+
   getTypeClass(type: string): string {
     switch (type) {
-      case 'Partial Refund':
+      case RefundType.PARTIAL:
         return 'badge-partial';
-      case 'Full Refund':
+      case RefundType.FULL:
         return 'badge-full';
       default:
         return '';
     }
   }
 
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case RefundRequestStatus.PENDING:
+        return 'Pending';
+      case RefundRequestStatus.UNDER_REVIEW:
+        return 'Under Review';
+      case RefundRequestStatus.APPROVED:
+        return 'Accepted';
+      case RefundRequestStatus.REJECTED:
+        return 'Rejected';
+      case RefundRequestStatus.COMPLETED:
+        return 'Completed';
+      default:
+        return status;
+    }
+  }
+
   getStatusClass(status: string): string {
     switch (status) {
-      case 'Accepted':
+      case RefundRequestStatus.PENDING:
+      case RefundRequestStatus.UNDER_REVIEW:
+        return 'badge-pending';
+      case RefundRequestStatus.APPROVED:
         return 'badge-accepted';
-      case 'Completed':
+      case RefundRequestStatus.COMPLETED:
         return 'badge-completed';
-      case 'Rejected':
+      case RefundRequestStatus.REJECTED:
         return 'badge-rejected';
       default:
         return '';

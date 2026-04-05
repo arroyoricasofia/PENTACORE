@@ -104,7 +104,7 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
-  async reject({ auth, params, response }: HttpContext) {
+  async reject({ auth, params, request, response }: HttpContext) {
     logger.info('RefundRequestsController reject called', { params })
     const id = z.coerce.number().safeParse(params.id)
 
@@ -112,7 +112,7 @@ export default class RefundRequestsController {
       return response.badRequest(id.error)
     }
 
-    const result = await this.service.reject(id.data, auth.user!.id)
+    const result = await this.service.reject(id.data, auth.user!.id, request.body())
     return response.ok({ data: result })
   }
 

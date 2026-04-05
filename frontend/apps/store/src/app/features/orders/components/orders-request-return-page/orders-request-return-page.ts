@@ -120,7 +120,7 @@ export class OrdersRequestReturnPage implements OnInit {
     // For Full Refund, we include all items from the order
     const items =
       this.order.items?.map((item) => ({
-        variationId: item.variationId,
+        orderItemId: item.id,
         quantity: item.quantity,
       })) || [];
 
