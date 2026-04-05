@@ -12,7 +12,7 @@ export function createParams(params?: object) {
 
       if (Array.isArray(value)) {
         value.forEach((v) => {
-          httpParams = httpParams.append(paramKey, String(v));
+          httpParams = httpParams.append(`${paramKey}[]`, String(v));
         });
       } else if (typeof value === 'object' && !(value instanceof Date)) {
         addParams(value, paramKey);

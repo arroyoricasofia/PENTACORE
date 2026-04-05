@@ -112,9 +112,12 @@ export default class AuthController {
         validateRequest.data.password
       )
 
-      if (user.userType !== UserType.EMPLOYEE) {
+      if (user.userType !== UserType.ROOT) {
         logger.warn('Invalid root login', { email: validateRequest.data.email })
-        return response.badRequest({ message: 'Login failed', error: 'User is not an employee' })
+        return response.badRequest({
+          message: 'Login failed',
+          error: 'User is not a root administrator',
+        })
       }
 
       await auth.use('web').login(user, validateRequest.data.rememberMe)
