@@ -299,15 +299,41 @@ export class RefundRequestsService {
 
     const trx = await db.transaction()
     try {
+      // 1. Delete associated items
       await RefundRequestItem.query({ client: trx }).where('refund_request_id', id).delete()
 
-      // Reset order status if no other active refund requests?
-      // For simplicity, let's keep it FOR_RETURN or check if needed.
+      // 2. Reconcile order status
+      const order = await CustomerOrder.query({ client: trx })
+        .where('id', refundRequest.orderId)
+        .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+        .first()
 
+      if (order) {
+        // Find the last status that WASN'T "for return"
+        const previousStatusRecord = order.statusHistory.find(
+          (h) => h.status !== CustomerOrderStatus.FOR_RETURN
+        )
+
+        if (previousStatusRecord) {
+          // Add a new history record for the reversion.
+          // The CustomerOrder's 'status' computed property will automatically reflect this.
+          await OrderStatusHistory.create(
+            {
+              orderId: order.id,
+              status: previousStatusRecord.status,
+            },
+            { client: trx }
+          )
+        }
+      }
+
+      // 3. Delete the refund request itself
       await refundRequest.useTransaction(trx).delete()
+
       await trx.commit()
     } catch (error) {
       await trx.rollback()
+      logger.error('Failed to cancel refund request and reconcile order status', error)
       throw error
     }
   }

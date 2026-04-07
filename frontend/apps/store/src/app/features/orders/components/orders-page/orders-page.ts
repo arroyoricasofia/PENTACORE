@@ -59,7 +59,7 @@ export class OrdersPage implements OnInit {
 
   getStatusBucket(
     status: CustomerOrderStatus | null
-  ): 'Received' | 'Ongoing' | 'Cancelled' | 'Refunded' {
+  ): string {
     if (!status) return 'Ongoing';
 
     switch (status) {
@@ -69,12 +69,27 @@ export class OrdersPage implements OnInit {
       case CustomerOrderStatus.CANCELLED:
       case CustomerOrderStatus.FAILED_TRANSIT:
         return 'Cancelled';
+      case CustomerOrderStatus.FOR_PICKUP:
+        return 'Ready for Pickup';
       case CustomerOrderStatus.RETURNED:
-      case CustomerOrderStatus.FOR_RETURN:
         return 'Refunded';
+      case CustomerOrderStatus.FOR_RETURN:
+        return 'Request for Refund';
       default:
         return 'Ongoing';
     }
+  }
+
+  getStatusClass(label: string): string {
+    const map: Record<string, string> = {
+      'Received': 'received',
+      'Ongoing': 'ongoing',
+      'Cancelled': 'cancelled',
+      'Refunded': 'refunded',
+      'Request for Refund': 'request-refund',
+      'Ready for Pickup': 'ready-pickup',
+    };
+    return map[label] || 'ongoing';
   }
 
   getOrderDisplayName(order: CustomerOrder): string {

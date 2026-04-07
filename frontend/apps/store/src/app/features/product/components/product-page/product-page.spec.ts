@@ -1,7 +1,10 @@
+import { describe, it, expect, beforeEach } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 
 import { ProductPage } from './product-page';
-import { provideRouter } from '@angular/router';
 
 describe('ProductPage', () => {
   let component: ProductPage;
@@ -10,7 +13,11 @@ describe('ProductPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ProductPage],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ProductPage);

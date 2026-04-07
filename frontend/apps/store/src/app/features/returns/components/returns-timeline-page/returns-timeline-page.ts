@@ -12,6 +12,9 @@ export interface TimelineStep {
   icon: string;
 }
 
+import { ReturnsContainerPage } from '../returns-container-page/returns-container-page';
+import { RefundRequestStatus } from '@pentacore/models';
+
 @Component({
   selector: 'app-returns-timeline-page',
   standalone: true,
@@ -21,18 +24,58 @@ export interface TimelineStep {
 })
 export class ReturnsTimelinePage implements OnInit {
   private titleService = inject(Title);
+  private parent = inject(ReturnsContainerPage);
+  
+  refundRequest = this.parent.refundRequest;
 
   ngOnInit() {
     this.titleService.setTitle('Return Timeline');
   }
 
-  steps: TimelineStep[] = [
-    { id: 's1', label: 'Request Submitted',           subLabel: 'January 1, 2026', status: 'completed', icon: 'pi pi-check-circle' },
-    { id: 's2', label: 'Under Review',                subLabel: 'Ongoing',          status: 'active',    icon: 'pi pi-clock' },
-    { id: 's3', label: 'Request Approval',            subLabel: 'Pending',          status: 'pending',   icon: 'pi pi-check' },
-    { id: 's4', label: 'Return Items at Warehouse A', subLabel: 'Pending',          status: 'pending',   icon: 'pi pi-replay' },
-    { id: 's5', label: 'Items Received and Verified', subLabel: 'Pending',          status: 'pending',   icon: 'pi pi-check' },
-    { id: 's6', label: 'Refund Processed',            subLabel: 'Pending',          status: 'pending',   icon: 'pi pi-refresh' },
-    { id: 's7', label: 'Item Refunded',               subLabel: 'Pending',          status: 'pending',   icon: 'pi pi-check' },
-  ];
+  get steps(): TimelineStep[] {
+    const req = this.refundRequest();
+    if (!req) return [];
+
+    const steps: TimelineStep[] = [
+      { 
+        id: 's1', 
+        label: 'Request Submitted', 
+        subLabel: new Date(req.createdAt).toLocaleDateString(), 
+        status: 'completed', 
+        icon: 'pi pi-check-circle' 
+      },
+      { 
+        id: 's2', 
+        label: 'Under Review', 
+        subLabel: req.status === RefundRequestStatus.PENDING ? 'Ongoing' : 'Completed', 
+        status: req.status === RefundRequestStatus.PENDING ? 'active' : 'completed', 
+        icon: 'pi pi-clock' 
+      },
+    ];
+
+    if (req.status === RefundRequestStatus.REJECTED) {
+      steps.push({ 
+        id: 's3-rejected', 
+        label: 'Refund Rejected', 
+        subLabel: 'Request has been rejected by staff', 
+        status: 'active', 
+        icon: 'pi pi-times-circle' 
+      });
+    } else {
+      steps.push({ 
+        id: 's3-approval', 
+        label: 'Request Approval', 
+        subLabel: req.status === RefundRequestStatus.APPROVED ? 'Approved' : 'Pending', 
+        status: req.status === RefundRequestStatus.UNDER_REVIEW ? 'active' : (req.status === RefundRequestStatus.PENDING ? 'pending' : 'completed'), 
+        icon: 'pi pi-check' 
+      });
+
+      if (req.status === RefundRequestStatus.APPROVED || req.status === RefundRequestStatus.COMPLETED) {
+         steps.push({ id: 's4', label: 'Items Received', subLabel: 'Verified at Warehouse', status: req.status === RefundRequestStatus.APPROVED ? 'active' : 'completed', icon: 'pi pi-box' });
+         steps.push({ id: 's5', label: 'Refund Processed', subLabel: req.status === RefundRequestStatus.COMPLETED ? 'Credited' : 'Pending', status: req.status === RefundRequestStatus.COMPLETED ? 'completed' : 'pending', icon: 'pi pi-money-bill' });
+      }
+    }
+
+    return steps;
+  }
 }

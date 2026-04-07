@@ -1,48 +1,56 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { AttributeValue, RefundRequestItem, RefundRequestStatus, Warehouse } from '@pentacore/models';
 
-export interface RefundItem {
-  id: string;
-  productName: string;
-  image: string;
-  variant: string;
-  quantity: number;
-  refundAmount: number;
-}
+import { ReturnsContainerPage } from '../returns-container-page/returns-container-page';
 
 @Component({
   selector: 'app-returns-details-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './returns-details-page.html',
   styleUrl: './returns-details-page.scss',
 })
 export class ReturnsDetailsPage implements OnInit {
   private titleService = inject(Title);
+  public parent = inject(ReturnsContainerPage);
+  // Re-map the signal for easier access in template
+  refundRequest = this.parent.refundRequest;
 
   ngOnInit() {
     this.titleService.setTitle('Return Details');
   }
 
-  requestId = 'REQ-2026-001';
-  status: 'Ongoing' | 'Approved' | 'Rejected' | 'Cancelled' = 'Ongoing';
-  submittedDate = 'January 1, 2026';
-  orderId = 'ORD-2026-001';
-  returnLocation = 'Bulacan Warehouse';
-  returnAddress = 'San Jose Del Monte, Bulacan, Philippines';
-  reason = 'Damaged upon Delivery';
-  description = 'Item arrived damaged. cannot be use anymore.';
-  images = ['assets/images/plywood.jpg'];
- 
-  items: RefundItem[] = [
-    {
-      id: 'i1',
-      productName: 'Oak Marine Laminated Plywood',
-      image: 'assets/images/plywood.jpg',
-      variant: "4' x 8', 8mm, Double Faced, With Edging",
-      quantity: 5,
-      refundAmount: 5850,
-    },
-  ];
+  getFormattedRequestId(id: number): string {
+    return `REQ-${String(id).padStart(3, '0')}`;
+  }
+
+  getWarehouseAddress(warehouse: Warehouse | null | undefined): string {
+    if (!warehouse || !warehouse.address) return 'N/A';
+    const addr = warehouse.address;
+    return `${addr.addressLine}, ${addr.cityMunicipality}, ${addr.province}, ${addr.country?.name || ''}`;
+  }
+
+  getStatusClass(status: RefundRequestStatus): string {
+    const map: Record<string, string> = {
+      [RefundRequestStatus.PENDING]: 'ongoing',
+      [RefundRequestStatus.UNDER_REVIEW]: 'ongoing',
+      [RefundRequestStatus.APPROVED]: 'approved',
+      [RefundRequestStatus.REJECTED]: 'rejected',
+      [RefundRequestStatus.COMPLETED]: 'approved',
+    };
+    return map[status] || 'ongoing';
+  }
+
+  getVariantString(item: RefundRequestItem): string {
+    const variation = item.orderItem?.variation;
+    if (!variation) return 'Default';
+    if (variation.name) return variation.name;
+    if (variation.attributeValues && variation.attributeValues.length > 0) {
+      return variation.attributeValues.map((av: AttributeValue) => av.value).join(', ');
+    }
+    return variation.sku || 'Default';
+  }
 }

@@ -1,70 +1,86 @@
 <div class="details-wrapper">
-
-  <div class="section-card">
-    <div class="info-header-row">
-      <div>
-        <h3 class="section-heading">Request Information</h3>
-        <span class="request-id">Request ID: {{ requestId }}</span>
-      </div>
-      <span class="status-badge">{{ status }}</span>
-    </div>
-
-    <div class="info-grid">
-      <div class="info-col">
-        <span class="info-label">Submitted Date:</span>
-        <span class="info-value">{{ submittedDate }}</span>
-      </div>
-      <div class="info-col">
-        <span class="info-label">Order ID:</span>
-        <span class="info-value">{{ orderId }}</span>
-      </div>
-      <div class="info-col">
-        <span class="info-label">Return Location:</span>
-        <span class="info-value">{{ returnLocation }}</span>
-        <span class="info-sub">{{ returnAddress }}</span>
-      </div>
-      <div class="info-col">
-        <span class="info-label">Reason:</span>
-        <span class="info-value">{{ reason }}</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="divider"></div>
-
-  <div class="section-card">
-    <h3 class="section-subheading">Items to Refund</h3>
-    @for (item of items; track item.id) {
-      <div class="refund-item-row">
-        <img
-          [src]="item.image"
-          [alt]="item.productName"
-          class="item-image"
-          onerror="this.src='https://placehold.co/60x60?text=IMG'"
-        />
-        <div class="item-info">
-          <span class="item-name">{{ item.productName }}</span>
-          <span class="item-variant">{{ item.variant }}</span>
-          <span class="item-qty">Quantity: {{ item.quantity }}</span>
+  @if (refundRequest(); as req) {
+    <!-- Request Information -->
+    <div class="section-card">
+      <div class="info-header-row">
+        <div>
+          <h3 class="section-heading">Request Information</h3>
+          <span class="request-id">Request ID: {{ getFormattedRequestId(req.id) }}</span>
         </div>
-        <span class="item-refund">Refund: Php {{ item.refundAmount | number: '1.2-2' }}</span>
+        <span class="status-badge" [class]="getStatusClass(req.status)">
+          {{ req.status }}
+        </span>
       </div>
-    }
-  </div>
 
-  <div class="divider"></div>
+      <div class="info-grid">
+        <div class="info-col">
+          <span class="info-label">Submitted Date:</span>
+          <span class="info-value">{{ req.createdAt | date: 'longDate' }}</span>
+        </div>
+        <div class="info-col">
+          <span class="info-label">Order ID:</span>
+          <a class="info-value link" [routerLink]="['/account/orders', req.orderId, 'details']">
+            {{ req.order?.trackingId || req.orderId }}
+          </a>
+        </div>
+        <div class="info-col">
+          <span class="info-label">Return Location:</span>
+          <span class="info-value">{{ req.order?.warehouse?.name || 'N/A' }}</span>
+          <span class="info-sub">{{ getWarehouseAddress(req.order?.warehouse) }}</span>
+        </div>
+        <div class="info-col">
+          <span class="info-label">Reason:</span>
+          <span class="info-value">{{ req.reason }}</span>
+        </div>
+      </div>
+    </div>
 
-  <div class="section-card">
-    <h3 class="section-subheading">Description</h3>
-    <div class="description-box">{{ description }}</div>
-  </div>
-  <div class="section-card">
-    <h3 class="section-subheading">Images</h3>
-    <div class="images-grid">
-      @for (img of images; track img) {
-        <img [src]="img" class="refund-image" alt="Refund image" />
+    <div class="divider"></div>
+
+    <!-- Items to Refund -->
+    <div class="section-card">
+      <h3 class="section-subheading">Items to Refund</h3>
+      @for (item of req.items; track item.id) {
+        <div class="refund-item-row">
+          <img
+            [src]="item.orderItem?.variation?.image?.imageUrl || 'assets/images/plywood.jpg'"
+            [alt]="item.orderItem?.variation?.product?.name"
+            class="item-image"
+            onerror="this.src='https://placehold.co/60x60?text=IMG'"
+          />
+          <div class="item-info">
+            <span class="item-name">{{ item.orderItem?.variation?.product?.name }}</span>
+            <span class="item-variant">{{ getVariantString(item) }}</span>
+            <span class="item-qty">Quantity: {{ item.quantity }}</span>
+          </div>
+          <span class="item-refund">Refund: Php {{ item.refundAmount | number: '1.2-2' }}</span>
+        </div>
       }
     </div>
-  </div>
 
+    <div class="divider"></div>
+
+    @if (req.notes) {
+      <!-- Description/Staff Notes -->
+      <div class="section-card">
+        <h3 class="section-subheading">Notes</h3>
+        <div class="description-box">{{ req.notes }}</div>
+      </div>
+    }
+
+    <!-- Hide Images as backend doesn't support attachments for RefundRequest yet -->
+    <!-- 
+    <div class="section-card">
+      <h3 class="section-subheading">Images</h3>
+      <div class="images-grid">
+        @for (img of images; track img) {
+          <img [src]="img" class="refund-image" alt="Refund image" />
+        }
+      </div>
+    </div> -->
+  } @else {
+    <div class="loading-wrapper">
+      <p>Loading return details...</p>
+    </div>
+  }
 </div>

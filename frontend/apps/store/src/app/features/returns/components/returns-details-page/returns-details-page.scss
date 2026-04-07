@@ -38,9 +38,16 @@
 
 .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; }
 .info-col { display: flex; flex-direction: column; gap: 0.15rem; }
-.info-label { font-size: 0.8125rem; font-weight: 600; color: var(--p-black-50); }
-.info-value { font-size: 0.875rem; color: var(--p-black-50); }
-.info-sub { font-size: 0.8rem; color: var(--p-grey-500); }
+.info-label { font-size: 0.8125rem; font-weight: 600; color: #0A0A0A; }
+.info-value { font-size: 0.875rem; color: #0A0A0A; 
+  &.link {
+    color: #1D4ED8;
+    text-decoration: none;
+    cursor: pointer;
+    &:hover { text-decoration: underline; }
+  }
+}
+.info-sub { font-size: 0.8rem; color: #6B7280; }
 
 .refund-item-row {
   display: flex; align-items: center; gap: 1rem;
@@ -61,5 +68,14 @@
 .images-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .refund-image {
   width: 120px; height: 120px; object-fit: cover;
-  border-radius: 8px; background: var(--p-blue-50); border: 1px solid var(--p-blue-100);
+  border-radius: 8px; background: #E2E8F0; border: 1px solid #CBD5E1;
+}
+
+.loading-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+  color: #6B7280;
+  font-size: 0.875rem;
 }

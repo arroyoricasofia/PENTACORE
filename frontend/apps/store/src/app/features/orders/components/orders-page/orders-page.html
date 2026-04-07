@@ -48,7 +48,7 @@
             <span class="order-date">{{ order.createdAt | date: 'MMMM d, y' }}</span>
             <div class="order-status-row">
               <span class="order-status-label">Order Status:</span>
-              <span class="status-badge" [ngClass]="bucket.toLowerCase()">
+              <span class="status-badge" [ngClass]="getStatusClass(bucket)">
                 {{ bucket }}
               </span>
             </div>

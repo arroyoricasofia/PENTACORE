@@ -111,6 +111,16 @@
     background: var(--p-grey-100);
     color: var(--p-grey-500);
   }
+
+  &.request-refund {
+    background: var(--p-blue-100);
+    color: var(--p-blue-600);
+  }
+
+  &.ready-pickup {
+    background: var(--p-green-50);
+    color: var(--p-green-100);
+  }
 }
 
 .order-actions {
