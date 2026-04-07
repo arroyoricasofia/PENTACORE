@@ -17,22 +17,21 @@
   padding: 0.3rem;
   display: flex;
   align-items: center;
-  color: #0a0a0a;
+  color: var(--p-black-50);
   border-radius: 6px;
   transition: background 0.15s;
 
   &:hover {
-    background: #f1f5f9;
+    background: var(--p-blue-50);
   }
   .pi {
     font-size: 1.1rem;
   }
 }
 
-// ─── Form ─────────────────────────────────────────────────────────────────────
 .form-card {
-  background: #f0f8ff;
-  border: 1px solid #cbd5e1;
+  background: var(--p-blue-50);
+  border: 1px solid var(--p-blue-100);
   border-radius: 12px;
   padding: 1.25rem;
   display: flex;
@@ -54,27 +53,27 @@
 .text-input {
   width: 100%;
   height: 2.75rem;
-  border: 1.5px solid #1e3a5f;
+  border: 1.5px solid var(--p-blue-500);
   border-radius: 10px;
   padding: 0 0.875rem;
   font-size: 0.9375rem;
   font-family: inherit;
-  background: #fff;
-  color: #0f172a;
+  background: var(--p-white);
+  color: var(--p-black-50);
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
 
   &[readonly] {
-    background: #f8fafc;
-    color: #64748b;
+    background: var(--p-blue-50);
+    color: var(--p-black-50);
     cursor: not-allowed;
-    border-color: #e2e8f0;
+    border-color: var(--p-blue-100);
   }
 
   &:focus {
     outline: none;
-    border-color: #2563eb;
+    border-color: var(--p-blue-500);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
 
@@ -82,18 +81,18 @@
     width: 55%;
   }
   &.input-error {
-    border-color: #dc2626;
+    border-color: var(--p-red-200);
   }
 }
 
 .text-area {
   width: 100%;
-  border: 1.5px solid #1e3a5f;
+  border: 1.5px solid var(--p-blue-700);
   border-radius: 10px;
   padding: 0.75rem 0.875rem;
   font-size: 0.9375rem;
   font-family: inherit;
-  background: #fff;
+  background: var(--p-white-50);
   resize: vertical;
   transition:
     border-color 0.15s,
@@ -101,21 +100,20 @@
 
   &:focus {
     outline: none;
-    border-color: #2563eb;
+    border-color: var(--p-blue-500);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
 
   &.input-error {
-    border-color: #dc2626;
+    border-color: var(--p-red-200);
   }
 }
 
 .error-msg {
   font-size: 0.78rem;
-  color: #dc2626;
+  color: var(--p-red-200);
 }
 
-// ─── Footer ───────────────────────────────────────────────────────────────────
 .dialog-footer {
   display: flex;
   justify-content: center;

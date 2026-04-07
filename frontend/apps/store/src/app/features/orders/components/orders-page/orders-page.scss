@@ -1,11 +1,9 @@
-// ─── Page ─────────────────────────────────────────────────────────────────────
 .page-wrapper {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
 .page-header {
   display: flex;
   align-items: center;
@@ -18,17 +16,15 @@
   margin: 0;
 }
 
-// ─── Orders List ──────────────────────────────────────────────────────────────
 .orders-list {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
 }
 
-// ─── Order Card ───────────────────────────────────────────────────────────────
 .order-card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--p-white-50);
+  border: 1px solid var(--p-grey-100);
   border-radius: 12px;
   padding: 1.25rem;
   display: flex;
@@ -36,7 +32,6 @@
   gap: 1rem;
 }
 
-// ─── Top Row ──────────────────────────────────────────────────────────────────
 .order-top {
   display: flex;
   align-items: flex-start;
@@ -60,7 +55,7 @@
 .order-name {
   font-size: 1.0625rem;
   font-weight: 700;
-  color: #0a0a0a;
+  color: var(--p-black-50);
   cursor: pointer;
   transition: color 0.15s;
 
@@ -69,14 +64,14 @@
   }
 
   &:hover {
-    color: #1e3a5f;
+    color: var(--p-blue-600);
   }
 }
 
 .order-id,
 .order-date {
   font-size: 0.8125rem;
-  color: #6b7280;
+  color: var(--p-grey-500);
 }
 
 .order-status-row {
@@ -88,10 +83,9 @@
 
 .order-status-label {
   font-size: 0.875rem;
-  color: #0a0a0a;
+  color: var(--p-black-50);
 }
 
-// ─── Status Badge ─────────────────────────────────────────────────────────────
 .status-badge {
   font-size: 0.78rem;
   font-weight: 600;
@@ -99,27 +93,26 @@
   border-radius: 999px;
 
   &.received {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--p-green-50);
+    color: var(--p-green-100);
   }
 
   &.ongoing {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--p-blue-100);
+    color: var(--p-blue-600);
   }
 
   &.cancelled {
-    background: #fee2e2;
-    color: #b91c1c;
+    background: var(--p-red-50);
+    color: var(--p-red-100);
   }
 
   &.refunded {
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--p-grey-100);
+    color: var(--p-grey-500);
   }
 }
 
-// ─── Action Buttons ───────────────────────────────────────────────────────────
 .order-actions {
   display: flex;
   align-items: center;
@@ -127,18 +120,3 @@
   flex-wrap: wrap;
 }
 
-::ng-deep .btn-yellow.p-button {
-  background: #f5c518 !important;
-  border-color: #f5c518 !important;
-  color: #0a0a0a !important;
-  font-weight: 700;
-
-  &:hover {
-    background: #e0b414 !important;
-    border-color: #e0b414 !important;
-  }
-
-  &:focus {
-    box-shadow: none;
-  }
-}

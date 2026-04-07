@@ -14,7 +14,7 @@ export interface VariationDetailResponse {
   image: string;
 }
 
-type VariationPageResponse = BackendVariation; // ✅ type alias, not empty interface
+type VariationPageResponse = BackendVariation;
 
 @Injectable({
   providedIn: 'root',

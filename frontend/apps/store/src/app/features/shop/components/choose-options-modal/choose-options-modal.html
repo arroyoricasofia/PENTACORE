@@ -10,7 +10,6 @@
   @if (product) {
     <div class="modal-body">
 
-      <!-- Product Header -->
       <div class="product-header">
         <div class="product-thumbnail">
           <img
@@ -28,10 +27,8 @@
 
       <hr class="divider" />
 
-      <!-- Variation Groups -->
       @if (product.variations && product.variations.length > 0) {
         <div class="variation-groups">
-
 
           @for (attrName of attributeNames; track attrName) {
             @if (getAttributeValues(attrName).length > 0) {
@@ -55,7 +52,6 @@
         </div>
       }
 
-      <!-- Quantity -->
       <div class="variation-group">
         <span class="group-label">Quantity</span>
         <div class="quantity-stepper">
@@ -71,7 +67,6 @@
 
       <hr class="divider" />
 
-      <!-- Subtotal -->
       <div class="subtotal-row">
         <span class="subtotal-label">Subtotal ({{ quantity }} {{ quantity === 1 ? 'item' : 'items' }})</span>
         <div class="subtotal-amount">
@@ -80,7 +75,6 @@
         </div>
       </div>
 
-      <!-- Actions -->
       <div class="action-buttons">
         <p-button
           label="Add to Cart"

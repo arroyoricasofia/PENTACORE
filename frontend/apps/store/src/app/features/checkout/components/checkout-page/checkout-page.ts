@@ -19,7 +19,6 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { Address, DeliveryMethod, PaymentMethod, Warehouse } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 
-// --- DATA CONTRACTS (Preserved for Template Compatibility) ---
 export interface UserInfo {
   id: string;
   name: string;
@@ -89,7 +88,6 @@ export class CheckoutPage implements OnInit {
   readonly DeliveryMethod = DeliveryMethod;
   readonly PaymentMethod = PaymentMethod;
 
-  // --- DYNAMIC CALCULATIONS ---
   selectedWarehouseStatus = computed(() => {
     return this.checkoutStore.warehousesWithStockStatus().find(
       w => w.warehouse.id === this.checkoutStore.selectedWarehouse()?.id
@@ -112,18 +110,13 @@ export class CheckoutPage implements OnInit {
 
   isCheckoutIncomplete = computed(() => !!this.validationMessage());
 
-  // --- UI STATE ---
-
   showAddressDialog = signal(false);
   showFulfillmentDialog = signal(false);
   showPaymentDialog = signal(false);
   showPromoDialog = signal(false);
 
-  // --- AUTOCOMPLETE STATE ---
   filteredAddresses = signal<string[]>([]);
 
-  // --- DATA MODELS (Signals) ---
-  // --- DATA MODELS (Signals & LinkedSignals) ---
   userId = computed(() => this.authService.currentUser()?.id || '');
   userName = computed(() => {
     const user = this.authService.currentUser();
@@ -136,7 +129,6 @@ export class CheckoutPage implements OnInit {
     return addr ? `${addr.addressLine}, ${addr.barangay ? addr.barangay + ', ' : ''}${addr.cityMunicipality}, ${addr.province}, ${addr.country?.name || 'Philippines'}` : '';
   });
 
-  // ROBUST COMPANY SIGNAL: Derived from Store, but allows local override
   userCompanyOverride = linkedSignal({
     source: () => this.authService.currentUser()?.id,
     computation: () => null
@@ -168,13 +160,11 @@ export class CheckoutPage implements OnInit {
   };
 
   constructor() {
-    // Keep local items in sync with CartStore
     effect(() => {
       const cartItems = this.cartStore.items().filter(i => i.selected);
       const warehouse = this.checkoutStore.selectedWarehouse();
       
       const updatedItems = cartItems.map(i => {
-        // Compute stock warning
         let warning = '';
         if (warehouse) {
             const variationStock = this.checkoutStore.variationStocks().find(v => v.id === i.variationId);
@@ -196,14 +186,13 @@ export class CheckoutPage implements OnInit {
           qty: i.quantity,
           specs: i.specs.map(s => ({ label: s.label, val: s.value })),
           warning: warning,
-          stock: 0 // Not directly used in template
+          stock: 0
         };
       });
       
       this.items.set(updatedItems);
     });
 
-    // Keep fulfillment synced with CheckoutStore
     effect(() => {
         this.fulfillment = {
             id: this.checkoutStore.fulfillmentMethod(),
@@ -212,7 +201,6 @@ export class CheckoutPage implements OnInit {
         };
     });
 
-    // Keep payment synced with CheckoutStore
     effect(() => {
         const pm = this.checkoutStore.paymentMethod();
         if (pm) {
@@ -228,9 +216,6 @@ export class CheckoutPage implements OnInit {
         }
     });
 
-    // -------------------------------------------------------------
-    // Reactive Identity Trigger: Load user data as soon as currentUser becomes available
-    // -------------------------------------------------------------
     effect(() => {
         const user = this.authService.currentUser();
         if (user) {
@@ -241,12 +226,6 @@ export class CheckoutPage implements OnInit {
         }
     });
 
-    // -------------------------------------------------------------
-    // NOTE: Profile Info and Shipping Address are now reactive 
-    // via linkedSignal definitions above.
-    // -------------------------------------------------------------
-
-    // If addresses are loaded and none selected, pick the first
     effect(() => {
         const addresses = this.checkoutStore.addresses();
         if (addresses.length > 0 && !this.checkoutStore.shippingAddress()) {
@@ -254,8 +233,6 @@ export class CheckoutPage implements OnInit {
         }
     });
 
-
-    // Sync cart items with CheckoutStore for stock status calculations
     effect(() => {
         const cartItems = this.cartStore.items().filter(i => i.selected).map(i => ({
             variationId: i.variationId,
@@ -264,7 +241,6 @@ export class CheckoutPage implements OnInit {
         this.checkoutStore.setCartItems(cartItems);
     });
 
-    // Reactive Stock Loading: Triggers whenever cart items change (handles background loading race condition)
     effect(() => {
         const selectedItems = this.cartStore.items().filter(i => i.selected);
         const itemIds = selectedItems.map(i => i.variationId);
@@ -290,7 +266,6 @@ export class CheckoutPage implements OnInit {
     this.location.back();
   }
 
-  // --- DYNAMIC CALCULATIONS (Mapped to Store) ---
   get subtotal(): number {
     return this.cartStore.subtotal();
   }
@@ -303,7 +278,6 @@ export class CheckoutPage implements OnInit {
     return this.subtotal - this.discountAmount + this.fulfillment.charge;
   }
 
-  // --- FUNCTIONAL HANDLERS ---
   updateQty(item: { id: number }, delta: number) {
     if (delta > 0) {
       this.cartStore.increment(item.id);
@@ -339,7 +313,6 @@ export class CheckoutPage implements OnInit {
     );
   }
 
-  // --- DIALOG SELECTION ---
   selectAddress(address: Address) {
     this.checkoutStore.setShippingAddress(address);
     this.showAddressDialog.set(false);
@@ -355,7 +328,6 @@ export class CheckoutPage implements OnInit {
     this.showPaymentDialog.set(false);
   }
 
-  // --- 5. MAIN ACTION: SUBMIT ---
   onProceed() {
     const selectedWarehouse = this.checkoutStore.selectedWarehouse();
     if (!selectedWarehouse) {
@@ -368,14 +340,11 @@ export class CheckoutPage implements OnInit {
         return;
     }
 
-    // Final stock check
     const insufficientItems = this.items().filter(i => i.warning);
     if (insufficientItems.length > 0) {
         alert('Some items have insufficient stock in the selected warehouse. Please adjust your order or select a different warehouse.');
         return;
     }
-
-
 
     const payload: CustomerOrderCreateRequest = {
       warehouseId: selectedWarehouse.id,

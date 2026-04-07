@@ -26,18 +26,22 @@ describe('StockMovementsPage', () => {
 
     fixture = TestBed.createComponent(StockMovementsPage);
     component = fixture.componentInstance;
-    fixture.detectChanges();
-
-    // Wait for debounceTime(250) to fire before flushing
-    await fixture.whenStable();
-
-    // Flush any HTTP requests fired by the store's load effect
-    httpMock.match(() => true).forEach((req) => req.flush({ data: [], meta: {} }));
   });
 
   afterEach(() => httpMock.verify());
 
-  it('should create', () => {
+  it('should create', async () => {
+    fixture.detectChanges();
+
+    // Advance for debounceTime(250) in store using a manual delay since we avoid fakeAsync
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    // Flush any HTTP requests fired by the store's load effect
+    httpMock.match(() => true).forEach((req) => req.flush({ data: [], meta: {} }));
+
+    await fixture.whenStable();
+    fixture.detectChanges();
+
     expect(component).toBeTruthy();
   });
 });

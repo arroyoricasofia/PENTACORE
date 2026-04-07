@@ -44,7 +44,7 @@
               @if (false) {
                 <span class="points">Points Required: 0 Points</span>
               }
-              <button class="claim-btn" (click)="onClaim(c.id)">Claim</button>
+              <p-button severity="primary" (click)="onClaim(c.id)" label="Claim"/>
             </div>
           </div>
         } @empty {

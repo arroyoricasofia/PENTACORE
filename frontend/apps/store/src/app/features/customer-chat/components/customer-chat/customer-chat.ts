@@ -111,8 +111,6 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     this.isOpen = false;
   }
 
-  // ── Data Loading ──────────────────────────────────────────
-
   private loadActiveConversation(): void {
     this.chatApi.getMyActiveConversation().subscribe({
       next: (conv: ActiveConversationResponse) => {
@@ -193,8 +191,6 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     });
   }
 
-  // ── Sending ───────────────────────────────────────────────
-
   sendMessage(): void {
     if (!this.conversation || this.isBlocked) return;
     const body = this.newMessage.trim();
@@ -234,7 +230,6 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   getAttachmentUrl(url: string): string {
     if (!url) return '';
     if (url.startsWith('http')) return url;
-    // Prefix with API URL if it's a relative path from the backend
     const baseUrl = environment.apiUrl;
     return `${baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   }
@@ -244,8 +239,6 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     const cleanUrl = url.split('?')[0];
     return /\.(jpg|jpeg|png|gif|webp)$/i.test(cleanUrl);
   }
-
-  // ── Real-Time ─────────────────────────────────────────────
 
   private subscribeToChannel(conversationId: string): void {
     this.cleanupSubscription();

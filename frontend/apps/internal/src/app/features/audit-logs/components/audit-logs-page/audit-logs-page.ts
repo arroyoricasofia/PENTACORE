@@ -2,8 +2,6 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
-// PrimeNG Modules
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -47,18 +45,14 @@ interface AuditLog {
   styleUrl: './audit-logs-page.scss',
 })
 export class AuditLogsPage implements OnInit {
-  // Modal State
   isFilterVisible = false;
 
-  // Search
   searchQuery = '';
   searchSuggestions: string[] = [];
 
-  // Table Data
   auditLogs: AuditLog[] = [];
   filteredAuditLogs: AuditLog[] = [];
 
-  // Filter Form Models
   selectedSort: string | null = null;
   sortOptions = [
     { label: 'Latest', value: 'latest' },
@@ -89,7 +83,6 @@ export class AuditLogsPage implements OnInit {
 
   ngOnInit() {
     this.title.setTitle('Audit Logs │ Pentacore');
-    // Generate mock data
     this.auditLogs = [
       {
         timestamp: '2026-02-17 08:01 AM',
@@ -336,7 +329,6 @@ export class AuditLogsPage implements OnInit {
     this.filteredAuditLogs = [...this.auditLogs];
   }
 
-  // Search functionality
   onSearch(event: AutoCompleteCompleteEvent): void {
     const query = event.query.toLowerCase();
     this.searchSuggestions = [
@@ -371,7 +363,6 @@ export class AuditLogsPage implements OnInit {
     this.applySearch();
   }
 
-  // Modal Actions
   showFilter() {
     this.isFilterVisible = true;
   }
@@ -388,15 +379,11 @@ export class AuditLogsPage implements OnInit {
       time: this.specificTime,
     });
 
-    // Apply filters logic here
     let filtered = [...this.auditLogs];
 
-    // Filter by roles
     if (this.selectedRoles.length > 0) {
       filtered = filtered.filter((log) => this.selectedRoles.includes(log.role));
     }
-
-    // Filter by status
     if (this.selectedStatus) {
       filtered = filtered.filter((log) => log.status === this.selectedStatus);
     }
@@ -417,27 +404,18 @@ export class AuditLogsPage implements OnInit {
 
   deleteLog(log: AuditLog) {
     console.log('Delete log:', log);
-    // Implement delete logic
   }
-
-  /**
-   * Maps audit log status to PrimeNG tag severity
-   * Matches inventory/accounts table status colors
-   */
   getStatusSeverity(status: string): 'success' | 'danger' | 'warning' | 'secondary' {
     switch (status) {
       case 'Success':
-        return 'success'; // Green
+        return 'success';
       case 'Failed':
-        return 'danger'; // Red
+        return 'danger';
       default:
-        return 'secondary'; // Gray
+        return 'secondary';
     }
   }
 
-  /**
-   * Returns custom styles for status tags matching inventory design
-   */
   getStatusStyle(status: string): Record<string, string> {
     const baseStyle = {
       fontSize: '0.75rem',

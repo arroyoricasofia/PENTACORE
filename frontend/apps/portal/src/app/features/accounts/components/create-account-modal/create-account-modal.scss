@@ -1,4 +1,3 @@
-// ─── Dialog ───────────────────────────────────────────────────────────────────
 ::ng-deep {
   .employee-dialog {
     .p-dialog-header {
@@ -16,7 +15,6 @@
   }
 }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
 .dialog-header {
   display: flex;
   align-items: center;
@@ -30,7 +28,6 @@
   text-transform: uppercase;
 }
 
-// ─── Dialog Sections ──────────────────────────────────────────────────────────
 .dialog-section {
   padding: 1rem 1.5rem 0.5rem;
 
@@ -43,7 +40,6 @@
   }
 }
 
-// ─── Form Layout ──────────────────────────────────────────────────────────────
 .dialog-form {
   display: flex;
   flex-direction: column;
@@ -79,7 +75,6 @@
   }
 }
 
-// ─── Warehouse ────────────────────────────────────────────────────────────────
 .warehouse-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -101,7 +96,7 @@
 
   label {
     font-size: 0.85rem;
-    color: #374151;
+    color: var(--p-grey-500);
     cursor: pointer;
     font-weight: 400 !important;
     min-width: unset !important;
@@ -109,7 +104,6 @@
   }
 }
 
-// ─── Radio Buttons ────────────────────────────────────────────────────────────
 .status-radio-group {
   display: flex;
   gap: 1.5rem;
@@ -123,7 +117,7 @@
 
   label {
     font-size: 0.85rem;
-    color: #374151;
+    color: var(--p-grey-500);
     cursor: pointer;
     font-weight: 400 !important;
     min-width: unset !important;
@@ -131,14 +125,11 @@
   }
 }
 
-// ─── Footer ───────────────────────────────────────────────────────────────────
 .dialog-footer {
   padding-top: 0.75rem;
 }
 
-// ─── Confirm Discard Dialog ───────────────────────────────────────────────────
 .confirm-dialog {
-  background: #fff;
   border-radius: 8px;
   padding: 1.5rem;
   display: flex;
@@ -156,7 +147,7 @@
 .confirm-dialog-title {
   font-size: 1rem;
   font-weight: 600;
-  color: #111827;
+  color: var(--p-grey-500);
 }
 
 .confirm-dialog-body {
@@ -167,14 +158,14 @@
 
 .confirm-dialog-icon {
   font-size: 1.25rem;
-  color: #6b7280;
+  color: var(--p-grey-500);
   margin-top: 1px;
   flex-shrink: 0;
 }
 
 .confirm-dialog-message {
   font-size: 0.9rem;
-  color: #374151;
+  color: var(--p-grey-500);
   margin: 0;
   line-height: 1.5;
 }

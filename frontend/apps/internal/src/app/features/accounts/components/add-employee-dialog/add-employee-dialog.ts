@@ -20,7 +20,6 @@ import { forkJoin } from 'rxjs';
 import { AccountsApiService } from '../../services/accounts-api';
 import { RolesApiService } from '../../../roles/services/roles-api';
 
-// incoming data used when editing an existing user
 export interface EmployeeData {
   id: string;
   firstName?: string;
@@ -31,8 +30,6 @@ export interface EmployeeData {
   status?: string;
   warehouseAccess?: string[];
 }
-
-
 
 @Component({
   selector: 'app-add-employee-dialog',
@@ -128,7 +125,6 @@ export class AddEmployeeDialog implements OnChanges {
     this.generatedPassword.set(null);
     this.form = this.buildForm();
     
-    // Load both roles and warehouses
     forkJoin({
       roles: this.rolesApi.getAll(),
       warehouses: this.http.get<Warehouse[]>('warehouses')
@@ -141,7 +137,6 @@ export class AddEmployeeDialog implements OnChanges {
           warehouses.map(wh => ({ label: wh.name, value: wh.id }))
         );
 
-        // Patch form after options are loaded to ensure selections match
         const data = this.employeeData();
         if (this.isEditMode && data !== null) {
           this.patchForm(data);
@@ -194,8 +189,6 @@ export class AddEmployeeDialog implements OnChanges {
   onCancelDiscard(): void {
     this.confirmVisible.set(false);
   }
-
-  // ─── Private helpers ───────────────────────────────────────────────
 
   private handleCreate(): void {
     const formVal = this.form.value;
@@ -285,17 +278,15 @@ export class AddEmployeeDialog implements OnChanges {
   });
 }
 
-  /** No longer needed as we have separate inputs */
 
   private patchForm(employee: EmployeeData): void {
     const hasSpecificWarehouses =
       employee.warehouseAccess && employee.warehouseAccess.length > 0;
 
-    // If role is a string name, find its numeric ID from options
     let roleId = employee.role;
     if (typeof employee.role === 'string') {
       const found = this.roleOptions().find(opt => opt.label === employee.role);
-      if (found) roleId = found.value.toString(); // form control expects what's in optionValue
+      if (found) roleId = found.value.toString();
     }
 
     this.form.patchValue({

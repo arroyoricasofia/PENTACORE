@@ -63,13 +63,10 @@
 
       <main class="main-layout">
         <aside class="sidebar">
-          <!-- Desktop header (no toggle) -->
           <div class="sidebar-header desktop-header">
             <h3>Categories</h3>
             <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()"/>
           </div>
-
-          <!-- Mobile dropdown toggle header -->
           <div
             class="mobile-category-toggle"
             (click)="toggleCategoryDropdown()"
@@ -85,7 +82,6 @@
             ></i>
           </div>
 
-          <!-- Reset filter button shown below toggle on mobile when open -->
           @if (isCategoryDropdownOpen) {
             <div class="mobile-reset-btn">
               <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()"/>
@@ -194,7 +190,6 @@
 
       <app-shop-footer />
 
-      <!-- Choose Options Modal -->
       <app-choose-options-modal
         [visible]="isModalVisible()"
         (visibleChange)="isModalVisible.set($event)"

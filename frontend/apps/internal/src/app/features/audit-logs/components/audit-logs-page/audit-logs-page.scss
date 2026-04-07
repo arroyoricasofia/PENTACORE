@@ -51,7 +51,6 @@
       padding: 0.75rem 1rem;
     }
 
-    /* Tag styling to match inventory */
     .p-tag {
       font-size: 0.75rem;
       padding: 0.35rem 0.75rem;
@@ -59,28 +58,24 @@
       font-weight: 500;
     }
 
-    /* Success status - green */
     .p-tag.p-tag-success {
       background-color: #cbffde;
       color: #15845d;
       border: none;
     }
 
-    /* Danger/Failed status - red */
     .p-tag.p-tag-danger {
       background-color: #ffc4c4;
       color: #b91c1c;
       border: none;
     }
 
-    /* Warning status - yellow */
     .p-tag.p-tag-warning {
       background-color: #fffc9e;
       color: #a16207;
       border: none;
     }
 
-    /* Secondary status - gray */
     .p-tag.p-tag-secondary {
       background-color: #d8d9dc;
       color: #374151;
@@ -89,7 +84,6 @@
   }
 }
 
-/* Filter Dialog Styling */
 ::ng-deep .filter-dialog {
   .p-dialog-header {
     padding: 1rem 1.25rem;

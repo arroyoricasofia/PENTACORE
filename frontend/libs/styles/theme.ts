@@ -41,6 +41,8 @@ export const PentacoreTheme = definePreset(Aura, {
       50: '#e7e6ff', //badge bg
       100: '#4c4c79', //badge font color
       200: '#272343',
+      300: '#a5b4fc',
+      400: '#7c3aed',
     },
 
     orange: {
@@ -50,10 +52,17 @@ export const PentacoreTheme = definePreset(Aura, {
     },
 
     red: {
+      10: '#ffdcdc',
       50: '#ffc4c4', //badge bg
       100: '#b91c1c', //badge font color
       200: '#b91c1c', //button danger background
       300: '#dc2626', //button reject background
+    },
+
+    pink: {
+      50: '#fce7f3', //badge bg
+      100: '#db2777', //badge font color
+      200: '#d63384', //button danger background
     },
 
     black: {

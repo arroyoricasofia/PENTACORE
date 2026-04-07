@@ -1,8 +1,8 @@
 .timeline {
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--p-white-50);
+  border: 1px solid var(--p-grey-100);
   border-radius: 12px;
   padding: 2rem 1.5rem 0.5rem;
 }
@@ -18,14 +18,14 @@
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; z-index: 1;
   .pi { font-size: 1.25rem; }
 
-  &.completed, &.active { background: #1E3A5F; color: #fff; border: 2px solid #1E3A5F; }
-  &.pending { background: #F1F5F9; color: #94A3B8; border: 2px solid #CBD5E1; }
+  &.completed, &.active { background: var(--p-blue-600); color: var(--p-white-50); border: 2px solid var(--p-blue-600); }
+  &.pending { background: var(--p-blue-50); color: var(--p-blue-400); border: 2px solid var(--p-blue-100); }
 }
 
 .step-connector {
   width: 2px; flex: 1; min-height: 32px; margin: 2px 0;
-  &.completed { background: #1E3A5F; }
-  &.active, &.pending { background: #CBD5E1; }
+  &.completed { background: var(--p-blue-600); }
+  &.active, &.pending { background: var(--p-blue-100); }
 }
 
 .step-content {
@@ -34,8 +34,8 @@
 
 .step-label {
   font-size: 0.9375rem; font-weight: 700;
-  &.completed, &.active { color: #0A0A0A; }
-  &.pending { color: #6B7280; }
+  &.completed, &.active { color: var(--p-black-50); }
+  &.pending { color: var(--p-blue-400); }
 }
 
-.step-sub { font-size: 0.8125rem; color: #94A3B8; }
+.step-sub { font-size: 0.8125rem; color: var(--p-blue-400); }

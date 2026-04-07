@@ -1,12 +1,8 @@
-/* =========================================
-   SKELETON STATE
-   ========================================= */
 .skeleton-state {
   display: flex;
   flex-direction: column;
   min-height: 100%;
 
-  /* Hero skeleton: match the hero section sizing */
   .hero-section .hero-image {
     aspect-ratio: 3 / 1;
 
@@ -21,13 +17,10 @@
   }
 }
 
-/* Spacing between skeleton rows in product details */
 ::ng-deep .skel-row {
   display: block;
   margin-bottom: 0.75rem !important;
 }
-
-/* Skeleton product card: mirrors real card but no hover effects */
 .skeleton-card {
   cursor: default;
   pointer-events: none;
@@ -44,7 +37,6 @@
   }
 }
 
-/* Sidebar skeleton header spacing */
 .sidebar-header {
   display: flex;
   align-items: center;
@@ -75,9 +67,6 @@
   }
 }
 
-/* =========================================
-   PAGE CONTAINER
-   ========================================= */
 :host {
   display: block;
   height: 100%;
@@ -93,9 +82,6 @@
   flex-direction: column;
 }
 
-/* =========================================
-   HERO SECTION (Banner Style)
-   ========================================= */
 .hero-section {
   display: block;
   background-color: var(--p-blue-50);
@@ -138,7 +124,7 @@
 
     .carousel-item-content {
       width: 100%;
-      aspect-ratio: 3 / 1; /* Panoramic Aspect Ratio */
+      aspect-ratio: 3 / 1;
 
       @media (max-width: 768px) {
         aspect-ratio: 21 / 9;
@@ -154,9 +140,6 @@
   }
 }
 
-/* =========================================
-   MAIN LAYOUT
-   ========================================= */
 .main-layout {
   display: flex;
   gap: 2rem;
@@ -179,7 +162,6 @@
     gap: 0.75rem;
   }
 
-  /* Sidebar */
   .sidebar {
     width: 250px;
     flex-shrink: 0;
@@ -188,7 +170,6 @@
       width: 100%;
     }
 
-    /* Desktop-only header with Reset Filter button */
     .desktop-header {
       display: flex;
       align-items: center;
@@ -206,13 +187,12 @@
       }
     }
 
-    /* Mobile toggle header — hidden on desktop */
     .mobile-category-toggle {
       display: none;
       align-items: center;
       justify-content: space-between;
       padding: 0.75rem 1rem;
-      background: white;
+      background: var(--p-white-50);
       border: 1px solid var(--p-grey-100);
       border-radius: var(--p-border-radius-sm);
       cursor: pointer;
@@ -237,7 +217,6 @@
       }
     }
 
-    /* Mobile reset button — hidden on desktop */
     .mobile-reset-btn {
       display: none;
       margin-bottom: 1rem;
@@ -252,7 +231,7 @@
       border: 1px solid var(--p-grey-100);
       border-radius: var(--p-border-radius-sm);
       overflow: hidden;
-      background: white;
+      background: var(--p-white-50);
       transition: all 0.3s ease;
 
       @media (max-width: 992px) {
@@ -262,7 +241,7 @@
         margin-top: 0;
 
         &.mobile-open {
-          max-height: 1000px; /* Large enough to fit content */
+          max-height: 1000px;
           opacity: 1;
           border: 1px solid var(--p-grey-100);
           margin-top: 0.5rem;
@@ -304,7 +283,6 @@
     }
   }
 
-  /* Product Grid */
   .product-grid {
     flex: 1;
     display: flex;
@@ -325,7 +303,6 @@
       padding: 1rem 0;
     }
 
-    /* Clickable Cues */
     cursor: pointer;
     transition:
       transform 0.2s ease,
@@ -397,7 +374,6 @@
         }
       }
 
-      /* Stock Display Styles */
       .stock-display {
         display: flex;
         align-items: center;
@@ -471,8 +447,4 @@
     font-weight: 500;
   }
 }
-
-/* =========================================
-   FOOTER
-   ========================================= */
 

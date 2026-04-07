@@ -1,16 +1,9 @@
-/* =========================================
-   1. COMPONENT HOST
-   ========================================= */
 :host {
   display: block;
-  /* Subtract approx 70px for the blue Navbar so it fits perfectly */
   height: calc(100vh - 70px);
   overflow: hidden;
 }
 
-/* =========================================
-   2. MAIN LAYOUT
-   ========================================= */
 .login-layout {
   display: flex;
   align-items: center;
@@ -18,13 +11,9 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  background-color: var(--p-blue-50); /* Theme: blue.50 */
+  background-color: var(--p-blue-50); 
   padding: 0;
 }
-
-/* =========================================
-   3. LEFT SIDE (BRAND)
-   ========================================= */
 .brand-section {
   flex: 1;
   display: flex;
@@ -47,7 +36,7 @@
   }
 
   h1 {
-    color: var(--p-blue-600); /* Theme: blue.600 */
+    color: var(--p-blue-600); 
     font-size: 1.6rem;
     font-weight: 800;
     line-height: 1.2;
@@ -56,9 +45,6 @@
   }
 }
 
-/* =========================================
-   4. RIGHT SIDE (LOGIN CARD)
-   ========================================= */
 .form-section {
   flex: 1;
   display: flex;
@@ -67,12 +53,12 @@
 }
 
 .login-card {
-  background: var(--p-white-50); /* Theme: white.50 */
+  background: var(--p-white-50); 
   width: 100%;
   max-width: 360px;
   padding: 2rem;
   border-radius: 16px;
-  border: 1px solid var(--p-blue-300); /* Theme: blue.300 (Closest match to original border) */
+  border: 1px solid var(--p-blue-300); 
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
 
@@ -82,14 +68,11 @@
   justify-content: center;
   gap: 8px;
   margin-bottom: 1rem;
-  color: var(--p-blue-600); /* Theme: blue.600 */
+  color: var(--p-blue-600); 
   font-weight: 700;
   font-size: 1rem;
 }
 
-/* =========================================
-   5. SOCIAL BUTTONS
-   ========================================= */
 .social-stack {
   display: flex;
   flex-direction: column;
@@ -99,8 +82,8 @@
   .social-btn-full {
     width: 100%;
     background: var(--p-white-50);
-    color: var(--p-grey-600); /* Theme: grey.600 */
-    border: 1px solid var(--p-grey-200); /* Theme: grey.200 */
+    color: var(--p-grey-600); 
+    border: 1px solid var(--p-grey-200); 
     border-radius: 50px;
     padding: 8px;
     font-weight: 600;
@@ -112,8 +95,8 @@
     transition: all 0.2s;
 
     &:hover {
-      background-color: var(--p-blue-50); /* Theme: blue.50 */
-      border-color: var(--p-grey-400); /* Theme: grey.400 */
+      background-color: var(--p-blue-50); 
+      border-color: var(--p-grey-400); 
     }
 
     i {
@@ -125,7 +108,7 @@
       align-items: center;
       justify-content: center;
       &.pi-facebook {
-        color: #1877f2 !important; /* Brand color kept specific */
+        color: #1877f2 !important; 
       }
       &.pi-google {
         color: transparent !important;
@@ -142,9 +125,6 @@
   }
 }
 
-/* =========================================
-   6. FORM & ERROR STYLES
-   ========================================= */
 .form-stack {
   display: flex;
   flex-direction: column;
@@ -164,19 +144,17 @@
   font-size: 0.9rem;
 }
 
-/* RED ERROR MESSAGES */
 .p-error {
-  color: var(--p-red-100); /* Theme: red.100 */
+  color: var(--p-red-100); 
   font-size: 0.8rem;
   margin-top: 5px;
   margin-left: 10px;
   display: block;
 }
 
-/* GLOBAL ERROR BOX */
 .global-error {
-  background-color: var(--p-red-50); /* Theme: red.50 */
-  color: var(--p-red-100); /* Theme: red.100 */
+  background-color: var(--p-red-50); 
+  color: var(--p-red-100); 
   padding: 10px;
   border-radius: 8px;
   font-size: 0.9rem;
@@ -195,7 +173,7 @@
   .remember-text {
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--p-grey-600); /* Theme: grey.600 */
+    color: var(--p-grey-600); 
   }
 }
 
@@ -203,16 +181,16 @@
   width: 100%;
   margin-bottom: 10px;
   ::ng-deep .p-button {
-    color: var(--p-white-50); /* Theme: white.50 */
+    color: var(--p-white-50); 
     width: 100%;
     border-radius: 50px;
-    background: var(--p-blue-600); /* Theme: blue.600 */
+    background: var(--p-blue-600); 
     border: none;
     padding: 10px;
     font-weight: bold;
     font-size: 1rem;
     &:hover {
-      background: var(--p-blue-700); /* Theme: blue.700 */
+      background: var(--p-blue-700); 
     }
   }
 }
@@ -220,22 +198,18 @@
 .login-link {
   text-align: center;
   font-size: 0.85rem;
-  color: var(--p-grey-500); /* Theme: grey.500 */
+  color: var(--p-grey-500); 
   margin-bottom: 0;
   a {
     font-weight: 800;
-    color: var(--p-black-50); /* Theme: black.50 */
+    color: var(--p-black-50); 
     text-decoration: underline;
     cursor: pointer;
     &:hover {
-      color: var(--p-blue-600); /* Theme: blue.600 */
+      color: var(--p-blue-600); 
     }
   }
 }
-
-/* =========================================
-   7. MOBILE STYLES
-   ========================================= */
 @media screen and (max-width: 768px) {
   :host {
     height: auto;

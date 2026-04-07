@@ -3,9 +3,8 @@
 <div class="returns-container" [formGroup]="returnForm">
   <h1>Return & Exchange Request</h1>
 
-  <div class="policy-banner">ⓘ Return and Exchange Policy</div>
+  <div class="policy-banner"><i class="pi pi-info-circle"></i> Return and Exchange Policy</div>
 
-  <!-- Loading State -->
   @if (loading) {
     <div class="loading-overlay">
       <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
@@ -13,7 +12,6 @@
     </div>
   }
 
-  <!-- Error State (Order Not Found) -->
   @if (!loading && !order) {
     <div class="error-container">
       <div class="error-box">
@@ -25,7 +23,6 @@
     </div>
   }
 
-  <!-- Main Content -->
   @if (!loading && order) {
     <div class="layout-grid">
     <main class="form-card">
@@ -105,7 +102,7 @@
       </section>
 
       @if (false) {
-        <section class="field"> <!-- Hidden for now as per feedback -->
+        <section class="field"> 
           <label for="imageFile">Images</label>
           <div
             class="upload-zone"
@@ -147,13 +144,12 @@
         </div>
       </div>
 
-      <button
-        class="submit-btn"
+      <p-button
+        severity="primary"
         [disabled]="returnForm.invalid || submitting"
         (click)="submitRequest()"
-      >
-        {{ submitting ? 'Submitting...' : 'Submit Request' }}
-      </button>
+        label="{{ submitting ? 'Submitting...' : 'Submit Request' }}"
+      />
       <p class="disclaimer">By submitting, you agree to our return and exchange policy.</p>
     </aside>
     </div>

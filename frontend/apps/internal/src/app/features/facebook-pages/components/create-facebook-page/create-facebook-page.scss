@@ -1,5 +1,4 @@
 .create-page {
-  max-width: 600px;
 
   .page-header {
     display: flex;
@@ -8,7 +7,7 @@
     margin-bottom: 1.5rem;
 
     .main-title {
-      font-size: 1.5rem;
+      font-size: 20px;
       font-weight: 600;
       margin: 0;
     }
@@ -17,7 +16,7 @@
   .form-card {
     padding: 1.5rem;
     border: 1px solid var(--p-content-border-color);
-    border-radius: var(--p-border-radius);
+    border-radius: var(--p-border-radius-sm);
     background: var(--p-content-background);
 
     .field {

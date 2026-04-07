@@ -14,7 +14,7 @@ export class TermsOfServicePage implements OnInit {
   private location = inject(Location);
 
   goBack() {
-    this.location.back(); // Navigates back to Register page
+    this.location.back();
   }
 
   ngOnInit() {

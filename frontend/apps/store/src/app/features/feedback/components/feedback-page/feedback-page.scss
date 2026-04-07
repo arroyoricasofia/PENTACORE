@@ -1,23 +1,14 @@
-// Colors pulled from PentacoreTheme
-$blue-700: #083d77; // General header color
-$blue-50: #f7fcff; // Main background
-$yellow-200: #ffd803; // Primary button background
-$purple-200: #272343; // Button font color
-$grey-200: #b3b3b3; // Border/Unselected color
-$white: #ffffff;
-
 .feedback-container {
-  background-color: $blue-50;
+  background-color: var(--p-blue-50);
   min-height: 100vh;
   padding: 40px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-family: 'Inter', sans-serif;
 
   .feedback-header {
     text-align: center;
-    color: $blue-700;
+    color: var(--p-blue-700);
     margin-bottom: 30px;
 
     h1 {
@@ -34,7 +25,7 @@ $white: #ffffff;
   }
 
   .feedback-card {
-    background: $white;
+    background: var(--p-white-50);
     width: 100%;
     max-width: 600px;
     padding: 40px;
@@ -50,23 +41,23 @@ $white: #ffffff;
       label {
         font-weight: 600;
         margin-bottom: 8px;
-        color: #333;
+        color: var(--p-black-50);
         font-size: 0.9rem;
 
         .required {
-          color: #d32f2f;
+          color: var(--p-red-200);
         }
       }
 
       .p-inputtext {
         padding: 12px;
-        border: 1px solid $blue-700; // Using semantic input border
+        border: 1px solid var(--p-blue-700);
         border-radius: 8px;
         font-size: 1rem;
         outline: none;
 
         &:focus {
-          box-shadow: 0 0 0 2px rgba($blue-700, 0.2);
+          box-shadow: 0 0 0 2px rgba(var(--p-blue-700), 0.2);
         }
       }
 
@@ -76,14 +67,14 @@ $white: #ffffff;
     }
 
     .upload-box {
-      border: 2px dashed $blue-700;
+      border: 2px dashed var(--p-blue-700);
       border-radius: 8px;
       padding: 30px;
       display: flex;
       flex-direction: column;
       align-items: center;
       cursor: pointer;
-      color: #333;
+      color: var(--p-black-50);
 
       .upload-icon {
         font-size: 1.5rem;
@@ -101,21 +92,6 @@ $white: #ffffff;
       justify-content: center;
       margin-top: 30px;
 
-      .btn-submit {
-        background-color: $yellow-200;
-        color: $purple-200;
-        border: none;
-        padding: 12px 40px;
-        border-radius: 25px;
-        font-weight: 700;
-        font-size: 0.9rem;
-        cursor: pointer;
-        transition: transform 0.1s;
-
-        &:active {
-          transform: scale(0.98);
-        }
-      }
     }
   }
 }

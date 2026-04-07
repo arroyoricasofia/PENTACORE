@@ -89,30 +89,27 @@
     }
 
     .p-tag.p-tag-success {
-      background-color: #cbffde;
-      color: #15845d;
+      background-color: var(--p-green-50);
+      color: var(--p-green-100);
       border: none;
     }
 
     .p-tag.p-tag-warning {
-      background-color: #fffc9e;
-      color: #a16207;
+      background-color: var(--p-yellow-50);
+      color: var(--p-yellow-300);
       border: none;
     }
 
     .p-tag.p-tag-danger {
-      background-color: #ffc4c4;
-      color: #b91c1c;
+      background-color: var(--p-red-50);
+      color: var(--p-red-100);
       border: none;
     }
 
-    /* Settings icon styling */
     .settings-icon {
-      color: #6c757d;
+      color: var(--p-grey-500);
       font-size: 1rem;
     }
-
-    /* Pagination styling */
     .p-paginator {
       border-top: 1px solid var(--p-grey-100);
       padding: 0.75rem 1rem;
@@ -120,9 +117,8 @@
   }
 }
 
-/* Menu styling */
 ::ng-deep .p-menu {
   .p-menuitem-link:hover {
-    background: #eaf7ff;
+    background: var(--p-blue-200);
   }
 }

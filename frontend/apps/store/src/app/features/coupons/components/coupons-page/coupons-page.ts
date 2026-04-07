@@ -4,11 +4,12 @@ import { Title } from '@angular/platform-browser';
 import { CouponsApiService } from '../../services/coupons-api';
 import { CustomerCouponWithDetails } from '@pentacore/models';
 import { Clipboard } from '@angular/cdk/clipboard';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-coupons-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ButtonModule],
   templateUrl: './coupons-page.html',
   styleUrl: './coupons-page.scss',
 })

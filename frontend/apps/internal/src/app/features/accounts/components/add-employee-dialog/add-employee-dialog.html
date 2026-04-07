@@ -24,15 +24,12 @@
     </ng-template>
 
     <form [formGroup]="form">
-      <!-- Personal Details -->
       <div class="dialog-section">
         <p class="dialog-section-title">Personal Details</p>
         <p-divider />
 
         <div class="dialog-form">
-          <!-- Name Fields -->
           <div class="flex gap-3">
-            <!-- First Name -->
             <div class="dialog-field flex-1">
               <label for="firstName">First Name <span class="required">*</span></label>
               <div class="input-wrapper">
@@ -62,7 +59,6 @@
               </div>
             </div>
 
-            <!-- Last Name -->
             <div class="dialog-field flex-1">
               <label for="lastName">Last Name <span class="required">*</span></label>
               <div class="input-wrapper">
@@ -86,7 +82,6 @@
             </div>
           </div>
 
-          <!-- Email -->
           <div class="dialog-field">
             <label for="empEmail">Email Address <span class="required">*</span></label>
             <div class="input-wrapper">
@@ -117,7 +112,6 @@
             </div>
           </div>
 
-          <!-- Consolidated Password Management Section -->
           <div class="dialog-field password-management-field">
             <label for="password">Password Management</label>
             <div class="password-content">
@@ -161,13 +155,11 @@
         </div>
       </div>
 
-      <!-- System Access and Roles -->
       <div class="dialog-section">
         <p class="dialog-section-title">System Access and Roles</p>
         <p-divider />
 
         <div class="dialog-form">
-          <!-- Assigned Role -->
           <div class="dialog-field">
             <label for="assignedRole">Assigned Role <span class="required">*</span></label>
             <div class="input-wrapper">
@@ -193,7 +185,6 @@
             </div>
           </div>
 
-          <!-- Warehouse Scope -->
           <div class="dialog-field">
             <label for="warehouseScope">Warehouse Scope</label>
             <div class="status-radio-group">
@@ -218,7 +209,6 @@
             </div>
           </div>
 
-          <!-- Warehouse Access (conditional) -->
           @if (warehouseScope?.value === 'specific') {
             <div class="dialog">
               <label for="warehouseAccess" class="warehouseAccess">Warehouse Access</label>
@@ -236,12 +226,10 @@
               </div>
             </div>
           }
-          <!-- Account Status Removed -->
         </div>
       </div>
     </form>
 
-    <!-- Error Message -->
     @if (submitError()) {
       <div class="dialog-section">
         <p-message severity="error" [text]="submitError()!" styleClass="w-full" />
@@ -262,7 +250,6 @@
     </ng-template>
   </p-dialog>
 
-  <!-- Confirm Discard Dialog -->
   <p-dialog
     [modal]="true"
     [(visible)]="confirmVisible"

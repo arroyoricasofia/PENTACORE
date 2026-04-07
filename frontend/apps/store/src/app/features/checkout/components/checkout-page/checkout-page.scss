@@ -1,12 +1,5 @@
-$blue-border: #083d77;
-$bg-color: #f7fcff;
-$text-price: #083d77;
-$link-color: #083d77;
-$primary-yellow: #ffd803;
-$btn-text: #272343;
-
 .checkout-page-container {
-  background-color: $bg-color;
+  background-color: var(--p-white-50);
   min-height: 100vh;
   padding: 0 5% 2rem 5%;
 }
@@ -15,7 +8,6 @@ $btn-text: #272343;
   margin: 0 auto;
 }
 
-// Header
 .page-header {
   display: flex;
   align-items: center;
@@ -29,7 +21,6 @@ $btn-text: #272343;
   }
 }
 
-// Layout
 .main-layout {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -39,7 +30,6 @@ $btn-text: #272343;
   }
 }
 
-// Card Styling
 .card {
   background: white;
   border: 1px solid var(--p-grey-200);
@@ -60,7 +50,7 @@ $btn-text: #272343;
 .card-content {
   padding: 1rem;
 }
-// Shipping Card Layout
+
 .shipping-card {
   .user-name {
     font-size: 16px;
@@ -89,8 +79,8 @@ $btn-text: #272343;
 
       &:focus {
         outline: none;
-        border-color: $link-color;
-        background: #fff;
+        border-color: var(--p-blue-500);
+        background: var(--p-white-50);
         box-shadow: 0 0 0 3px rgba(8, 61, 119, 0.1);
       }
     }
@@ -115,7 +105,7 @@ $btn-text: #272343;
   .nested-box {
     border: 1px solid var(--p-grey-100);
     border-radius: 8px;
-    background: #fff;
+    background: var(--p-white-50);
 
     .box-header {
       display: flex;
@@ -136,7 +126,7 @@ $btn-text: #272343;
 
     .box-detail {
       font-size: 1rem;
-      color: #000;
+      color: var(--p-black-50);
       margin: 4px 0;
     }
 
@@ -148,8 +138,6 @@ $btn-text: #272343;
   }
 }
 
-
-// Typography
 .user-name {
   font-weight: 600;
   text-transform: uppercase;
@@ -158,11 +146,10 @@ $btn-text: #272343;
 }
 .card-content div {
   margin-bottom: 3px;
-  color: #333;
+  color: var(--p-black-50);
   font-size: 13px;
 }
 
-// Product Layout
 .product-layout {
   display: flex;
   gap: 15px;
@@ -172,7 +159,7 @@ $btn-text: #272343;
   width: 110px;
   height: 90px;
   object-fit: cover;
-  border: 1px solid #eee;
+  border: 1px solid var(--p-grey-100);
   border-radius: 4px;
 }
 .product-details {
@@ -188,12 +175,10 @@ $btn-text: #272343;
   font-size: 20px;
 }
 .product-price {
-  color: $text-price;
+  color: var(--p-blue-500);
   font-weight: 600;
   font-size: 20px;
 }
-
-// Specs Grid
 .specs-container {
   display: flex;
   flex-wrap: wrap;
@@ -216,18 +201,16 @@ $btn-text: #272343;
   color: #000;
 }
 
-// Actions Row
 .actions-row {
   display: flex;
   justify-content: flex-end;
   margin-bottom: 8px;
 }
 
-// Stepper
 .stepper-control {
   display: inline-flex;
   align-items: center;
-  background: #f3f4f6;
+  background: var(--p-grey-50);
   border-radius: 6px;
   button {
     border: none;
@@ -236,33 +219,28 @@ $btn-text: #272343;
     font-size: 18px;
     cursor: pointer;
     &:hover {
-      background: #e5e7eb;
+      background: var(--p-grey-100);
     }
   }
   span {
     padding: 0 12px;
     font-weight: 600;
-    color: #b91c1c;
+    color: var(--p-blue-500);
     font-size: 16px;
   }
 }
-
-// Alerts
 .alert-box {
-  background: #ffc4c4;
-  color: #b91c1c;
+  background: var(--p-red-50);
+  color: var(--p-red-300);
   padding: 6px 10px;
-  border-radius: 4px;
+  border-radius: var(--p-border-radius-sm);
   font-size: 13px;
-  border: 1px solid #b91c1c;
+  border: 1px solid var(--p-red-300);
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-
-
-// Payment Logos
 .payment-logos {
   display: flex;
   gap: 8px;
@@ -270,16 +248,14 @@ $btn-text: #272343;
   img {
     height: 22px;
     width: auto;
-    border: 1px solid #eee;
-    border-radius: 2px;
+    border: 1px solid var(--p-grey-100);
+    border-radius: var(--p-border-radius-sm);
   }
 }
 
 .mb-3 { margin-bottom: 12px; }
 .mb-4 { margin-bottom: 16px; }
 
-
-// Summary Section
 .summary-header {
   display: flex;
   justify-content: space-between;
@@ -300,11 +276,11 @@ $btn-text: #272343;
 .summary-row {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: var(--p-margin-xs);
   font-size: 14px;
   color: var(--p-grey-500);
   .val {
-    color: black;
+    color: var(--p-black-50);
   }
 }
 .total-row {
@@ -319,20 +295,9 @@ $btn-text: #272343;
 
 .total-val {
   font-weight: 600;
-  color: black;
+  color: var(--p-black-50);
 }
 
-.proceed-btn {
-  
-  ::ng-deep {
-    .p-button {
-      width: 100%;
-      padding: 12px;
-    }
-  }
-}
-
-// Coupon
 .coupon-info {
   .code {
     font-weight: 600;
@@ -342,9 +307,9 @@ $btn-text: #272343;
     font-size: 14px;
     padding: 2px 5px;
     margin-left: 5px;
-    background: #fce7f3;
-    color: #db2777;
-    border-radius: 4px;
+    background: var(--p-red-50);
+    color: var(--p-red-300);
+    border-radius: var(--p-border-radius-sm);
   }
   .validity {
     font-size: 14px;
@@ -353,9 +318,8 @@ $btn-text: #272343;
   }
 }
 
-// Coupons
 .coupon-card {
-  border-color: #db2777;
+  border-color: var(--p-pink-100);
   padding: 1rem;
   .inner-box.no-border {
     border: none;
@@ -369,8 +333,6 @@ $btn-text: #272343;
   align-items: center;
 }
 
-
-// Modal Styles Redesign
 ::ng-deep .p-dialog-header {
   padding: 1.5rem !important;
   border-bottom: 1px solid var(--p-grey-100);
@@ -401,20 +363,20 @@ $btn-text: #272343;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  background: white;
+  background: var(--p-white-50);
 
   &:hover {
-    border-color: rgba($blue-border, 0.4);
+    border-color: rgba(var(--p-blue-500), 0.4);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     background: var(--p-blue-50);
   }
 
   &.active {
-    border-color: $blue-border;
-    background: rgba($blue-border, 0.03);
+    border-color: var(--p-blue-500);
+    background: rgba(var(--p-blue-500), 0.03);
     
     .card-title {
-      color: $blue-border;
+      color: var(--p-blue-500);
     }
 
     .check-badge {
@@ -431,7 +393,7 @@ $btn-text: #272343;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 0.25rem;
+    margin-bottom: var(--p-margin-sm);
 
     i {
       font-size: 1.25rem;
@@ -440,14 +402,14 @@ $btn-text: #272343;
   }
 
   &.active .icon-wrapper {
-    background: $blue-border;
+    background: var(--p-blue-500);
     i {
-      color: white;
+      color: var(--p-white-50);
     }
   }
 
   .card-title {
-    font-weight: 700;
+    font-weight: 600;
     font-size: 15px;
     margin: 0;
   }
@@ -465,11 +427,11 @@ $btn-text: #272343;
     margin-top: auto;
     
     &.free {
-      color: #10b981;
+      color: var(--p-green-200);
     }
     
     &.paid {
-      color: $blue-border;
+      color: var(--p-blue-500);
     }
   }
 
@@ -479,8 +441,8 @@ $btn-text: #272343;
     right: 10px;
     width: 22px;
     height: 22px;
-    background: $blue-border;
-    color: white;
+    background: var(--p-blue-500);
+    color: var(--p-white-50);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -495,10 +457,10 @@ $btn-text: #272343;
   .alert-box {
     margin-top: 1rem;
     padding: 0.75rem 1rem;
-    background: #fff5f5;
-    border: 1px solid #feb2b2;
-    border-radius: 8px;
-    color: #c53030;
+    background: var(--p-red-50);
+    border: 1px solid var(--p-red-300);
+    border-radius: var(--p-border-radius-sm);
+    color: var(--p-red-300);
     font-size: 0.85rem;
     display: flex;
     align-items: flex-start;
@@ -521,15 +483,15 @@ $btn-text: #272343;
     letter-spacing: 0.5px;
 
     &.ready {
-        background: #f0fdf4;
-        color: #16a34a;
-        border: 1px solid #bbf7d0;
+      background: var(--p-green-50);
+      color: var(--p-green-100);
+      border: 1px solid var(--p-green-200);
     }
 
     &.partial {
-        background: #fffbeb;
-        color: #d97706;
-        border: 1px solid #fef3c7;
+      background: var(--p-yellow-50);
+      color: var(--p-yellow-300);
+      border: 1px solid var(--p-yellow-200);
     }
 }
 
@@ -549,12 +511,12 @@ $btn-text: #272343;
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  background: #fff5f5;
-  color: #e53e3e;
-  border-radius: 6px;
+  background: var(--p-red-50);
+  color: var(--p-red-300);
+  border-radius: var(--p-border-radius-sm);
   font-size: 0.75rem;
   font-weight: 600;
-  border: 1px solid #fed7d7;
+  border: 1px solid var(--p-red-300);
   animation: pulse 2s infinite;
 
   i {
@@ -583,7 +545,6 @@ $btn-text: #272343;
   text-transform: uppercase;
 }
 
-// Warehouse Grid & Cards (Compact)
 .warehouse-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -607,7 +568,7 @@ $btn-text: #272343;
   border-radius: 10px;
   padding: 12px;
   cursor: pointer;
-  background: white;
+  background: var(--p-white-50);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
@@ -615,19 +576,19 @@ $btn-text: #272343;
   min-height: 85px;
 
   &:hover {
-    border-color: rgba($blue-border, 0.3);
+    border-color: rgba(var(--p-blue-500), 0.3);
     background: var(--p-grey-50);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   }
 
   &.active {
-    border-color: $blue-border;
+    border-color: var(--p-blue-500);
     border-width: 2px;
-    background: rgba($blue-border, 0.02);
-    padding: 11px; // Compensate for 2px border
+    background: rgba(var(--p-blue-500), 0.02);
+    padding: 11px;
     
     .warehouse-name {
-      color: $blue-border;
+      color: var(--p-blue-500);
     }
 
     .check-badge.mini {
@@ -637,21 +598,21 @@ $btn-text: #272343;
   }
 
   &.insufficient {
-    border-color: #fecaca;
-    background-color: #fffafb;
+    border-color: var(--p-red-300);
+    background-color: var(--p-red-50);
     
     .warehouse-name {
-      color: #991b1b;
+      color: var(--p-red-300);
     }
 
     &:hover {
-      border-color: #f87171;
-      background-color: #fff5f5;
+      border-color: var(--p-red-300);
+      background-color: var(--p-red-50);
     }
     
     &.active {
-      border-color: #ef4444;
-      background-color: #fef2f2;
+      border-color: var(--p-red-300);
+      background-color: var(--p-red-50);
     }
   }
 
@@ -663,7 +624,7 @@ $btn-text: #272343;
   }
 
   .warehouse-name {
-    font-weight: 700;
+    font-weight: 600;
     font-size: 14px;
     line-height: 1.2;
     flex-grow: 1;
@@ -684,8 +645,8 @@ $btn-text: #272343;
     right: -6px;
     width: 18px;
     height: 18px;
-    background: $blue-border;
-    color: white;
+    background: var(--p-blue-500);
+    color: var(--p-white-50);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -705,9 +666,9 @@ $btn-text: #272343;
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 9px;
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fcd34d;
+    background: var(--p-yellow-50);
+    color: var(--p-yellow-300);
+    border: 1px solid var(--p-yellow-200);
     white-space: nowrap;
     animation: pulse 2s infinite;
   }
@@ -719,7 +680,6 @@ $btn-text: #272343;
   text-overflow: ellipsis;
 }
 
-// Payment Methods Specific
 .payment-card {
   flex-direction: row;
   align-items: center;
@@ -738,17 +698,16 @@ $btn-text: #272343;
     flex-direction: column;
   }
 
-
   .card-title {
     font-size: 16px;
-    text-transform: none; // Keep brand names as is
+    text-transform: none;
   }
 }
 
 .insufficient-badge {
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fcd34d;
+    background: var(--p-yellow-50);
+    color: var(--p-yellow-300);
+    border: 1px solid var(--p-yellow-200);
     padding: 2px 8px;
     border-radius: 4px;
     font-size: 11px;

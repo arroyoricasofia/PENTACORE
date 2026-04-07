@@ -1,10 +1,11 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-feedback-page',
   standalone: true,
-  imports: [],
+  imports: [ButtonModule],
   templateUrl: './feedback-page.html',
   styleUrl: './feedback-page.scss',
 })

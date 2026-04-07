@@ -1,10 +1,7 @@
 <div class="page-wrapper">
-  <!-- ── Page Title ──────────────────────────────────────────────────────── -->
   <h1 class="page-title">PentaCore E-Wallet</h1>
 
-  <!-- ── Main Grid ───────────────────────────────────────────────────────── -->
   <div class="wallet-grid">
-    <!-- ── Balance Card ──────────────────────────────────────────────────── -->
     <div class="balance-card">
       <div class="balance-header">
         <i class="pi pi-wallet balance-icon"></i>
@@ -18,7 +15,6 @@
       </div>
     </div>
 
-    <!-- ── Recent Transactions ───────────────────────────────────────────── -->
     <div class="transactions-card">
       <div class="transactions-header">
         <span class="transactions-title">Recent Transactions</span>
@@ -49,7 +45,7 @@
                   {{ getAmountLabel(tx.amount) }}
                 </span>
               </div>
-              <span class="tx-status" [ngClass]="tx.status.toLowerCase()">
+              <span class="tx-status" [class]="tx.status.toLowerCase()">
                 {{ tx.status }}
               </span>
             </div>

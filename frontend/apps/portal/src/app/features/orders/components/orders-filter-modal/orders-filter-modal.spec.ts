@@ -16,10 +16,11 @@ describe('OrdersFilterModal', () => {
 
     fixture = TestBed.createComponent(OrdersFilterModal);
     component = fixture.componentInstance;
-    await fixture.whenStable();
   });
 
-  it('should create', () => {
+  it('should create', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
     expect(component).toBeTruthy();
   });
 });

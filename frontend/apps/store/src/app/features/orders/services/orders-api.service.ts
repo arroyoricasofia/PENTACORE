@@ -12,25 +12,15 @@ export class OrdersApiService {
   private http = inject(HttpClient);
   private readonly endpoint = 'customer-orders';
 
-  /**
-   * Fetch all orders for the current customer
-   */
   getOrders(params?: CustomerOrderIndexRequestRaw): Observable<CustomerOrder[]> {
     const httpParams = createParams(params);
     return this.http.get<CustomerOrder[]>(this.endpoint, { params: httpParams });
   }
 
-  /**
-   * Fetch a specific customer order and its items by ID
-   * @param id The UUID of the order
-   */
   getOrder(id: string): Observable<CustomerOrder> {
     return this.http.get<CustomerOrder>(`${this.endpoint}/${id}`);
   }
 
-  /**
-   * Update the status of an order (e.g., confirm receipt)
-   */
   updateOrderStatus(id: string, status: CustomerOrderStatus): Observable<CustomerOrder> {
     return this.http.patch<CustomerOrder>(`${this.endpoint}/${id}`, { status });
   }

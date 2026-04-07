@@ -27,10 +27,9 @@ export interface ProductDetailResponse {
   attributes: ProductAttribute[];
   edgebanding: EdgebandingOption[];
   viewerCount: number;
-  variations?: BackendProduct['variations']; // ✅ pull the type directly from the source model
+  variations?: BackendProduct['variations'];
 }
 
-// ✅ use a type alias instead of an empty extending interface
 type ProductPageResponse = BackendProduct;
 
 @Injectable({

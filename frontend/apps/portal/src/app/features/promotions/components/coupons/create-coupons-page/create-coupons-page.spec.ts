@@ -22,10 +22,11 @@ describe('CreateCouponsPage', () => {
 
     fixture = TestBed.createComponent(CreateCouponsPage);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
-  it('should create', () => {
+  it('should create', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
     expect(component).toBeTruthy();
   });
 });

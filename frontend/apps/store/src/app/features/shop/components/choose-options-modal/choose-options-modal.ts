@@ -33,7 +33,6 @@ export class ChooseOptionsModal implements OnChanges {
   selectedVariation: Variation | null = null;
   quantity = 1;
  
-  /** Returns all unique attribute names across the product's variations */
   get attributeNames(): string[] {
     if (!this.product?.variations) return [];
     const names = new Set<string>();
@@ -54,13 +53,11 @@ export class ChooseOptionsModal implements OnChanges {
  
   ngOnChanges() {
     if (this.product) {
-      // Defensive selection: Fallback to first variation if defaultVariation is missing
       this.selectedVariation = this.product.defaultVariation ?? this.product.variations?.[0] ?? null;
       this.quantity = 1;
     }
   }
  
-  /** Returns unique values for a given attribute key across all variations */
   getAttributeValues(key: string): string[] {
     if (!this.product?.variations) return [];
     const values = this.product.variations
@@ -69,7 +66,6 @@ export class ChooseOptionsModal implements OnChanges {
     return [...new Set(values)];
   }
  
-  /** Selects the first variation matching the given attribute key+value */
   selectByAttribute(key: string, value: string) {
     if (!this.product?.variations) return;
     const match = this.product.variations.find(v => {
@@ -79,7 +75,6 @@ export class ChooseOptionsModal implements OnChanges {
     if (match) this.selectedVariation = match;
   }
 
-  /** Checks if the currently selected variation has the specified attribute value */
   isSelectedAttribute(key: string, value: string): boolean {
     if (!this.selectedVariation) return false;
     const val = this.selectedVariation.attributeValues?.find(av => av.attribute?.name.toLowerCase() === key.toLowerCase())?.value;

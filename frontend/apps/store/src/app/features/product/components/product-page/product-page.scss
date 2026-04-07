@@ -53,7 +53,6 @@
   gap: 0.5rem;
 }
 
-// --- IMAGE SECTION ---
 .image-section {
   display: flex;
   gap: 1rem;
@@ -102,7 +101,6 @@
   }
 }
 
-// --- INFO SECTION ---
 .info-section {
   .product-title {
     font-size: 2rem;
@@ -156,10 +154,10 @@
   margin-bottom: 2rem;
   .edging-labels {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr 0.8fr; // Product, Length, Qty, Stock, Cost
+    grid-template-columns: 2fr 1fr 1fr 1fr 0.8fr; 
     font-weight: bold;
     font-size: 0.8rem;
-    color: #666;
+    color: var(--p-grey-500);
     margin-bottom: 0.5rem;
     padding-left: 2.5rem; 
   }
@@ -201,13 +199,11 @@
   }
 }
 
-
-// Header
 .header-actions {
   margin-bottom: 1.5rem;
   ::v-deep .back-btn {
     padding: 0;
-    color: #333 !important;
+    color: var(--p-black-50) !important;
     font-weight: 600;
     &:hover {
       background: transparent !important;
@@ -216,7 +212,6 @@
   }
 }
 
-// Blue Tabs
 .details-tabs {
   margin-top: 3rem;
   ::ng-deep {
@@ -254,7 +249,6 @@
   }
 }
 
-// --- SKELETON STYLES ---
 .skeleton-grid {
   pointer-events: none;
   .p-skeleton {

@@ -106,13 +106,11 @@
       border: none;
     }
 
-    /* Settings icon styling */
     .settings-icon {
       color: #6c757d;
       font-size: 1rem;
     }
 
-    /* Pagination styling */
     .p-paginator {
       border-top: 1px solid var(--p-grey-100);
       padding: 0.75rem 1rem;
@@ -120,7 +118,6 @@
   }
 }
 
-/* Menu styling */
 ::ng-deep .p-menu {
   .p-menuitem-link:hover {
     background: #eaf7ff;

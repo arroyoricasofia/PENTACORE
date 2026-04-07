@@ -11,9 +11,7 @@
         <label for="shopUrl">Base URL</label>
         <input type="text" id="shopUrl" formControlName="baseUrl" />
       </div>
-      <button type="submit" class="btn btn-primary" [disabled]="shopConfigForm.invalid">
-        Save Configuration
-      </button>
+      <p-button severity="primary" [disabled]="shopConfigForm.invalid" label="Save Configuration" />
     </form>
   </section>
 
@@ -27,14 +25,12 @@
         <label for="erpUrl">Base URL</label>
         <input type="text" id="erpUrl" formControlName="baseUrl" />
       </div>
-      <button type="submit" class="btn btn-primary" [disabled]="erpConfigForm.invalid">
-        Save Configuration
-      </button>
+      <p-button severity="primary" [disabled]="erpConfigForm.invalid" label="Save Configuration" />
     </form>
   </section>
 
   <section class="settings-card reset-card">
     <h3>System Reset</h3>
-    <button type="button" class="btn btn-danger" (click)="resetSystem()">Reset System</button>
+    <p-button severity="danger" [disabled]="erpConfigForm.invalid" label="Reset System" />
   </section>
 </div>

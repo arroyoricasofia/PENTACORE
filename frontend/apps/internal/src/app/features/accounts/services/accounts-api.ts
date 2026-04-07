@@ -70,7 +70,6 @@ export class AccountsApiService {
       if (request.search) params = params.set('search', request.search);
       if (request.status) params = params.set('status', request.status);
 
-      // Essential params the backend schema strictly requires for filtering
       if (request.role && request.role.length) {
         request.role.forEach((r) => {
           params = params.append('role[]', String(r));

@@ -1,6 +1,5 @@
 <button class="chat-trigger" (click)="toggleChat()">
   <i class="pi pi-comment" style="font-size: 2rem; color: white"></i>
-  <!-- ✅ Fix 1: Replaced *ngIf with @if -->
   @if (false) {
     <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
       <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
@@ -8,7 +7,6 @@
   }
 </button>
 
-<!-- ✅ Fix 2: Replaced *ngIf with @if -->
 @if (isChatOpen) {
   <div class="chat-wrapper">
     <div class="chat-header">
@@ -27,24 +25,20 @@
         <div class="bot-bubble">Hi! How can we help you?</div>
       </div>
 
-      <!-- ✅ Fix 3: Replaced *ngFor with @for -->
       @for (msg of messages; track msg) {
         <div class="message-row user">
-          <!-- ✅ Fix 4: Replaced *ngIf with @if -->
           @if (msg.type === 'text') {
             <div class="user-bubble">
               {{ msg.text }}
             </div>
           }
 
-          <!-- ✅ Fix 5: Replaced *ngIf with @if -->
           @if (msg.type === 'image') {
             <div class="image-bubble">
               <img [src]="msg.imageUrl" alt="Uploaded Image" />
             </div>
           }
 
-          <!-- ✅ Fix 6: Replaced *ngIf with @if -->
           @if (msg.type === 'file') {
             <div class="file-bubble">
               <div class="file-icon">📄</div>
@@ -60,7 +54,6 @@
 
     <div class="chat-footer">
       <div class="icons-left">
-        <!-- ✅ Fix 7: Added keyboard events, role, tabindex to file SVG -->
         <svg
           (click)="fileInput.click()"
           (keydown.enter)="fileInput.click()"
@@ -79,7 +72,6 @@
           <polyline points="14 2 14 8 20 8"></polyline>
         </svg>
 
-        <!-- ✅ Fix 8: Added keyboard events, role, tabindex to image SVG -->
         <svg
           (click)="imageInput.click()"
           (keydown.enter)="imageInput.click()"
@@ -135,7 +127,6 @@
       </button>
     </div>
 
-    <!-- ✅ Fix 9: Replaced *ngIf with @if -->
     @if (isCalling) {
       <div class="call-modal">
         <div class="call-header">

@@ -17,7 +17,6 @@
   }
 }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
 .dialog-header {
   display: flex;
   align-items: center;
@@ -32,12 +31,12 @@
   padding: 0.2rem;
   display: flex;
   align-items: center;
-  color: #0a0a0a;
+  color: var(--p-black-50);
   border-radius: 4px;
   transition: background 0.15s;
 
   &:hover {
-    background: #f1f5f9;
+    background: var(--p-grey-50);
   }
 
   .pi {
@@ -55,10 +54,9 @@
   font-weight: 600;
 }
 
-// ─── Step Card ────────────────────────────────────────────────────────────────
 .step-card {
-  background: #f0f8ff;
-  border: 1px solid #cbd5e1;
+  background: var(--p-blue-50);
+  border: 1px solid var(--p-grey-50);
   border-radius: 12px;
   padding: 1.25rem;
   display: flex;
@@ -66,7 +64,6 @@
   gap: 0.75rem;
 }
 
-// ─── Step 1: Amount ───────────────────────────────────────────────────────────
 .amount-header {
   display: flex;
   align-items: center;
@@ -76,12 +73,12 @@
 .amount-label {
   font-size: 0.9rem;
   font-weight: 500;
-  color: #0a0a0a;
+  color: var(--p-black-50);
 }
 
 .amount-hint {
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--p-grey-100);
 }
 
 .amount-input-row {
@@ -94,7 +91,7 @@
 .peso-sign {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #0a0a0a;
+  color: var(--p-black-50);
   flex-shrink: 0;
 }
 
@@ -110,7 +107,7 @@
     background: transparent;
     font-size: 1.75rem;
     font-weight: 700;
-    color: #0a0a0a;
+    color: var(--p-black-50);
     text-align: center;
     padding: 0;
     box-shadow: none !important;
@@ -125,13 +122,13 @@
 
 .amount-divider {
   height: 1.5px;
-  background: #0a0a0a;
+  background: var(--p-black-50);
   border-radius: 2px;
   margin-top: -0.5rem;
 }
 
 .clear-btn {
-  background: #0a0a0a;
+  background: var(--p-black-50);
   border: none;
   border-radius: 50%;
   width: 32px;
@@ -144,15 +141,14 @@
   transition: background 0.15s;
 
   &:hover {
-    background: #374151;
+    background: var(--p-grey-50);
   }
   .pi {
     font-size: 1rem;
-    color: #fff;
+    color: var(--p-white-50);
   }
 }
 
-// ─── Step 2: Method ───────────────────────────────────────────────────────────
 .amount-summary {
   display: flex;
   flex-direction: column;
@@ -164,13 +160,13 @@
 .summary-label {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #0a0a0a;
+  color: var(--p-black-50);
 }
 
 .summary-amount {
   font-size: 1.5rem;
   font-weight: 800;
-  color: #0a0a0a;
+  color: var(--p-black-50);
 }
 
 .methods-list {
@@ -184,18 +180,18 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.875rem 1rem;
-  background: #fff;
-  border: 1.5px solid #e2e8f0;
+  background: var(--p-white-50);
+  border: 1.5px solid var(--p-grey-50);
   border-radius: 10px;
   cursor: pointer;
   transition: border-color 0.15s;
 
   &:hover {
-    border-color: #94a3b8;
+    border-color: var(--p-grey-50);
   }
 
   &.selected {
-    border-color: #1e3a5f;
+    border-color: var(--p-blue-100);
   }
 }
 
@@ -208,7 +204,7 @@
 .method-label {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: #0a0a0a;
+  color: var(--p-black-50);
 }
 
 .method-icons {
@@ -223,12 +219,11 @@
   object-fit: contain;
 }
 
-// ─── Radio ────────────────────────────────────────────────────────────────────
 .radio-selected {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid #1e3a5f;
+  border: 2px solid var(--p-blue-100);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -238,17 +233,16 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #1e3a5f;
+  background: var(--p-blue-100);
 }
 
 .radio-empty {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid #cbd5e1;
+  border: 2px solid var(--p-grey-50);
 }
 
-// ─── Footer ───────────────────────────────────────────────────────────────────
 .dialog-footer {
   display: flex;
   justify-content: center;
@@ -256,5 +250,5 @@
 
 .error-msg {
   font-size: 0.78rem;
-  color: #dc2626;
+  color: var(--p-red-100);
 }

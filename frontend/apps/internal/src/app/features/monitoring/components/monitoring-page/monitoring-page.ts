@@ -12,7 +12,6 @@ import { CommonModule } from '@angular/common';
 export class MonitoringPage implements OnInit {
   private title = inject(Title);
 
-  // Metric data could be fetched from an API in a real application
   public metrics = {
     cpu: '50%',
     ram: '10.4 GB',

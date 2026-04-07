@@ -53,7 +53,6 @@
               </div>
             </div>
 
-            <!-- Fulfillment & Payment moved here -->
             <div class="nested-sections">
               <div class="nested-box mb-3">
                 <div class="box-header">
@@ -140,7 +139,6 @@
       </div>
 
       <div class="right-section">
-        <!-- Promo/Coupon moved or simplified -->
         @if (activePromo) {
           <div class="card coupon-card">
             <div class="inner-box flex-center no-border">
@@ -180,18 +178,20 @@
               <span class="total-val">₱ {{ total | number: '1.2-2' }}</span>
             </div>
 
-            <p-button class="proceed-btn" 
-                      [rounded]="true" 
-                      (click)="onProceed()" 
-                      [loading]="checkoutStore.isSubmitting()" 
-                      [disabled]="isCheckoutIncomplete() || checkoutStore.isSubmitting()"
-                      [label]="checkoutStore.isSubmitting() ? 'Processing...' : 'Proceed with Purchase'"/>
+            <p-button 
+              severity="primary"
+              [rounded]="true" 
+              (click)="onProceed()" 
+              [loading]="checkoutStore.isSubmitting()" 
+              [disabled]="isCheckoutIncomplete() || checkoutStore.isSubmitting()"
+              [label]="checkoutStore.isSubmitting() ? 'Processing...' : 'Proceed with Purchase'"
+            />
             
             @if (isCheckoutIncomplete()) {
-                <div class="validation-error text-red-500 mt-2 text-center text-xs">
-                    <i class="pi pi-exclamation-circle mr-1"></i>
-                    {{ validationMessage() }}
-                </div>
+              <div class="validation-error text-red-500 mt-2 text-center text-xs">
+                  <i class="pi pi-exclamation-circle mr-1"></i>
+                  {{ validationMessage() }}
+              </div>
             }
         </div>
       </div>
@@ -199,9 +199,6 @@
   </div>
 </div>
 
-<!-- ======================= DIALOGS ======================= -->
-
-<!-- ADDRESS DIALOG -->
 <p-dialog header="Select Shipping Address" [(visible)]="showAddressDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '500px'}">
   <div class="address-list flex flex-column gap-3 py-2">
     @for (addr of checkoutStore.addresses(); track addr.id) {
@@ -230,13 +227,10 @@
   </div>
 </p-dialog>
 
-
-<!-- FULFILLMENT DIALOG -->
 <p-dialog header="Delivery & Warehouse" [(visible)]="showFulfillmentDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '580px'}">
   <div class="dialog-inner">
     <span class="section-label">1. Choose Delivery Method</span>
     <div class="selection-grid mb-5">
-      <!-- Delivery Card -->
       <div class="selection-card" 
            [class.active]="checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY"
            tabindex="0"
@@ -254,7 +248,6 @@
         <div class="check-badge"><i class="pi pi-check"></i></div>
       </div>
 
-      <!-- Pickup Card -->
       <div class="selection-card" 
            [class.active]="checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP"
            tabindex="0"
@@ -317,7 +310,6 @@
   </div>
 </p-dialog>
 
-<!-- PAYMENT DIALOG -->
 <p-dialog header="Select Payment Method" [(visible)]="showPaymentDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '480px'}">
   <div class="dialog-inner">
     <span class="section-label mb-3">Trusted Payment Options</span>

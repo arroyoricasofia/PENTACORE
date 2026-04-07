@@ -14,7 +14,7 @@ import {
   ProductDetailResponse,
   EdgebandingOption,
 } from '../services/products-api';
-import { AttributeValue } from '@pentacore/models'; // ✅
+import { AttributeValue } from '@pentacore/models';
 
 export interface ProductState {
   product: ProductDetailResponse | null;
@@ -53,7 +53,7 @@ export const ProductStore = signalStore(
 
       return product.variations.find(v => {
         return Object.entries(selected).every(([attrName, attrValue]) => {
-          return v.attributeValues?.some((av: AttributeValue) => // ✅
+          return v.attributeValues?.some((av: AttributeValue) =>
             av.attribute?.name === attrName && av.value === attrValue
           );
         });
@@ -165,7 +165,7 @@ export const ProductStore = signalStore(
                   loading: false,
                 });
               },
-              error: (err: unknown) => { // ✅
+              error: (err: unknown) => {
                 console.error('[ProductStore] API error:', err);
                 const errorMessage =
                   err instanceof Error

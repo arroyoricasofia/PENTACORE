@@ -1,11 +1,8 @@
 <div class="page-wrapper">
-  <!-- ── Header ──────────────────────────────────────────────────────────── -->
   <div class="page-header">
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
     <h1 class="page-title">Recent Transactions</h1>
   </div>
-
-  <!-- ── Transactions List ───────────────────────────────────────────────── -->
   <div class="transactions-list">
     @for (tx of transactions; track tx.id) {
       <div
@@ -30,7 +27,7 @@
           <span class="tx-amount" [class.negative]="tx.amount < 0" [class.positive]="tx.amount > 0">
             {{ getAmountLabel(tx.amount) }}
           </span>
-          <span class="tx-status" [ngClass]="tx.status.toLowerCase()">
+          <span class="tx-status" [class]="tx.status.toLowerCase()">
             {{ tx.status }}
           </span>
         </div>

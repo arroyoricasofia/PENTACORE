@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, ActivatedRoute } from '@angular/router';
+import { provideRouter, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-
-import { CreateEventPage } from './create-event-page';
-import { Title } from '@angular/platform-browser';
-import { EventsApiService } from '../../../services/events-api';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
+import { CreateEventPage } from './create-event-page';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { EventsApiService } from '../../../services/events-api';
 
 describe('CreateEventPage', () => {
   let component: CreateEventPage;
@@ -18,31 +19,34 @@ describe('CreateEventPage', () => {
       update: () => of({}),
     };
 
-    const mockActivatedRoute = {
-      snapshot: {
-        queryParamMap: {
-          get: () => null,
-        },
-      },
-    };
-
     await TestBed.configureTestingModule({
       imports: [CreateEventPage],
       providers: [
         provideRouter([]),
+        provideAnimationsAsync('noop'),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: EventsApiService, useValue: mockEventsApi },
-        { provide: ActivatedRoute, useValue: mockActivatedRoute },
-        Title,
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ id: '1' }),
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CreateEventPage);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
-  it('should create', () => {
+  it('should create', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
     expect(component).toBeTruthy();
   });
 });

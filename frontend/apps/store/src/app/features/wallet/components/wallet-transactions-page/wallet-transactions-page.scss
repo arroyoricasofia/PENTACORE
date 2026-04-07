@@ -1,11 +1,9 @@
-// ─── Page ─────────────────────────────────────────────────────────────────────
 .page-wrapper {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
 .page-header {
   display: flex;
   align-items: center;
@@ -18,21 +16,19 @@
   margin: 0;
 }
 
-// ─── Transactions List ────────────────────────────────────────────────────────
 .transactions-list {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-// ─── Transaction Card ─────────────────────────────────────────────────────────
 .transaction-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.25rem;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--p-white-50);
+  border: 1px solid var(--p-grey-50);
   border-radius: 10px;
   cursor: pointer;
   transition:
@@ -40,12 +36,11 @@
     box-shadow 0.15s;
 
   &:hover {
-    border-color: #1e3a5f;
+    border-color: var(--p-grey-100);
     box-shadow: 0 2px 8px rgba(30, 58, 95, 0.08);
   }
 }
 
-// ─── Left ─────────────────────────────────────────────────────────────────────
 .tx-left {
   display: flex;
   align-items: center;
@@ -56,7 +51,6 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #f1f5f9;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,7 +58,7 @@
 
   .pi {
     font-size: 0.95rem;
-    color: #475569;
+    color: var(--p-black-50);
   }
 }
 
@@ -77,15 +71,14 @@
 .tx-type {
   font-size: 1rem;
   font-weight: 700;
-  color: #0a0a0a;
+  color: var(--p-black-50);
 }
 
 .tx-date {
   font-size: 0.8125rem;
-  color: #94a3b8;
+  color: var(--p-grey-100);
 }
 
-// ─── Right ────────────────────────────────────────────────────────────────────
 .tx-right {
   display: flex;
   flex-direction: column;
@@ -98,14 +91,13 @@
   font-weight: 700;
 
   &.negative {
-    color: #0a0a0a;
+    color: var(--p-black-50);
   }
   &.positive {
-    color: #15803d;
+    color: var(--p-green-100);
   }
 }
 
-// ─── Status Badge ─────────────────────────────────────────────────────────────
 .tx-status {
   font-size: 0.72rem;
   font-weight: 600;
@@ -113,17 +105,17 @@
   border-radius: 4px;
 
   &.successful {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--p-green-50);
+    color: var(--p-green-100);
   }
 
   &.failed {
-    background: #fee2e2;
-    color: #b91c1c;
+    background: var(--p-red-50);
+    color: var(--p-red-100);
   }
 
   &.pending {
-    background: #fef9c3;
-    color: #a16207;
+    background: var(--p-yellow-50);
+    color: var(--p-yellow-300);
   }
 }

@@ -1,16 +1,3 @@
-/* PentacoreTheme Variable Mappings */
-$bg-main: var(--p-blue-50);
-$bg-selected: var(--p-blue-200);
-$primary-yellow: var(--p-yellow-200);
-$primary-hover: var(--p-yellow-100);
-$navy-text: var(--p-blue-700);
-$dark-text: var(--p-purple-200);
-$border-light: var(--p-grey-100);
-$text-secondary: var(--p-grey-500);
-$danger-red: var(--p-red-200);
-$radius-lg: var(--p-border-radius-lg);
-$radius-3xl: var(--p-border-radius-3xl);
-
 .header-nav {
   display: flex;
   align-items: center;
@@ -30,7 +17,7 @@ $radius-3xl: var(--p-border-radius-3xl);
   flex-direction: column;
   gap: 1.5rem;
   padding: 0 5% 2rem 5%;
-  background-color: $bg-main;
+  background-color: var(--p-white-50);
   min-height: 100vh;
   @media (min-width: 992px) {
     flex-direction: row;
@@ -47,7 +34,7 @@ $radius-3xl: var(--p-border-radius-3xl);
 .summary-card {
   background: var(--p-white-50);
   border: 1px solid var(--p-grey-100);
-  border-radius: $radius-lg;
+  border-radius: var(--p-border-radius-lg);
 }
 
 .selection-header {
@@ -56,7 +43,7 @@ $radius-3xl: var(--p-border-radius-3xl);
   padding: 0.6rem 1rem;
   margin-bottom: 0.8rem;
   align-items: center;
-  color: $navy-text;
+  color: var(--p-blue-700);
 
   .btn-delete {
     background: none;
@@ -66,9 +53,9 @@ $radius-3xl: var(--p-border-radius-3xl);
     align-items: center;
     gap: 4px;
     font-weight: 500;
-    color: $text-secondary;
+    color: var(--p-grey-500);
     &:hover {
-      color: $danger-red;
+      color: var(--p-red-200);
     }
   }
 }
@@ -79,7 +66,7 @@ $radius-3xl: var(--p-border-radius-3xl);
   background: var(--p-red-50);
   border: 1px solid var(--p-red-200);
   padding: 1rem;
-  border-radius: $radius-lg;
+  border-radius: var(--p-border-radius-lg);
   margin-bottom: 1.5rem;
   gap: 0.75rem;
 
@@ -119,7 +106,7 @@ $radius-3xl: var(--p-border-radius-3xl);
   margin-bottom: 0.6rem;
   align-items: center;
   &.is-selected {
-    background-color: $bg-selected;
+    background-color: var(--p-blue-200);
   }
   &.is-updating {
     opacity: 0.5;
@@ -132,7 +119,7 @@ $radius-3xl: var(--p-border-radius-3xl);
   width: 100%;
   aspect-ratio: 1.2 / 1;
   overflow: hidden;
-  border-radius: $radius-lg;
+  border-radius: var(--p-border-radius-lg);
   img {
     width: 100%;
     height: 100%;
@@ -151,7 +138,7 @@ $radius-3xl: var(--p-border-radius-3xl);
     }
     .price-ea {
       font-weight: 600;
-      color: $navy-text;
+      color: var(--p-blue-700);
     }
   }
   .specs-grid {
@@ -163,12 +150,12 @@ $radius-3xl: var(--p-border-radius-3xl);
       .s-label {
         display: block;
         font-size: 0.85rem;
-        color: $text-secondary;
+        color: var(--p-grey-500);
       }
       .s-value {
         font-size: 1rem;
         font-weight: 600;
-        color: $dark-text;
+        color: var(--p-purple-200);
       }
     }
   }
@@ -177,8 +164,8 @@ $radius-3xl: var(--p-border-radius-3xl);
 .qty-bar {
   display: flex;
   align-items: center;
-  border: 1px solid $border-light;
-  border-radius: $radius-lg;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-lg);
   width: fit-content;
   height: 32px;
   overflow: hidden;
@@ -195,7 +182,7 @@ $radius-3xl: var(--p-border-radius-3xl);
     align-items: center;
     font-weight: 700;
     font-size: 1.1rem;
-    color: $navy-text;
+    color: var(--p-blue-700);
     transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     &:hover {
       background: var(--p-blue-100);
@@ -207,7 +194,7 @@ $radius-3xl: var(--p-border-radius-3xl);
     height: 100%;
     text-align: center;
     border: none;
-    font-weight: bold;
+    font-weight: 600;
     font-size: 0.9rem;
     outline: none;
     appearance: textfield;
@@ -229,7 +216,7 @@ $radius-3xl: var(--p-border-radius-3xl);
     .summary-title {
       margin-top: 0;
       font-size: 1.4rem;
-      color: $dark-text;
+      color: var(--p-purple-200);
     }
     .summary-row {
       display: flex;

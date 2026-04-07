@@ -40,7 +40,6 @@ export class ProductPage implements OnInit {
   private router = inject(Router);
   private cartStore = inject(CartStore);
 
-  // View State managed by Store
   selectedImage = '';
 
   ngOnInit() {

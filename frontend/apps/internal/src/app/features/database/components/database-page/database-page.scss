@@ -1,51 +1,24 @@
-// --- PentacoreTheme Variable Integration ---
-// Primitive Colors
-$blue-700: #083d77; // General UI / Restore Buttons
-$blue-50: #f7fcff; // Page Background
-$yellow-200: #ffd803; // Primary Button
-$yellow-100: #ffef82; // Primary Hover
-$purple-200: #272343; // Primary Button Text
-$red-50: #ffc4c4; // Danger Zone Background
-$red-200: #b91c1c; // Danger Action Button
-$grey-50: #d8d9dc; // Borders / Secondary Backgrounds
-$grey-600: #5a5a5a; // Meta Text / Secondary Font
-$white-50: #ffffff; // Card Backgrounds
-
-// Spacing & Radius
-$radius-sm: 0.25rem;
-$radius-xs: 0.125rem;
-
-// --- Main Layout ---
 .container {
-  margin: 2rem auto;
-  padding: 0 1rem;
-  font-family: 'Inter', sans-serif; // Standard professional font stack
-  background-color: $blue-50;
-  min-height: 100vh;
 
   h1 {
-    font-size: 1.25rem;
-    font-weight: 800;
-    margin-bottom: 1.25rem;
-    color: #000;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
   }
 }
 
-// --- Card Structure ---
 .section-card {
-  border: 1px solid $blue-700;
-  border-radius: $radius-sm;
-  background-color: $white-50;
+  border: 1px solid var(--p-blue-700);
+  border-radius: var(--p-border-radius-sm);
   margin-bottom: 1rem;
   overflow: hidden;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 
   .header {
     padding: 0.5rem 0.75rem;
-    font-weight: 700;
-    font-size: 0.85rem;
-    border-bottom: 1px solid $grey-50;
-    background-color: $white-50;
+    font-weight: 600;
+    font-size: 18px;
+    border-bottom: 1px solid var(--p-grey-50);
   }
 
   .content {
@@ -53,27 +26,25 @@ $radius-xs: 0.125rem;
   }
 }
 
-// --- Danger Zone Specifics ---
 .danger-zone {
-  border-color: $red-200;
+  border-color: var(--p-red-200);
 
   .header {
-    color: $red-200;
-    background-color: $red-50;
-    border-bottom-color: $red-50;
+    color: var(--p-red-200);
+    background-color: var(--p-red-50);
+    border-bottom-color: var(--p-red-50);
   }
 
   .content {
-    background-color: $red-50;
+    background-color: var(--p-red-50);
   }
 }
 
-// --- Button System ---
 .btn {
   width: 100%;
   padding: 0.6rem;
   border: none;
-  border-radius: $radius-xs;
+  border-radius: var(--p-border-radius-sm);
   font-weight: 600;
   font-size: 0.85rem;
   cursor: pointer;
@@ -81,50 +52,8 @@ $radius-xs: 0.125rem;
   display: flex;
   justify-content: center;
   align-items: center;
-
-  &:disabled {
-    background-color: $grey-50 !important;
-    color: $grey-600 !important;
-    cursor: not-allowed;
-    opacity: 0.7;
-  }
-
-  &-primary {
-    background-color: $yellow-200;
-    color: $purple-200;
-
-    &:hover:not(:disabled) {
-      background-color: $yellow-100;
-    }
-  }
-
-  &-danger {
-    background-color: $red-200;
-    color: $white-50;
-
-    &:hover:not(:disabled) {
-      filter: brightness(1.1);
-    }
-  }
-
-  &-restore {
-    background-color: $blue-700;
-    color: $white-50;
-    font-size: 0.75rem;
-    padding: 0.4rem 1.25rem;
-    width: 100%; // Mobile full-width
-
-    @media (min-width: 480px) {
-      width: auto; // Desktop compact width
-    }
-
-    &:hover:not(:disabled) {
-      background-color: #0d47a1; // Darker blue for feedback
-    }
-  }
 }
 
-// --- Backup List Items ---
 .backup-list {
   display: flex;
   flex-direction: column;
@@ -134,7 +63,7 @@ $radius-xs: 0.125rem;
     text-align: center;
     padding: 1rem;
     font-size: 0.8rem;
-    color: $grey-600;
+    color: var(--p-grey-600);
     font-style: italic;
   }
 }
@@ -144,9 +73,9 @@ $radius-xs: 0.125rem;
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid $grey-50;
-  border-radius: $radius-xs;
-  background-color: $white-50;
+  border: 1px solid var(--p-grey-50);
+  border-radius: var(--p-o);
+  background-color: var(--p-white-50);
 
   @media (min-width: 480px) {
     flex-direction: row;
@@ -164,7 +93,7 @@ $radius-xs: 0.125rem;
     }
     .meta {
       font-size: 0.7rem;
-      color: $grey-600;
+      color: var(--p-grey-600);
       margin: 0;
     }
   }

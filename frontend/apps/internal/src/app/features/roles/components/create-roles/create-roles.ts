@@ -47,7 +47,6 @@ export class CreateRoles {
     this.loading = true;
     this.errorMessage = null;
 
-    // Permissions are empty for a new role creation
     this.rolesApi.create({ name: this.roleName, permissions: [] }).subscribe({
       next: () => {
         this.roleCreated.emit({

@@ -17,7 +17,7 @@
   .metric-card {
     border: 1px solid var(--p-grey-50);
     border-radius: 6px;
-    padding: 0.75rem; // Much smaller padding
+    padding: 0.75rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -25,24 +25,24 @@
 
     .label {
       font-weight: 600;
-      font-size: 0.75rem; // Smaller label
+      font-size: 0.75rem; 
       margin-bottom: 0.5rem;
       white-space: nowrap;
     }
 
     .value {
-      font-size: 1.5rem; // Reduced from 2rem
+      font-size: 1.5rem;
       font-weight: 700;
       margin-bottom: 0.25rem;
 
       &.uptime {
-        font-size: 1.15rem; // Specialized sizing for long text
+        font-size: 1.15rem;
         line-height: 1;
       }
     }
 
     .subtext {
-      font-size: 0.65rem; // Tiny subtext
+      font-size: 0.65rem;
       color: var(--p-blue-700);
     }
   }

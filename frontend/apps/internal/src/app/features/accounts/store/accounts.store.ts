@@ -31,7 +31,6 @@ interface AccountsState {
   meta: Meta | null;
   loading: boolean;
   error: string | null;
-  // filter params
   search: string;
   status: string | null;
   role: number[];
@@ -116,7 +115,6 @@ export const AccountsStore = signalStore(
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
     resetFilters: () => patchState(store, { ...initialState }),
 
-    /** Force re-fetch the current page, bypassing distinctUntilChanged. */
     reload: () => {
       patchState(store, { loading: true, error: null });
       api.getAccounts(store.apiParams()).subscribe({

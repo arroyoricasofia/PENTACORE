@@ -18,7 +18,7 @@
             formControlName="fullName"
             id="fullName"
             class="text-input"
-            [ngClass]="{ 'input-error': isInvalid('fullName') }"
+            [class.input-error]="isInvalid('fullName')"
           />
           @if (isInvalid('fullName')) {
             <span class="error-msg">{{ getError('fullName') }}</span>
@@ -32,7 +32,7 @@
             formControlName="companyName"
             id="companyName"
             class="text-input"
-            [ngClass]="{ 'input-error': isInvalid('companyName') }"
+            [class.input-error]="isInvalid('companyName')"
           />
           @if (isInvalid('companyName')) {
             <span class="error-msg">{{ getError('companyName') }}</span>
@@ -47,7 +47,7 @@
             id="email"
             class="text-input"
             [readonly]="true"
-            [ngClass]="{ 'input-error': isInvalid('email') }"
+            [class.input-error]="isInvalid('email')"
           />
           @if (isInvalid('email')) {
             <span class="error-msg">{{ getError('email') }}</span>
@@ -62,7 +62,7 @@
             [useGrouping]="false"
             styleClass="w-full"
             inputStyleClass="text-input text-input--half"
-            [ngClass]="{ 'input-error': isInvalid('mobileNumber') }"
+            [class.input-error]="isInvalid('mobileNumber')"
           />
           @if (isInvalid('mobileNumber')) {
             <span class="error-msg">{{ getError('mobileNumber') }}</span>
@@ -78,7 +78,7 @@
             class="text-area"
             [autoResize]="false"
             rows="5"
-            [ngClass]="{ 'input-error': isInvalid('address') }"
+            [class.input-error]="isInvalid('address')"
           ></textarea>
           @if (isInvalid('address')) {
             <span class="error-msg">{{ getError('address') }}</span>

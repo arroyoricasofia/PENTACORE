@@ -125,7 +125,7 @@ export class OrdersPage implements OnInit {
               detail: `Order ${order.trackingId} marked as received.`,
               life: 4000,
             });
-            this.fetchOrders(); // Refresh list to update status
+            this.fetchOrders();
             this.cdr.markForCheck();
           },
           error: (err) => {
@@ -141,7 +141,6 @@ export class OrdersPage implements OnInit {
   }
 
   onFilter(): void {
-    // Open filter modal — stub for now
     console.log('Filter clicked');
   }
 }

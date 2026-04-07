@@ -5,7 +5,6 @@
     </div>
   </div>
 
-  <!-- Toolbar matching inventory design -->
   <div class="auditLogsToolbar">
     <div class="searchContainer">
       <p-inputgroup styleClass="p-inputtext-sm">
@@ -30,7 +29,6 @@
     </div>
   </div>
 
-  <!-- Table container matching inventory design -->
   <div class="auditLogsTableContainer">
     <p-table
       [value]="filteredAuditLogs"
@@ -80,7 +78,6 @@
   </div>
 </div>
 
-<!-- Filter Modal -->
 <p-dialog
   [(visible)]="isFilterVisible"
   [modal]="true"
@@ -89,7 +86,6 @@
   styleClass="filter-dialog"
 >
   <div class="filterForm">
-    <!-- Sort -->
     <div class="formRow">
       <label for="sort-select">Sort:</label>
       <div class="inputContainer">
@@ -105,7 +101,6 @@
       </div>
     </div>
 
-    <!-- Role -->
     <div class="formGroup">
       <label for="role-owner">Role:</label>
       <div class="checkboxGrid">
@@ -147,7 +142,6 @@
       </div>
     </div>
 
-    <!-- Status -->
     <div class="formRow">
       <label for="status-select">Status:</label>
       <div class="inputContainer">
@@ -163,7 +157,6 @@
       </div>
     </div>
 
-    <!-- Date Range -->
     <fieldset class="formGroup">
       <legend>Date Range:</legend>
       <div class="dateContainer">
@@ -190,7 +183,6 @@
       </div>
     </fieldset>
 
-    <!-- Preset Date Range -->
     <div class="formRow">
       <label for="preset-select">Quick Select:</label>
       <div class="inputContainer">
@@ -206,7 +198,6 @@
       </div>
     </div>
 
-    <!-- Specific Time -->
     <div class="formRow">
       <label for="specific-time">Specific Time:</label>
       <div class="inputContainer">

@@ -21,9 +21,7 @@
 
         <p-button
           [label]="system.isUnderMaintenance ? 'Disable Maintenance' : 'Enable Maintenance'"
-          [styleClass]="
-            system.isUnderMaintenance ? 'btn-disable-maintenance' : 'btn-enable-maintenance'
-          "
+          [severity]="system.isUnderMaintenance ? 'success' : 'warn'"
           (click)="toggleMaintenance(system)"
           [attr.data-testid]="'btn-toggle-' + system.id"
         >

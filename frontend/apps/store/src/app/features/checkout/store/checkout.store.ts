@@ -61,7 +61,6 @@ export const CheckoutStore = signalStore(
         store.isLoadingAddresses() || store.isLoadingStocks() || store.isLoadingPickupAvailability()
     ),
     allActiveWarehouses: computed(() => {
-        // Fallback: If pickupAvailability is loaded, use it. Otherwise, derive from existing stocks.
         if (store.pickupAvailability().length > 0) {
             return store.pickupAvailability().map(p => p.warehouse);
         }
@@ -78,7 +77,6 @@ export const CheckoutStore = signalStore(
       return Array.from(warehouseMap.values());
     }),
     
-    // Calculates the best warehouse for delivery based on total stock of all items
     suggestedWarehouse: computed(() => {
         const variations = store.variationStocks() || [];
         if (variations.length === 0) return null;
@@ -132,14 +130,11 @@ export const CheckoutStore = signalStore(
           userApi.getCustomer(userId).pipe(
             tapResponse({
               next: (res) => {
-                // Safeguard against both wrapped {data: User} and raw User responses without using 'any'
-                // Double-cast through unknown to satisfy TypeScript's overlap requirements
                 const source = (res.data || res) as unknown as Record<string, unknown>;
                 const rawProfile = source['customerProfile'] as Record<string, unknown> | undefined;
                 
                 if (!rawProfile) return;
 
-                // Normalize to DTO format (camelCase) with full type coverage for the CustomerProfile interface
                 const profile: CustomerProfile = {
                     id: Number(rawProfile['id']) || 0,
                     userId: String(rawProfile['userId'] || rawProfile['user_id'] || ''),

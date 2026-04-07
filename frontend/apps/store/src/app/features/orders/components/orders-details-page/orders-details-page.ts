@@ -72,7 +72,7 @@ export class OrdersDetailsPage implements OnInit {
     const placed = findStatus(CustomerOrderStatus.PENDING);
     if (placed) timeline.push({ label: 'Placed on', value: this.formatDate(placed.createdAt) });
 
-    const shipped = findStatus(CustomerOrderStatus.FOR_DELIVERY); // Mapping to mock "Shipped on"
+    const shipped = findStatus(CustomerOrderStatus.FOR_DELIVERY);
     if (shipped) timeline.push({ label: 'Shipped on', value: this.formatDate(shipped.createdAt) });
 
     const delivered = findStatus(CustomerOrderStatus.DELIVERED);
@@ -139,7 +139,6 @@ export class OrdersDetailsPage implements OnInit {
   }
 
   onViewHistory() {
-    // Placeholder or implement logic if desired
     alert('View Transaction History button is working!');
   }
 
@@ -147,7 +146,6 @@ export class OrdersDetailsPage implements OnInit {
     this.location.back();
   }
 
-  // --- Helper Getters for Template Visibility ---
   get showConfirmReceipt(): boolean {
     return this.order?.status === CustomerOrderStatus.DELIVERED;
   }

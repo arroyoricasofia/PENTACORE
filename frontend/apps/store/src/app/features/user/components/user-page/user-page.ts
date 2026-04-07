@@ -37,14 +37,13 @@ export class UserPage implements OnInit {
       companyName: u.customerProfile?.companyName || 'N/A',
       email: u.email,
       mobileNumber: u.contactNo || 'N/A',
-      address: 'Mandaluyong City, Metro Manila, Philippines', // Hardcoded for now as backend addresses are being refactored
+      address: 'Mandaluyong City, Metro Manila, Philippines',
     };
   });
 
   showEditProfile = false;
   showChangePassword = false;
 
-  // Update methods:
   onEditProfile(): void {
     this.showEditProfile = true;
   }

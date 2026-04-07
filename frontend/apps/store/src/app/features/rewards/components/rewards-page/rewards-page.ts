@@ -14,7 +14,6 @@ export class RewardsPage implements OnInit {
   private router = inject(Router);
 
   navigateToHistory() {
-    // Ensure this route is defined in your app.routes.ts
     this.router.navigate(['/rewards-transactions']);
   }
 

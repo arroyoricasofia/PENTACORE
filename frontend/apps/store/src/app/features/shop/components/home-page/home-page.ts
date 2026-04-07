@@ -41,7 +41,6 @@ export class HomePage implements OnInit {
 
   isCategoryDropdownOpen = false;
 
-  // Modal state
   isModalVisible = signal(false);
   selectedProduct = signal<Product | null>(null);
 
@@ -79,7 +78,6 @@ export class HomePage implements OnInit {
 
   onCategorySelect(category: Category) {
     this.store.setCategory(category.slug);
-    // If it's a leaf category (no subcategories), close dropdown
     if (!category.subCategories || category.subCategories.length === 0) {
       this.isCategoryDropdownOpen = false;
     }

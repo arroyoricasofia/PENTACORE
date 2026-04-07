@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-// ✅ Fix 1: Extracted message type to keep the array type clean and reusable
 interface ChatMessage {
   type: 'text' | 'image' | 'file';
   text?: string;
@@ -20,12 +19,10 @@ interface ChatMessage {
   styleUrl: './chat.scss',
 })
 export class Chat {
-  // ✅ Fix 2: Removed redundant type annotations inferred from literals
   isChatOpen = false;
   isCalling = false;
   newMessage = '';
 
-  // ✅ Fix 3: Replaced Array<T> with T[]
   messages: ChatMessage[] = [];
 
   toggleChat() {
@@ -52,7 +49,6 @@ export class Chat {
     }
   }
 
-  // ✅ Fix 4: Replaced `any` with `Event` and cast target to HTMLInputElement
   onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -70,7 +66,6 @@ export class Chat {
     input.value = '';
   }
 
-  // ✅ Fix 5: Replaced `any` with `Event` and `ProgressEvent<FileReader>` for reader
   onImageSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];

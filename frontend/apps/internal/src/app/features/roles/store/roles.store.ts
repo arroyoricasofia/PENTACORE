@@ -26,7 +26,6 @@ interface RolesState {
   loading: boolean;
   detailsLoading: boolean;
   error: string | null;
-  // filter & pagination
   search: string;
   page: number;
   pageSize: number;
@@ -51,7 +50,6 @@ export const RolesStore = signalStore(
   withState<RolesState>(initialState),
 
   withComputed((store) => ({
-    /** Client-side filtering and pagination of roles */
     filteredRoles: computed(() => {
       const allRoles = store.roles();
       const query = store.search().toLowerCase().trim();
@@ -69,7 +67,6 @@ export const RolesStore = signalStore(
       return filtered.slice(start, start + pageSize);
     }),
 
-    /** Total count of roles after filtering (pre-pagination) */
     filteredTotal: computed(() => {
       const allRoles = store.roles();
       const query = store.search().toLowerCase().trim();
@@ -79,7 +76,6 @@ export const RolesStore = signalStore(
       ).length;
     }),
 
-    /** Dynamic permission groups built from allPermissions */
     permissionGroups: computed((): PermissionGroup[] => {
       const permissions = store.permissions();
       const groupMap = new Map<string, Permission[]>();

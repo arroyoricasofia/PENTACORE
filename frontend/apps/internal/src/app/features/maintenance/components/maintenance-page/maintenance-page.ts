@@ -1,8 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
-
-// PrimeNG Modules
 import { ButtonModule } from 'primeng/button';
 
 interface SystemStatus {
@@ -21,7 +19,6 @@ interface SystemStatus {
 export class MaintenancePage implements OnInit {
   private title = inject(Title);
 
-  // Dynamic list of systems for easy scaling
   systems: SystemStatus[] = [
     {
       id: 'ecommerce',
@@ -40,12 +37,6 @@ export class MaintenancePage implements OnInit {
   }
 
   toggleMaintenance(system: SystemStatus) {
-    // In a real app, this would call an API service.
-    // For now, we instantly toggle the UI state so you can verify the visual swap.
     system.isUnderMaintenance = !system.isUnderMaintenance;
-
-    console.log(
-      `System [${system.name}] maintenance state changed to: ${system.isUnderMaintenance}`,
-    );
   }
 }

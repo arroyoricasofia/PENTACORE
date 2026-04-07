@@ -1,9 +1,4 @@
-// add-attachments-modal.scss
-// p-dialog renders outside the component host (portal), so ALL styles
-// must live inside ::ng-deep .addAttachmentsModal to reach them.
-
 ::ng-deep .addAttachmentsModal {
-  // ── Dialog shell ─────────────────────────────────────────
   .p-dialog-header {
     padding: 1.25rem 1.5rem 1rem;
     border-bottom: none;
@@ -20,7 +15,6 @@
     overflow: visible;
   }
 
-  // ── Modal body ───────────────────────────────────────────
   .modalBody {
     display: flex;
     flex-direction: column;
@@ -29,17 +23,16 @@
 
   .chooseLabel {
     font-size: 0.875rem;
-    color: #374151;
+    color: var(--p-blue-700);
     margin: 0;
   }
 
-  // ── Type cards ───────────────────────────────────────────
   .attachTypeCard {
     display: flex;
     align-items: center;
     gap: 1rem;
     padding: 1rem 1.125rem;
-    border: 1.5px solid #e5e7eb;
+    border: 1.5px solid var(--p-grey-50);
     border-radius: 12px;
     cursor: pointer;
     transition:
@@ -47,13 +40,13 @@
       background 0.15s;
 
     &:hover {
-      border-color: #a5b4fc;
-      background: #f5f3ff;
+      border-color: var(--p-blue-200);
+      background: var(--p-blue-50);
     }
 
     &.selected {
-      border-color: #6366f1;
-      background: #f5f3ff;
+      border-color: var(--p-blue-200);
+      background: var(--p-blue-50);
     }
   }
 
@@ -71,16 +64,16 @@
     }
 
     &.imageIcon {
-      background: #ede9fe;
+      background: var(--p-purple-50);
       i {
-        color: #7c3aed;
+        color: var(--p-purple-400);
       }
     }
 
     &.linkIcon {
-      background: #dbeafe;
+      background: var(--p-blue-50);
       i {
-        color: #2563eb;
+        color: var(--p-blue-400);
       }
     }
   }
@@ -94,17 +87,15 @@
   .attachTypeName {
     font-size: 1rem;
     font-weight: 600;
-    color: #111827;
   }
 
   .attachTypeSub {
     font-size: 0.8rem;
-    color: #6b7280;
+    color: var(--p-grey-500);
   }
 
-  // ── Dropzone ─────────────────────────────────────────────
   .dropzone {
-    border: 2px dashed #c4b5fd;
+    border: 2px dashed var(--p-purple-300);
     border-radius: 12px;
     padding: 2.25rem 1rem;
     display: flex;
@@ -113,38 +104,35 @@
     justify-content: center;
     gap: 0.5rem;
     cursor: pointer;
-    background: #fff;
+    background: var(--p-white-50);
     transition:
       border-color 0.15s,
       background 0.15s;
 
     &:hover,
     &.dragover {
-      border-color: #7c3aed;
-      background: #f5f3ff;
+      border-color: var(--p-purple-400);
+      background: var(--p-purple-50);
     }
 
     .dropzoneIcon {
       font-size: 2rem;
-      color: #111827;
+      color: var(--p-black-50);
     }
 
     .dropzoneLabel {
       font-size: 0.9rem;
       font-weight: 500;
-      color: #374151;
+      color: var(--p-grey-700);
     }
   }
 
-  // ── Error message ───────────────────────────────────────
   .errorMsg {
     font-size: 0.8rem;
-    color: #dc2626;
+    color: var(--p-red-200);
     margin: 0;
     line-height: 1.4;
   }
-
-  // ── Selected files list ─────────────────────────────────
   .selectedFilesList {
     display: flex;
     flex-direction: column;
@@ -158,16 +146,16 @@
     align-items: center;
     gap: 0.75rem;
     padding: 0.625rem 0.75rem;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--p-grey-50);
     border-radius: 10px;
-    background: #f9fafb;
+    background: var(--p-grey-50);
   }
 
   .selectedFileIcon {
     width: 36px;
     height: 36px;
     border-radius: 8px;
-    background: #ede9fe;
+    background: var(--p-purple-50);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -175,7 +163,7 @@
 
     i {
       font-size: 1.1rem;
-      color: #7c3aed;
+      color: var(--p-purple-400);
     }
   }
 
@@ -190,7 +178,7 @@
   .selectedFileName {
     font-size: 0.85rem;
     font-weight: 500;
-    color: #111827;
+    color: var(--p-black-50);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -198,7 +186,7 @@
 
   .selectedFileMeta {
     font-size: 0.75rem;
-    color: #6b7280;
+    color: var(--p-grey-500);
   }
 
   .selectedFileRemove {
@@ -216,19 +204,17 @@
 
     i {
       font-size: 0.8rem;
-      color: #9ca3af;
+      color: var(--p-grey-500);
     }
 
     &:hover {
-      background: #fee2e2;
+      background: var(--p-red-50);
 
       i {
-        color: #dc2626;
+        color: var(--p-red-200);
       }
     }
   }
-
-  // ── Modal footer ────────────────────────────────────────
   .modalFooter {
     display: flex;
     align-items: center;
@@ -238,7 +224,7 @@
 
   .selectedCount {
     font-size: 0.8rem;
-    color: #6b7280;
+    color: var(--p-grey-500);
   }
 
   .footerActions {

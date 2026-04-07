@@ -117,7 +117,6 @@ export class OrdersRequestReturnPage implements OnInit {
     this.submitting = true;
     const formValue = this.returnForm.value;
 
-    // For Full Refund, we include all items from the order
     const items =
       this.order.items?.map((item) => ({
         orderItemId: item.id,

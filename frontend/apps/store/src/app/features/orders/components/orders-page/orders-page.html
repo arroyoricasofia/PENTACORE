@@ -2,7 +2,6 @@
 <p-confirmDialog />
 
 <div class="page-wrapper">
-  <!-- ── Header ──────────────────────────────────────────────────────────── -->
   <div class="page-header">
     <h1 class="page-title">Order History ({{ totalCount }})</h1>
     <p-button
@@ -14,7 +13,6 @@
     />
   </div>
 
-  <!-- ── Loading Spinner ─────────────────────────────────────────────────────── -->
   @if (loading) {
     <div
       class="loading-container animate-fade"
@@ -24,12 +22,10 @@
     </div>
   }
 
-  <!-- ── Orders List ─────────────────────────────────────────────────────── -->
   <div class="orders-list">
     @for (order of orders; track order.id) {
       @let bucket = getStatusBucket(order.status);
       <div class="order-card animate-fade">
-        <!-- Top Row: Image + Info -->
         <div class="order-top">
           <img
             [src]="getOrderImage(order)"
@@ -59,7 +55,6 @@
           </div>
         </div>
 
-        <!-- Bottom Row: Action Buttons -->
         <div class="order-actions">
           <p-button
             label="View Details"
@@ -69,12 +64,11 @@
             (onClick)="onViewDetails(order)"
           />
 
-
           @if (bucket === 'Ongoing') {
             @if (order.status === 'delivered') {
               <p-button
                 label="Order Received"
-                styleClass="btn-yellow"
+                severity="primary"
                 [rounded]="true"
                 (onClick)="onOrderReceived(order)"
               />

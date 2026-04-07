@@ -35,7 +35,6 @@ export class ReturnsContainerPage implements OnInit {
   returnId: string | null = null;
   activeTab: 0 | 1 = 0;
  
-  // Shared request data — in real app, fetch by returnId and pass to children via a service
   request: RefundRequest = {
     id: '1',
     requestId: 'REQ-2026-001',
@@ -46,11 +45,9 @@ export class ReturnsContainerPage implements OnInit {
   ngOnInit(): void {
     this.returnId = this.route.snapshot.paramMap.get('return_id');
  
-    // Set active tab based on current child route
     const childPath = this.route.snapshot.firstChild?.routeConfig?.path;
     this.activeTab = childPath === 'timeline' ? 1 : 0;
  
-    // Also update on navigation changes
     this.router.events.subscribe(() => {
       const path = this.route.snapshot.firstChild?.routeConfig?.path;
       this.activeTab = path === 'timeline' ? 1 : 0;
