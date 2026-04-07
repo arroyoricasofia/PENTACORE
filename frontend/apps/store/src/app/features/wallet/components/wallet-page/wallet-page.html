@@ -29,14 +29,7 @@
 
       <div class="transactions-list">
         @for (tx of transactions; track tx.id) {
-          <div
-            class="transaction-row"
-            role="button"
-            tabindex="0"
-            (click)="onViewTransaction(tx)"
-            (keydown.enter)="onViewTransaction(tx)"
-            (keydown.space)="onViewTransaction(tx)"
-          >
+          <div class="transaction-row">
             <div class="tx-left">
               <div class="tx-icon-wrap">
                 <i [class]="getTransactionIcon(tx.type)"></i>
@@ -55,7 +48,6 @@
                 >
                   {{ getAmountLabel(tx.amount) }}
                 </span>
-                <i class="pi pi-chevron-right tx-chevron"></i>
               </div>
               <span class="tx-status" [ngClass]="tx.status.toLowerCase()">
                 {{ tx.status }}
@@ -67,8 +59,7 @@
     </div>
   </div>
 </div>
-<app-transaction-details-modal [(visible)]="showTxDetail" [transaction]="selectedTx" />
 <app-wallet-cash-in-page
   [(visible)]="showCashIn"
-  (cashInCompleted)="onCashInCompleted($event)"
+  (cashInCompleted)="onCashInCompleted()"
 ></app-wallet-cash-in-page>

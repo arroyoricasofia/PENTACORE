@@ -129,12 +129,6 @@
   justify-content: space-between;
   padding: 0.875rem 1.25rem;
   border-top: 1px solid #f1f5f9;
-  cursor: pointer;
-  transition: background 0.12s;
-
-  &:hover {
-    background: #f8fafc;
-  }
 
   @media (max-width: 480px) {
     padding: 0.75rem 1rem;

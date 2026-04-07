@@ -26,7 +26,7 @@ export class AccountLayout {
       items: [
         { label: 'My Profile', route: '/account/user', icon: 'pi pi-user' },
         { label: 'Payment Options', route: '/account/payment', icon: 'pi pi-credit-card' },
-        // { label: 'PentaCore E-Wallet', route: '/account/wallet', icon: 'pi pi-wallet' },
+        { label: 'PentaCore E-Wallet', route: '/account/wallet', icon: 'pi pi-wallet' },
       ],
     },
     {
@@ -39,7 +39,7 @@ export class AccountLayout {
           icon: 'pi pi-arrow-right-arrow-left',
         },
         { label: 'Coupons', route: '/account/coupons', icon: 'pi pi-tag' },
-        { label: 'Rewards', route: '/account/rewards', icon: 'pi pi-star' },
+        // { label: 'Rewards', route: '/account/rewards', icon: 'pi pi-star' },
       ],
     },
   ];

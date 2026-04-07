@@ -3,6 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import type { ConversationDto, MessageDto, Meta } from '@pentacore/models';
 import { Observable, map } from 'rxjs';
 
+type ActiveConversationResponse = ConversationDto | { blocked: true };
+
 interface MessagePageResponse {
   meta: Meta;
   data: MessageDto[];
@@ -14,8 +16,8 @@ interface MessagePageResponse {
 export class CustomerChatApiService {
   private http = inject(HttpClient);
 
-  getMyActiveConversation(): Observable<ConversationDto> {
-    return this.http.get<ConversationDto>('conversations/my-active');
+  getMyActiveConversation(): Observable<ActiveConversationResponse> {
+    return this.http.get<ActiveConversationResponse>('conversations/my-active');
   }
 
   getMessages(

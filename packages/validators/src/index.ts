@@ -179,3 +179,11 @@ export * from './customer_returns/refund_request_index.validator.js'
 // Notifications
 export * from './notifications/notifications_index_request.validator.js'
 export * from './notifications/create_notification_request.validator.js'
+
+// Wallets
+export * from './wallets/top_up_wallet_request.validator.js'
+export * from './wallets/withdraw_wallet_request.validator.js'
+
+// Payments
+export * from './payments/create_payment_request_options.validator.js'
+export * from './payments/create_refund_request.validator.js'

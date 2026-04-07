@@ -26,6 +26,7 @@
     "#validators/*": "./app/validators/*.js",
     "#providers/*": "./providers/*.js",
     "#policies/*": "./app/policies/*.js",
+    "#types/*": "./app/types/*.js",
     "#abilities/*": "./app/abilities/*.js",
     "#helpers/*": "./app/helpers/*.js",
     "#database/*": "./database/*.js",
@@ -91,7 +92,8 @@
     "luxon": "^3.7.2",
     "pg": "^8.16.3",
     "puppeteer": "^24.40.0",
-    "reflect-metadata": "^0.2.2"
+    "reflect-metadata": "^0.2.2",
+    "xendit-node": "^7.0.0"
   },
   "hotHook": {
     "boundaries": [

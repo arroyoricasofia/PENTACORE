@@ -12,6 +12,7 @@ export const CustomerProfileFactory = factory
       companyName: faker.datatype.boolean() ? faker.company.name() : null,
       defaultDeliveryMethod: faker.helpers.arrayElement([...deliveryMethods, null]),
       defaultPaymentMethod: faker.helpers.arrayElement([...paymentMethods, null]),
+      xenditCustomerId: '',
     }
   })
   .relation('user', () => UserFactory)

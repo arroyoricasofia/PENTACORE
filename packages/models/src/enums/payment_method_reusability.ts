@@ -1,0 +1,5 @@
+export enum PaymentMethodReusability {
+  MULTIPLE_USE = 'MULTIPLE_USE',
+  ONE_TIME_USE = 'ONE_TIME_USE',
+  UNKNOWN_ENUM_VALUE = 'UNKNOWN_ENUM_VALUE',
+}

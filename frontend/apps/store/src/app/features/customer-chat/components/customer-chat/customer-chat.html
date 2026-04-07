@@ -37,6 +37,14 @@
           />
         </div>
       } @else {
+        @if (isBlocked) {
+          <div class="welcome-bubbles">
+            <div class="bubble system">
+              <p>Chat is currently unavailable for this account.</p>
+            </div>
+          </div>
+        }
+
         <!-- Load Older Messages -->
         @if (hasMoreMessages) {
           <div class="load-older">
@@ -70,8 +78,8 @@
         @for (msg of messages; track msg.id) {
           <div
             class="bubble"
-            [class.outbound]="msg.direction === MessageDirection.INBOUND"
-            [class.inbound]="msg.direction === MessageDirection.OUTBOUND"
+            [class.inbound]="msg.direction === MessageDirection.INBOUND"
+            [class.outbound]="msg.direction === MessageDirection.OUTBOUND"
           >
             @if (msg.body) {
               <p class="msg-text">{{ msg.body }}</p>
@@ -106,7 +114,8 @@
     </div>
 
     <!-- Composer -->
-    <footer class="chat-composer">
+    @if (!isBlocked) {
+      <footer class="chat-composer">
       <label class="file-btn" aria-label="Attach file">
         <i class="pi pi-paperclip"></i>
         <input
@@ -134,10 +143,11 @@
       >
         <i class="pi pi-send"></i>
       </button>
-    </footer>
+      </footer>
+    }
 
     <!-- Selected Files Preview -->
-    @if (selectedFiles.length > 0) {
+    @if (!isBlocked && selectedFiles.length > 0) {
       <div class="file-preview">
         @for (file of selectedFiles; track file.name; let i = $index) {
           <span class="file-chip">

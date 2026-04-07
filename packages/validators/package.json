@@ -14,9 +14,12 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "dependencies": {
-    "@pentacore/models": "workspace:*"
+    "@pentacore/models": "workspace:*",
+    "xendit-node": "^7.0.0"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.48.1",

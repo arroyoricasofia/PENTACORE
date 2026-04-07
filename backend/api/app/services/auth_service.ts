@@ -9,8 +9,13 @@ import { Exception } from '@adonisjs/core/exceptions'
 import mail from '@adonisjs/mail/services/main'
 import env from '#start/env'
 import string from '@adonisjs/core/helpers/string'
+import { PaymentsService } from '#services/payments_service'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export class AuthService {
+  constructor(protected payments: PaymentsService) {}
+
   async registerCustomer(request: RegisterRequest) {
     const user = await User.findBy('email', request.email)
 
@@ -30,7 +35,12 @@ export class AuthService {
 
     await registerUser.save()
 
-    await CustomerProfile.create({ userId: registerUser.id })
+    const xenditCustomer = await this.payments.createCustomer(registerUser)
+
+    await CustomerProfile.create({
+      userId: registerUser.id,
+      xenditCustomerId: xenditCustomer.id,
+    })
 
     logger.info('user successfully created')
     return registerUser

@@ -1,16 +1,16 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
-import {
-  TransactionDetail,
-  TransactionDetailsModal,
-} from '../transaction-details-modal/transaction-details-modal';
-import { CashInMethod, WalletCashInPage } from '../wallet-cash-in-page/wallet-cash-in-page';
+import { SkeletonModule } from 'primeng/skeleton';
+import { WalletCashInPage } from '../wallet-cash-in-page/wallet-cash-in-page';
+import { WalletApiService, WalletTransaction } from '../../services/wallet-api';
+import { WalletTransactionType } from '@pentacore/models';
 
 export type TransactionStatus = 'Successful' | 'Failed' | 'Pending';
-export type TransactionType = 'Purchase' | 'Cash In' | 'Refund';
+export type TransactionType = 'Top Up' | 'Withdrawal' | 'Payment' | 'Refund';
 
 export interface Transaction {
   id: string;
@@ -19,57 +19,64 @@ export interface Transaction {
   amount: number;
   status: TransactionStatus;
 }
+
 @Component({
   selector: 'app-wallet-page',
-  imports: [CommonModule, ButtonModule, TransactionDetailsModal, WalletCashInPage],
+  imports: [CommonModule, ButtonModule, SkeletonModule, WalletCashInPage],
   templateUrl: './wallet-page.html',
   styleUrl: './wallet-page.scss',
 })
 export class WalletPage implements OnInit {
   private titleService = inject(Title);
-  balance = 10000.0;
-  balanceAsOf = 'December 19, 2025';
-  showTxDetail = false;
-  selectedTx: TransactionDetail | null = null;
+  private walletApi = inject(WalletApiService);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  private platformId = inject(PLATFORM_ID);
 
-  transactions: Transaction[] = [
-    { id: '1', type: 'Purchase', date: '19 Dec 22:00', amount: -700, status: 'Successful' },
-    { id: '2', type: 'Purchase', date: '19 Dec 22:00', amount: -700, status: 'Successful' },
-    { id: '3', type: 'Purchase', date: '19 Dec 22:00', amount: -700, status: 'Successful' },
-    { id: '4', type: 'Purchase', date: '19 Dec 22:00', amount: -700, status: 'Successful' },
-    { id: '5', type: 'Purchase', date: '19 Dec 22:00', amount: -700, status: 'Successful' },
-    { id: '6', type: 'Purchase', date: '19 Dec 22:00', amount: -700, status: 'Successful' },
-    { id: '7', type: 'Purchase', date: '19 Dec 22:00', amount: -700, status: 'Successful' },
-    { id: '8', type: 'Purchase', date: '19 Dec 22:00', amount: -700, status: 'Successful' },
-  ];
-
+  balance = 0;
+  balanceAsOf = '';
+  loading = true;
+  transactions: Transaction[] = [];
   showCashIn = false;
+
+  ngOnInit() {
+    this.titleService.setTitle('Wallet');
+    if (isPlatformBrowser(this.platformId)) {
+      this.loadWallet();
+    }
+  }
+
+  loadWallet(): void {
+    this.loading = true;
+    this.walletApi.getWallet(1, 8).subscribe({
+      next: (res) => {
+        this.balance = res.balance;
+        this.balanceAsOf = new Date().toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        });
+        this.transactions = res.transactions.data.map((tx) => this.mapTransaction(tx));
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
 
   onCashIn(): void {
     this.showCashIn = true;
   }
 
-  onCashInCompleted(event: { amount: number; method: CashInMethod }): void {
-    this.balance += event.amount; // update balance live
+  onCashInCompleted(): void {
+    this.loadWallet();
   }
 
   onViewAll(): void {
     this.router.navigate(['/account/wallet/transactions']);
-  }
-
-  onViewTransaction(tx: Transaction): void {
-    // Replace with real service call using tx.id
-    this.selectedTx = {
-      ...tx,
-      productName: 'Edging',
-      orderId: '10928462537441',
-      modeOfPayment: 'Credit/Debit Card',
-      paymentNetwork: 'mastercard',
-      transactionId: '0019374392637445235334',
-      orderTime: '19 Dec 2025 22:50:01',
-    };
-    this.showTxDetail = true;
   }
 
   getAmountLabel(amount: number): string {
@@ -78,14 +85,36 @@ export class WalletPage implements OnInit {
 
   getTransactionIcon(type: TransactionType): string {
     const map: Record<TransactionType, string> = {
-      Purchase: 'pi pi-lock',
-      'Cash In': 'pi pi-arrow-down',
-      Refund: 'pi pi-arrow-up',
+      'Top Up': 'pi pi-arrow-down',
+      Withdrawal: 'pi pi-arrow-up',
+      Payment: 'pi pi-lock',
+      Refund: 'pi pi-replay',
     };
     return map[type];
   }
 
-  ngOnInit() {
-    this.titleService.setTitle('Wallet');
+  private mapTransaction(tx: WalletTransaction): Transaction {
+    const typeMap: Record<string, TransactionType> = {
+      [WalletTransactionType.TOPUP]: 'Top Up',
+      [WalletTransactionType.WITHDRAWAL]: 'Withdrawal',
+      [WalletTransactionType.PAYMENT]: 'Payment',
+      [WalletTransactionType.REFUND]: 'Refund',
+    };
+
+    const isDebit =
+      tx.type === WalletTransactionType.WITHDRAWAL || tx.type === WalletTransactionType.PAYMENT;
+
+    return {
+      id: tx.id,
+      type: typeMap[tx.type] || 'Payment',
+      date: new Date(tx.createdAt).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      amount: isDebit ? -Number(tx.amount) : Number(tx.amount),
+      status: 'Successful',
+    };
   }
 }

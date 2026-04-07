@@ -35,16 +35,16 @@ export const ACCOUNT_ROUTES: Routes = [
         loadChildren: () =>
           import('../../features/returns/returns.routes').then(m => m.RETURNS_ROUTES),
       },
+      // {
+      //   path: 'rewards',
+      //   loadChildren: () =>
+      //     import('../../features/rewards/rewards.routes').then(m => m.REWARDS_ROUTES),
+      // },
       {
-        path: 'rewards',
-        loadChildren: () =>
-          import('../../features/rewards/rewards.routes').then(m => m.REWARDS_ROUTES),
-      },
-      /* {
         path: 'wallet',
         loadChildren: () =>
           import('../../features/wallet/wallet.routes').then(m => m.WALLET_ROUTES),
-      }, */
+      },
     ],
   },
 ];

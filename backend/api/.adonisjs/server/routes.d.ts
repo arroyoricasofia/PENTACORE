@@ -186,6 +186,9 @@ export type ScannedRoutes = {
     'notifications.mark_as_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.mark_all_as_read': { paramsTuple?: []; params?: {} }
     'notifications.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'wallets.index': { paramsTuple?: []; params?: {} }
+    'wallets.top_up': { paramsTuple?: []; params?: {} }
+    'wallets.withdraw': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.store': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
@@ -240,6 +243,7 @@ export type ScannedRoutes = {
     'facebook_pages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
+    'xendit_webhooks.receive': { paramsTuple?: []; params?: {} }
     'sales.index': { paramsTuple?: []; params?: {} }
     'sales.summary': { paramsTuple?: []; params?: {} }
     'sales.time_series': { paramsTuple?: []; params?: {} }
@@ -299,6 +303,7 @@ export type ScannedRoutes = {
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
+    'wallets.index': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
@@ -382,6 +387,7 @@ export type ScannedRoutes = {
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
+    'wallets.index': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
@@ -452,6 +458,8 @@ export type ScannedRoutes = {
     'customer_order_releases.add_to_queue': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'warehouse_id': ParamValue} }
     'refund_requests.store': { paramsTuple?: []; params?: {} }
     'refund_requests.items.store': { paramsTuple: [ParamValue]; params: {'refund_request_id': ParamValue} }
+    'wallets.top_up': { paramsTuple?: []; params?: {} }
+    'wallets.withdraw': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.store': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }
@@ -463,6 +471,7 @@ export type ScannedRoutes = {
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
     'facebook_pages.store': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
+    'xendit_webhooks.receive': { paramsTuple?: []; params?: {} }
   }
   PATCH: {
     'auth.change_password': { paramsTuple?: []; params?: {} }

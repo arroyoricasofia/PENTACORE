@@ -13,6 +13,9 @@ export default class CustomerProfile extends BaseModel {
   declare userId: string
 
   @column()
+  declare xenditCustomerId: string
+
+  @column()
   declare companyName: string | null
 
   @column()
@@ -26,6 +29,9 @@ export default class CustomerProfile extends BaseModel {
 
   @column()
   declare defaultBillingAddressId: string | null
+
+  @column()
+  declare walletBalance: number
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime

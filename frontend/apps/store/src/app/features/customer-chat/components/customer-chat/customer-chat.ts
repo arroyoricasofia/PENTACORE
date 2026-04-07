@@ -32,6 +32,13 @@ interface ReadReceiptPayload {
 }
 
 type TransmitPayload = MessageDto | ReadReceiptPayload;
+type ActiveConversationResponse = ConversationDto | { blocked: true };
+
+function isBlockedConversation(
+  value: ActiveConversationResponse
+): value is { blocked: true } {
+  return typeof value === 'object' && value !== null && 'blocked' in value && value.blocked === true;
+}
 
 @Component({
   selector: 'app-customer-chat',
@@ -57,6 +64,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   isOpen = false;
   isLoading = true;
   isSending = false;
+  isBlocked = false;
 
   conversation: ConversationDto | null = null;
   messages: MessageDto[] = [];
@@ -107,11 +115,23 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
   private loadActiveConversation(): void {
     this.chatApi.getMyActiveConversation().subscribe({
-      next: (conv) => {
-        this.conversation = conv;
-        this.unreadCount = conv.unreadCount ?? 0;
-        this.loadMessages(conv.id);
-        this.subscribeToChannel(conv.id);
+      next: (conv: ActiveConversationResponse) => {
+        if (isBlockedConversation(conv)) {
+          this.isBlocked = true;
+          this.conversation = null;
+          this.messages = [];
+          this.messagesMeta = null;
+          this.isLoading = false;
+          this.cdr.detectChanges();
+          return;
+        }
+
+        const activeConversation = conv as ConversationDto;
+        this.isBlocked = false;
+        this.conversation = activeConversation;
+        this.unreadCount = activeConversation.unreadCount ?? 0;
+        this.loadMessages(activeConversation.id);
+        this.subscribeToChannel(activeConversation.id);
         this.isLoading = false;
         this.cdr.detectChanges();
       },
@@ -126,7 +146,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   private loadMessages(conversationId: string): void {
     this.chatApi.getMessages(conversationId, 1).subscribe({
       next: (res) => {
-        this.messages = res.messages;
+        this.messages = Array.isArray(res.messages) ? res.messages : [];
         this.messagesMeta = res.meta;
         this.currentPage = 1;
         this.shouldScrollToBottom = true;
@@ -150,7 +170,9 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
     this.chatApi.getMessages(this.conversation.id, this.currentPage).subscribe({
       next: (res) => {
-        this.messages = [...res.messages, ...this.messages];
+        const previous = Array.isArray(this.messages) ? this.messages : [];
+        const olderMessages = Array.isArray(res.messages) ? res.messages : [];
+        this.messages = [...olderMessages, ...previous];
         this.messagesMeta = res.meta;
         this.isLoadingOlderMessages = false;
         this.cdr.detectChanges();
@@ -174,7 +196,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   // ── Sending ───────────────────────────────────────────────
 
   sendMessage(): void {
-    if (!this.conversation) return;
+    if (!this.conversation || this.isBlocked) return;
     const body = this.newMessage.trim();
     if (!body && this.selectedFiles.length === 0) return;
 
@@ -182,7 +204,9 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     this.chatApi
       .sendMessage(this.conversation.id, body, this.selectedFiles.length > 0 ? this.selectedFiles : undefined)
       .subscribe({
-        next: () => {
+        next: (message) => {
+          this.upsertMessage(message);
+          this.shouldScrollToBottom = true;
           this.newMessage = '';
           this.selectedFiles = [];
           this.isSending = false;
@@ -230,8 +254,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
         this.activeChannel = streamInfo.channel;
         this.transmitSub = this.transmitService
           .subscribe<TransmitPayload>(streamInfo.channel)
-          .subscribe((payload) => {
-            this.handlePayload(payload);
+          .subscribe({
+            next: (payload) => {
+              this.handlePayload(payload);
+            },
+            error: (error) => {
+              console.error('Chat stream subscription failed', error);
+            },
           });
       },
       error: (err) => console.error('Failed to subscribe to stream', err),
@@ -255,9 +284,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     }
 
     const message = payload as MessageDto;
-    const exists = this.messages.some((m) => m.id === message.id);
-    if (!exists) {
-      this.messages.push(message);
+    if (this.upsertMessage(message)) {
       this.shouldScrollToBottom = true;
 
       if (message.direction === MessageDirection.OUTBOUND) {
@@ -269,6 +296,17 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
       }
     }
     this.cdr.detectChanges();
+  }
+
+  private upsertMessage(message: MessageDto): boolean {
+    const index = this.messages.findIndex((m) => m.id === message.id);
+    if (index >= 0) {
+      this.messages[index] = message;
+      return false;
+    }
+
+    this.messages.push(message);
+    return true;
   }
 
   private cleanupSubscription(): void {

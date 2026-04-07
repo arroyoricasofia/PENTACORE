@@ -11,10 +11,14 @@ import type {
 } from '@pentacore/validators'
 import { AddressService } from '#services/address_service'
 import db from '@adonisjs/lucid/services/db'
+import { PaymentsService } from '#services/payments_service'
 
 @inject()
 export class CustomersService {
-  constructor(protected addressService: AddressService) {}
+  constructor(
+    protected addressService: AddressService,
+    protected payments: PaymentsService
+  ) {}
 
   async customersIndex(request: CustomerIndexRequest) {
     logger.info(`Fetching customers`, request)
@@ -88,6 +92,8 @@ export class CustomersService {
     }
     if (data.contactNo !== undefined) {
       customer.contactNo = data.contactNo
+
+      await this.payments.updateCustomer(customer.id, { phoneNumber: data.contactNo })
     }
     await customer.save()
 
@@ -150,7 +156,6 @@ export class CustomersService {
 
   async updateCustomerAddress(userId: string, addressId: string, data: AddressUpdateRequest) {
     logger.info('Updating customer address', { userId, addressId, data })
-    // Verify ownership
     await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
 
     return await this.addressService.updateAddress(addressId, data)
@@ -164,7 +169,6 @@ export class CustomersService {
       .preload('customerProfile')
       .firstOrFail()
 
-    // Verify ownership before setting
     await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
 
     if (customer.customerProfile) {

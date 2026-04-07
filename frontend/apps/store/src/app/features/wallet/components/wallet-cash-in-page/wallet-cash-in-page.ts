@@ -14,8 +14,8 @@ import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
-
-export type CashInMethod = 'maya_gcash' | 'bank_transfer' | 'credit_debit';
+import { WalletApiService } from '../../services/wallet-api';
+import { EWalletChannelCode } from '@pentacore/models';
 
 @Component({
   selector: 'app-wallet-cash-in-page',
@@ -34,31 +34,26 @@ export type CashInMethod = 'maya_gcash' | 'bank_transfer' | 'credit_debit';
 export class WalletCashInPage implements OnChanges {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
-  @Output() cashInCompleted = new EventEmitter<{ amount: number; method: CashInMethod }>();
+  @Output() cashInCompleted = new EventEmitter<void>();
 
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
+  private walletApi = inject(WalletApiService);
 
   step: 1 | 2 = 1;
   amountForm!: FormGroup;
   formSubmitted = false;
-  selectedMethod: CashInMethod | null = null;
+  selectedChannel: EWalletChannelCode | null = null;
   methodSubmitted = false;
+  submitting = false;
 
-  readonly MIN_AMOUNT = 2000;
+  readonly MIN_AMOUNT = 100;
 
-  methods: { value: CashInMethod; label: string; icons: string[] }[] = [
-    { value: 'maya_gcash', label: 'Maya/Gcash', icons: [] },
-    {
-      value: 'bank_transfer',
-      label: 'Bank Transfer',
-      icons: ['assets/icons/bdo.png', 'assets/icons/bpi.png', 'assets/icons/unionbank.png'],
-    },
-    {
-      value: 'credit_debit',
-      label: 'Credit/Debit Card',
-      icons: ['assets/icons/card-mastercard.png', 'assets/icons/card-visa.png'],
-    },
+  channels: { value: EWalletChannelCode; label: string }[] = [
+    { value: EWalletChannelCode.GCASH, label: 'GCash' },
+    { value: EWalletChannelCode.MAYA, label: 'Maya' },
+    { value: EWalletChannelCode.GRABPAY, label: 'GrabPay' },
+    { value: EWalletChannelCode.SHOPEEPAY, label: 'ShopeePay' },
   ];
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -66,7 +61,8 @@ export class WalletCashInPage implements OnChanges {
       this.step = 1;
       this.formSubmitted = false;
       this.methodSubmitted = false;
-      this.selectedMethod = 'maya_gcash';
+      this.submitting = false;
+      this.selectedChannel = EWalletChannelCode.GCASH;
       this.amountForm = this.fb.group({
         amount: [null, [Validators.required, Validators.min(this.MIN_AMOUNT)]],
       });
@@ -107,17 +103,39 @@ export class WalletCashInPage implements OnChanges {
 
   onCashIn(): void {
     this.methodSubmitted = true;
-    if (!this.selectedMethod) return;
+    if (!this.selectedChannel) return;
 
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Cash In Successful',
-      detail: `₱${this.amount.toLocaleString('en', { minimumFractionDigits: 2 })} has been added to your wallet.`,
-      life: 5000,
+    this.submitting = true;
+
+    this.walletApi.topUp(this.amount, this.selectedChannel).subscribe({
+      next: (res) => {
+        this.submitting = false;
+
+        const redirectUrl = res.actions?.find((a) => a.urlType === 'WEB' || a.urlType === 'MOBILE' || a.urlType === 'DEEPLINK')?.url;
+
+        if (redirectUrl) {
+          window.location.href = redirectUrl;
+        } else {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Top-up Initiated',
+            detail: 'Your top-up request has been submitted.',
+            life: 5000,
+          });
+          this.cashInCompleted.emit();
+          this.visibleChange.emit(false);
+        }
+      },
+      error: () => {
+        this.submitting = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Top-up Failed',
+          detail: 'Something went wrong. Please try again.',
+          life: 5000,
+        });
+      },
     });
-
-    this.cashInCompleted.emit({ amount: this.amount, method: this.selectedMethod });
-    this.visibleChange.emit(false);
   }
 
   onClose(): void {

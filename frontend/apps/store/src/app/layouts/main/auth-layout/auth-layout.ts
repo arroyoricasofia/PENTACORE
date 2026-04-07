@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import {Router, RouterLink, RouterOutlet} from '@angular/router';
+import {Router, RouterOutlet} from '@angular/router';
 import { Menubar } from 'primeng/menubar';
 import { MenuItem, PrimeTemplate } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
@@ -7,7 +7,7 @@ import {AuthService} from '../../../core/services/auth-service';
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, Menubar, RouterLink, PrimeTemplate, Dialog],
+  imports: [RouterOutlet, Menubar, PrimeTemplate, Dialog],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })

@@ -286,6 +286,11 @@ router
     router.patch('notifications/:id/read', [controllers.Notifications, 'markAsRead'])
     router.patch('notifications/read-all', [controllers.Notifications, 'markAllAsRead'])
     router.delete('notifications/:id', [controllers.Notifications, 'destroy'])
+
+    // Wallets
+    router.get('wallet', [controllers.Wallets, 'index'])
+    router.post('wallet/topup', [controllers.Wallets, 'topUp'])
+    router.post('wallet/withdraw', [controllers.Wallets, 'withdraw'])
   })
   .use(middleware.auth())
 
@@ -347,9 +352,12 @@ router
   })
   .use(middleware.auth())
 
-// Facebook Webhooks (public)
+// Facebook Webhooks
 router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
+
+// Xendit Webhooks
+router.post('/webhooks/xendit', [controllers.XenditWebhooks, 'receive'])
 
 // Sales
 router

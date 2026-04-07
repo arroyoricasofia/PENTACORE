@@ -8,7 +8,7 @@ import { environment } from '../../../environments/environment';
   providedIn: 'root',
 })
 export class TransmitService implements OnDestroy {
-  private transmit: Transmit | null = null;
+  private readonly transmit: Transmit | null = null;
   private activeSubscriptions = new Map<string, Subscription>();
   private platformId = inject(PLATFORM_ID);
 
@@ -39,16 +39,21 @@ export class TransmitService implements OnDestroy {
       subject.next(message);
     });
 
-    subscription.create().then(() => {
-      this.activeSubscriptions.set(channel, subscription);
-    });
+    subscription
+      .create()
+      .then(() => {
+        this.activeSubscriptions.set(channel, subscription);
+      })
+      .catch((error: unknown) => {
+        subject.error(error);
+      });
 
     return subject.asObservable();
   }
 
   unsubscribe(channel: string): void {
     if (!this.transmit) return;
-    
+
     const subscription = this.activeSubscriptions.get(channel);
     if (subscription) {
       subscription.delete().then(() => {

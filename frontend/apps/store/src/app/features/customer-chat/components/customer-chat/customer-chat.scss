@@ -166,7 +166,7 @@
   font-size: 0.875rem;
   word-break: break-word;
 
-  &.inbound,
+  &.outbound,
   &.system {
     align-self: flex-start;
     background: #fff;
@@ -185,7 +185,7 @@
     }
   }
 
-  &.outbound {
+  &.inbound {
     align-self: flex-end;
     background: #1a56db;
     color: #fff;

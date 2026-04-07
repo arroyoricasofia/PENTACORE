@@ -562,6 +562,8 @@ export class CustomerProfileSchema extends BaseModel {
     'defaultPaymentMethod',
     'defaultShippingAddressId',
     'defaultBillingAddressId',
+    'walletBalance',
+    'xenditCustomerId',
     'createdAt',
     'updatedAt',
   ] as const
@@ -580,6 +582,10 @@ export class CustomerProfileSchema extends BaseModel {
   declare defaultShippingAddressId: string | null
   @column()
   declare defaultBillingAddressId: string | null
+  @column()
+  declare walletBalance: string
+  @column()
+  declare xenditCustomerId: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1793,6 +1799,39 @@ export class VariationSchema extends BaseModel {
   declare buyingPrice: string | null
 }
 
+export class WalletTransactionSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'userId',
+    'type',
+    'amount',
+    'balanceAfter',
+    'referenceId',
+    'description',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = WalletTransactionSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare userId: string
+  @column()
+  declare type: string
+  @column()
+  declare amount: string
+  @column()
+  declare balanceAfter: string
+  @column()
+  declare referenceId: string | null
+  @column()
+  declare description: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class WarehouseReleaseQueueSchema extends BaseModel {
   static $columns = [
     'id',
@@ -1827,7 +1866,7 @@ export class WarehouseReleaseQueueSchema extends BaseModel {
 }
 
 export class WarehouseScopeSchema extends BaseModel {
-  static $columns = ['userId', 'warehouseId', 'createdAt'] as const
+  static $columns = ['userId', 'warehouseId', 'createdAt', 'role'] as const
   $columns = WarehouseScopeSchema.$columns
   @column()
   declare userId: string
@@ -1835,6 +1874,8 @@ export class WarehouseScopeSchema extends BaseModel {
   declare warehouseId: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare role: string | null
 }
 
 export class WarehouseStockBatchSchema extends BaseModel {

@@ -13,6 +13,8 @@ export default class extends BaseSchema {
       table.enum('default_payment_method', Object.values(PaymentMethod))
       table.uuid('default_shipping_address_id').references('addresses.id')
       table.uuid('default_billing_address_id').references('addresses.id')
+      table.decimal('wallet_balance', 12, 2).defaultTo(0).notNullable()
+      table.string('xendit_customer_id').nullable()
       table.timestamp('created_at', { useTz: true }).notNullable()
       table.timestamp('updated_at', { useTz: true }).notNullable()
     })

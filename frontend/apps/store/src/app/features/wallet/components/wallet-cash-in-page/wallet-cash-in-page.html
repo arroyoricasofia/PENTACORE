@@ -23,7 +23,7 @@
         <button class="close-btn back" type="button" (click)="onBack()">
           <i class="pi pi-angle-left"></i>
         </button>
-        <span class="dialog-title">Select Cash In Method</span>
+        <span class="dialog-title">Select E-Wallet</span>
       </div>
     }
   </ng-template>
@@ -72,34 +72,22 @@
         </div>
 
         <div class="methods-list">
-          @for (method of methods; track method.value) {
+          @for (channel of channels; track channel.value) {
             <div
               class="method-row"
-              [class.selected]="selectedMethod === method.value"
+              [class.selected]="selectedChannel === channel.value"
               role="button"
               tabindex="0"
-              (click)="selectedMethod = method.value"
-              (keydown.enter)="selectedMethod = method.value"
-              (keydown.space)="selectedMethod = method.value"
+              (click)="selectedChannel = channel.value"
+              (keydown.enter)="selectedChannel = channel.value"
+              (keydown.space)="selectedChannel = channel.value"
             >
               <div class="method-info">
-                <span class="method-label">{{ method.label }}</span>
-                @if (method.icons.length > 0) {
-                  <div class="method-icons">
-                    @for (icon of method.icons; track icon) {
-                      <img
-                        [src]="icon"
-                        class="method-icon"
-                        [alt]="method.label"
-                        onerror="this.style.display = 'none'"
-                      />
-                    }
-                  </div>
-                }
+                <span class="method-label">{{ channel.label }}</span>
               </div>
 
               <div class="method-radio">
-                @if (selectedMethod === method.value) {
+                @if (selectedChannel === channel.value) {
                   <div class="radio-selected">
                     <div class="radio-dot"></div>
                   </div>
@@ -111,8 +99,8 @@
           }
         </div>
 
-        @if (methodSubmitted && !selectedMethod) {
-          <span class="error-msg">Please select a payment method.</span>
+        @if (methodSubmitted && !selectedChannel) {
+          <span class="error-msg">Please select an e-wallet provider.</span>
         }
       </div>
     }
@@ -123,7 +111,13 @@
       @if (step === 1) {
         <p-button label="Proceed" styleClass="btn-proceed" (onClick)="onProceed()" />
       } @else if (step === 2) {
-        <p-button label="Cash In" styleClass="btn-proceed" (onClick)="onCashIn()" />
+        <p-button
+          label="Cash In"
+          styleClass="btn-proceed"
+          [loading]="submitting"
+          [disabled]="submitting"
+          (onClick)="onCashIn()"
+        />
       }
     </div>
   </ng-template>

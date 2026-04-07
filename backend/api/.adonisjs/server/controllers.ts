@@ -51,5 +51,7 @@ export const controllers = {
   TransferOrders: () => import('#controllers/transfer_orders_controller'),
   ValueCoupons: () => import('#controllers/value_coupons_controller'),
   Variations: () => import('#controllers/variations_controller'),
+  Wallets: () => import('#controllers/wallets_controller'),
   Warehouses: () => import('#controllers/warehouses_controller'),
+  XenditWebhooks: () => import('#controllers/xendit_webhooks_controller'),
 }
