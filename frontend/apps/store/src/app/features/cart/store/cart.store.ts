@@ -268,7 +268,7 @@ export const CartStore = signalStore(
         if (
           event.type === AuthEventType.LOGIN ||
           event.type === AuthEventType.REGISTER ||
-          (event.type === AuthEventType.CHECK_AUTH && event.user)
+          event.type === AuthEventType.CHECK_AUTH
         ) {
           store.loadItems();
         }

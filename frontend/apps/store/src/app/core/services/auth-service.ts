@@ -1,5 +1,5 @@
 import {computed, inject, Injectable, PLATFORM_ID, signal} from '@angular/core'
-import {finalize, of, Subject, switchMap, tap} from 'rxjs'
+import {finalize, of, ReplaySubject, switchMap, tap} from 'rxjs'
 import { User } from '@pentacore/models'
 import { ChangePasswordRequest, LoginRequest, RegisterRequest, UpdateCustomerRequest } from '@pentacore/validators'
 import {AuthApiService} from '../../features/auth/services/auth-api';
@@ -19,7 +19,7 @@ export class AuthService {
 
   private authApi = inject(AuthApiService)
 
-  private authEvents$ = new Subject<{ type: AuthEventType; user: User | null }>()
+  private authEvents$ = new ReplaySubject<{ type: AuthEventType; user: User | null }>(1)
   authEvents = this.authEvents$.asObservable()
 
   private _currentUser = signal<User | null>(null)
