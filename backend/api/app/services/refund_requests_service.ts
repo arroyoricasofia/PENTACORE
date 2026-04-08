@@ -454,6 +454,26 @@ export class RefundRequestsService {
     return this.formatPayload(refundRequest) as RefundRequest
   }
 
+  async markAsUnderReview(id: number) {
+    logger.info('RefundRequestsService markAsUnderReview called', { id })
+    const refundRequest = await RefundRequest.findOrFail(id)
+
+    if (refundRequest.status !== RefundRequestStatus.PENDING) {
+      // If already under_review, just return without error
+      if (refundRequest.status === RefundRequestStatus.UNDER_REVIEW) {
+        return this.formatPayload(refundRequest) as RefundRequest
+      }
+      throw new Error(
+        `Cannot mark refund request ${id} as under review: status is ${refundRequest.status}`
+      )
+    }
+
+    refundRequest.status = RefundRequestStatus.UNDER_REVIEW
+    await refundRequest.save()
+
+    return this.formatPayload(refundRequest) as RefundRequest
+  }
+
   async complete(id: number) {
     logger.info('RefundRequestsService complete called', { id })
     const refundRequest = await RefundRequest.findOrFail(id)

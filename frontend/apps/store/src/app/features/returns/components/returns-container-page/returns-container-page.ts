@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, inject, OnInit, signal, PLATFORM_ID } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { RefundRequest, RefundRequestStatus } from '@pentacore/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -27,6 +27,7 @@ export class ReturnsContainerPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private returnsApiService = inject(ReturnsApiService);
+  private platformId = inject(PLATFORM_ID);
  
   returnId: string | null = null;
   activeTab: 0 | 1 = 0;
@@ -36,7 +37,7 @@ export class ReturnsContainerPage implements OnInit {
   ngOnInit(): void {
     this.returnId = this.route.snapshot.paramMap.get('return_id');
    
-    if (this.returnId) {
+    if (this.returnId && isPlatformBrowser(this.platformId)) {
       this.loadReturn(Number(this.returnId));
     }
 
@@ -54,8 +55,12 @@ export class ReturnsContainerPage implements OnInit {
       next: (res) => {
         this.refundRequest.set(res);
       },
-      error: () => {
-        this.router.navigate(['/error/404']);
+      error: (err) => {
+        if (err.status === 404) {
+          this.router.navigate(['/error/404']);
+        } else {
+          console.error('Failed to load return details:', err);
+        }
       }
     });
   }

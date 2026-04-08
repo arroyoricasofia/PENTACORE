@@ -116,6 +116,18 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
+  async underReview({ params, response }: HttpContext) {
+    logger.info('RefundRequestsController underReview called', { params })
+    const id = z.coerce.number().safeParse(params.id)
+
+    if (!id.success) {
+      return response.badRequest(id.error)
+    }
+
+    const result = await this.service.markAsUnderReview(id.data)
+    return response.ok({ data: result })
+  }
+
   async complete({ params, response }: HttpContext) {
     logger.info('RefundRequestsController complete called', { params })
     const id = z.coerce.number().safeParse(params.id)

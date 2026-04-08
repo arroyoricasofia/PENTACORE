@@ -99,6 +99,14 @@ export class RequestDetailsPage implements OnInit {
         });
       }
     });
+
+    // ASSIGNMENT TRIGGER: Automatically mark a PENDING refund as UNDER_REVIEW when it is first viewed by staff.
+    effect(() => {
+      const refund = this.store.selectedRefund();
+      if (refund && refund.status === RefundRequestStatus.PENDING) {
+        this.store.markAsUnderReview(Number(refund.id));
+      }
+    });
   }
 
   ngOnInit() {

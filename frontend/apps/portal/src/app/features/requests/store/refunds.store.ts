@@ -195,5 +195,28 @@ export const RefundsStore = signalStore(
         )
       )
     ),
+
+    markAsUnderReview: rxMethod<number>(
+      pipe(
+        // We don't necessarily need a full loading indicator for this background update, 
+        // but we'll include basic error handling.
+        switchMap((id) =>
+          api.markAsUnderReview(id).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, {
+                  selectedRefund: response.data,
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  error: err.message || 'Failed to mark refund request as under review',
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
   }))
 );
