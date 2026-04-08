@@ -28,16 +28,22 @@ describe('StockMovementsPage', () => {
     component = fixture.componentInstance;
   });
 
-  afterEach(() => httpMock.verify());
+  afterEach(() => {
+    httpMock.verify();
+  });
 
   it('should create', async () => {
     fixture.detectChanges();
-
-    // Advance for debounceTime(250) in store using a manual delay since we avoid fakeAsync
+    
+    // Wait for debounceTime in store
     await new Promise((resolve) => setTimeout(resolve, 300));
+    await fixture.whenStable();
 
     // Flush any HTTP requests fired by the store's load effect
-    httpMock.match(() => true).forEach((req) => req.flush({ data: [], meta: {} }));
+    const requests = httpMock.match((req) => req.url.includes('inventory/stock-movement'));
+    if (requests.length > 0) {
+      requests.forEach((req) => req.flush({ data: [], meta: {} }));
+    }
 
     await fixture.whenStable();
     fixture.detectChanges();

@@ -1,1 +1,8 @@
-<p>server-error works!</p>
+<div class="error-container">
+  <div class="error-content">
+    <h1 class="error-code">500</h1>
+    <p class="error-title">Internal Server Error</p>
+    <p class="error-message">We're experiencing some technical difficulties. Please try again later.</p>
+    <p-button [outlined]="true" label="Go Back" (onClick)="goBack()" />
+  </div>
+</div>

@@ -44,9 +44,8 @@ describe('CreateEventPage', () => {
     component = fixture.componentInstance;
   });
 
-  it('should create', async () => {
+  it('should create', () => {
     fixture.detectChanges();
-    await fixture.whenStable();
     expect(component).toBeTruthy();
   });
 });
