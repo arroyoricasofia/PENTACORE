@@ -44,8 +44,9 @@ interface SelectOption {
 interface OrderInfo {
   id: string;
   mode: OrderMode;
-  warehouseId: string;
   source: string;
+  warehouseId: string;
+  warehouseName?: string;
   status: InventoryOrderStatus;
 }
 
@@ -279,6 +280,7 @@ export class ReceivingDetailsPage implements OnInit {
       mode,
       source,
       warehouseId: order.warehouseId,
+      warehouseName: order.warehouse?.name,
       status: order.status,
     };
 

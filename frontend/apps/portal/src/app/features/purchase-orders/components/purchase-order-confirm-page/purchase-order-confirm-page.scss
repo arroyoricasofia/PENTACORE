@@ -1,0 +1,332 @@
+.confirmPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 5rem;
+}
+
+// ── Page Title ─────────────────────────────────────────────
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  p {
+    font-size: 22px;
+    font-weight: 600;
+  }
+}
+
+.topSection {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.infoCard,
+.detailsCard,
+.section {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.infoCard {
+  flex: 1;
+  min-width: 280px;
+  max-width: 520px;
+}
+
+.detailsCard {
+  flex: 1;
+  min-width: 280px;
+}
+
+.cardTitle {
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.formRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  &.noteRow {
+    align-items: flex-start;
+  }
+}
+
+.formLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  white-space: nowrap;
+  min-width: 120px;
+}
+
+.formValue {
+  font-size: 0.875rem;
+  color: #111827;
+}
+
+.noteText {
+  white-space: pre-wrap;
+  background: #f9fafb;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #f3f4f6;
+  margin: 0;
+}
+
+.detailsGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.detailRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.detailLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  white-space: nowrap;
+  min-width: 160px;
+}
+
+.field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.proformaInput {
+  min-width: 250px;
+  font-size: 0.875rem;
+}
+
+// ── Items Section ──────────────────────────────────────────
+.itemsSection {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.itemsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.itemsTitle {
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.itemsSubtitle {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.itemsTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tableHeaderRow {
+  background-color: #dbeafe;
+
+  th {
+    padding: 0.65rem 1rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    text-align: left;
+
+    &.colRequested,
+    &.colAmount,
+    &.colUnit,
+    &.colCurrentSupply {
+      text-align: center;
+    }
+  }
+}
+
+.tableRow {
+  border-bottom: 1px solid #f3f4f6;
+
+  td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+    font-size: 0.875rem;
+  }
+
+  &:hover td {
+    background: #fafafa;
+  }
+}
+
+.colProduct {
+  width: 30%;
+}
+.colRequested {
+  width: 12%;
+  text-align: center;
+}
+.colAmount {
+  width: 22%;
+  text-align: center;
+}
+.colUnit {
+  width: 12%;
+  text-align: center;
+}
+.colCurrentSupply {
+  width: 12%;
+  text-align: center;
+}
+
+.itemName {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemVariant {
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemSku {
+  font-size: 0.72rem;
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+  margin: 0;
+}
+
+.requestedBadge {
+  display: inline-block;
+  background: #f3f4f6;
+  color: #374151;
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+}
+
+::ng-deep .amountInput {
+  width: 150px !important;
+}
+
+.amount-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.emptyItemsRow {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+// ── Footer ─────────────────────────────────────────────────
+.formFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  background: #fff;
+  padding: 0.875rem 1.5rem;
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 210px;
+  border-top: 1px solid #e5e7eb;
+  z-index: 10;
+}
+
+.confirmBtn {
+  :deep(.p-button) {
+    background-color: #1e3a5f !important;
+    border-color: #1e3a5f !important;
+    font-weight: 600;
+
+    &:hover {
+      background-color: #1e3060 !important;
+    }
+  }
+}
+
+.error-msg {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--p-red-300);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+// ── Load States ────────────────────────────────────────────
+.loadStateCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.loadStateTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.loadStateMessage {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+.loadStateActions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1024px) {
+  .formRow,
+  .detailRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .formLabel,
+  .detailLabel {
+    min-width: 0;
+  }
+
+  .formFooter {
+    left: 0;
+  }
+}

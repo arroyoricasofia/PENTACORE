@@ -3,30 +3,29 @@ import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 
 import { CreateReceivingPage } from './create-receiving-page';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { PurchaseOrderApiService } from '../../services/purchase-order-api';
 import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { MessageService, ConfirmationService, Confirmation } from 'primeng/api';
+import { SupplyType } from '@pentacore/models';
 
 describe('CreateReceivingPage', () => {
   let component: CreateReceivingPage;
   let fixture: ComponentFixture<CreateReceivingPage>;
+  let transferCreateSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     const mockWarehouseApi = {
       getAll: () => of([]),
     };
 
-    const mockPurchaseOrderApi = {
-      create: () => of({ id: 'po-1' }),
-    };
-
     const mockTransferOrderApi = {
-      create: () => of({ id: 'to-1' }),
+      create: vi.fn(() => of({ id: 'to-1' })),
     };
+    transferCreateSpy = mockTransferOrderApi.create;
 
     const mockInventoryApi = {
       get: () => of({ good: 10, semiDamaged: 0, damaged: 0, reserved: 0 }),
@@ -46,7 +45,6 @@ describe('CreateReceivingPage', () => {
         provideRouter([]),
         provideAnimationsAsync('noop'),
         { provide: WarehouseApiService, useValue: mockWarehouseApi },
-        { provide: PurchaseOrderApiService, useValue: mockPurchaseOrderApi },
         { provide: TransferOrderApiService, useValue: mockTransferOrderApi },
         { provide: InventoryApiService, useValue: mockInventoryApi },
         { provide: MessageService, useValue: mockMessageService },
@@ -62,5 +60,33 @@ describe('CreateReceivingPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should create transfer order on confirm when form is valid', () => {
+    component.selectedWarehouse = 'warehouse-a';
+    component.selectedSource = 'warehouse-b';
+    component.expectedArrival = new Date('2026-04-10');
+    component.orderNote = 'test note';
+    component.items = [
+      {
+        rowId: '1',
+        variationId: 10,
+        inventoryId: 100,
+        productName: 'Product 1',
+        variant: 'Variant A',
+        sku: 'SKU-1',
+        amount: 2,
+        unit: 'Units',
+        supplyType: SupplyType.GOOD,
+        previousSupplyType: SupplyType.GOOD,
+        isDisabled: false,
+        destinationStock: { good: 0, semiDamaged: 0, damaged: 0, reserved: 0 },
+        sourceStock: { good: 10, semiDamaged: 0, damaged: 0, reserved: 0 },
+      },
+    ];
+
+    component.onConfirm();
+
+    expect(transferCreateSpy).toHaveBeenCalled();
   });
 });

@@ -3,6 +3,7 @@ import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Budgeting from '#models/budgeting'
 import InventoryOrder from '#models/inventory_order'
+import PurchaseRequisition from '#models/purchase_requisition'
 
 export default class PurchaseOrder extends BaseModel {
   @column({ isPrimary: true })
@@ -10,6 +11,9 @@ export default class PurchaseOrder extends BaseModel {
 
   @column()
   declare inventoryOrderId: string
+
+  @column()
+  declare purchaseRequisitionId: string | null
 
   @column()
   declare budgetingId: number | null
@@ -25,4 +29,7 @@ export default class PurchaseOrder extends BaseModel {
 
   @belongsTo(() => Budgeting, { foreignKey: 'budgetingId' })
   declare budgeting: BelongsTo<typeof Budgeting>
+
+  @belongsTo(() => PurchaseRequisition)
+  declare purchaseRequisition: BelongsTo<typeof PurchaseRequisition>
 }

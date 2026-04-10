@@ -14,20 +14,6 @@
       <div class="cardTitle">Create New Receive Request</div>
 
       <div class="formRow">
-        <span class="formLabel">Type:</span>
-        <div class="typeToggle">
-          <p-selectbutton
-            [options]="orderTypeOptions"
-            [(ngModel)]="orderType"
-            optionLabel="label"
-            optionValue="value"
-            (onChange)="setOrderType($event.value)"
-            [allowEmpty]="false"
-          />
-        </div>
-      </div>
-
-      <div class="formRow">
         <span class="formLabel">Warehouse:</span>
         <div class="field-wrap">
           <p-select
@@ -60,35 +46,23 @@
 
       <div class="detailsGrid">
         <div class="detailRow">
-          @if (orderType === 'transfer') {
-            <span class="detailLabel">Source:</span>
-            <div class="field-wrap">
-              <p-select
-                [options]="warehouseSourceOptions"
-                [(ngModel)]="selectedSource"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Select warehouse source"
-                class="detailSelect"
-                [invalid]="isSourceInvalid"
-              />
-              @if (isSourceInvalid) {
-              <span class="error-msg">
-                <i class="pi pi-exclamation-circle"></i> Source is required
-              </span>
-              }
-            </div>
-          } @else {
-            <span class="detailLabel">Proformative Invoice No:</span>
-            <div class="field-wrap">
-              <input pInputText [(ngModel)]="orderName" class="w-full" [ngClass]="{'ng-invalid': isNameInvalid, 'ng-dirty': isNameInvalid}" placeholder="Enter invoice number" />
-              @if (isNameInvalid) {
-              <span class="error-msg">
-                <i class="pi pi-exclamation-circle"></i> Proforma Invoice Number is required
-              </span>
-              }
-            </div>
-          }
+          <span class="detailLabel">Source:</span>
+          <div class="field-wrap">
+            <p-select
+              [options]="warehouseSourceOptions"
+              [(ngModel)]="selectedSource"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select warehouse source"
+              class="detailSelect"
+              [invalid]="isSourceInvalid"
+            />
+            @if (isSourceInvalid) {
+            <span class="error-msg">
+              <i class="pi pi-exclamation-circle"></i> Source is required
+            </span>
+            }
+          </div>
         </div>
 
 
@@ -139,19 +113,13 @@
       <thead>
         <tr class="tableHeaderRow">
           <th class="colProduct">Product</th>
-          <th class="colAmount">
-            {{ orderType === 'order' ? 'Order Amount' : 'Transfer Amount' }}
-          </th>
-          @if (orderType === 'transfer') {
+          <th class="colAmount">Transfer Amount</th>
           <th class="colSupply">Supply</th>
-          }
           <th class="colUnit">Unit</th>
           <th class="colCurrentSupply">Current Supply</th>
-          @if (orderType === 'transfer') {
           <th class="colWarehouseSupply">
             {{ selectedSourceName || 'Warehouse' }} Supply
           </th>
-          }
           <th class="colActions"></th>
         </tr>
       </thead>
@@ -169,7 +137,7 @@
                   [(ngModel)]="item.amount"
                   [showButtons]="true"
                   [min]="0"
-                  [max]="orderType === 'transfer' ? getSourceStock(item) : undefined"
+                  [max]="getSourceStock(item)"
                   [disabled]="item.isDisabled"
                   size="small"
                   (ngModelChange)="onItemChange(item)"
@@ -179,13 +147,11 @@
                 @if (isAmountInvalid(item)) {
                 <span class="error-msg">
                   <i class="pi pi-exclamation-circle"></i>
-                  {{ (orderType === 'transfer' && item.amount >
-                  getSourceStock(item)) ? 'Exceeds stock' : 'Required' }}
+                  {{ item.amount > getSourceStock(item) ? 'Exceeds stock' : 'Required' }}
                 </span>
                 }
               </div>
             </td>
-            @if (orderType === 'transfer') {
             <td class="colSupply">
               <p-select
                 [options]="supplyTypeOptions"
@@ -197,10 +163,8 @@
                 (onChange)="onSupplyTypeChange(item, $event.value)"
               />
             </td>
-            }
             <td class="colUnit">{{ item.unit }}</td>
             <td class="colCurrentSupply">{{ getDisplayStock(item) }}</td>
-            @if (orderType === 'transfer') {
             <td class="colWarehouseSupply">
               <div class="warehouseSupplyCell">
                 <span>{{ getSourceStock(item) }}</span>
@@ -211,7 +175,6 @@
                 }
               </div>
             </td>
-            }
             <td class="colActions">
               <p-button
                 icon="pi pi-trash"
@@ -266,7 +229,7 @@
       (onClick)="onSave()"
     />
     <p-button
-      [label]="orderType === 'order' ? 'Confirm Order' : 'Confirm Transfer'"
+      label="Confirm Transfer"
       severity="primary"
       (onClick)="onConfirm()"
       class="confirmBtn"
@@ -277,7 +240,7 @@
 <app-select-from-needed-modal
   [visible]="showSelectFromNeededModal"
   [warehouseId]="selectedWarehouse"
-  [isTransferOrder]="orderType === 'transfer'"
+  [isTransferOrder]="true"
   (visibleChange)="showSelectFromNeededModal = $event"
   (itemsSelected)="onNeededAdded($event)"
 />
@@ -285,7 +248,7 @@
 <app-select-from-inventory-modal
   [visible]="showSelectFromInventoryModal"
   [warehouseId]="selectedWarehouse"
-  [isTransferOrder]="orderType === 'transfer'"
+  [isTransferOrder]="true"
   (visibleChange)="showSelectFromInventoryModal = $event"
   (itemsSelected)="onInventoryAdded($event)"
 />

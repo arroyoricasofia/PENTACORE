@@ -13,10 +13,12 @@ import InventoryOrdersService from '#services/inventory_orders_service'
 import {
   InventoryOrderStatus,
   InventoryOrderType,
+  PurchaseRequisitionStatus,
   StockMovementTransaction,
   StockMovementReference,
 } from '@pentacore/models'
 import PurchaseOrder from '#models/purchase_order'
+import PurchaseRequisition from '#models/purchase_requisition'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
 
@@ -69,9 +71,29 @@ export default class PurchaseOrdersService {
       const purchaseOrder = await PurchaseOrder.create(
         {
           inventoryOrderId: order.id,
+          purchaseRequisitionId: request.purchaseRequisitionId,
         },
         { client: trx }
       )
+
+      const requisition = await PurchaseRequisition.findOrFail(request.purchaseRequisitionId, {
+        client: trx,
+      })
+
+      if (requisition.status !== PurchaseRequisitionStatus.PENDING) {
+        throw new Exception('This purchase requisition has already been processed or cancelled.', {
+          status: 400,
+        })
+      }
+
+      requisition.status = PurchaseRequisitionStatus.COMPLETED
+      requisition.useTransaction(trx)
+      await requisition.save()
+
+      logger.info('Source purchase requisition marked as completed', {
+        purchaseRequisitionId: request.purchaseRequisitionId,
+        purchaseOrderId: purchaseOrder.id,
+      })
 
       logger.info('Purchase order record persisted', {
         purchaseOrderId: purchaseOrder.id,

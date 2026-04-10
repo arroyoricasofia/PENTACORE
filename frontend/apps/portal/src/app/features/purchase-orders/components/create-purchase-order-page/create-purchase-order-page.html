@@ -1,0 +1,184 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="createOrderPage">
+  <div class="pageTitle">
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (click)="navigateToOrders()"
+    />
+    <p>Create Purchase Requisition</p>
+  </div>
+
+  <div class="topSection">
+    <div class="requestCard">
+      <div class="cardTitle">Requisition Details</div>
+
+      <div class="formRow">
+        <span class="formLabel">Warehouse:</span>
+        <div class="field-wrap">
+          <p-select
+            [options]="warehouseOptions"
+            [(ngModel)]="selectedWarehouse"
+            optionLabel="label"
+            optionValue="value"
+            class="warehouseSelect"
+            [invalid]="isWarehouseInvalid"
+            (ngModelChange)="onWarehouseChange()"
+            placeholder="Select warehouse"
+            appendTo="body"
+          >
+            <ng-template #selectedItem let-item>
+              <div class="warehouseItem">
+                <i class="pi pi-building"></i>
+                <span>{{ item?.label }}</span>
+              </div>
+            </ng-template>
+          </p-select>
+          @if (isWarehouseInvalid) {
+          <span class="error-msg">
+            <i class="pi pi-exclamation-circle"></i> Warehouse is required
+          </span>
+          }
+        </div>
+      </div>
+
+      <div class="formRow twoCol">
+        <span class="formLabel">Note:</span>
+        <div class="field-wrap w-full">
+          <textarea
+            pTextarea
+            [(ngModel)]="orderNote"
+            rows="3"
+            class="w-full"
+            placeholder="Optional note..."
+          ></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="itemsSection">
+    <div class="itemsHeader">
+      <span class="itemsTitle">Items</span>
+      <p-button
+        label="Select From Needed Supplies"
+        icon="pi pi-plus"
+        severity="primary"
+        size="small"
+        (onClick)="onSelectFromNeeded()"
+        class="suppliesBtn"
+      />
+    </div>
+
+    <table class="itemsTable">
+      <thead>
+        <tr class="tableHeaderRow">
+          <th class="colProduct">Product</th>
+          <th class="colAmount">Request Amount</th>
+          <th class="colUnit">Unit</th>
+          <th class="colCurrentSupply">Current Supply</th>
+          <th class="colActions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of items; track item.rowId) {
+          <tr class="tableRow">
+            <td class="colProduct">
+              <p class="itemName">{{ item.productName }}</p>
+              <p class="itemVariant">{{ item.variant }}</p>
+              <p class="itemSku">{{ item.sku }}</p>
+            </td>
+            <td class="colAmount">
+              <div class="amount-field">
+                <p-inputnumber
+                  [(ngModel)]="item.amount"
+                  [showButtons]="true"
+                  [min]="0"
+                  size="small"
+                  inputStyleClass="amountInput"
+                  [invalid]="isAmountInvalid(item)"
+                />
+                @if (isAmountInvalid(item)) {
+                <span class="error-msg">
+                  <i class="pi pi-exclamation-circle"></i> Required
+                </span>
+                }
+              </div>
+            </td>
+            <td class="colUnit">{{ item.unit }}</td>
+            <td class="colCurrentSupply">{{ getDisplayStock(item) }}</td>
+            <td class="colActions">
+              <p-button
+                icon="pi pi-trash"
+                [text]="true"
+                severity="danger"
+                size="small"
+                (onClick)="removeItem(item.rowId)"
+              />
+            </td>
+          </tr>
+        }
+
+        <tr class="chooseItemRow">
+          <td colspan="5">
+            <div class="choose-item-wrap">
+              <p-button
+                label="Choose item"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="onChooseItem()"
+                class="chooseItemBtn"
+              />
+              @if (isItemsEmpty) {
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i> At least one item is
+                required
+              </span>
+              }
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="totalRow">
+      <span class="totalLabel">Total</span>
+    </div>
+  </div>
+
+  <div class="formFooter">
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="navigateToOrders()"
+    />
+    <p-button
+      label="Submit Requisition"
+      severity="primary"
+      (onClick)="onConfirm()"
+      class="confirmBtn"
+      [loading]="isSubmitting"
+    />
+  </div>
+</div>
+
+<app-select-from-needed-modal
+  [visible]="showSelectFromNeededModal"
+  [warehouseId]="selectedWarehouse"
+  [isTransferOrder]="false"
+  (visibleChange)="showSelectFromNeededModal = $event"
+  (itemsSelected)="onNeededAdded($event)"
+/>
+
+<app-select-from-inventory-modal
+  [visible]="showSelectFromInventoryModal"
+  [warehouseId]="selectedWarehouse"
+  [isTransferOrder]="false"
+  (visibleChange)="showSelectFromInventoryModal = $event"
+  (itemsSelected)="onInventoryAdded($event)"
+/>

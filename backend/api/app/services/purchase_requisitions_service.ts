@@ -1,0 +1,304 @@
+import { Exception } from '@adonisjs/core/exceptions'
+import { DateTime } from 'luxon'
+import {
+  type PurchaseRequisitionIndexRequest,
+  type PurchaseRequisitionCreateRequest,
+  type PurchaseRequisitionUpdateRequest,
+} from '@pentacore/validators'
+import { PurchaseRequisitionStatus } from '@pentacore/models'
+import PurchaseRequisition from '#models/purchase_requisition'
+import db from '@adonisjs/lucid/services/db'
+import logger from '@adonisjs/core/services/logger'
+
+export default class PurchaseRequisitionsService {
+  async index(request: PurchaseRequisitionIndexRequest) {
+    const startedAt = Date.now()
+    logger.info('Purchase requisitions index requested', {
+      ...request,
+      hasWarehouseFilter: Boolean(request.warehouseId),
+      hasStatusFilter: Boolean(request.status),
+      hasSearchQuery: Boolean(request.query),
+    })
+
+    const query = PurchaseRequisition.query()
+      .preload('creator')
+      .preload('warehouse')
+      .orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+      .orderBy('createdAt', 'desc')
+
+    if (request.warehouseId) {
+      logger.info('Applying warehouse filter for purchase requisitions index', {
+        warehouseId: request.warehouseId,
+      })
+      query.where('warehouseId', request.warehouseId)
+    }
+
+    if (request.status) {
+      logger.info('Applying status filter for purchase requisitions index', {
+        status: request.status,
+      })
+      query.where('status', request.status)
+    }
+
+    if (request.query) {
+      const search = `%${request.query}%`
+      logger.info('Applying text search for purchase requisitions index', {
+        query: request.query,
+      })
+      query.where((builder) => {
+        builder.whereILike('name', search).orWhereILike('note', search)
+      })
+    }
+
+    const paginated = await query.paginate(request.page, request.pageSize)
+
+    // Calculate pending count for filter badge (respecting warehouse and search, but ignoring status)
+    const pendingQuery = PurchaseRequisition.query()
+    if (request.warehouseId) pendingQuery.where('warehouseId', request.warehouseId)
+    if (request.query) {
+      const search = `%${request.query}%`
+      pendingQuery.where((builder) => {
+        builder.whereILike('name', search).orWhereILike('note', search)
+      })
+    }
+
+    const pendingCountResult = await pendingQuery
+      .where('status', PurchaseRequisitionStatus.PENDING)
+      .count('* as total')
+
+    const pendingCount = Number(pendingCountResult[0].$extras.total)
+
+    logger.info('Purchase requisitions index completed', {
+      page: paginated.currentPage,
+      pageSize: paginated.perPage,
+      total: paginated.total,
+      resultCount: paginated.all().length,
+      pendingCount,
+      durationMs: Date.now() - startedAt,
+    })
+
+    return {
+      paginated,
+      pendingCount,
+    }
+  }
+
+  async show(id: string) {
+    const startedAt = Date.now()
+    logger.info('Purchase requisition show requested', { id })
+
+    const requisition = await PurchaseRequisition.query()
+      .where('id', id)
+      .preload('items', (itemsQuery) => {
+        itemsQuery.preload('variation', (variationQuery) => {
+          variationQuery.preload('product')
+        })
+      })
+      .preload('creator')
+      .preload('warehouse')
+      .preload('purchaseOrder', (poQuery) => {
+        poQuery.preload('inventoryOrder')
+      })
+      .firstOrFail()
+
+    logger.info('Purchase requisition show completed', {
+      id,
+      status: requisition.status,
+      itemCount: requisition.items.length,
+      hasPurchaseOrder: !!requisition.purchaseOrder,
+      durationMs: Date.now() - startedAt,
+    })
+
+    return requisition
+  }
+
+  async createRequisition(data: PurchaseRequisitionCreateRequest, userId: string) {
+    const startedAt = Date.now()
+    const generatedName = `PO-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`
+
+    logger.info('Creating purchase requisition', {
+      userId,
+      warehouseId: data.warehouseId,
+      itemCount: data.items.length,
+      name: generatedName,
+    })
+
+    const trx = await db.transaction()
+    logger.info('Purchase requisition create transaction opened', {
+      userId,
+      warehouseId: data.warehouseId,
+    })
+
+    try {
+      const requisition = await PurchaseRequisition.create(
+        {
+          name: generatedName,
+          warehouseId: data.warehouseId,
+          createdBy: userId,
+          note: data.note ?? null,
+          status: PurchaseRequisitionStatus.PENDING,
+        },
+        { client: trx }
+      )
+      logger.info('Purchase requisition base record created', {
+        requisitionId: requisition.id,
+        itemCount: data.items.length,
+      })
+
+      for (const [index, item] of data.items.entries()) {
+        logger.info('Creating purchase requisition item', {
+          requisitionId: requisition.id,
+          index,
+          variationId: item.variationId,
+          amount: item.amount,
+        })
+        await requisition.related('items').create(
+          {
+            variationId: item.variationId,
+            amount: item.amount,
+          },
+          { client: trx }
+        )
+      }
+
+      await trx.commit()
+      logger.info('Purchase requisition create transaction committed', {
+        requisitionId: requisition.id,
+      })
+      logger.info('Purchase requisition created', {
+        requisitionId: requisition.id,
+        durationMs: Date.now() - startedAt,
+      })
+
+      return requisition
+    } catch (error) {
+      logger.error('Failed to create purchase requisition, rolling back', {
+        userId,
+        warehouseId: data.warehouseId,
+        itemCount: data.items.length,
+        error,
+      })
+      await trx.rollback()
+      logger.info('Purchase requisition create transaction rolled back', {
+        userId,
+        durationMs: Date.now() - startedAt,
+      })
+      throw error
+    }
+  }
+
+  async updateRequisition(id: string, data: PurchaseRequisitionUpdateRequest) {
+    const startedAt = Date.now()
+    logger.info('Updating purchase requisition', { id, itemCount: data.items.length })
+
+    const requisition = await PurchaseRequisition.findOrFail(id)
+    logger.info('Loaded purchase requisition for update', {
+      id,
+      status: requisition.status,
+      hasNoteInPayload: data.note !== undefined,
+    })
+
+    if (requisition.status !== PurchaseRequisitionStatus.PENDING) {
+      logger.warn('Purchase requisition update rejected due to status', {
+        id,
+        status: requisition.status,
+      })
+      throw new Exception('Only pending requisitions can be updated.', { status: 400 })
+    }
+
+    const trx = await db.transaction()
+    logger.info('Purchase requisition update transaction opened', {
+      id,
+      itemCount: data.items.length,
+    })
+
+    try {
+      if (data.note !== undefined) {
+        requisition.note = data.note ?? null
+        logger.info('Purchase requisition note updated in memory', {
+          id,
+          noteSetToNull: data.note === null,
+        })
+      }
+      requisition.useTransaction(trx)
+      await requisition.save()
+      logger.info('Purchase requisition base record saved', { id })
+
+      // Atomic sync: delete all existing items and re-create from payload
+      const deletedItemsCount = await requisition
+        .useTransaction(trx)
+        .related('items')
+        .query()
+        .delete()
+      logger.info('Purchase requisition existing items deleted for resync', {
+        id,
+        deletedItemsCount,
+      })
+
+      for (const [index, item] of data.items.entries()) {
+        logger.info('Recreating purchase requisition item', {
+          id,
+          index,
+          variationId: item.variationId,
+          amount: item.amount,
+        })
+        await requisition.related('items').create(
+          {
+            variationId: item.variationId,
+            amount: item.amount,
+          },
+          { client: trx }
+        )
+      }
+
+      await trx.commit()
+      logger.info('Purchase requisition update transaction committed', { id })
+      logger.info('Purchase requisition updated', {
+        requisitionId: id,
+        durationMs: Date.now() - startedAt,
+      })
+
+      return requisition
+    } catch (error) {
+      logger.error('Failed to update purchase requisition, rolling back', {
+        id,
+        itemCount: data.items.length,
+        error,
+      })
+      await trx.rollback()
+      logger.info('Purchase requisition update transaction rolled back', {
+        id,
+        durationMs: Date.now() - startedAt,
+      })
+      throw error
+    }
+  }
+
+  async deleteRequisition(id: string) {
+    const startedAt = Date.now()
+    logger.info('Deleting purchase requisition', { id })
+
+    const requisition = await PurchaseRequisition.findOrFail(id)
+    logger.info('Loaded purchase requisition for delete', {
+      id,
+      status: requisition.status,
+    })
+
+    if (requisition.status !== PurchaseRequisitionStatus.PENDING) {
+      logger.warn('Purchase requisition delete rejected due to status', {
+        id,
+        status: requisition.status,
+      })
+      throw new Exception('Only pending requisitions can be cancelled.', { status: 400 })
+    }
+
+    // Items cascade via FK ON DELETE CASCADE
+    await requisition.delete()
+
+    logger.info('Purchase requisition deleted', {
+      id,
+      durationMs: Date.now() - startedAt,
+    })
+    return true
+  }
+}

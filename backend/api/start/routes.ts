@@ -198,6 +198,9 @@ router
       'updatePurchaseOrderItems',
     ])
 
+    // Purchase requisitions
+    router.resource('purchase-requisitions', controllers.PurchaseRequisitions).apiOnly()
+
     // Transfer orders
     router
       .resource('transfer-orders', controllers.TransferOrders)

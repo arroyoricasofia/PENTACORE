@@ -484,7 +484,8 @@ export default class InventoryOrdersService {
         return null
       }
 
-      logger.info(`[getInventoryOrder] Base order found, loading items...`)
+      logger.info(`[getInventoryOrder] Base order found, loading items and warehouse...`)
+      await order.load('warehouse')
       await order.load('items', (itemsQuery) => {
         itemsQuery.preload('variation', (vQuery) => {
           vQuery.preload('product')

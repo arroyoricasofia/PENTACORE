@@ -84,6 +84,11 @@ export * from './purchase_order/confirm_purchase_order_request.validator.js'
 export * from './purchase_order/update_purchase_order_request.validator.js'
 export * from './purchase_order/update_purchase_order_items_request.validator.js'
 
+// purchase_requisitions
+export * from './purchase_requisitions/index_purchase_requisition_request.validator.js'
+export * from './purchase_requisitions/create_purchase_requisition_request.validator.js'
+export * from './purchase_requisitions/update_purchase_requisition_request.validator.js'
+
 // transfer_order
 export * from './transfer_order/transfer_order_create_request.validator.js'
 export * from './transfer_order/confirm_transfer_order_request.validator.js'

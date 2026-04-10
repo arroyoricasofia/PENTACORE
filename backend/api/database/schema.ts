@@ -585,7 +585,7 @@ export class CustomerProfileSchema extends BaseModel {
   @column()
   declare walletBalance: string
   @column()
-  declare xenditCustomerId: string
+  declare xenditCustomerId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1288,7 +1288,14 @@ export class ProductSchema extends BaseModel {
 }
 
 export class PurchaseOrderSchema extends BaseModel {
-  static $columns = ['id', 'inventoryOrderId', 'budgetingId', 'createdAt', 'updatedAt'] as const
+  static $columns = [
+    'id',
+    'inventoryOrderId',
+    'budgetingId',
+    'purchaseRequisitionId',
+    'createdAt',
+    'updatedAt',
+  ] as const
   $columns = PurchaseOrderSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -1296,6 +1303,62 @@ export class PurchaseOrderSchema extends BaseModel {
   declare inventoryOrderId: string
   @column()
   declare budgetingId: number | null
+  @column()
+  declare purchaseRequisitionId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PurchaseRequisitionItemSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'purchaseRequisitionId',
+    'variationId',
+    'amount',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = PurchaseRequisitionItemSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare purchaseRequisitionId: string
+  @column()
+  declare variationId: number
+  @column()
+  declare amount: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class PurchaseRequisitionSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'name',
+    'warehouseId',
+    'createdBy',
+    'note',
+    'status',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = PurchaseRequisitionSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string | null
+  @column()
+  declare warehouseId: string
+  @column()
+  declare createdBy: string
+  @column()
+  declare note: string | null
+  @column()
+  declare status: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

@@ -61,6 +61,11 @@ export const routes: Routes = [
           import('./features/categories/category.routes').then(m => m.CATEGORY_ROUTES),
       },
       {
+        path: 'purchase-orders',
+        loadChildren: () =>
+          import('./features/purchase-orders/purchase-orders.routes').then(m => m.PURCHASE_ORDERS_ROUTES),
+      },
+      {
         path: 'receiving',
         loadChildren: () =>
           import('./features/receiving/receiving.routes').then(m => m.RECEIVING_ROUTES),

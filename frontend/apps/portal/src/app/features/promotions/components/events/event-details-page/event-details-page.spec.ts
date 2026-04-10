@@ -1,21 +1,41 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EventDetailsPage } from './event-details-page';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { EventsApiService } from '../../../services/events-api';
+import { of } from 'rxjs';
 
 describe('EventDetailsPage', () => {
   let component: EventDetailsPage;
   let fixture: ComponentFixture<EventDetailsPage>;
 
   beforeEach(async () => {
+    const mockEventsApi = {
+      get: () => of({}),
+      delete: () => of({}),
+    };
+
     await TestBed.configureTestingModule({
       imports: [EventDetailsPage],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        provideNoopAnimations(),
+        { provide: EventsApiService, useValue: mockEventsApi },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({}),
+            },
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EventDetailsPage);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

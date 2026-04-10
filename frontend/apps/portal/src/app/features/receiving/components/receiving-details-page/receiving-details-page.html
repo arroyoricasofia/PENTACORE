@@ -19,9 +19,16 @@
           <span class="formValue">{{ isPurchaseOrder ? 'Purchase Order' : 'Transfer Order' }}</span>
         </div>
 
+        @if (!isPurchaseOrder) {
+          <div class="formRow">
+            <span class="formLabel">Source:</span>
+            <span class="formValue">{{ order.source }}</span>
+          </div>
+        }
+
         <div class="formRow">
-          <span class="formLabel">Source:</span>
-          <span class="formValue">{{ order.source }}</span>
+          <span class="formLabel">To Warehouse:</span>
+          <span class="formValue">{{ order.warehouseName || 'Unknown' }}</span>
         </div>
 
         <div class="formRow">
@@ -105,6 +112,13 @@
               </div>
             </div>
           }
+
+          <div class="detailRow">
+            <span class="detailLabel">Arrival Warehouse:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">{{ order.warehouseName || 'Unknown' }}</span>
+            </div>
+          </div>
 
           <div class="detailRow">
             <span class="detailLabel">Expected date of Arrival:</span>

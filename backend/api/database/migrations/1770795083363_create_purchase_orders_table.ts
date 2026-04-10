@@ -18,6 +18,11 @@ export default class extends BaseSchema {
         .nullable()
         .references('budgetings.id')
         .onDelete('SET NULL')
+      table
+        .uuid('purchase_requisition_id')
+        .notNullable()
+        .references('purchase_requisitions.id')
+        .onDelete('RESTRICT')
       table.timestamp('created_at')
       table.timestamp('updated_at')
     })

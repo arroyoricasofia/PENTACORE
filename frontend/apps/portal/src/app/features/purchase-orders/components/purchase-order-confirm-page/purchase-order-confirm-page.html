@@ -1,0 +1,188 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="confirmPage">
+  <div class="pageTitle">
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (click)="navigateBack()"
+    />
+    <p>Convert to Purchase Order</p>
+  </div>
+
+  @if (isLoading) {
+    <div class="section">
+      <p-skeleton width="100%" height="25rem" />
+    </div>
+  } @else if (loadError) {
+    <div class="section loadStateCard" role="status" aria-live="polite">
+      <p class="loadStateTitle">Unable to load requisition</p>
+      <p class="loadStateMessage">{{ loadError }}</p>
+      <div class="loadStateActions">
+        <p-button label="Retry" severity="secondary" [outlined]="true" (onClick)="retryLoad()" />
+        <p-button label="Back" severity="primary" (onClick)="navigateBack()" />
+      </div>
+    </div>
+  } @else if (requisition) {
+    <div class="topSection">
+      <!-- Requisition Info (Read-only) -->
+      <div class="infoCard">
+        <div class="cardTitle">Requisition Info</div>
+
+        <div class="formRow">
+          <span class="formLabel">Requisition:</span>
+          <span class="formValue">{{ requisition.name }}</span>
+        </div>
+
+        <div class="formRow">
+          <span class="formLabel">Warehouse:</span>
+          <span class="formValue">{{ requisition.warehouse?.name || 'Unknown' }}</span>
+        </div>
+
+        <div class="formRow">
+          <span class="formLabel">Requested By:</span>
+          <span class="formValue">
+            {{ requisition.creator?.firstName }} {{ requisition.creator?.lastName }}
+          </span>
+        </div>
+
+        <div class="formRow">
+          <span class="formLabel">Date Created:</span>
+          <span class="formValue">{{ requisition.createdAt | date: 'MMM dd, yyyy' }}</span>
+        </div>
+
+        @if (requisition.note) {
+          <div class="formRow noteRow">
+            <span class="formLabel">Note:</span>
+            <p class="formValue noteText">{{ requisition.note }}</p>
+          </div>
+        }
+      </div>
+
+      <!-- PO Details (Editable) -->
+      <div class="detailsCard">
+        <div class="cardTitle">Purchase Order Details</div>
+
+        <div class="detailsGrid">
+          <div class="detailRow">
+            <span class="detailLabel">Proforma Invoice #:</span>
+            <div class="field-wrap">
+              <input
+                pInputText
+                [(ngModel)]="proformaInvoiceNumber"
+                placeholder="Enter invoice number"
+                class="proformaInput"
+                [class.p-invalid]="isProformaInvalid"
+              />
+              @if (isProformaInvalid) {
+                <span class="error-msg">
+                  <i class="pi pi-exclamation-circle"></i> Required
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Expected Arrival:</span>
+            <div class="field-wrap">
+              <p-datepicker
+                [(ngModel)]="expectedArrivalDate"
+                dateFormat="mm/dd/yy"
+                placeholder="Select date"
+                [showIcon]="true"
+                [invalid]="isDateInvalid"
+                appendTo="body"
+              />
+              @if (isDateInvalid) {
+                <span class="error-msg">
+                  <i class="pi pi-exclamation-circle"></i> Required
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Items Table -->
+    <div class="itemsSection">
+      <div class="itemsHeader">
+        <span class="itemsTitle">Items to Order</span>
+        <span class="itemsSubtitle">{{ items.length }} item(s)</span>
+      </div>
+
+      <table class="itemsTable">
+        <thead>
+          <tr class="tableHeaderRow">
+            <th class="colProduct">Product</th>
+            <th class="colRequested">Requested</th>
+            <th class="colAmount">Order Amount</th>
+            <th class="colUnit">Unit</th>
+            <th class="colCurrentSupply">Current Supply</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items; track item.variationId) {
+            <tr class="tableRow">
+              <td class="colProduct">
+                <p class="itemName">{{ item.productName }}</p>
+                <p class="itemVariant">{{ item.variant }}</p>
+                <p class="itemSku">{{ item.sku }}</p>
+              </td>
+              <td class="colRequested">
+                <span class="requestedBadge">{{ item.requestedAmount }}</span>
+              </td>
+              <td class="colAmount">
+                <div class="amount-field">
+                  <p-inputnumber
+                    [(ngModel)]="item.amount"
+                    [showButtons]="true"
+                    [min]="0"
+                    size="small"
+                    inputStyleClass="amountInput"
+                    [invalid]="isAmountInvalid(item)"
+                  />
+                  @if (isAmountInvalid(item)) {
+                    <span class="error-msg">
+                      <i class="pi pi-exclamation-circle"></i> Required
+                    </span>
+                  }
+                </div>
+              </td>
+              <td class="colUnit">{{ item.unit }}</td>
+              <td class="colCurrentSupply">{{ item.destinationStock.good }}</td>
+            </tr>
+          }
+
+          @if (items.length === 0) {
+            <tr>
+              <td colspan="5" class="emptyItemsRow">
+                <span>No items in this requisition.</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="formFooter">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="navigateBack()"
+      />
+      <p-button
+        label="Create Purchase Order"
+        severity="primary"
+        icon="pi pi-check"
+        (onClick)="onConfirm()"
+        class="confirmBtn"
+        [loading]="isSubmitting"
+      />
+    </div>
+  }
+</div>

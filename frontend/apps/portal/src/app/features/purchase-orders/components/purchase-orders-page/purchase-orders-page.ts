@@ -1,0 +1,214 @@
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { InputGroupModule } from 'primeng/inputgroup';
+import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageService } from 'primeng/api';
+import { SelectModule } from 'primeng/select';
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { ToastModule } from 'primeng/toast';
+import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import type { PurchaseRequisition } from '@pentacore/models';
+import { PurchaseRequisitionStatus } from '@pentacore/models';
+import { Subject, takeUntil } from 'rxjs';
+
+interface StatusTab {
+  label: string;
+  value: string;
+  count?: number;
+}
+
+@Component({
+  selector: 'app-purchase-orders-page',
+  imports: [
+    CommonModule,
+    DatePipe,
+    FormsModule,
+    ButtonModule,
+    InputGroupModule,
+    InputGroupAddonModule,
+    InputTextModule,
+    SelectModule,
+    PaginatorModule,
+    ToastModule,
+  ],
+  providers: [MessageService],
+  templateUrl: './purchase-orders-page.html',
+  styleUrl: './purchase-orders-page.scss',
+})
+export class PurchaseOrdersPage implements OnInit, OnDestroy {
+  private titleService = inject(Title);
+  private router = inject(Router);
+  private apiService = inject(PurchaseRequisitionsApiService);
+  private warehouseApi = inject(WarehouseApiService);
+  private cdr = inject(ChangeDetectorRef);
+  private destroy$ = new Subject<void>();
+
+  searchQuery = '';
+  activeTab = 'all';
+  selectedWarehouse = 'all';
+
+  pageSize = 20;
+  first = 0;
+  totalRecords = 0;
+  paginatedOrders: PurchaseRequisition[] = [];
+
+  readonly RequisitionStatus = PurchaseRequisitionStatus;
+
+  warehouseOptions = [{ label: 'All Warehouses', value: 'all' }];
+
+  tabs: StatusTab[] = [
+    { label: 'All', value: 'all' },
+    { label: 'Pending', value: 'pending' },
+    { label: 'Completed', value: 'completed' },
+  ];
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Purchase Orders | Pentacore');
+    this.loadWarehouses();
+    this.loadData();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  loadWarehouses(): void {
+    this.warehouseApi
+      .getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (warehouses) => {
+          this.warehouseOptions = [
+            { label: 'All Warehouses', value: 'all' },
+            ...warehouses.map((w) => ({ label: w.name, value: w.id as string })),
+          ];
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  loadData(): void {
+    const page = Math.floor(this.first / this.pageSize) + 1;
+
+    const params: Record<string, unknown> = {
+      page,
+      pageSize: this.pageSize,
+    };
+
+    if (this.activeTab !== 'all') {
+      params['status'] = this.activeTab;
+    }
+
+    if (this.selectedWarehouse !== 'all') {
+      params['warehouseId'] = this.selectedWarehouse;
+    }
+
+    if (this.searchQuery && this.searchQuery.trim() !== '') {
+      params['query'] = this.searchQuery.trim();
+    }
+
+    this.apiService
+      .getRequisitions(params)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((response) => {
+        this.paginatedOrders = response.data ?? [];
+        this.totalRecords = response.meta?.total ?? 0;
+
+        // Update tab counts - Only show for Pending
+        this.tabs = this.tabs.map((tab) => {
+          if (tab.value === 'pending') return { ...tab, count: response.pendingCount };
+          return { ...tab, count: undefined };
+        });
+
+        this.cdr.detectChanges();
+      });
+  }
+
+  applyFilters(): void {
+    this.first = 0;
+    this.loadData();
+  }
+
+  setTab(tab: string): void {
+    this.activeTab = tab;
+    this.applyFilters();
+  }
+
+  onSearchClear(): void {
+    this.searchQuery = '';
+    this.applyFilters();
+  }
+
+  onSearchChange(value: string): void {
+    if (!value) {
+      this.applyFilters();
+    }
+  }
+
+  onAddNew(): void {
+    this.router.navigate(['/purchase-orders/create']);
+  }
+
+  onReviewAndConfirm(order: PurchaseRequisition): void {
+    this.router.navigate(['/purchase-orders', order.id, 'details']);
+  }
+
+  onViewDetails(order: PurchaseRequisition): void {
+    this.router.navigate(['/purchase-orders', order.id, 'details'], {
+      queryParams: { view: 'true' },
+    });
+  }
+
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case PurchaseRequisitionStatus.PENDING:
+        return 'Pending';
+      case PurchaseRequisitionStatus.COMPLETED:
+        return 'Completed';
+      default:
+        return status;
+    }
+  }
+
+  getStatusClass(status: string): string {
+    switch (status) {
+      case PurchaseRequisitionStatus.PENDING:
+        return 'statusPending';
+      case PurchaseRequisitionStatus.COMPLETED:
+        return 'statusCompleted';
+      default:
+        return '';
+    }
+  }
+
+  getDotClass(status: string): string {
+    switch (status) {
+      case PurchaseRequisitionStatus.PENDING:
+        return 'dotYellow';
+      case PurchaseRequisitionStatus.COMPLETED:
+        return 'dotGrey';
+      default:
+        return '';
+    }
+  }
+
+  onPageChange(event: PaginatorState): void {
+    const newFirst = event.first ?? 0;
+    const newPageSize = event.rows ?? 20;
+
+    if (this.first === newFirst && this.pageSize === newPageSize) {
+      return;
+    }
+
+    this.first = newFirst;
+    this.pageSize = newPageSize;
+    this.loadData();
+  }
+}

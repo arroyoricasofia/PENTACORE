@@ -1,0 +1,29 @@
+import { PurchaseRequisitionSchema } from '#database/schema'
+import { belongsTo, hasMany, hasOne, beforeCreate } from '@adonisjs/lucid/orm'
+import type { BelongsTo, HasMany, HasOne } from '@adonisjs/lucid/types/relations'
+import Warehouse from '#models/warehouse'
+import User from '#models/user'
+import PurchaseRequisitionItem from '#models/purchase_requisition_item'
+import PurchaseOrder from '#models/purchase_order'
+import { randomUUID } from 'node:crypto'
+
+export default class PurchaseRequisition extends PurchaseRequisitionSchema {
+  static selfAssignPrimaryKey = true
+
+  @beforeCreate()
+  static assignUuid(requisition: PurchaseRequisition) {
+    requisition.id = randomUUID()
+  }
+
+  @belongsTo(() => Warehouse)
+  declare warehouse: BelongsTo<typeof Warehouse>
+
+  @belongsTo(() => User, { foreignKey: 'createdBy' })
+  declare creator: BelongsTo<typeof User>
+
+  @hasMany(() => PurchaseRequisitionItem)
+  declare items: HasMany<typeof PurchaseRequisitionItem>
+
+  @hasOne(() => PurchaseOrder)
+  declare purchaseOrder: HasOne<typeof PurchaseOrder>
+}

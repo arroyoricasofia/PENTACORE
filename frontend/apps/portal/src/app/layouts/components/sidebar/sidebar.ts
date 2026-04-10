@@ -63,6 +63,11 @@ export class Sidebar {
           routerLink: '/receiving',
         },
         {
+          label: 'Purchasing',
+          icon: 'pi pi-fw pi-objects-column',
+          routerLink: '/purchase-orders',
+        },
+        {
           label: 'Adjustments',
           icon: 'pi pi-fw pi-arrows-alt',
           routerLink: '/adjustments',

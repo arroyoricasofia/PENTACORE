@@ -341,7 +341,7 @@ export class CustomerOrderReleasesService {
 
     // Broadcast update AFTER transaction is committed
     if (request.warehouseId) {
-      this.broadcastQueueUpdate(request.warehouseId)
+      await this.broadcastQueueUpdate(request.warehouseId)
     }
 
     return result
@@ -580,7 +580,7 @@ export class CustomerOrderReleasesService {
         ? `${entry.order.customer.firstName} ${entry.order.customer.lastName}`
         : 'Unknown',
       trackingId:
-        entry.order?.trackingId ?? `PO-${String(entry.customerOrderTrackingId).padStart(6, '0')}`,
+        entry.order?.trackingId ?? `SO-${String(entry.customerOrderTrackingId).padStart(6, '0')}`,
       status: entry.status as WarehouseReleaseQueueStatus,
       position: entry.position,
       startedAt: entry.startedAt?.toISO() ?? null,

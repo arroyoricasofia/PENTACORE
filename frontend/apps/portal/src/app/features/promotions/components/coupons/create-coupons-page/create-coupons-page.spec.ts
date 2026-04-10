@@ -1,22 +1,33 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CreateCouponsPage } from './create-coupons-page';
-import { provideRouter } from '@angular/router';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { CouponApiService } from '../../../services/coupon-api';
+import { of } from 'rxjs';
 
 describe('CreateCouponsPage', () => {
   let component: CreateCouponsPage;
   let fixture: ComponentFixture<CreateCouponsPage>;
 
   beforeEach(async () => {
+    const mockCouponApi = {
+      create: () => of({}),
+    };
+
     await TestBed.configureTestingModule({
       imports: [CreateCouponsPage],
       providers: [
         provideRouter([]),
-        provideAnimationsAsync('noop'),
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        { provide: CouponApiService, useValue: mockCouponApi },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
       ],
     }).compileComponents();
 

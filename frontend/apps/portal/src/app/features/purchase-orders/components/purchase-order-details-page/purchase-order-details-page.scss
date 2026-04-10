@@ -1,0 +1,318 @@
+// purchase-order-details-page.scss
+
+.purchaseOrderDetailsPage {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 5rem;
+}
+
+// ── Page Title ─────────────────────────────────────────────
+.pageTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  p {
+    font-size: 22px;
+    font-weight: 600;
+  }
+}
+
+.topSection {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.requestCard,
+.detailsCard,
+.section,
+.itemsSection {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.requestCard,
+.detailsCard,
+.section {
+  padding: 1rem 1.25rem;
+}
+
+.requestCard {
+  flex: 1;
+  min-width: 280px;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.detailsCard {
+  flex: 1;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.cardTitle,
+.itemsTitle {
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.formRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.formLabel,
+.detailLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  min-width: 170px;
+}
+
+.formValue,
+.viewValue {
+  font-size: 0.875rem;
+  color: #111827;
+}
+
+.noteText {
+  white-space: pre-wrap;
+  background: #f9fafb;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #f3f4f6;
+  min-height: 4rem;
+}
+
+.statsRow {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.statGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.statLabel {
+  font-size: 0.72rem;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.statValue {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+}
+
+.statusPending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.statusCompleted {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
+.detailsGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.detailRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+
+  &.w-full {
+    width: 100%;
+  }
+}
+
+// ── Items Section ──────────────────────────────────────────
+.itemsSection {
+  overflow: hidden;
+}
+
+.itemsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.itemsTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tableHeaderRow {
+  background-color: #dbeafe;
+
+  th {
+    padding: 0.65rem 1rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    text-align: left;
+
+    &.colAmount,
+    &.colUnit {
+      text-align: center;
+    }
+  }
+}
+
+.tableRow {
+  border-bottom: 1px solid #f3f4f6;
+
+  td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+    font-size: 0.875rem;
+  }
+}
+
+.colProduct {
+  width: 50%;
+}
+
+.colAmount,
+.colUnit {
+  width: 25%;
+  text-align: center;
+}
+
+.itemName {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemVariant {
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemSku {
+  font-size: 0.72rem;
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+  margin: 0;
+}
+
+.emptyItemsRow {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+// ── Footer ─────────────────────────────────────────────────
+.formFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  background: #fff;
+  padding: 0.875rem 1.5rem;
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 210px;
+  border-top: 1px solid #e5e7eb;
+  z-index: 10;
+}
+
+.confirmBtn {
+  ::ng-deep .p-button {
+    background-color: #facc15 !important;
+    border-color: #facc15 !important;
+    color: #854d0e !important;
+    font-weight: 600;
+
+    &:hover {
+      background-color: #eab308 !important;
+      border-color: #eab308 !important;
+    }
+  }
+}
+
+// ── Load States ────────────────────────────────────────────
+.loadStateCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.loadStateTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.loadStateMessage {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+.loadStateActions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1024px) {
+  .formRow,
+  .detailRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .formLabel,
+  .detailLabel {
+    min-width: 0;
+  }
+
+  .formFooter {
+    left: 0;
+  }
+}

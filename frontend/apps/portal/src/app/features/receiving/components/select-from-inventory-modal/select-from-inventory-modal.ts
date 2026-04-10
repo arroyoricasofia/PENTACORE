@@ -213,15 +213,12 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
   applyFilters(): void {
     const q = this.searchQuery.toLowerCase();
 
-    this.filteredItems = this.allItems.filter(item => {
-      const matchesSearch =
-        !q ||
-        item.productName.toLowerCase().includes(q) ||
-        item.sku.toLowerCase().includes(q) ||
-        item.variant.toLowerCase().includes(q);
-
-      return matchesSearch;
-    });
+    this.filteredItems = this.allItems.filter(item =>
+      !q ||
+      item.productName.toLowerCase().includes(q) ||
+      item.sku.toLowerCase().includes(q) ||
+      item.variant.toLowerCase().includes(q)
+    );
 
     this.updateSelectAll();
   }

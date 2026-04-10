@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -11,7 +11,6 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { ToastModule } from 'primeng/toast';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
@@ -24,18 +23,15 @@ import {
   SelectFromInventoryModal,
 } from '../select-from-inventory-modal/select-from-inventory-modal';
 
-import { PurchaseOrderApiService } from '../../services/purchase-order-api';
 import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 // import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 
-import { InventoryOrderType, SupplyType } from '@pentacore/models';
-import { PurchaseOrderCreateRequest, TransferOrderCreateRequest } from '@pentacore/validators';
+import { SupplyType } from '@pentacore/models';
+import { TransferOrderCreateRequest } from '@pentacore/validators';
 import { forkJoin, map, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-
-export type OrderType = 'order' | 'transfer';
 
 interface SelectOption {
   label: string;
@@ -79,7 +75,6 @@ interface ReceiveItem {
     InputGroupModule,
     InputGroupAddonModule,
     ConfirmDialogModule,
-    SelectButtonModule,
     DatePickerModule,
     ToastModule,
     InputTextModule,
@@ -95,23 +90,21 @@ export class CreateReceivingPage implements OnInit {
   private titleService = inject(Title);
 
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
 
-  private purchaseOrderApi = inject(PurchaseOrderApiService);
   private transferOrderApi = inject(TransferOrderApiService);
   private warehouseApi = inject(WarehouseApiService);
   // private supplierApi = inject(SupplierApiService);
   private inventoryApi = inject(InventoryApiService);
-
-  orderType: OrderType = 'order';
 
   private _selectedWarehouse = '';
   get selectedWarehouse(): string { return this._selectedWarehouse; }
   set selectedWarehouse(val: string) {
     this._selectedWarehouse = val;
     this.updateWarehouseSourceOptions();
-    if (this.orderType === 'transfer' && this.selectedSource === val) {
+    if (this.selectedSource === val) {
       this.selectedSource = '';
     }
     this.refreshAllStocks();
@@ -138,21 +131,6 @@ export class CreateReceivingPage implements OnInit {
   submitted = false;
   isSubmitting = false;
 
-  get orderTypeOptions(): { label: string; value: OrderType }[] {
-    return [
-      { label: 'Transfer', value: 'transfer' },
-      { label: 'Purchase', value: 'order' }
-    ];
-  }
-
-  private getOrderTypeLabel(type: InventoryOrderType): string {
-    switch (type) {
-      case InventoryOrderType.PURCHASE: return 'Purchase';
-      case InventoryOrderType.TRANSFER: return 'Transfer';
-      default: return type;
-    }
-  }
-
   warehouseOptions: SelectOption[] = [];
   // supplierOptions: SelectOption[] = [];
   warehouseSourceOptions: SelectOption[] = [];
@@ -174,15 +152,12 @@ export class CreateReceivingPage implements OnInit {
   }
 
   private resolveItemSupplyType(inputSupply: SupplyType | undefined): SupplyType {
-    if (this.orderType !== 'transfer') {
-      return SupplyType.GOOD;
-    }
-
     return inputSupply ?? SupplyType.GOOD;
   }
 
   items: ReceiveItem[] = [];
   private nextRowId = 1;
+  private stockRefreshVersion = 0;
 
   private buildItemKey(variationId: number, supplyType: SupplyType): string {
     return `${variationId}:${supplyType}`;
@@ -198,7 +173,6 @@ export class CreateReceivingPage implements OnInit {
     selected: readonly (SupplyItem | InventoryItem)[],
     toItem: (source: SupplyItem | InventoryItem) => ReceiveItem
   ): void {
-    const existingVariationIds = new Set(this.items.map((item) => item.variationId));
     const existingTransferKeys = new Set(
       this.items.map((item) => this.buildItemKey(item.variationId, item.supplyType))
     );
@@ -207,22 +181,6 @@ export class CreateReceivingPage implements OnInit {
 
     for (const selectedItem of selected) {
       const item = toItem(selectedItem);
-
-      if (this.orderType === 'order') {
-        if (existingVariationIds.has(item.variationId)) {
-          this.messageService.add({
-            severity: 'warn',
-            summary: 'Duplicate Item',
-            detail: `${item.productName} is already in the list.`,
-          });
-          continue;
-        }
-
-        existingVariationIds.add(item.variationId);
-        existingTransferKeys.add(this.buildItemKey(item.variationId, item.supplyType));
-        newItems.push(item);
-        continue;
-      }
 
       const transferKey = this.buildItemKey(item.variationId, item.supplyType);
       if (existingTransferKeys.has(transferKey)) {
@@ -234,7 +192,6 @@ export class CreateReceivingPage implements OnInit {
         continue;
       }
 
-      existingVariationIds.add(item.variationId);
       existingTransferKeys.add(transferKey);
       newItems.push(item);
     }
@@ -309,14 +266,16 @@ export class CreateReceivingPage implements OnInit {
   }
 
   /**
-   * Refreshes both destination and source (transfer only) warehouse stocks in a single atomic operation
+   * Refreshes destination and source warehouse stocks in a single atomic operation
    * to prevent UI blinking and race conditions.
    */
   refreshAllStocks(): void {
     if (this.items.length === 0) return;
 
+    const refreshVersion = ++this.stockRefreshVersion;
+
     const warehouseId = this.selectedWarehouse;
-    const sourceId = (this.orderType === 'transfer') ? this.selectedSource : '';
+    const sourceId = this.selectedSource;
 
     const requests = this.items.map(item => {
       const destReq = warehouseId
@@ -343,6 +302,11 @@ export class CreateReceivingPage implements OnInit {
     });
 
     forkJoin(requests).subscribe(results => {
+      // Ignore stale async responses from older refresh runs.
+      if (refreshVersion !== this.stockRefreshVersion) {
+        return;
+      }
+
       // Create a brand new array reference only once after all data is fetched
       this.items = this.items.map(item => {
         const res = results.find(r => r.variationId === item.variationId);
@@ -352,12 +316,13 @@ export class CreateReceivingPage implements OnInit {
             ...item,
             destinationStock: res.dest,
             sourceStock: res.source,
-            isDisabled: this.orderType === 'transfer' && sourceForType === 0,
-            amount: (this.orderType === 'transfer' && sourceForType < item.amount) ? sourceForType : item.amount
+            isDisabled: sourceForType === 0,
+            amount: sourceForType < item.amount ? sourceForType : item.amount
           };
         }
         return item;
       });
+      this.cdr.detectChanges();
     });
   }
 
@@ -376,11 +341,7 @@ export class CreateReceivingPage implements OnInit {
   }
 
   get isSourceInvalid(): boolean {
-    return this.submitted && this.orderType === 'transfer' && !this.selectedSource;
-  }
-
-  get isNameInvalid(): boolean {
-    return this.submitted && this.orderType === 'order' && !this.orderName.trim();
+    return this.submitted && !this.selectedSource;
   }
 
   get isArrivalInvalid(): boolean {
@@ -393,45 +354,30 @@ export class CreateReceivingPage implements OnInit {
 
   isAmountInvalid(item: ReceiveItem): boolean {
     const sourceStock = this.getSourceStock(item);
-    return this.submitted && (!item.amount || item.amount <= 0 || (this.orderType === 'transfer' && item.amount > sourceStock));
+    return this.submitted && (!item.amount || item.amount <= 0 || item.amount > sourceStock);
   }
 
   get isFormValid(): boolean {
-    const isSourceOk = this.orderType === 'transfer' ? !!this.selectedSource : true;
-    const isNameOk = this.orderType === 'order' ? !!this.orderName.trim() : true;
-
     return (
       !!this.selectedWarehouse &&
-      isSourceOk &&
+      !!this.selectedSource &&
       !!this.expectedArrival &&
-      isNameOk &&
       this.items.length > 0 &&
-      this.items.every(i => i.amount > 0 && (this.orderType !== 'transfer' || i.amount <= this.getSourceStock(i)))
+      this.items.every(i => i.amount > 0 && i.amount <= this.getSourceStock(i))
     );
   }
 
   // ── Actions ─────────────────────────────────────────────────
 
-  setOrderType(type: OrderType): void {
-    this.orderType = type;
-    this.selectedSource = ''; // Reset source on type change
-    this.items = []; // Clear items to re-validate stock for new source type
-  }
-
   onItemChange(item: ReceiveItem): void {
     const sourceStock = this.getSourceStock(item);
-    item.isDisabled = (this.orderType === 'transfer' && sourceStock === 0);
-    if (this.orderType === 'transfer' && item.amount > sourceStock) {
+    item.isDisabled = sourceStock === 0;
+    if (item.amount > sourceStock) {
       item.amount = sourceStock;
     }
   }
 
   onSupplyTypeChange(item: ReceiveItem, newSupplyType: SupplyType): void {
-    if (this.orderType !== 'transfer') {
-      item.supplyType = item.previousSupplyType;
-      return;
-    }
-
     const duplicateExists = this.items.some(
       (existing) =>
         existing.rowId !== item.rowId &&
@@ -561,70 +507,37 @@ export class CreateReceivingPage implements OnInit {
       supply: item.supplyType,
     }));
 
-    if (this.orderType === 'order') {
-      const payload: PurchaseOrderCreateRequest = {
-        name: this.orderName,
-        warehouseId: this.selectedWarehouse,
-        expectedDeliveryDate: this.expectedArrival as Date,
-        note: this.orderNote || undefined,
-        items: itemsPayload,
-      };
+    const payload: TransferOrderCreateRequest = {
+      name: this.orderName || `TR-${Date.now()}`,
+      fromWarehouseId: this.selectedSource,
+      warehouseId: this.selectedWarehouse,
+      expectedDeliveryDate: this.expectedArrival as Date,
+      note: this.orderNote || undefined,
+      items: itemsPayload,
+    };
 
-      this.purchaseOrderApi.create(payload).subscribe({
-        next: (res) => {
-          this.isSubmitting = false;
-          if (res && res.id) {
-            this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
-          } else {
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error',
-              detail: 'Invalid response from server.',
-            });
-          }
-        },
-        error: (error) => {
-          this.isSubmitting = false;
+    this.transferOrderApi.create(payload).subscribe({
+      next: (res) => {
+        this.isSubmitting = false;
+        if (res && res.id) {
+          this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
+        } else {
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
-            detail: error.error?.message || 'Failed to create purchase order.',
+            detail: 'Invalid response from server.',
           });
-        },
-      });
-    } else {
-      const payload: TransferOrderCreateRequest = {
-        name: this.orderName || `TR-${Date.now()}`,
-        fromWarehouseId: this.selectedSource,
-        warehouseId: this.selectedWarehouse,
-        expectedDeliveryDate: this.expectedArrival as Date,
-        note: this.orderNote || undefined,
-        items: itemsPayload,
-      };
-
-      this.transferOrderApi.create(payload).subscribe({
-        next: (res) => {
-          this.isSubmitting = false;
-          if (res && res.id) {
-            this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
-          } else {
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error',
-              detail: 'Invalid response from server.',
-            });
-          }
-        },
-        error: (error) => {
-          this.isSubmitting = false;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: error.error?.message || 'Failed to create transfer order.',
-          });
-        },
-      });
-    }
+        }
+      },
+      error: (error) => {
+        this.isSubmitting = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: error.error?.message || 'Failed to create transfer order.',
+        });
+      },
+    });
   }
 
   navigateToReceiveDetails(): void {

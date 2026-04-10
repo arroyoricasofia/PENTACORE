@@ -39,6 +39,7 @@ export const controllers = {
   ProductImages: () => import('#controllers/product_images_controller'),
   Products: () => import('#controllers/products_controller'),
   PurchaseOrders: () => import('#controllers/purchase_orders_controller'),
+  PurchaseRequisitions: () => import('#controllers/purchase_requisitions_controller'),
   QuotationItems: () => import('#controllers/quotation_items_controller'),
   Quotations: () => import('#controllers/quotations_controller'),
   RefundRequestItems: () => import('#controllers/refund_request_items_controller'),

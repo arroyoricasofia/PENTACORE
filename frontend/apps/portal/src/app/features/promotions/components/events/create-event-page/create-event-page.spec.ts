@@ -1,11 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
 import { CreateEventPage } from './create-event-page';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { EventsApiService } from '../../../services/events-api';
 
 describe('CreateEventPage', () => {
@@ -23,9 +21,7 @@ describe('CreateEventPage', () => {
       imports: [CreateEventPage],
       providers: [
         provideRouter([]),
-        provideAnimationsAsync('noop'),
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        provideNoopAnimations(),
         { provide: EventsApiService, useValue: mockEventsApi },
         {
           provide: ActivatedRoute,

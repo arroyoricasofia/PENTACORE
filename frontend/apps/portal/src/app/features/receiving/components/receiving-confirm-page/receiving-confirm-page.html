@@ -259,7 +259,7 @@
                 <span>Discrepancy Detected</span>
               </div>
               <ul class="discrepancyList">
-                @for (msg of discrepancies; track msg) {
+                @for (msg of discrepancies; track $index) {
                   <li>{{ msg }}</li>
                 }
               </ul>

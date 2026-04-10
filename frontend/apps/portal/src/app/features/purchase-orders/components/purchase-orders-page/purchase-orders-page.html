@@ -1,0 +1,152 @@
+<p-toast />
+
+<div class="purchaseOrdersPage">
+  <div class="pageTitle">
+    <p>Purchase Orders</p>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <input
+          pInputText
+          [(ngModel)]="searchQuery"
+          (keydown.enter)="applyFilters()"
+          (ngModelChange)="onSearchChange($event)"
+          placeholder="Search Requisitions"
+          [fluid]="true"
+        />
+        <p-inputgroup-addon
+          class="clearAddon"
+          [style.display]="searchQuery ? 'flex' : 'none'"
+        >
+          <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" size="small" />
+        </p-inputgroup-addon>
+      </p-inputgroup>
+    </div>
+
+    <div class="toolbarRight">
+      <p-select
+        [options]="warehouseOptions"
+        [(ngModel)]="selectedWarehouse"
+        optionLabel="label"
+        optionValue="value"
+        (ngModelChange)="applyFilters()"
+        class="warehouseSelect"
+      >
+        <ng-template #selectedItem let-item>
+          <div class="warehouseBtnContent">
+            <i class="pi pi-building"></i>
+            <span>{{ item?.label }}</span>
+          </div>
+        </ng-template>
+      </p-select>
+    </div>
+  </div>
+
+  <!-- Status Tabs + Action Buttons -->
+  <div class="tabsRow">
+    <div class="statusTabs">
+      @for (tab of tabs; track tab.value) {
+        <button
+          class="tabBtn"
+          [class.activeTab]="activeTab === tab.value"
+          (click)="setTab(tab.value)"
+        >
+          <span class="tabLabel">{{ tab.label }}</span>
+          @if (tab.count !== undefined) {
+            <span class="tabCount" [class.activeCount]="activeTab === tab.value">{{
+              tab.count
+            }}</span>
+          }
+        </button>
+      }
+    </div>
+    <div class="actionButtons">
+      <p-button
+        label="New Requisition"
+        icon="pi pi-plus"
+        severity="primary"
+        (onClick)="onAddNew()"
+        class="addNewBtn"
+        size="small"
+      />
+    </div>
+  </div>
+
+  <p-paginator
+    [rows]="pageSize"
+    [totalRecords]="totalRecords"
+    [rowsPerPageOptions]="[5, 10, 20]"
+    [first]="first"
+    (onPageChange)="onPageChange($event)"
+    styleClass="requisitionPaginator"
+  />
+
+  <!-- Orders List -->
+  <div class="ordersList">
+    @if (!paginatedOrders || paginatedOrders.length === 0) {
+      <div class="emptyState">
+        <i class="pi pi-inbox emptyIcon"></i>
+        <p>No purchase requisitions found.</p>
+      </div>
+    }
+
+    @for (order of paginatedOrders; track order.id) {
+      <div class="orderRow">
+        <!-- Order Info -->
+        <div class="orderInfo">
+          <p class="orderId">{{ order.name }}</p>
+          <p class="warehouseName">{{ order.warehouse?.name || 'Unknown Warehouse' }}</p>
+          <p class="arrivalDate">
+            <i class="pi pi-calendar calendarIcon"></i>
+            Created: {{ order.createdAt | date: 'MMM dd, yyyy' }}
+          </p>
+        </div>
+
+        <!-- Status Badge -->
+        <div class="statusBadge">
+          <div class="statusChip" [ngClass]="getStatusClass(order.status)">
+            <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+            <span class="statusText">{{ getStatusLabel(order.status) }}</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="orderActions">
+          @if (order.status === RequisitionStatus.PENDING) {
+            <p-button
+              label="Review"
+              severity="primary"
+              (onClick)="onReviewAndConfirm(order)"
+              class="reviewBtn"
+              size="small"
+            />
+          } @else {
+            <p-button
+              label="Details"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="onViewDetails(order)"
+              class="detailsBtn"
+              size="small"
+            />
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <p-paginator
+    [rows]="pageSize"
+    [totalRecords]="totalRecords"
+    [rowsPerPageOptions]="[5, 10, 20]"
+    [first]="first"
+    (onPageChange)="onPageChange($event)"
+    styleClass="requisitionPaginator"
+  />
+</div>

@@ -1,0 +1,192 @@
+import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { MessageService, ConfirmationService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { SkeletonModule } from 'primeng/skeleton';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
+import type { PurchaseRequisition } from '@pentacore/models';
+import { PurchaseRequisitionStatus } from '@pentacore/models';
+import { finalize, timeout } from 'rxjs';
+
+interface DisplayItem {
+  readonly id: number;
+  readonly variationId: number;
+  readonly productName: string;
+  readonly variant: string;
+  readonly sku: string;
+  readonly unit: string;
+  readonly amount: number;
+}
+
+@Component({
+  selector: 'app-purchase-order-details-page',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DatePipe,
+    ButtonModule,
+    ToastModule,
+    SkeletonModule,
+    ConfirmDialogModule,
+  ],
+  providers: [MessageService, ConfirmationService],
+  templateUrl: './purchase-order-details-page.html',
+  styleUrl: './purchase-order-details-page.scss',
+})
+export class PurchaseOrderDetailsPage implements OnInit {
+  private titleService = inject(Title);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
+  private apiService = inject(PurchaseRequisitionsApiService);
+  private cdr = inject(ChangeDetectorRef);
+
+  readonly RequisitionStatus = PurchaseRequisitionStatus;
+
+  requisitionId: string | null = null;
+  requisition: PurchaseRequisition | null = null;
+  items: DisplayItem[] = [];
+  totalUnits = 0;
+
+  isLoading = false;
+  isCancelling = false;
+  loadError: string | null = null;
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Requisition Details | Pentacore');
+    this.requisitionId = this.route.snapshot.paramMap.get('id');
+
+    if (this.requisitionId) {
+      this.loadRequisition(this.requisitionId);
+    }
+  }
+
+  loadRequisition(id: string): void {
+    this.loadError = null;
+    this.isLoading = true;
+    this.cdr.detectChanges();
+
+    this.apiService
+      .getRequisition(id)
+      .pipe(
+        timeout(15000),
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (requisition) => {
+          this.requisition = requisition;
+          this.mapItems();
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          let detail = 'Failed to load requisition details.';
+          if (err?.name === 'TimeoutError') {
+            detail = 'The request timed out.';
+          }
+          this.requisition = null;
+          this.loadError = detail;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  private mapItems(): void {
+    if (!this.requisition?.items) {
+      this.items = [];
+      this.totalUnits = 0;
+      return;
+    }
+
+    this.items = this.requisition.items.map((item) => ({
+      id: item.id,
+      variationId: item.variationId,
+      productName: item.variation?.product?.name || 'Unknown Product',
+      variant: item.variation?.sku || 'Unknown Variant',
+      sku: item.variation?.sku || 'N/A',
+      unit: 'Units',
+      amount: item.amount,
+    }));
+
+    this.totalUnits = this.items.reduce((sum, item) => sum + item.amount, 0);
+  }
+
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case PurchaseRequisitionStatus.PENDING:
+        return 'Pending';
+      case PurchaseRequisitionStatus.COMPLETED:
+        return 'Completed';
+      default:
+        return status;
+    }
+  }
+
+  getStatusClass(status: string): string {
+    switch (status) {
+      case PurchaseRequisitionStatus.PENDING:
+        return 'statusPending';
+      case PurchaseRequisitionStatus.COMPLETED:
+        return 'statusCompleted';
+      default:
+        return '';
+    }
+  }
+
+  onCancelRequisition(): void {
+    if (!this.requisition) return;
+
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to cancel this requisition? This action cannot be undone.',
+      header: 'Cancel Requisition',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Cancel Requisition',
+      rejectLabel: 'Keep Requisition',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.isCancelling = true;
+        this.apiService.cancelRequisition(this.requisition!.id).subscribe({
+          next: () => {
+            this.isCancelling = false;
+            this.router.navigate(['/purchase-orders'], {
+              queryParams: { toast: 'requisition-cancelled' },
+            });
+          },
+          error: (err) => {
+            this.isCancelling = false;
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err?.error?.message || 'Failed to cancel requisition.',
+            });
+          },
+        });
+      },
+    });
+  }
+
+  navigateToConfirm(): void {
+    if (this.requisitionId) {
+      this.router.navigate(['/purchase-orders', this.requisitionId, 'confirm']);
+    }
+  }
+
+  navigateBack(): void {
+    this.router.navigate(['/purchase-orders']);
+  }
+
+  retryLoad(): void {
+    if (this.requisitionId) {
+      this.loadRequisition(this.requisitionId);
+    }
+  }
+}

@@ -1,51 +1,46 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { StockMovementsPage } from './stock-movements-page';
+import { StockMovementStore } from '../../store/stock-movement.store';
 
 describe('StockMovementsPage', () => {
   let component: StockMovementsPage;
   let fixture: ComponentFixture<StockMovementsPage>;
-  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
+    const mockStockMovementStore = {
+      loading: signal(false),
+      items: signal([]),
+      page: signal(1),
+      pageSize: signal(10),
+      totalRecords: signal(0),
+      apiParams: signal({ page: 1, page_size: 10 }),
+      patch: () => void 0,
+      load: () => void 0,
+    };
+
     await TestBed.configureTestingModule({
       imports: [StockMovementsPage],
       providers: [
         provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
         provideNoopAnimations(),
       ],
-    }).compileComponents();
-
-    httpMock = TestBed.inject(HttpTestingController);
+    })
+      .overrideComponent(StockMovementsPage, {
+        set: {
+          providers: [{ provide: StockMovementStore, useValue: mockStockMovementStore }],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(StockMovementsPage);
     component = fixture.componentInstance;
   });
 
-  afterEach(() => {
-    httpMock.verify();
-  });
-
-  it('should create', async () => {
-    fixture.detectChanges();
-    
-    // Wait for debounceTime in store
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    await fixture.whenStable();
-
-    // Flush any HTTP requests fired by the store's load effect
-    const requests = httpMock.match((req) => req.url.includes('inventory/stock-movement'));
-    if (requests.length > 0) {
-      requests.forEach((req) => req.flush({ data: [], meta: {} }));
-    }
-
-    await fixture.whenStable();
+  it('should create', () => {
     fixture.detectChanges();
 
     expect(component).toBeTruthy();

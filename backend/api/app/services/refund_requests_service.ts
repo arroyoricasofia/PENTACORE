@@ -50,7 +50,7 @@ export class RefundRequestsService {
             trackingIdNumber: refund.order.tracking_id_number || refund.order.trackingIdNumber,
             trackingId:
               refund.order.trackingId ||
-              `PO-${String(refund.order.tracking_id_number || '').padStart(6, '0')}`,
+              `SO-${String(refund.order.tracking_id_number || '').padStart(6, '0')}`,
           }
         : undefined,
       customer: refund.customer ? { ...refund.customer } : undefined,

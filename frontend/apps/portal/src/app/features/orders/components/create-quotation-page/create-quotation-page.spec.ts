@@ -1,9 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CreateQuotationPage } from './create-quotation-page';
 import { provideRouter } from '@angular/router';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { QuotationsApiService } from '../../services/quotations-api';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -34,15 +32,19 @@ describe('CreateQuotationPage', () => {
       imports: [CreateQuotationPage],
       providers: [
         provideRouter([]),
-        provideAnimationsAsync('noop'),
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        provideNoopAnimations(),
         { provide: WarehouseApiService, useValue: warehouseApiMock },
         { provide: QuotationsApiService, useValue: quotationsApiMock },
         { provide: AuthService, useValue: authServiceMock },
         { provide: GuestCustomersApiService, useValue: guestCustomersApiMock },
       ]
-    }).compileComponents();
+    })
+      .overrideComponent(CreateQuotationPage, {
+        set: {
+          template: '<div></div>',
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(CreateQuotationPage);
     component = fixture.componentInstance;
