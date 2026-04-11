@@ -31,6 +31,7 @@ describe('InventoryPage', () => {
       category: signal<number | null>(null),
       subCategory: signal<number | null>(null),
       status: signal([]),
+      error: signal<string | null>(null),
       loadParams: { warehouseId: '', params: { page: 1, page_size: 10 } },
       patch: () => void 0,
       load: () => void 0,

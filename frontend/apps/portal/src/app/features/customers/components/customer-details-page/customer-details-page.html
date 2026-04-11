@@ -4,6 +4,10 @@
     <h1>Customer Details</h1>
   </div>
 
+  @if (errorMessage()) {
+    <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
+  }
+
   @if (loading()) {
     <div class="loading-container" style="text-align: center; padding: 3rem;">
       <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: #3b82f6;"></i>

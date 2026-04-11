@@ -171,6 +171,16 @@ export class CreateQuotationPage implements OnInit {
   provinceOptions = ['Metro Manila', 'Cebu', 'Davao', 'Laguna', 'Cavite'];
   salesManagerOptions = ['John Smith', 'Maria Santos', 'Carlos Reyes', 'Anna Cruz', 'Robert Lim'];
 
+  get currentFormAddress(): { addressLine: string; cityMunicipality: string; province: string } | null {
+    const val = this.form.value;
+    if (!val.address && !val.city && !val.province) return null;
+    return {
+      addressLine: val.address || '',
+      cityMunicipality: val.city || '',
+      province: val.province || '',
+    };
+  }
+
   isInvalid(field: string): boolean {
     const c = this.form.get(field);
     return !!(c && c.invalid && c.touched);

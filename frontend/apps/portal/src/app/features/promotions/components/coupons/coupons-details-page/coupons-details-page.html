@@ -1,18 +1,25 @@
 <div class="page-wrapper">
   @if (loading) {
-  <div
-    class="loading-container"
-    style="
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 4rem;
-      gap: 1rem;
-    "
-  >
-    <i class="pi pi-spin pi-spinner" style="font-size: 3rem; color: var(--p-primary-color)"></i>
-    <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">Loading coupon details...</p>
+  <div class="page-header" style="margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem;">
+    <p-skeleton shape="circle" size="3rem" />
+    <p-skeleton width="15rem" height="2.5rem" />
+  </div>
+
+  <div class="card">
+    <div class="card-header" style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+      <p-skeleton width="10rem" height="2rem" />
+      <p-skeleton width="5rem" height="2rem" borderRadius="1rem" />
+    </div>
+
+    <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="stat-card" style="display: flex; flex-direction: column; gap: 0.75rem; padding: 1.5rem; border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius);">
+          <p-skeleton width="40%" height="1rem" />
+          <p-skeleton width="60%" height="2rem" />
+          <p-skeleton width="30%" height="1rem" />
+        </div>
+      }
+    </div>
   </div>
   } @else if (coupon) {
   <div class="page-header">
@@ -20,7 +27,6 @@
     <h1 class="page-title">Coupon Information</h1>
   </div>
 
-  <!-- Header -->
   <div class="card">
     <div class="card-header">
       <h2 class="coupon-code">{{ coupon.code }}</h2>
@@ -30,7 +36,6 @@
       </span>
     </div>
 
-    <!-- Stats -->
     <div class="stats-grid">
       <div class="stat-card">
         <span class="stat-label">Total Redemptions</span>
@@ -50,7 +55,6 @@
     </div>
   </div>
 
-  <!-- Rules and Configuration -->
   <div class="rulesCard">
     <div class="headerContainer">
       <h2 class="header">Rules and Configuration</h2>
@@ -82,7 +86,6 @@
     </div>
   </div>
 
-  <!-- Users with Active Coupon -->
   <div class="usersCard">
     <div class="headerContainer">
       <h2 class="header">Users with Active Coupon</h2>
@@ -112,7 +115,6 @@
     </p-table>
   </div>
 
-  <!-- Usage History -->
   <div class="usageCard">
     <div class="headerContainer">
       <h2 class="header">Usage History</h2>

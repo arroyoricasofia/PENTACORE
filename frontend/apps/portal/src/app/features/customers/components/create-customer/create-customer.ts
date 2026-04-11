@@ -5,6 +5,7 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { GuestCustomersApiService } from '../../services/guest-customers-api';
@@ -20,6 +21,7 @@ import { GuestCustomerIndexResponse, SocialPlatform, User } from '@pentacore/mod
     ButtonModule,
     InputTextModule,
     ToastModule,
+    MessageModule,
     ConfirmDialogModule,
   ],
   providers: [MessageService, ConfirmationService],
@@ -45,6 +47,8 @@ export class CreateCustomer {
     contactNo: ['', [Validators.pattern(/^[0-9]{10,11}$/)]],
     socialUrlInput: ['', [Validators.pattern(/^(https?:\/\/)?([\w-]+\.)+[\w]{2,}(\/.*)?$/)]],
   });
+  
+  errorMessage = signal<string | null>(null);
 
   addedSocials = signal<{ platform: SocialPlatform; url: string }[]>([]);
 
@@ -134,6 +138,7 @@ export class CreateCustomer {
   }
 
   createCustomer() {
+    this.errorMessage.set(null);
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
@@ -178,6 +183,7 @@ export class CreateCustomer {
         console.error('Error body:', err.error);
         
         const errorMessage = err.error?.message || err.message || 'Failed to create customer.';
+        this.errorMessage.set(errorMessage);
         
         this.messageService.add({
           severity: 'error',

@@ -58,12 +58,12 @@ nav {
       gap: 0.5rem;
     }
 
-    .notification-bell {
+    .notification-bell, .cart-icon {
       position: relative;
       display: inline-flex;
       align-items: center;
 
-      .bell-badge {
+      .pos-badge {
         position: absolute;
         top: -6px;
         right: -6px;

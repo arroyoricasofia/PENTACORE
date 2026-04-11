@@ -71,11 +71,36 @@
     />
   </div>
 
-  <!-- Loading State (Initial or Empty) -->
+  @if (errorMessage()) {
+    <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
+  }
+
+  <!-- Loading State (Skeleton) -->
   @if (isLoading() && displayedAdjustments().length === 0) {
-    <div style="text-align: center; padding: 3rem;">
-      <p-progressSpinner styleClass="w-4rem h-4rem" strokeWidth="4" animationDuration=".5s"></p-progressSpinner>
-      <div style="margin-top: 1rem; color: #64748b; font-size: 0.875rem;">Loading adjustments...</div>
+    <div class="ordersList">
+      @for (i of [1,2,3,4,5]; track i) {
+        <div class="orderCard skeletonCard">
+          <div class="orderRow">
+            <div class="orderInfo">
+              <p-skeleton width="8rem" height="1.25rem" styleClass="mb-2" />
+              <p-skeleton width="12rem" height="1rem" styleClass="mb-1" />
+              <p-skeleton width="10rem" height="0.875rem" />
+            </div>
+
+            <div class="orderDate">
+              <p-skeleton width="6rem" height="1rem" />
+            </div>
+
+            <div class="orderStatus">
+              <p-skeleton width="7rem" height="2rem" borderRadius="20px" />
+            </div>
+
+            <div class="orderActions">
+              <p-skeleton width="5rem" height="2.25rem" />
+            </div>
+          </div>
+        </div>
+      }
     </div>
   }
 

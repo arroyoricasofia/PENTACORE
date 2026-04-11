@@ -43,6 +43,7 @@ export interface InventoryState {
   date: Date | null;
   page: number;
   pageSize: number;
+  error: string | null;
 }
 
 const initialState: InventoryState = {
@@ -59,6 +60,7 @@ const initialState: InventoryState = {
   date: null,
   page: 1,
   pageSize: 10,
+  error: null,
 };
 
 export const InventoryStore = signalStore(
@@ -126,7 +128,7 @@ export const InventoryStore = signalStore(
         filter(({ warehouseId }) => !!warehouseId),
         debounceTime(250),
         distinctUntilChanged((a, b) => !a.force && !b.force && JSON.stringify(a) === JSON.stringify(b)),
-        tap(() => patchState(store, { loading: true })),
+        tap(() => patchState(store, { loading: true, error: null })),
         switchMap(({ warehouseId, params }) =>
           api.getAll(warehouseId, params).pipe(
             tapResponse({
@@ -138,9 +140,10 @@ export const InventoryStore = signalStore(
                   loading: false,
                 });
               },
-              error: (err) => {
+              error: (err: HttpErrorResponse) => {
                 console.error('[InventoryStore] API error:', err);
-                patchState(store, { loading: false });
+                const msg = err.error?.message || err.message || 'Failed to load inventory records';
+                patchState(store, { loading: false, error: msg });
               },
             })
           )

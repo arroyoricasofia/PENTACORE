@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   patchState,
   signalStore,
@@ -32,6 +33,7 @@ export interface StockMovementState {
   toDate: string | null;
   page: number;
   pageSize: number;
+  error: string | null;
 }
 
 const initialState: StockMovementState = {
@@ -46,6 +48,7 @@ const initialState: StockMovementState = {
   toDate: null,
   page: 1,
   pageSize: 10,
+  error: null,
 };
 
 export const StockMovementStore = signalStore(
@@ -103,7 +106,7 @@ export const StockMovementStore = signalStore(
       pipe(
         debounceTime(250),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
-        tap(() => patchState(store, { loading: true })),
+        tap(() => patchState(store, { loading: true, error: null })),
         switchMap((params) =>
           api.getStockMovements(params).pipe(
             tapResponse({
@@ -114,9 +117,10 @@ export const StockMovementStore = signalStore(
                   loading: false,
                 });
               },
-              error: (err) => {
+              error: (err: HttpErrorResponse) => {
                 console.error('[StockMovementStore] API error:', err);
-                patchState(store, { loading: false });
+                const msg = err.error?.message || err.message || 'Failed to load stock movements';
+                patchState(store, { loading: false, error: msg });
               },
             })
           )

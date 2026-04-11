@@ -9,6 +9,7 @@ import { BadgeModule } from 'primeng/badge';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { NotificationsStateService } from '../../../../features/notifications/services/notifications-state.service';
 import { NotificationsPopup } from '../../../../features/notifications/components/notifications-popup/notifications-popup';
+import { CartStore } from '../../../../features/cart/store/cart.store';
 
 @Component({
   selector: 'app-registered-header',
@@ -27,6 +28,7 @@ import { NotificationsPopup } from '../../../../features/notifications/component
 })
 export class RegisteredHeader {
   protected notifications = inject(NotificationsStateService);
+  protected cartStore = inject(CartStore);
   readonly store = inject(ProductsStore);
   private router = inject(Router);
 

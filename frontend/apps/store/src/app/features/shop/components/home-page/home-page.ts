@@ -11,6 +11,7 @@ import { ShopCategoryApi } from '../../services/shop-category-api';
 import { ShopApi } from '../../services/shop-api';
 import { Category, SubCategory, Product } from '@pentacore/models';
 import { SkeletonModule } from 'primeng/skeleton';
+import { MessageModule } from 'primeng/message';
 import { ChooseOptionsModal } from '../choose-options-modal/choose-options-modal';
 import { ShopFooter } from '../shop-page/shop-footer';
 
@@ -25,6 +26,7 @@ import { ShopFooter } from '../shop-page/shop-footer';
     InputNumberModule,
     CarouselModule,
     SkeletonModule,
+    MessageModule,
     ChooseOptionsModal,
     ShopFooter,
   ],

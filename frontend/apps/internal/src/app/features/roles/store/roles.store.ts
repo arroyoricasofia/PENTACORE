@@ -26,6 +26,7 @@ interface RolesState {
   loading: boolean;
   detailsLoading: boolean;
   error: string | null;
+  detailsError: string | null;
   search: string;
   page: number;
   pageSize: number;
@@ -39,6 +40,7 @@ const initialState: RolesState = {
   loading: false,
   detailsLoading: false,
   error: null,
+  detailsError: null,
   search: '',
   page: 1,
   pageSize: 10,
@@ -146,7 +148,7 @@ export const RolesStore = signalStore(
 
     selectRole: rxMethod<number>(
       pipe(
-        tap(() => patchState(store, { detailsLoading: true })),
+        tap(() => patchState(store, { detailsLoading: true, detailsError: null })),
         switchMap((id) =>
           api.get(id).pipe(
             tapResponse({
@@ -157,7 +159,10 @@ export const RolesStore = signalStore(
                 });
               },
               error: (err: unknown) => {
-                patchState(store, { detailsLoading: false });
+                patchState(store, {
+                  detailsLoading: false,
+                  detailsError: (err as { message?: string }).message || 'Failed to load role details'
+                });
                 console.error('Failed to load role details', err);
               },
             })

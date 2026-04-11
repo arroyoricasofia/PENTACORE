@@ -2,9 +2,39 @@
   <div class="header-section">
     <h2>Return & Exchange Requests ({{ meta?.total || 0 }})</h2>
     <div class="header-actions">
-      <i class="pi pi-filter filter-icon"></i>
+      <button pButton icon="pi pi-filter" class="p-button-text" (click)="toggleFilters()" 
+              [class.active-filter]="showFilters()" aria-label="Toggle Filters"></button>
     </div>
   </div>
+
+  @if (showFilters()) {
+    <div class="filter-section card mb-4 p-3" [formGroup]="filterForm">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 align-items-end">
+        <div class="flex flex-col gap-2">
+          <label for="search" class="text-sm font-semibold">Search Request or Order</label>
+          <span class="p-input-icon-left w-full">
+            <i class="pi pi-search"></i>
+            <input id="search" pInputText type="text" formControlName="query" 
+                   placeholder="Enter ID or tracking..." class="w-full" (keyup.enter)="onFilter()" />
+          </span>
+        </div>
+        
+        <div class="flex flex-col gap-2">
+          <label for="status" class="text-sm font-semibold">Status</label>
+          <p-select id="status" [options]="statusOptions" formControlName="status" 
+                    placeholder="Select Status" class="w-full" (onChange)="onFilter()"></p-select>
+        </div>
+
+        <div class="flex gap-2">
+          <button pButton label="Filter" aria-label="Filter" icon="pi pi-filter" class="p-button-primary p-button-sm" (click)="onFilter()"></button>
+          <button pButton label="Clear" aria-label="Clear" icon="pi pi-secondary p-button-sm p-button-outlined" (click)="clearFilters()"></button>
+        </div>
+      </div>
+      @if (filterForm.get('query')?.errors?.['maxlength']) {
+        <small class="p-error block mt-1">Search query is too long (max 100 chars)</small>
+      }
+    </div>
+  }
 
   @if (loading) {
     <div class="loading-state">

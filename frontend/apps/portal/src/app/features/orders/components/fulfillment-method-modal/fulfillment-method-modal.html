@@ -11,6 +11,9 @@
 >
 
   <div class="modal-body">
+    @if (errorMessage()) {
+      <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-4" />
+    }
 
     <!-- Method Tabs -->
      <div class="method-tabs">
@@ -50,59 +53,84 @@
 
       <p-scrollPanel styleClass="warehouse-scroll" [style]="{ width: '100%', height: '380px' }">
         <div class="selection-list">
-          @for (warehouse of filteredWarehouses(); track warehouse.id) {
-            @let status = getStockStatus(warehouse);
-            @let stockItems = getStockItems(warehouse);
-            <div
-              class="selection-card"
-              [class.selected]="selectedId() === warehouse.id"
-              tabindex="0"
-              (click)="selectedId.set(warehouse.id)"
-              (keydown.enter)="selectedId.set(warehouse.id)"
-            >
-              <div class="card-radio">
-                <p-radioButton
-                  name="warehouse"
-                  [value]="warehouse.id"
-                  [ngModel]="selectedId()"
-                  (ngModelChange)="selectedId.set($event)"
-                />
-              </div>
-
-              <div class="card-content">
-                <div class="card-header">
-                  <div class="warehouse-name">{{ warehouse.name }}</div>
-                  <div class="warehouse-location">
-                    {{ warehouse.address?.cityMunicipality }}, {{ warehouse.address?.province }}, {{ warehouse.address?.country || 'Philippines' }}
+          @if (loading()) {
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="selection-card skeleton-card">
+                <div class="card-radio"><p-skeleton shape="circle" size="1.25rem" /></div>
+                <div class="card-content">
+                  <div class="card-header">
+                    <p-skeleton width="8rem" height="1.25rem" styleClass="mb-1" />
+                    <p-skeleton width="15rem" height="1rem" />
                   </div>
-                </div>
-
-                <div class="stock-availability">
-                  <div class="stock-label">Stock Availability:</div>
-                  <div class="stock-list">
-                    @for (item of stockItems; track item.name) {
-                      <div class="stock-item">
-                        <span class="item-name">{{ item.name }}</span>
-                        <span class="item-qty">{{ item.qty }} available</span>
-                      </div>
-                    }
+                  <div class="stock-availability">
+                    <p-skeleton width="6rem" height="0.8rem" styleClass="mb-2" />
+                    <div class="stock-list">
+                      <p-skeleton width="10rem" height="0.8rem" styleClass="mb-1" />
+                      <p-skeleton width="9rem" height="0.8rem" />
+                    </div>
                   </div>
-                </div>
-
-                <div class="status-section">
-                  <span class="status-label">Status:</span>
-                  <div class="status-badge" [class]="status.severity">
-                    <span class="badge-dot"></span>
-                    <span class="badge-text">{{ status.label }}</span>
+                  <div class="status-section">
+                    <p-skeleton width="4rem" height="0.8rem" />
+                    <p-skeleton width="6rem" height="1.5rem" borderRadius="1rem" />
                   </div>
                 </div>
               </div>
-            </div>
-          } @empty {
-            <div class="empty-state">
-              <i class="pi pi-inbox"></i>
-              <p>No warehouses match your search.</p>
-            </div>
+            }
+          } @else {
+            @for (warehouse of filteredWarehouses(); track warehouse.id) {
+              @let status = getStockStatus(warehouse);
+              @let stockItems = getStockItems(warehouse);
+              <div
+                class="selection-card"
+                [class.selected]="selectedId() === warehouse.id"
+                tabindex="0"
+                (click)="selectedId.set(warehouse.id)"
+                (keydown.enter)="selectedId.set(warehouse.id)"
+              >
+                <div class="card-radio">
+                  <p-radioButton
+                    name="warehouse"
+                    [value]="warehouse.id"
+                    [ngModel]="selectedId()"
+                    (ngModelChange)="selectedId.set($event)"
+                  />
+                </div>
+
+                <div class="card-content">
+                  <div class="card-header">
+                    <div class="warehouse-name">{{ warehouse.name }}</div>
+                    <div class="warehouse-location">
+                      {{ warehouse.address?.cityMunicipality }}, {{ warehouse.address?.province }}, {{ warehouse.address?.country || 'Philippines' }}
+                    </div>
+                  </div>
+
+                  <div class="stock-availability">
+                    <div class="stock-label">Stock Availability:</div>
+                    <div class="stock-list">
+                      @for (item of stockItems; track item.name) {
+                        <div class="stock-item">
+                          <span class="item-name">{{ item.name }}</span>
+                          <span class="item-qty">{{ item.qty }} available</span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="status-section">
+                    <span class="status-label">Status:</span>
+                    <div class="status-badge" [class]="status.severity">
+                      <span class="badge-dot"></span>
+                      <span class="badge-text">{{ status.label }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            } @empty {
+              <div class="empty-state">
+                <i class="pi pi-inbox"></i>
+                <p>No warehouses match your search.</p>
+              </div>
+            }
           }
         </div>
       </p-scrollPanel>
@@ -117,34 +145,37 @@
 
       <p-scrollPanel styleClass="warehouse-scroll" [style]="{ width: '100%', height: '380px' }">
         <div class="selection-list">
-          @for (addr of addresses(); track addr.id) {
-            <div
-              class="address-card"
-              [class.selected]="selectedId() === addr.id.toString()"
-              tabindex="0"
-              (click)="selectedId.set(addr.id.toString())"
-              (keydown.enter)="selectedId.set(addr.id.toString())"
-            >
-              <div class="card-radio">
-                <p-radioButton
-                  name="address"
-                  [value]="addr.id.toString()"
-                  [ngModel]="selectedId()"
-                  (ngModelChange)="selectedId.set($event)"
-                />
-              </div>
-              <div class="card-content">
-                <div class="address-line">{{ addr.addressLine }}</div>
-                <div class="address-sub">
-                  {{ addr.cityMunicipality }}, {{ addr.province }}, Philippines
+          @if (loading()) {
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="address-card skeleton-card">
+                <div class="card-content">
+                  <p-skeleton width="14rem" height="1.25rem" styleClass="mb-1" />
+                  <p-skeleton width="10rem" height="1rem" />
                 </div>
               </div>
-            </div>
-          } @empty {
-            <div class="empty-state">
-              <i class="pi pi-inbox"></i>
-              <p>No active shipping addresses found.</p>
-            </div>
+            }
+          } @else {
+            @for (addr of displayAddresses(); track addr.id) {
+              <div
+                class="address-card"
+                [class.selected]="selectedId() === addr.id.toString()"
+                tabindex="0"
+                (click)="selectedId.set(addr.id.toString())"
+                (keydown.enter)="selectedId.set(addr.id.toString())"
+              >
+                <div class="card-content">
+                  <div class="address-line">{{ addr.addressLine }}</div>
+                  <div class="address-sub">
+                    {{ addr.cityMunicipality }}, {{ addr.province }}, Philippines
+                  </div>
+                </div>
+              </div>
+            } @empty {
+              <div class="empty-state">
+                <i class="pi pi-inbox"></i>
+                <p>No active shipping addresses found.</p>
+              </div>
+            }
           }
         </div>
       </p-scrollPanel>

@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MessageService } from 'primeng/api';
 
 import { ChooseOptionsModal } from './choose-options-modal';
 
@@ -9,7 +11,16 @@ describe('ChooseOptionsModal', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChooseOptionsModal],
-    }).compileComponents();
+      providers: [
+        provideNoopAnimations(),
+      ],
+    })
+      .overrideComponent(ChooseOptionsModal, {
+        add: {
+          providers: [MessageService],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ChooseOptionsModal);
     component = fixture.componentInstance;

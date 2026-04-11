@@ -417,6 +417,12 @@
       </div>
     </div>
 
+    @if (apiError) {
+      <div style="margin-bottom: 2rem;">
+        <p-message severity="error" size="small" variant="simple" [text]="apiError" />
+      </div>
+    }
+
     <!-- ── Footer ───────────────────────────────────────────────────────── -->
     <div class="form-footer">
       <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="onCancel()" />

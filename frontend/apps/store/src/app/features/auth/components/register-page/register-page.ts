@@ -48,10 +48,10 @@ export class RegisterPage implements OnInit {
     password: FormControl<string>;
     agreeToTerms: FormControl<boolean>;
   }> = this.fb.nonNullable.group({
-    firstName: ['', [Validators.required]],
-    lastName: ['', [Validators.required]],
+    firstName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(50), Validators.pattern(/^[a-zA-Z\s]*$/)]],
+    lastName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(50), Validators.pattern(/^[a-zA-Z\s]*$/)]],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]],
+    password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]*$/)]],
     agreeToTerms: [false, [Validators.requiredTrue]],
   });
 
@@ -90,10 +90,12 @@ export class RegisterPage implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
+        const serverMsg = err.error?.message || err.error?.error || err.message;
+        
         if (err?.status === 409) {
-          this.serverError.set('This email is already registered. Please login or use a different email.');
+          this.serverError.set(serverMsg || 'This email is already registered. Please login or use a different email.');
         } else {
-          this.serverError.set('An Error Occurred, please try again');
+          this.serverError.set(serverMsg || 'An Error Occurred, please try again');
         }
       },
     });

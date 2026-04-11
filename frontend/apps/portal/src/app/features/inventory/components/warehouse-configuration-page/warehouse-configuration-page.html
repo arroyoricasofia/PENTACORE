@@ -2,6 +2,9 @@
 <p-confirmDialog [style]="{width: '450px'}" />
 
 @if (store.warehouseId()) {
+  @if (store.error()) {
+    <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
+  }
 <div class="inventoryToolbar">
   <div class="searchContainer">
     <p-inputgroup class="p-inputtext-sm">
@@ -34,7 +37,7 @@
 <div class="warehouseconfigTableContainer">
   <p-table
     [value]="store.items()"
-    [loading]="store.loading()"
+    [loading]="store.loading() && store.items().length > 0"
     [lazy]="true"
     [paginator]="true"
     paginatorPosition="both"
@@ -131,6 +134,27 @@
           }
         </td>
       </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      @if (store.loading()) {
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
+          <tr>
+            <td><p-skeleton width="80%" height="1.2rem" /></td>
+            <td><p-skeleton width="70%" height="1.2rem" /></td>
+            <td><p-skeleton width="2rem" height="1.2rem" /></td>
+            <td class="text-center"><p-skeleton width="4rem" height="2rem" styleClass="mx-auto" /></td>
+            <td class="text-center"><p-skeleton width="4rem" height="2rem" styleClass="mx-auto" /></td>
+            <td class="text-center"><p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" /></td>
+            <td class="text-center"><p-skeleton shape="circle" size="2rem" styleClass="mx-auto" /></td>
+          </tr>
+        }
+      } @else {
+        <tr>
+          <td colspan="7" class="text-center" style="padding: 2rem; color: #64748b;">
+            No warehouse configurations found matching your criteria.
+          </td>
+        </tr>
+      }
     </ng-template>
   </p-table>
 

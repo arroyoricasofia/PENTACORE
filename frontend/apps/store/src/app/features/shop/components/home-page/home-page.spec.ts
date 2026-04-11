@@ -1,36 +1,43 @@
 import { TestBed } from '@angular/core/testing';
 import { ComponentFixture } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { vi, describe, it, beforeEach, expect } from 'vitest';
 import { HomePage } from './home-page';
 import { ProductsStore } from '../../store/products.store';
 import { ShopCategoryApi } from '../../services/shop-category-api';
-import { Router } from '@angular/router';
-
-const mockStore = {
-  loading: signal(false),
-  products: signal([]),
-  category: signal(null),
-  subCategory: signal(null),
-  loadTrigger: signal({ params: {}, seed: 0 }),
-  load: vi.fn(),
-  setCategory: vi.fn(),
-  setSubCategory: vi.fn(),
-  resetFilters: vi.fn(),
-};
-
-const mockCategoryApi = {
-  getCategories: () => of([]),
-};
-
-const mockRouter = {
-  navigate: vi.fn(),
-};
+import { Router, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 
 describe('HomePage', () => {
   let component: HomePage;
   let fixture: ComponentFixture<HomePage>;
+
+  const mockStore = {
+    loading: signal(false),
+    products: signal([]),
+    category: signal(null),
+    subCategory: signal(null),
+    loadTrigger: signal({ params: {}, seed: 0 }),
+    error: signal(null),
+    load: vi.fn(),
+    setCategory: vi.fn(),
+    setSubCategory: vi.fn(),
+    resetFilters: vi.fn(),
+  };
+
+  const mockCategoryApi = {
+    getCategories: () => of([]),
+  };
+
+  const mockRouter = {
+    navigate: vi.fn(),
+  };
+
+  const mockMessageService = {
+    add: vi.fn(),
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -38,11 +45,21 @@ describe('HomePage', () => {
     await TestBed.configureTestingModule({
       imports: [HomePage],
       providers: [
-        { provide: ProductsStore, useValue: mockStore },
-        { provide: ShopCategoryApi, useValue: mockCategoryApi },
-        { provide: Router, useValue: mockRouter },
+        provideRouter([]),
+        provideNoopAnimations(),
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(HomePage, {
+        set: {
+          providers: [
+            { provide: ProductsStore, useValue: mockStore },
+            { provide: ShopCategoryApi, useValue: mockCategoryApi },
+            { provide: Router, useValue: mockRouter },
+            { provide: MessageService, useValue: mockMessageService },
+          ],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(HomePage);
     component = fixture.componentInstance;

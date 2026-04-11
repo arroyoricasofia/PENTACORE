@@ -1,5 +1,5 @@
 import {computed, inject, Injectable, PLATFORM_ID, signal} from '@angular/core'
-import {finalize, of, ReplaySubject, switchMap, tap} from 'rxjs'
+import {catchError, finalize, of, ReplaySubject, switchMap, tap} from 'rxjs'
 import { User } from '@pentacore/models'
 import { ChangePasswordRequest, LoginRequest, RegisterRequest, UpdateCustomerRequest } from '@pentacore/validators'
 import {AuthApiService} from '../../features/auth/services/auth-api';
@@ -49,6 +49,13 @@ export class AuthService {
       tap(({ authenticated, user }) => {
         this._currentUser.set(authenticated ? user : null);
         this.authEvents$.next({ type: AuthEventType.CHECK_AUTH, user: authenticated ? user : null });
+      }),
+      // Handle the case where the server returns 401 (Unauthorized) for the status check
+      // This is common when the user is not logged in, and we should treat it as 'authenticated: false'
+      catchError(() => {
+        this._currentUser.set(null);
+        this.authEvents$.next({ type: AuthEventType.CHECK_AUTH, user: null });
+        return of({ authenticated: false, user: null });
       })
     )
   }

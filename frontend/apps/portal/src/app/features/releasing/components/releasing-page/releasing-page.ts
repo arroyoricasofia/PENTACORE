@@ -14,6 +14,7 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { TagModule } from 'primeng/tag';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SkeletonModule } from 'primeng/skeleton';
+import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
@@ -38,6 +39,7 @@ import { Subject, takeUntil } from 'rxjs';
     TagModule,
     ProgressSpinnerModule,
     SkeletonModule,
+    MessageModule,
   ],
   providers: [MessageService],
   templateUrl: './releasing-page.html',
@@ -69,6 +71,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   currentPage = 1;
   pageSize = 5;
   loading = false;
+  apiError: string | null = null;
   queue: WarehouseReleaseQueueDto[] = [];
 
   // Queue sub-lists shown as sections within the main list
@@ -151,6 +154,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
         pageSize: this.pageSize,
       };
 
+      this.apiError = null;
       this.loading = true;
       this.cdr.detectChanges(); // Force "dimmed" state immediately
 
@@ -165,6 +169,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
           },
           error: (err) => {
             this.loading = false;
+            this.apiError = 'Unable to load orders. Please try again or check the request filters.';
             console.error('Error loading releasing orders:', err);
             this.messageService.add({
               severity: 'error',

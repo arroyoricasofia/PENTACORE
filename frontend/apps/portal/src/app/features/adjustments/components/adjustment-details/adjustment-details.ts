@@ -1,13 +1,16 @@
 import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject, signal, ChangeDetectorRef, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TextareaModule } from 'primeng/textarea';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { Adjustment, AdjustmentStatus, SupplyType, User, Variation, WarehouseStock } from '@pentacore/models';
@@ -81,7 +84,7 @@ function getSupplyLabel(value: string): string {
 @Component({
   selector: 'app-adjustment-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, TableModule, TextareaModule, ProgressSpinnerModule, ToastModule, ConfirmDialogModule],
+  imports: [CommonModule, FormsModule, ButtonModule, TableModule, TextareaModule, ProgressSpinnerModule, ToastModule, ConfirmDialogModule, MessageModule, SkeletonModule],
   providers: [MessageService, ConfirmationService],
   templateUrl: './adjustment-details.html',
   styleUrl: './adjustment-details.scss',
@@ -100,6 +103,7 @@ export class AdjustmentDetails implements OnInit {
   adjustment = signal<AdjustmentWithItems | null>(null);
   isLoading = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
+  errorMessage = signal<string | null>(null);
 
   remarks = '';
   selectedAction: 'accept' | 'reject' | null = null;
@@ -129,6 +133,7 @@ export class AdjustmentDetails implements OnInit {
 
   loadAdjustment(id: string): void {
     this.isLoading.set(true);
+    this.errorMessage.set(null);
     this.cdr.detectChanges();
     
     this.adjustmentApi.get(id).subscribe({
@@ -138,11 +143,14 @@ export class AdjustmentDetails implements OnInit {
         this.isLoading.set(false);
         this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
+        console.error('[AdjustmentDetails] error loading adjustment:', err);
+        const msg = err.error?.message || err.message || 'Failed to load adjustment details';
+        this.errorMessage.set(msg);
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
-          detail: 'Failed to load adjustment details',
+          detail: msg,
           life: 4000,
         });
         this.isLoading.set(false);

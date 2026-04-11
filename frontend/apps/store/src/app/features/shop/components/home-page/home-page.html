@@ -38,6 +38,11 @@
 
       </main>
     </div>
+  } @else if (store.error()) {
+    <div class="error-container">
+      <p-message severity="error" [text]="store.error()!" />
+      <p-button label="Retry" icon="pi pi-refresh" (onClick)="store.load(store.loadTrigger)" [rounded]="true" />
+    </div>
   } @else {
     <div class="content-fade-in">
       <section class="hero-section">

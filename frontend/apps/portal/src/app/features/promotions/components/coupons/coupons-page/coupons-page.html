@@ -26,6 +26,12 @@
   </div>
 </div>
 
+@if (apiError) {
+  <div style="margin-bottom: 2rem;">
+    <p-message severity="error" size="small" variant="simple" [text]="apiError" />
+  </div>
+}
+
 <p-table [value]="filteredCoupons" [loading]="loading">
   <ng-template #header>
     <tr>

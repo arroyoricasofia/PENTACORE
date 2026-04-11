@@ -14,6 +14,8 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ImageModule } from 'primeng/image';
 import { MenuModule } from 'primeng/menu';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
@@ -63,6 +65,8 @@ interface UploadedImage {
     ToastModule,
     ImageModule,
     MenuModule,
+    MessageModule,
+    SkeletonModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './releasing-details-page.html',
@@ -84,6 +88,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   order: CustomerOrder | null = null;
   isLoading = true;
   loading = false;
+  apiError: string | null = null;
   readonly getImageUrl = getImageUrl;
 
   warehouseOptions: Warehouse[] = [];
@@ -156,6 +161,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     if (!this.order) {
       this.isLoading = true;
     }
+    this.apiError = null;
     this.loading = true;
     this.cdr.detectChanges();
 
@@ -202,6 +208,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         error: () => {
           this.isLoading = false;
           this.loading = false;
+          this.apiError = 'Failed to load order details. Please check the order ID or try again.';
           this.messageService.add({
             severity: 'error',
             summary: 'Error',

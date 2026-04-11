@@ -77,79 +77,95 @@
   </div>
 </div>
 
-<!-- Loading spinner -->
-@if (store.loading()) {
-  <div class="loadingContainer">
-    <p-progressSpinner
-      [style]="{ width: '50px', height: '50px' }"
-      strokeWidth="4"
-    />
-  </div>
-}
+<div class="movementsContainer">
+  @if (store.error()) {
+    <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
+  }
 
-<!-- Stock movements table -->
-<div class="movementTableContainer">
-  <p-table
-    [value]="store.items()"
-    [paginator]="true"
-    paginatorPosition="both"
-    [first]="(store.page() - 1) * store.pageSize()"
-    [rowsPerPageOptions]="[10, 20, 50]"
-    [rows]="store.pageSize()"
-    [totalRecords]="store.totalRecords()"
-    [lazy]="true"
-    (onLazyLoad)="onPageChange($event)"
-    [loading]="store.loading()"
-    [showCurrentPageReport]="true"
-    currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
-    class="p-datatable-sm p-datatable-striped"
-  >
-    <ng-template #header>
-      <tr>
-        <th style="width: 10%">Date</th>
-        <th style="width: 18%">Product</th>
-        <th style="width: 12%">SKU</th>
-        <th style="width: 14%">Warehouse</th>
-        <th style="width: 14%">Type</th>
-        <th style="width: 10%; text-align: center">Opening</th>
-        <th style="width: 10%; text-align: center">Closing</th>
-        <th style="width: 10%; text-align: center">Difference</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-movement>
-      <tr>
-        <td>{{ movement.createdAt | date: 'short' }}</td>
-        <td>
-          <div class="productCell">
-            <span class="productName">{{ movement.variation?.product?.name ?? '—' }}</span>
-            <span class="variationName">{{ movement.variation?.name ?? '' }}</span>
-          </div>
-        </td>
-        <td class="skuCell">{{ movement.variation?.sku ?? '—' }}</td>
-        <td>{{ movement.warehouse?.name ?? '—' }}</td>
-        <td>
-          <p-tag
-            [value]="movement.transactionType | titlecase"
-            [severity]=`secondary`
-          />
-        </td>
-        <td class="numberCell">{{ movement.previousQuantity }}</td>
-        <td class="numberCell">{{ movement.newQuantity }}</td>
-        <td class="numberCell" [ngClass]="getDifferenceClass(movement.quantity)">
-          {{ formatDifference(movement.quantity) }}
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="8" class="emptyMessage">
-          <div class="emptyState">
-            <i class="pi pi-inbox" style="font-size: 2rem; color: var(--color-gray-400)"></i>
-            <p>No stock movements found</p>
-            <span>Try adjusting your search or date range filters</span>
-          </div>
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+  <!-- Stock movements table -->
+  <div class="movementTableContainer">
+    <p-table
+      [value]="store.items()"
+      [paginator]="true"
+      paginatorPosition="both"
+      [first]="(store.page() - 1) * store.pageSize()"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      [rows]="store.pageSize()"
+      [totalRecords]="store.totalRecords()"
+      [lazy]="true"
+      (onLazyLoad)="onPageChange($event)"
+      [loading]="store.loading() && store.items().length > 0"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+      class="p-datatable-sm p-datatable-striped"
+    >
+      <ng-template #header>
+        <tr>
+          <th style="width: 10%">Date</th>
+          <th style="width: 18%">Product</th>
+          <th style="width: 12%">SKU</th>
+          <th style="width: 14%">Warehouse</th>
+          <th style="width: 14%">Type</th>
+          <th style="width: 10%; text-align: center">Opening</th>
+          <th style="width: 10%; text-align: center">Closing</th>
+          <th style="width: 10%; text-align: center">Difference</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-movement>
+        <tr>
+          <td>{{ movement.createdAt | date: 'short' }}</td>
+          <td>
+            <div class="productCell">
+              <span class="productName">{{ movement.variation?.product?.name ?? '—' }}</span>
+              <span class="variationName">{{ movement.variation?.name ?? '' }}</span>
+            </div>
+          </td>
+          <td class="skuCell">{{ movement.variation?.sku ?? '—' }}</td>
+          <td>{{ movement.warehouse?.name ?? '—' }}</td>
+          <td>
+            <p-tag
+              [value]="movement.transactionType | titlecase"
+              [severity]="'secondary'"
+            />
+          </td>
+          <td class="numberCell">{{ movement.previousQuantity }}</td>
+          <td class="numberCell">{{ movement.newQuantity }}</td>
+          <td class="numberCell" [ngClass]="getDifferenceClass(movement.quantity)">
+            {{ formatDifference(movement.quantity) }}
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        @if (store.loading()) {
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
+            <tr>
+              <td><p-skeleton width="80%" height="1.2rem" /></td>
+              <td>
+                <div class="productCell">
+                  <p-skeleton width="100%" height="1.1rem" styleClass="mb-1" />
+                  <p-skeleton width="60%" height="0.875rem" />
+                </div>
+              </td>
+              <td><p-skeleton width="70%" height="1.2rem" /></td>
+              <td><p-skeleton width="90%" height="1.2rem" /></td>
+              <td><p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" /></td>
+              <td class="text-center"><p-skeleton width="2rem" height="1.2rem" styleClass="mx-auto" /></td>
+              <td class="text-center"><p-skeleton width="2rem" height="1.2rem" styleClass="mx-auto" /></td>
+              <td class="text-center"><p-skeleton width="3rem" height="1.2rem" styleClass="mx-auto" /></td>
+            </tr>
+          }
+        } @else {
+          <tr>
+            <td colspan="8" class="emptyMessage">
+              <div class="emptyState">
+                <i class="pi pi-inbox" style="font-size: 2rem; color: var(--color-gray-400)"></i>
+                <p>No stock movements found</p>
+                <span>Try adjusting your search or date range filters</span>
+              </div>
+            </td>
+          </tr>
+        }
+      </ng-template>
+    </p-table>
+  </div>
 </div>

@@ -45,14 +45,10 @@ export class OrdersFulfillmentApiService {
     );
   }
 
-  /**
-   * Fetches delivery addresses for the currently logged-in customer.
-   */
-  getDeliveryAddresses(): Observable<PortalAddress[]> {
-    const user = this.auth.currentUser();
-    if (!user) return of([]);
+  getDeliveryAddresses(customerId: string): Observable<PortalAddress[]> {
+    if (!customerId) return of([]);
     
-    return this.http.get<{ data: PortalAddress[] }>(`customers/${user.id}/addresses`).pipe(
+    return this.http.get<{ data: PortalAddress[] }>(`customers/${customerId}/addresses`).pipe(
       map(res => res.data)
     );
   }

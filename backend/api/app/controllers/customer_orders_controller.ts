@@ -44,6 +44,11 @@ export default class CustomerOrdersController {
       }
     }
 
+    logger.info(
+      { filters, userType: user.userType, userId: user.id },
+      '>>> FINAL FILTERS being sent to customerOrders.index'
+    )
+
     const orders = await this.customerOrders.index(filters)
     return response.ok(orders)
   }

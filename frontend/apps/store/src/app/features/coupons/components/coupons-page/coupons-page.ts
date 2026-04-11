@@ -2,14 +2,15 @@ import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { CouponsApiService } from '../../services/coupons-api';
-import { CustomerCouponWithDetails } from '@pentacore/models';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ButtonModule } from 'primeng/button';
+import { SkeletonModule } from 'primeng/skeleton';
+import { CustomerCouponWithDetails } from '@pentacore/models';
 
 @Component({
   selector: 'app-coupons-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule],
+  imports: [CommonModule, ButtonModule, SkeletonModule],
   templateUrl: './coupons-page.html',
   styleUrl: './coupons-page.scss',
 })

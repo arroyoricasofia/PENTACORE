@@ -11,6 +11,9 @@
   header="Create Guest Customer"
 >
   <form [formGroup]="form" class="modal-body">
+    @if (errorMessage()) {
+      <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-4" />
+    }
     <div class="form-group">
       <label for="firstName">First Name: <span class="required">*</span></label>
       <div class="input-wrapper">

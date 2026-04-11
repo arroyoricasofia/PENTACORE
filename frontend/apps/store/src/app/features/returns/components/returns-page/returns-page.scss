@@ -30,6 +30,24 @@
     color: var(--p-blue-600);
     cursor: pointer;
   }
+
+  .active-filter {
+    background-color: var(--p-blue-100) !important;
+    border-radius: 50%;
+  }
+}
+
+.filter-section {
+  animation: slideDown 0.3s ease-out;
+  border: 1px solid var(--p-grey-100);
+  background: var(--p-white-50);
+  border-radius: var(--p-border-radius-lg);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .request-card {

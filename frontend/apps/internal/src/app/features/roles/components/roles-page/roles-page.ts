@@ -12,6 +12,7 @@ import { RolesApiService } from '../../services/roles-api';
 import { CreateRoles } from '../create-roles/create-roles';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
+import { MessageModule } from 'primeng/message';
 import { PaginatorModule } from 'primeng/paginator';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
@@ -33,6 +34,7 @@ import { RolesStore, PermissionGroup } from '../../store/roles.store';
     InputGroupModule,
     InputGroupAddonModule,
     InputTextModule,
+    MessageModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './roles-page.html',

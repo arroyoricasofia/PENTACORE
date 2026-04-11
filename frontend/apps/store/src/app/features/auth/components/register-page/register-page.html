@@ -32,6 +32,10 @@
                 />
                 @if (firstNameControl.touched && firstNameControl.hasError('required')) {
                   <p-message severity="error" size="small" variant="simple" text="First Name is required" />
+                } @else if (firstNameControl.touched && firstNameControl.hasError('minlength')) {
+                  <p-message severity="error" size="small" variant="simple" text="First Name must be at least 2 characters" />
+                } @else if (firstNameControl.touched && firstNameControl.hasError('pattern')) {
+                  <p-message severity="error" size="small" variant="simple" text="First Name can only contain letters" />
                 }
               </div>
 
@@ -47,6 +51,10 @@
                 />
                 @if (lastNameControl.touched && lastNameControl.hasError('required')) {
                   <p-message severity="error" size="small" variant="simple" text="Last Name is required" />
+                } @else if (lastNameControl.touched && lastNameControl.hasError('minlength')) {
+                  <p-message severity="error" size="small" variant="simple" text="Last Name must be at least 2 characters" />
+                } @else if (lastNameControl.touched && lastNameControl.hasError('pattern')) {
+                  <p-message severity="error" size="small" variant="simple" text="Last Name can only contain letters" />
                 }
               </div>
             </div>
@@ -86,6 +94,10 @@
               />
               @if (passwordControl.touched && passwordControl.hasError('required')) {
                 <p-message severity="error" size="small" variant="simple" text="Password is required" />
+              } @else if (passwordControl.touched && passwordControl.hasError('minlength')) {
+                <p-message severity="error" size="small" variant="simple" text="Password must be at least 8 characters" />
+              } @else if (passwordControl.touched && passwordControl.hasError('pattern')) {
+                <p-message severity="error" size="small" variant="simple" text="Password must include uppercase, lowercase, number, and special character" />
               }
               <div class="rememberMeRow" style="margin-top: 1rem;">
                 <p-checkbox

@@ -18,6 +18,7 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { DatePickerModule } from 'primeng/datepicker';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
+import { MessageModule } from 'primeng/message';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CouponApiService } from '../../../services/coupon-api';
 import { CreateCouponRequest } from '@pentacore/validators';
@@ -76,6 +77,7 @@ export interface CouponPayload {
     RadioButtonModule,
     DatePickerModule,
     ConfirmDialogModule,
+    MessageModule,
   ],
   providers: [ConfirmationService],
   templateUrl: './create-coupons-page.html',
@@ -96,6 +98,7 @@ export class CreateCouponsPage implements OnInit {
   form!: FormGroup;
   formSubmitted = false;
   returnUrl = '/promotions/coupons';
+  apiError: string | null = null;
 
   linkedProducts: string[] = [
     'Oak Marine Laminated Plywood',
@@ -258,6 +261,7 @@ export class CreateCouponsPage implements OnInit {
 
   onSave(): void {
     this.formSubmitted = true;
+    this.apiError = null;
 
     if (this.form.invalid) return;
 
@@ -293,7 +297,10 @@ export class CreateCouponsPage implements OnInit {
         console.log('Coupon saved successfully');
         this.router.navigateByUrl(this.returnUrl);
       },
-      error: (err) => console.error('Error saving coupon', err),
+      error: (err) => {
+        console.error('Error saving coupon', err);
+        this.apiError = err.error?.message || 'Failed to create coupon. Please try again.';
+      },
     });
   }
 

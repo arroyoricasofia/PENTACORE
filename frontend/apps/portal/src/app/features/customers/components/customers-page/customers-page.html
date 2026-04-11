@@ -31,12 +31,33 @@
     styleClass="filter-select"
   />
 
+  @if (store.error()) {
+    <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-3" />
+  }
+
   <div class="customer-list">
     @if (store.loading() && !store.customers().length) {
-      <div class="loading-state">
-        <i class="pi pi-spin pi-spinner"></i>
-        <span>Loading customers...</span>
-      </div>
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="customer-card skeleton-card">
+          <div class="card-main">
+            <div class="card-header">
+              <p-skeleton width="15rem" height="2rem" />
+              <p-skeleton width="6rem" height="1.5rem" borderRadius="1rem" />
+            </div>
+            <div class="card-info">
+              <p-skeleton width="8rem" height="1.2rem" />
+              <p-skeleton width="12rem" height="1.2rem" />
+            </div>
+            <div class="card-meta">
+              <p-skeleton width="10rem" height="1rem" />
+              <p-skeleton width="8rem" height="1rem" />
+            </div>
+          </div>
+          <div class="card-action">
+            <p-skeleton shape="circle" size="2rem" />
+          </div>
+        </div>
+      }
     }
 
     @for (customer of filteredCustomers; track customer.id) {

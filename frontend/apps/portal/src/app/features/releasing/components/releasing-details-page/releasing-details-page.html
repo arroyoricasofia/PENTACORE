@@ -11,7 +11,55 @@
     </div>
   </div>
 
-  @if (!isLoading && order) {
+  @if (isLoading) {
+    <!-- Skeleton layout mimicking the complex form -->
+    <div class="section orderInfoSection">
+      <div class="sectionHeaderRow">
+        <p-skeleton width="15rem" height="2rem" />
+        <p-skeleton width="6rem" height="1.5rem" borderRadius="1rem" />
+      </div>
+      <div class="customerBlock" style="margin-top: 1.5rem;">
+        <p-skeleton width="20rem" height="2.5rem" styleClass="mb-2" />
+        <p-skeleton width="10rem" height="1.5rem" />
+      </div>
+      <div class="orderDetailsGrid" style="margin-top: 1.5rem;">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="detailItem">
+            <p-skeleton width="6rem" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="12rem" height="1.25rem" />
+          </div>
+        }
+      </div>
+    </div>
+    
+    <!-- Releasing Section Skeleton -->
+    <div class="section releasingSection">
+      <div class="sectionHeaderRow">
+        <p-skeleton width="10rem" height="2rem" />
+        <p-skeleton width="15rem" height="2rem" />
+      </div>
+      <div class="releasingGrid">
+        @for (i of [1, 2]; track i) {
+          <div class="releasingCard">
+            <div class="releasingCardTop">
+              <p-skeleton width="2rem" height="2rem" />
+              <div class="releasingItemInfo" style="width: 100%">
+                <p-skeleton width="60%" height="1.5rem" styleClass="mb-2" />
+                <p-skeleton width="40%" height="1rem" styleClass="mb-2" />
+                <p-skeleton width="30%" height="1rem" />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (apiError) {
+    <div class="error-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem;">
+      <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
+      <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">{{ apiError }}</p>
+      <p-button label="Go Back to Releasing Queue" icon="pi pi-arrow-left" (onClick)="navigateToRelease()" />
+    </div>
+  } @else if (order) {
     <!-- Order Information -->
     <div class="section orderInfoSection">
       <div class="sectionHeaderRow">
@@ -330,11 +378,6 @@
         </div>
       </div>
     }
-  } @else if (isLoading) {
-    <div class="loadingState">
-      <i class="pi pi-spin pi-spinner"></i>
-      <p>Loading order details...</p>
-    </div>
   }
 </div>
 

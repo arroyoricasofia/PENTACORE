@@ -24,6 +24,8 @@ import { TagModule } from 'primeng/tag';
 import { OrdersFulfillmentApiService, WarehouseWithStock, PortalAddress } from '../../services/orders-fulfillment-api';
 import { DividerModule } from 'primeng/divider';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 
 
 export type FulfillmentMethod = 'pickup' | 'delivery';
@@ -50,7 +52,9 @@ export interface FulfillmentSelection {
     SelectButtonModule,
     TagModule,
     DividerModule,
-    ScrollPanelModule
+    ScrollPanelModule,
+    MessageModule,
+    SkeletonModule,
   ],
   templateUrl: './fulfillment-method-modal.html',
   styleUrl: './fulfillment-method-modal.scss',
@@ -60,6 +64,8 @@ export class FulfillmentMethodModal implements OnInit {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Input() items: { variationId: number; qty: number | null; description?: string }[] = [];
+  @Input() customAddress: { addressLine: string; cityMunicipality: string; province: string } | null = null;
+  @Input() customerId?: string | null;
   @Output() selectionApplied = new EventEmitter<FulfillmentSelection>();
 
   private warehouseApi = inject(WarehouseApiService);
@@ -69,6 +75,8 @@ export class FulfillmentMethodModal implements OnInit {
   selectedMethod = signal<FulfillmentMethod>('pickup');
   selectedId = signal<string | null>(null);
   searchQuery = signal<string>('');
+  loading = signal(false);
+  errorMessage = signal<string | null>(null);
 
   fulfillmentOptions = [
     { label: 'Warehouse Pickup', value: 'pickup', icon: 'pi pi-building' },
@@ -78,6 +86,22 @@ export class FulfillmentMethodModal implements OnInit {
   warehouses = signal<WarehouseWithStock[]>([]);
   
   addresses = signal<PortalAddress[]>([]);
+
+  displayAddresses = computed(() => {
+    const list = [...this.addresses()];
+    if (this.customAddress) {
+      const { addressLine, cityMunicipality, province } = this.customAddress;
+      if (addressLine || cityMunicipality || province) {
+        list.unshift({
+          id: -1,
+          addressLine: addressLine || '',
+          cityMunicipality: cityMunicipality || '',
+          province: province || '',
+        } as unknown as PortalAddress);
+      }
+    }
+    return list;
+  });
 
   filteredWarehouses = computed(() => {
     const query = this.searchQuery().toLowerCase();
@@ -99,29 +123,72 @@ export class FulfillmentMethodModal implements OnInit {
   }
 
   loadWarehouses() {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
     const variationIds = this.items.map(item => item.variationId);
     if (variationIds.length === 0) {
-      this.warehouseApi.getAll().subscribe(res => {
-        this.warehouses.set(res.map(w => ({ 
-          ...w, 
-          address: w.address as PortalAddress | null,
-          stockItems: [] 
-        } as WarehouseWithStock)));
-        this.cdr.detectChanges();
+      this.warehouseApi.getAll().subscribe({
+        next: (res) => {
+          this.warehouses.set(res.map(w => ({ 
+            ...w, 
+            address: w.address as PortalAddress | null,
+            stockItems: [] 
+          } as WarehouseWithStock)));
+          this.loading.set(false);
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('[FulfillmentMethodModal] Failed to load warehouses:', err);
+          this.errorMessage.set(err.error?.message || err.message || 'Failed to load warehouses');
+          this.loading.set(false);
+        }
       });
       return;
     }
 
-    this.fulfillmentApi.getWarehousesWithStock(variationIds).subscribe(res => {
-      this.warehouses.set(res);
-      this.cdr.detectChanges();
+    this.fulfillmentApi.getWarehousesWithStock(variationIds).subscribe({
+      next: (res) => {
+        this.warehouses.set(res);
+        this.loading.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('[FulfillmentMethodModal] Failed to load warehouses with stock:', err);
+        this.errorMessage.set(err.error?.message || err.message || 'Failed to load warehouses with stock');
+        this.loading.set(false);
+      }
     });
   }
 
   loadAddresses() {
-    this.fulfillmentApi.getDeliveryAddresses().subscribe(res => {
-      this.addresses.set(res);
-      this.cdr.detectChanges();
+    this.loading.set(true);
+    this.errorMessage.set(null);
+
+    if (!this.customerId) {
+        this.addresses.set([]);
+        this.loading.set(false);
+        this.cdr.detectChanges();
+        return;
+    }
+
+    this.fulfillmentApi.getDeliveryAddresses(this.customerId).subscribe({
+      next: (res) => {
+        this.addresses.set(res);
+        this.loading.set(false);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('[FulfillmentMethodModal] Failed to load addresses:', err);
+        if (err.status === 404) {
+          this.addresses.set([]);
+          this.errorMessage.set(null);
+        } else {
+          this.errorMessage.set(err.error?.message || err.message || 'Failed to load shipping addresses');
+        }
+        this.loading.set(false);
+        this.cdr.detectChanges();
+      }
     });
   }
 
@@ -146,8 +213,8 @@ export class FulfillmentMethodModal implements OnInit {
       const warehouse = this.warehouses().find(w => w.id === id);
       label = warehouse?.name || '';
     } else {
-      const addr = this.addresses().find(a => a.id.toString() === id);
-      label = addr ? `${addr.addressLine}, ${addr.cityMunicipality}, ${addr.province}` : '';
+      const addr = this.displayAddresses().find(a => a.id.toString() === id);
+      label = addr ? `${addr.addressLine}, ${addr.cityMunicipality}, ${addr.province}`.replace(/(^[,\s]+)|([,\s]+$)/g, '') : '';
     }
 
     this.selectionApplied.emit({

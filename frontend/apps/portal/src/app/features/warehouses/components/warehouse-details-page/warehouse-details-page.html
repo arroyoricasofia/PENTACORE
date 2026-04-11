@@ -4,92 +4,142 @@
     <h1 class="pageTitle">Warehouse Details</h1>
   </div>
 
-  <!-- Basic Information -->
-  <div class="sectionCard">
-    <div class="sectionHeaderRow">
-      <h2 class="sectionTitle">Basic Information</h2>
-      <p-button
-        icon="pi pi-file-edit"
-        [text]="true"
-        [rounded]="true"
-        severity="secondary"
-        size="small"
-        (onClick)="onEditBasicInfo()"
-      />
-    </div>
-
-    <div class="infoGrid">
-      <div class="infoItem">
-        <span class="infoLabel">Warehouse Name</span>
-        <span class="infoValue">{{ warehouse.name }}</span>
+  @if (loading) {
+    <!-- Skeleton State -->
+    <div class="sectionCard">
+      <div class="sectionHeaderRow">
+        <p-skeleton width="15rem" height="2rem" />
+        <p-skeleton shape="circle" size="2rem" />
       </div>
-      <div class="infoItem">
-        <span class="infoLabel">Status</span>
-        <span
-          class="statusBadge"
-          [ngClass]="warehouse.status === 'Operational' ? 'operational' : 'offline'"
-        >
-          {{ warehouse.status }}
-        </span>
-      </div>
-      <div class="infoItem">
-        <span class="infoLabel">Warehouse ID</span>
-        <span class="infoValue">{{ warehouse.warehouseId }}</span>
-      </div>
-      <div class="infoItem">
-        <span class="infoLabel">Date Created</span>
-        <span class="infoValue">{{ warehouse.dateCreated | date: 'MM/dd/yyyy' }}</span>
-      </div>
-    </div>
-
-    <div class="infoGrid">
-      <div class="infoItem">
-        <span class="infoLabel">Street Address</span>
-        <span class="infoValue">{{ warehouse.streetAddress }}</span>
-      </div>
-      <div class="infoItem">
-        <span class="infoLabel">City</span>
-        <span class="infoValue">{{ warehouse.city }}</span>
-      </div>
-      <div class="infoItem">
-        <span class="infoLabel">Province</span>
-        <span class="infoValue">{{ warehouse.province }}</span>
-      </div>
-      <div class="infoItem">
-        <span class="infoLabel">Country</span>
-        <span class="infoValue">{{ warehouse.country }}</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Staff -->
-  <div class="sectionCard">
-    <div class="sectionHeaderRow">
-      <h2 class="sectionTitle">Staff</h2>
-      <p-button
-        icon="pi pi-file-edit"
-        [text]="true"
-        [rounded]="true"
-        severity="secondary"
-        size="small"
-        (onClick)="onEditStaff()"
-      />
-    </div>
-
-    <div class="staffList">
-      @for (staff of warehouse.staff; track staff.id) {
-        <div class="staffCard">
-          <div class="staffCardTop">
-            <span class="staffName">{{ staff.name }}</span>
-            <span class="roleBadge" [ngClass]="getRoleBadgeClass(staff.role)">{{
-              staff.role
-            }}</span>
+      <div class="infoGrid" style="margin-bottom: 1.5rem">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="infoItem">
+            <p-skeleton width="60%" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="80%" height="1.5rem" />
           </div>
-          <span class="staffDate">Date added {{ staff.dateAdded ? (staff.dateAdded | date: 'MM/dd/yyyy') : 'N/A' }}</span>
-        </div>
-      }
+        }
+      </div>
+      <div class="infoGrid">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="infoItem">
+            <p-skeleton width="60%" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="80%" height="1.5rem" />
+          </div>
+        }
+      </div>
     </div>
-  </div>
+
+    <div class="sectionCard">
+      <div class="sectionHeaderRow">
+        <p-skeleton width="10rem" height="2rem" />
+        <p-skeleton shape="circle" size="2rem" />
+      </div>
+      <div class="staffList">
+        @for (i of [1, 2]; track i) {
+          <div class="staffCard">
+            <div class="staffCardTop" style="width: 100%;">
+              <p-skeleton width="60%" height="1.5rem" />
+              <p-skeleton width="4rem" height="1.5rem" borderRadius="1rem" />
+            </div>
+            <p-skeleton width="40%" height="1rem" />
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (apiError) {
+    <div class="error-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem;">
+      <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
+      <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">{{ apiError }}</p>
+      <p-button label="Go Back to Warehouses" icon="pi pi-arrow-left" (onClick)="onBack()" />
+    </div>
+  } @else {
+    <!-- Basic Information -->
+    <div class="sectionCard">
+      <div class="sectionHeaderRow">
+        <h2 class="sectionTitle">Basic Information</h2>
+        <p-button
+          icon="pi pi-file-edit"
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          size="small"
+          (onClick)="onEditBasicInfo()"
+        />
+      </div>
+
+      <div class="infoGrid">
+        <div class="infoItem">
+          <span class="infoLabel">Warehouse Name</span>
+          <span class="infoValue">{{ warehouse.name }}</span>
+        </div>
+        <div class="infoItem">
+          <span class="infoLabel">Status</span>
+          <span
+            class="statusBadge"
+            [ngClass]="warehouse.status === 'Operational' ? 'operational' : 'offline'"
+          >
+            {{ warehouse.status }}
+          </span>
+        </div>
+        <div class="infoItem">
+          <span class="infoLabel">Warehouse ID</span>
+          <span class="infoValue">{{ warehouse.warehouseId }}</span>
+        </div>
+        <div class="infoItem">
+          <span class="infoLabel">Date Created</span>
+          <span class="infoValue">{{ warehouse.dateCreated | date: 'MM/dd/yyyy' }}</span>
+        </div>
+      </div>
+
+      <div class="infoGrid">
+        <div class="infoItem">
+          <span class="infoLabel">Street Address</span>
+          <span class="infoValue">{{ warehouse.streetAddress }}</span>
+        </div>
+        <div class="infoItem">
+          <span class="infoLabel">City</span>
+          <span class="infoValue">{{ warehouse.city }}</span>
+        </div>
+        <div class="infoItem">
+          <span class="infoLabel">Province</span>
+          <span class="infoValue">{{ warehouse.province }}</span>
+        </div>
+        <div class="infoItem">
+          <span class="infoLabel">Country</span>
+          <span class="infoValue">{{ warehouse.country }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Staff -->
+    <div class="sectionCard">
+      <div class="sectionHeaderRow">
+        <h2 class="sectionTitle">Staff</h2>
+        <p-button
+          icon="pi pi-file-edit"
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          size="small"
+          (onClick)="onEditStaff()"
+        />
+      </div>
+
+      <div class="staffList">
+        @for (staff of warehouse.staff; track staff.id) {
+          <div class="staffCard">
+            <div class="staffCardTop">
+              <span class="staffName">{{ staff.name }}</span>
+              <span class="roleBadge" [ngClass]="getRoleBadgeClass(staff.role)">{{
+                staff.role
+              }}</span>
+            </div>
+            <span class="staffDate">Date added {{ staff.dateAdded ? (staff.dateAdded | date: 'MM/dd/yyyy') : 'N/A' }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
 </div>
 
 <p-toast></p-toast>

@@ -350,5 +350,6 @@
   [visible]="showFulfillmentModal()"
   (visibleChange)="showFulfillmentModal.set($event)"
   [items]="items()"
+  [customAddress]="currentFormAddress"
   (selectionApplied)="onFulfillmentSelected($event)"
 />

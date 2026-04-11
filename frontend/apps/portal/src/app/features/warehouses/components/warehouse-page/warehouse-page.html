@@ -33,6 +33,12 @@
     </div>
   </div>
 
+  @if (apiError) {
+    <div style="margin-bottom: 2rem;">
+      <p-message severity="error" size="small" variant="simple" [text]="apiError" />
+    </div>
+  }
+
   <div class="tableCard">
     <p-table [value]="filteredWarehouses" styleClass="warehousesTable">
       <ng-template #header>

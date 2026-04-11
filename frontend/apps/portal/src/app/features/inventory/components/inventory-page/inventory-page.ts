@@ -14,6 +14,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { InventoryFilterModal } from '../inventory-filter-modal/inventory-filter-modal';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 import { InventoryStore } from '../../store/inventory.store';
 import { InventoryStatus } from '@pentacore/models';
 
@@ -38,6 +40,8 @@ interface FilterCategory {
     InventoryFilterModal,
     AutoCompleteModule,
     PaginatorModule,
+    MessageModule,
+    SkeletonModule,
     DatePipe,
   ],
   providers: [InventoryStore],

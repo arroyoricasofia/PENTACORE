@@ -46,135 +46,153 @@
   </div>
 </div>
 
-<div class="inventoryTableContainer">
-  <p-table
-    [value]="store.items()"
-    [loading]="store.loading()"
-    [lazy]="true"
-    [paginator]="true"
-    paginatorPosition="both"
-    [totalRecords]="store.totalRecords()"
-    [rows]="store.pageSize()"
-    [first]="(store.currentPage() - 1) * store.pageSize()"
-    [rowsPerPageOptions]="[5, 10, 30, 40]"
-    (onPage)="onPageChange($event)"
-  >
-    <ng-template #header>
-      <tr>
-        <th style="width: 22%">Product</th>
-        <th style="width: 22%">Variation</th>
-        <th style="width: 22%">SKU</th>
-        <th style="width: 10%">
-          <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem">
-            <span>Good</span>
-            <i class="pi pi-info-circle" style="visibility: hidden; font-size: 0.8rem"></i>
-          </div>
-        </th>
-        <th style="width: 8%; text-align: right">Damaged</th>
-        <th style="width: 8%; text-align: right">Semi-Damaged</th>
-        <th style="width: 8%">Status</th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-item>
-      <tr>
-        <td>{{ item.variation?.product?.name ?? '—' }}</td>
-        <td>{{ item.variation?.name ?? '—' }}</td>
-        <td class="skuCell">{{ item.variation?.sku ?? '—' }}</td>
-        <td>
-          <div class="quantityInfo">
-            <span class="qty-number">{{ item.good }}</span>
-            <i
-              class="pi pi-info-circle qty-icon"
-              (click)="op.toggle($event)"
-              (keyup.enter)="op.toggle($event)"
-              tabindex="0"
-              role="button"
-              aria-label="View quantity details"
-            ></i>
-            <p-popover #op>
-              <div class="warehouse-breakdown">
-                <h4 class="popover-title">Stock Breakdown</h4>
-                <div class="popover-row">
-                  <span class="popover-label">Good</span>
-                  <span class="popover-value">{{ item.good }}</span>
-                </div>
-                <div class="popover-row">
-                  <span class="popover-label">Semi-Damaged</span>
-                  <span class="popover-value">{{ item.semiDamaged }}</span>
-                </div>
-                <div class="popover-row">
-                  <span class="popover-label">Damaged</span>
-                  <span class="popover-value">{{ item.damaged }}</span>
-                </div>
-                <div class="popover-row">
-                  <span class="popover-label">Reserved</span>
-                  <span class="popover-value">{{ item.reserved }}</span>
-                </div>
+<div class="inventoryContainer">
+  @if (store.error()) {
+    <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
+  }
 
-                @if (item.batches?.length) {
-                  <h4
-                    class="popover-title"
-                    style="
-                      margin-top: 0.5rem;
-                      border-top: 1px solid var(--p-grey-200);
-                      padding-top: 12px;
-                    "
-                  >
-                    Batches
-                  </h4>
-                  @for (batch of item.batches; track batch.id) {
-                    <div
-                      class="popover-row"
-                      style="flex-direction: column; align-items: flex-start; gap: 4px"
+  <div class="inventoryTableContainer">
+    <p-table
+      [value]="store.items()"
+      [loading]="store.loading() && store.items().length > 0"
+      [lazy]="true"
+      [paginator]="true"
+      paginatorPosition="both"
+      [totalRecords]="store.totalRecords()"
+      [rows]="store.pageSize()"
+      [first]="(store.currentPage() - 1) * store.pageSize()"
+      [rowsPerPageOptions]="[5, 10, 30, 40]"
+      (onPage)="onPageChange($event)"
+    >
+      <ng-template #header>
+        <tr>
+          <th style="width: 22%">Product</th>
+          <th style="width: 22%">Variation</th>
+          <th style="width: 22%">SKU</th>
+          <th style="width: 10%">
+            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem">
+              <span>Good</span>
+              <i class="pi pi-info-circle" style="visibility: hidden; font-size: 0.8rem"></i>
+            </div>
+          </th>
+          <th style="width: 8%; text-align: right">Damaged</th>
+          <th style="width: 8%; text-align: right">Semi-Damaged</th>
+          <th style="width: 8%">Status</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-item>
+        <tr>
+          <td>{{ item.variation?.product?.name ?? '—' }}</td>
+          <td>{{ item.variation?.name ?? '—' }}</td>
+          <td class="skuCell">{{ item.variation?.sku ?? '—' }}</td>
+          <td>
+            <div class="quantityInfo">
+              <span class="qty-number">{{ item.good }}</span>
+              <i
+                class="pi pi-info-circle qty-icon"
+                (click)="op.toggle($event)"
+                (keyup.enter)="op.toggle($event)"
+                tabindex="0"
+                role="button"
+                aria-label="View quantity details"
+              ></i>
+              <p-popover #op>
+                <div class="warehouse-breakdown">
+                  <h4 class="popover-title">Stock Breakdown</h4>
+                  <div class="popover-row">
+                    <span class="popover-label">Good</span>
+                    <span class="popover-value">{{ item.good }}</span>
+                  </div>
+                  <div class="popover-row">
+                    <span class="popover-label">Semi-Damaged</span>
+                    <span class="popover-value">{{ item.semiDamaged }}</span>
+                  </div>
+                  <div class="popover-row">
+                    <span class="popover-label">Damaged</span>
+                    <span class="popover-value">{{ item.damaged }}</span>
+                  </div>
+                  <div class="popover-row">
+                    <span class="popover-label">Reserved</span>
+                    <span class="popover-value">{{ item.reserved }}</span>
+                  </div>
+
+                  @if (item.batches?.length) {
+                    <h4
+                      class="popover-title"
+                      style="
+                        margin-top: 0.5rem;
+                        border-top: 1px solid var(--p-grey-200);
+                        padding-top: 12px;
+                      "
                     >
-                      <div style="font-size: 0.8rem; color: #6b7280; margin-bottom: 2px">
-                        Lot: {{ batch.lotNumber || 'N/A' }} ({{
-                          batch.createdAt | date: 'shortDate'
-                        }})
+                      Batches
+                    </h4>
+                    @for (batch of item.batches; track batch.id) {
+                      <div
+                        class="popover-row"
+                        style="flex-direction: column; align-items: flex-start; gap: 4px"
+                      >
+                        <div style="font-size: 0.8rem; color: #6b7280; margin-bottom: 2px">
+                          Lot: {{ batch.lotNumber || 'N/A' }} ({{
+                            batch.createdAt | date: 'shortDate'
+                          }})
+                        </div>
+                        <div style="display: flex; gap: 8px; width: 100%; font-size: 0.8rem">
+                          <span title="Good" style="color: #15845d; font-weight: 500"
+                            >G: {{ batch.good }}</span
+                          >
+                          <span title="Semi-Damaged" style="color: #a16207; font-weight: 500"
+                            >S: {{ batch.semiDamaged }}</span
+                          >
+                          <span title="Damaged" style="color: #b91c1c; font-weight: 500"
+                            >D: {{ batch.damaged }}</span
+                          >
+                        </div>
                       </div>
-                      <div style="display: flex; gap: 8px; width: 100%; font-size: 0.8rem">
-                        <span title="Good" style="color: #15845d; font-weight: 500"
-                          >G: {{ batch.good }}</span
-                        >
-                        <span title="Semi-Damaged" style="color: #a16207; font-weight: 500"
-                          >S: {{ batch.semiDamaged }}</span
-                        >
-                        <span title="Damaged" style="color: #b91c1c; font-weight: 500"
-                          >D: {{ batch.damaged }}</span
-                        >
-                      </div>
-                    </div>
+                    }
                   }
-                }
-              </div>
-            </p-popover>
-          </div>
-        </td>
-        <td class="numericCell">{{ item.damaged }}</td>
-        <td class="numericCell">{{ item.semiDamaged }}</td>
-        <td style="text-align: center">
-          <p-tag
-            [value]="computeStatus(item)"
-            [severity]="getStatusSeverity(computeStatus(item))"
-            [style]="getStatusStyle(computeStatus(item))"
-          ></p-tag>
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      <tr>
-        <td colspan="7" style="text-align: center; padding: 2rem">
-          @if (store.loading()) {
-            Loading inventory...
-          } @else if (!warehouse_id()) {
-            Select a warehouse to view inventory.
-          } @else {
-            No inventory records found.
+                </div>
+              </p-popover>
+            </div>
+          </td>
+          <td class="numericCell">{{ item.damaged }}</td>
+          <td class="numericCell">{{ item.semiDamaged }}</td>
+          <td style="text-align: center">
+            <p-tag
+              [value]="computeStatus(item)"
+              [severity]="getStatusSeverity(computeStatus(item))"
+              [style]="getStatusStyle(computeStatus(item))"
+            ></p-tag>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        @if (store.loading()) {
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
+            <tr>
+              <td><p-skeleton width="80%" height="1.2rem" /></td>
+              <td><p-skeleton width="70%" height="1.2rem" /></td>
+              <td><p-skeleton width="60%" height="1.2rem" /></td>
+              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td style="text-align: center"><p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" /></td>
+            </tr>
           }
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+        } @else {
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 2rem">
+              @if (!warehouse_id()) {
+                Select a warehouse to view inventory.
+              } @else {
+                No inventory records found.
+              }
+            </td>
+          </tr>
+        }
+      </ng-template>
+    </p-table>
+  </div>
 </div>
 
 <app-inventory-filter-modal

@@ -30,6 +30,11 @@
   <div class="main-content">
     <div class="role-sidebar-container">
       <div class="role-sidebar" role="list" aria-label="Roles list">
+        @if (store.error()) {
+          <div style="padding: 1rem 1rem 0;">
+            <p-message severity="error" [text]="store.error()!" styleClass="w-full" />
+          </div>
+        }
         @if (store.loading()) {
           @for (i of [1,2,3,4,5]; track i) {
             <div class="role-item skeleton-item">
@@ -68,6 +73,9 @@
     </div>
 
     <div class="role-details">
+      @if (store.detailsError()) {
+        <p-message severity="error" [text]="store.detailsError()!" styleClass="w-full mb-3" />
+      }
       @if (store.detailsLoading()) {
         <div class="details-header">
            <p-skeleton width="200px" height="2rem" />

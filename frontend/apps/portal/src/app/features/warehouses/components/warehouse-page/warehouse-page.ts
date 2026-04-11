@@ -10,6 +10,7 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { WarehouseIndexParams } from '@pentacore/validators';
@@ -35,6 +36,7 @@ export interface WarehouseListItem {
     InputGroupAddonModule,
     AutoCompleteModule,
     ToastModule,
+    MessageModule,
   ],
   providers: [MessageService],
   templateUrl: './warehouse-page.html',
@@ -52,8 +54,8 @@ export class WarehousePage implements OnInit {
   searchQuery = '';
 
   warehouses: WarehouseListItem[] = [];
-
   filteredWarehouses: WarehouseListItem[] = [];
+  apiError: string | null = null;
 
   ngOnInit(): void {
     this.titleService.setTitle('Warehouses | Pentacore');
@@ -75,23 +77,36 @@ export class WarehousePage implements OnInit {
   }
 
   loadWarehouses(params?: WarehouseIndexParams): void {
-    this.warehouseApi.getAll(params).subscribe((response: WarehouseModel[]) => {
-      const data = response;
-      
-      this.warehouses = data.map((w: WarehouseModel) => ({
-        id: w.id,
-        name: w.name,
-        code: w.id.substring(0, 8).toUpperCase(),
-        address: w.address
-          ? [w.address.street, w.address.cityMunicipality, w.address.province]
-              .filter(Boolean)
-              .join(', ')
-          : 'No Address',
-        status: w.isActive ? 'Operational' : 'Offline',
-        releases: w.releases_count || 0,
-      }));
-      this.applyFilters();
-      this.cdr.detectChanges();
+    this.apiError = null;
+    this.warehouseApi.getAll(params).subscribe({
+      next: (response: WarehouseModel[]) => {
+        const data = response;
+        
+        this.warehouses = data.map((w: WarehouseModel) => ({
+          id: w.id,
+          name: w.name,
+          code: w.id.substring(0, 8).toUpperCase(),
+          address: w.address
+            ? [w.address.street, w.address.cityMunicipality, w.address.province]
+                .filter(Boolean)
+                .join(', ')
+            : 'No Address',
+          status: w.isActive ? 'Operational' : 'Offline',
+          releases: w.releases_count || 0,
+        }));
+        this.applyFilters();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load warehouses:', err);
+        this.apiError = 'Unable to retrieve warehouses. Please try again later.';
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Load Failed',
+          detail: 'Unable to retrieve warehouses. Please try again later.',
+        });
+        this.cdr.detectChanges();
+      }
     });
   }
 

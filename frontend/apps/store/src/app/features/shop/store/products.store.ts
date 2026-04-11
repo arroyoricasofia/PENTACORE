@@ -25,6 +25,7 @@ export interface ProductsState {
   products: Product[];
   meta: Meta | null;
   loading: boolean;
+  error: string | null;
   query: string;
   category: string | null;
   subCategory: string | null;
@@ -37,6 +38,7 @@ const initialState: ProductsState = {
   products: [],
   meta: null,
   loading: false,
+  error: null,
   query: '',
   category: null,
   subCategory: null,
@@ -89,12 +91,13 @@ export const ProductsStore = signalStore(
                 patchState(store, {
                   products: response.products ?? [],
                   meta: response.meta,
-                  loading: false
+                  loading: false,
+                  error: null,
                 });
               },
               error: (err) => {
                 console.error('[ProductsStore] API error:', err);
-                patchState(store, { loading: false });
+                patchState(store, { loading: false, error: 'Failed to load products. Please try again.' });
               },
             })
           )

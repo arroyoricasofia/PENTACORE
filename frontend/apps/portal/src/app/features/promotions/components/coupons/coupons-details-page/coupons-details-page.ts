@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
+import { SkeletonModule } from 'primeng/skeleton';
 
 interface ActiveUser {
   id: string;
@@ -46,7 +47,7 @@ interface ExtendedCoupon extends Omit<Coupon, 'percentageCoupon'> {
 
 @Component({
   selector: 'app-coupons-details-page',
-  imports: [CommonModule, ButtonModule, TableModule],
+  imports: [CommonModule, ButtonModule, TableModule, SkeletonModule],
   templateUrl: './coupons-details-page.html',
   styleUrl: './coupons-details-page.scss',
 })

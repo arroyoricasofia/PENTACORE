@@ -25,7 +25,10 @@ export default class AuthController {
 
     if (!validateRequest.success) {
       logger.error('Invalid register request', validateRequest.error)
-      return response.badRequest('Invalid register request')
+      return response.badRequest({
+        message: 'Invalid register request',
+        errors: validateRequest.error.issues,
+      })
     }
 
     let user
@@ -55,7 +58,10 @@ export default class AuthController {
 
     if (!validateRequest.success) {
       logger.error('Invalid login request', validateRequest.error)
-      return response.badRequest({ message: 'Invalid login request', error: validateRequest.error })
+      return response.badRequest({
+        message: 'Invalid login request',
+        errors: validateRequest.error.issues,
+      })
     }
 
     try {
@@ -103,7 +109,10 @@ export default class AuthController {
 
     if (!validateRequest.success) {
       logger.error('Invalid login request', validateRequest.error)
-      return response.badRequest({ message: 'Invalid login request', error: validateRequest.error })
+      return response.badRequest({
+        message: 'Invalid login request',
+        errors: validateRequest.error.issues,
+      })
     }
 
     try {
@@ -208,7 +217,10 @@ export default class AuthController {
 
     if (!validateParams.success) {
       logger.error('Invalid provider', validateParams.error)
-      return response.badRequest({ message: 'Invalid provider' })
+      return response.badRequest({
+        message: 'Invalid provider',
+        errors: validateParams.error.issues,
+      })
     }
 
     return ally.use(validateParams.data).redirect()
@@ -220,7 +232,10 @@ export default class AuthController {
 
     if (!validateParams.success) {
       logger.error('Invalid provider', validateParams.error)
-      return response.badRequest({ message: 'Invalid provider' })
+      return response.badRequest({
+        message: 'Invalid provider',
+        errors: validateParams.error.issues,
+      })
     }
 
     const providerName = validateParams.data
@@ -330,8 +345,11 @@ export default class AuthController {
     const validateEmail = z.email().safeParse(params.email)
 
     if (!validateEmail.success) {
-      logger.error('Invalid change password request', validateEmail.error)
-      return response.badRequest('Invalid change password')
+      logger.error('Invalid email format for password reset', validateEmail.error)
+      return response.badRequest({
+        message: 'Invalid email format for password reset',
+        errors: validateEmail.error.issues,
+      })
     }
 
     await this.users.sendResetPasswordEmail(validateEmail.data)
@@ -381,8 +399,11 @@ export default class AuthController {
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid change password request', validateId)
-      return response.badRequest('Invalid change password')
+      logger.error('Invalid user ID format for restore', validateId.error)
+      return response.badRequest({
+        message: 'Invalid user ID format for restore',
+        errors: validateId.error.issues,
+      })
     }
 
     logger.info('restoring user', validateId.data)

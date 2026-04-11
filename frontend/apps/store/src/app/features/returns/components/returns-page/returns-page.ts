@@ -1,7 +1,10 @@
-import { Component, inject, OnInit, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef, PLATFORM_ID, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
+import { InputTextModule } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { Title } from '@angular/platform-browser';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ReturnsApiService } from '../../services/returns-api.service';
@@ -10,7 +13,7 @@ import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
 @Component({
   selector: 'app-returns-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, TagModule],
+  imports: [CommonModule, ButtonModule, TagModule, ReactiveFormsModule, InputTextModule, Select],
   templateUrl: './returns-page.html',
   styleUrl: './returns-page.scss',
 })
@@ -21,10 +24,25 @@ export class ReturnsPage implements OnInit {
   private returnsApi = inject(ReturnsApiService);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
-
+  private fb = inject(FormBuilder);
+  
   refundRequests: RefundRequest[] = [];
   meta: Meta | null = null;
   loading = true;
+  showFilters = signal(false);
+
+  filterForm: FormGroup = this.fb.group({
+    query: ['', [Validators.maxLength(100)]],
+    status: [null]
+  });
+
+  statusOptions = [
+    { label: 'All Statuses', value: null },
+    { label: 'Pending', value: RefundRequestStatus.PENDING },
+    { label: 'Approved', value: RefundRequestStatus.APPROVED },
+    { label: 'Rejected', value: RefundRequestStatus.REJECTED },
+    { label: 'Completed', value: RefundRequestStatus.COMPLETED },
+  ];
 
   ngOnInit() {
     this.titleService.setTitle('Returns & Exchanges');
@@ -35,7 +53,13 @@ export class ReturnsPage implements OnInit {
 
   fetchReturns(page = 1) {
     this.loading = true;
-    this.returnsApi.getReturns({ page }).subscribe({
+    const filters = this.filterForm.value;
+    
+    this.returnsApi.getReturns({ 
+      page,
+      query: filters.query || undefined,
+      status: filters.status || undefined
+    }).subscribe({
       next: (response) => {
         this.refundRequests = response.data;
         this.meta = response.meta;
@@ -48,6 +72,19 @@ export class ReturnsPage implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  toggleFilters() {
+    this.showFilters.update(v => !v);
+  }
+
+  onFilter() {
+    this.fetchReturns(1);
+  }
+
+  clearFilters() {
+    this.filterForm.reset();
+    this.fetchReturns(1);
   }
 
   getStatusSeverity(status: RefundRequestStatus): "success" | "info" | "warn" | "danger" | "secondary" {

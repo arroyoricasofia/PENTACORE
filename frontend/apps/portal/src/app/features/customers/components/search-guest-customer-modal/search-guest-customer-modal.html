@@ -32,6 +32,10 @@
       />
     </div>
 
+    @if (errorMessage()) {
+      <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
+    }
+
     <p-table
       [value]="customers"
       [loading]="loading"

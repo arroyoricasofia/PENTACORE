@@ -12,6 +12,8 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
 import { StockMovementStore } from '../../store/stock-movement.store';
 
@@ -30,6 +32,8 @@ import { StockMovementStore } from '../../store/stock-movement.store';
     TagModule,
     SelectModule,
     ProgressSpinnerModule,
+    MessageModule,
+    SkeletonModule,
     DatePipe,
     NgClass,
     TitleCasePipe,

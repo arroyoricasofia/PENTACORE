@@ -1,6 +1,7 @@
 import { Title } from '@angular/platform-browser';
 import { Component, OnInit, OnDestroy, inject, signal, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -12,7 +13,9 @@ import { MenuModule } from 'primeng/menu';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { SkeletonModule } from 'primeng/skeleton';
 import { Adjustment, AdjustmentStatus, Meta, User, Warehouse } from '@pentacore/models';
 import { AdjustmentIndexRequestRaw } from '@pentacore/validators';
 import { Subject, merge, of } from 'rxjs';
@@ -53,6 +56,8 @@ function getStatusTabLabel(status: AdjustmentStatus): string {
     PaginatorModule,
     ToastModule,
     ProgressSpinnerModule,
+    MessageModule,
+    SkeletonModule,
   ],
   providers: [MessageService],
   templateUrl: './adjustments-page.html',
@@ -72,6 +77,7 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
   displayedAdjustments = signal<Adjustment[]>([]);
   isLoading = signal<boolean>(true);
   meta = signal<Meta | null>(null);
+  errorMessage = signal<string | null>(null);
 
   private destroy$ = new Subject<void>();
   private searchSubject = new Subject<string>();
@@ -110,6 +116,7 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
     merge(this.triggerLoad$, searchTrigger$).pipe(
       tap(() => {
         this.isLoading.set(true);
+        this.errorMessage.set(null);
         this.cdr.detectChanges();
       }),
       switchMap(() => {
@@ -119,11 +126,14 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
         if (this.searchQuery.trim()) params.query = this.searchQuery.trim();
 
         return this.adjustmentApi.getAll(params).pipe(
-          catchError(() => {
+          catchError((err: HttpErrorResponse) => {
+            console.error('[AdjustmentsPage] load error:', err);
+            const msg = err.error?.message || err.message || 'Failed to load adjustments';
+            this.errorMessage.set(msg);
             this.messageService.add({
               severity: 'error',
               summary: 'Error',
-              detail: 'Failed to load adjustments',
+              detail: msg,
               life: 4000,
             });
             return of({ data: [] as Adjustment[], meta: null as Meta | null });

@@ -6,6 +6,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { User, Warehouse } from '@pentacore/models';
 
@@ -39,7 +41,7 @@ interface UserWithPivot extends User {
 @Component({
   selector: 'app-warehouse-details-page',
   standalone: true,
-  imports: [CommonModule, DatePipe, ButtonModule, ToastModule],
+  imports: [CommonModule, DatePipe, ButtonModule, ToastModule, MessageModule, SkeletonModule],
   providers: [MessageService],
   templateUrl: './warehouse-details-page.html',
   styleUrl: './warehouse-details-page.scss',
@@ -54,6 +56,8 @@ export class WarehouseDetailsPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   warehouseId: string | null = null;
+  loading = true;
+  apiError: string | null = null;
 
   warehouse: WarehouseDetail = {
     id: '',
@@ -77,6 +81,8 @@ export class WarehouseDetailsPage implements OnInit {
   }
 
   loadWarehouse(id: string): void {
+    this.loading = true;
+    this.apiError = null;
     this.warehouseApi.getById(id).subscribe({
       next: (response: { warehouse: Warehouse; staff: UserWithPivot[] }) => {
         console.log('Warehouse details response:', response);
@@ -105,6 +111,7 @@ export class WarehouseDetailsPage implements OnInit {
           })),
         };
 
+        this.loading = false;
         this.cdr.detectChanges();
       },
       error: (err: HttpErrorResponse) => {
@@ -115,11 +122,14 @@ export class WarehouseDetailsPage implements OnInit {
           detail = err.error;
         }
 
+        this.apiError = detail;
+        this.loading = false;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
           detail,
         });
+        this.cdr.detectChanges();
       },
     });
   }

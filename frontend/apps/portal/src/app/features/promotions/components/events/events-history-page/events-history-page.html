@@ -1,6 +1,12 @@
 <p-toast />
 <p-confirmDialog />
 
+@if (apiError) {
+  <div style="margin-bottom: 2rem;">
+    <p-message severity="error" size="small" variant="simple" [text]="apiError" />
+  </div>
+}
+
 <p-table [value]="events" [loading]="loading">
   <ng-template #header>
     <tr>

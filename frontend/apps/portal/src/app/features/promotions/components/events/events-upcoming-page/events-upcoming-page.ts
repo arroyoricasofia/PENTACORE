@@ -9,6 +9,7 @@ import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
 
 import { EventsApiService, EventRecord } from '../../../services/events-api';
 import { PromotionStatus } from '@pentacore/models';
@@ -23,6 +24,7 @@ import { PromotionStatus } from '@pentacore/models';
     MenuModule,
     ConfirmDialogModule,
     ToastModule,
+    MessageModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './events-upcoming-page.html',
@@ -38,6 +40,7 @@ export class EventsUpcomingPage implements OnInit {
 
   events: EventRecord[] = [];
   loading = false;
+  apiError: string | null = null;
 
   ngOnInit(): void {
     this.titleService.setTitle('Upcoming Events | Pentacore');
@@ -46,6 +49,7 @@ export class EventsUpcomingPage implements OnInit {
 
   loadEvents(): void {
     this.loading = true;
+    this.apiError = null;
     this.eventApi.getByStatus(PromotionStatus.SCHEDULED).subscribe({
       next: (res) => {
         this.events = res.events;
@@ -55,6 +59,7 @@ export class EventsUpcomingPage implements OnInit {
       error: (err) => {
         console.error('Error loading upcoming events', err);
         this.loading = false;
+        this.apiError = 'Unable to retrieve upcoming events. Please try again later.';
         this.messageService.add({
           severity: 'error',
           summary: 'Load Failed',

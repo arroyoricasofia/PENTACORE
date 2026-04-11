@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MessageModule } from 'primeng/message';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { CustomersApiService } from '../../services/customers-api';
@@ -36,6 +37,7 @@ export interface MappedCustomerDetail {
     FormsModule,
     ButtonModule,
     TableModule,
+    MessageModule,
   ],
   providers: [DatePipe],
   templateUrl: './customer-details-page.html',
@@ -52,6 +54,7 @@ export class CustomerDetailsPage implements OnInit {
   loading = signal(true);
   customerId: string | null = null;
   customer = signal<MappedCustomerDetail | null>(null);
+  errorMessage = signal<string | null>(null);
 
   ngOnInit() {
     this.titleService.setTitle('Customer Details | Pentacore');
@@ -64,6 +67,7 @@ export class CustomerDetailsPage implements OnInit {
 
   fetchData(id: string) {
     this.loading.set(true);
+    this.errorMessage.set(null);
     
     forkJoin({
         customer: this.customersApi.get(id),
@@ -94,6 +98,7 @@ export class CustomerDetailsPage implements OnInit {
         },
         error: (err) => {
             console.error('Failed to load customer details', err);
+            this.errorMessage.set(err.error?.message || err.message || 'Failed to load customer details. Please try again.');
             this.loading.set(false);
         }
     });

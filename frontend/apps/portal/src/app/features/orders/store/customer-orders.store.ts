@@ -89,6 +89,9 @@ export const CustomerOrdersStore = signalStore(
           api.getAll(store.apiParams()).pipe(
             tapResponse({
               next: (response) => {
+                console.log('[CustomerOrdersStore] raw response:', response);
+                console.log('[CustomerOrdersStore] data:', response.data);
+                console.log('[CustomerOrdersStore] meta:', response.meta);
                 patchState(store, {
                   orders: response.data,
                   meta: response.meta,

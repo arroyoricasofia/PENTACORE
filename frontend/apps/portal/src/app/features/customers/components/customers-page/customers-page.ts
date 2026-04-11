@@ -9,6 +9,8 @@ import { AutoCompleteModule } from 'primeng/autocomplete';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { ButtonModule } from 'primeng/button';
 import { CreateCustomer } from '../create-customer/create-customer';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 import { Router } from '@angular/router';
 import { CustomersStore } from '../../store/customers.store';
 import { UserType } from '@pentacore/models';
@@ -27,6 +29,8 @@ import { DatePipe } from '@angular/common';
     SelectButtonModule,
     ButtonModule,
     CreateCustomer,
+    MessageModule,
+    SkeletonModule,
   ],
   providers: [DatePipe],
   templateUrl: './customers-page.html',

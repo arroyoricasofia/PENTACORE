@@ -18,6 +18,7 @@ describe('StockMovementsPage', () => {
       pageSize: signal(10),
       totalRecords: signal(0),
       apiParams: signal({ page: 1, page_size: 10 }),
+      error: signal<string | null>(null),
       patch: () => void 0,
       load: () => void 0,
     };

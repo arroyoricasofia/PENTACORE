@@ -9,6 +9,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { CartStore } from '@cart-store';
+import { AuthService } from '../../../../core/services/auth-service';
 
 export interface WishlistVariant {
   id: string;
@@ -87,6 +88,7 @@ export class WishlistPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private cartStore = inject(CartStore);
+  private authService = inject(AuthService);
 
   // ─── Select All ───────────────────────────────────────────────────────────
   get allSelected(): boolean {
@@ -154,6 +156,17 @@ export class WishlistPage implements OnInit {
   }
 
   onAddToCart(variant: WishlistVariant): void {
+    if (!this.authService.isLoggedIn()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Authentication Required',
+        detail: 'You must be registered and logged in to add an item to the cart.',
+        life: 4000
+      });
+      this.router.navigate(['/auth/login']);
+      return;
+    }
+
     const variationId = parseInt(variant.id.replace(/\D/g, ''));
     if (isNaN(variationId)) {
       console.warn('Invalid variation ID:', variant.id);

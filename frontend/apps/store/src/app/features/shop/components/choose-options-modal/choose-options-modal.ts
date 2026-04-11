@@ -7,6 +7,8 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { Product, Variation } from '@pentacore/models';
 import { CartStore } from '../../../cart/store/cart.store';
 import { Router } from '@angular/router';
+import { AuthService } from '../../../../core/services/auth-service';
+import { MessageService } from 'primeng/api';
 
 @Component({
   selector: 'app-choose-options-modal',
@@ -29,6 +31,8 @@ export class ChooseOptionsModal implements OnChanges {
  
   readonly cartStore = inject(CartStore);
   private router = inject(Router);
+  private authService = inject(AuthService);
+  private messageService = inject(MessageService);
  
   selectedVariation: Variation | null = null;
   quantity = 1;
@@ -94,6 +98,16 @@ export class ChooseOptionsModal implements OnChanges {
   }
  
   onAddToCart() {
+    if (!this.authService.isLoggedIn()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Authentication Required',
+        detail: 'You must be registered and logged in to add an item to the cart.',
+        life: 4000
+      });
+      this.router.navigate(['/auth/login']);
+      return;
+    }
     if (!this.product || !this.selectedVariation || !this.selectedVariation.id) return;
     this.cartStore.addItem({ variationId: this.selectedVariation.id, quantity: this.quantity });
     this.addedToCart.emit();
@@ -101,6 +115,16 @@ export class ChooseOptionsModal implements OnChanges {
   }
  
   onProceedToCheckout() {
+    if (!this.authService.isLoggedIn()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Authentication Required',
+        detail: 'You must be registered and logged in to checkout an item.',
+        life: 4000
+      });
+      this.router.navigate(['/auth/login']);
+      return;
+    }
     if (!this.product || !this.selectedVariation || !this.selectedVariation.id) return;
     this.cartStore.addItem({ variationId: this.selectedVariation.id, quantity: this.quantity });
     this.router.navigate(['/checkout']);

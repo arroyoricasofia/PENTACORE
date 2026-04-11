@@ -69,9 +69,23 @@
         </thead>
         <tbody>
           @if (loading) {
-            <tr>
-              <td colspan="4" class="emptyRow">Loading inventory...</td>
-            </tr>
+            @for (i of [1,2,3,4,5]; track i) {
+              <tr>
+                <td class="colCheck"><p-skeleton width="1.25rem" height="1.25rem" /></td>
+                <td class="colProduct">
+                  <div class="productCell">
+                    <p-skeleton width="12rem" height="1rem" styleClass="mb-1" />
+                    <p-skeleton width="8rem" height="0.875rem" />
+                  </div>
+                </td>
+                <td class="colStock text-center">
+                  <p-skeleton width="3rem" height="1.1rem" styleClass="mx-auto" />
+                </td>
+                <td class="colStatus">
+                  <p-skeleton width="5rem" height="1.5rem" borderRadius="16px" />
+                </td>
+              </tr>
+            }
           } @else if (filteredItems.length === 0) {
             <tr>
               <td colspan="4" class="emptyRow">No items found matching your criteria.</td>
@@ -102,6 +116,19 @@
           }
         </tbody>
       </table>
+
+      @if (totalRecords > pageSize) {
+        <p-paginator
+          [rows]="pageSize"
+          [totalRecords]="totalRecords"
+          [first]="(page - 1) * pageSize"
+          (onPageChange)="onPageChange($event)"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} - {last} of {totalRecords}"
+          [rowsPerPageOptions]="[10, 20, 50]"
+          styleClass="inventoryPaginator"
+        />
+      }
     </div>
   </div>
 

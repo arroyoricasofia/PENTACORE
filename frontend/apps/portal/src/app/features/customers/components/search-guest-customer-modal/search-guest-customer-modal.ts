@@ -1,6 +1,6 @@
 import {
   Component, EventEmitter, Input, Output,
-  inject, OnInit, ChangeDetectorRef
+  inject, OnInit, ChangeDetectorRef, signal
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DialogModule } from 'primeng/dialog';
@@ -11,6 +11,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { GuestCustomersApiService } from '../../services/guest-customers-api';
 import { GuestCustomerIndexResponse } from '@pentacore/models';
+import { MessageModule } from 'primeng/message';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 
 @Component({
@@ -24,6 +25,7 @@ import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
     TableModule,
     IconFieldModule,
     InputIconModule,
+    MessageModule,
   ],
   templateUrl: './search-guest-customer-modal.html',
   styleUrl: './search-guest-customer-modal.scss',
@@ -40,6 +42,7 @@ export class SearchGuestCustomerModal implements OnInit {
   customers: GuestCustomerIndexResponse[] = [];
   loading = false;
   searchQuery = '';
+  errorMessage = signal<string | null>(null);
 
   totalRecords = 0;
   page = 1;
@@ -65,6 +68,7 @@ export class SearchGuestCustomerModal implements OnInit {
     this.page = 1;
     this.pageSize = 10;
     this.hasLoaded = false;
+    this.errorMessage.set(null);
     
     this.loadCustomers();
   }
@@ -76,6 +80,7 @@ export class SearchGuestCustomerModal implements OnInit {
 
   loadCustomers() {
     this.loading = true;
+    this.errorMessage.set(null);
     this.guestApi.getAll({
       query: this.searchQuery || undefined,
       page: this.page,
@@ -90,6 +95,7 @@ export class SearchGuestCustomerModal implements OnInit {
       },
       error: (err) => {
         console.error('[SearchGuestCustomerModal] error loading customers:', err);
+        this.errorMessage.set(err.error?.message || err.message || 'Failed to load customers. Please try again.');
         this.loading = false;
         this.cdr.detectChanges();
       }
@@ -114,6 +120,7 @@ export class SearchGuestCustomerModal implements OnInit {
   onSearch(event: Event) {
     const target = event.target as HTMLInputElement;
     this.searchQuery = target.value;
+    this.errorMessage.set(null);
     this.searchSubject.next(this.searchQuery);
   }
 

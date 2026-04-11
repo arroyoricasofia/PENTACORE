@@ -19,7 +19,16 @@
       </p-iconfield>
     </div>
     <div class="icon-group">
-      <a routerLink="/cart"><i class="pi pi-shopping-cart"></i></a>
+      <a routerLink="/cart" class="cart-icon" aria-label="Cart">
+        <i class="pi pi-shopping-cart"></i>
+        @if (cartStore.totalCount() > 0) {
+          <p-badge
+            [value]="cartStore.totalCount().toString()"
+            severity="danger"
+            class="pos-badge"
+          />
+        }
+      </a>
       <a
         #bellIcon
         class="notification-bell"
@@ -34,7 +43,7 @@
           <p-badge
             [value]="notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount().toString()"
             severity="danger"
-            class="bell-badge"
+            class="pos-badge"
           />
         }
       </a>

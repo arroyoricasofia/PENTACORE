@@ -12,6 +12,7 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MenuModule, Menu } from 'primeng/menu';
 import { MenuItem, MessageService, ConfirmationService } from 'primeng/api';
+import { MessageModule } from 'primeng/message';
 import {
   CouponFilterValues,
   CouponsFilterModal,
@@ -33,6 +34,7 @@ import { Coupon } from '@pentacore/models';
     ToastModule,
     ConfirmDialogModule,
     MenuModule,
+    MessageModule,
     CouponsFilterModal,
   ],
   providers: [MessageService, ConfirmationService],
@@ -51,6 +53,7 @@ export class CouponsPage implements OnInit {
 
   coupons: Coupon[] = [];
   loading = false;
+  apiError: string | null = null;
   totalRecords = 0;
   showFilterDialog = false;
   filteredCoupons: Coupon[] = [];
@@ -64,6 +67,7 @@ export class CouponsPage implements OnInit {
 
   loadCoupons(query?: string): void {
     this.loading = true;
+    this.apiError = null;
     this.couponApi.getAll({ query, page: 1, pageSize: 50 }).subscribe({
       next: (res) => {
         console.log('Raw coupons response:', res);
@@ -75,6 +79,7 @@ export class CouponsPage implements OnInit {
       },
       error: (err) => {
         console.error('Error loading coupons', err);
+        this.apiError = err.error?.message || 'Failed to load coupons. Please try again.';
         this.loading = false;
         this.cdr.detectChanges();
       },

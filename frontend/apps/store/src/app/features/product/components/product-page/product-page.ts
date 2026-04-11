@@ -14,6 +14,8 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ProductStore } from '../../store/product.store';
 import { FluidModule } from 'primeng/fluid';
 import { CartStore } from '../../../cart/store/cart.store';
+import { AuthService } from '../../../../core/services/auth-service';
+import { MessageService } from 'primeng/api';
 
 @Component({
   selector: 'app-product-page',
@@ -39,6 +41,8 @@ export class ProductPage implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private cartStore = inject(CartStore);
+  private authService = inject(AuthService);
+  private messageService = inject(MessageService);
 
   selectedImage = '';
 
@@ -62,24 +66,61 @@ export class ProductPage implements OnInit {
   }
 
   addToCart() {
+    if (!this.authService.isLoggedIn()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Authentication Required',
+        detail: 'You must be registered and logged in to add an item to the cart.',
+        life: 4000
+      });
+      this.router.navigate(['/auth/login']);
+      return;
+    }
+
     const variation = this.store.currentVariation();
     if (!variation) {
-      alert('Error: Please select all required options.');
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Please select all required options.',
+        life: 4000
+      });
       return;
     }
 
     const quantity = this.store.quantity();
 
     this.cartStore.addItem({ variationId: variation.id, quantity });
-    alert(`Success! Added ${quantity} item(s) to Cart.`);
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Success',
+      detail: `Added ${quantity} item(s) to Cart.`,
+      life: 4000
+    });
   }
 
   buyNow() {
+    if (!this.authService.isLoggedIn()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Authentication Required',
+        detail: 'You must be registered and logged in to checkout an item.',
+        life: 4000
+      });
+      this.router.navigate(['/auth/login']);
+      return;
+    }
+
     const product = this.store.product();
     if (!product) return;
 
     if (product.stock <= 0) {
-      alert('Error: Item is out of stock!');
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Item is out of stock!',
+        life: 4000
+      });
       return;
     }
 

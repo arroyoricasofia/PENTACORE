@@ -16,6 +16,8 @@ import { Inventory, InventoryStatus } from '@pentacore/models';
 import { TagModule } from 'primeng/tag';
 import { InventoryFilterModal } from '../inventory-filter-modal/inventory-filter-modal';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
@@ -41,6 +43,8 @@ interface FilterCategory {
     InventoryFilterModal,
     ToastModule,
     ConfirmDialogModule,
+    MessageModule,
+    SkeletonModule,
   ],
   providers: [InventoryStore, MessageService, ConfirmationService],
   templateUrl: './warehouse-configuration-page.html',
