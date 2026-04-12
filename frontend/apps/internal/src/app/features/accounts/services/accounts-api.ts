@@ -79,7 +79,7 @@ export class AccountsApiService {
         params = params.set('scope', request.scope);
       }
       if (request.scope === 'specific' && 'warehouses' in request) {
-        request.warehouses.forEach((w) => {
+        request.warehouses?.forEach((w) => {
           params = params.append('warehouses[]', w);
         });
       }
