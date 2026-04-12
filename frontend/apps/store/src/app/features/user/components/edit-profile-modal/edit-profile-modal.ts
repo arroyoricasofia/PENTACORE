@@ -14,6 +14,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
 import { UserProfile } from '../user-page/user-page';
 
 @Component({
@@ -26,6 +27,7 @@ import { UserProfile } from '../user-page/user-page';
     InputTextModule,
     TextareaModule,
     InputNumberModule,
+    SelectModule,
   ],
   templateUrl: './edit-profile-modal.html',
   styleUrl: './edit-profile-modal.scss',
@@ -39,6 +41,9 @@ export class EditProfileModal implements OnChanges {
   form!: FormGroup;
   formSubmitted = false;
 
+  cityOptions = ['Mandaluyong', 'Makati', 'Quezon City', 'Manila', 'Pasig'];
+  provinceOptions = ['Metro Manila', 'Cebu', 'Davao', 'Laguna', 'Cavite'];
+
   private fb = inject(FormBuilder);
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -49,7 +54,9 @@ export class EditProfileModal implements OnChanges {
         companyName: [this.profile.companyName, Validators.required],
         email: [this.profile.email, [Validators.required, Validators.email]],
         mobileNumber: [this.profile.mobileNumber, Validators.required],
-        address: [this.profile.address, Validators.required],
+        addressLine: [this.profile.addressLine, Validators.required],
+        city: [this.profile.city, Validators.required],
+        province: [this.profile.province, Validators.required],
       });
     }
   }

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../../core/services/auth-service';
 
 interface NavItem {
   label: string;
@@ -20,6 +21,12 @@ interface NavSection {
   styleUrl: './account-layout.scss',
 })
 export class AccountLayout {
+  private authService = inject(AuthService);
+
+  user = this.authService.currentUser;
+  fullName = this.authService.fullName;
+  companyName = computed(() => this.user()?.customerProfile?.companyName || 'No Company Name');
+
   sections: NavSection[] = [
     {
       title: 'Manage My Account',

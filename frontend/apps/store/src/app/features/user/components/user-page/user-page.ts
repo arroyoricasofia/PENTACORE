@@ -12,6 +12,9 @@ export interface UserProfile {
   companyName: string;
   email: string;
   mobileNumber: string;
+  addressLine: string;
+  city: string;
+  province: string;
   address: string;
 }
 
@@ -37,7 +40,14 @@ export class UserPage implements OnInit {
       companyName: u.customerProfile?.companyName || 'N/A',
       email: u.email,
       mobileNumber: u.contactNo || 'N/A',
-      address: 'Mandaluyong City, Metro Manila, Philippines',
+      addressLine: u.customerProfile?.shippingAddress?.addressLine || '',
+      city: u.customerProfile?.shippingAddress?.cityMunicipality || '',
+      province: u.customerProfile?.shippingAddress?.province || '',
+      address: [
+        u.customerProfile?.shippingAddress?.addressLine,
+        u.customerProfile?.shippingAddress?.cityMunicipality,
+        u.customerProfile?.shippingAddress?.province
+      ].filter(Boolean).join(', ') || 'N/A'
     };
   });
 
@@ -60,6 +70,9 @@ export class UserPage implements OnInit {
       lastName: updated.fullName.split(' ').slice(1).join(' ') || '',
       companyName: updated.companyName,
       contactNo: updated.mobileNumber != null ? String(updated.mobileNumber) : null,
+      addressLine: updated.addressLine,
+      cityMunicipality: updated.city,
+      province: updated.province,
     }).subscribe({
       next: () => {
         this.messageService.add({

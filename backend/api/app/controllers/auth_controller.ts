@@ -43,11 +43,24 @@ export default class AuthController {
 
     await auth.use('web').login(user, validateRequest.data.rememberMe)
 
+    await user.load('customerProfile', (profile) => {
+      profile.preload('shippingAddress')
+      profile.preload('billingAddress')
+    })
+
     logger.info(`User ${user.normalizedUsername} registered successfully`)
     response.created({
       message: 'User registered successfully',
       user: user.serialize({
-        fields: ['firstName', 'lastName', 'email', 'userType', 'normalizedUsername'],
+        fields: [
+          'id',
+          'firstName',
+          'lastName',
+          'email',
+          'userType',
+          'normalizedUsername',
+          'contactNo',
+        ],
       }),
     })
   }
@@ -81,6 +94,10 @@ export default class AuthController {
       }
 
       await auth.use('web').login(user, validateRequest.data.rememberMe)
+      await user.load('customerProfile', (profile) => {
+        profile.preload('shippingAddress')
+        profile.preload('billingAddress')
+      })
 
       user.lastLoginAt = DateTime.now()
       await user.save()
@@ -297,15 +314,26 @@ export default class AuthController {
 
   async me({ auth }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
+    await user.load('customerProfile', (profile) => {
+      profile.preload('shippingAddress')
+      profile.preload('billingAddress')
+    })
     logger.info(`Refreshing token for ${user.normalizedUsername}`)
     return user
   }
 
   async status({ auth }: HttpContext) {
-    const user = await auth.use('web').check() // never throws
+    await auth.use('web').check()
+    const user = auth.use('web').user
+    if (user) {
+      await user.load('customerProfile', (profile) => {
+        profile.preload('shippingAddress')
+        profile.preload('billingAddress')
+      })
+    }
     return {
       authenticated: auth.use('web').isAuthenticated,
-      user: user ? auth.use('web').user : null,
+      user: user || null,
     }
   }
 

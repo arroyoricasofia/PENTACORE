@@ -138,8 +138,15 @@ export const CheckoutStore = signalStore(
                 const profile: CustomerProfile = {
                     id: Number(rawProfile['id']) || 0,
                     userId: String(rawProfile['userId'] || rawProfile['user_id'] || ''),
+                    xenditCustomerId: (rawProfile['xenditCustomerId'] || rawProfile['xendit_customer_id'] || null) as string | null,
                     companyName: (rawProfile['companyName'] || rawProfile['company_name'] || null) as string | null,
                     defaultDeliveryMethod: (rawProfile['defaultDeliveryMethod'] || rawProfile['default_delivery_method'] || null) as DeliveryMethod | null,
+                    defaultPaymentMethod: (rawProfile['defaultPaymentMethod'] || rawProfile['default_payment_method'] || null) as PaymentMethod | null,
+                    defaultShippingAddressId: (rawProfile['defaultShippingAddressId'] || rawProfile['default_shipping_address_id'] || null) as string | null,
+                    defaultBillingAddressId: (rawProfile['defaultBillingAddressId'] || rawProfile['default_billing_address_id'] || null) as string | null,
+                    walletBalance: Number(rawProfile['walletBalance'] || rawProfile['wallet_balance'] || 0),
+                    shippingAddress: (rawProfile['shippingAddress'] || rawProfile['shipping_address'] || null) as Address | null,
+                    billingAddress: (rawProfile['billingAddress'] || rawProfile['billing_address'] || null) as Address | null,
                     createdAt: (rawProfile['createdAt'] || rawProfile['created_at'] || null) as string | null,
                     updatedAt: (rawProfile['updatedAt'] || rawProfile['updated_at'] || null) as string | null,
                 };

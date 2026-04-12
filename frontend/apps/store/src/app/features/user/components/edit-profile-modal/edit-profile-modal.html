@@ -70,19 +70,51 @@
         </div>
 
         <div class="form-field">
-          <label class="field-label" for="address">Address</label>
-          <textarea
-            pTextarea
-            formControlName="address"
-            id="address"
-            class="text-area"
-            [autoResize]="false"
-            rows="5"
-            [class.input-error]="isInvalid('address')"
-          ></textarea>
-          @if (isInvalid('address')) {
-            <span class="error-msg">{{ getError('address') }}</span>
+          <label class="field-label" for="addressLine">Full Address: *</label>
+          <input
+            pInputText
+            formControlName="addressLine"
+            id="addressLine"
+            class="text-input"
+            [class.input-error]="isInvalid('addressLine')"
+          />
+          @if (isInvalid('addressLine')) {
+            <span class="error-msg">{{ getError('addressLine') }}</span>
           }
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label class="field-label" for="city">City: *</label>
+            <p-select
+              [options]="cityOptions"
+              formControlName="city"
+              inputId="city"
+              placeholder="Select City"
+              appendTo="body"
+              [class.input-error]="isInvalid('city')"
+              styleClass="w-full"
+            />
+            @if (isInvalid('city')) {
+              <span class="error-msg">{{ getError('city') }}</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="province">Province: *</label>
+            <p-select
+              [options]="provinceOptions"
+              formControlName="province"
+              inputId="province"
+              placeholder="Select Province"
+              appendTo="body"
+              [class.input-error]="isInvalid('province')"
+              styleClass="w-full"
+            />
+            @if (isInvalid('province')) {
+              <span class="error-msg">{{ getError('province') }}</span>
+            }
+          </div>
         </div>
       </div>
     </form>

@@ -80,7 +80,7 @@ export class CustomersService {
     logger.info('Updating customer profile', { id, data })
     const customer = await User.query()
       .where('id', id)
-      .where('userType', UserType.CUSTOMER)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .preload('customerProfile')
       .firstOrFail()
 
@@ -93,7 +93,19 @@ export class CustomersService {
     if (data.contactNo !== undefined) {
       customer.contactNo = data.contactNo
 
-      await this.payments.updateCustomer(customer.id, { phoneNumber: data.contactNo })
+      if (customer.customerProfile?.xenditCustomerId) {
+        try {
+          await this.payments.updateCustomer(customer.customerProfile.xenditCustomerId, {
+            phoneNumber: data.contactNo,
+          })
+        } catch (error) {
+          logger.error('Failed to update Xendit customer profile', {
+            userId: customer.id,
+            xenditCustomerId: customer.customerProfile.xenditCustomerId,
+            error,
+          })
+        }
+      }
     }
     await customer.save()
 
@@ -110,7 +122,34 @@ export class CustomersService {
       await customer.customerProfile.save()
     }
 
-    await customer.load('customerProfile')
+    if (
+      data.addressLine !== undefined ||
+      data.cityMunicipality !== undefined ||
+      data.province !== undefined
+    ) {
+      if (customer.customerProfile?.defaultShippingAddressId) {
+        await this.addressService.updateAddress(customer.customerProfile.defaultShippingAddressId, {
+          addressLine: data.addressLine,
+          cityMunicipality: data.cityMunicipality,
+          province: data.province,
+        })
+      } else if (customer.customerProfile) {
+        const address = await this.addressService.createAddress({
+          userId: customer.id,
+          countryId: 1, // Default to Philippines ID if not specified, should ideally be dynamic
+          addressLine: data.addressLine || '',
+          cityMunicipality: data.cityMunicipality || '',
+          province: data.province || '',
+          barangay: '',
+          street: '',
+          postalCode: '',
+        })
+        customer.customerProfile.defaultShippingAddressId = address.id
+        await customer.customerProfile.save()
+      }
+    }
+
+    await customer.load('customerProfile', (p) => p.preload('shippingAddress'))
     return customer
   }
 
@@ -118,7 +157,7 @@ export class CustomersService {
     logger.info('Deleting customer with id', { id })
     const customer = await User.query()
       .where('id', id)
-      .where('userType', UserType.CUSTOMER)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .firstOrFail()
 
     await customer.softDelete()
@@ -126,7 +165,10 @@ export class CustomersService {
 
   async getCustomerAddresses(userId: string) {
     logger.info('Fetching addresses for customer', { userId })
-    await User.query().where('id', userId).where('userType', UserType.CUSTOMER).firstOrFail()
+    await User.query()
+      .where('id', userId)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
+      .firstOrFail()
 
     const addresses = await Address.query().where('userId', userId).preload('country')
     logger.info('retrieved customer addresses', { userId, count: addresses.length })
@@ -135,7 +177,10 @@ export class CustomersService {
 
   async createCustomerAddress(userId: string, data: AddressDto) {
     logger.info('Creating address for customer', { userId, data })
-    await User.query().where('id', userId).where('userType', UserType.CUSTOMER).firstOrFail()
+    await User.query()
+      .where('id', userId)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
+      .firstOrFail()
 
     const trx = await db.transaction()
     try {
@@ -165,7 +210,7 @@ export class CustomersService {
     logger.info('Setting default shipping address', { userId, addressId })
     const customer = await User.query()
       .where('id', userId)
-      .where('userType', UserType.CUSTOMER)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .preload('customerProfile')
       .firstOrFail()
 
@@ -184,7 +229,7 @@ export class CustomersService {
     logger.info('Setting default billing address', { userId, addressId })
     const customer = await User.query()
       .where('id', userId)
-      .where('userType', UserType.CUSTOMER)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .preload('customerProfile')
       .firstOrFail()
 
