@@ -11,7 +11,7 @@ export const AddressDtoSchema = z.object({
   barangayCode: z.string().trim().optional(),
   street: z.string().trim().optional(),
   postalCode: z.string().optional(),
-  countryId: z.coerce.number().positive(),
+  countryId: z.coerce.number().positive().optional(),
 })
 
 export type AddressDto = z.infer<typeof AddressDtoSchema>

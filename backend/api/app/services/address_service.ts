@@ -9,11 +9,30 @@ export class AddressService {
     return await Country.all()
   }
 
+  private async resolveDefaultCountryId(countryId?: number): Promise<number> {
+    if (countryId) {
+      return countryId
+    }
+
+    const philippines = await Country.query()
+      .whereRaw('LOWER(country_code) = ?', ['ph'])
+      .orWhereRaw('LOWER(name) = ?', ['philippines'])
+      .first()
+
+    if (!philippines) {
+      throw new Error('Default country Philippines is not configured')
+    }
+
+    return philippines.id
+  }
+
   async createAddress(request: AddressDto) {
     logger.info('Creating new address', { request })
+    const countryId = await this.resolveDefaultCountryId(request.countryId)
+
     const address = await Address.create({
       userId: request.userId,
-      countryId: request.countryId,
+      countryId,
       addressLine: request.addressLine,
       province: request.province,
       provinceCode: request.provinceCode,
