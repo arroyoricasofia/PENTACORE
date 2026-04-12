@@ -9,7 +9,7 @@ import { BadgeModule } from 'primeng/badge';
 import { Popover, PopoverModule } from 'primeng/popover';
 import { NotificationsStateService } from '../../../../features/notifications/services/notifications-state.service';
 import { NotificationsPopup } from '../../../../features/notifications/components/notifications-popup/notifications-popup';
-import { CartStore } from '../../../../features/cart/store/cart.store';
+import { CartStore } from '@cart-store';
 
 @Component({
   selector: 'app-registered-header',

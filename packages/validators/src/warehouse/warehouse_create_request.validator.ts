@@ -1,9 +1,13 @@
 ﻿import { z } from 'zod'
 import {AddressDtoSchema} from "../address/address.validator.js";
 
+const WarehouseAddressSchema = AddressDtoSchema.extend({
+    countryId: z.coerce.number().positive().optional(),
+})
+
 export const WarehouseCreateRequestSchema = z.object({
     name: z.string().min(1, 'Name is required'),
-    address: AddressDtoSchema,
+    address: WarehouseAddressSchema,
     isActive: z.boolean().optional().default(true),
 })
 

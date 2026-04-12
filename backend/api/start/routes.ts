@@ -74,6 +74,7 @@ router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
 router.resource('quotations.items', controllers.QuotationItems).apiOnly().except(['index', 'show'])
 
 // Employees
+router.get('employees/names', [controllers.Employees, 'indexNames'])
 router.resource('employees', controllers.Employees).apiOnly()
 router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
 router.patch('employees/:id/update-warehouse-permission', [

@@ -95,7 +95,8 @@ export class CategoryDetailsPage implements OnInit {
   newAttributeValues: { id: string; rawValue: string }[] = [];
   newAttributeCurrentValue = '';
 
-  measurementOptions = Object.entries(Measurement).map(([key, value]) => {
+  measurementOptions = (Object.values(Measurement) as Measurement[]).map((value) => {
+    const key = value === Measurement.NONE ? 'none' : value
     const abbr = MeasurementAbbreviations[value];
     const name = key.replace(/_/g, ' ').toLowerCase();
     return {

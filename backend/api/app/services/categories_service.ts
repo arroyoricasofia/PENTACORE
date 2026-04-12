@@ -6,10 +6,20 @@ import cache from '@adonisjs/cache/services/main'
 import { inject } from '@adonisjs/core'
 import { ProductUnit } from '@pentacore/models/enums/product_unit.js'
 import { MeasurementAbbreviations } from '@pentacore/models'
+import { createSlug } from '@pentacore/utils'
 
 @inject()
 export default class CategoriesService {
   constructor() {}
+
+  private normalizeSubCategoryNames(subCategories: Array<string | undefined>): string[] {
+    const normalizedNames = subCategories
+      .filter((subCategory): subCategory is string => typeof subCategory === 'string')
+      .map((subCategory) => subCategory.trim())
+      .filter((subCategory) => subCategory.length > 0)
+
+    return Array.from(new Set(normalizedNames))
+  }
 
   async fetchAllCategories() {
     return cache.getOrSet({
@@ -106,13 +116,15 @@ export default class CategoriesService {
       }
 
       if (request.subCategories) {
-        logger.info('creating subcategories', request.subCategories)
+        const normalizedSubCategories = this.normalizeSubCategoryNames(request.subCategories)
+        logger.info('creating subcategories', normalizedSubCategories)
+
         await Promise.all(
-          request.subCategories.map(async (sub) => {
-            if (!sub) return
+          normalizedSubCategories.map(async (subCategoryName) => {
             await category.related('subCategories').create(
               {
-                name: sub,
+                name: subCategoryName,
+                slug: `${category.slug}-${createSlug(subCategoryName)}`,
               },
               { client: trx }
             )
@@ -122,6 +134,7 @@ export default class CategoriesService {
 
       logger.info('Category successfully created', category.id)
       await trx.commit()
+      await cache.delete({ key: 'categories_tree' })
 
       return category
     } catch (error) {

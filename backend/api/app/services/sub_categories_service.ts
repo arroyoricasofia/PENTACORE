@@ -22,32 +22,39 @@ export default class SubCategoriesService {
   }
 
   async createSubCategory(name: string, categoryId: number) {
-    logger.info('Creating Sub Category', { name, categoryId })
+    const normalizedName = name.trim()
+    logger.info('Creating Sub Category', { name: normalizedName, categoryId })
     const category = await Category.findOrFail(categoryId)
     const subCategory = await SubCategory.create({
-      name: name,
+      name: normalizedName,
       categoryId: categoryId,
-      slug: `${category.slug}-${createSlug(name)}`,
+      slug: `${category.slug}-${createSlug(normalizedName)}`,
     })
 
     if (!subCategory) {
       logger.error('Failed to Create Sub Category', { name, categoryId })
       throw new Error('Failed to create sub category')
     }
+    await cache.delete({ key: 'categories_tree' })
     logger.info('Subcategory created successfully', { subCategoryId: subCategory.id })
     return subCategory.serialize()
   }
 
   async updateSubCategoryName(id: number, name: string) {
-    logger.info('Updating Sub Category Name', { id, name })
+    const normalizedName = name.trim()
+    logger.info('Updating Sub Category Name', { id, name: normalizedName })
     const subCategory = await SubCategory.find(id)
     if (!subCategory) {
       logger.error('Sub Category Not Found', { id })
       throw new Error('Sub Category not found')
     }
 
-    subCategory.name = name
+    const category = await Category.findOrFail(subCategory.categoryId)
+
+    subCategory.name = normalizedName
+    subCategory.slug = `${category.slug}-${createSlug(normalizedName)}`
     await subCategory.save()
+    await cache.delete({ key: 'categories_tree' })
     logger.info('Sub Category Updated Successfully', { id })
     return subCategory
   }
@@ -60,6 +67,7 @@ export default class SubCategoriesService {
       return Error('Sub Category not found')
     }
     await subCategory.delete()
+    await cache.delete({ key: 'categories_tree' })
     logger.info('Sub Category Deleted Successfully', { id })
     return true
   }

@@ -15,7 +15,6 @@ interface StaffMember {
   id: string;
   name: string;
   role: string;
-  dateAdded: Date | null;
 }
 
 interface WarehouseDetail {
@@ -34,7 +33,6 @@ interface WarehouseDetail {
 interface UserWithPivot extends User {
   $extras?: {
     pivot_role?: string;
-    pivot_created_at?: string;
   };
 }
 
@@ -86,7 +84,7 @@ export class WarehouseDetailsPage implements OnInit {
     this.warehouseApi.getById(id).subscribe({
       next: (response: { warehouse: Warehouse; staff: UserWithPivot[] }) => {
         console.log('Warehouse details response:', response);
-        
+
         const w = response.warehouse;
         const staff = (response.staff || []) as UserWithPivot[];
 
@@ -96,18 +94,16 @@ export class WarehouseDetailsPage implements OnInit {
           status: w.isActive ? 'Operational' : 'Offline',
           warehouseId: w.id ? w.id.substring(0, 8).toUpperCase() : 'N/A',
           dateCreated: w.createdAt ? new Date(w.createdAt) : new Date(),
-          streetAddress: w.address?.street || 'N/A',
+          streetAddress: w.address?.addressLine || 'N/A',
           city: w.address?.cityMunicipality || 'N/A',
           province: w.address?.province || 'N/A',
           country: w.address?.country?.name || 'N/A',
           staff: staff.map((s: UserWithPivot) => ({
             id: s.id,
             name: `${s.firstName} ${s.lastName}`,
-            role: s.$extras?.pivot_role || (s.roles && s.roles.length > 0 
-                ? s.roles.map(r => r.roleName).join(', ') 
+            role: s.$extras?.pivot_role || (s.roles && s.roles.length > 0
+                ? s.roles.map(r => r.roleName).join(', ')
                 : (s.userType || 'Staff Member')),
-            // Use pivot creation date (actual assignment date) over account creation date
-            dateAdded: s.$extras?.pivot_created_at ? new Date(s.$extras.pivot_created_at) : (s.createdAt ? new Date(s.createdAt) : null),
           })),
         };
 

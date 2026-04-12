@@ -22,6 +22,11 @@ export const routes: Routes = [
           import('./features/policies/privacy.routes').then(m => m.PRIVACY_ROUTES),
       },
       {
+        path: 'about',
+        loadChildren: () =>
+            import('./features/about-us/about-us.routes').then(m => m.ABOUT_US_ROUTES),
+      },
+      {
         path: '',
         component: MainLayout,
         children: [

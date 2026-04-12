@@ -5,6 +5,7 @@ import { CategoryCreateRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
 import logger from '@adonisjs/core/services/logger'
 import { ProductUnit } from '@pentacore/models'
+import { toError } from '#helpers/to_error'
 
 @inject()
 export default class CategoriesController {
@@ -27,8 +28,25 @@ export default class CategoriesController {
       return response.badRequest(validateRequest.error)
     }
 
-    const category = await this.categories.createCategory(validateRequest.data)
-    return response.created(category)
+    try {
+      const category = await this.categories.createCategory(validateRequest.data)
+      return response.created(category)
+    } catch (error: unknown) {
+      const parsedError = toError(error) as Error & { code?: string; constraint?: string }
+
+      if (parsedError.code === '23505') {
+        const duplicateField = parsedError.constraint?.includes('sub_categories_slug_unique')
+          ? 'sub category'
+          : 'category'
+
+        return response.conflict({
+          message: `A ${duplicateField} with the same slug already exists.`,
+          error: parsedError.message,
+        })
+      }
+
+      throw error
+    }
   }
 
   async show({ params, response }: HttpContext) {

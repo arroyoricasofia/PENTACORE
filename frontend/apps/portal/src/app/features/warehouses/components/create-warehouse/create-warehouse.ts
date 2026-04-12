@@ -14,7 +14,7 @@ import { ToastModule } from 'primeng/toast';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
-import { User, Warehouse, Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
+import { User, Warehouse, WarehouseScope, Psgc, PsgcCityMunicipality } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
@@ -56,7 +56,6 @@ export class CreateWarehouse implements OnInit {
   form: FormGroup;
 
   // Address dropdown data
-  countries: Country[] = [];
   provinces: Psgc[] = [];
   cities: PsgcCityMunicipality[] = [];
 
@@ -75,11 +74,13 @@ export class CreateWarehouse implements OnInit {
       name: ['', Validators.required],
       addressLine: ['', Validators.required],
       status: [true, Validators.required],
-      countryId: [null, Validators.required],
       province: [null, Validators.required],
       cityMunicipality: [null, Validators.required],
       staff: this.fb.array([]),
     });
+
+    this.form.get('cityMunicipality')?.disable({ emitEvent: false });
+    this.form.get('addressLine')?.disable({ emitEvent: false });
   }
 
   get staffControls() {
@@ -99,8 +100,12 @@ export class CreateWarehouse implements OnInit {
     return this.submitted && (this.form.get('cityMunicipality')?.invalid || false);
   }
 
-  get isCountryInvalid(): boolean {
-    return this.submitted && (this.form.get('countryId')?.invalid || false);
+  get isProvinceInvalid(): boolean {
+    return this.submitted && (this.form.get('province')?.invalid || false);
+  }
+
+  get isProvinceSelected(): boolean {
+    return !!this.form.get('province')?.value;
   }
 
   get isFormValid(): boolean {
@@ -118,24 +123,25 @@ export class CreateWarehouse implements OnInit {
 
   private initializeData(): void {
     // Load Employees independently
-    this.accountsApi.getAll().subscribe({
+    this.accountsApi.getNames(WarehouseScope.SPECIFIC).subscribe({
       next: (res: User[]) => {
         this.employees = res || [];
       },
       error: (err: HttpErrorResponse) => console.error('Failed to load employees', err)
     });
 
-    // Load Countries first, then Warehouse Data if in edit mode
-    this.addressApi.getCountries().subscribe({
-      next: (countries: Country[]) => {
-        this.countries = countries;
-
+    this.addressApi.getProvinces().subscribe({
+      next: (provinces: Psgc[]) => {
+        this.provinces = provinces;
         if (this.isEditMode && this.warehouseId) {
           this.loadWarehouse(this.warehouseId);
+          return;
         }
+
+        this.setAddressFieldsState(null);
       },
       error: (err: HttpErrorResponse) => {
-        console.error('Failed to load countries', err);
+        console.error('Failed to load provinces', err);
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -150,51 +156,36 @@ export class CreateWarehouse implements OnInit {
       next: (response: { warehouse: Warehouse; staff: User[] }) => {
         const w = response.warehouse;
         const staff = response.staff || [];
-        
+
         console.log('Warehouse data:', w);
 
         // Patch basic fields using field names requested by user
         this.form.patchValue({
           name: w.name,
           status: w.isActive,
-          addressLine: w.address?.street || '',
         });
 
-        // Handle cascading address fields in STRICT order
-        if (w.address) {
-          // 1. Patch Country
-          this.form.patchValue({ countryId: w.address.countryId });
-          this.cdr.detectChanges();
-          
-          // 2. Load Provinces
-          this.addressApi.getProvinces().subscribe({
-            next: (provinces: Psgc[]) => {
-              this.provinces = provinces;
-              const matchedProvince = provinces.find((p) => p.name === w.address?.province);
-              
-              if (matchedProvince) {
-                // 3. Patch Province
-                this.form.patchValue({ province: matchedProvince.code });
-                this.cdr.detectChanges();
+        // Handle cascading address fields in order: province -> city -> street
+        const warehouseAddress = w.address;
+        if (warehouseAddress) {
+          const matchedProvince = this.provinces.find((p) => p.name === warehouseAddress.province);
+          if (matchedProvince) {
+            this.form.patchValue({ province: matchedProvince.code });
+            this.setAddressFieldsState(matchedProvince.code);
 
-                // 4. Load Cities ONLY after province is ready
-                this.addressApi.getCitiesMunicipalities(matchedProvince.code).subscribe({
-                  next: (cities: PsgcCityMunicipality[]) => {
-                    this.cities = cities;
-                    
-                    // 5. Finally patch city once options are ready
-                    const matchedCity = cities.find((c) => c.name === w.address?.cityMunicipality);
-                    if (matchedCity) {
-                      this.form.patchValue({ cityMunicipality: matchedCity.name });
-                    }
-                    this.cdr.detectChanges();
-                  },
-                  error: (err: unknown) => console.error('Failed to load cities', err)
+            this.addressApi.getCitiesMunicipalities(matchedProvince.code).subscribe({
+              next: (cities: PsgcCityMunicipality[]) => {
+                this.cities = cities;
+                const matchedCity = cities.find((c) => c.name === warehouseAddress.cityMunicipality);
+                this.form.patchValue({
+                  cityMunicipality: matchedCity?.name ?? null,
+                  addressLine: warehouseAddress.addressLine || '',
                 });
-              }
-            },
-            error: (err: unknown) => console.error('Failed to load provinces', err)
-          });
+                this.cdr.detectChanges();
+              },
+              error: (err: unknown) => console.error('Failed to load cities', err)
+            });
+          }
         }
 
         // Patch staff
@@ -202,7 +193,6 @@ export class CreateWarehouse implements OnInit {
         staff.forEach((s: User) => {
           this.staffControls.push(this.fb.group({
             name: [s.id],
-            role: ['supervisor'], // Assuming default role if not specified
           }));
         });
         this.originalStaffIds = staff.map((s: User) => s.id);
@@ -215,25 +205,10 @@ export class CreateWarehouse implements OnInit {
     });
   }
 
-  onCountryChange(countryId: number | null): void {
-    this.form.patchValue({ province: null, cityMunicipality: null });
-    this.provinces = [];
-    this.cities = [];
-
-    if (countryId) {
-      this.addressApi.getProvinces().subscribe({
-        next: (data: Psgc[]) => {
-          this.provinces = data;
-          this.cdr.detectChanges();
-        },
-        error: (err: unknown) => console.error('Failed to load provinces', err),
-      });
-    }
-  }
-
   onProvinceChange(provinceCode: string | null): void {
-    this.form.patchValue({ cityMunicipality: null });
+    this.form.patchValue({ cityMunicipality: null, addressLine: '' });
     this.cities = [];
+    this.setAddressFieldsState(provinceCode);
 
     if (provinceCode) {
       this.addressApi.getCitiesMunicipalities(provinceCode).subscribe({
@@ -246,6 +221,20 @@ export class CreateWarehouse implements OnInit {
     }
   }
 
+  private setAddressFieldsState(provinceCode: string | null): void {
+    const cityControl = this.form.get('cityMunicipality');
+    const streetControl = this.form.get('addressLine');
+
+    if (!provinceCode) {
+      cityControl?.disable({ emitEvent: false });
+      streetControl?.disable({ emitEvent: false });
+      return;
+    }
+
+    cityControl?.enable({ emitEvent: false });
+    streetControl?.enable({ emitEvent: false });
+  }
+
   get staffNameOptions() {
     if (!Array.isArray(this.employees)) return [];
     return this.employees.map((e) => ({
@@ -254,19 +243,39 @@ export class CreateWarehouse implements OnInit {
     }));
   }
 
-  staffRoleOptions = [
-    { label: 'Warehouse Supervisor', value: 'supervisor' },
-    { label: 'Assistant Administrator', value: 'asst-admin' },
-    { label: 'Inventory Clerk', value: 'inventory-clerk' },
-    { label: 'Forklift Operator', value: 'forklift-operator' },
-  ];
-
   addStaff(): void {
+    if (!this.canAddStaff) {
+      return;
+    }
+
     this.staffControls.push(this.fb.group({
       name: [''],
-      role: [''],
     }));
     this.cdr.detectChanges();
+  }
+
+  get canAddStaff(): boolean {
+    return this.staffControls.controls.every((control) => {
+      const selectedStaffId = control.get('name')?.value;
+      return typeof selectedStaffId === 'string' && selectedStaffId.trim().length > 0;
+    });
+  }
+
+  getStaffRoleLabel(staffId: string | null | undefined): string {
+    if (!staffId) {
+      return 'Select a staff member first';
+    }
+
+    const selectedEmployee = this.employees.find((employee) => employee.id === staffId);
+    if (!selectedEmployee) {
+      return 'Role unavailable';
+    }
+
+    if (selectedEmployee.roles && selectedEmployee.roles.length > 0) {
+      return selectedEmployee.roles.map((role) => role.roleName).join(', ');
+    }
+
+    return selectedEmployee.userType || 'Staff Member';
   }
 
   removeStaff(index: number): void {
@@ -300,7 +309,7 @@ export class CreateWarehouse implements OnInit {
     if (this.form.invalid) return;
 
     this.isSubmitting = true;
-    const formVal = this.form.value;
+    const formVal = this.form.getRawValue();
 
     const selectedProvince = this.provinces.find((p) => p.code === formVal.province);
     const selectedCity = this.cities.find((c) => c.name === formVal.cityMunicipality);
@@ -308,7 +317,6 @@ export class CreateWarehouse implements OnInit {
     const addressDto = {
       userId: this.authService.currentUser()?.id ?? '',
       addressLine: formVal.addressLine,
-      countryId: formVal.countryId!,
       cityMunicipality: formVal.cityMunicipality!,
       cityMunicipalityCode: selectedCity?.code,
       province: selectedProvince?.name ?? '',
@@ -369,14 +377,14 @@ export class CreateWarehouse implements OnInit {
   private updateStaff(warehouseId: string): void {
     const currentStaffIds = Array.from(new Set(
         this.form.value.staff
-            .map((s: { name: string; role: string }) => s.name)
+            .map((s: { name: string }) => s.name)
             .filter((id: string) => !!id)
     ));
 
     const staffToAdd = currentStaffIds
         .filter((id): id is string => !this.originalStaffIds.includes(id as string))
         .map((id): { id: string; action: 'add'; role?: string } => {
-            const memberRole = this.form.value.staff.find((s: { name: string; role: string }) => s.name === id)?.role;
+            const memberRole = this.getStaffRoleLabel(id);
             return { id: id as string, action: 'add' as const, role: memberRole };
         });
 

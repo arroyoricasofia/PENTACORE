@@ -14,6 +14,7 @@ describe('CreateWarehouse', () => {
 
   const accountsApiMock = {
     getAll: () => of([]),
+    getNames: () => of([]),
   };
 
   const warehouseApiMock = {

@@ -1,52 +1,94 @@
 import { Component, computed, inject } from '@angular/core';
-import {Router, RouterOutlet} from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Menubar } from 'primeng/menubar';
-import { MenuItem, PrimeTemplate } from 'primeng/api';
+import { MenuItem, MenuItemCommandEvent, PrimeTemplate } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
-import {AuthService} from '../../../core/services/auth-service';
+import { AuthService } from '../../../core/services/auth-service';
+import { CustomerChatLauncherService } from '../../../features/customer-chat/services/customer-chat-launcher.service';
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, Menubar, PrimeTemplate, Dialog],
+  imports: [RouterOutlet, RouterLink, Menubar, PrimeTemplate, Dialog],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })
 export class AuthLayout {
   displayContact = false;
-  protected auth = inject(AuthService)
-  private router = inject(Router)
+  contactDialogStyle: Record<string, string> = {
+    width: '300px',
+    top: '60px',
+    right: '30px',
+    position: 'fixed',
+    margin: '0',
+  };
+  protected auth = inject(AuthService);
+  private router = inject(Router);
+  private chatLauncher = inject(CustomerChatLauncherService);
 
   menuItems = computed<MenuItem[]>(() => {
     const isLoggedIn = this.auth.isLoggedIn();
     if (isLoggedIn) {
       return [
         { label: 'STORE', routerLink: '/', routerLinkActiveOptions: { exact: true } },
-        { label: 'FEEDBACK', routerLink: '/feedback' },
+        // { label: 'FEEDBACK', routerLink: '/feedback' },
         { label: 'ABOUT US', routerLink: '/about' },
-        { label: 'CONTACT US', command: () => this.showContactDialog() },
+        { label: 'CONTACT US', command: event => this.showContactDialog(event) },
         { label: 'MY ORDERS', routerLink: '/account/orders' },
-        { label: 'REWARDS', routerLink: '/account/rewards' },
+        { label: 'E-WALLET', routerLink: '/account/wallet' },
         { label: 'LOG OUT', command: () => this.onLogout() },
       ];
     } else {
       return [
         { label: 'STORE', routerLink: '/', routerLinkActiveOptions: { exact: true } },
         { label: 'ABOUT US', routerLink: '/about' },
-        { label: 'CONTACT US', command: () => this.showContactDialog() },
+        { label: 'CONTACT US', command: event => this.showContactDialog(event) },
         { label: 'LOG IN', routerLink: '/auth/login' },
         { label: 'SIGN UP', routerLink: '/auth/register' },
       ];
     }
   });
 
-  showContactDialog() {
+  showContactDialog(event?: MenuItemCommandEvent) {
+    if (typeof window !== 'undefined') {
+      const target = event?.originalEvent?.currentTarget;
+      if (target instanceof HTMLElement) {
+        const rect = target.getBoundingClientRect();
+        const dialogWidth = 300;
+        const dialogHeight = 260;
+        const padding = 8;
+        const minTop = 72;
+
+        const left = Math.min(
+          Math.max(rect.left + rect.width / 2 - dialogWidth / 2, padding),
+          window.innerWidth - dialogWidth - padding,
+        );
+        const top = Math.min(
+          Math.max(rect.bottom + padding, minTop),
+          window.innerHeight - dialogHeight - padding,
+        );
+
+        this.contactDialogStyle = {
+          width: `${dialogWidth}px`,
+          left: `${left}px`,
+          top: `${top}px`,
+          position: 'fixed',
+          margin: '0',
+        };
+      }
+    }
+
     this.displayContact = true;
+  }
+
+  onChatWithUsClick(): void {
+    this.chatLauncher.requestOpenChat();
+    this.displayContact = false;
   }
 
   onLogout() {
     this.auth.logout().subscribe({
       next: () => this.router.navigate(['/']),
-      error: () => this.router.navigate(['/'])
+      error: () => this.router.navigate(['/']),
     });
   }
 }

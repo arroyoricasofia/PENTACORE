@@ -31,63 +31,7 @@
         }
       </div>
 
-      <div class="fieldGroup streetField">
-        <label class="fieldLabel" for="streetAddress"
-          >Street Address <span class="required">*</span></label
-        >
-        <textarea
-          pTextarea
-          id="streetAddress"
-          formControlName="addressLine"
-          placeholder="Enter street address"
-          class="formTextarea"
-          [class.textarea-invalid]="isStreetAddressInvalid"
-          rows="3"
-        ></textarea>
-        @if (isStreetAddressInvalid) {
-          <span class="errorMsg">Street address is required</span>
-        }
-      </div>
-
-      <div class="fieldGroup">
-        <p class="fieldLabel" id="cityLabel">City <span class="required">*</span></p>
-        <p-select
-          inputId="city"
-          [options]="cities"
-          formControlName="cityMunicipality"
-          optionLabel="name"
-          optionValue="name"
-          placeholder="Select a city"
-          class="formSelect"
-          [filter]="true"
-          ariaLabelledBy="cityLabel"
-        />
-        @if (isCityInvalid) {
-          <span class="errorMsg">City is required</span>
-        }
-      </div>
-
-      <div class="fieldGroup">
-        <p class="fieldLabel" id="countryLabel">Country <span class="required">*</span></p>
-        <p-select
-          inputId="country"
-          [options]="countries"
-          formControlName="countryId"
-          optionLabel="name"
-          optionValue="id"
-          placeholder="Select a country"
-          class="formSelect"
-          [filter]="true"
-          [showClear]="true"
-          (onChange)="onCountryChange($event.value)"
-          ariaLabelledBy="countryLabel"
-        />
-        @if (isCountryInvalid) {
-          <span class="errorMsg">Country is required</span>
-        }
-      </div>
-
-      <div class="fieldGroup">
+      <div class="fieldGroup statusField">
         <p class="fieldLabel" id="statusLabel"
           >Status <span class="required">*</span></p
         >
@@ -102,8 +46,8 @@
         />
       </div>
 
-      <div class="fieldGroup">
-        <p class="fieldLabel" id="provinceLabel">Province</p>
+      <div class="fieldGroup provinceField">
+        <p class="fieldLabel" id="provinceLabel">Province <span class="required">*</span></p>
         <p-select
           inputId="province"
           [options]="provinces"
@@ -116,6 +60,47 @@
           (onChange)="onProvinceChange($event.value)"
           ariaLabelledBy="provinceLabel"
         />
+        @if (isProvinceInvalid) {
+          <span class="errorMsg">Province is required</span>
+        }
+      </div>
+
+      <div class="fieldGroup cityField" [class.field-disabled]="!isProvinceSelected">
+        <p class="fieldLabel" id="cityLabel">City <span class="required">*</span></p>
+        <p-select
+          inputId="city"
+          [options]="cities"
+          formControlName="cityMunicipality"
+          optionLabel="name"
+          optionValue="name"
+          placeholder="Select a city"
+          class="formSelect"
+          [filter]="true"
+          [disabled]="!isProvinceSelected"
+          ariaLabelledBy="cityLabel"
+        />
+        @if (isCityInvalid) {
+          <span class="errorMsg">City is required</span>
+        }
+      </div>
+
+      <div class="fieldGroup streetField" [class.field-disabled]="!isProvinceSelected">
+        <label class="fieldLabel" for="streetAddress"
+          >Street Address <span class="required">*</span></label
+        >
+        <textarea
+          pTextarea
+          id="streetAddress"
+          formControlName="addressLine"
+          placeholder="Enter street address"
+          class="formTextarea"
+          [class.textarea-invalid]="isStreetAddressInvalid"
+          [attr.aria-disabled]="!isProvinceSelected"
+          rows="3"
+        ></textarea>
+        @if (isStreetAddressInvalid) {
+          <span class="errorMsg">Street address is required</span>
+        }
       </div>
     </div>
   </div>
@@ -144,15 +129,9 @@
           </div>
           <div class="staffField">
             <label class="fieldLabel" [for]="'staffRole-' + i">Role</label>
-            <p-select
-              [inputId]="'staffRole-' + i"
-              [options]="staffRoleOptions"
-              formControlName="role"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Select role"
-              class="formSelect"
-            />
+            <div class="formInput" [id]="'staffRole-' + i" aria-live="polite">
+              {{ getStaffRoleLabel(staffControl.get('name')?.value) }}
+            </div>
           </div>
           <div class="staffRemove">
             <p-button
@@ -167,14 +146,17 @@
       }
     </div>
 
-    <p-button
-      label="Add Staff"
-      severity="primary"
-      size="small"
-      icon="pi pi-plus"
-      (onClick)="addStaff()"
-      class="addStaffBtn"
-    />
+    <div class="staffActions">
+      <p-button
+        label="Add Staff"
+        severity="primary"
+        size="small"
+        icon="pi pi-plus"
+        (onClick)="addStaff()"
+        [disabled]="!canAddStaff"
+        class="addStaffBtn"
+      />
+    </div>
   </div>
 
   <!-- Footer -->

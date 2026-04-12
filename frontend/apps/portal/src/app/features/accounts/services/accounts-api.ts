@@ -37,6 +37,8 @@ interface RawUser {
   roles?: RawRole[] | null;
   userType?: number;
   user_type?: number;
+  warehouseScope?: WarehouseScope | null;
+  warehouse_scope?: WarehouseScope | null;
   password?: string;
   [key: string]: unknown;
 }
@@ -84,7 +86,6 @@ export class AccountsApiService {
   private readonly http = inject(HttpClient);
   private readonly base = 'employees';
 
-  /** Simple listing for other features (warehouses, receiving). */
   getAll(params?: EmployeeIndexRequest): Observable<User[]> {
     const httpParams = createParams(params);
     return this.http.get<User[] | RawGetAccountsResponse>(this.base, { params: httpParams }).pipe(
@@ -92,6 +93,16 @@ export class AccountsApiService {
         const users = Array.isArray(response) ? response : (response.data ?? []);
         return users.map(user => this.mapUser(user as unknown as RawUser));
       })
+    );
+  }
+
+  getNames(scope?: string): Observable<User[]> {
+    let params = new HttpParams();
+    if (scope) {
+      params = params.set('scope', scope);
+    }
+    return this.http.get<RawUser[]>(`${this.base}/names`, { params }).pipe(
+      map(response => response.map(user => this.mapUser(user)))
     );
   }
 
@@ -112,7 +123,7 @@ export class AccountsApiService {
         params = params.set('scope', request.scope);
       }
       if (request.scope === 'specific' && 'warehouses' in request) {
-        request.warehouses.forEach(w => {
+        request.warehouses?.forEach(w => {
           params = params.append('warehouses[]', w);
         });
       }
@@ -190,6 +201,7 @@ export class AccountsApiService {
       isActive: !!(user.is_active ?? user.isActive),
       createdAt: user.created_at ?? user.createdAt ?? null,
       lastLoginAt: user.last_login_at ?? user.lastLogin_At ?? user.lastLoginAt ?? null,
+      warehouseScope: user.warehouse_scope ?? user.warehouseScope ?? null,
     };
   }
 }

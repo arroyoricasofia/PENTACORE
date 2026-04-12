@@ -37,4 +37,11 @@ export const UserFactory = factory
   .state('customer', (user) => {
     user.userType = UserType.CUSTOMER
   })
+  .state('warehouse_specific_employee', (user) => {
+    user.userType = UserType.EMPLOYEE
+    user.warehouseScope = WarehouseScope.SPECIFIC
+    user.isActive = true
+    user.isEmailVerified = true
+    user.emailVerifiedAt = DateTime.now()
+  })
   .build()

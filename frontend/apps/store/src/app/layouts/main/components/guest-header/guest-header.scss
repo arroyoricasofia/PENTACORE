@@ -1,20 +1,15 @@
 nav {
   .search-container {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr minmax(100px, 500px) 1fr;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
     background-color: transparent;
-    flex-wrap: wrap;
-
-    .top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-width: 0;
-    }
 
     .company-name {
+      grid-column: 1;
+      justify-self: start;
       display: flex;
       align-items: center;
       font-family: var(--main-font);
@@ -50,11 +45,11 @@ nav {
 
     /* Search bar */
     .search {
+      grid-column: 2;
       display: flex;
       flex-wrap: wrap;
       padding: 0.5rem 1rem;
       width: 100%;
-      max-width: 500px;
       min-width: 100px;
 
       p-iconfield {
@@ -71,25 +66,12 @@ nav {
      RESPONSIVE
      ========================================= */
 
-  /* Tablet and above: search bar stays beside the top-row */
+  /* Tablet and above: search bar stays centered in the middle column */
   @media (min-width: 769px) {
     .search-container {
-      flex-wrap: nowrap;
-      flex-direction: row;
-      align-items: center;
-
-      .top-row {
-        flex: 0 0 auto;
-        width: auto;
-
-        /* Icons stay visible inside top-row on all screen sizes */
-        .icon-group {
-          display: flex;
-        }
-      }
+      grid-template-columns: 1fr minmax(220px, 500px) 1fr;
 
       .search {
-        flex: 1;
         padding: 1rem;
       }
     }
@@ -128,17 +110,13 @@ nav {
   /* Mobile: stack search below logo+icons row */
   @media (max-width: 768px) {
     .search-container {
-      flex-direction: column;
+      grid-template-columns: 1fr;
       align-items: stretch;
       gap: 0;
       padding: 0.75rem 0;
 
-      .top-row {
-        width: 100%;
-        padding: 0.5rem 0;
-      }
-
       .company-name {
+        grid-column: 1;
         font-size: 20px;
         margin: 0 0.75rem;
 
@@ -157,8 +135,8 @@ nav {
       }
 
       .search {
+        grid-column: 1;
         width: 100%;
-        max-width: 100%;
         padding: 0.4rem 0.75rem 0.75rem;
         box-sizing: border-box;
       }

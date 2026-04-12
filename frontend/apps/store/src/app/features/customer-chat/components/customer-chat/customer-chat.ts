@@ -7,6 +7,7 @@ import {
   ElementRef,
   AfterViewChecked,
   ChangeDetectorRef,
+  effect,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -22,6 +23,7 @@ import {
   MessageDirection,
 } from '@pentacore/models';
 import { CustomerChatApiService } from '../../services/customer-chat-api.service';
+import { CustomerChatLauncherService } from '../../services/customer-chat-launcher.service';
 import { TransmitService } from '../../../../core/services/transmit.service';
 import { environment } from '../../../../../environments/environment';
 
@@ -56,6 +58,7 @@ function isBlockedConversation(
 })
 export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   private chatApi = inject(CustomerChatApiService);
+  private chatLauncher = inject(CustomerChatLauncherService);
   private transmitService = inject(TransmitService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -78,8 +81,18 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   private shouldScrollToBottom = false;
   private currentPage = 1;
   isLoadingOlderMessages = false;
+  private lastHandledOpenRequestId = 0;
 
   readonly MessageDirection = MessageDirection;
+  private readonly openFromMenuEffect = effect(() => {
+    const requestId = this.chatLauncher.getOpenRequestId();
+    if (requestId <= this.lastHandledOpenRequestId) {
+      return;
+    }
+
+    this.lastHandledOpenRequestId = requestId;
+    this.openChat();
+  });
 
   ngOnInit(): void {
     this.loadActiveConversation();
@@ -93,22 +106,34 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
+    this.openFromMenuEffect.destroy();
     this.cleanupSubscription();
   }
 
   toggleChat(): void {
-    this.isOpen = !this.isOpen;
-    if (this.isOpen && this.conversation) {
-      this.shouldScrollToBottom = true;
-      if (this.unreadCount > 0) {
-        this.unreadCount = 0;
-        this.chatApi.markAsRead(this.conversation.id).subscribe();
-      }
+    if (this.isOpen) {
+      this.closeChat();
+      return;
     }
+
+    this.openChat();
   }
 
   closeChat(): void {
     this.isOpen = false;
+  }
+
+  private openChat(): void {
+    this.isOpen = true;
+    if (!this.conversation) {
+      return;
+    }
+
+    this.shouldScrollToBottom = true;
+    if (this.unreadCount > 0) {
+      this.unreadCount = 0;
+      this.chatApi.markAsRead(this.conversation.id).subscribe();
+    }
   }
 
   private loadActiveConversation(): void {

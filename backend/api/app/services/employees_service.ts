@@ -41,10 +41,13 @@ export class EmployeesService {
       })
     }
 
-    if (request.scope && request.scope !== WarehouseScope.ALL) {
-      if (request.scope === WarehouseScope.SPECIFIC && request.warehouses) {
+    if (request.scope === WarehouseScope.SPECIFIC) {
+      employees.andWhere('warehouseScope', WarehouseScope.SPECIFIC)
+
+      const whArr = request.warehouses
+      if (whArr && whArr.length > 0) {
         employees.whereHas('warehouses', (innerQuery) => {
-          innerQuery.whereIn('warehouses.id', request.warehouses!)
+          innerQuery.whereIn('id', whArr)
         })
       }
     }
@@ -55,13 +58,47 @@ export class EmployeesService {
     // Simplify: serialize the paginator directly.
     // Lucid's paginator.serialize() returns { meta: {...}, data: [...] }
     return paginatedEmployees.serialize({
-      fields: ['id', 'firstName', 'lastName', 'email', 'isActive', 'createdAt', 'lastLoginAt'],
+      fields: [
+        'id',
+        'firstName',
+        'lastName',
+        'email',
+        'isActive',
+        'createdAt',
+        'lastLoginAt',
+        'warehouseScope',
+      ],
       relations: {
         roles: {
           fields: ['roleName'],
         },
       },
     })
+  }
+
+  async indexNames(scope?: string) {
+    logger.info('retrieving employees index names', { scope })
+    const employeesQuery = User.query()
+      .preload('roles')
+      .where('userType', UserType.EMPLOYEE)
+      .select('id', 'first_name', 'last_name', 'user_type', 'warehouse_scope')
+      .orderBy('first_name', 'asc')
+
+    if (scope) {
+      employeesQuery.andWhere('warehouseScope', scope)
+    }
+
+    const employees = await employeesQuery.exec()
+    logger.info('successfully retrieved employees index names')
+
+    return employees.map((employee) =>
+      employee.serialize({
+        fields: ['id', 'firstName', 'lastName', 'userType', 'warehouseScope'],
+        relations: {
+          roles: { fields: ['roleName'] },
+        },
+      })
+    )
   }
 
   async createEmployee(request: CreateEmployeeRequest) {

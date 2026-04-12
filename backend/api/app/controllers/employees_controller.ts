@@ -27,6 +27,15 @@ export default class EmployeesController {
     return response.ok(employees)
   }
 
+  async indexNames({ request, response }: HttpContext) {
+    logger.info('retrieving employees index names')
+    const scope = request.qs().scope as string | undefined
+
+    const employees = await this.employees.indexNames(scope)
+    logger.info('successfully retrieved employees index names')
+    return response.ok({ data: employees })
+  }
+
   async store({ request, response }: HttpContext) {
     logger.info('creating new employee', request.body())
 

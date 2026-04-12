@@ -10,6 +10,8 @@ import {
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import { AddressService } from '#services/address_service'
+import Country from '#models/country'
+import { type AddressDto } from '@pentacore/validators'
 
 @inject()
 export default class WarehousesController {
@@ -17,6 +19,23 @@ export default class WarehousesController {
     protected warehouses: WarehousesService,
     protected address: AddressService
   ) {}
+
+  private async resolveWarehouseCountryId(countryId?: number): Promise<number> {
+    if (countryId) {
+      return countryId
+    }
+
+    const philippines = await Country.query()
+      .whereRaw('LOWER(country_code) = ?', ['ph'])
+      .orWhereRaw('LOWER(name) = ?', ['philippines'])
+      .first()
+
+    if (!philippines) {
+      throw new Error('Default country Philippines is not configured')
+    }
+
+    return philippines.id
+  }
 
   async index({ request, response }: HttpContext) {
     logger.info('WarehousesController index called', { request })
@@ -42,7 +61,13 @@ export default class WarehousesController {
 
     logger.info('Creating warehouse address')
 
-    const address = await this.address.createAddress(validateRequest.data.address)
+    const countryId = await this.resolveWarehouseCountryId(validateRequest.data.address.countryId)
+    const addressPayload: AddressDto = {
+      ...validateRequest.data.address,
+      countryId,
+    }
+
+    const address = await this.address.createAddress(addressPayload)
 
     const warehouse = await this.warehouses.createWarehouse(validateRequest.data, address.id)
     return response.ok(warehouse)
@@ -79,7 +104,12 @@ export default class WarehousesController {
 
     if (validateRequest.data.address) {
       logger.info('Creating new warehouse address')
-      address = await this.address.createAddress(validateRequest.data.address)
+      const countryId = await this.resolveWarehouseCountryId(validateRequest.data.address.countryId)
+      const addressPayload: AddressDto = {
+        ...validateRequest.data.address,
+        countryId,
+      }
+      address = await this.address.createAddress(addressPayload)
     }
 
     const warehouse = await this.warehouses.updateWarehouse(

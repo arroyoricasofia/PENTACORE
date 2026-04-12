@@ -33,6 +33,10 @@ export default class SubCategory extends BaseModel {
 
   @beforeCreate()
   static assignSlug(subCategory: SubCategory) {
+    if (subCategory.slug) {
+      return
+    }
+
     subCategory.slug = createSlug(subCategory.name)
   }
 }

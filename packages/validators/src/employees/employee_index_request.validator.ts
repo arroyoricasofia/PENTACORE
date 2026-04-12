@@ -12,7 +12,7 @@ export const EmployeeIndexRequestSchema = z.union([
     z.object({
         role: z.coerce.number().array().optional(),
         scope: z.literal(WarehouseScope.SPECIFIC),
-        warehouses: z.string().array(),
+        warehouses: z.string().array().optional(),
         page: z.coerce.number().positive().optional().default(1),
         search: z.string().optional(),
         status: z.string().optional(),

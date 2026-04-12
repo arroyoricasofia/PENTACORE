@@ -33,6 +33,7 @@ import { StockMovementFactory } from '#database/factories/stock_movement_factory
 import { CustomerProfileFactory } from '#database/factories/customer_profile_factory'
 import type Product from '#models/product'
 import Permission from '#models/permission'
+import Country from '#models/country'
 import {
   StockSourceType,
   CustomerOrderStatus,
@@ -45,13 +46,25 @@ export default class MainSeeder extends BaseSeeder {
     // -------------------------------------------------------
     // 1. Geography
     // -------------------------------------------------------
-    const countries = await Promise.all([
-      CountryFactory.merge({ countryCode: 'PH' }).create(),
+    const philippines = await Country.updateOrCreate(
+      { countryCode: 'PH' },
+      {
+        countryCode: 'PH',
+        name: 'Philippines',
+        officialName: 'Republic of the Philippines',
+        phonePrefix: '+63',
+        currency: 'PHP',
+      }
+    )
+
+    const otherCountries = await Promise.all([
       CountryFactory.merge({ countryCode: 'US' }).create(),
       CountryFactory.merge({ countryCode: 'JP' }).create(),
       CountryFactory.merge({ countryCode: 'GB' }).create(),
       CountryFactory.merge({ countryCode: 'AU' }).create(),
     ])
+
+    const countries = [philippines, ...otherCountries]
 
     const addresses = await Promise.all(
       Array.from({ length: 30 }, (_, i) =>
@@ -105,7 +118,7 @@ export default class MainSeeder extends BaseSeeder {
     // 3. Users (20 staff, 15 customers)
     // -------------------------------------------------------
     const adminUser = await UserFactory.apply('admin').create()
-    const staffUsers = await UserFactory.createMany(20)
+    const staffUsers = await UserFactory.apply('warehouse_specific_employee').createMany(20)
     const customerUsers = await UserFactory.apply('customer').createMany(15)
     const allUsers = [adminUser, ...staffUsers, ...customerUsers]
 
