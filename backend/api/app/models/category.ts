@@ -51,6 +51,7 @@ export default class Category extends BaseModel {
   @beforeCreate()
   static assignSlug(category: Category) {
     category.slug = createSlug(category.name)
+    category.path = `/categories/${category.slug}`
   }
 
   public async softDelete() {

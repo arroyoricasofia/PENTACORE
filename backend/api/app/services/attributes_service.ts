@@ -8,6 +8,7 @@ import AttributeValue from '#models/attribute_value'
 import db from '@adonisjs/lucid/services/db'
 import { MeasurementAbbreviations } from '@pentacore/models'
 import Category from '#models/category'
+import cache from '@adonisjs/cache/services/main'
 
 export default class AttributesService {
   async createAttributes(categoryId: number, request: AttributeCreateRequest) {
@@ -35,6 +36,8 @@ export default class AttributesService {
     }
 
     logger.info('attribute values created for', { attribute })
+
+    await cache.delete({ key: 'categories_tree' })
 
     return Attribute.query().where('id', attribute.id).preload('values').preload('values')
   }
@@ -130,6 +133,8 @@ export default class AttributesService {
       await attribute.useTransaction(trx).save()
       await trx.commit()
 
+      await cache.delete({ key: 'categories_tree' })
+
       return attribute
     } catch (error) {
       await trx.rollback()
@@ -150,6 +155,9 @@ export default class AttributesService {
 
     await Promise.all(attribute.values.map((av) => av.delete()))
     logger.info('attribute values deleted for attribute', { attributeId })
+
+    await cache.delete({ key: 'categories_tree' })
+
     return true
   }
 }

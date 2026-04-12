@@ -4,9 +4,9 @@ import {ProductUnit} from "@pentacore/models";
 
 export const CategoryCreateRequestSchema = z.object({
   name: z.string(),
-  measurement: z.enum(ProductUnit),
-  attributes: AttributeCreateRequestSchema.optional().array().nullable(),
-  subCategories: z.string().optional().array().nullable(),
+  measurement: z.nativeEnum(ProductUnit),
+  attributes: z.array(AttributeCreateRequestSchema).nullable().optional(),
+  subCategories: z.array(z.string()).nullable().optional(),
 })
 
 export type CategoryCreateRequest = z.infer<typeof CategoryCreateRequestSchema>

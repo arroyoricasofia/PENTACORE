@@ -1,4 +1,4 @@
-﻿import logger from '@adonisjs/core/services/logger'
+import logger from '@adonisjs/core/services/logger'
 import SubCategory from '#models/sub_category'
 import { createSlug } from '@pentacore/utils'
 import cache from '@adonisjs/cache/services/main'
@@ -8,7 +8,7 @@ export default class SubCategoriesService {
   async getCategorySubCategories(categoryId: number) {
     logger.info('Grabbing Category Sub Categories', { categoryId })
     return cache.getOrSet({
-      key: 'categories_tree',
+      key: `category_${categoryId}_sub_categories`,
       factory: async () => {
         const subCategories = await SubCategory.query().where('category_id', categoryId)
         return subCategories.map((subCategory) => ({
@@ -35,8 +35,12 @@ export default class SubCategoriesService {
       logger.error('Failed to Create Sub Category', { name, categoryId })
       throw new Error('Failed to create sub category')
     }
+
     await cache.delete({ key: 'categories_tree' })
+    await cache.delete({ key: `category_${categoryId}_sub_categories` })
+
     logger.info('Subcategory created successfully', { subCategoryId: subCategory.id })
+
     return subCategory.serialize()
   }
 
@@ -54,7 +58,10 @@ export default class SubCategoriesService {
     subCategory.name = normalizedName
     subCategory.slug = `${category.slug}-${createSlug(normalizedName)}`
     await subCategory.save()
+
     await cache.delete({ key: 'categories_tree' })
+    await cache.delete({ key: `category_${subCategory.categoryId}_sub_categories` })
+
     logger.info('Sub Category Updated Successfully', { id })
     return subCategory
   }
@@ -67,7 +74,10 @@ export default class SubCategoriesService {
       return Error('Sub Category not found')
     }
     await subCategory.delete()
+
     await cache.delete({ key: 'categories_tree' })
+    await cache.delete({ key: `category_${subCategory.categoryId}_sub_categories` })
+
     logger.info('Sub Category Deleted Successfully', { id })
     return true
   }

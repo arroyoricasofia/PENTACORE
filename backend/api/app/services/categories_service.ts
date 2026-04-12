@@ -155,6 +155,7 @@ export default class CategoriesService {
     }
     category.name = name
     await category.save()
+    await cache.delete({ key: 'categories_tree' })
     logger.info('Category name updated successfully', { categoryId: id })
     return category
   }
@@ -165,6 +166,7 @@ export default class CategoriesService {
 
     category.measurement = measurement
     await category.save()
+    await cache.delete({ key: 'categories_tree' })
     logger.info('Updated Category unit', category)
 
     return { measurement }
@@ -181,6 +183,7 @@ export default class CategoriesService {
       return Error('Category not found')
     }
     await category.softDelete()
+    await cache.delete({ key: 'categories_tree' })
     logger.info('Category deleted successfully', id)
     return true
   }
@@ -193,6 +196,7 @@ export default class CategoriesService {
       return Error('Category not found')
     }
     await category.restore()
+    await cache.delete({ key: 'categories_tree' })
     logger.info('Category restored successfully', id)
     return true
   }
