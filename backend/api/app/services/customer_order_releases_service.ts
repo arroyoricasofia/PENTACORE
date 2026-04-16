@@ -161,7 +161,19 @@ export class CustomerOrderReleasesService {
     const order = await CustomerOrder.query()
       .where('id', request.customerOrderId)
       .preload('items')
+      .preload('statusHistory', (query) => query.orderBy('created_at', 'desc'))
       .firstOrFail()
+
+    if (!order.isPaymentApproved) {
+      throw new Exception('Cannot create release form before payment approval')
+    }
+
+    if (
+      order.status !== CustomerOrderStatus.FOR_PICKUP &&
+      order.status !== CustomerOrderStatus.FOR_DELIVERY
+    ) {
+      throw new Exception('Order must be FOR_PICKUP or FOR_DELIVERY before creating a release form')
+    }
 
     if (order.warehouseId !== null && order.warehouseId !== request.warehouseId) {
       logger.warn('Order ID does not match the provided warehouse ID', {
@@ -491,8 +503,19 @@ export class CustomerOrderReleasesService {
 
     const order = await CustomerOrder.query()
       .where('trackingIdNumber', orderNumber)
-      .select('warehouse_id')
+      .preload('statusHistory', (query) => query.orderBy('created_at', 'desc'))
       .firstOrFail()
+
+    if (!order.isPaymentApproved) {
+      throw new Exception('Cannot queue order before payment approval')
+    }
+
+    if (
+      order.status !== CustomerOrderStatus.FOR_PICKUP &&
+      order.status !== CustomerOrderStatus.FOR_DELIVERY
+    ) {
+      throw new Exception('Only FOR_PICKUP or FOR_DELIVERY orders can be queued')
+    }
 
     if (order.warehouseId !== null && order.warehouseId !== warehouseId) {
       logger.warn('Order number %d does not belong to warehouse %s', orderNumber, warehouseId)

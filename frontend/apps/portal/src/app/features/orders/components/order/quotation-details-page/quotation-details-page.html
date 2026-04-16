@@ -33,15 +33,6 @@
           (click)="cancelOrder()"
         />
         }
-        @if (status === CustomerOrderStatus.PENDING_PAYMENT) {
-          <p-button
-            label="Confirm Payment"
-            icon="pi pi-check"
-            severity="primary"
-            size="small"
-            (click)="confirmPayment()"
-          />
-        }
       </div>
     </div>
 

@@ -1,0 +1,325 @@
+import { Exception } from '@adonisjs/core/exceptions'
+import logger from '@adonisjs/core/services/logger'
+import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import CustomerOrder from '#models/customer_order'
+import CustomerProfile from '#models/customer_profile'
+import PaymentApproval from '#models/payment_approval'
+import OrderStatusHistory from '#models/order_status_history'
+import WalletTransaction from '#models/wallet_transaction'
+import {
+  CustomerOrderStatus,
+  DeliveryMethod,
+  PaymentApprovalStatus,
+  PaymentApprovalType,
+  WalletTransactionType,
+} from '@pentacore/models'
+import type {
+  PaymentApprovalsDecisionRequest,
+  PaymentApprovalsIndexRequest,
+} from '@pentacore/validators'
+import type { WalletCashInMetadata } from '../../types/payment_approvals.js'
+
+export default class PaymentApprovalsService {
+  async index(filters: PaymentApprovalsIndexRequest) {
+    logger.info({ filters }, 'PaymentApprovalsService index called')
+
+    const query = PaymentApproval.query()
+      .preload('requestedBy')
+      .preload('decidedBy')
+      .orderByRaw(`CASE WHEN status = '${PaymentApprovalStatus.PENDING}' THEN 0 ELSE 1 END`)
+      .orderBy('created_at', 'desc')
+
+    if (filters.status) {
+      query.where('status', filters.status)
+    }
+
+    if (filters.targetType) {
+      query.where('target_type', filters.targetType)
+    }
+
+    const approvals = await query.paginate(filters.page, filters.pageSize)
+
+    logger.info(
+      { count: approvals.length, meta: approvals.getMeta() },
+      'PaymentApprovalsService index completed'
+    )
+    return approvals
+  }
+
+  async createForWalletCashIn(metadata: WalletCashInMetadata) {
+    logger.info(
+      { referenceId: metadata.referenceId, userId: metadata.userId },
+      'Creating payment approval for wallet cash-in'
+    )
+    const existing = await PaymentApproval.query()
+      .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
+      .where('targetId', metadata.referenceId)
+      .first()
+
+    if (existing) {
+      logger.info(
+        { approvalId: existing.id, referenceId: metadata.referenceId },
+        'Existing wallet cash-in approval found'
+      )
+      return existing
+    }
+
+    const approval = await PaymentApproval.create({
+      targetType: PaymentApprovalType.WALLET_CASH_IN,
+      targetId: metadata.referenceId,
+      status: PaymentApprovalStatus.PENDING,
+      requestedByUserId: metadata.userId,
+      metadata,
+    })
+    logger.info(
+      { approvalId: approval.id, referenceId: metadata.referenceId },
+      'Created wallet cash-in payment approval'
+    )
+    return approval
+  }
+
+  async decide(
+    approvalId: string,
+    decidedByUserId: string,
+    input: PaymentApprovalsDecisionRequest
+  ): Promise<PaymentApproval> {
+    logger.info(
+      { approvalId, decidedByUserId, decision: input.decision },
+      'Payment approval decision started'
+    )
+    const trx = await db.transaction()
+
+    const approval = await PaymentApproval.query({ client: trx })
+      .where('id', approvalId)
+      .preload('requestedBy')
+      .preload('decidedBy')
+      .forUpdate()
+      .firstOrFail()
+
+    logger.info(
+      {
+        approvalId,
+        targetType: approval.targetType,
+        targetId: approval.targetId,
+        currentStatus: approval.status,
+      },
+      'Payment approval loaded for decision'
+    )
+
+    if (approval.status !== PaymentApprovalStatus.PENDING) {
+      logger.warn({ approvalId, status: approval.status }, 'Payment approval already decided')
+      throw new Exception('This request has already been decided', { status: 409 })
+    }
+
+    try {
+      if (input.decision === PaymentApprovalStatus.APPROVED) {
+        logger.info({ approvalId, targetType: approval.targetType }, 'Applying payment approval')
+        await this.applyApproval(trx, approval)
+      }
+
+      if (input.decision === PaymentApprovalStatus.REJECTED) {
+        logger.info({ approvalId, targetType: approval.targetType }, 'Applying payment rejection')
+        await this.applyRejection(trx, approval)
+      }
+
+      approval.status = input.decision
+      approval.decidedByUserId = decidedByUserId
+      approval.decidedAt = DateTime.now()
+      approval.decisionNote = input.note ?? null
+      await approval.useTransaction(trx).save()
+
+      await trx.commit()
+
+      // Reload to get decimals/relations correctly reflected
+      await approval.load('decidedBy')
+      await approval.load('requestedBy')
+
+      logger.info(
+        { approvalId, finalStatus: approval.status },
+        'Payment approval decision committed'
+      )
+      return approval
+    } catch (error) {
+      await trx.rollback()
+      logger.error(
+        { approvalId, decidedByUserId, decision: input.decision, error },
+        'Payment approval decision failed'
+      )
+      throw error
+    }
+  }
+
+  private async applyApproval(trx: TransactionClientContract, approval: PaymentApproval) {
+    if (
+      approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+      approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
+    ) {
+      logger.info(
+        { approvalId: approval.id, targetType: approval.targetType, targetId: approval.targetId },
+        'Applying order payment approval'
+      )
+      const order = await CustomerOrder.query({ client: trx })
+        .where('id', approval.targetId)
+        .forUpdate()
+        .firstOrFail()
+
+      order.isPaymentApproved = true
+      await order.save()
+      logger.info({ orderId: order.id }, 'Order payment marked as approved')
+
+      const latestStatus = await OrderStatusHistory.query({ client: trx })
+        .where('order_id', order.id)
+        .orderBy('created_at', 'desc')
+        .first()
+
+      if (!latestStatus || latestStatus.status === CustomerOrderStatus.PENDING_PAYMENT) {
+        const nextStatus =
+          order.shippingMethod === DeliveryMethod.DELIVERY
+            ? CustomerOrderStatus.FOR_DELIVERY
+            : CustomerOrderStatus.FOR_PICKUP
+
+        await OrderStatusHistory.create(
+          {
+            orderId: order.id,
+            status: nextStatus,
+          },
+          { client: trx }
+        )
+        logger.info(
+          { orderId: order.id, status: nextStatus },
+          'Order status transitioned after payment approval'
+        )
+      }
+
+      return
+    }
+
+    if (approval.targetType === PaymentApprovalType.WALLET_CASH_IN) {
+      logger.info(
+        { approvalId: approval.id, targetId: approval.targetId },
+        'Applying wallet cash-in approval'
+      )
+      const metadata = this.getWalletCashInMetadata(approval)
+
+      const existingTx = await WalletTransaction.query({ client: trx })
+        .where('referenceId', metadata.referenceId)
+        .first()
+
+      if (existingTx) {
+        logger.info(
+          { referenceId: metadata.referenceId },
+          'Wallet top-up already applied, skipping duplicate'
+        )
+        return
+      }
+
+      const profile = await CustomerProfile.query({ client: trx })
+        .where('userId', metadata.userId)
+        .forUpdate()
+        .firstOrFail()
+
+      profile.walletBalance = Number(profile.walletBalance) + metadata.amount
+      await profile.save()
+      logger.info(
+        { userId: metadata.userId, balance: Number(profile.walletBalance) },
+        'Wallet balance updated'
+      )
+
+      await WalletTransaction.create(
+        {
+          userId: metadata.userId,
+          type: WalletTransactionType.TOPUP,
+          amount: metadata.amount,
+          balanceAfter: Number(profile.walletBalance),
+          description: 'E-Wallet Top-up',
+          referenceId: metadata.referenceId,
+        },
+        { client: trx }
+      )
+      logger.info(
+        { userId: metadata.userId, referenceId: metadata.referenceId },
+        'Wallet top-up transaction created'
+      )
+      return
+    }
+
+    logger.error(
+      { approvalId: approval.id, targetType: approval.targetType },
+      'Unsupported payment approval target type'
+    )
+    throw new Exception('Unsupported approval target type', { status: 400 })
+  }
+
+  private async applyRejection(trx: TransactionClientContract, approval: PaymentApproval) {
+    if (
+      approval.targetType !== PaymentApprovalType.CUSTOMER_ORDER_PAYMENT &&
+      approval.targetType !== PaymentApprovalType.QUOTATION_PAYMENT
+    ) {
+      logger.info(
+        { approvalId: approval.id, targetType: approval.targetType },
+        'No rejection side effects for target type'
+      )
+      return
+    }
+
+    logger.info(
+      { approvalId: approval.id, targetType: approval.targetType },
+      'Applying order payment rejection'
+    )
+
+    const order = await CustomerOrder.query({ client: trx })
+      .where('id', approval.targetId)
+      .forUpdate()
+      .firstOrFail()
+
+    order.isPaymentApproved = false
+    await order.save()
+    logger.info({ orderId: order.id }, 'Order payment marked as not approved')
+
+    const latestStatus = await OrderStatusHistory.query({ client: trx })
+      .where('order_id', order.id)
+      .orderBy('created_at', 'desc')
+      .first()
+
+    if (latestStatus?.status === CustomerOrderStatus.PENDING) {
+      await OrderStatusHistory.create(
+        {
+          orderId: order.id,
+          status: CustomerOrderStatus.PENDING_PAYMENT,
+        },
+        { client: trx }
+      )
+      logger.info(
+        { orderId: order.id, status: CustomerOrderStatus.PENDING_PAYMENT },
+        'Order status reverted after rejection'
+      )
+    }
+  }
+
+  private getWalletCashInMetadata(approval: PaymentApproval): WalletCashInMetadata {
+    const metadata = approval.metadata
+
+    if (!metadata || typeof metadata !== 'object') {
+      logger.error({ approvalId: approval.id }, 'Wallet cash-in metadata missing')
+      throw new Exception('Missing wallet cash-in metadata', { status: 500 })
+    }
+
+    const record = metadata as Record<string, unknown>
+    const userId = typeof record.userId === 'string' ? record.userId : undefined
+    const referenceId = typeof record.referenceId === 'string' ? record.referenceId : undefined
+    const amount = typeof record.amount === 'number' ? record.amount : undefined
+
+    if (!userId || !referenceId || typeof amount !== 'number' || Number.isNaN(amount)) {
+      logger.error({ approvalId: approval.id, metadata }, 'Wallet cash-in metadata invalid')
+      throw new Exception('Invalid wallet cash-in metadata', { status: 500 })
+    }
+
+    return {
+      userId,
+      referenceId,
+      amount,
+    }
+  }
+}

@@ -1,12 +1,28 @@
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import CustomerOrder from '#models/customer_order'
+import PaymentApproval from '#models/payment_approval'
 import OrderStatusHistory from '#models/order_status_history'
 import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
 import Variation from '#models/variation'
 import StocksService from '#services/stocks_service'
-import { CustomerOrderStatus, CouponType, SupplyType } from '@pentacore/models'
+import { PaymentsService } from '#services/payments_service'
+import { CustomerCartItemsService } from '#services/customer_cart_items_service'
+import {
+  CustomerOrderStatus,
+  CouponType,
+  DirectDebitChannelCode,
+  EWalletChannelCode,
+  PaymentApprovalStatus,
+  PaymentApprovalType,
+  PaymentMethodReusability,
+  PaymentMethodType,
+  PaymentRequestCurrency,
+  OverTheCounterChannelCode,
+  SupplyType,
+  VirtualAccountChannelCode,
+} from '@pentacore/models'
 import {
   CustomerOrderIndexRequest,
   CustomerOrderCreateRequest,
@@ -14,10 +30,27 @@ import {
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
+import env from '#start/env'
 
 @inject()
 export class CustomerOrdersService {
-  constructor(protected stocks: StocksService) {}
+  constructor(
+    protected stocks: StocksService,
+    protected payments: PaymentsService,
+    protected cartItems: CustomerCartItemsService
+  ) {}
+
+  private readonly paymentApprovalRequiredStatuses: ReadonlySet<CustomerOrderStatus> = new Set([
+    CustomerOrderStatus.FOR_PICKUP,
+    CustomerOrderStatus.FOR_DELIVERY,
+    CustomerOrderStatus.IN_TRANSIT,
+    CustomerOrderStatus.DELIVERED,
+    CustomerOrderStatus.PARTIALLY_COMPLETED,
+    CustomerOrderStatus.COMPLETED,
+    CustomerOrderStatus.FOR_RETURN,
+    CustomerOrderStatus.RETURNED,
+    CustomerOrderStatus.FAILED_TRANSIT,
+  ])
 
   async index(request: CustomerOrderIndexRequest) {
     logger.info({ request }, 'Fetching customer orders with filters')
@@ -89,9 +122,7 @@ export class CustomerOrdersService {
 
   async store(data: CustomerOrderCreateRequest, userId?: string) {
     logger.info({ data, userId }, 'Creating customer order')
-    const trx = await db.transaction()
-
-    try {
+    const order = await db.transaction(async (trx) => {
       // 1. Fetch variations to calculate prices reliably
       const variationIds = data.items.map((i: { variationId: number }) => i.variationId)
       const variations = await Variation.query({ client: trx }).whereIn('id', variationIds)
@@ -177,17 +208,32 @@ export class CustomerOrdersService {
       // 3. Create Order
       let customerEmail = data.customerEmail
       let customerPhone = data.customerPhone
+      let customerDisplayName = 'Customer'
 
       if (userId && (!customerEmail || !customerPhone)) {
         const user = await User.query({ client: trx }).where('id', userId).first()
         if (user) {
           customerEmail = customerEmail || user.email
           customerPhone = customerPhone || user.contactNo || undefined
+          customerDisplayName =
+            `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Customer'
         }
       }
 
-      const totalAmount = subtotal - discountTotal // + shippingAmount if any
-      const order = await CustomerOrder.create(
+      const paymentMethodType = data.paymentMethodType
+      const XENDIT_PAYMENT_TYPES = new Set([
+        PaymentMethodType.EWALLET,
+        PaymentMethodType.OVER_THE_COUNTER,
+        PaymentMethodType.VIRTUAL_ACCOUNT,
+        PaymentMethodType.DIRECT_DEBIT,
+        PaymentMethodType.QR_CODE,
+        PaymentMethodType.CARD,
+      ])
+      const isXenditOrderPayment =
+        paymentMethodType !== undefined && XENDIT_PAYMENT_TYPES.has(paymentMethodType)
+
+      const totalAmount = Number((subtotal - discountTotal).toFixed(2)) // + shippingAmount if any
+      const createdOrder = await CustomerOrder.create(
         {
           userId,
           warehouseId: data.warehouseId,
@@ -205,24 +251,39 @@ export class CustomerOrdersService {
         },
         { client: trx }
       )
+      await createdOrder.refresh()
 
       if (data.customerCouponId) {
         await CustomerCoupon.query({ client: trx })
           .where('id', data.customerCouponId)
-          .update({ orderId: order.id })
+          .update({ orderId: createdOrder.id })
       }
 
       // 4. Create Items
-      await order.useTransaction(trx).related('items').createMany(orderItemsData)
+      await createdOrder.useTransaction(trx).related('items').createMany(orderItemsData)
 
-      // 5. Create Status History (PENDING)
+      // 5. Orders start as pending payment and wait for manual approval.
       await OrderStatusHistory.create(
         {
-          orderId: order.id,
-          status: CustomerOrderStatus.PENDING,
+          orderId: createdOrder.id,
+          status: CustomerOrderStatus.PENDING_PAYMENT,
         },
         { client: trx }
       )
+
+      // If not using Xendit, add to manual payment approval queue.
+      if (!isXenditOrderPayment) {
+        await PaymentApproval.create(
+          {
+            targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+            targetId: createdOrder.id,
+            status: PaymentApprovalStatus.PENDING,
+            requestedByUserId: userId ?? null,
+            metadata: null,
+          },
+          { client: trx }
+        )
+      }
 
       // 6. Reserve stock
       for (const item of orderItemsData) {
@@ -235,16 +296,148 @@ export class CustomerOrdersService {
         )
       }
 
-      await trx.commit()
-      logger.info('Customer order created successfully:', order.id)
+      // 7. If a digital payment is requested, create Xendit payment request INSIDE
+      //    the transaction so that any Xendit failure rolls back the entire order.
+      //    This prevents "ghost" orders stuck in PENDING_PAYMENT with no payment link.
+      if (isXenditOrderPayment && data.channelCode) {
+        logger.info('Initiating Xendit payment request inside transaction', {
+          orderId: createdOrder.id,
+          paymentMethodType,
+          channelCode: data.channelCode,
+        })
 
-      await order.load('statusHistory')
-      return order
-    } catch (error) {
-      await trx.rollback()
-      logger.error('Error creating customer order:', error)
-      throw error
-    }
+        const frontendUrl = (env.get('FRONTEND_URL') || 'http://localhost:4200').replace(/\/$/, '')
+
+        let paymentMethod: Record<string, unknown>
+
+        if (paymentMethodType === PaymentMethodType.EWALLET) {
+          paymentMethod = {
+            type: PaymentMethodType.EWALLET,
+            reusability: PaymentMethodReusability.ONE_TIME_USE,
+            ewallet: {
+              channelCode: data.channelCode as EWalletChannelCode,
+              channelProperties: {
+                successReturnUrl: `${frontendUrl}/account/orders`,
+                failureReturnUrl: `${frontendUrl}/checkout`,
+                cancelReturnUrl: `${frontendUrl}/checkout`,
+              },
+            },
+          }
+        } else if (paymentMethodType === PaymentMethodType.OVER_THE_COUNTER) {
+          paymentMethod = {
+            type: PaymentMethodType.OVER_THE_COUNTER,
+            reusability: PaymentMethodReusability.ONE_TIME_USE,
+            overTheCounter: {
+              channelCode: data.channelCode as OverTheCounterChannelCode,
+              channelProperties: {
+                customerName: customerDisplayName,
+              },
+            },
+          }
+        } else if (paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT) {
+          paymentMethod = {
+            type: PaymentMethodType.VIRTUAL_ACCOUNT,
+            reusability: PaymentMethodReusability.ONE_TIME_USE,
+            virtualAccount: {
+              channelCode: data.channelCode as VirtualAccountChannelCode,
+              channelProperties: {
+                customerName: customerDisplayName,
+              },
+            },
+          }
+        } else if (paymentMethodType === PaymentMethodType.DIRECT_DEBIT) {
+          paymentMethod = {
+            type: PaymentMethodType.DIRECT_DEBIT,
+            reusability: PaymentMethodReusability.ONE_TIME_USE,
+            directDebit: {
+              channelCode: data.channelCode as DirectDebitChannelCode,
+              channelProperties: {
+                successReturnUrl: `${frontendUrl}/orders`,
+                failureReturnUrl: `${frontendUrl}/checkout`,
+              },
+            },
+          }
+        } else if (paymentMethodType === PaymentMethodType.QR_CODE) {
+          paymentMethod = {
+            type: PaymentMethodType.QR_CODE,
+            reusability: PaymentMethodReusability.ONE_TIME_USE,
+            qrCode: {
+              channelCode: data.channelCode,
+            },
+          }
+        } else if (paymentMethodType === PaymentMethodType.CARD) {
+          paymentMethod = {
+            type: PaymentMethodType.CARD,
+            reusability: PaymentMethodReusability.ONE_TIME_USE,
+            card: {
+              channelProperties: {
+                successReturnUrl: `${frontendUrl}/orders`,
+                failureReturnUrl: `${frontendUrl}/checkout`,
+              },
+            },
+          }
+        } else {
+          throw new Error(`Unsupported payment method type: ${paymentMethodType}`)
+        }
+
+        const xenditResult = await this.payments.createPaymentRequest({
+          referenceId: createdOrder.id,
+          amount: totalAmount,
+          currency: PaymentRequestCurrency.PHP,
+          description: `Order ${createdOrder.trackingId}`,
+          metadata: {
+            type: 'CUSTOMER_ORDER',
+            orderId: createdOrder.id,
+            userId,
+            method: paymentMethodType,
+          },
+          paymentMethod: paymentMethod as any,
+        })
+
+        // Robustly extract the payment/redirect URL from the Xendit response.
+        // Xendit returns different structures depending on the channel:
+        //  - E-Wallets & Direct Debit: an `actions` array with REDIRECT_CUSTOMER or AUTH
+        //  - Virtual Accounts & OTC: a `actions` array with PRESENT_TO_CUSTOMER, or
+        //    a hosted instructions page URL
+        const xenditAny = xenditResult as any
+        const actionUrl: string | null =
+          xenditAny.actions?.find((a: any) => a.action === 'REDIRECT_CUSTOMER')?.url ??
+          xenditAny.actions?.find((a: any) => a.action === 'AUTH')?.url ??
+          xenditAny.actions?.find((a: any) => typeof a.url === 'string')?.url ??
+          null
+
+        const channelCheckoutUrl: string | null =
+          xenditAny.payment_method?.ewallet?.channel_properties?.desktop_web_checkout_url ??
+          xenditAny.payment_method?.over_the_counter?.channel_properties?.payment_code ??
+          xenditAny.payment_method?.virtual_account?.channel_properties?.account_number ??
+          null
+
+        const checkoutUrl = actionUrl ?? xenditAny.checkout_url ?? channelCheckoutUrl ?? null
+
+        // Update the order with the Xendit payment ID and checkout URL (still inside trx)
+        await createdOrder
+          .useTransaction(trx)
+          .merge({ xenditId: xenditResult.id, paymentUrl: checkoutUrl })
+          .save()
+
+        logger.info('Xendit payment request created for order', {
+          orderId: createdOrder.id,
+          xenditId: xenditResult.id,
+          checkoutUrl,
+        })
+      }
+
+      if (userId) {
+        logger.info('Performing cart cleanup for user %s', userId)
+        await this.cartItems.removeItemsByVariations(userId, data.items, trx)
+      }
+
+      return createdOrder
+    })
+
+    logger.info('Customer order created and committed successfully', { orderId: order.id })
+    await order.load('statusHistory')
+    return order
   }
 
   async show(orderId: string, userId?: string) {
@@ -275,48 +468,57 @@ export class CustomerOrdersService {
       throw error
     }
   }
+
   async update(orderId: string, data: CustomerOrderUpdateRequest, role: 'customer' | 'employee') {
     logger.info('Updating customer order %s as %s', orderId, role)
-    const trx = await db.transaction()
+    const unauthorizedFields = [
+      'warehouseId',
+      'shippingAddress',
+      'billingAddress',
+      'customerEmail',
+      'customerPhone',
+      'shippingMethod',
+      'customerCouponId',
+      'items',
+    ] as const
 
-    try {
-      const order = await CustomerOrder.query({ client: trx })
+    if (role === 'employee') {
+      for (const field of unauthorizedFields) {
+        if ((data as Record<string, unknown>)[field] !== undefined) {
+          throw new Error(
+            `Employees are only authorized to update the order status. Field '${field}' is not allowed.`
+          )
+        }
+      }
+    }
+
+    const order = await db.transaction(async (trx) => {
+      const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('items')
         .preload('statusHistory')
         .firstOrFail()
 
       if (role === 'employee') {
-        const unauthorizedFields = [
-          'warehouseId',
-          'shippingAddress',
-          'billingAddress',
-          'customerEmail',
-          'customerPhone',
-          'shippingMethod',
-          'customerCouponId',
-          'items',
-        ]
-        for (const field of unauthorizedFields) {
-          if ((data as any)[field] !== undefined) {
-            throw new Error(
-              `Employees are only authorized to update the order status. Field '${field}' is not allowed.`
-            )
-          }
-        }
-
         if (data.status) {
+          if (
+            !trxOrder.isPaymentApproved &&
+            this.paymentApprovalRequiredStatuses.has(data.status)
+          ) {
+            throw new Error(`Cannot set status to '${data.status}' before payment is approved.`)
+          }
+
           logger.info('Employee updating order status to %s', data.status)
           await OrderStatusHistory.create(
-            { orderId: order.id, status: data.status },
+            { orderId: trxOrder.id, status: data.status },
             { client: trx }
           )
 
           if (data.status === CustomerOrderStatus.CANCELLED) {
             logger.info('Order cancelled, unreserving stock')
-            for (const item of order.items) {
+            for (const item of trxOrder.items) {
               await this.stocks.unreserveStock(
-                order.warehouseId!,
+                trxOrder.warehouseId!,
                 item.variationId!,
                 item.quantity!,
                 trx,
@@ -329,11 +531,11 @@ export class CustomerOrdersService {
         if (data.status !== undefined) {
           if (
             data.status === CustomerOrderStatus.COMPLETED &&
-            order.status === CustomerOrderStatus.DELIVERED
+            trxOrder.status === CustomerOrderStatus.DELIVERED
           ) {
             logger.info('Customer confirming receipt, updating order status to COMPLETED')
             await OrderStatusHistory.create(
-              { orderId: order.id, status: CustomerOrderStatus.COMPLETED },
+              { orderId: trxOrder.id, status: CustomerOrderStatus.COMPLETED },
               { client: trx }
             )
           } else {
@@ -346,27 +548,28 @@ export class CustomerOrdersService {
         )
         if (
           otherFields.length > 0 &&
-          order.status !== CustomerOrderStatus.PENDING &&
-          order.status !== null
+          trxOrder.status !== CustomerOrderStatus.PENDING &&
+          trxOrder.status !== CustomerOrderStatus.PENDING_PAYMENT &&
+          trxOrder.status !== null
         ) {
-          throw new Error('Customers can only update orders in PENDING status')
+          throw new Error('Customers can only update orders in PENDING or PENDING_PAYMENT status')
         }
 
         // Update basic info
-        if (data.shippingAddress) order.shippingAddress = data.shippingAddress
-        if (data.billingAddress) order.billingAddress = data.billingAddress
-        if (data.customerEmail) order.customerEmail = data.customerEmail
-        if (data.customerPhone) order.customerPhone = data.customerPhone
-        if (data.shippingMethod) order.shippingMethod = data.shippingMethod
-        if (data.warehouseId) order.warehouseId = data.warehouseId
+        if (data.shippingAddress) trxOrder.shippingAddress = data.shippingAddress
+        if (data.billingAddress) trxOrder.billingAddress = data.billingAddress
+        if (data.customerEmail) trxOrder.customerEmail = data.customerEmail
+        if (data.customerPhone) trxOrder.customerPhone = data.customerPhone
+        if (data.shippingMethod) trxOrder.shippingMethod = data.shippingMethod
+        if (data.warehouseId) trxOrder.warehouseId = data.warehouseId
 
         // Handle items update
         if (data.items) {
           logger.info('Customer updating order items')
           // 1. Unreserve all existing items
-          for (const item of order.items) {
+          for (const item of trxOrder.items) {
             await this.stocks.unreserveStock(
-              order.warehouseId!,
+              trxOrder.warehouseId!,
               item.variationId!,
               item.quantity!,
               trx,
@@ -375,7 +578,7 @@ export class CustomerOrdersService {
           }
 
           // 2. Clear existing items
-          await order.related('items').query().delete()
+          await trxOrder.related('items').query().delete()
 
           // 3. Add new items and reserve stock
           let totalAmount = 0
@@ -387,7 +590,7 @@ export class CustomerOrdersService {
             const subtotal = variation.price * newItem.quantity
             totalAmount += subtotal
 
-            await order.related('items').create(
+            await trxOrder.related('items').create(
               {
                 variationId: newItem.variationId,
                 quantity: newItem.quantity,
@@ -399,7 +602,7 @@ export class CustomerOrdersService {
             )
 
             await this.stocks.reserveStock(
-              order.warehouseId!,
+              trxOrder.warehouseId!,
               newItem.variationId,
               newItem.quantity,
               trx,
@@ -407,82 +610,74 @@ export class CustomerOrdersService {
             )
           }
 
-          order.totalAmount = totalAmount.toString()
+          trxOrder.totalAmount = totalAmount.toString()
         }
 
-        await order.useTransaction(trx).save()
+        await trxOrder.useTransaction(trx).save()
       }
 
-      await trx.commit()
-      logger.info('Customer order %s updated successfully', orderId)
-      return order
-    } catch (error) {
-      await trx.rollback()
-      logger.error('Error updating customer order %s', orderId, error)
-      throw error
-    }
+      return trxOrder
+    })
+
+    logger.info('Customer order %s updated successfully', orderId)
+    return order
   }
 
   async cancelRequest(orderId: string, userId: string) {
     logger.info('Customer requesting cancellation for order %s', orderId)
-    const trx = await db.transaction()
-
-    try {
-      const order = await CustomerOrder.query({ client: trx })
+    const order = await db.transaction(async (trx) => {
+      const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .firstOrFail()
 
-      if (order.userId !== userId) {
+      if (trxOrder.userId !== userId) {
         throw new Error('You are not authorized to cancel this order.')
       }
 
-      if (order.status !== CustomerOrderStatus.PENDING) {
-        throw new Error('Only orders with PENDING status can be cancelled.')
+      if (
+        trxOrder.status !== CustomerOrderStatus.PENDING &&
+        trxOrder.status !== CustomerOrderStatus.PENDING_PAYMENT
+      ) {
+        throw new Error('Only orders with PENDING or PENDING_PAYMENT status can be cancelled.')
       }
 
       await OrderStatusHistory.create(
-        { orderId: order.id, status: CustomerOrderStatus.CANCEL_REQUESTED },
+        { orderId: trxOrder.id, status: CustomerOrderStatus.CANCEL_REQUESTED },
         { client: trx }
       )
 
-      await trx.commit()
-      logger.info('Cancel request submitted for order %s', orderId)
+      return trxOrder
+    })
 
-      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
-      return order
-    } catch (error) {
-      await trx.rollback()
-      logger.error('Error requesting cancellation for order %s', orderId, error)
-      throw error
-    }
+    logger.info('Cancel request submitted for order %s', orderId)
+    await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+    return order
   }
 
   async approveCancelRequest(orderId: string) {
     logger.info('Employee approving cancel request for order %s', orderId)
-    const trx = await db.transaction()
-
-    try {
-      const order = await CustomerOrder.query({ client: trx })
+    const order = await db.transaction(async (trx) => {
+      const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('items')
         .firstOrFail()
 
-      if (order.status !== CustomerOrderStatus.CANCEL_REQUESTED) {
+      if (trxOrder.status !== CustomerOrderStatus.CANCEL_REQUESTED) {
         throw new Error(
           'Only orders with CANCEL_REQUESTED status can be approved for cancellation.'
         )
       }
 
       await OrderStatusHistory.create(
-        { orderId: order.id, status: CustomerOrderStatus.CANCELLED },
+        { orderId: trxOrder.id, status: CustomerOrderStatus.CANCELLED },
         { client: trx }
       )
 
-      for (const item of order.items) {
+      for (const item of trxOrder.items) {
         await this.stocks.unreserveStock(
-          order.warehouseId!,
+          trxOrder.warehouseId!,
           item.variationId!,
           item.quantity!,
           trx,
@@ -490,46 +685,36 @@ export class CustomerOrdersService {
         )
       }
 
-      await trx.commit()
-      logger.info('Cancel request approved for order %s', orderId)
+      return trxOrder
+    })
 
-      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
-      return order
-    } catch (error) {
-      await trx.rollback()
-      logger.error('Error approving cancel request for order %s', orderId, error)
-      throw error
-    }
+    logger.info('Cancel request approved for order %s', orderId)
+    await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+    return order
   }
 
   async confirmCancelRequest(orderId: string) {
     logger.info('Employee rejecting cancel request for order %s', orderId)
-    const trx = await db.transaction()
-
-    try {
-      const order = await CustomerOrder.query({ client: trx })
+    const order = await db.transaction(async (trx) => {
+      const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .firstOrFail()
 
-      if (order.status !== CustomerOrderStatus.CANCEL_REQUESTED) {
+      if (trxOrder.status !== CustomerOrderStatus.CANCEL_REQUESTED) {
         throw new Error('Only orders with CANCEL_REQUESTED status can be rejected.')
       }
 
       await OrderStatusHistory.create(
-        { orderId: order.id, status: CustomerOrderStatus.PENDING },
+        { orderId: trxOrder.id, status: CustomerOrderStatus.PENDING },
         { client: trx }
       )
 
-      await trx.commit()
-      logger.info('Cancel request rejected, order %s restored to PENDING', orderId)
+      return trxOrder
+    })
 
-      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
-      return order
-    } catch (error) {
-      await trx.rollback()
-      logger.error('Error rejecting cancel request for order %s', orderId, error)
-      throw error
-    }
+    logger.info('Cancel request rejected, order %s restored to PENDING', orderId)
+    await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+    return order
   }
 }

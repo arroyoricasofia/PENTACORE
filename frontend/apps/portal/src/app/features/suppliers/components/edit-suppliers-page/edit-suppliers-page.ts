@@ -133,8 +133,8 @@ export class EditSuppliersPage implements OnInit {
 
   private prepopulateAddress(address: {
     countryId: number;
-    province: string;
-    cityMunicipality: string;
+    province: string | null;
+    cityMunicipality: string | null;
     street: string | null;
   }): void {
     const addressGroup = this.supplierForm.get('address') as FormGroup;
@@ -148,7 +148,9 @@ export class EditSuppliersPage implements OnInit {
         this.provinces = provinces;
         addressGroup.get('province')?.enable();
 
-        const matchedProvince = provinces.find((p) => p.name === address.province);
+        const matchedProvince = address.province
+          ? provinces.find((p) => p.name === address.province)
+          : undefined;
         if (matchedProvince) {
           addressGroup.patchValue({ province: matchedProvince.code });
 
@@ -158,7 +160,9 @@ export class EditSuppliersPage implements OnInit {
               this.cities = cities;
               addressGroup.get('city')?.enable();
 
-              const matchedCity = cities.find((c) => c.name === address.cityMunicipality);
+              const matchedCity = address.cityMunicipality
+                ? cities.find((c) => c.name === address.cityMunicipality)
+                : undefined;
               if (matchedCity) {
                 addressGroup.patchValue({ city: matchedCity.name });
               }

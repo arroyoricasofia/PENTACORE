@@ -5,16 +5,16 @@ import { ProductUnit } from '@pentacore/models'
 const measurements = Object.values(ProductUnit)
 
 export const categoryNames = [
-  'Marine Plywood',
-  'Laminated Plywood',
-  'Hardwood Plywood',
-  'Softwood Plywood',
-  'Structural Plywood',
-  'Decorative Plywood',
-  'PVC Edging',
-  'Veneer Edging',
-  'ABS Edging',
-  'Melamine Edging',
+  'MDF Board',
+  'Particle Board',
+  'HDF Board',
+  'OSB Board',
+  'Blockboard',
+  'Hardboard',
+  'Melamine Board',
+  'Veneer Board',
+  'Laminates',
+  'Acrylic Sheets',
 ]
 
 export const CategoryFactory = factory

@@ -91,7 +91,7 @@ export default class ProductsService {
           trx
         )
 
-        const variationDetails = this.variationsService.generateSku(product.slug, validatedValues)
+        const variationDetails = this.variationsService.generateSku(product, validatedValues)
 
         const newVariation = await product.related('variations').create(
           {
@@ -317,8 +317,20 @@ export default class ProductsService {
     }
 
     if (request.name) {
+      const newSlug = createSlug(request.name)
+      const existing = await Product.query()
+        .where('slug', newSlug)
+        .where('id', '!=', productId)
+        .first()
+
+      if (existing) {
+        throw new Error(
+          'Another product with the same name already exists. Please choose a different name.'
+        )
+      }
+
       product.name = request.name
-      product.slug = createSlug(request.name)
+      product.slug = newSlug
     }
 
     await product.save()

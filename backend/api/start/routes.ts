@@ -173,6 +173,8 @@ router.resource('budgeting', controllers.Budgetings).apiOnly()
 
 // Address
 router.get('address/countries', [controllers.Addresses, 'getCountries'])
+router.get('address/provinces', [controllers.Addresses, 'getProvinces'])
+router.get('address/cities-municipalities', [controllers.Addresses, 'getCitiesMunicipalities'])
 
 router
   .group(() => {
@@ -296,6 +298,10 @@ router
     router.get('wallet', [controllers.Wallets, 'index'])
     router.post('wallet/topup', [controllers.Wallets, 'topUp'])
     router.post('wallet/withdraw', [controllers.Wallets, 'withdraw'])
+
+    // Payment approvals
+    router.get('payment-approvals', [controllers.PaymentApprovals, 'index'])
+    router.patch('payment-approvals/:id/decision', [controllers.PaymentApprovals, 'decide'])
   })
   .use(middleware.auth())
 

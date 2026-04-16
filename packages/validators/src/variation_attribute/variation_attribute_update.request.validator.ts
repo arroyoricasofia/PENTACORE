@@ -6,7 +6,7 @@ import {Measurement} from "@pentacore/models";
 
 export  const VariationAttributeUpdateRequestSchema = z.object({
     name: z.string().optional().nullable(),
-    measurement: z.nativeEnum(Measurement).nullable().transform(val => val === null ? Measurement.NONE : val).optional(),
+    measurement: z.enum(Measurement).nullable().transform(val => val === null ? Measurement.NONE : val).optional(),
     attributeValues: VariationAttributesUpdateRequestSchema.array().optional().nullable(),
 })
 

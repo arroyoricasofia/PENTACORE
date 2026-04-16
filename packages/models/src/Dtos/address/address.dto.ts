@@ -8,7 +8,7 @@ export interface Address {
   addressLine: string
   cityMunicipality: string
   cityMunicipalityCode: string | null
-  province: string
+  province: string | null
   provinceCode: string | null
   barangay: string | null
   barangayCode: string | null

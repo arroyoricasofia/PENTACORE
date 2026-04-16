@@ -31,6 +31,7 @@ export const controllers = {
   InventoryOrders: () => import('#controllers/inventory_orders_controller'),
   Messages: () => import('#controllers/messages_controller'),
   Notifications: () => import('#controllers/notifications_controller'),
+  PaymentApprovals: () => import('#controllers/payment_approvals_controller'),
   PercentageCoupons: () => import('#controllers/percentage_coupons_controller'),
   Permissions: () => import('#controllers/permissions_controller'),
   PhysicalCountReportItems: () => import('#controllers/physical_count_report_items_controller'),

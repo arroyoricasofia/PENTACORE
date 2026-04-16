@@ -7,9 +7,17 @@ import OrderStatusHistory from '#models/order_status_history'
 import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
 import Variation from '#models/variation'
+import PaymentApproval from '#models/payment_approval'
 import StocksService from '#services/stocks_service'
 import { toError } from '#helpers/to_error'
-import { CustomerOrderStatus, CouponType, DeliveryMethod, SupplyType } from '@pentacore/models'
+import {
+  CustomerOrderStatus,
+  CouponType,
+  DeliveryMethod,
+  PaymentApprovalStatus,
+  PaymentApprovalType,
+  SupplyType,
+} from '@pentacore/models'
 import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators'
 import { DateTime } from 'luxon'
 
@@ -148,6 +156,17 @@ export class QuotationsService {
         { client: trx }
       )
 
+      await PaymentApproval.create(
+        {
+          targetType: PaymentApprovalType.QUOTATION_PAYMENT,
+          targetId: order.id,
+          status: PaymentApprovalStatus.PENDING,
+          requestedByUserId: request.customerId,
+          metadata: { source: 'quotation' },
+        },
+        { client: trx }
+      )
+
       await trx.commit()
       logger.info('Quotation created successfully', { orderId: order.id })
 
@@ -233,11 +252,20 @@ export class QuotationsService {
       .firstOrFail()
 
     const currentStatus = order.status
-    if (currentStatus !== CustomerOrderStatus.PENDING_PAYMENT) {
+    const canConfirmFromPendingState =
+      currentStatus === CustomerOrderStatus.PENDING_PAYMENT ||
+      currentStatus === CustomerOrderStatus.PENDING
+
+    if (!canConfirmFromPendingState) {
       await trx.rollback()
       throw new Error(
-        `Cannot confirm quotation ${id}: status is ${currentStatus}, expected ${CustomerOrderStatus.PENDING_PAYMENT}`
+        `Cannot confirm quotation ${id}: status is ${currentStatus}, expected ${CustomerOrderStatus.PENDING_PAYMENT} or ${CustomerOrderStatus.PENDING}`
       )
+    }
+
+    if (!order.isPaymentApproved) {
+      await trx.rollback()
+      throw new Error(`Cannot confirm quotation ${id}: payment is still pending approval`)
     }
 
     // Determine confirmation status based on delivery method

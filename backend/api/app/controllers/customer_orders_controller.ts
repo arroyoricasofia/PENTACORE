@@ -59,7 +59,7 @@ export default class CustomerOrdersController {
     const validateRequest = CustomerOrderCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid customer order create payload:', validateRequest.error)
+      logger.error(`Invalid customer order create payload ${validateRequest.error}`)
       return response.badRequest(validateRequest.error)
     }
 

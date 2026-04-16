@@ -2,7 +2,7 @@ import { CustomerOrderSchema } from '#database/schema'
 import Variation from '#models/variation'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import ReleaseForm from '#models/release_form'
-import { belongsTo, computed, hasMany, manyToMany, beforeCreate } from '@adonisjs/lucid/orm'
+import { belongsTo, column, computed, hasMany, manyToMany, beforeCreate } from '@adonisjs/lucid/orm'
 import CustomerOrderItem from '#models/customer_order_item'
 import CustomerCoupon from '#models/customer_coupon'
 import Warehouse from '#models/warehouse'
@@ -19,6 +19,19 @@ export default class CustomerOrder extends CustomerOrderSchema {
       customerOrder.id = randomUUID()
     }
   }
+
+  @column()
+  declare paymentMethodType: string | null
+
+  @column()
+  declare channelCode: string | null
+
+  @column()
+  declare xenditId: string | null
+
+  @column()
+  declare paymentUrl: string | null
+
   @computed({ serializeAs: 'status' })
   get status(): CustomerOrderStatus | null {
     if (!this.statusHistory || this.statusHistory.length === 0) return null

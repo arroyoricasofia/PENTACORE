@@ -13,7 +13,7 @@
             [routerLink]="item.routerLink"
             [queryParams]="item.queryParams || {}"
             routerLinkActive="active-route"
-            [routerLinkActiveOptions]="{ exact: false }"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
             class="sidebar-item"
             [ngClass]="{
               'has-children': item.children,
@@ -39,6 +39,7 @@
                     [routerLink]="child.routerLink"
                     [queryParams]="child.queryParams || {}"
                     routerLinkActive="active-route"
+                    [routerLinkActiveOptions]="{ exact: child.exact ?? false }"
                     class="sidebar-item sidebar-subitem"
                   >
                     <i [class]="child.icon"></i>

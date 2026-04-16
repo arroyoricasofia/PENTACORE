@@ -50,17 +50,50 @@ export class WalletPage implements OnInit {
     this.loading = true;
     this.walletApi.getWallet(1, 8).subscribe({
       next: (res) => {
-        this.balance = res.balance;
-        this.balanceAsOf = new Date().toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        });
-        this.transactions = res.transactions.data.map((tx) => this.mapTransaction(tx));
-        this.loading = false;
-        this.cdr.markForCheck();
+        try {
+          this.balance = res?.balance || 0;
+          this.balanceAsOf = new Date().toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          });
+
+          const pending = (res?.pendingTopUps || []).map((p) => ({
+            _dateVal: new Date(p.createdAt).getTime(),
+            id: p.id,
+            type: 'Top Up' as TransactionType,
+            date: new Date(p.createdAt).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+            amount: Number(p.amount || 0),
+            status: 'Pending' as TransactionStatus,
+          }));
+
+          const completed = (res?.transactions?.data || []).map((tx) => ({
+            _dateVal: new Date(tx.createdAt).getTime(),
+            ...this.mapTransaction(tx)
+          }));
+
+          this.transactions = [...pending, ...completed]
+            .sort((a, b) => b._dateVal - a._dateVal)
+            .map(t => {
+              const { _dateVal, ...rest } = t;
+              return rest;
+            });
+
+          this.loading = false;
+          this.cdr.markForCheck();
+        } catch (e) {
+          console.error('[loadWallet] Data mapping error:', e, res);
+          this.loading = false;
+          this.cdr.markForCheck();
+        }
       },
-      error: () => {
+      error: (err) => {
+        console.error('[loadWallet] API request error:', err);
         this.loading = false;
         this.cdr.markForCheck();
       },

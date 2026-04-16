@@ -1,0 +1,98 @@
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
+import PaymentApprovalsService from '#services/payment_approvals_service'
+import {
+  PaymentApprovalsDecisionRequestSchema,
+  PaymentApprovalsIndexRequestSchema,
+} from '@pentacore/validators'
+import logger from '@adonisjs/core/services/logger'
+
+@inject()
+export default class PaymentApprovalsController {
+  constructor(protected paymentApprovals: PaymentApprovalsService) {}
+
+  async index({ auth, request, response }: HttpContext) {
+    const user = auth.user!
+    logger.info(
+      { userId: user.id, userType: user.userType, qs: request.qs() },
+      'Payment approvals index requested'
+    )
+
+    const validateRequest = PaymentApprovalsIndexRequestSchema.safeParse(request.qs())
+    if (!validateRequest.success) {
+      logger.warn(
+        { userId: user.id, issues: validateRequest.error.issues },
+        'Payment approvals index validation failed'
+      )
+      return response.badRequest(validateRequest.error)
+    }
+
+    try {
+      const approvals = await this.paymentApprovals.index(validateRequest.data)
+      logger.info(
+        {
+          userId: user.id,
+          filters: validateRequest.data,
+          count: approvals.length,
+          meta: approvals.getMeta(),
+        },
+        'Payment approvals index fetched'
+      )
+      return response.ok(approvals)
+    } catch (error) {
+      logger.error(
+        { userId: user.id, filters: validateRequest.data, error },
+        'Payment approvals index failed'
+      )
+      throw error
+    }
+  }
+
+  async decide({ auth, request, response }: HttpContext) {
+    const user = auth.user!
+    const id = request.param('id')
+    logger.info(
+      { userId: user.id, userType: user.userType, approvalId: id },
+      'Payment approval decision requested'
+    )
+
+    const validateRequest = PaymentApprovalsDecisionRequestSchema.safeParse(request.body())
+    if (!validateRequest.success) {
+      logger.warn(
+        { userId: user.id, approvalId: id, issues: validateRequest.error.issues },
+        'Payment approval decision validation failed'
+      )
+      return response.badRequest(validateRequest.error)
+    }
+
+    try {
+      const approval = await this.paymentApprovals.decide(id, user.id, validateRequest.data)
+      logger.info(
+        {
+          userId: user.id,
+          approvalId: id,
+          decision: validateRequest.data.decision,
+          targetType: approval.targetType,
+          targetId: approval.targetId,
+        },
+        'Payment approval decision completed'
+      )
+
+      return response.ok({
+        message: `Request ${validateRequest.data.decision}`,
+        data: approval,
+      })
+    } catch (error) {
+      logger.error(
+        {
+          userId: user.id,
+          approvalId: id,
+          decision: validateRequest.data.decision,
+          error,
+        },
+        'Payment approval decision failed'
+      )
+      throw error
+    }
+  }
+}

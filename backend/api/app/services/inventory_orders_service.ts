@@ -289,7 +289,7 @@ export default class InventoryOrdersService {
 
       const source: BatchSource =
         order.type === InventoryOrderType.PURCHASE
-          ? { supplierId: 'purchase_order' }
+          ? { supplierId: null }
           : { sourceWarehouseId: order.transferOrder.fromWarehouseId }
 
       logger.info('Inventory order confirm loaded source context', {

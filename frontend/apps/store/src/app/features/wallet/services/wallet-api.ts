@@ -13,8 +13,16 @@ export interface WalletTransaction {
   createdAt: string;
 }
 
+export interface WalletPendingTopUp {
+  id: string;
+  amount: number;
+  status: string;
+  createdAt: string;
+}
+
 export interface WalletIndexResponse {
   balance: number;
+  pendingTopUps?: WalletPendingTopUp[];
   transactions: {
     data: WalletTransaction[];
     meta: {
@@ -54,6 +62,7 @@ export class WalletApiService {
     return this.http.post<TopUpResponse>(`${this.baseUrl}/topup`, {
       amount,
       channelCode,
+      paymentMethodType: 'EWALLET', 
     });
   }
 }

@@ -3,12 +3,12 @@ import { DeliveryMethod, CustomerOrderStatus } from '@pentacore/models'
 
 export const CustomerOrderUpdateRequestSchema = z.object({
   // Customer fields
-  warehouseId: z.string().uuid().optional(),
+  warehouseId: z.uuid().optional(),
   shippingAddress: z.string().optional(),
   billingAddress: z.string().optional(),
   customerEmail: z.string().email().optional(),
   customerPhone: z.string().optional(),
-  shippingMethod: z.nativeEnum(DeliveryMethod).optional(),
+  shippingMethod: z.enum(DeliveryMethod).optional(),
   customerCouponId: z.coerce.number().positive().optional(),
   items: z.array(z.object({
     variationId: z.coerce.number().positive(),
@@ -16,7 +16,7 @@ export const CustomerOrderUpdateRequestSchema = z.object({
   })).optional(),
 
   // Employee fields
-  status: z.nativeEnum(CustomerOrderStatus).optional(),
+  status: z.enum(CustomerOrderStatus).optional(),
 })
 
 export type CustomerOrderUpdateRequest = z.infer<typeof CustomerOrderUpdateRequestSchema>

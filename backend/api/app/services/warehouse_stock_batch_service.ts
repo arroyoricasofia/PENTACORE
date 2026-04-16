@@ -7,7 +7,7 @@ import logger from '@adonisjs/core/services/logger'
 import { randomBytes } from 'node:crypto'
 
 export type BatchSource =
-  | { supplierId: string; sourceWarehouseId?: never }
+  | { supplierId: string | null; sourceWarehouseId?: never }
   | { sourceWarehouseId: string; supplierId?: never }
 
 export type BatchConsumptionResult = {
@@ -38,7 +38,10 @@ export default class WarehouseStockBatchService {
     batch.supplierId = source.supplierId ?? null
     batch.sourceWarehouseId = source.sourceWarehouseId ?? null
     batch.lotNumber = this.generateLotNumber()
-    batch.sourceType = source.supplierId ? StockSourceType.SUPPLIER : StockSourceType.WAREHOUSE
+    batch.sourceType =
+      'sourceWarehouseId' in source && source.sourceWarehouseId
+        ? StockSourceType.WAREHOUSE
+        : StockSourceType.SUPPLIER
     batch.setQuantity(supplyType, quantity)
     batch.useTransaction(trx)
 

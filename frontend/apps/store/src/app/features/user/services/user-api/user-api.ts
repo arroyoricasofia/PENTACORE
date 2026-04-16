@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Address, User } from '@pentacore/models';
+import { Address, CustomerProfile, User } from '@pentacore/models';
+import { AddressDto } from '@pentacore/validators';
 import { Observable } from 'rxjs';
 
 @Injectable({
@@ -13,7 +14,21 @@ export class UserApi {
     return this.http.get<Address[]>(`customers/${userId}/addresses`);
   }
 
-  getCustomer(userId: string): Observable<{ data: User }> {
-    return this.http.get<{ data: User }>(`customers/${userId}`);
+  getCustomer(userId: string): Observable<User> {
+    return this.http.get<User>(`customers/${userId}`);
+  }
+
+  storeAddress(userId: string, address: Omit<AddressDto, 'userId'>): Observable<Address> {
+    return this.http.post<Address>(`customers/${userId}/addresses`, address);
+  }
+
+  setDefaultShippingAddress(
+    userId: string,
+    addressId: string
+  ): Observable<CustomerProfile> {
+    return this.http.patch<CustomerProfile>(
+      `customers/${userId}/set-shipping-address/${addressId}`,
+      {}
+    );
   }
 }

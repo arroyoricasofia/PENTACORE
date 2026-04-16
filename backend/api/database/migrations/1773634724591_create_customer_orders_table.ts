@@ -15,6 +15,7 @@ export default class extends BaseSchema {
       table.uuid('warehouse_id').references('warehouses.id').nullable()
       table.string('billing_address').nullable()
       table.decimal('total_amount', 10, 2).notNullable()
+      table.boolean('is_payment_approved').notNullable().defaultTo(false)
       table.decimal('subtotal', 10, 2).notNullable()
       table.decimal('discount_total', 10, 2).nullable()
       table.decimal('shipping_amount', 10, 2).nullable()

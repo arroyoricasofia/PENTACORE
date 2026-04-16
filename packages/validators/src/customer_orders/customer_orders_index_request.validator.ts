@@ -3,9 +3,9 @@ import { CustomerOrderStatus } from '@pentacore/models'
 
 export const CustomerOrderIndexRequestRawSchema = z.object({
   page: z.coerce.number().positive().default(1),
-  status: z.nativeEnum(CustomerOrderStatus).optional(),
+  status: z.enum(CustomerOrderStatus).optional(),
   warehouseId: z.string().uuid().optional(),
-  userId: z.string().uuid().optional(),
+  userId: z.uuid().optional(),
   search: z.string().optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),

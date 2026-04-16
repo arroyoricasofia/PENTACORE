@@ -7,7 +7,7 @@ export const UpdatePointSettingRequestSchema = z.object({
     baseRuleAmount: z.coerce.number().min(0.01).optional(),
     incrementalRulePoints: z.coerce.number().min(0).optional(),
     incrementalRuleAmount: z.coerce.number().min(0.01).optional(),
-    status: z.nativeEnum(PromotionStatus).optional(),
+    status: z.enum(PromotionStatus).optional(),
 })
 
 export type UpdatePointSettingRequest = z.infer<typeof UpdatePointSettingRequestSchema>

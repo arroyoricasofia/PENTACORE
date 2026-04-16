@@ -2,7 +2,11 @@ import logger from '@adonisjs/core/services/logger'
 import xenditClient from '#services/xendit_service'
 import type User from '#models/user'
 import type { PatchCustomer } from 'xendit-node/customer/models/index.js'
-import type { PaymentMethodParameters } from 'xendit-node/payment_request/models/index.js'
+import type {
+  PaymentMethodParameters,
+  PaymentRequestCurrency,
+  PaymentRequestParameters,
+} from 'xendit-node/payment_request/models/index.js'
 import type { CreateRefundReasonEnum } from 'xendit-node/refund/models/index.js'
 import { type CreatePaymentRequestOptions, type CreateRefundRequest } from '@pentacore/validators'
 
@@ -11,19 +15,26 @@ export class PaymentsService {
     logger.info('Creating new xendit customer profile', { userId: customer.id })
     const { Customer } = xenditClient
 
+    const customerData = {
+      referenceId: customer.id,
+      type: 'INDIVIDUAL' as const,
+      email: customer.email,
+      individualDetail: {
+        givenNames: customer.firstName,
+        surname: customer.lastName,
+      },
+    }
+
+    logger.info({ request: customerData }, 'Xendit Create Customer Payload')
+
     try {
-      return await Customer.createCustomer({
+      const result = await Customer.createCustomer({
         idempotencyKey: `customer-${customer.id}`,
-        data: {
-          referenceId: customer.id,
-          type: 'INDIVIDUAL',
-          email: customer.email,
-          individualDetail: {
-            givenNames: customer.firstName,
-            surname: customer.lastName,
-          },
-        },
+        data: customerData,
       })
+
+      logger.info({ response: result }, 'Xendit Create Customer Success Response')
+      return result
     } catch (error) {
       logger.error('Xendit Customer Profile creation failed', error)
       throw error
@@ -59,47 +70,74 @@ export class PaymentsService {
       amount,
       currency,
       paymentMethodType: paymentMethod.type,
+      paymentMethod,
+      metadata,
       hasCustomerId: Boolean(customerId),
       hasItems: Boolean(items?.length),
     })
 
     const { PaymentRequest } = xenditClient
 
-    const result = await PaymentRequest.createPaymentRequest({
-      data: {
-        referenceId,
-        amount,
-        currency,
-        ...(customerId ? { customerId } : {}),
-        ...(description ? { description } : {}),
-        ...(metadata ? { metadata } : {}),
-        ...(items?.length ? { items } : {}),
-        paymentMethod: paymentMethod as PaymentMethodParameters,
-      },
-    })
-
-    logger.info('Xendit payment request created successfully', {
+    const paymentRequestData: PaymentRequestParameters = {
       referenceId,
-      xenditPaymentRequestId: result.id,
-      status: result.status,
-    })
+      amount,
+      currency: currency as unknown as PaymentRequestCurrency,
+      ...(customerId ? { customerId } : {}),
+      ...(description ? { description } : {}),
+      ...(metadata ? { metadata } : {}),
+      ...(items?.length ? { items } : {}),
+      paymentMethod: paymentMethod as PaymentMethodParameters,
+    }
 
-    return result
+    logger.info({ request: paymentRequestData }, 'Xendit Payment Request Payload')
+
+    try {
+      const result = await PaymentRequest.createPaymentRequest({
+        data: paymentRequestData,
+      })
+
+      logger.info({ response: result }, 'Xendit Payment Request Success Response')
+
+      return result
+    } catch (error: any) {
+      const xenditError = error.response?.data || error.rawResponse || error
+      const message =
+        xenditError.message || xenditError.errorMessage || error.message || 'Unknown error'
+      const code = xenditError.error_code || xenditError.errorCode || 'UNKNOWN_CODE'
+
+      logger.error(
+        {
+          referenceId,
+          xenditError,
+          errorCode: code,
+          errorMessage: message,
+        },
+        `Xendit Payment Request failed: [${code}] ${message}`
+      )
+      throw error
+    }
   }
 
   async createRefund(request: CreateRefundRequest) {
     const { Refund } = xenditClient
 
-    return await Refund.createRefund({
+    const refundData = {
+      paymentRequestId: request.paymentRequestId,
+      referenceId: request.referenceId,
+      currency: 'PHP' as const,
+      amount: request.amount,
+      reason: request.reason as CreateRefundReasonEnum | undefined,
+      metadata: request.metadata,
+    }
+
+    logger.info({ request: refundData }, 'Xendit Create Refund Payload')
+
+    const result = await Refund.createRefund({
       idempotencyKey: request.referenceId,
-      data: {
-        paymentRequestId: request.paymentRequestId,
-        referenceId: request.referenceId,
-        currency: 'PHP',
-        amount: request.amount,
-        reason: request.reason as CreateRefundReasonEnum | undefined,
-        metadata: request.metadata,
-      },
+      data: refundData,
     })
+
+    logger.info({ response: result }, 'Xendit Create Refund Success Response')
+    return result
   }
 }

@@ -5,24 +5,41 @@ import logger from '@adonisjs/core/services/logger'
 import CustomerProfile from '#models/customer_profile'
 import WalletTransaction from '#models/wallet_transaction'
 import {
-  EWalletChannelCode,
-  PaymentMethodReusability,
-  PaymentMethodType,
   PaymentRequestCurrency,
   WalletTransactionType,
+  PaymentApprovalStatus,
+  PaymentApprovalType,
 } from '@pentacore/models'
 import { PaymentsService } from '#services/payments_service'
+import XenditPaymentMethodBuilder from '#services/xendit_payment_method_builder'
 import { randomUUID } from 'node:crypto'
-import env from '#start/env'
+import type { TopUpWalletRequest } from '@pentacore/validators'
+import PaymentApproval from '#models/payment_approval'
 
 @inject()
 export default class WalletsService {
-  constructor(protected payments: PaymentsService) {}
+  constructor(
+    protected payments: PaymentsService,
+    protected paymentMethodBuilder: XenditPaymentMethodBuilder
+  ) {}
 
   async index(userId: string, page: number = 1, pageSize: number = 20) {
     logger.info({ userId }, 'WalletsService index called')
 
     const profile = await CustomerProfile.query().where('userId', userId).firstOrFail()
+
+    const rawPendingTopUps = await PaymentApproval.query()
+      .where('requestedByUserId', userId)
+      .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
+      .where('status', PaymentApprovalStatus.PENDING)
+      .orderBy('createdAt', 'desc')
+
+    const pendingTopUps = rawPendingTopUps.map((p) => ({
+      id: p.id,
+      amount: p.metadata?.amount ? Number(p.metadata.amount) : 0,
+      status: p.status,
+      createdAt: p.createdAt ? p.createdAt.toISO() : new Date().toISOString(),
+    }))
 
     const transactions = await WalletTransaction.query()
       .where('userId', userId)
@@ -31,34 +48,31 @@ export default class WalletsService {
 
     return {
       balance: Number(profile.walletBalance),
+      pendingTopUps,
       transactions,
     }
   }
 
-  async topUp(userId: string, amount: number, channelCode: EWalletChannelCode) {
-    logger.info('Initiating Xendit wallet top-up', { userId, amount, channelCode })
+  async topUp(userId: string, customerName: string, request: TopUpWalletRequest) {
+    logger.info('Initiating Xendit wallet top-up', {
+      userId,
+      amount: request.amount,
+      paymentMethodType: request.paymentMethodType,
+      channelCode: request.channelCode,
+    })
 
     const profile = await CustomerProfile.query().where('userId', userId).firstOrFail()
     const referenceId = `topup-${randomUUID()}`
 
+    const paymentMethod = this.paymentMethodBuilder.build(request, customerName)
+
     return await this.payments.createPaymentRequest({
       referenceId,
-      amount,
+      amount: request.amount,
       customerId: profile.xenditCustomerId || undefined,
       description: `Wallet Top-up - ${userId}`,
       currency: PaymentRequestCurrency.PHP,
-      paymentMethod: {
-        type: PaymentMethodType.EWALLET,
-        reusability: PaymentMethodReusability.ONE_TIME_USE,
-        ewallet: {
-          channelCode,
-          channelProperties: {
-            successReturnUrl: `${env.get('FRONTEND_URL')}/account/wallet?status=success`,
-            failureReturnUrl: `${env.get('FRONTEND_URL')}/account/wallet?status=failure`,
-            cancelReturnUrl: `${env.get('FRONTEND_URL')}/account/wallet?status=cancel`,
-          },
-        },
-      },
+      paymentMethod,
       metadata: {
         userId,
         type: 'WALLET_TOPUP',

@@ -11,7 +11,7 @@ export default class extends BaseSchema {
       table.string('address_line').notNullable()
       table.string('city_municipality').notNullable()
       table.string('city_municipality_code').nullable()
-      table.string('province').notNullable()
+      table.string('province').nullable()
       table.string('province_code').nullable()
       table.string('barangay').nullable()
       table.string('barangay_code').nullable()

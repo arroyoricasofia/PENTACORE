@@ -41,7 +41,7 @@ export default class VariationsService {
     const trx = await db.transaction()
 
     try {
-      const variationDetails = this.generateSku(product.slug, validatedAttributeValues)
+      const variationDetails = this.generateSku(product, validatedAttributeValues)
 
       logger.info('creating variation object')
       const variation = await product.related('variations').create(
@@ -95,10 +95,9 @@ export default class VariationsService {
           trx
         )
 
-        validatedValues.sort((a, b) => a.attributeId - b.attributeId)
-        const newName = validatedValues.map((av) => av.value).join(' ')
+        const variationDetails = this.generateSku(product, validatedValues)
 
-        variation.useTransaction(trx).name = newName || variation.name
+        variation.useTransaction(trx).name = variationDetails.name || variation.name
         await variation.related('attributeValues').sync(request.attributes, true, trx)
       }
 
@@ -297,12 +296,9 @@ export default class VariationsService {
     return values
   }
 
-  generateSku(
-    productSlug: string,
-    attributeValues: AttributeValue[]
-  ): { sku: string; name: string } {
+  generateSku(product: Product, attributeValues: AttributeValue[]): { sku: string; name: string } {
     if (attributeValues.length === 0) {
-      return { sku: productSlug, name: '' }
+      return { sku: product.slug, name: product.name }
     }
 
     attributeValues.sort((a, b) => a.attributeId - b.attributeId)
@@ -313,9 +309,9 @@ export default class VariationsService {
       .toLowerCase()
       .replace(/\s+/g, '-')
 
-    const name = attributeValues.map((av) => av.value).join(' ')
+    const name = `${product.name} - ${attributeValues.map((av) => av.value).join(', ')}`
 
-    return { sku: `${productSlug}-${attributePart}`, name: name }
+    return { sku: `${product.slug}-${attributePart}`, name: name }
   }
 
   private async verifyProduct(productId: number, variation: Variation) {

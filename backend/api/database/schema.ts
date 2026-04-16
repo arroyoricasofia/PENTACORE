@@ -37,7 +37,7 @@ export class AddressSchema extends BaseModel {
   @column()
   declare cityMunicipalityCode: string | null
   @column()
-  declare province: string
+  declare province: string | null
   @column()
   declare provinceCode: string | null
   @column()
@@ -507,6 +507,7 @@ export class CustomerOrderSchema extends BaseModel {
     'warehouseId',
     'billingAddress',
     'totalAmount',
+    'isPaymentApproved',
     'subtotal',
     'discountTotal',
     'shippingAmount',
@@ -515,6 +516,10 @@ export class CustomerOrderSchema extends BaseModel {
     'couponCode',
     'createdAt',
     'updatedAt',
+    'paymentMethodType',
+    'channelCode',
+    'xenditId',
+    'paymentUrl',
   ] as const
   $columns = CustomerOrderSchema.$columns
   @column({ isPrimary: true })
@@ -536,6 +541,8 @@ export class CustomerOrderSchema extends BaseModel {
   @column()
   declare totalAmount: string
   @column()
+  declare isPaymentApproved: boolean
+  @column()
   declare subtotal: string
   @column()
   declare discountTotal: string | null
@@ -551,6 +558,14 @@ export class CustomerOrderSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare paymentMethodType: string | null
+  @column()
+  declare channelCode: string | null
+  @column()
+  declare xenditId: string | null
+  @column()
+  declare paymentUrl: string | null
 }
 
 export class CustomerProfileSchema extends BaseModel {
@@ -990,6 +1005,45 @@ export class OrderStatusHistorySchema extends BaseModel {
   declare createdAt: DateTime | null
 }
 
+export class PaymentApprovalSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'targetType',
+    'targetId',
+    'status',
+    'requestedByUserId',
+    'decidedByUserId',
+    'decidedAt',
+    'decisionNote',
+    'metadata',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = PaymentApprovalSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare targetType: string
+  @column()
+  declare targetId: string
+  @column()
+  declare status: string
+  @column()
+  declare requestedByUserId: string | null
+  @column()
+  declare decidedByUserId: string | null
+  @column.dateTime()
+  declare decidedAt: DateTime | null
+  @column()
+  declare decisionNote: string | null
+  @column()
+  declare metadata: any | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class PercentageCouponSchema extends BaseModel {
   static $columns = ['id', 'couponId', 'percentage', 'createdAt', 'updatedAt'] as const
   $columns = PercentageCouponSchema.$columns
@@ -1285,6 +1339,36 @@ export class ProductSchema extends BaseModel {
   declare thumbnailImageId: number | null
   @column()
   declare defaultVariationId: number | null
+}
+
+export class PsgcCitiesMunicipalitySchema extends BaseModel {
+  static $columns = ['code', 'name', 'type', 'provinceCode', 'province', 'syncedAt'] as const
+  $columns = PsgcCitiesMunicipalitySchema.$columns
+  @column()
+  declare code: string
+  @column()
+  declare name: string
+  @column()
+  declare type: string
+  @column()
+  declare provinceCode: string | null
+  @column()
+  declare province: string | null
+  @column.dateTime()
+  declare syncedAt: DateTime
+}
+
+export class PsgcProvinceSchema extends BaseModel {
+  static $columns = ['code', 'name', 'region', 'syncedAt'] as const
+  $columns = PsgcProvinceSchema.$columns
+  @column()
+  declare code: string
+  @column()
+  declare name: string
+  @column()
+  declare region: string
+  @column.dateTime()
+  declare syncedAt: DateTime
 }
 
 export class PurchaseOrderSchema extends BaseModel {

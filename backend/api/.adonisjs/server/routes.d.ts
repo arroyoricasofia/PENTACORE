@@ -124,6 +124,8 @@ export type ScannedRoutes = {
     'budgeting.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'budgeting.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
+    'addresses.get_provinces': { paramsTuple?: []; params?: {} }
+    'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
     'inventory_orders.index': { paramsTuple?: []; params?: {} }
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory_orders.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -196,6 +198,8 @@ export type ScannedRoutes = {
     'wallets.index': { paramsTuple?: []; params?: {} }
     'wallets.top_up': { paramsTuple?: []; params?: {} }
     'wallets.withdraw': { paramsTuple?: []; params?: {} }
+    'payment_approvals.index': { paramsTuple?: []; params?: {} }
+    'payment_approvals.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.store': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
@@ -294,6 +298,8 @@ export type ScannedRoutes = {
     'budgeting.index': { paramsTuple?: []; params?: {} }
     'budgeting.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
+    'addresses.get_provinces': { paramsTuple?: []; params?: {} }
+    'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
     'inventory_orders.index': { paramsTuple?: []; params?: {} }
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_requisitions.index': { paramsTuple?: []; params?: {} }
@@ -314,6 +320,7 @@ export type ScannedRoutes = {
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
     'wallets.index': { paramsTuple?: []; params?: {} }
+    'payment_approvals.index': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
@@ -381,6 +388,8 @@ export type ScannedRoutes = {
     'budgeting.index': { paramsTuple?: []; params?: {} }
     'budgeting.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
+    'addresses.get_provinces': { paramsTuple?: []; params?: {} }
+    'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
     'inventory_orders.index': { paramsTuple?: []; params?: {} }
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_requisitions.index': { paramsTuple?: []; params?: {} }
@@ -401,6 +410,7 @@ export type ScannedRoutes = {
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
     'wallets.index': { paramsTuple?: []; params?: {} }
+    'payment_approvals.index': { paramsTuple?: []; params?: {} }
     'warehouses.physical_count_reports.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.physical_count_reports.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
@@ -558,6 +568,7 @@ export type ScannedRoutes = {
     'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
     'notifications.mark_as_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.mark_all_as_read': { paramsTuple?: []; params?: {} }
+    'payment_approvals.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

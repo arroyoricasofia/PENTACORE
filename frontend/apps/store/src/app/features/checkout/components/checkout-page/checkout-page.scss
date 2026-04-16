@@ -13,7 +13,7 @@
   align-items: center;
   gap: 0.25rem;
   margin-bottom: 15px;
-  
+
   h1 {
     margin: 0;
     font-size: 22px;
@@ -71,10 +71,11 @@
     input {
       width: 100%;
       padding: 10px 12px;
-      border: 1px solid var(--p-grey-500);
+      border: 1px solid var(--p-grey-300);
       border-radius: 6px;
       font-size: 13px;
-      background: var(--p-grey-50);
+      background: var(--p-white-50);
+      color: var(--p-black-50);
       transition: all 0.2s;
 
       &:focus {
@@ -347,7 +348,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
   margin-top: 0.5rem;
-  
+
   @media (max-width: 500px) {
     grid-template-columns: 1fr;
   }
@@ -374,7 +375,7 @@
   &.active {
     border-color: var(--p-blue-500);
     background: rgba(var(--p-blue-500), 0.03);
-    
+
     .card-title {
       color: var(--p-blue-500);
     }
@@ -425,11 +426,11 @@
     font-size: 13px;
     font-weight: 800;
     margin-top: auto;
-    
+
     &.free {
       color: var(--p-green-200);
     }
-    
+
     &.paid {
       color: var(--p-blue-500);
     }
@@ -586,7 +587,7 @@
     border-width: 2px;
     background: rgba(var(--p-blue-500), 0.02);
     padding: 11px;
-    
+
     .warehouse-name {
       color: var(--p-blue-500);
     }
@@ -600,7 +601,7 @@
   &.insufficient {
     border-color: var(--p-red-300);
     background-color: var(--p-red-50);
-    
+
     .warehouse-name {
       color: var(--p-red-300);
     }
@@ -609,7 +610,7 @@
       border-color: var(--p-red-300);
       background-color: var(--p-red-50);
     }
-    
+
     &.active {
       border-color: var(--p-red-300);
       background-color: var(--p-red-50);
@@ -715,4 +716,245 @@
     display: inline-flex;
     align-items: center;
     white-space: nowrap;
+}
+
+.default-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: var(--p-blue-600);
+  background: var(--p-blue-50);
+  border: 1px solid var(--p-blue-100);
+}
+
+.set-default-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  label {
+    margin: 0;
+    font-size: 13px;
+    color: var(--p-grey-600);
+    cursor: pointer;
+  }
+}
+
+.shipping-card {
+  .inline-address-form {
+    border: 1px solid var(--p-grey-200);
+    border-radius: 8px;
+    background: var(--p-white-50);
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .inline-address-form__heading {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--p-grey-700);
+    letter-spacing: 0.2px;
+    margin-bottom: 0.1rem;
+  }
+
+  .inline-address-form .input-group {
+    margin-bottom: 0;
+  }
+
+  .inline-address-form .field-hint {
+    font-size: 12px;
+    color: var(--p-grey-500);
+    margin-top: 2px;
+  }
+
+  .inline-address-form .field-error {
+    font-size: 12px;
+    color: var(--p-red-400);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .inline-address-form .form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .inline-address-form input:focus-visible,
+  .inline-address-form textarea:focus-visible {
+    outline: 2px solid var(--p-blue-500);
+    outline-offset: 1px;
+  }
+
+  .inline-address-form :is(.p-select, .p-inputtext):focus-within {
+    box-shadow: 0 0 0 3px rgba(8, 61, 119, 0.1);
+    border-radius: 6px;
+  }
+
+  .inline-address-form input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--p-blue-500);
+  }
+}
+
+::ng-deep .shipping-card .p-inputtext,
+::ng-deep .shipping-card .p-select-label,
+::ng-deep .shipping-card .p-select {
+  background: var(--p-white-50) !important;
+  color: var(--p-black-50) !important;
+}
+
+::ng-deep .shipping-card .p-select {
+  border-color: var(--p-grey-300) !important;
+}
+
+::ng-deep .shipping-card .p-select.p-invalid {
+  border-color: var(--p-red-300) !important;
+}
+
+/* --- Payment Selector UI --- */
+
+.payment-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.payment-type-tabs {
+  display: flex;
+  gap: 0.5rem;
+  background: var(--p-grey-50);
+  padding: 0.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--p-grey-100);
+  overflow-x: auto;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.payment-type-tab {
+  flex: 1;
+  min-width: max-content;
+  padding: 0.75rem 1rem;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--p-grey-600);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  i {
+    font-size: 1.1rem;
+  }
+
+  &:hover {
+    background: rgba(var(--p-blue-500), 0.05);
+    color: var(--p-blue-600);
+  }
+
+  &.active {
+    background: var(--p-white-50);
+    color: var(--p-blue-600);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--p-grey-200);
+  }
+}
+
+.payment-cash-info {
+  display: flex;
+  align-items: flex-start;
+  padding: 1rem;
+  background: var(--p-blue-50);
+  border: 1px solid var(--p-blue-100);
+  border-radius: 8px;
+  color: var(--p-blue-800);
+  font-size: 13px;
+  line-height: 1.4;
+
+  i {
+    margin-top: 2px;
+  }
+}
+
+.payment-channel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 1rem;
+}
+
+.payment-channel-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem 0.5rem;
+  background: var(--p-white-50);
+  border: 2px solid var(--p-grey-200);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  min-height: 80px;
+
+  .channel-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--p-grey-700);
+    text-align: center;
+  }
+
+  &:hover {
+    border-color: rgba(var(--p-blue-500), 0.4);
+    background: var(--p-blue-50);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  }
+
+  &.active {
+    border-color: var(--p-blue-500);
+    background: rgba(var(--p-blue-500), 0.03);
+    
+    .channel-name {
+      color: var(--p-blue-600);
+    }
+  }
+
+  .channel-checked {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    color: var(--p-blue-500);
+    font-size: 1.1rem;
+    background: var(--p-white-50);
+    border-radius: 50%;
+    animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

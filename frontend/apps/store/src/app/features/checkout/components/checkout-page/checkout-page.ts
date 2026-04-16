@@ -10,14 +10,23 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { ListboxModule } from 'primeng/listbox';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
-import { AutoCompleteModule } from 'primeng/autocomplete';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 
 import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { Address, DeliveryMethod, PaymentMethod, Warehouse } from '@pentacore/models';
+import { Address, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
+import { AddressApiService } from '../../../../shared/services/address-api';
+
+export interface XenditPaymentChannel {
+  label: string;
+  code: string;
+  type: PaymentMethodType;
+  icon: string;
+  maxLimit?: number;
+}
 
 export interface UserInfo {
   id: string;
@@ -61,18 +70,18 @@ export interface PaymentMethodProp {
   selector: 'app-checkout-page',
   standalone: true,
   imports: [
-    CommonModule, 
-    ButtonModule, 
-    CardModule, 
-    FormsModule, 
-    DividerModule, 
-    DialogModule, 
-    RadioButtonModule, 
+    CommonModule,
+    ButtonModule,
+    CardModule,
+    FormsModule,
+    DividerModule,
+    DialogModule,
+    RadioButtonModule,
     ListboxModule,
     ProgressSpinnerModule,
     TooltipModule,
-    AutoCompleteModule,
-    InputTextModule
+    InputTextModule,
+    SelectModule
   ],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -80,7 +89,7 @@ export interface PaymentMethodProp {
 export class CheckoutPage implements OnInit {
   private titleService = inject(Title);
   private location = inject(Location);
-  
+
   protected cartStore = inject(CartStore);
   protected checkoutStore = inject(CheckoutStore);
   private authService = inject(AuthService);
@@ -99,23 +108,85 @@ export class CheckoutPage implements OnInit {
   });
 
   validationMessage = computed(() => {
+    if (this.checkoutStore.isSavingAddress()) return 'Please wait while your address is being saved.';
     if (!this.userAddress()?.trim()) return 'Please enter a shipping address.';
     if (this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && !this.checkoutStore.selectedWarehouse()) {
         return 'Please select a warehouse for pickup.';
     }
-    if (!this.checkoutStore.paymentMethod()) return 'Please select a payment method.';
+    if (!this.selectedChannel()) return 'Please select a payment method.';
     if (this.hasFulfillmentIssues()) return 'Please resolve stock issues to continue.';
     return null;
   });
 
   isCheckoutIncomplete = computed(() => !!this.validationMessage());
 
-  showAddressDialog = signal(false);
   showFulfillmentDialog = signal(false);
   showPaymentDialog = signal(false);
   showPromoDialog = signal(false);
 
-  filteredAddresses = signal<string[]>([]);
+  // --- Payment Method Selection ---
+  selectedPaymentType = signal<PaymentMethodType | ''>('');
+  selectedChannel = signal<XenditPaymentChannel | null>(null);
+
+  readonly paymentGroups: {
+    label: string;
+    type: PaymentMethodType;
+    icon: string;
+    channels: XenditPaymentChannel[];
+  }[] = [
+    {
+      label: 'E-Wallet',
+      type: PaymentMethodType.EWALLET,
+      icon: 'pi pi-wallet',
+      channels: [
+        { label: 'GCash', code: EWalletChannelCode.GCASH, type: PaymentMethodType.EWALLET, icon: 'gcash', maxLimit: 100000 },
+        { label: 'Maya', code: EWalletChannelCode.MAYA, type: PaymentMethodType.EWALLET, icon: 'maya', maxLimit: 100000 },
+        { label: 'ShopeePay', code: EWalletChannelCode.SHOPEEPAY, type: PaymentMethodType.EWALLET, icon: 'shopeepay', maxLimit: 100000 },
+        { label: 'GrabPay', code: EWalletChannelCode.GRABPAY, type: PaymentMethodType.EWALLET, icon: 'grabpay', maxLimit: 100000 },
+      ]
+    },
+    {
+      label: 'Over-the-Counter',
+      type: PaymentMethodType.OVER_THE_COUNTER,
+      icon: 'pi pi-building',
+      channels: [
+        { label: '7-Eleven', code: OverTheCounterChannelCode.SEVEN_ELEVEN, type: PaymentMethodType.OVER_THE_COUNTER, icon: '7eleven', maxLimit: 50000 },
+        { label: 'Cebuana', code: OverTheCounterChannelCode.CEBUANA, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'cebuana', maxLimit: 30000 },
+        { label: 'Palawan', code: OverTheCounterChannelCode.PALAWAN, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'palawan', maxLimit: 20000 },
+        { label: 'MLhuillier', code: OverTheCounterChannelCode.MLHUILLIER, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'mlhuillier', maxLimit: 150000 },
+        { label: 'ECPay', code: OverTheCounterChannelCode.ECPAY, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'ecpay', maxLimit: 50000 },
+        { label: 'LBC', code: OverTheCounterChannelCode.LBC, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'lbc', maxLimit: 300000 },
+      ]
+    },
+    {
+      label: 'Bank Transfer',
+      type: PaymentMethodType.VIRTUAL_ACCOUNT,
+      icon: 'pi pi-building-columns',
+      channels: [
+        { label: 'BDO', code: VirtualAccountChannelCode.BDO, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'bdo' },
+        { label: 'BPI', code: VirtualAccountChannelCode.BPI, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'bpi' },
+        { label: 'UnionBank', code: VirtualAccountChannelCode.UNIONBANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'unionbank' },
+        { label: 'Metrobank', code: VirtualAccountChannelCode.METROBANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'metrobank' },
+        { label: 'RCBC', code: VirtualAccountChannelCode.RCBC, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'rcbc' },
+        { label: 'Security Bank', code: VirtualAccountChannelCode.SECURITY_BANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'security_bank' },
+      ]
+    },
+  ];
+
+  // PSGC Address Form
+  private addressApi = inject(AddressApiService);
+  showNewAddressForm = signal(false);
+  addressFormAttempted = signal(false);
+  setNewAddressAsDefault = signal(true);
+  provinces = signal<Psgc[]>([]);
+  citiesMunicipalities = signal<PsgcCityMunicipality[]>([]);
+  isLoadingProvinces = signal(false);
+  isLoadingCities = signal(false);
+  newAddress = signal({
+    addressLine: '',
+    province: null as Psgc | null,
+    cityMunicipality: null as PsgcCityMunicipality | null,
+  });
 
   userId = computed(() => this.authService.currentUser()?.id || '');
   userName = computed(() => {
@@ -126,7 +197,12 @@ export class CheckoutPage implements OnInit {
   userPhone = linkedSignal(() => this.authService.currentUser()?.contactNo || '');
   userAddress = linkedSignal(() => {
     const addr = this.checkoutStore.shippingAddress();
-    return addr ? `${addr.addressLine}, ${addr.barangay ? addr.barangay + ', ' : ''}${addr.cityMunicipality}, ${addr.province}, ${addr.country?.name || 'Philippines'}` : '';
+    if (!addr) return '';
+    const parts = [addr.addressLine];
+    parts.push(addr.cityMunicipality);
+    if (addr.province) parts.push(addr.province);
+    parts.push(addr.country?.name || 'Philippines');
+    return parts.join(', ');
   });
 
   userCompanyOverride = linkedSignal({
@@ -138,6 +214,13 @@ export class CheckoutPage implements OnInit {
     const override = this.userCompanyOverride();
     return override || fromStore;
   });
+  defaultShippingAddressId = computed(() => this.checkoutStore.customerProfile()?.defaultShippingAddressId || null);
+  addressOptions = computed(() =>
+    this.checkoutStore.addresses().map((address) => ({
+      label: this.buildAddressLabel(address),
+      value: address,
+    }))
+  );
 
   items = signal<CartItem[]>([]);
 
@@ -145,11 +228,6 @@ export class CheckoutPage implements OnInit {
     id: 'delivery',
     method: 'Company Delivery',
     charge: 150.0,
-  };
-
-  payment: PaymentMethodProp = {
-    id: 'PAY_CARD',
-    method: 'Credit/Debit Card',
   };
 
   activePromo = {
@@ -163,14 +241,14 @@ export class CheckoutPage implements OnInit {
     effect(() => {
       const cartItems = this.cartStore.items().filter(i => i.selected);
       const warehouse = this.checkoutStore.selectedWarehouse();
-      
+
       const updatedItems = cartItems.map(i => {
         let warning = '';
         if (warehouse) {
             const variationStock = this.checkoutStore.variationStocks().find(v => v.id === i.variationId);
             const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
             const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
-            
+
             if (availableGood < i.quantity) {
                 warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
             }
@@ -189,7 +267,7 @@ export class CheckoutPage implements OnInit {
           stock: 0
         };
       });
-      
+
       this.items.set(updatedItems);
     });
 
@@ -201,20 +279,7 @@ export class CheckoutPage implements OnInit {
         };
     });
 
-    effect(() => {
-        const pm = this.checkoutStore.paymentMethod();
-        if (pm) {
-            this.payment = {
-                id: pm as string,
-                method: pm as string
-            };
-        } else {
-            this.payment = {
-                id: '',
-                method: 'Select Payment Method'
-            };
-        }
-    });
+
 
     effect(() => {
         const user = this.authService.currentUser();
@@ -228,8 +293,10 @@ export class CheckoutPage implements OnInit {
 
     effect(() => {
         const addresses = this.checkoutStore.addresses();
+        const profile = this.checkoutStore.customerProfile();
         if (addresses.length > 0 && !this.checkoutStore.shippingAddress()) {
-          this.checkoutStore.setShippingAddress(addresses[0]);
+          const defaultAddr = addresses.find((a) => a.id === profile?.defaultShippingAddressId);
+          this.checkoutStore.setShippingAddress(defaultAddr || addresses[0]);
         }
     });
 
@@ -244,14 +311,14 @@ export class CheckoutPage implements OnInit {
     effect(() => {
         const selectedItems = this.cartStore.items().filter(i => i.selected);
         const itemIds = selectedItems.map(i => i.variationId);
-        
+
         if (itemIds.length > 0) {
             this.checkoutStore.loadVariationStocks(itemIds);
-            
+
             this.checkoutStore.loadPickupAvailability(
-                selectedItems.map(i => ({ 
-                    variationId: i.variationId, 
-                    quantity: i.quantity 
+                selectedItems.map(i => ({
+                    variationId: i.variationId,
+                    quantity: i.quantity
                 }))
             );
         }
@@ -260,6 +327,9 @@ export class CheckoutPage implements OnInit {
 
   ngOnInit() {
     this.titleService.setTitle('Checkout');
+    // Pre-fetch PSGC addresses quietly into the cache
+    this.loadProvinces();
+    this.loadAllCities();
   }
 
   navigateToPreviousPage() {
@@ -286,10 +356,6 @@ export class CheckoutPage implements OnInit {
     }
   }
 
-  onEditInfo() {
-    this.showAddressDialog.set(true);
-  }
-
   onChangeFulfillment() {
     this.showFulfillmentDialog.set(true);
   }
@@ -302,20 +368,20 @@ export class CheckoutPage implements OnInit {
     alert('Promo code management will be implemented soon.');
   }
 
-  filterAddresses(event: { query: string }) {
-    const query = event.query.toLowerCase();
-    const allAddresses = this.checkoutStore.addresses().map(addr => 
-      `${addr.addressLine}, ${addr.barangay ? addr.barangay + ', ' : ''}${addr.cityMunicipality}, ${addr.province}, ${addr.country?.name || 'Philippines'}`
-    );
-    
-    this.filteredAddresses.set(
-      allAddresses.filter(a => a.toLowerCase().includes(query))
-    );
-  }
-
   selectAddress(address: Address) {
     this.checkoutStore.setShippingAddress(address);
-    this.showAddressDialog.set(false);
+  }
+
+  isDefaultAddress(address: Address): boolean {
+    return this.defaultShippingAddressId() === address.id;
+  }
+
+  setAddressAsDefault(address: Address, event?: Event) {
+    event?.stopPropagation();
+    const userId = this.userId();
+    if (!userId || this.isDefaultAddress(address)) return;
+
+    this.checkoutStore.setDefaultShippingAddress({ userId, addressId: address.id });
   }
 
   selectWarehouse(warehouse: Warehouse) {
@@ -335,14 +401,10 @@ export class CheckoutPage implements OnInit {
         return;
     }
 
-    if (!this.payment.id) {
-        alert('Please select a payment method.');
-        return;
-    }
+    const channel = this.selectedChannel();
 
-    const insufficientItems = this.items().filter(i => i.warning);
-    if (insufficientItems.length > 0) {
-        alert('Some items have insufficient stock in the selected warehouse. Please adjust your order or select a different warehouse.');
+    if (!channel) {
+        alert('Please select a specific payment channel to proceed.');
         return;
     }
 
@@ -350,16 +412,172 @@ export class CheckoutPage implements OnInit {
       warehouseId: selectedWarehouse.id,
       shippingAddress: this.userAddress(),
       shippingMethod: this.checkoutStore.fulfillmentMethod(),
-      items: this.items().map((i) => ({ 
-        variationId: i.variationId, 
-        quantity: i.qty 
+      items: this.items().map((i) => ({
+        variationId: i.variationId,
+        quantity: i.qty
       })),
       customerEmail: this.userEmail(),
       customerPhone: this.userPhone(),
+      paymentMethodType: channel.type,
+      channelCode: channel.code,
     };
 
-    console.log('API Payload Generated:', JSON.stringify(payload, null, 2));
-
     this.checkoutStore.placeOrder(payload);
+  }
+
+  selectPaymentType(type: PaymentMethodType) {
+    this.selectedPaymentType.set(type);
+    this.selectedChannel.set(null); // reset specific channel when switching categories
+  }
+
+  selectChannel(channel: XenditPaymentChannel) {
+    if (this.isChannelDisabled(channel)) return;
+    this.selectedChannel.set(channel);
+  }
+
+  isChannelDisabled(ch: XenditPaymentChannel): boolean {
+    if (!ch.maxLimit) return false;
+    return this.total > ch.maxLimit;
+  }
+
+  getChannelTooltip(ch: XenditPaymentChannel): string {
+    if (this.isChannelDisabled(ch)) {
+        return `This method supports up to ₱${(ch.maxLimit || 0).toLocaleString()}. Your total is ₱${this.total.toLocaleString()}.`;
+    }
+    return '';
+  }
+
+  get activePaymentGroup() {
+    return this.paymentGroups.find(g => g.type === this.selectedPaymentType()) ?? null;
+  }
+
+  // --- New Address Form Methods ---
+
+  openNewAddressForm() {
+    this.showNewAddressForm.set(true);
+    this.loadProvinces();
+    this.loadAllCities();
+  }
+
+  closeNewAddressForm() {
+    this.showNewAddressForm.set(false);
+    this.addressFormAttempted.set(false);
+    this.setNewAddressAsDefault.set(true);
+    this.newAddress.set({
+      addressLine: '',
+      province: null,
+      cityMunicipality: null,
+    });
+    this.citiesMunicipalities.set([]);
+  }
+
+  private loadProvinces() {
+    this.isLoadingProvinces.set(true);
+    this.addressApi.getProvinces().subscribe({
+      next: (data) => {
+        this.provinces.set(data);
+        this.isLoadingProvinces.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to load provinces:', err);
+        this.isLoadingProvinces.set(false);
+      },
+    });
+  }
+
+  private loadAllCities() {
+    this.isLoadingCities.set(true);
+    this.addressApi.getCitiesMunicipalities().subscribe({
+      next: (data) => {
+        this.citiesMunicipalities.set(data);
+        this.isLoadingCities.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to load cities:', err);
+        this.isLoadingCities.set(false);
+      },
+    });
+  }
+
+  onProvinceChange(province: Psgc | null) {
+    const current = this.newAddress();
+    this.newAddress.set({ ...current, province, cityMunicipality: null });
+
+    if (province) {
+      this.isLoadingCities.set(true);
+      this.addressApi.getCitiesMunicipalities(province.code).subscribe({
+        next: (data) => {
+          this.citiesMunicipalities.set(data);
+          this.isLoadingCities.set(false);
+        },
+        error: () => this.isLoadingCities.set(false),
+      });
+    } else {
+      this.loadAllCities();
+    }
+  }
+
+  onCityChange(city: PsgcCityMunicipality | null) {
+    const current = this.newAddress();
+    let nextProvince = current.province;
+
+    if (city && !nextProvince && city.province) {
+      const match = this.provinces().find((p) => p.name === city.province);
+      if (match) {
+        nextProvince = match;
+      }
+    }
+
+    this.newAddress.set({
+      ...current,
+      cityMunicipality: city,
+      province: nextProvince,
+    });
+  }
+
+  updateNewAddressField(field: 'addressLine', value: string) {
+    this.newAddress.update(addr => ({ ...addr, [field]: value }));
+  }
+
+  isAddressLineInvalid(): boolean {
+    return this.addressFormAttempted() && !this.newAddress().addressLine.trim();
+  }
+
+  isCityMunicipalityInvalid(): boolean {
+    return this.addressFormAttempted() && !this.newAddress().cityMunicipality;
+  }
+
+  get canSaveAddress(): boolean {
+    const addr = this.newAddress();
+    return !!(addr.addressLine && addr.cityMunicipality);
+  }
+
+  saveNewAddress() {
+    const userId = this.userId();
+    const addr = this.newAddress();
+    this.addressFormAttempted.set(true);
+    if (!userId || !addr.addressLine.trim() || !addr.cityMunicipality) return;
+
+    this.checkoutStore.createAddress({
+      userId,
+      address: {
+        addressLine: addr.addressLine,
+        province: addr.province?.name,
+        provinceCode: addr.province?.code,
+        cityMunicipality: addr.cityMunicipality.name,
+        cityMunicipalityCode: addr.cityMunicipality.code,
+        countryId: 1,
+      },
+      setAsDefault: this.setNewAddressAsDefault(),
+    });
+    this.closeNewAddressForm();
+  }
+
+  private buildAddressLabel(address: Address): string {
+    const parts = [address.addressLine];
+    parts.push(address.cityMunicipality);
+    if (address.province) parts.push(address.province);
+    parts.push(address.country?.name || 'Philippines');
+    return parts.join(', ');
   }
 }

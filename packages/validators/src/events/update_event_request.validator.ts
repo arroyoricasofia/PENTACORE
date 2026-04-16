@@ -7,7 +7,7 @@ export const UpdateEventRequestSchema = z.object({
     promotionEnd: z.coerce.date().optional(),
     eventStart: z.coerce.date().optional(),
     eventEnd: z.coerce.date().optional(),
-    status: z.nativeEnum(PromotionStatus).optional(),
+    status: z.enum(PromotionStatus).optional(),
     bannerUrls: z.string().optional().nullable(),
     couponIds: z.array(z.string()).optional(),
 })

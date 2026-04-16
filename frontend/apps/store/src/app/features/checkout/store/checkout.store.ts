@@ -9,8 +9,8 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import { pipe, switchMap, tap } from 'rxjs';
-import { CheckoutApi } from '../services/checkout-api';
+import { map, of, pipe, switchMap, tap } from 'rxjs';
+import { CheckoutApi, type CustomerOrderResponse } from '../services/checkout-api';
 import { UserApi } from '../../user/services/user-api/user-api';
 import { Address, CustomerProfile, DeliveryMethod, PaymentMethod, Variation, Warehouse } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
@@ -31,14 +31,46 @@ export interface CheckoutState {
   isLoadingAddresses: boolean;
   isLoadingStocks: boolean;
   isLoadingPickupAvailability: boolean;
+  isSavingAddress: boolean;
+  isSettingDefaultAddress: boolean;
   isSubmitting: boolean;
   error: string | null;
 }
 
+const mapCustomerProfile = (input: unknown): CustomerProfile | null => {
+  const source = input as Record<string, unknown>;
+  const rawProfile = (source['data'] as Record<string, unknown> | undefined) ?? source;
+
+  if (!rawProfile || typeof rawProfile !== 'object') {
+    return null;
+  }
+
+  return {
+    id: Number(rawProfile['id']) || 0,
+    userId: String(rawProfile['userId'] || rawProfile['user_id'] || ''),
+    xenditCustomerId: (rawProfile['xenditCustomerId'] || rawProfile['xendit_customer_id'] || null) as string | null,
+    companyName: (rawProfile['companyName'] || rawProfile['company_name'] || null) as string | null,
+    defaultDeliveryMethod: (rawProfile['defaultDeliveryMethod'] || rawProfile['default_delivery_method'] || null) as DeliveryMethod | null,
+    defaultPaymentMethod: (rawProfile['defaultPaymentMethod'] || rawProfile['default_payment_method'] || null) as PaymentMethod | null,
+    defaultShippingAddressId: (rawProfile['defaultShippingAddressId'] || rawProfile['default_shipping_address_id'] || null) as string | null,
+    defaultBillingAddressId: (rawProfile['defaultBillingAddressId'] || rawProfile['default_billing_address_id'] || null) as string | null,
+    walletBalance: Number(rawProfile['walletBalance'] || rawProfile['wallet_balance'] || 0),
+    shippingAddress: (rawProfile['shippingAddress'] || rawProfile['shipping_address'] || null) as Address | null,
+    billingAddress: (rawProfile['billingAddress'] || rawProfile['billing_address'] || null) as Address | null,
+    createdAt: (rawProfile['createdAt'] || rawProfile['created_at'] || null) as string | null,
+    updatedAt: (rawProfile['updatedAt'] || rawProfile['updated_at'] || null) as string | null,
+  };
+};
+
+const extractOrderResponse = (input: unknown): CustomerOrderResponse => {
+  const source = input as Record<string, unknown>;
+  return (source['data'] as CustomerOrderResponse | undefined) ?? (input as CustomerOrderResponse);
+};
+
 const initialState: CheckoutState = {
   shippingAddress: null,
   billingAddress: null,
-  fulfillmentMethod: DeliveryMethod.DELIVERY,
+  fulfillmentMethod: DeliveryMethod.PICKUP,
   paymentMethod: null,
   selectedWarehouse: null,
   addresses: [],
@@ -49,6 +81,8 @@ const initialState: CheckoutState = {
   isLoadingAddresses: false,
   isLoadingStocks: false,
   isLoadingPickupAvailability: false,
+  isSavingAddress: false,
+  isSettingDefaultAddress: false,
   isSubmitting: false,
   error: null,
 };
@@ -76,7 +110,7 @@ export const CheckoutStore = signalStore(
       });
       return Array.from(warehouseMap.values());
     }),
-    
+
     suggestedWarehouse: computed(() => {
         const variations = store.variationStocks() || [];
         if (variations.length === 0) return null;
@@ -102,13 +136,27 @@ export const CheckoutStore = signalStore(
 
     warehousesWithStockStatus: computed(() => {
         const pickupAvailability = store.pickupAvailability();
-        
+
         return pickupAvailability.map(p => ({
             warehouse: p.warehouse,
             isFullyStocked: p.status === 'FULL',
             hasAnyStock: p.status !== 'NONE'
         }));
     })
+  })),
+  withMethods((store) => ({
+    setFulfillmentMethod: (method: DeliveryMethod) => {
+        patchState(store, { fulfillmentMethod: method });
+        if (method === DeliveryMethod.DELIVERY) {
+            patchState(store, { selectedWarehouse: store.suggestedWarehouse() });
+        }
+    },
+    setShippingAddress: (address: Address) => patchState(store, { shippingAddress: address }),
+    setBillingAddress: (address: Address | null) => patchState(store, { billingAddress: address }),
+    setPaymentMethod: (method: PaymentMethod | null) => patchState(store, { paymentMethod: method }),
+    setSelectedWarehouse: (warehouse: Warehouse | null) => patchState(store, { selectedWarehouse: warehouse }),
+    setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items }),
+    reset: () => patchState(store, initialState)
   })),
   withMethods((store, checkoutApi = inject(CheckoutApi), userApi = inject(UserApi), router = inject(Router)) => ({
     loadAddresses: rxMethod<string>(
@@ -130,28 +178,19 @@ export const CheckoutStore = signalStore(
           userApi.getCustomer(userId).pipe(
             tapResponse({
               next: (res) => {
-                const source = (res.data || res) as unknown as Record<string, unknown>;
+                const source = res as unknown as Record<string, unknown>;
                 const rawProfile = source['customerProfile'] as Record<string, unknown> | undefined;
-                
                 if (!rawProfile) return;
 
-                const profile: CustomerProfile = {
-                    id: Number(rawProfile['id']) || 0,
-                    userId: String(rawProfile['userId'] || rawProfile['user_id'] || ''),
-                    xenditCustomerId: (rawProfile['xenditCustomerId'] || rawProfile['xendit_customer_id'] || null) as string | null,
-                    companyName: (rawProfile['companyName'] || rawProfile['company_name'] || null) as string | null,
-                    defaultDeliveryMethod: (rawProfile['defaultDeliveryMethod'] || rawProfile['default_delivery_method'] || null) as DeliveryMethod | null,
-                    defaultPaymentMethod: (rawProfile['defaultPaymentMethod'] || rawProfile['default_payment_method'] || null) as PaymentMethod | null,
-                    defaultShippingAddressId: (rawProfile['defaultShippingAddressId'] || rawProfile['default_shipping_address_id'] || null) as string | null,
-                    defaultBillingAddressId: (rawProfile['defaultBillingAddressId'] || rawProfile['default_billing_address_id'] || null) as string | null,
-                    walletBalance: Number(rawProfile['walletBalance'] || rawProfile['wallet_balance'] || 0),
-                    shippingAddress: (rawProfile['shippingAddress'] || rawProfile['shipping_address'] || null) as Address | null,
-                    billingAddress: (rawProfile['billingAddress'] || rawProfile['billing_address'] || null) as Address | null,
-                    createdAt: (rawProfile['createdAt'] || rawProfile['created_at'] || null) as string | null,
-                    updatedAt: (rawProfile['updatedAt'] || rawProfile['updated_at'] || null) as string | null,
-                };
-                
+                const profile = mapCustomerProfile(rawProfile);
+                if (!profile) return;
+
                 patchState(store, { customerProfile: profile });
+
+                // Set default fulfillment from profile if available, otherwise it stays at PICKUP (the new default)
+                if (profile.defaultDeliveryMethod) {
+                  store.setFulfillmentMethod(profile.defaultDeliveryMethod);
+                }
               },
               error: (err: unknown) => {
                 patchState(store, { error: (err as Error).message });
@@ -187,27 +226,82 @@ export const CheckoutStore = signalStore(
         )
       )
     ),
-    setFulfillmentMethod: (method: DeliveryMethod) => {
-        patchState(store, { fulfillmentMethod: method });
-        if (method === DeliveryMethod.DELIVERY) {
-            patchState(store, { selectedWarehouse: store.suggestedWarehouse() });
-        }
-    },
-    setShippingAddress: (address: Address) => patchState(store, { shippingAddress: address }),
-    setBillingAddress: (address: Address | null) => patchState(store, { billingAddress: address }),
-    setPaymentMethod: (method: PaymentMethod | null) => patchState(store, { paymentMethod: method }),
-    setSelectedWarehouse: (warehouse: Warehouse | null) => patchState(store, { selectedWarehouse: warehouse }),
-    setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items }),
-    
+    setDefaultShippingAddress: rxMethod<{ userId: string; addressId: string }>(
+      pipe(
+        tap(() => patchState(store, { isSettingDefaultAddress: true, error: null })),
+        switchMap(({ userId, addressId }) =>
+          userApi.setDefaultShippingAddress(userId, addressId).pipe(
+            tapResponse({
+              next: (res) => {
+                const profile = mapCustomerProfile(res);
+                const selected = store.addresses().find((address) => address.id === addressId) ?? store.shippingAddress();
+                patchState(store, {
+                  customerProfile: profile ?? store.customerProfile(),
+                  shippingAddress: selected ?? null,
+                  isSettingDefaultAddress: false,
+                });
+              },
+              error: (err: unknown) =>
+                patchState(store, {
+                  error: (err as Error).message,
+                  isSettingDefaultAddress: false,
+                }),
+            })
+          )
+        )
+      )
+    ),
+
+    createAddress: rxMethod<{ userId: string; address: Omit<import('@pentacore/validators').AddressDto, 'userId'>; setAsDefault: boolean }>(
+      pipe(
+        tap(() => patchState(store, { isSavingAddress: true, error: null })),
+        switchMap(({ userId, address, setAsDefault }) =>
+          userApi.storeAddress(userId, address).pipe(
+            switchMap((res) => {
+              if (!setAsDefault) {
+                return of({ newAddress: res, profile: null as CustomerProfile | null });
+              }
+
+              return userApi.setDefaultShippingAddress(userId, res.id).pipe(
+                map((profileRes) => ({
+                  newAddress: res,
+                  profile: mapCustomerProfile(profileRes),
+                }))
+              );
+            }),
+            tapResponse({
+              next: (res) => {
+                const newAddr = res.newAddress;
+                patchState(store, {
+                  addresses: [...store.addresses(), newAddr],
+                  shippingAddress: newAddr,
+                  customerProfile: res.profile ?? store.customerProfile(),
+                  isSavingAddress: false,
+                });
+              },
+              error: (err: unknown) => patchState(store, { error: (err as Error).message, isSavingAddress: false }),
+            })
+          )
+        )
+      )
+    ),
+
     placeOrder: rxMethod<CustomerOrderCreateRequest>(
         pipe(
             tap(() => patchState(store, { isSubmitting: true, error: null })),
-            switchMap((payload) => 
+            switchMap((payload) =>
                 checkoutApi.createOrder(payload).pipe(
                     tapResponse({
-                        next: () => {
+                        next: (res) => {
                             patchState(store, { isSubmitting: false });
-                            router.navigate(['/account/orders']);
+                            // If Xendit returned a payment URL, redirect the browser to the payment gateway.
+                            const order = extractOrderResponse(res);
+                            const paymentUrl = order?.paymentUrl;
+                            if (paymentUrl) {
+                                window.location.href = paymentUrl;
+                            } else {
+                                router.navigate(['/account/orders']);
+                            }
                         },
                         error: (err: unknown) => patchState(store, { error: (err as Error).message, isSubmitting: false })
                     })

@@ -4,6 +4,14 @@ import { Variation, Warehouse } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Observable } from 'rxjs';
 
+export interface CustomerOrderResponse {
+  id: string;
+  trackingId?: string;
+  paymentUrl?: string | null;
+  totalAmount?: string;
+  shippingMethod?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -20,7 +28,7 @@ export class CheckoutApi {
     return this.http.post<{warehouse: Warehouse, status: 'FULL' | 'PARTIAL' | 'NONE' }[]>(`variations/pickup-availability`, { items: requirements });
   }
 
-  createOrder(payload: CustomerOrderCreateRequest): Observable<{ data: unknown; message: string }> {
-    return this.http.post<{ data: unknown; message: string }>('customer-orders', payload);
+  createOrder(payload: CustomerOrderCreateRequest): Observable<CustomerOrderResponse> {
+    return this.http.post<CustomerOrderResponse>('customer-orders', payload);
   }
 }

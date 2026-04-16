@@ -2,6 +2,8 @@ import { type AddressDto, type AddressUpdateRequest } from '@pentacore/validator
 import Address from '#models/address'
 import logger from '@adonisjs/core/services/logger'
 import Country from '#models/country'
+import PsgcProvince from '#models/psgc_province'
+import PsgcCityMunicipality from '#models/psgc_city_municipality'
 
 export class AddressService {
   async getCountries() {
@@ -34,10 +36,10 @@ export class AddressService {
       userId: request.userId,
       countryId,
       addressLine: request.addressLine,
-      province: request.province,
-      provinceCode: request.provinceCode,
+      province: request.province ?? null,
+      provinceCode: request.provinceCode ?? null,
       cityMunicipality: request.cityMunicipality,
-      cityMunicipalityCode: request.cityMunicipalityCode,
+      cityMunicipalityCode: request.cityMunicipalityCode ?? null,
       barangay: request.barangay,
       barangayCode: request.barangayCode,
       postalCode: request.postalCode,
@@ -83,5 +85,19 @@ export class AddressService {
       })
       throw new Error('Failed to update address')
     }
+  }
+
+  async getProvinces() {
+    logger.info('Fetching provinces from local PSGC cache')
+    return await PsgcProvince.query().orderBy('name', 'asc')
+  }
+
+  async getCitiesMunicipalities(provinceCode?: string) {
+    logger.info('Fetching cities/municipalities from local PSGC cache', { provinceCode })
+    const query = PsgcCityMunicipality.query().orderBy('name', 'asc')
+    if (provinceCode) {
+      query.where('province_code', provinceCode)
+    }
+    return await query
   }
 }

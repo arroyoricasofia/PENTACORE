@@ -192,3 +192,8 @@ export * from './wallets/withdraw_wallet_request.validator.js'
 // Payments
 export * from './payments/create_payment_request_options.validator.js'
 export * from './payments/create_refund_request.validator.js'
+
+// Payment approvals
+export * from './payment_approvals/payment_approvals_index_request.validator.js'
+export * from './payment_approvals/payment_approvals_decision_request.validator.js'
+

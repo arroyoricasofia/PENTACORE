@@ -39,7 +39,7 @@ export default class WalletsController {
 
     const validateRequest = TopUpWalletRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
-      logger.warn('Wallet top-up validation failed', { errors: validateRequest.error.issues })
+      logger.warn(`Wallet top-up validation failed ${validateRequest.error.message}`)
       return response.badRequest({
         message: 'Invalid top-up request',
         errors: validateRequest.error.issues,
@@ -47,14 +47,13 @@ export default class WalletsController {
     }
 
     try {
-      const result = await this.wallets.topUp(
-        user.id,
-        validateRequest.data.amount,
-        validateRequest.data.channelCode
-      )
+      const customerName = `${user.firstName} ${user.lastName}`.trim()
+      const result = await this.wallets.topUp(user.id, customerName, validateRequest.data)
       logger.info('Wallet top-up initiated successfully', {
         userId: user.id,
         xenditId: result.id,
+        paymentMethodType: validateRequest.data.paymentMethodType,
+        channelCode: validateRequest.data.channelCode,
       })
       return response.ok({
         message: 'Successfully initiated wallet top-up',

@@ -134,6 +134,16 @@ export const routes: Routes = [
           import('./features/customers/customers.routes').then(m => m.CUSTOMERS_ROUTES),
       },
       {
+        path: 'payment-approvals',
+        loadChildren: () =>
+          import('./features/payment-approvals/payment-approval.routes').then(m => m.PAYMENT_APPROVAL_ROUTES),
+      },
+      {
+        path: 'orders/payment-approvals',
+        redirectTo: 'payment-approvals',
+        pathMatch: 'full',
+      },
+      {
         path: 'orders',
         loadChildren: () => import('./features/orders/orders.routes').then(m => m.ORDERS_ROUTES),
       },
@@ -141,10 +151,10 @@ export const routes: Routes = [
         path: 'chat',
         loadChildren: () => import('./features/chat/chat.routes').then(m => m.CHAT_ROUTES),
       },
-      {
-        path: 'calls',
-        loadChildren: () => import('./features/calls/calls.routes').then(m => m.CALLS_ROUTES),
-      },
+      // {
+      //   path: 'calls',
+      //   loadChildren: () => import('./features/calls/calls.routes').then(m => m.CALLS_ROUTES),
+      // },
       {
         path: 'settings',
         loadChildren: () =>

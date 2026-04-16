@@ -28,7 +28,7 @@ export default class Address extends BaseModel {
   declare cityMunicipalityCode: string | null
 
   @column()
-  declare province: string
+  declare province: string | null
 
   @column()
   declare provinceCode: string | null

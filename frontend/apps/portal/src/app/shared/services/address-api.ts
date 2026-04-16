@@ -19,10 +19,11 @@ export class AddressApiService {
     return this.http.get<Psgc[]>(`${this.base}/provinces`);
   }
 
-  getCitiesMunicipalities(provinceCode: string): Observable<PsgcCityMunicipality[]> {
-    return this.http.get<PsgcCityMunicipality[]>(
-      `${this.base}/provinces/${provinceCode}/cities-municipalities`
-    );
+  getCitiesMunicipalities(provinceCode?: string): Observable<PsgcCityMunicipality[]> {
+    const url = provinceCode
+      ? `${this.base}/provinces/${provinceCode}/cities-municipalities`
+      : `${this.base}/cities-municipalities`;
+    return this.http.get<PsgcCityMunicipality[]>(url);
   }
 
   getBarangays(cityMunicipalityCode: string): Observable<Psgc[]> {

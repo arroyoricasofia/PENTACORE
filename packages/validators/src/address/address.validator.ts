@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const AddressDtoSchema = z.object({
   userId: z.string(),
   addressLine: z.string().trim(),
-  province: z.string().trim(),
+  province: z.string().trim().optional(),
   provinceCode: z.string().trim().optional(),
   cityMunicipality: z.string().trim(),
   cityMunicipalityCode: z.string().trim().optional(),

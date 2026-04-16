@@ -9,7 +9,6 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { CustomerOrdersApiService } from '../../../services/customer-orders-api';
-import { QuotationsApiService } from '../../../services/quotations-api';
 import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
 import { MessageModule } from 'primeng/message';
 
@@ -47,7 +46,6 @@ interface MappedOrderItem {
 export class QuotationDetailsPage implements OnInit {
   private titleService = inject(Title);
   private customerOrdersApi = inject(CustomerOrdersApiService);
-  private quotationsApi = inject(QuotationsApiService);
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -59,7 +57,7 @@ export class QuotationDetailsPage implements OnInit {
   orderId: string | null = null;
   order: QuotationDetail | null = null;
   loading = false;
-  
+
   readonly CustomerOrderStatus = CustomerOrderStatus;
   Number = Number;
 
@@ -108,7 +106,7 @@ export class QuotationDetailsPage implements OnInit {
       next: (res) => {
         try {
           const orderData = (res as Record<string, unknown>)['data'] ?? res;
-          
+
           if (!orderData || typeof orderData !== 'object') {
              this.loading = false;
              return;
@@ -116,10 +114,10 @@ export class QuotationDetailsPage implements OnInit {
 
           this.order = orderData as unknown as QuotationDetail;
           this.status = this.order.status || 'PENDING';
-          
+
           // Cast items to the local detail interface to ensure property visibility
           const orderItems = (this.order.items || []) as unknown as QuotationItemDetail[];
-          
+
           this.items = orderItems.map(item => ({
             qty: item.quantity,
             unit: item.variation?.product?.measurement || 'pcs',
@@ -180,42 +178,6 @@ export class QuotationDetailsPage implements OnInit {
               severity: 'error',
               summary: 'Error',
               detail: 'Failed to cancel order.',
-            });
-            this.loading = false;
-          }
-        });
-      },
-    });
-  }
-
-  confirmPayment(): void {
-    this.confirmationService.confirm({
-      message: 'Are you sure you want to confirm payment for this order? This will reserve stocks and proceed to fulfillment.',
-      header: 'Confirm Payment',
-      icon: 'pi pi-check-circle',
-      acceptLabel: 'Yes, confirm payment',
-      rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-primary',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => {
-        if (!this.orderId) return;
-        this.loading = true;
-        this.quotationsApi.confirm(this.orderId).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Payment Confirmed',
-              detail: 'The payment has been confirmed and stocks are now reserved.',
-              life: 4000,
-            });
-            this.fetchQuotation();
-          },
-          error: (err) => {
-            console.error('Failed to confirm payment', err);
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error',
-              detail: 'Failed to confirm payment.',
             });
             this.loading = false;
           }

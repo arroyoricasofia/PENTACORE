@@ -175,4 +175,45 @@ export class CustomerCartItemsService {
     await cartItem.delete()
     logger.info('Item %d removed from user %s cart', cartItemId, userId)
   }
+
+  /**
+   * Reduces or removes items from the cart based on ordered variations and quantities.
+   * If ordered quantity is >= cart quantity, the item is removed.
+   */
+  async removeItemsByVariations(
+    userId: string,
+    items: { variationId: number; quantity: number }[],
+    trx?: any
+  ) {
+    logger.info('Cleaning up cart for user %s based on %d ordered items', userId, items.length)
+
+    for (const item of items) {
+      const cartItem = await CartItem.query({ client: trx })
+        .where('user_id', userId)
+        .where('variation_id', item.variationId)
+        .first()
+
+      if (cartItem) {
+        cartItem.useTransaction(trx)
+        if (cartItem.quantity <= item.quantity) {
+          logger.info(
+            'Removing cart item for variation %d (ordered %d, had %d)',
+            item.variationId,
+            item.quantity,
+            cartItem.quantity
+          )
+          await cartItem.delete()
+        } else {
+          logger.info(
+            'Reducing cart item quantity for variation %d by %d (was %d)',
+            item.variationId,
+            item.quantity,
+            cartItem.quantity
+          )
+          cartItem.quantity -= item.quantity
+          await cartItem.save()
+        }
+      }
+    }
+  }
 }

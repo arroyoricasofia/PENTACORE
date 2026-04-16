@@ -1,0 +1,189 @@
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { TableModule, TableLazyLoadEvent } from 'primeng/table';
+import { SelectModule } from 'primeng/select';
+import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
+import { MessageModule } from 'primeng/message';
+import { PaginatorModule } from 'primeng/paginator';
+import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
+import { PaymentApprovalStatus, PaymentApprovalType } from '@pentacore/models';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import {
+  PaymentApprovalRecord,
+  PaymentApprovalsApiService,
+} from '../../services/payment-approvals.api';
+
+@Component({
+  selector: 'app-payment-approvals-page',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    TableModule,
+    SelectModule,
+    ButtonModule,
+    TagModule,
+    MessageModule,
+    PaginatorModule,
+    ConfirmDialogModule,
+  ],
+  providers: [ConfirmationService],
+  templateUrl: './payment-approvals-page.html',
+  styleUrl: './payment-approvals-page.scss',
+})
+export class PaymentApprovalsPage implements OnInit {
+  private readonly title = inject(Title);
+  private readonly api = inject(PaymentApprovalsApiService);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly confirmationService = inject(ConfirmationService);
+
+  approvals: PaymentApprovalRecord[] = [];
+  loading = false;
+  page = 1;
+  first = 0;
+  rows = 10;
+  total = 0;
+  loadError = '';
+
+  selectedType?: PaymentApprovalType;
+  selectedStatus?: PaymentApprovalStatus;
+  readonly PaymentApprovalStatus = PaymentApprovalStatus;
+
+  readonly typeOptions = Object.values(PaymentApprovalType).map((value) => ({
+    label: this.formatEnum(value),
+    value,
+  }));
+
+  readonly statusOptions = Object.values(PaymentApprovalStatus).map((value) => ({
+    label: this.formatEnum(value),
+    value,
+  }));
+
+  ngOnInit() {
+    this.title.setTitle('Payment Approvals | Pentacore');
+    this.load();
+  }
+
+  load() {
+    this.page = Math.floor(this.first / this.rows) + 1;
+    this.loading = true;
+    this.loadError = '';
+
+    this.api
+      .getAll({
+        page: this.page,
+        pageSize: this.rows,
+        targetType: this.selectedType,
+        status: this.selectedStatus,
+      })
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          this.approvals = Array.isArray(res?.data) ? res.data : [];
+          this.total = Number(res?.meta?.total ?? this.approvals.length);
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.approvals = [];
+          this.total = 0;
+          this.loadError = 'Failed to load payment approvals. Please try again.';
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  onPageChange(event: TableLazyLoadEvent) {
+    const oldRows = this.rows;
+    this.rows = event.rows ?? this.rows;
+    this.first = event.first ?? 0;
+
+    // Reset pagination if page size changed
+    if (oldRows !== this.rows) {
+      this.first = 0;
+    }
+
+    this.load();
+  }
+
+
+  applyFilters() {
+    this.first = 0;
+    this.page = 1;
+    this.load();
+  }
+
+  clearFilters() {
+    this.selectedType = undefined;
+    this.selectedStatus = undefined;
+    this.first = 0;
+    this.page = 1;
+    this.load();
+  }
+
+  approve(item: PaymentApprovalRecord) {
+    this.confirmationService.confirm({
+      message: `Are you sure you want to <b>APPROVE</b> this payment request? This action cannot be undone.`,
+      header: 'Confirm Approval',
+      icon: 'pi pi-exclamation-triangle',
+      rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
+      acceptButtonProps: { label: 'Confirm Approve', severity: 'success' },
+      accept: () => {
+        this.decide(item.id, PaymentApprovalStatus.APPROVED);
+      },
+    });
+  }
+
+  openDetails(item: PaymentApprovalRecord) {
+    this.router.navigate(['/payment-approvals', item.id], {
+      state: { approval: item },
+    });
+  }
+
+  statusSeverity(status: PaymentApprovalStatus) {
+    switch (status) {
+      case PaymentApprovalStatus.APPROVED:
+        return 'success';
+      case PaymentApprovalStatus.REJECTED:
+        return 'danger';
+      default:
+        return 'warn';
+    }
+  }
+
+  private decide(id: string, decision: PaymentApprovalStatus.APPROVED | PaymentApprovalStatus.REJECTED) {
+    this.loading = true;
+    this.api
+      .decide(id, { decision })
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: () => this.load(),
+        error: () => {
+          this.loadError = 'Failed to apply decision. Please try again.';
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  public formatEnum(value: string): string {
+    return value
+      .split('_')
+      .map((chunk) => chunk[0].toUpperCase() + chunk.slice(1))
+      .join(' ');
+  }
+}

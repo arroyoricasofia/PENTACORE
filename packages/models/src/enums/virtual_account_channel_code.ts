@@ -1,0 +1,11 @@
+export enum VirtualAccountChannelCode {
+  BDO = 'BDO',
+  BPI = 'BPI',
+  UNIONBANK = 'UNIONBANK',
+  METROBANK = 'METROBANK',
+  RCBC = 'RCBC',
+  PNB = 'PNB',
+  SECURITY_BANK = 'SECURITY_BANK',
+  CHINABANK = 'CHINABANK',
+  EASTWEST = 'EASTWEST',
+}

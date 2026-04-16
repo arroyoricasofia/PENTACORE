@@ -3,7 +3,7 @@ import { RefundType } from '@pentacore/models'
 
 export const RefundRequestCreateSchema = z.object({
   orderId: z.string().uuid(),
-  refundType: z.nativeEnum(RefundType),
+  refundType: z.enum(RefundType),
   reason: z.string().min(1).max(1000),
   items: z.array(z.object({
     orderItemId: z.coerce.number().positive(),

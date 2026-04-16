@@ -31,15 +31,18 @@ import { PhysicalCountReportItemFactory } from '#database/factories/physical_cou
 import { PhysicalCountVarianceFactory } from '#database/factories/physical_count_variance_factory'
 import { StockMovementFactory } from '#database/factories/stock_movement_factory'
 import { CustomerProfileFactory } from '#database/factories/customer_profile_factory'
+import { PaymentApprovalFactory } from '#database/factories/payment_approval_factory'
 import type Product from '#models/product'
 import Permission from '#models/permission'
 import Country from '#models/country'
+import CustomerOrder from '#models/customer_order'
 import {
   StockSourceType,
   CustomerOrderStatus,
   WarehouseReleaseQueueStatus,
 } from '@pentacore/models'
 import { DateTime } from 'luxon'
+import { randomUUID } from 'node:crypto'
 
 export default class MainSeeder extends BaseSeeder {
   async run() {
@@ -143,30 +146,30 @@ export default class MainSeeder extends BaseSeeder {
     )
 
     const subCategoryNames = [
-      '3mm Marine Plywood',
-      '6mm Marine Plywood',
-      '9mm Marine Plywood',
-      '12mm Marine Plywood',
-      '18mm Laminated Plywood',
-      '25mm Laminated Plywood',
-      'Oak Hardwood',
-      'Mahogany Hardwood',
-      'Pine Softwood',
-      'Cedar Softwood',
-      '0.4mm PVC Edge',
-      '1mm PVC Edge',
-      '2mm ABS Edge',
-      'Walnut Veneer Edge',
-      '3mm ABS Edge',
-      'Cherry Veneer Edge',
-      'Structural Grade A',
-      'Structural Grade B',
-      'Decorative Gloss',
-      'Decorative Matte',
-      'Melamine White',
-      'Melamine Black',
-      'Birch Plywood',
-      'Eucalyptus Plywood',
+      '3mm MDF Board',
+      '6mm MDF Board',
+      '9mm MDF Board',
+      '12mm MDF Board',
+      '18mm Particle Board',
+      '25mm Particle Board',
+      'Oak HDF Board',
+      'Mahogany HDF Board',
+      'Pine OSB Board',
+      'Cedar OSB Board',
+      '0.4mm Melamine Board',
+      '1mm Melamine Board',
+      '2mm Laminates',
+      'Walnut Veneer Board',
+      '3mm Laminates',
+      'Cherry Veneer Board',
+      'Blockboard A',
+      'Blockboard B',
+      'Hardboard Gloss',
+      'Hardboard Matte',
+      'White Acrylic Sheet',
+      'Black Acrylic Sheet',
+      'Birch MDF Board',
+      'Eucalyptus MDF Board',
     ]
 
     const subCategories = await Promise.all(
@@ -232,26 +235,26 @@ export default class MainSeeder extends BaseSeeder {
     // 7. Products (20 total), Images, Variations
     // -------------------------------------------------------
     const productData = [
-      { name: 'Marine Plywood 4x8', categoryIndex: 0, subCategoryIndex: 0 },
-      { name: 'Marine Plywood 4x4', categoryIndex: 0, subCategoryIndex: 1 },
-      { name: 'Marine Plywood 2x8', categoryIndex: 0, subCategoryIndex: 2 },
-      { name: 'Marine Plywood 12mm', categoryIndex: 0, subCategoryIndex: 3 },
-      { name: 'Laminated Plywood 18mm', categoryIndex: 1, subCategoryIndex: 4 },
-      { name: 'Laminated Plywood 25mm', categoryIndex: 1, subCategoryIndex: 5 },
-      { name: 'Oak Hardwood Sheet', categoryIndex: 2, subCategoryIndex: 6 },
-      { name: 'Mahogany Hardwood Sheet', categoryIndex: 2, subCategoryIndex: 7 },
-      { name: 'Pine Softwood Board', categoryIndex: 3, subCategoryIndex: 8 },
-      { name: 'Cedar Softwood Board', categoryIndex: 3, subCategoryIndex: 9 },
-      { name: 'PVC Edge Banding 0.4mm', categoryIndex: 6, subCategoryIndex: 10 },
-      { name: 'PVC Edge Banding 1mm', categoryIndex: 6, subCategoryIndex: 11 },
-      { name: 'ABS Edge Banding 2mm', categoryIndex: 8, subCategoryIndex: 12 },
-      { name: 'ABS Edge Banding 3mm', categoryIndex: 8, subCategoryIndex: 14 },
+      { name: 'MDF Board 4x8', categoryIndex: 0, subCategoryIndex: 0 },
+      { name: 'MDF Board 4x4', categoryIndex: 0, subCategoryIndex: 1 },
+      { name: 'MDF Board 2x8', categoryIndex: 0, subCategoryIndex: 2 },
+      { name: 'MDF Board 12mm', categoryIndex: 0, subCategoryIndex: 3 },
+      { name: 'Particle Board 18mm', categoryIndex: 1, subCategoryIndex: 4 },
+      { name: 'Particle Board 25mm', categoryIndex: 1, subCategoryIndex: 5 },
+      { name: 'Oak HDF Board Sheet', categoryIndex: 2, subCategoryIndex: 6 },
+      { name: 'Mahogany HDF Board Sheet', categoryIndex: 2, subCategoryIndex: 7 },
+      { name: 'Pine OSB Board Board', categoryIndex: 3, subCategoryIndex: 8 },
+      { name: 'Cedar OSB Board Board', categoryIndex: 3, subCategoryIndex: 9 },
+      { name: 'Melamine Board Edge Banding 0.4mm', categoryIndex: 6, subCategoryIndex: 10 },
+      { name: 'Melamine Board Edge Banding 1mm', categoryIndex: 6, subCategoryIndex: 11 },
+      { name: 'Laminates Edge Banding 2mm', categoryIndex: 8, subCategoryIndex: 12 },
+      { name: 'Laminates Edge Banding 3mm', categoryIndex: 8, subCategoryIndex: 14 },
       { name: 'Walnut Veneer Edge', categoryIndex: 9, subCategoryIndex: 13 },
       { name: 'Cherry Veneer Edge', categoryIndex: 9, subCategoryIndex: 15 },
-      { name: 'Structural Plywood Grade A', categoryIndex: 4, subCategoryIndex: 16 },
-      { name: 'Structural Plywood Grade B', categoryIndex: 4, subCategoryIndex: 17 },
-      { name: 'Birch Plywood 18mm', categoryIndex: 1, subCategoryIndex: 22 },
-      { name: 'Eucalyptus Plywood 12mm', categoryIndex: 0, subCategoryIndex: 23 },
+      { name: 'Blockboard Grade A', categoryIndex: 4, subCategoryIndex: 16 },
+      { name: 'Blockboard Grade B', categoryIndex: 4, subCategoryIndex: 17 },
+      { name: 'Birch MDF Board 18mm', categoryIndex: 1, subCategoryIndex: 22 },
+      { name: 'Eucalyptus MDF Board 12mm', categoryIndex: 0, subCategoryIndex: 23 },
     ]
 
     const products: Product[] = []
@@ -277,8 +280,13 @@ export default class MainSeeder extends BaseSeeder {
 
       // Create variations for product
       const variations = await Promise.all(
-        [0, 1].map(() =>
-          VariationFactory.merge({ productId: product.id, imageId: images[0].id }).create()
+        [0, 1].map((variationIndex) =>
+          VariationFactory.merge({
+            productId: product.id,
+            imageId: images[0].id,
+            name: `${pd.name} - Variant ${variationIndex + 1}`,
+            sku: `VAR-${product.id}-${variationIndex + 1}`,
+          }).create()
         )
       )
 
@@ -471,6 +479,44 @@ export default class MainSeeder extends BaseSeeder {
           }).create()
         }
       }
+    }
+
+    // -------------------------------------------------------
+    // 14. Manual Approvals Dummy Data
+    // -------------------------------------------------------
+    // 14a. Pending Customer Order Payments
+    for (const targetedCase of targetedCases) {
+      if (targetedCase.status === CustomerOrderStatus.PENDING_PAYMENT) {
+        const pendingOrders = await CustomerOrder.query()
+          .where('status', CustomerOrderStatus.PENDING_PAYMENT)
+          .limit(3)
+
+        for (const order of pendingOrders) {
+          await PaymentApprovalFactory.apply('pending_customer_order')
+            .merge({
+              targetId: order.id,
+              requestedByUserId: order.userId,
+            })
+            .create()
+        }
+      }
+    }
+
+    // 14b. Wallet Cash-In approvals from Webhook
+    for (let i = 0; i < 5; i++) {
+      const customer = customerUsers[i % customerUsers.length]
+      await PaymentApprovalFactory.apply('pending_wallet_cash_in')
+        .merge({
+          targetId: `topup-${randomUUID()}`,
+          requestedByUserId: customer.id,
+          metadata: {
+            userId: customer.id,
+            amount: (i + 1) * 500, // 500, 1000, 1500...
+            referenceId: `topup-${randomUUID()}`,
+            type: 'WALLET_TOPUP',
+          },
+        })
+        .create()
     }
 
     console.log('Database seeded successfully!')

@@ -7,6 +7,7 @@ interface MenuItem {
   icon: string;
   label: string;
   routerLink?: string | unknown[];
+  exact?: boolean;
   queryParams?: Record<string, string>;
   children?: MenuItem[];
   isOpen?: boolean;
@@ -102,6 +103,12 @@ export class Sidebar {
           label: 'Orders',
           icon: 'pi pi-fw pi-shopping-bag',
           routerLink: '/orders',
+          exact: true,
+        },
+        {
+          label: 'Payment Approvals',
+          icon: 'pi pi-fw pi-verified',
+          routerLink: '/payment-approvals',
         },
         {
           label: 'Customers',
@@ -114,11 +121,11 @@ export class Sidebar {
       label: 'Communication',
       icon: 'pi pi-fw pi-comment',
       children: [
-        {
-          label: 'Calls',
-          icon: 'pi pi-fw pi-phone',
-          routerLink: '/calls',
-        },
+        // {
+        //   label: 'Calls',
+        //   icon: 'pi pi-fw pi-phone',
+        //   routerLink: '/calls',
+        // },
         {
           label: 'Chat',
           icon: 'pi pi-fw pi-comments',
