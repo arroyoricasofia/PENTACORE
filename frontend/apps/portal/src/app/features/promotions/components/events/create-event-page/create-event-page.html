@@ -273,3 +273,20 @@
   (couponsLinked)="onCouponsLinked($event)"
 >
 </app-link-coupons-modal>
+
+<p-drawer
+  [(visible)]="showCreateCouponDrawer"
+  position="right"
+  header="Create New Coupon"
+  [style]="{ width: '100vw', maxWidth: '600px' }"
+  styleClass="coupon-drawer"
+>
+  @if (showCreateCouponDrawer) {
+    <app-create-coupons-page
+      [isEmbedded]="true"
+      (saved)="onCouponCreated($event)"
+      (cancelled)="showCreateCouponDrawer = false"
+    >
+    </app-create-coupons-page>
+  }
+</p-drawer>

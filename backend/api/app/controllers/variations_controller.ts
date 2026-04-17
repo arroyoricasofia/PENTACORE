@@ -23,8 +23,15 @@ export default class VariationsController {
       return response.badRequest(validateProductId.error)
     }
 
-    const variations = await this.variations.getVariations(validateProductId.data)
-    return response.ok({ data: variations })
+    try {
+      const variations = await this.variations.getVariations(validateProductId.data)
+      return response.ok({ data: variations })
+    } catch (error) {
+      logger.error('Error in VariationsController.index', error)
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to fetch variations' })
+    }
   }
 
   async show({ params, request, response }: HttpContext) {
@@ -50,13 +57,20 @@ export default class VariationsController {
       return response.badRequest(validateIncludeDeleted.error)
     }
 
-    const variation = await this.variations.getVariation(
-      validateProductId.data,
-      validateId.data,
-      validateIncludeDeleted.data
-    )
+    try {
+      const variation = await this.variations.getVariation(
+        validateProductId.data,
+        validateId.data,
+        validateIncludeDeleted.data
+      )
 
-    return response.ok({ data: variation })
+      return response.ok({ data: variation })
+    } catch (error) {
+      logger.error('Error in VariationsController.show', error)
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to fetch variation' })
+    }
   }
 
   async store({ params, request, response }: HttpContext) {
@@ -74,11 +88,23 @@ export default class VariationsController {
       return response.badRequest(validateRequest.error)
     }
 
-    const variation = await this.variations.createVariation(
-      validateProductId.data,
-      validateRequest.data
-    )
-    return response.created({ data: variation })
+    try {
+      const variation = await this.variations.createVariation(
+        validateProductId.data,
+        validateRequest.data
+      )
+      return response.created({ data: variation })
+    } catch (error) {
+      logger.error('Error in VariationsController.store', error)
+      if (error.code === '23505') {
+        return response
+          .status(409)
+          .send({ message: 'A variation with this name or SKU already exists.' })
+      }
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to create variation' })
+    }
   }
 
   async update({ params, request, response }: HttpContext) {
@@ -101,12 +127,24 @@ export default class VariationsController {
       return response.badRequest(validateRequest.error)
     }
 
-    const variation = await this.variations.updateVariation(
-      validateProductId.data,
-      validateId.data,
-      validateRequest.data
-    )
-    return response.ok({ data: variation })
+    try {
+      const variation = await this.variations.updateVariation(
+        validateProductId.data,
+        validateId.data,
+        validateRequest.data
+      )
+      return response.ok({ data: variation })
+    } catch (error) {
+      logger.error('Error in VariationsController.update', error)
+      if (error.code === '23505') {
+        return response
+          .status(409)
+          .send({ message: 'A variation with this name or SKU already exists.' })
+      }
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to update variation' })
+    }
   }
 
   async destroy({ params, response }: HttpContext) {
@@ -124,8 +162,15 @@ export default class VariationsController {
       return response.badRequest(validateId.error)
     }
 
-    await this.variations.deleteVariation(validateProductId.data, validateId.data)
-    return response.noContent()
+    try {
+      await this.variations.deleteVariation(validateProductId.data, validateId.data)
+      return response.noContent()
+    } catch (error) {
+      logger.error('Error in VariationsController.destroy', error)
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to delete variation' })
+    }
   }
 
   async restore({ params, response }: HttpContext) {
@@ -143,8 +188,15 @@ export default class VariationsController {
       return response.badRequest(validateId.error)
     }
 
-    await this.variations.restoreVariation(validateProductId.data, validateId.data)
-    return response.ok({ message: 'Variation restored successfully' })
+    try {
+      await this.variations.restoreVariation(validateProductId.data, validateId.data)
+      return response.ok({ message: 'Variation restored successfully' })
+    } catch (error) {
+      logger.error('Error in VariationsController.restore', error)
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to restore variation' })
+    }
   }
 
   async setImage({ params, response }: HttpContext) {
@@ -168,12 +220,19 @@ export default class VariationsController {
       return response.badRequest(validateImageId.error)
     }
 
-    await this.variations.setImage(
-      validateProductId.data,
-      validateVariationId.data,
-      validateImageId.data
-    )
-    return response.ok({ message: 'Variation image updated successfully' })
+    try {
+      await this.variations.setImage(
+        validateProductId.data,
+        validateVariationId.data,
+        validateImageId.data
+      )
+      return response.ok({ message: 'Variation image updated successfully' })
+    } catch (error) {
+      logger.error('Error in VariationsController.setImage', error)
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to set variation image' })
+    }
   }
 
   async removeImage({ params, response }: HttpContext) {
@@ -191,8 +250,15 @@ export default class VariationsController {
       return response.badRequest(validateVariationId.error)
     }
 
-    await this.variations.removeImage(validateProductId.data, validateVariationId.data)
-    return response.ok({ message: 'Variation image removed successfully' })
+    try {
+      await this.variations.removeImage(validateProductId.data, validateVariationId.data)
+      return response.ok({ message: 'Variation image removed successfully' })
+    } catch (error) {
+      logger.error('Error in VariationsController.removeImage', error)
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to remove variation image' })
+    }
   }
 
   async setPrice({ params, request, response }: HttpContext) {
@@ -216,12 +282,19 @@ export default class VariationsController {
       return response.badRequest(validateRequest.error)
     }
 
-    const variation = await this.variations.setPrice(
-      validateProductId.data,
-      validateId.data,
-      validateRequest.data
-    )
-    return response.ok({ data: variation })
+    try {
+      const variation = await this.variations.setPrice(
+        validateProductId.data,
+        validateId.data,
+        validateRequest.data
+      )
+      return response.ok({ data: variation })
+    } catch (error) {
+      logger.error('Error in VariationsController.setPrice', error)
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to set variation price' })
+    }
   }
 
   async toggleAvailability({ params, response }: HttpContext) {
@@ -239,11 +312,18 @@ export default class VariationsController {
       return response.badRequest(validateId.error)
     }
 
-    const variation = await this.variations.toggleAvailability(
-      validateProductId.data,
-      validateId.data
-    )
-    return response.ok({ data: variation })
+    try {
+      const variation = await this.variations.toggleAvailability(
+        validateProductId.data,
+        validateId.data
+      )
+      return response.ok({ data: variation })
+    } catch (error) {
+      logger.error('Error in VariationsController.toggleAvailability', error)
+      return response
+        .status(error.status || 500)
+        .send({ message: error.message || 'Failed to toggle variation availability' })
+    }
   }
 
   async getStocks({ request, response }: HttpContext) {

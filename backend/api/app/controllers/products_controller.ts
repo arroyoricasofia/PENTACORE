@@ -36,8 +36,24 @@ export default class ProductsController {
       return response.badRequest(validateParams.error)
     }
 
-    const product = await this.products.createProduct(validateParams.data)
-    return response.created({ data: product })
+    try {
+      const product = await this.products.createProduct(validateParams.data)
+      return response.created({ data: product })
+    } catch (error) {
+      logger.error('Error creating product', error)
+      // Postgres unique violation error code
+      if (error.code === '23505') {
+        return response
+          .status(409)
+          .send({ message: 'A product or variation with this exact name or SKU already exists.' })
+      }
+      if (error.status) {
+        return response.status(error.status).send({ message: error.message })
+      }
+      return response
+        .status(500)
+        .send({ message: error.message || 'An unexpected error occurred during product creation.' })
+    }
   }
 
   async show({ params, request, response }: HttpContext) {

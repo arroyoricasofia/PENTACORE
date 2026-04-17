@@ -285,16 +285,24 @@
           <!-- SRP: read-only display / editable input -->
           <td>
             @if (isEditing(variant)) {
-              <p-inputnumber
-                [(ngModel)]="editDraft.srp"
-                mode="currency"
-                currency="PHP"
-                locale="en-PH"
-                [min]="0"
-                [maxFractionDigits]="2"
-                class="price-input"
-                [disabled]="editSaving"
-              />
+              <div class="flex flex-col gap-1">
+                <p-inputnumber
+                  [(ngModel)]="editDraft.srp"
+                  mode="currency"
+                  currency="PHP"
+                  locale="en-PH"
+                  [min]="0"
+                  [maxFractionDigits]="2"
+                  class="price-input"
+                  [class.ng-invalid]="isPriceInvalid"
+                  [class.ng-dirty]="isPriceInvalid"
+                  [disabled]="editSaving"
+                  id="srpInput"
+                />
+                @if (isPriceInvalid) {
+                  <small class="p-error block mt-1" id="srpError">SRP must be higher than Sale Price.</small>
+                }
+              </div>
             } @else {
               <span class="priceDisplay">{{ formatPrice(variant.srp) }}</span>
             }
@@ -303,16 +311,26 @@
           <!-- Sale Price: read-only display / editable input -->
           <td>
             @if (isEditing(variant)) {
-              <p-inputnumber
-                [(ngModel)]="editDraft.price"
-                mode="currency"
-                currency="PHP"
-                locale="en-PH"
-                [min]="0"
-                [maxFractionDigits]="2"
-                class="price-input"
-                [disabled]="editSaving"
-              />
+              <div class="flex flex-col gap-1">
+                <p-inputnumber
+                  [(ngModel)]="editDraft.price"
+                  mode="currency"
+                  currency="PHP"
+                  locale="en-PH"
+                  [min]="0"
+                  [maxFractionDigits]="2"
+                  class="price-input"
+                  [class.ng-invalid]="isPriceInvalid"
+                  [class.ng-dirty]="isPriceInvalid"
+                  [disabled]="editSaving"
+                  id="salePriceInput"
+                />
+                @if (isPriceInvalid) {
+                  <small class="p-error block mt-1" id="salePriceError">
+                    {{ editDraft.price !== null && editDraft.srp === null ? 'SRP is required when Sale Price is set.' : 'Sale Price must be less than SRP.' }}
+                  </small>
+                }
+              </div>
             } @else {
               <span class="priceDisplay">{{ formatPrice(variant.price) }}</span>
             }
@@ -336,8 +354,9 @@
                 tooltipPosition="top"
                 (onClick)="saveEdit(variant)"
                 [loading]="editSaving"
-                [disabled]="!isDirty(variant) || editSaving"
+                [disabled]="!isDirty(variant) || editSaving || isPriceInvalid"
                 class="row-action-btn"
+                id="savePriceBtn"
               />
               <p-button
                 icon="pi pi-times"

@@ -114,6 +114,10 @@ export class CouponsDetailsPage implements OnInit {
     });
   }
 
+  goToEdit(): void {
+    this.router.navigate(['/promotions/coupons', this.couponId, 'edit']);
+  }
+
   goBack(): void {
     this.router.navigate(['/promotions/coupons']);
   }

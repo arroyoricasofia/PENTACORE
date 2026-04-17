@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Component, OnInit, Input, Output, EventEmitter, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ReactiveFormsModule,
@@ -21,8 +21,12 @@ import { ConfirmationService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CouponApiService } from '../../../services/coupon-api';
-import { CreateCouponRequest } from '@pentacore/validators';
-import { CouponType } from '@pentacore/models';
+import { ProductApiService } from '../../../../products/services/product-api';
+import { CategoriesApiService } from '../../../../categories/services/categories-api';
+import { CreateCouponRequest, UpdateValueCouponRequest, UpdatePercentageCouponRequest } from '@pentacore/validators';
+import { CouponType, Coupon, Product, Category, Meta } from '@pentacore/models';
+import { SkeletonModule } from 'primeng/skeleton';
+import { forkJoin, finalize, timeout, Observable } from 'rxjs';
 
 function dateRangeValidator(s: string, e: string) {
   return (g: AbstractControl): ValidationErrors | null => {
@@ -64,6 +68,11 @@ export interface CouponPayload {
   totalRedemptions: boolean;
   enableImmediately: boolean;
 }
+
+interface SelectOption {
+  label: string;
+  value: string;
+}
 @Component({
   selector: 'app-create-coupons-page',
   imports: [
@@ -78,6 +87,7 @@ export interface CouponPayload {
     DatePickerModule,
     ConfirmDialogModule,
     MessageModule,
+    SkeletonModule,
   ],
   providers: [ConfirmationService],
   templateUrl: './create-coupons-page.html',
@@ -87,6 +97,7 @@ export class CreateCouponsPage implements OnInit {
   private titleService = inject(Title);
 
   @Input() mode: 'create' | 'edit' = 'create';
+  @Input() isEmbedded = false;
   @Output() cancelled = new EventEmitter<void>();
   @Output() saved = new EventEmitter<CouponPayload>();
 
@@ -99,6 +110,12 @@ export class CreateCouponsPage implements OnInit {
   formSubmitted = false;
   returnUrl = '/promotions/coupons';
   apiError: string | null = null;
+  formLoading = false;
+  couponId: string | null = null;
+
+  private productApi = inject(ProductApiService);
+  private categoryApi = inject(CategoriesApiService);
+  private cdr = inject(ChangeDetectorRef);
 
   linkedProducts: string[] = [
     'Oak Marine Laminated Plywood',
@@ -131,17 +148,9 @@ export class CreateCouponsPage implements OnInit {
     { label: 'Fixed Amount Discount', value: 'value' },
   ];
 
-  categoryOptions = [
-    { label: 'Plywood', value: 'plywood' },
-    { label: 'Hardware', value: 'hardware' },
-    { label: 'Paint', value: 'paint' },
-  ];
+  categoryOptions: SelectOption[] = [];
 
-  productOptions = [
-    { label: 'Oak Marine Laminated Plywood', value: 'Oak Marine Laminated Plywood' },
-    { label: 'White Gray Marble Laminated Plywood', value: 'White Gray Marble Laminated Plywood' },
-    { label: 'Narra Solid Plywood', value: 'Narra Solid Plywood' },
-  ];
+  productOptions: SelectOption[] = [];
 
   eligibilityTypes = [
     { label: 'Event-based', value: 'event' },
@@ -163,23 +172,32 @@ export class CreateCouponsPage implements OnInit {
     return this.form.get('validityMode')?.value;
   }
   ngOnInit(): void {
-    this.titleService.setTitle('Create Coupon | Pentacore');
+    this.couponId = this.route.snapshot.paramMap.get('coupon-id');
+    if (this.couponId) {
+      this.mode = 'edit';
+    }
+
     this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/promotions/coupons';
 
+    if (!this.isEmbedded) {
+      this.titleService.setTitle(`${this.mode === 'edit' ? 'Edit' : 'Create'} Coupon | Pentacore`);
+    }
+
+    this.initForm();
+    this.loadInitialData();
+  }
+
+  private initForm(): void {
     this.form = this.fb.group(
       {
-        // Basic
         couponCode: ['', Validators.required],
         couponType: [null, Validators.required],
-        // Discount
         discountValue: [null, [Validators.required, Validators.min(0.01)]],
         discountCap: [null],
         minimumPurchaseValue: [null],
-        // Applicability
         applyToCategory: [null],
         applyToProducts: [null],
         applyToAllProducts: [false],
-        // Eligibility
         eligibilityType: ['event'],
         eventName: [''],
         eventStartDate: [null],
@@ -193,17 +211,13 @@ export class CreateCouponsPage implements OnInit {
         ageTrigger: ['birthday'],
         minimumAge: [null],
         oneTimeUseAge: [false],
-        // Validity
         validityMode: ['duration'],
         durationDays: [null],
         validityStart: [null],
         validityEnd: [null],
-        // Points
         pointsRequired: [null],
-        // Redemption
         redemptionPerUser: [false],
         totalRedemptions: [false],
-        // Status
         enableImmediately: [false],
       },
       {
@@ -213,6 +227,80 @@ export class CreateCouponsPage implements OnInit {
         ],
       }
     );
+  }
+
+  private loadInitialData(): void {
+    console.log('[CreateCouponsPage] Starting loadInitialData...');
+    this.formLoading = true;
+    this.apiError = null;
+
+    const requests: {
+      products: Observable<{ products: Product[]; meta: Meta }>;
+      categories: Observable<Category[]>;
+      coupon?: Observable<Coupon>;
+    } = {
+      products: this.productApi.getAll({ page_size: 100, status: undefined }),
+      categories: this.categoryApi.getAll(),
+    };
+
+    if (this.couponId && this.mode === 'edit') {
+      console.log('[CreateCouponsPage] Adding coupon fetch for ID:', this.couponId);
+      requests['coupon'] = this.couponApi.get(this.couponId);
+    }
+
+    forkJoin(requests)
+      .pipe(
+        timeout(10000),
+        finalize(() => {
+          console.log('[CreateCouponsPage] Loading finalized. Setting formLoading = false.');
+          this.formLoading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (data) => {
+          console.log('[CreateCouponsPage] Data received:', data);
+          this.productOptions = (data.products?.products || []).map((p: Product) => ({
+            label: p.name,
+            value: p.name,
+          }));
+          this.categoryOptions = (data.categories || []).map((c: Category) => ({
+            label: c.name,
+            value: c.name,
+          }));
+
+          if (data.coupon) {
+            this.patchForm(data.coupon);
+          }
+        },
+        error: (err) => {
+          console.error('[CreateCouponsPage] Error loading initial data:', err);
+          this.apiError = err.name === 'TimeoutError' 
+            ? 'The server took too long to respond. Please check your connection and try again.'
+            : 'Failed to load form data. Please refresh the page.';
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  private patchForm(coupon: Coupon): void {
+    const isPercentage = coupon.couponType === CouponType.PERCENTAGE;
+    const discountVal = isPercentage
+      ? parseFloat(coupon.percentageCoupon?.percentage || '0') * 100
+      : parseFloat(coupon.valueCoupon?.value || '0');
+
+    this.form.patchValue({
+      couponCode: coupon.code,
+      couponType: coupon.couponType.toLowerCase(),
+      discountValue: discountVal,
+      discountCap: coupon.maximumDiscount ? parseFloat(coupon.maximumDiscount) : null,
+      minimumPurchaseValue: coupon.minimumPurchaseAmount
+        ? parseFloat(coupon.minimumPurchaseAmount)
+        : null,
+      validityMode: 'dates',
+      validityStart: new Date(coupon.validityStart),
+      validityEnd: new Date(coupon.validityEnd),
+    });
   }
 
   isInvalid(field: string): boolean {
@@ -268,40 +356,91 @@ export class CreateCouponsPage implements OnInit {
     const raw = this.form.value as CouponPayload;
     const baseDto = {
       code: raw.couponCode || '',
-      name: raw.couponCode || '', 
-      validityStart: (raw.validityStart || raw.eventStartDate || new Date()),
-      validityEnd: (raw.validityEnd || raw.eventEndDate || new Date()),
+      name: raw.couponCode || '',
+      validityStart: raw.validityStart || raw.eventStartDate || new Date(),
+      validityEnd: raw.validityEnd || raw.eventEndDate || new Date(),
       minimumPurchaseAmount: raw.minimumPurchaseValue || 0,
       maximumDiscount: raw.discountCap || null,
     };
 
+    if (this.mode === 'edit' && this.couponId) {
+      this.saveUpdate(raw, baseDto);
+    } else {
+      this.saveCreate(raw, baseDto);
+    }
+  }
+
+  private saveCreate(raw: CouponPayload, baseDto: {
+    code: string;
+    name: string;
+    validityStart: Date;
+    validityEnd: Date;
+    minimumPurchaseAmount: number;
+    maximumDiscount: number | null;
+  }): void {
     let dto: CreateCouponRequest;
     if (raw.couponType === 'percentage') {
       dto = {
         ...baseDto,
         couponType: CouponType.PERCENTAGE,
         percentage: (raw.discountValue || 0) / 100,
-      };
+      } as CreateCouponRequest;
     } else {
       dto = {
         ...baseDto,
         couponType: CouponType.VALUE,
         value: raw.discountValue || 0,
-      };
+      } as CreateCouponRequest;
     }
 
-    console.log('Submitting coupon payload:', dto);
-
     this.couponApi.create(dto).subscribe({
-      next: () => {
-        console.log('Coupon saved successfully');
-        this.router.navigateByUrl(this.returnUrl);
-      },
-      error: (err) => {
-        console.error('Error saving coupon', err);
-        this.apiError = err.error?.message || 'Failed to create coupon. Please try again.';
-      },
+      next: () => this.handleSaveSuccess(),
+      error: (err) => this.handleSaveError(err, 'create'),
     });
+  }
+
+  private saveUpdate(raw: CouponPayload, baseDto: {
+    code: string;
+    name: string;
+    validityStart: Date;
+    validityEnd: Date;
+    minimumPurchaseAmount: number;
+    maximumDiscount: number | null;
+  }): void {
+    if (!this.couponId) return;
+
+    if (raw.couponType === 'percentage') {
+      const dto: UpdatePercentageCouponRequest = {
+        ...baseDto,
+        percentage: (raw.discountValue || 0) / 100,
+      };
+      this.couponApi.updatePercentageCoupon(this.couponId, dto).subscribe({
+        next: () => this.handleSaveSuccess(),
+        error: (err) => this.handleSaveError(err, 'update'),
+      });
+    } else {
+      const dto: UpdateValueCouponRequest = {
+        ...baseDto,
+        value: raw.discountValue || 0,
+      };
+      this.couponApi.updateValueCoupon(this.couponId, dto).subscribe({
+        next: () => this.handleSaveSuccess(),
+        error: (err) => this.handleSaveError(err, 'update'),
+      });
+    }
+  }
+
+  private handleSaveSuccess(): void {
+    if (this.isEmbedded) {
+      this.saved.emit(this.form.getRawValue());
+    } else {
+      this.router.navigateByUrl(this.returnUrl);
+    }
+  }
+
+  private handleSaveError(err: { error?: { message?: string }; message?: string }, action: string): void {
+    console.error(`Error ${action}ing coupon`, err);
+    this.apiError = err.error?.message || err.message || `Failed to ${action} coupon. Please try again.`;
   }
 
   onCancel(): void {
@@ -314,10 +453,20 @@ export class CreateCouponsPage implements OnInit {
         rejectLabel: 'Keep editing',
         acceptButtonStyleClass: 'p-button-danger',
         rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-        accept: () => this.router.navigateByUrl(this.returnUrl),
+        accept: () => {
+          if (this.isEmbedded) {
+            this.cancelled.emit();
+          } else {
+            this.router.navigateByUrl(this.returnUrl);
+          }
+        },
       });
     } else {
-      this.router.navigateByUrl(this.returnUrl);
+      if (this.isEmbedded) {
+        this.cancelled.emit();
+      } else {
+        this.router.navigateByUrl(this.returnUrl);
+      }
     }
   }
 

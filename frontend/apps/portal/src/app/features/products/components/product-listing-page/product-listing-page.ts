@@ -164,6 +164,25 @@ export class ProductListingPage implements OnInit {
     return this.editingVariationId === variant.id;
   }
 
+  get isPriceInvalid(): boolean {
+    const srp = this.editDraft.srp;
+    const price = this.editDraft.price;
+
+    // Both must be positive numbers if present (PrimeNG inputnumber handles [min]="0")
+    // but we check comparison only if both are set.
+    if (srp !== null && price !== null) {
+      return srp <= price;
+    }
+
+    // If sale price is set but SRP is not, it should probably be invalid
+    // since sale price implies a discount from an SRP.
+    if (price !== null && srp === null) {
+      return true;
+    }
+
+    return false;
+  }
+
   isDirty(variant: Variation): boolean {
     if (!this.isEditing(variant)) return false;
     return this.editDraft.price !== variant.price || this.editDraft.srp !== variant.srp;
@@ -173,7 +192,11 @@ export class ProductListingPage implements OnInit {
     if (this.imageUploading) return;
     const product = this.store.productInfo();
     if (product && (product.images?.length ?? 0) >= 8) {
-      console.warn('Maximum 8 images allowed');
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Image Limit',
+        detail: 'Maximum 8 images allowed per product.',
+      });
       return;
     }
     this.fileInput.nativeElement.click();
@@ -191,14 +214,21 @@ export class ProductListingPage implements OnInit {
     // Validate file type and size
     const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
     if (!allowedTypes.includes(file.type)) {
-      console.error('Invalid file type');
-      // In a real app we'd trigger a toast notification here
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Invalid File',
+        detail: 'Please select a valid image file (JPG, PNG).',
+      });
       return;
     }
 
     if (file.size > 4 * 1024 * 1024) {
       // 4MB
-      console.error('File size exceeds 4MB');
+      this.messageService.add({
+        severity: 'error',
+        summary: 'File Too Large',
+        detail: 'Image size should not exceed 4MB.',
+      });
       return;
     }
 

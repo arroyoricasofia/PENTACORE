@@ -11,17 +11,37 @@
       </div>
 
       <div class="form-grid">
+        <!-- Error Message -->
+        @if (creationErrorMessage) {
+          <div class="full-width mb-3">
+            <p-message severity="error" icon="pi pi-times-circle" class="w-full">
+              {{ creationErrorMessage }}
+            </p-message>
+          </div>
+        }
+
         <!-- Product Name -->
         <div class="form-field full-width">
           <label class="field-label" for="productName">Product Name <span class="text-red-500">*</span></label>
-          <input
-            id="productName"
-            type="text"
-            pInputText
-            class="w-full"
-            placeholder="e.g., Marine Plywood, Edgeband"
-            [(ngModel)]="productName"
-          />
+          <div style="position: relative;">
+            <input
+              id="productName"
+              type="text"
+              pInputText
+              class="w-full"
+              [class.ng-invalid]="productExists"
+              [class.ng-dirty]="productExists"
+              placeholder="e.g., Marine Plywood, Edgeband"
+              [(ngModel)]="productName"
+              (ngModelChange)="onNameChange($event)"
+            />
+            @if (isCheckingName) {
+              <i class="pi pi-spin pi-spinner" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--p-grey-400);"></i>
+            }
+          </div>
+          @if (productExists) {
+            <small class="p-error block mt-1 text-red-500">A product with this name already exists.</small>
+          }
         </div>
 
         <!-- Category -->

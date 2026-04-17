@@ -22,9 +22,12 @@
     </div>
   </div>
   } @else if (coupon) {
-  <div class="page-header">
-    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
-    <h1 class="page-title">Coupon Information</h1>
+  <div class="page-header" style="justify-content: space-between; display: flex; align-items: center; width: 100%;">
+    <div style="display: flex; align-items: center; gap: 0.5rem;">
+      <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
+      <h1 class="page-title">Coupon Information</h1>
+    </div>
+    <p-button label="Edit" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="goToEdit()" />
   </div>
 
   <div class="card">

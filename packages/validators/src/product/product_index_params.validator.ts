@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 import {ProductStatus} from "@pentacore/models";
 
 export const ProductIndexParamsRawSchema = z.object({
@@ -12,7 +12,7 @@ export const ProductIndexParamsRawSchema = z.object({
       .preprocess(
         (val) => (val === undefined ? undefined : Array.isArray(val) ? val : [val]),
         z.enum([ProductStatus.AVAILABLE, ProductStatus.UNAVAILABLE, ProductStatus.FOR_REVIEW]).array().optional()
-      ),
+      ).optional(),
 })
 
 export const ProductIndexParamsSchema = ProductIndexParamsRawSchema.transform((data) => ({

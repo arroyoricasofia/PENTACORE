@@ -15,8 +15,9 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
-import { ActivatedRoute, Router } from '@angular/router';
 import { LinkCouponsModal, Coupon as LocalCoupon } from '../link-coupons-modal/link-coupons-modal';
+import { CreateCouponsPage, CouponPayload } from '../../coupons/create-coupons-page/create-coupons-page';
+import { DrawerModule } from 'primeng/drawer';
 
 export interface BannerFile {
   file: File;
@@ -39,6 +40,7 @@ function dateRangeValidator(startKey: string, endKey: string) {
 import { CreateEventRequest } from '@pentacore/validators';
 import { EventsApiService } from '../../../services/events-api';
 import { PromotionStatus, Coupon } from '@pentacore/models';
+import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
   selector: 'app-create-event-page',
@@ -51,6 +53,8 @@ import { PromotionStatus, Coupon } from '@pentacore/models';
     CheckboxModule,
     ConfirmDialogModule,
     LinkCouponsModal,
+    DrawerModule,
+    CreateCouponsPage,
   ],
   providers: [ConfirmationService],
   templateUrl: './create-event-page.html',
@@ -92,6 +96,7 @@ export class CreateEventPage implements OnInit {
   // ─── Coupons ───────────────────────────────────────────────────────────────
   linkedCoupons: { code: string; discountValue: string; couponType: string; expiry: string }[] = [];
   showLinkCouponsDialog = false;
+  showCreateCouponDrawer = false;
 
   get linkedCouponCodes(): string[] {
     return this.linkedCoupons.map(c => c.code);
@@ -269,9 +274,23 @@ export class CreateEventPage implements OnInit {
   }
 
   onCreateCoupon(): void {
-    this.router.navigate(['/promotions/coupons/create'], {
-      queryParams: { returnUrl: '/promotions/events/create' },
-    });
+    this.showCreateCouponDrawer = true;
+  }
+
+  onCouponCreated(raw: CouponPayload): void {
+    const isPercentage = raw.couponType === 'percentage';
+    const discountStr = isPercentage 
+      ? raw.discountValue + '%' 
+      : '₱' + (raw.discountValue || 0);
+      
+    this.linkedCoupons = [...this.linkedCoupons, {
+      code: raw.couponCode,
+      discountValue: discountStr,
+      couponType: raw.couponType === 'percentage' ? 'Percentage Discount' : 'Fixed Amount Discount',
+      expiry: raw.validityEnd ? new Date(raw.validityEnd).toLocaleDateString() : 'None'
+    }];
+    this.showCreateCouponDrawer = false;
+    this.form.markAsDirty();
   }
 
   removeCoupon(code: string): void {

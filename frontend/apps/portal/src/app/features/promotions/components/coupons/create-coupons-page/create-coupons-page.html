@@ -1,10 +1,31 @@
-<div class="page-wrapper">
+<div class="page-wrapper" [class.embedded-mode]="isEmbedded">
   <!-- Header -->
+  @if (!isEmbedded) {
   <div class="page-header">
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
-    <h1 class="page-title">Create Coupon</h1>
+    <h1 class="page-title">{{ mode === 'edit' ? 'Edit' : 'Create' }} Coupon</h1>
   </div>
+  }
 
+  @if (apiError) {
+    <div class="mb-4">
+      <p-message severity="error" [text]="apiError" variant="simple" />
+    </div>
+  }
+
+  @if (formLoading) {
+    <div class="coupon-form skeleton-form">
+      @for (i of [1,2,3,4,5]; track i) {
+        <div class="form-section mb-6">
+          <p-skeleton width="12rem" height="1.5rem" styleClass="mb-6" />
+          <div class="field-row">
+            <p-skeleton width="100%" height="2.5rem" />
+            <p-skeleton width="100%" height="2.5rem" />
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
   <form [formGroup]="form" class="coupon-form">
     <!-- ── Basic Information ─────────────────────────────────────────────── -->
     <div class="form-section">
@@ -433,6 +454,7 @@
       />
     </div>
   </form>
+  }
 </div>
 
 <p-confirmDialog />

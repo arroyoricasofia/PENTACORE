@@ -10,6 +10,7 @@ import Variation from '#models/variation'
 import { VariationUpdateRequest } from '@pentacore/validators/variation/variation_update_request.validator.js'
 import Warehouse from '#models/warehouse'
 import ProductImage from '#models/product_image'
+import BusinessException from '#exceptions/business_exception'
 
 @inject()
 export default class VariationsService {
@@ -159,7 +160,7 @@ export default class VariationsService {
 
     if (variation.imageId === imageId) {
       logger.warn(`Variation ${variationId} already has image ${imageId} set`)
-      throw new Error('Variation already has this image set')
+      throw new BusinessException('Variation already has this image set', { status: 400 })
     }
 
     const image = await ProductImage.findOrFail(imageId)
@@ -168,7 +169,9 @@ export default class VariationsService {
       logger.warn(
         `Image ${imageId} does not belong to the same product as variation ${variationId}`
       )
-      throw new Error('Image does not belong to the same product as the variation')
+      throw new BusinessException('Image does not belong to the same product as the variation', {
+        status: 400,
+      })
     }
 
     variation.imageId = image.id
@@ -186,7 +189,7 @@ export default class VariationsService {
 
     if (!variation.imageId) {
       logger.warn(`Variation ${variationId} does not have an image to remove`)
-      throw new Error('Variation does not have an image to remove')
+      throw new BusinessException('Variation does not have an image to remove', { status: 400 })
     }
 
     variation.imageId = null
@@ -247,7 +250,9 @@ export default class VariationsService {
       const foundIds = new Set(values.map((v) => v.id))
       const missing = uniqueIds.filter((id) => !foundIds.has(id))
       logger.error('Unknown attribute value IDs', { missing })
-      throw new Error(`Unknown attribute value IDs: ${missing.join(', ')}`)
+      throw new BusinessException(`Unknown attribute value IDs: ${missing.join(', ')}`, {
+        status: 400,
+      })
     }
 
     // All values belong to an attribute under the product's category
@@ -257,8 +262,9 @@ export default class VariationsService {
         ids: wrongCategory.map((v) => v.id),
         categoryId,
       })
-      throw new Error(
-        `Attribute values do not belong to the product's category: ${wrongCategory.map((v) => v.id).join(', ')}`
+      throw new BusinessException(
+        `Attribute values do not belong to the product's category: ${wrongCategory.map((v) => v.id).join(', ')}`,
+        { status: 400 }
       )
     }
 
@@ -269,7 +275,9 @@ export default class VariationsService {
         logger.error('Multiple values provided for the same attribute', {
           attributeId: v.attributeId,
         })
-        throw new Error(`Multiple values provided for attribute ${v.attributeId}`)
+        throw new BusinessException(`Multiple values provided for attribute ${v.attributeId}`, {
+          status: 400,
+        })
       }
       seenAttributeIds.add(v.attributeId)
     }
@@ -288,8 +296,9 @@ export default class VariationsService {
         required: requiredCount,
         categoryId,
       })
-      throw new Error(
-        `Expected ${requiredCount} attribute values for this category, but got ${values.length}`
+      throw new BusinessException(
+        `Expected ${requiredCount} attribute values for this category, but got ${values.length}`,
+        { status: 400 }
       )
     }
 
@@ -320,7 +329,9 @@ export default class VariationsService {
         variationId: variation.id,
         productId,
       })
-      throw new Error('Variation does not belong to the specified product')
+      throw new BusinessException('Variation does not belong to the specified product', {
+        status: 400,
+      })
     }
   }
 

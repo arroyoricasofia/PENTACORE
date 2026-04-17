@@ -1,20 +1,21 @@
 import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, finalize } from 'rxjs/operators';
 
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { FileUploadModule } from 'primeng/fileupload';
 import { TooltipModule } from 'primeng/tooltip';
-import { DividerModule } from 'primeng/divider';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { TableModule } from 'primeng/table';
 import { DialogModule } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
+import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { CategoriesApiService } from '../../../categories/services/categories-api';
 import { ProductApiService } from '../../services/product-api';
@@ -34,13 +35,12 @@ export interface ProductVariation {
     ButtonModule,
     InputTextModule,
     SelectModule,
-    FileUploadModule,
     TooltipModule,
-    DividerModule,
     ConfirmDialogModule,
     TableModule,
     DialogModule,
     ToastModule,
+    MessageModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './create-product.html',
@@ -49,7 +49,6 @@ export interface ProductVariation {
 export class CreateProduct implements OnInit {
   private titleService = inject(Title);
 
-  private fb = inject(FormBuilder);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
@@ -61,6 +60,12 @@ export class CreateProduct implements OnInit {
   isEditMode = false;
   productId: string | null = null;
   isSubmitting = false;
+  creationErrorMessage: string | null = null;
+
+  // Name uniqueness validation
+  productExists = false;
+  isCheckingName = false;
+  private nameChange$ = new Subject<string>();
 
   showCreatedDialog = false;
 
@@ -89,6 +94,32 @@ export class CreateProduct implements OnInit {
     this.titleService.setTitle('Create Product | Pentacore');
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
     this.productId = this.route.snapshot.queryParamMap.get('id');
+
+    // Subscribe to name changes for uniqueness check
+    this.nameChange$.pipe(
+      debounceTime(500),
+      distinctUntilChanged(),
+      switchMap(name => {
+        if (!name.trim()) {
+          this.productExists = false;
+          return of({ products: [] });
+        }
+        
+        this.isCheckingName = true;
+        this.cdr.detectChanges();
+        
+        return this.productApi.getAll({ query: name.trim() }).pipe(
+          finalize(() => {
+            this.isCheckingName = false;
+            this.cdr.detectChanges();
+          })
+        );
+      })
+    ).subscribe(({ products }) => {
+      const nameToCheck = this.productName.trim().toLowerCase();
+      this.productExists = products.some(p => p.name.toLowerCase() === nameToCheck);
+      this.cdr.detectChanges();
+    });
     
     // Fetch categories
     this.categoriesApi.getAll().subscribe({
@@ -122,6 +153,12 @@ export class CreateProduct implements OnInit {
         console.error('Failed to fetch categories:', err);
       }
     });
+  }
+
+  onNameChange(name: string): void {
+    this.productExists = false; // Reset error immediately while typing
+    this.creationErrorMessage = null; // Reset general error too
+    this.nameChange$.next(name);
   }
 
   private defaultVariations(): ProductVariation[] {
@@ -280,7 +317,20 @@ export class CreateProduct implements OnInit {
   }
 
   isInvalidForSubmit(): boolean {
-    return !this.productName.trim() || !this.selectedCategory || this.variations.length === 0 || this.isAddingVariation || this.editingVariationId !== null;
+    const allVariationsComplete = this.variations.every(v => 
+      this.categoryAttributes.every(attr => v.attrValues[attr.id] !== undefined)
+    );
+
+    return (
+      !this.productName.trim() ||
+      this.productExists ||
+      this.isCheckingName ||
+      !this.selectedCategory ||
+      this.variations.length === 0 ||
+      !allVariationsComplete ||
+      this.isAddingVariation ||
+      this.editingVariationId !== null
+    );
   }
 
   onCreateAndContinue(): void {
@@ -299,6 +349,9 @@ export class CreateProduct implements OnInit {
     };
 
     console.log('Sending Product Create Payload:', payload);
+
+    this.isSubmitting = true;
+    this.creationErrorMessage = null;
 
     if (this.isEditMode && this.productId) {
       // Logic for editing goes here (not built yet)
@@ -320,7 +373,12 @@ export class CreateProduct implements OnInit {
         error: (err) => {
           setTimeout(() => {
             this.isSubmitting = false;
-            this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create product' });
+            this.creationErrorMessage = err.error?.message || err.message || 'Failed to create product';
+            this.messageService.add({ 
+              severity: 'error', 
+              summary: 'Error', 
+              detail: this.creationErrorMessage! 
+            });
             this.cdr.detectChanges();
           });
           console.error(err);
