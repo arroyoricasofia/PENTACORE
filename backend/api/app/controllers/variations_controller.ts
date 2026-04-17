@@ -9,6 +9,7 @@ import {
   WarehouseAvailabilityRequestSchema,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
+import { parseError } from '#helpers/error_narrowing'
 
 @inject()
 export default class VariationsController {
@@ -27,10 +28,11 @@ export default class VariationsController {
       const variations = await this.variations.getVariations(validateProductId.data)
       return response.ok({ data: variations })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.index', error)
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to fetch variations' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to fetch variations' })
     }
   }
 
@@ -66,10 +68,11 @@ export default class VariationsController {
 
       return response.ok({ data: variation })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.show', error)
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to fetch variation' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to fetch variation' })
     }
   }
 
@@ -95,15 +98,16 @@ export default class VariationsController {
       )
       return response.created({ data: variation })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.store', error)
-      if (error.code === '23505') {
+      if (parsedError.code === '23505') {
         return response
           .status(409)
           .send({ message: 'A variation with this name or SKU already exists.' })
       }
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to create variation' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to create variation' })
     }
   }
 
@@ -135,15 +139,16 @@ export default class VariationsController {
       )
       return response.ok({ data: variation })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.update', error)
-      if (error.code === '23505') {
+      if (parsedError.code === '23505') {
         return response
           .status(409)
           .send({ message: 'A variation with this name or SKU already exists.' })
       }
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to update variation' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to update variation' })
     }
   }
 
@@ -166,10 +171,11 @@ export default class VariationsController {
       await this.variations.deleteVariation(validateProductId.data, validateId.data)
       return response.noContent()
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.destroy', error)
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to delete variation' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to delete variation' })
     }
   }
 
@@ -192,10 +198,11 @@ export default class VariationsController {
       await this.variations.restoreVariation(validateProductId.data, validateId.data)
       return response.ok({ message: 'Variation restored successfully' })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.restore', error)
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to restore variation' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to restore variation' })
     }
   }
 
@@ -228,10 +235,11 @@ export default class VariationsController {
       )
       return response.ok({ message: 'Variation image updated successfully' })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.setImage', error)
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to set variation image' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to set variation image' })
     }
   }
 
@@ -254,10 +262,11 @@ export default class VariationsController {
       await this.variations.removeImage(validateProductId.data, validateVariationId.data)
       return response.ok({ message: 'Variation image removed successfully' })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.removeImage', error)
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to remove variation image' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to remove variation image' })
     }
   }
 
@@ -290,10 +299,11 @@ export default class VariationsController {
       )
       return response.ok({ data: variation })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.setPrice', error)
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to set variation price' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to set variation price' })
     }
   }
 
@@ -319,10 +329,11 @@ export default class VariationsController {
       )
       return response.ok({ data: variation })
     } catch (error) {
+      const parsedError = parseError(error)
       logger.error('Error in VariationsController.toggleAvailability', error)
       return response
-        .status(error.status || 500)
-        .send({ message: error.message || 'Failed to toggle variation availability' })
+        .status(parsedError.status || 500)
+        .send({ message: parsedError.message || 'Failed to toggle variation availability' })
     }
   }
 

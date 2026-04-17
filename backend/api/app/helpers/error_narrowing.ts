@@ -4,6 +4,7 @@
 export interface AppError {
   message: string
   code?: string
+  status?: number
   stack?: string
 }
 
@@ -15,11 +16,19 @@ export interface AppError {
  * @returns An AppError object with message and optional code.
  */
 export function parseError(error: unknown): AppError {
+  const getObjectProperty = (obj: object, key: string): unknown => {
+    return (obj as Record<string, unknown>)[key]
+  }
+
   // If it's already an Error instance
   if (error instanceof Error) {
+    const code = getObjectProperty(error, 'code')
+    const status = getObjectProperty(error, 'status')
+
     return {
       message: error.message,
-      code: (error as any).code, // Safe access in this helper to avoid repetition elsewhere
+      code: typeof code === 'string' ? code : undefined,
+      status: typeof status === 'number' ? status : undefined,
       stack: error.stack,
     }
   }
@@ -30,15 +39,20 @@ export function parseError(error: unknown): AppError {
   }
 
   // If it's an object with a message property
-  if (
-    error &&
-    typeof error === 'object' &&
-    'message' in error &&
-    typeof (error as any).message === 'string'
-  ) {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = getObjectProperty(error, 'message')
+
+    if (typeof message !== 'string') {
+      return { message: String(error) }
+    }
+
+    const code = getObjectProperty(error, 'code')
+    const status = getObjectProperty(error, 'status')
+
     return {
-      message: (error as any).message,
-      code: typeof (error as any).code === 'string' ? (error as any).code : undefined,
+      message,
+      code: typeof code === 'string' ? code : undefined,
+      status: typeof status === 'number' ? status : undefined,
     }
   }
 
@@ -54,6 +68,6 @@ export function hasErrorCode(error: unknown): error is { code: string } {
     error !== null &&
     typeof error === 'object' &&
     'code' in error &&
-    typeof (error as any).code === 'string'
+    typeof (error as Record<string, unknown>).code === 'string'
   )
 }

@@ -9,6 +9,7 @@ import {
   ProductUpdateReturnPolicyRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import { parseError } from '#helpers/error_narrowing'
 
 @inject()
 export default class ProductsController {
@@ -40,19 +41,21 @@ export default class ProductsController {
       const product = await this.products.createProduct(validateParams.data)
       return response.created({ data: product })
     } catch (error) {
+      const parsedError = parseError(error)
+
       logger.error('Error creating product', error)
       // Postgres unique violation error code
-      if (error.code === '23505') {
+      if (parsedError.code === '23505') {
         return response
           .status(409)
           .send({ message: 'A product or variation with this exact name or SKU already exists.' })
       }
-      if (error.status) {
-        return response.status(error.status).send({ message: error.message })
+      if (parsedError.status !== undefined) {
+        return response.status(parsedError.status).send({ message: parsedError.message })
       }
-      return response
-        .status(500)
-        .send({ message: error.message || 'An unexpected error occurred during product creation.' })
+      return response.status(500).send({
+        message: parsedError.message || 'An unexpected error occurred during product creation.',
+      })
     }
   }
 
