@@ -1,17 +1,18 @@
 // PentacoreTheme Variables
-$blue-50: #f7fcff;
-$blue-600: #0d47a1;
-$yellow-200: #ffd803;
-$black-50: #000000;
-$white-50: #ffffff;
+$blue-50: var(--p-blue-50);
+$blue-600: var(--p-blue-600);
+$yellow-200: var(--p-yellow-200);
+$black-50: var(--p-black-50);
+$white-50: var(--p-white-50);
+$grey-100: var(--p-grey-100);
 
 .category-wrapper {
   width: 350px;
   background: $white-50;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border: 1px solid $grey-100;
+  border-radius: var(--p-border-radius-lg);
   overflow: hidden;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--main-font);
   transition: transform 0.3s ease;
   z-index: 1001;
 
@@ -46,7 +47,7 @@ $white-50: #ffffff;
   transition: background 0.2s;
 
   &:hover {
-    background-color: rgba(0, 0, 0, 0.04);
+    background-color: var(--pc-blue-700-tint-5);
   }
 
   &.active-header {
@@ -122,7 +123,7 @@ $white-50: #ffffff;
   .mobile-overlay.active {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--pc-overlay-dark);
     z-index: 1000;
   }
 }

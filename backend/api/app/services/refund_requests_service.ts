@@ -371,28 +371,143 @@ export class RefundRequestsService {
         throw new Error(`Cannot approve refund request ${id}: status is ${refundRequest.status}`)
       }
 
-      refundRequest.status = RefundRequestStatus.APPROVED
+      let requiresPhysicalReturn = false
+      for (const item of refundRequest.items) {
+        const releasedQty = Math.min(item.orderItem.releasedQuantity, item.quantity)
+        if (releasedQty > 0) {
+          requiresPhysicalReturn = true
+          break
+        }
+      }
+
+      refundRequest.status = requiresPhysicalReturn
+        ? RefundRequestStatus.AWAITING_RETURN
+        : RefundRequestStatus.APPROVED
       refundRequest.reviewedBy = employeeId
       if (data.refundMethod) refundRequest.refundMethod = data.refundMethod
       if (data.totalRefund) refundRequest.totalRefund = data.totalRefund
       // notes remains null for approved requests
       await refundRequest.useTransaction(trx).save()
 
-      // Restock items
+      // Unreserve only unreleased items.
+      // Released items will be restocked later in the confirmReturn workflow.
       for (const item of refundRequest.items) {
-        await this.stocks.updateStock(
-          refundRequest.order.warehouseId!,
-          item.orderItem.variationId!,
-          item.quantity,
-          SupplyType.GOOD,
-          StockMovementTransaction.RETURN,
-          StockMovementReference.ReturnOrder,
-          String(refundRequest.id),
-          trx
+        const orderItem = item.orderItem
+        const qtyToRefund = item.quantity
+        const releasedQty = Math.min(orderItem.releasedQuantity, qtyToRefund)
+        const unreleasedQty = qtyToRefund - releasedQty
+
+        if (unreleasedQty > 0) {
+          logger.info(
+            'Refund approval: unreserving %d unreleased items for variation %d',
+            unreleasedQty,
+            orderItem.variationId
+          )
+          await this.stocks.unreserveStock(
+            refundRequest.order.warehouseId!,
+            orderItem.variationId!,
+            unreleasedQty,
+            trx,
+            { allowPartial: true }
+          )
+        }
+      }
+
+      // Update order status to RETURNED via status history only if it's fully APPROVED
+      if (refundRequest.status === RefundRequestStatus.APPROVED) {
+        await OrderStatusHistory.create(
+          {
+            orderId: refundRequest.orderId,
+            status: CustomerOrderStatus.RETURNED,
+          },
+          { client: trx }
         )
       }
 
-      // Update order status to RETURNED via status history
+      await trx.commit()
+
+      // Rescue: If orderItem is null due to BigInt/Integer type mismatch, manually fetch and attach
+      await refundRequest.load('items', (q) =>
+        q.preload('orderItem', (oi) => oi.preload('variation', (v) => v.preload('product')))
+      )
+      for (const item of refundRequest.items) {
+        if (!item.orderItem) {
+          const rescuedOrderItem = await CustomerOrderItem.query()
+            .where('id', Number(item.orderItemId))
+            .preload('variation', (v) => v.preload('product'))
+            .first()
+          if (rescuedOrderItem) {
+            item.orderItem = rescuedOrderItem as any
+          }
+        }
+      }
+
+      // Explicit Serialization Mapping
+      return this.formatPayload(refundRequest) as RefundRequest
+    } catch (error) {
+      await trx.rollback()
+      throw error
+    }
+  }
+
+  async confirmReturn(id: number, employeeId: string) {
+    logger.info('RefundRequestsService confirmReturn called', { id, employeeId })
+    const trx = await db.transaction()
+
+    try {
+      const refundRequest = await RefundRequest.query({ client: trx })
+        .where('id', id)
+        .preload('items', (q) => q.preload('orderItem'))
+        .preload('order', (q) => q.preload('statusHistory'))
+        .firstOrFail()
+
+      // Rescue: If orderItem is null due to BigInt/Integer type mismatch
+      for (const item of refundRequest.items) {
+        if (!item.orderItem) {
+          const rescuedOrderItem = await CustomerOrderItem.query({ client: trx })
+            .where('id', Number(item.orderItemId))
+            .first()
+          if (rescuedOrderItem) {
+            item.orderItem = rescuedOrderItem as any
+          }
+        }
+      }
+
+      if (refundRequest.status !== RefundRequestStatus.AWAITING_RETURN) {
+        throw new Error(
+          `Cannot confirm return for refund request ${id}: status is ${refundRequest.status}, expected AWAITING_RETURN`
+        )
+      }
+
+      refundRequest.status = RefundRequestStatus.APPROVED
+      await refundRequest.useTransaction(trx).save()
+
+      // Perform the restock for all released items
+      for (const item of refundRequest.items) {
+        const orderItem = item.orderItem
+        const qtyToRefund = item.quantity
+        const releasedQty = Math.min(orderItem.releasedQuantity, qtyToRefund)
+
+        if (releasedQty > 0) {
+          logger.info(
+            'Refund return confirmation: restocking %d released items for variation %d',
+            releasedQty,
+            orderItem.variationId
+          )
+          await this.stocks.updateStock(
+            refundRequest.order.warehouseId!,
+            orderItem.variationId!,
+            releasedQty,
+            SupplyType.GOOD,
+            StockMovementTransaction.RETURN,
+            StockMovementReference.ReturnOrder,
+            String(refundRequest.id),
+            trx
+          )
+        }
+      }
+
+      // Update order status to RETURNED
       await OrderStatusHistory.create(
         {
           orderId: refundRequest.orderId,

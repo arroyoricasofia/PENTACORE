@@ -1,4 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
+import { ProductType } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'products'
@@ -15,6 +16,7 @@ export default class extends BaseSchema {
         .onDelete('SET NULL')
 
       table.string('slug').notNullable().unique()
+      table.enum('type', Object.values(ProductType)).notNullable().defaultTo(ProductType.SLOW)
       table.string('name').notNullable()
       table.text('description').nullable()
       table

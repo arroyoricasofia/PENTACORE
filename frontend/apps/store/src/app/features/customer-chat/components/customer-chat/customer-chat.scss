@@ -14,12 +14,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(26, 86, 219, 0.4);
+  box-shadow: var(--pc-surface-shadow-md);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
     transform: scale(1.08);
-    box-shadow: 0 6px 20px rgba(26, 86, 219, 0.5);
+    box-shadow: var(--pc-surface-shadow-lg);
   }
 
   .chat-badge {
@@ -51,7 +51,7 @@
   flex-direction: column;
   border-radius: 12px;
   background: var(--p-white-50);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pc-surface-shadow-lg);
   overflow: hidden;
   animation: slideUp 0.25s ease-out;
 
@@ -60,6 +60,13 @@
     right: 0.5rem;
     bottom: 0.5rem;
     max-height: calc(100dvh - 4rem);
+  }
+
+  @media (max-width: 360px) {
+    width: calc(100vw - 0.5rem);
+    right: 0.25rem;
+    bottom: 0.25rem;
+    border-radius: 10px;
   }
 }
 
@@ -100,7 +107,7 @@
   transition: background-color 0.15s;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: var(--pc-white-tint-15);
   }
 }
 

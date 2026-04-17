@@ -4,75 +4,93 @@
 @layer theme {
   :root {
     --main-font: 'Inter', sans-serif;
+    --pc-surface-shadow-xs: 0 1px 3px color-mix(in srgb, var(--p-black-50) 8%, transparent);
+    --pc-surface-shadow-sm: 0 2px 8px color-mix(in srgb, var(--p-black-50) 8%, transparent);
+    --pc-surface-shadow-md: 0 4px 16px color-mix(in srgb, var(--p-black-50) 12%, transparent);
+    --pc-surface-shadow-lg: 0 8px 30px color-mix(in srgb, var(--p-black-50) 16%, transparent);
+    --pc-surface-shadow-xl: 0 20px 60px color-mix(in srgb, var(--p-black-50) 15%, transparent);
+    --pc-focus-ring: 0 0 0 3px color-mix(in srgb, var(--p-blue-700) 12%, transparent);
+    --pc-overlay-soft: color-mix(in srgb, var(--p-white-50) 50%, transparent);
+    --pc-overlay-dark: color-mix(in srgb, var(--p-black-50) 45%, transparent);
+    --pc-overlay-scrim: color-mix(in srgb, var(--p-black-50) 20%, transparent);
+    --pc-overlay-scrim-strong: color-mix(in srgb, var(--p-black-50) 50%, transparent);
+    --pc-white-tint-10: color-mix(in srgb, var(--p-white-50) 10%, transparent);
+    --pc-white-tint-15: color-mix(in srgb, var(--p-white-50) 15%, transparent);
+    --pc-white-tint-20: color-mix(in srgb, var(--p-white-50) 20%, transparent);
+    --pc-white-tint-80: color-mix(in srgb, var(--p-white-50) 80%, transparent);
+    --pc-blue-700-tint-5: color-mix(in srgb, var(--p-blue-700) 5%, transparent);
+    --pc-blue-700-tint-10: color-mix(in srgb, var(--p-blue-700) 10%, transparent);
+    --pc-blue-700-tint-20: color-mix(in srgb, var(--p-blue-700) 20%, transparent);
+    --pc-red-300-tint-10: color-mix(in srgb, var(--p-red-300) 10%, transparent);
   }
 }
 
 @layer components {
   .p-badge.badge-green {
-    background-color: #cbffde !important;
-    color: #15845d !important;
+    background-color: var(--p-green-50) !important;
+    color: var(--p-green-100) !important;
     font-weight: 700 !important;
   }
 
   .p-badge.badge-blue {
-    background-color: #dbeafe !important;
-    color: #1d4ed9 !important;
+    background-color: var(--p-blue-100) !important;
+    color: var(--p-blue-400) !important;
     font-weight: 700 !important;
   }
 
   .p-badge.badge-orange {
-    background-color: #f6b482 !important;
-    color: #b34700 !important;
+    background-color: var(--p-orange-50) !important;
+    color: var(--p-orange-100) !important;
     font-weight: 700 !important;
   }
 
   .p-badge.badge-purple {
-    background-color: #e7e6ff;
-    color: #4c4c79;
+    background-color: var(--p-purple-50);
+    color: var(--p-purple-100);
     font-weight: 700 !important;
   }
 
   .p-badge.badge-yellow {
-    background-color: #fffc9e;
-    color: #a16207;
+    background-color: var(--p-yellow-50);
+    color: var(--p-yellow-300);
     font-weight: 700 !important;
   }
 
   .p-chip.badge-green {
-    background-color: #cbffde !important;
-    color: #15845d !important;
+    background-color: var(--p-green-50) !important;
+    color: var(--p-green-100) !important;
     font-weight: 700 !important;
     padding: 0.25rem 0.5rem !important; // Make it smaller
     font-size: 0.875rem !important;
   }
 
   .p-chip.badge-blue {
-    background-color: #dbeafe !important;
-    color: #1d4ed9 !important;
+    background-color: var(--p-blue-100) !important;
+    color: var(--p-blue-400) !important;
     font-weight: 700 !important;
     padding: 0.25rem 0.5rem !important; // Make it smaller
     font-size: 0.875rem !important;
   }
 
   .p-chip.badge-orange {
-    background-color: #f6b482 !important;
-    color: #b34700 !important;
+    background-color: var(--p-orange-50) !important;
+    color: var(--p-orange-100) !important;
     font-weight: 700 !important;
     padding: 0.25rem 0.5rem !important; // Make it smaller
     font-size: 0.875rem !important;
   }
 
   .p-chip.badge-purple {
-    background-color: #e7e6ff;
-    color: #4c4c79;
+    background-color: var(--p-purple-50);
+    color: var(--p-purple-100);
     font-weight: 700 !important;
     padding: 0.25rem 0.5rem !important; // Make it smaller
     font-size: 0.875rem !important;
   }
 
   .p-chip.badge-yellow {
-    background-color: #fffc9e;
-    color: #a16207;
+    background-color: var(--p-yellow-50);
+    color: var(--p-yellow-300);
     font-weight: 700 !important;
     padding: 0.25rem 0.5rem !important; // Make it smaller
     font-size: 0.875rem !important;

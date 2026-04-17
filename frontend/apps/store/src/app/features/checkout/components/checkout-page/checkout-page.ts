@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, linkedSignal, OnInit, signal, untr
 import { CommonModule, Location } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
@@ -55,6 +56,16 @@ export interface CartItem {
   stock?: number;
 }
 
+interface DirectCheckoutItem {
+  productId: number;
+  variationId: number;
+  name: string;
+  image: string;
+  price: number;
+  qty: number;
+  specs: ProductSpec[];
+}
+
 export interface FulfillmentMethod {
   id: string;
   method: string;
@@ -89,6 +100,7 @@ export interface PaymentMethodProp {
 export class CheckoutPage implements OnInit {
   private titleService = inject(Title);
   private location = inject(Location);
+  private router = inject(Router);
 
   protected cartStore = inject(CartStore);
   protected checkoutStore = inject(CheckoutStore);
@@ -114,7 +126,6 @@ export class CheckoutPage implements OnInit {
         return 'Please select a warehouse for pickup.';
     }
     if (!this.selectedChannel()) return 'Please select a payment method.';
-    if (this.hasFulfillmentIssues()) return 'Please resolve stock issues to continue.';
     return null;
   });
 
@@ -223,6 +234,32 @@ export class CheckoutPage implements OnInit {
   );
 
   items = signal<CartItem[]>([]);
+  private directCheckoutItem = signal<DirectCheckoutItem | null>(null);
+  private readonly sourceItems = computed(() => {
+    const directItem = this.directCheckoutItem();
+    if (directItem) {
+      return [{
+        id: 0,
+        ...directItem,
+      }];
+    }
+
+    const selectedCartItems = this.cartStore.items().filter((item) => item.selected);
+    if (selectedCartItems.length > 0) {
+      return selectedCartItems.map((item) => ({
+        id: item.id,
+        productId: item.productId,
+        variationId: item.variationId,
+        name: item.name,
+        image: item.imageUrl || '',
+        price: item.price,
+        qty: item.quantity,
+        specs: item.specs.map((spec) => ({ label: spec.label, val: spec.value })),
+      }));
+    }
+
+    return [];
+  });
 
   fulfillment: FulfillmentMethod = {
     id: 'delivery',
@@ -239,17 +276,17 @@ export class CheckoutPage implements OnInit {
 
   constructor() {
     effect(() => {
-      const cartItems = this.cartStore.items().filter(i => i.selected);
+      const checkoutItems = this.sourceItems();
       const warehouse = this.checkoutStore.selectedWarehouse();
 
-      const updatedItems = cartItems.map(i => {
+      const updatedItems = checkoutItems.map(i => {
         let warning = '';
         if (warehouse) {
             const variationStock = this.checkoutStore.variationStocks().find(v => v.id === i.variationId);
             const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
             const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
 
-            if (availableGood < i.quantity) {
+            if (availableGood < i.qty) {
                 warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
             }
         }
@@ -259,10 +296,10 @@ export class CheckoutPage implements OnInit {
           productId: i.productId,
           variationId: i.variationId,
           name: i.name,
-          image: i.imageUrl || '',
+          image: i.image || '',
           price: i.price,
-          qty: i.quantity,
-          specs: i.specs.map(s => ({ label: s.label, val: s.value })),
+          qty: i.qty,
+          specs: i.specs.map((s) => ({ label: s.label, val: s.val })),
           warning: warning,
           stock: 0
         };
@@ -301,15 +338,15 @@ export class CheckoutPage implements OnInit {
     });
 
     effect(() => {
-        const cartItems = this.cartStore.items().filter(i => i.selected).map(i => ({
+        const checkoutItems = this.sourceItems().map(i => ({
             variationId: i.variationId,
-            quantity: i.quantity
+            quantity: i.qty
         }));
-        this.checkoutStore.setCartItems(cartItems);
+        this.checkoutStore.setCartItems(checkoutItems);
     });
 
     effect(() => {
-        const selectedItems = this.cartStore.items().filter(i => i.selected);
+        const selectedItems = this.sourceItems();
         const itemIds = selectedItems.map(i => i.variationId);
 
         if (itemIds.length > 0) {
@@ -318,7 +355,7 @@ export class CheckoutPage implements OnInit {
             this.checkoutStore.loadPickupAvailability(
                 selectedItems.map(i => ({
                     variationId: i.variationId,
-                    quantity: i.quantity
+                    quantity: i.qty
                 }))
             );
         }
@@ -327,6 +364,10 @@ export class CheckoutPage implements OnInit {
 
   ngOnInit() {
     this.titleService.setTitle('Checkout');
+    this.captureDirectCheckoutItem();
+    this.cleanupStaleDialogState();
+    setTimeout(() => this.cleanupStaleDialogState(), 0);
+    setTimeout(() => this.cleanupStaleDialogState(), 200);
     // Pre-fetch PSGC addresses quietly into the cache
     this.loadProvinces();
     this.loadAllCities();
@@ -337,7 +378,7 @@ export class CheckoutPage implements OnInit {
   }
 
   get subtotal(): number {
-    return this.cartStore.subtotal();
+    return this.items().reduce((sum, item) => sum + item.price * item.qty, 0);
   }
 
   get discountAmount(): number {
@@ -349,6 +390,13 @@ export class CheckoutPage implements OnInit {
   }
 
   updateQty(item: { id: number }, delta: number) {
+    const directItem = this.directCheckoutItem();
+    if (directItem && item.id === 0) {
+      const qty = delta > 0 ? directItem.qty + 1 : Math.max(1, directItem.qty - 1);
+      this.directCheckoutItem.set({ ...directItem, qty });
+      return;
+    }
+
     if (delta > 0) {
       this.cartStore.increment(item.id);
     } else if (delta < 0) {
@@ -579,5 +627,20 @@ export class CheckoutPage implements OnInit {
     if (address.province) parts.push(address.province);
     parts.push(address.country?.name || 'Philippines');
     return parts.join(', ');
+  }
+
+  private captureDirectCheckoutItem(): void {
+    const navigation = this.router.getCurrentNavigation();
+    const fromNavigation = navigation?.extras.state?.['directCheckoutItem'] as DirectCheckoutItem | undefined;
+    const fromHistory = history.state?.['directCheckoutItem'] as DirectCheckoutItem | undefined;
+    this.directCheckoutItem.set(fromNavigation ?? fromHistory ?? null);
+  }
+
+  private cleanupStaleDialogState(): void {
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    document.documentElement.classList.remove('p-overflow-hidden');
+    document.body.classList.remove('p-overflow-hidden');
+    document.querySelectorAll('.p-dialog-mask').forEach((element) => element.remove());
   }
 }

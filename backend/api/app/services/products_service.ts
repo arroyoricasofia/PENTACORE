@@ -16,7 +16,7 @@ import { createSlug } from '@pentacore/utils'
 import StocksService from '#services/stocks_service'
 import Warehouse from '#models/warehouse'
 import DOMPurify from 'isomorphic-dompurify'
-import { ProductStatus } from '@pentacore/models'
+import { ProductStatus, ProductType } from '@pentacore/models'
 import ReturnPolicy from '#models/return_policy'
 import ReturnPoliciesService from '#services/return_policies_service'
 
@@ -74,6 +74,7 @@ export default class ProductsService {
         {
           name: request.name,
           description: '',
+          type: request.type ?? ProductType.FAST,
           subCategoryId: request.subCategoryId,
           slug: createSlug(request.name),
           returnPolicyId: policy?.id ?? null,
@@ -130,6 +131,7 @@ export default class ProductsService {
         'id',
         'name',
         'slug',
+        'type',
         'categoryId',
         'subCategoryId',
         'defaultVariationId',
@@ -331,6 +333,10 @@ export default class ProductsService {
 
       product.name = request.name
       product.slug = newSlug
+    }
+
+    if (request.type !== undefined) {
+      product.type = request.type
     }
 
     await product.save()

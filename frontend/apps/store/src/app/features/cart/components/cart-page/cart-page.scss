@@ -105,6 +105,27 @@
   padding: 1rem;
   margin-bottom: 0.6rem;
   align-items: center;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 35px 80px 1fr;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 35px 1fr;
+    
+    .image-frame {
+      grid-column: 2;
+      width: 100px;
+      height: 100px;
+    }
+    
+    .col-content {
+      grid-column: 2;
+    }
+  }
+
   &.is-selected {
     background-color: var(--p-blue-200);
   }

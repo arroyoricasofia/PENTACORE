@@ -1,5 +1,15 @@
 <div class="navbar-fixed">
   <p-menubar [model]="menuItems()">
+    <ng-template pTemplate="start">
+      <button
+        type="button"
+        class="mobile-burger-btn"
+        (click)="mobileMenuVisible.set(true)"
+        aria-label="Open Menu"
+      >
+        <i class="pi pi-bars"></i>
+      </button>
+    </ng-template>
     <ng-template pTemplate="end">
       @if (this.auth.isLoggedIn()) {
         <div class="right-links-desktop">
@@ -15,6 +25,31 @@
     </ng-template>
   </p-menubar>
 </div>
+
+<p-drawer [(visible)]="mobileMenuVisible" header="Menu" position="left">
+  <div class="mobile-nav-list">
+    @for (item of menuItems(); track item.label) {
+      <a
+        [routerLink]="item.routerLink"
+        class="mobile-nav-item"
+        (click)="onMobileItemClick(item, $event)"
+      >
+        @if (item.icon) { <i [class]="item.icon"></i> }
+        <span>{{ item.label }}</span>
+      </a>
+    }
+    @if (this.auth.isLoggedIn()) {
+      <a
+        routerLink="/account/user"
+        class="mobile-nav-item profile-link"
+        (click)="mobileMenuVisible.set(false)"
+      >
+        <i class="pi pi-user"></i>
+        <span>MY PROFILE ({{ this.auth.fullName() }})</span>
+      </a>
+    }
+  </div>
+</p-drawer>
 
 <p-dialog
   header="Contact Us"

@@ -1299,6 +1299,7 @@ export class ProductSchema extends BaseModel {
     'categoryId',
     'subCategoryId',
     'slug',
+    'type',
     'name',
     'description',
     'returnPolicyId',
@@ -1319,6 +1320,8 @@ export class ProductSchema extends BaseModel {
   declare subCategoryId: number | null
   @column()
   declare slug: string
+  @column()
+  declare type: string
   @column()
   declare name: string
   @column()

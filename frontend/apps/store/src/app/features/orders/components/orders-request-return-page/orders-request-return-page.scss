@@ -190,8 +190,8 @@
       background: var(--p-white-50);
       border-radius: 12px;
       border: 1px solid var(--p-grey-100);
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-      h2 { margin: 1rem 0 0.5rem; color: #1f2937; }
+      box-shadow: var(--pc-surface-shadow-md);
+      h2 { margin: 1rem 0 0.5rem; color: var(--p-grey-700); }
       p { color: var(--p-grey-500); margin-bottom: 1.5rem; }
       .back-btn {
         background: var(--p-blue-600);
@@ -209,7 +209,7 @@
   .loading-overlay {
     position: relative;
     padding: 4rem;
-    background: rgba(255, 255, 255, 0.8);
+    background: var(--pc-white-tint-80);
     display: flex;
     flex-direction: column;
     align-items: center;

@@ -18,7 +18,7 @@ import {
 import { RefundsApiService } from '../services/refunds-api.service';
 import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
 
-type LastAction = 'approve' | 'reject' | 'complete' | null;
+type LastAction = 'approve' | 'reject' | 'complete' | 'confirmReturn' | null;
 
 interface RefundsState {
   refunds: RefundRequest[];
@@ -187,6 +187,32 @@ export const RefundsStore = signalStore(
                 patchState(store, {
                   loading: false,
                   error: err.message || 'Failed to complete refund request',
+                  lastAction: null,
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
+
+    confirmReturn: rxMethod<number>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
+        switchMap((id) =>
+          api.confirmReturn(id).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, {
+                  selectedRefund: response.data,
+                  loading: false,
+                  lastAction: 'confirmReturn',
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to confirm return for refund request',
                   lastAction: null,
                 });
               },

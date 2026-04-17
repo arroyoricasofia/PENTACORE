@@ -1,19 +1,21 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Menubar } from 'primeng/menubar';
 import { MenuItem, MenuItemCommandEvent, PrimeTemplate } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
+import { DrawerModule } from 'primeng/drawer';
 import { AuthService } from '../../../core/services/auth-service';
 import { CustomerChatLauncherService } from '../../../features/customer-chat/services/customer-chat-launcher.service';
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, RouterLink, Menubar, PrimeTemplate, Dialog],
+  imports: [RouterOutlet, RouterLink, Menubar, PrimeTemplate, Dialog, DrawerModule],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })
 export class AuthLayout {
   displayContact = false;
+  mobileMenuVisible = signal(false);
   contactDialogStyle: Record<string, string> = {
     width: '300px',
     top: '60px',
@@ -90,5 +92,13 @@ export class AuthLayout {
       next: () => this.router.navigate(['/']),
       error: () => this.router.navigate(['/']),
     });
+  }
+
+  onMobileItemClick(item: MenuItem, event: Event): void {
+    item.command?.({
+      originalEvent: event,
+      item,
+    });
+    this.mobileMenuVisible.set(false);
   }
 }

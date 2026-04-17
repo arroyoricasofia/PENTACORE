@@ -292,7 +292,8 @@ export class CustomerOrdersService {
           item.variationId,
           item.quantity,
           trx,
-          SupplyType.GOOD
+          SupplyType.GOOD,
+          true
         )
       }
 
@@ -606,7 +607,8 @@ export class CustomerOrdersService {
               newItem.variationId,
               newItem.quantity,
               trx,
-              SupplyType.GOOD
+              SupplyType.GOOD,
+              true
             )
           }
 

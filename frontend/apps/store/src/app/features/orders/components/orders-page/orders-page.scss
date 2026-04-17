@@ -36,6 +36,12 @@
   display: flex;
   align-items: flex-start;
   gap: 1rem;
+
+  @media (max-width: 480px) {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
 }
 
 .order-image {
@@ -50,6 +56,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
+  @media (max-width: 480px) {
+    width: 100%;
+  }
 }
 
 .order-name {

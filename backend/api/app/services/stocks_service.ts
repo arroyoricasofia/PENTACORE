@@ -87,9 +87,10 @@ export default class StocksService {
     variationId: number,
     quantity: number,
     transaction?: TransactionClientContract,
-    supply?: SupplyType
+    supply?: SupplyType,
+    allowBackorder: boolean = false
   ) {
-    logger.info('Reserving stock', { warehouseId, variationId, quantity, supply })
+    logger.info('Reserving stock', { warehouseId, variationId, quantity, supply, allowBackorder })
     const trx = transaction ?? (await db.transaction())
 
     const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
@@ -104,7 +105,7 @@ export default class StocksService {
         ? Math.min(stock.getQuantity(supply), batchAvailable ?? 0, totalAvailable)
         : totalAvailable
 
-    if (available < quantity) {
+    if (available < quantity && !allowBackorder) {
       if (!transaction) await trx.rollback()
       throw new Error(
         `Insufficient available stock to reserve: warehouseId=${warehouseId} variationId=${variationId} ` +

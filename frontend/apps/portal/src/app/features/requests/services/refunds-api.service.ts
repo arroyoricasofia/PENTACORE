@@ -56,6 +56,12 @@ export class RefundsApiService {
     );
   }
 
+  confirmReturn(id: number): Observable<{ data: RefundRequest }> {
+    return this.http.patch<RefundRequest>(`${this.base}/${id}/confirm-return`, {}).pipe(
+      map((res) => ({ data: res }))
+    );
+  }
+
   markAsUnderReview(id: number): Observable<{ data: RefundRequest }> {
     return this.http.patch<RefundRequest>(`${this.base}/${id}/under-review`, {}).pipe(
       map((res) => ({ data: res }))

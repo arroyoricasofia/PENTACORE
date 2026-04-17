@@ -388,6 +388,6 @@ export default class VariationsService {
       }
     })
 
-    return results.filter((r) => r.status !== 'NONE')
+    return results
   }
 }

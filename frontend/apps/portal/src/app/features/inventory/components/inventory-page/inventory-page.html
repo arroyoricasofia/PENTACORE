@@ -158,11 +158,18 @@
           <td class="numericCell">{{ item.damaged }}</td>
           <td class="numericCell">{{ item.semiDamaged }}</td>
           <td style="text-align: center">
-            <p-tag
-              [value]="computeStatus(item)"
-              [severity]="getStatusSeverity(computeStatus(item))"
-              [style]="getStatusStyle(computeStatus(item))"
-            ></p-tag>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+              <p-tag
+                [value]="computeStatus(item)"
+                [severity]="getStatusSeverity(computeStatus(item))"
+                [style]="getStatusStyle(computeStatus(item))"
+              ></p-tag>
+              @if (computeStatus(item) === 'needs fulfillment') {
+                <span style="font-size: 0.7rem; font-weight: 700; color: #5b21b6;">
+                  {{ getFulfillmentNeeded(item) }} needed
+                </span>
+              }
+            </div>
           </td>
         </tr>
       </ng-template>

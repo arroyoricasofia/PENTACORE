@@ -71,7 +71,7 @@
           <th class="colProduct">Product</th>
           <th class="colAlert">Alert Level</th>
           <th class="colStock">Current Stock</th>
-          <th class="colOrder">Order Amount</th>
+          <th class="colOrder">Needed</th>
           <th class="colStatus">Status</th>
           <th class="colUnit">Unit</th>
         </tr>
@@ -104,7 +104,7 @@
               <td class="colOrder">
                 @if (item.orderAmount) {
                   <span
-                    [class.orderAmountCritical]="item.status === InventoryStatus.CRITICAL"
+                    [class.orderAmountCritical]="item.status === InventoryStatus.CRITICAL || item.status === InventoryStatus.NEEDS_FULFILLMENT || item.status === InventoryStatus.OUT_OF_STOCK"
                     [class.orderAmountLow]="item.status === InventoryStatus.LOW_STOCK"
                   >
                     {{ item.orderAmount }} units

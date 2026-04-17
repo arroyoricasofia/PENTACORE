@@ -110,7 +110,8 @@ export const CheckoutStore = signalStore(
       });
       return Array.from(warehouseMap.values());
     }),
-
+  })),
+  withComputed((store) => ({
     suggestedWarehouse: computed(() => {
         const variations = store.variationStocks() || [];
         if (variations.length === 0) return null;
@@ -131,7 +132,7 @@ export const CheckoutStore = signalStore(
             .sort((a, b) => b.total - a.total);
 
 
-        return sorted.length > 0 ? sorted[0].warehouse : null;
+        return sorted.length > 0 ? sorted[0].warehouse : (store.allActiveWarehouses()[0] ?? null);
     }),
 
     warehousesWithStockStatus: computed(() => {

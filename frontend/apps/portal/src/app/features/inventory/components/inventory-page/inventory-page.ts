@@ -104,6 +104,11 @@ export class InventoryPage implements OnInit {
     return [
       { label: 'All', value: 'all' },
       {
+        label: `${summary?.needsFulfillment ?? 0} Needs Fulfillment`,
+        value: InventoryStatus.NEEDS_FULFILLMENT,
+        color: '#7c3aed',
+      },
+      {
         label: `${summary?.active ?? 0} In Stock`,
         value: InventoryStatus.IN_STOCK,
         color: '#22c55e',
@@ -225,16 +230,27 @@ export class InventoryPage implements OnInit {
   }): InventoryStatus {
     if (!item.isActive) return InventoryStatus.UNAVAILABLE;
     const available = item.good + item.semiDamaged + item.damaged - item.reserved;
-    if (available <= 0) return InventoryStatus.OUT_OF_STOCK;
+    if (available < 0) return InventoryStatus.NEEDS_FULFILLMENT;
+    if (available === 0) return InventoryStatus.OUT_OF_STOCK;
     if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
     if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
     return InventoryStatus.IN_STOCK;
   }
 
-  getStatusSeverity(
-    status: string
-  ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
+  getFulfillmentNeeded(item: {
+    good: number;
+    semiDamaged: number;
+    damaged: number;
+    reserved: number;
+  }): number {
+    const available = item.good + item.semiDamaged + item.damaged - item.reserved;
+    return available < 0 ? Math.abs(available) : 0;
+  }
+
+  getStatusSeverity( status: string ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
     switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 'info';
       case InventoryStatus.IN_STOCK:
         return 'success';
       case InventoryStatus.OUT_OF_STOCK:
@@ -258,6 +274,8 @@ export class InventoryPage implements OnInit {
       fontWeight: '500',
     };
     switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return { ...base, backgroundColor: '#ede9fe', color: '#5b21b6', border: 'none' };
       case InventoryStatus.IN_STOCK:
         return { ...base, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
       case InventoryStatus.OUT_OF_STOCK:

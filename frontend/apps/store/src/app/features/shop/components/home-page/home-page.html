@@ -198,6 +198,7 @@
       <app-choose-options-modal
         [visible]="isModalVisible()"
         (visibleChange)="isModalVisible.set($event)"
+        (proceedToCheckout)="proceedToCheckout($event)"
         [product]="selectedProduct()"
       />
     </div>

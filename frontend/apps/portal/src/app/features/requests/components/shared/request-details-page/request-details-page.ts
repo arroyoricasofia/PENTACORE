@@ -62,6 +62,7 @@ export class RequestDetailsPage implements OnInit {
     { label: 'Pending', value: RefundRequestStatus.PENDING },
     { label: 'Under Review', value: RefundRequestStatus.UNDER_REVIEW },
     { label: 'Accepted', value: RefundRequestStatus.APPROVED },
+    { label: 'Awaiting Return', value: RefundRequestStatus.AWAITING_RETURN },
     { label: 'Rejected', value: RefundRequestStatus.REJECTED },
     { label: 'Completed', value: RefundRequestStatus.COMPLETED },
   ];
@@ -128,6 +129,10 @@ export class RequestDetailsPage implements OnInit {
     return s === RefundRequestStatus.PENDING || s === RefundRequestStatus.UNDER_REVIEW;
   }
 
+  get canConfirmReturn(): boolean {
+    return this.request?.status === RefundRequestStatus.AWAITING_RETURN;
+  }
+
   getTypeLabel(type: string): string {
     return type === RefundType.FULL ? 'Full Refund' : 'Partial Refund';
   }
@@ -143,6 +148,7 @@ export class RequestDetailsPage implements OnInit {
         return 'pill-accepted';
       case RefundRequestStatus.COMPLETED:
         return 'pill-completed';
+      case RefundRequestStatus.AWAITING_RETURN:
       case RefundRequestStatus.PENDING:
       case RefundRequestStatus.UNDER_REVIEW:
         return 'pill-ongoing';
@@ -185,6 +191,22 @@ export class RequestDetailsPage implements OnInit {
     });
     this.showRejectDialog = false;
     this.isDirty = false;
+  }
+
+  onConfirmReturn() {
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to confirm that all items for this refund have been physically returned to the warehouse? This will restock the inventory.',
+      header: 'Confirm Item Return',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, Confirm Return',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-success',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        if (!this.requestId) return;
+        this.store.confirmReturn(this.requestId);
+      },
+    });
   }
 
   onBack() {

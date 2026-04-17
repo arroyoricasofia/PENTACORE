@@ -37,7 +37,7 @@
 
   &:hover {
     border-color: var(--p-grey-100);
-    box-shadow: 0 2px 8px rgba(30, 58, 95, 0.08);
+    box-shadow: var(--pc-surface-shadow-sm);
   }
 }
 

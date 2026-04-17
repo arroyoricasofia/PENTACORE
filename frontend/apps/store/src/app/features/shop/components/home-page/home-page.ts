@@ -12,7 +12,7 @@ import { ShopApi } from '../../services/shop-api';
 import { Category, SubCategory, Product } from '@pentacore/models';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageModule } from 'primeng/message';
-import { ChooseOptionsModal } from '../choose-options-modal/choose-options-modal';
+import { ChooseOptionsModal, DirectCheckoutItem } from '../choose-options-modal/choose-options-modal';
 import { ShopFooter } from '../shop-page/shop-footer';
 
 
@@ -101,6 +101,20 @@ export class HomePage implements OnInit {
         this.isModalVisible.set(true);
       },
       error: (err) => console.error('Error loading product details:', err),
+    });
+  }
+
+  proceedToCheckout(item: DirectCheckoutItem) {
+    this.isModalVisible.set(false);
+    this.selectedProduct.set(null);
+
+    // Let PrimeNG fully tear down the modal mask before changing routes.
+    setTimeout(() => {
+      void this.router.navigate(['/checkout'], {
+        state: {
+          directCheckoutItem: item,
+        },
+      });
     });
   }
 }

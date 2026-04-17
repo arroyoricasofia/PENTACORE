@@ -277,6 +277,10 @@ router
       .apiOnly()
       .only(['index', 'show', 'store', 'update', 'destroy'])
     router.patch('refund-requests/:id/approve', [controllers.RefundRequests, 'approve'])
+    router.patch('refund-requests/:id/confirm-return', [
+      controllers.RefundRequests,
+      'confirmReturn',
+    ])
     router.patch('refund-requests/:id/reject', [controllers.RefundRequests, 'reject'])
     router.patch('refund-requests/:id/complete', [controllers.RefundRequests, 'complete'])
     router.patch('refund-requests/:id/under-review', [controllers.RefundRequests, 'underReview'])

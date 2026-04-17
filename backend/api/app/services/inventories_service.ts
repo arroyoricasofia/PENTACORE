@@ -77,7 +77,10 @@ export default class InventoriesService {
           'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) > warehouse_stocks.critical_level and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.low_stock_level then 1 end) as low_stock'
         ),
         db.raw(
-          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= 0 then 1 end) as out_of_stock'
+          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) < 0 then 1 end) as needs_fulfillment'
+        ),
+        db.raw(
+          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) = 0 then 1 end) as out_of_stock'
         ),
       ])
       .first()
@@ -87,6 +90,7 @@ export default class InventoriesService {
       inactive: Number(summaryQuery?.$extras?.inactive || 0),
       critical: Number(summaryQuery?.$extras?.critical || 0),
       lowStock: Number(summaryQuery?.$extras?.low_stock || 0),
+      needsFulfillment: Number(summaryQuery?.$extras?.needs_fulfillment || 0),
       outOfStock: Number(summaryQuery?.$extras?.out_of_stock || 0),
     }
 
@@ -130,11 +134,12 @@ export default class InventoriesService {
 
     query.orderByRaw(`
       CASE
-        WHEN is_active = false THEN 5
-        WHEN (good + semi_damaged + damaged - reserved) <= 0 THEN 1
-        WHEN (good + semi_damaged + damaged - reserved) <= critical_level THEN 2
-        WHEN (good + semi_damaged + damaged - reserved) <= low_stock_level THEN 3
-        ELSE 4
+        WHEN is_active = false THEN 6
+        WHEN (good + semi_damaged + damaged - reserved) < 0 THEN 1
+        WHEN (good + semi_damaged + damaged - reserved) = 0 THEN 2
+        WHEN (good + semi_damaged + damaged - reserved) <= critical_level THEN 3
+        WHEN (good + semi_damaged + damaged - reserved) <= low_stock_level THEN 4
+        ELSE 5
       END ASC
     `)
 
@@ -255,8 +260,11 @@ export default class InventoriesService {
     const availableExpr = '(good + semi_damaged + damaged - reserved)'
 
     switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        query.where('is_active', true).whereRaw(`${availableExpr} < 0`)
+        break
       case InventoryStatus.OUT_OF_STOCK:
-        query.where('is_active', true).whereRaw(`${availableExpr} <= 0`)
+        query.where('is_active', true).whereRaw(`${availableExpr} = 0`)
         break
       case InventoryStatus.CRITICAL:
         query

@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import { BaseModel, belongsTo, column, hasMany } from '@adonisjs/lucid/orm'
+import { BaseModel, belongsTo, column, hasMany, computed } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Warehouse from '#models/warehouse'
 import Variation from '#models/variation'
@@ -72,6 +72,7 @@ export default class WarehouseStock extends BaseModel {
     ;(this[property] as number) = quantity
   }
 
+  @computed()
   get status(): InventoryStatus {
     const total = this.good + this.semiDamaged + this.damaged
     const available = total - this.reserved
@@ -79,7 +80,10 @@ export default class WarehouseStock extends BaseModel {
     if (!this.isActive) {
       return InventoryStatus.UNAVAILABLE
     }
-    if (available <= 0) {
+    if (available < 0) {
+      return InventoryStatus.NEEDS_FULFILLMENT
+    }
+    if (available === 0) {
       return InventoryStatus.OUT_OF_STOCK
     }
     if (available <= this.criticalLevel) {

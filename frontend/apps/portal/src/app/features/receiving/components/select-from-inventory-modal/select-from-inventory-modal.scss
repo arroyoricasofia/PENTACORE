@@ -153,10 +153,15 @@
     vertical-align: middle;
   }
 
-  &.rowCritical {
-    background-color: var(--p-red-50);
+  &.rowNeedsFulfillment {
+    background-color: #f5f3ff;
   }
-
+  &.rowOutOfStock {
+    background-color: #fef2f2;
+  }
+  &.rowCritical {
+    background-color: #fff7ed;
+  }
   &.rowLow {
     background-color: #fffce0;
   }

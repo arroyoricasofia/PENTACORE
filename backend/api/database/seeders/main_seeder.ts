@@ -19,6 +19,7 @@ import { ProductImageFactory } from '#database/factories/product_image_factory'
 import { ProductFactory } from '#database/factories/product_factory'
 import { VariationFactory } from '#database/factories/variation_factory'
 import { WarehouseStockFactory } from '#database/factories/warehouse_stock_factory'
+import WarehouseStock from '#models/warehouse_stock'
 import { WarehouseStockBatchFactory } from '#database/factories/warehouse_stock_batch_factory'
 import { BudgetingFactory } from '#database/factories/budgeting_factory'
 import { AdjustmentFactory } from '#database/factories/adjustment_factory'
@@ -325,6 +326,60 @@ export default class MainSeeder extends BaseSeeder {
       }).createMany(3)
 
       products.push(product)
+    }
+
+    // -------------------------------------------------------
+    // 7.5 Artificial Stock Pressure (For Testing Filters)
+    // -------------------------------------------------------
+    // -------------------------------------------------------
+    // 7.5 Artificial Stock Pressure (For Testing Filters)
+    // -------------------------------------------------------
+    // Ensure every warehouse has at least one item in each critical state
+    for (const warehouse of warehouses) {
+      const stocks = await WarehouseStock.query().where('warehouse_id', warehouse.id).limit(10)
+
+      if (stocks.length < 4) continue
+
+      // 1. Critical Stock Case
+      stocks[0].good = 2
+      stocks[0].semiDamaged = 0
+      stocks[0].damaged = 0
+      stocks[0].reserved = 0
+      stocks[0].criticalLevel = 10
+      stocks[0].lowStockLevel = 20
+      stocks[0].isActive = true
+      await stocks[0].save()
+
+      // 2. Low Stock Case
+      stocks[1].good = 15
+      stocks[1].semiDamaged = 0
+      stocks[1].damaged = 0
+      stocks[1].reserved = 0
+      stocks[1].criticalLevel = 5
+      stocks[1].lowStockLevel = 25
+      stocks[1].isActive = true
+      await stocks[1].save()
+
+      // 3. Needs Fulfillment Case (Backordered)
+      // Result: 5 + 0 + 0 - 30 = -25 Available
+      stocks[2].good = 5
+      stocks[2].semiDamaged = 0
+      stocks[2].damaged = 0
+      stocks[2].reserved = 30
+      stocks[2].criticalLevel = 5
+      stocks[2].lowStockLevel = 15
+      stocks[2].isActive = true
+      await stocks[2].save()
+
+      // 4. Out of Stock Case
+      stocks[3].good = 0
+      stocks[3].semiDamaged = 0
+      stocks[3].damaged = 0
+      stocks[3].reserved = 0
+      stocks[3].criticalLevel = 1
+      stocks[3].lowStockLevel = 5
+      stocks[3].isActive = true
+      await stocks[3].save()
     }
 
     // -------------------------------------------------------

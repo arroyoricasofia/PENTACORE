@@ -59,7 +59,7 @@
   padding: 2rem;
   border-radius: 16px;
   border: 1px solid var(--p-blue-300); 
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--pc-surface-shadow-md);
 }
 
 .card-header {
@@ -108,7 +108,7 @@
       align-items: center;
       justify-content: center;
       &.pi-facebook {
-        color: #1877f2 !important; 
+        color: var(--p-blue-400) !important; 
       }
       &.pi-google {
         color: transparent !important;
@@ -246,5 +246,25 @@
   .login-card {
     max-width: 100%;
     padding: 1.5rem;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .login-layout {
+    padding-top: 4.5rem;
+  }
+
+  .form-section {
+    padding: 0 0.75rem 1.5rem;
+  }
+
+  .login-card {
+    padding: 1.25rem;
+    border-radius: 12px;
+  }
+
+  .social-stack .social-btn-full span {
+    min-width: 0;
+    text-align: center;
   }
 }

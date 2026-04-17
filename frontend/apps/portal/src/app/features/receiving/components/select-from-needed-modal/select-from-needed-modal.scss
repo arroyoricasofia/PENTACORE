@@ -109,13 +109,19 @@
   width: 40px;
 }
 .colProduct {
-  width: 55%;
+  width: 32%;
 }
 .colStock {
-  width: 20%;
+  width: 12%;
+}
+.colOrder {
+  width: 14%;
+}
+.colStatus {
+  width: 14%;
 }
 .colUnit {
-  width: 20%;
+  width: 12%;
 }
 
 .tableRow {
@@ -132,8 +138,14 @@
     vertical-align: middle;
   }
 
-  &.rowCritical {
+  &.rowNeedsFulfillment {
+    background-color: #f5f3ff;
+  }
+  &.rowOutOfStock {
     background-color: #fef2f2;
+  }
+  &.rowCritical {
+    background-color: #fff7ed;
   }
   &.rowLow {
     background-color: #fefce8;
@@ -158,6 +170,33 @@
   color: #3b82f6;
   font-family: 'Courier New', monospace;
   margin: 0;
+}
+
+.statusText {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.statusCritical {
+  color: #dc2626;
+}
+
+.statusLow {
+  color: #a16207;
+}
+
+.statusNormal {
+  color: #374151;
+}
+
+.orderAmountCritical {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.noAmount {
+  color: #9ca3af;
 }
 
 .modalFooter {

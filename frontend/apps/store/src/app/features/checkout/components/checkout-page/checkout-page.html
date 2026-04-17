@@ -200,7 +200,7 @@
                     {{ fulfillment.method }}
                     @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
                         <span class="status-pill" [class.partial]="hasFulfillmentIssues()" [class.ready]="!hasFulfillmentIssues()">
-                            {{ hasFulfillmentIssues() ? 'Partial Stock' : 'Ready for Pickup' }}
+                            {{ hasFulfillmentIssues() ? 'Includes Backorder' : 'Ready for Pickup' }}
                         </span>
                     }
                   </div>

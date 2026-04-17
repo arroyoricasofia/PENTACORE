@@ -90,6 +90,8 @@ export class RefundsPage implements OnInit {
         return 'Pending';
       case RefundRequestStatus.UNDER_REVIEW:
         return 'Under Review';
+      case RefundRequestStatus.AWAITING_RETURN:
+        return 'Awaiting Return';
       case RefundRequestStatus.APPROVED:
         return 'Accepted';
       case RefundRequestStatus.REJECTED:
@@ -106,6 +108,8 @@ export class RefundsPage implements OnInit {
       case RefundRequestStatus.PENDING:
       case RefundRequestStatus.UNDER_REVIEW:
         return 'badge-pending';
+      case RefundRequestStatus.AWAITING_RETURN:
+        return 'badge-awaiting';
       case RefundRequestStatus.APPROVED:
         return 'badge-accepted';
       case RefundRequestStatus.COMPLETED:

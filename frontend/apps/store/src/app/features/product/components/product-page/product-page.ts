@@ -112,7 +112,16 @@ export class ProductPage implements OnInit {
     }
 
     const product = this.store.product();
-    if (!product) return;
+    const variation = this.store.currentVariation();
+    if (!product || !variation) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Please select all required options.',
+        life: 4000
+      });
+      return;
+    }
 
     if (product.stock <= 0) {
       this.messageService.add({
@@ -124,7 +133,22 @@ export class ProductPage implements OnInit {
       return;
     }
 
-    this.router.navigate(['checkout']);
+    void this.router.navigate(['/checkout'], {
+      state: {
+        directCheckoutItem: {
+          productId: product.id,
+          variationId: variation.id,
+          name: product.name,
+          image: product.images?.[0] || '',
+          price: variation.price ?? 0,
+          qty: this.store.quantity(),
+          specs: variation.attributeValues?.map((av) => ({
+            label: av.attribute?.name || 'Attribute',
+            val: av.value,
+          })) ?? [],
+        },
+      },
+    });
   }
 
   navigateToPreviousPage() {

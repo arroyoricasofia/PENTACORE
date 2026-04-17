@@ -84,7 +84,7 @@
   &:focus {
     outline: none;
     border-color: var(--p-blue-500);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    box-shadow: var(--pc-focus-ring);
   }
 
   &--half {
@@ -111,7 +111,7 @@
   &:focus {
     outline: none;
     border-color: var(--p-blue-500);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    box-shadow: var(--pc-focus-ring);
   }
 
   &.input-error {

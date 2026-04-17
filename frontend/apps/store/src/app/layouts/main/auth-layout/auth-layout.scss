@@ -19,7 +19,7 @@
 }
 
 :host ::ng-deep .p-menubar {
-  background-color: #0d47a1;
+  background-color: var(--p-blue-600);
   border: none;
   border-radius: 0;
   padding: 0.5rem 1rem;
@@ -27,6 +27,11 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+
+  /* Hide default toggle button as we use a custom one for Drawer */
+  .p-menubar-button {
+    display: none !important;
+  }
 
   .p-menubar-root-list {
     margin-left: auto;
@@ -37,11 +42,7 @@
     width: auto;
 
     @media (max-width: 960px) {
-      margin: 0;
-      width: auto;
-      background-color: #0d47a1;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 1rem 0;
+      display: none !important;
     }
 
     .p-menubaritem, .p-menubar-item-content {
@@ -54,10 +55,10 @@
       background-color: transparent !important;
       background: transparent !important;
       box-shadow: none !important;
-      color: white !important;
+      color: var(--p-white-50) !important;
 
       span {
-        color: white !important;
+        color: var(--p-white-50) !important;
         font-weight: 700;
         font-size: 0.85rem;
         letter-spacing: 0.5px;
@@ -65,14 +66,14 @@
       }
 
       .p-menuitem-icon {
-        color: white !important;
+        color: var(--p-white-50) !important;
       }
 
       @media (hover: hover) {
         &:hover {
-          background-color: rgba(255, 255, 255, 0.1) !important;
+          background-color: var(--pc-white-tint-10) !important;
           span {
-            color: white !important;
+            color: var(--p-white-50) !important;
           }
         }
       }
@@ -85,10 +86,10 @@
       }
 
       &.p-menubar-item-link-active {
-        background-color: white !important;
-        background: white !important;
+        background-color: var(--p-white-50) !important;
+        background: var(--p-white-50) !important;
         span {
-          color: black !important;
+          color: var(--p-black-50) !important;
         }
       }
     }
@@ -101,13 +102,13 @@
   }
 
   .p-menubar-button {
-    color: white !important;
+    color: var(--p-white-50) !important;
     box-shadow: none !important;
     &:hover {
-      background-color: rgba(255, 255, 255, 0.1) !important;
+      background-color: var(--pc-white-tint-10) !important;
     }
     i {
-      color: white !important;
+      color: var(--p-white-50) !important;
     }
   }
 }
@@ -117,12 +118,12 @@
   align-items: center;
   margin-left: 1rem;
   padding-left: 1rem;
-  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  border-left: 1px solid var(--pc-white-tint-20);
 
   .user-name {
     display: inline-flex;
     align-items: center;
-    color: white;
+    color: var(--p-white-50);
     font-weight: 600;
     font-size: 0.85rem;
     white-space: nowrap;
@@ -145,11 +146,11 @@
 ::ng-deep .custom-contact-dialog {
   border-radius: 12px !important;
   overflow: hidden;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pc-surface-shadow-lg);
 
   .p-dialog-header {
-    background-color: #0d47a1;
-    color: white;
+    background-color: var(--p-blue-600);
+    color: var(--p-white-50);
     padding: 0.75rem 1.25rem; /* Reduced padding */
     border-top-left-radius: 12px;
     border-top-right-radius: 12px;
@@ -157,21 +158,21 @@
     .p-dialog-title {
       font-weight: 700;
       font-size: 1rem; /* Slightly smaller title */
-      color: white;
+      color: var(--p-white-50);
     }
 
     .p-dialog-header-icon {
-      color: white;
+      color: var(--p-white-50);
       box-shadow: none !important;
       &:hover {
-        background-color: rgba(255, 255, 255, 0.2);
+        background-color: var(--pc-white-tint-20);
       }
     }
   }
 
   .p-dialog-content {
     padding: 1rem 1.25rem; /* Tighter content padding */
-    background: white;
+    background: var(--p-white-50);
   }
 }
 
@@ -188,13 +189,13 @@
 
   .action-link,
   .phone-number {
-    color: #1f2937;
+    color: var(--p-grey-700);
     font-weight: 500;
     font-size: 0.9rem; /* Slightly smaller text */
     text-decoration: underline;
     cursor: pointer;
     &:hover {
-      color: #0d47a1;
+      color: var(--p-blue-600);
     }
   }
 
@@ -211,7 +212,7 @@
   margin: 8px 0 4px 0;
   font-weight: 800;
   font-size: 0.9rem;
-  color: #000;
+  color: var(--p-black-50);
 }
 
 .icon-circle {
@@ -221,7 +222,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: var(--p-white-50);
   flex-shrink: 0;
 
   i {
@@ -229,15 +230,76 @@
   }
 
   &.blue-bg {
-    background-color: #0d47a1;
+    background-color: var(--p-blue-600);
   }
   &.telegram-bg {
-    background-color: #24a1de;
+    background-color: var(--p-blue-500);
   }
   &.facebook-bg {
-    background-color: #1877f2;
+    background-color: var(--p-blue-400);
   }
   &.viber-bg {
-    background-color: #7360f2;
+    background-color: var(--p-purple-400);
+  }
+}
+
+/* =========================================
+   5. MOBILE BURGER & DRAWER STYLES
+   ========================================= */
+.mobile-burger-btn {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--p-white-50);
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  align-items: center;
+  justify-content: center;
+
+  @media (max-width: 960px) {
+    display: flex;
+  }
+
+  &:hover {
+    background-color: var(--pc-white-tint-10);
+    border-radius: 4px;
+  }
+}
+
+.mobile-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 0;
+
+  .mobile-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    color: var(--p-grey-700);
+    text-decoration: none;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+
+    i {
+      font-size: 1.1rem;
+      width: 1.5rem;
+      text-align: center;
+    }
+
+    &:hover, &:active {
+      background-color: var(--p-blue-50);
+      color: var(--p-blue-600);
+    }
+
+    &.profile-link {
+      margin-top: 1rem;
+      border-top: 1px solid var(--p-grey-100);
+      padding-top: 1.5rem;
+      border-radius: 0;
+    }
   }
 }

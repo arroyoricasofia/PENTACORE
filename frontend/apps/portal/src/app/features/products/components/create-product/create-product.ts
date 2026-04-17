@@ -19,7 +19,7 @@ import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { CategoriesApiService } from '../../../categories/services/categories-api';
 import { ProductApiService } from '../../services/product-api';
-import { Category, SubCategory, Attribute } from '@pentacore/models';
+import { Category, SubCategory, Attribute, ProductType } from '@pentacore/models';
 import { ProductCreateRequest } from '@pentacore/validators';
 
 export interface ProductVariation {
@@ -344,6 +344,7 @@ export class CreateProduct implements OnInit {
     const payload: ProductCreateRequest = {
       name: this.productName.trim(),
       categoryId: this.selectedCategory!.id,
+      type: ProductType.FAST,
       subCategoryId: this.selectedSubcategory?.id,
       variations: this.variations.map(v => Object.values(v.attrValues) as number[])
     };

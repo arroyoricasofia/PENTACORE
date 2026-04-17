@@ -10,6 +10,16 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth-service';
 import { MessageService } from 'primeng/api';
 
+export interface DirectCheckoutItem {
+  productId: number;
+  variationId: number;
+  name: string;
+  image: string;
+  price: number;
+  qty: number;
+  specs: { label: string; val: string }[];
+}
+
 @Component({
   selector: 'app-choose-options-modal',
   standalone: true,
@@ -24,10 +34,11 @@ import { MessageService } from 'primeng/api';
   styleUrl: './choose-options-modal.scss',
 })
 export class ChooseOptionsModal implements OnChanges {
- @Input() visible = false;
+  @Input() visible = false;
   @Input() product: Product | null = null;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() addedToCart = new EventEmitter<void>();
+  @Output() proceedToCheckout = new EventEmitter<DirectCheckoutItem>();
  
   readonly cartStore = inject(CartStore);
   private router = inject(Router);
@@ -105,7 +116,7 @@ export class ChooseOptionsModal implements OnChanges {
         detail: 'You must be registered and logged in to add an item to the cart.',
         life: 4000
       });
-      this.router.navigate(['/auth/login']);
+      void this.router.navigate(['/auth/login']);
       return;
     }
     if (!this.product || !this.selectedVariation || !this.selectedVariation.id) return;
@@ -122,12 +133,22 @@ export class ChooseOptionsModal implements OnChanges {
         detail: 'You must be registered and logged in to checkout an item.',
         life: 4000
       });
-      this.router.navigate(['/auth/login']);
+      void this.router.navigate(['/auth/login']);
       return;
     }
     if (!this.product || !this.selectedVariation || !this.selectedVariation.id) return;
-    this.cartStore.addItem({ variationId: this.selectedVariation.id, quantity: this.quantity });
-    this.router.navigate(['/checkout']);
+    this.proceedToCheckout.emit({
+      productId: this.product.id,
+      variationId: this.selectedVariation.id,
+      name: this.product.name,
+      image: this.product.thumbnail?.imageUrl || '',
+      price: this.selectedVariation.price ?? this.product.defaultVariation?.price ?? 0,
+      qty: this.quantity,
+      specs: this.selectedVariation.attributeValues?.map((av) => ({
+        label: av.attribute?.name || 'Attribute',
+        val: av.value,
+      })) ?? [],
+    });
   }
  
   close() {

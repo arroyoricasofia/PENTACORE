@@ -38,7 +38,7 @@ $mobile-breakpoint: 576px;
   padding: 1rem;
   margin-bottom: 0.75rem;
   background-color: var(--p-white-50);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--pc-surface-shadow-xs);
 }
 
 .header-section {

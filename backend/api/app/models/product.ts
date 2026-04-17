@@ -15,6 +15,7 @@ import Variation from '#models/variation'
 import SubCategory from '#models/sub_category'
 import ReturnPolicy from '#models/return_policy'
 import { createSlug } from '@pentacore/utils'
+import { ProductType } from '@pentacore/models'
 
 export default class Product extends BaseModel {
   @column({ isPrimary: true })
@@ -28,6 +29,9 @@ export default class Product extends BaseModel {
 
   @column()
   declare slug: string
+
+  @column()
+  declare type: ProductType
 
   @column()
   declare name: string

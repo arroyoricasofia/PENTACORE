@@ -184,6 +184,7 @@ export type ScannedRoutes = {
     'refund_requests.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'refund_requests.confirm_return': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.under_review': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -562,6 +563,7 @@ export type ScannedRoutes = {
     'customer_order_releases.cancel_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'refund_requests.confirm_return': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.under_review': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -9,24 +9,24 @@ router-outlet {
     background: transparent !important;
   }
   .p-menubar-item-link {
-    color: #ffffff !important;
+    color: var(--p-white-50) !important;
     background-color: transparent !important;
     span, .p-menuitem-icon, .p-submenu-icon {
-      color: #ffffff !important;
+      color: var(--p-white-50) !important;
     }
 
     &.p-menubar-item-link-active {
-      background-color: #ffffff !important;
-      color: #000000 !important;
+      background-color: var(--p-white-50) !important;
+      color: var(--p-black-50) !important;
       span, .p-menuitem-icon, .p-submenu-icon {
-        color: #000000 !important;
+        color: var(--p-black-50) !important;
       }
     }
   }
   .p-menubar-button {
-    color: #ffffff !important;
+    color: var(--p-white-50) !important;
     i {
-      color: #ffffff !important;
+      color: var(--p-white-50) !important;
     }
   }
 }

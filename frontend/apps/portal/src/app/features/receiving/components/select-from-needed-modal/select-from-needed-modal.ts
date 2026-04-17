@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, Input, Output, OnChanges, inject, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, inject, OnInit, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -23,6 +23,7 @@ export interface SupplyItem {
   stockGood: number;
   stockSemiDamaged: number;
   stockDamaged: number;
+  orderAmount: number | null;
   status: InventoryStatus;
   unit: string;
   selected: boolean;
@@ -75,11 +76,13 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
   allSelected = false;
   selectedCount = 0;
   loading = false;
+  protected Math = Math;
 
   get statusTabs() {
     return [
       { label: 'All', value: 'all' },
-      { label: 'Normal', value: InventoryStatus.IN_STOCK },
+      { label: 'Needs Fulfillment', value: InventoryStatus.NEEDS_FULFILLMENT },
+      { label: 'Out of Stock', value: InventoryStatus.OUT_OF_STOCK },
       { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
       { label: 'Critical', value: InventoryStatus.CRITICAL },
     ];
@@ -95,9 +98,14 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
   allItems: SupplyItem[] = [];
   filteredItems: SupplyItem[] = [];
 
-  ngOnChanges(): void {
-    if (this.visible) {
-      this.resetModal();
+  ngOnChanges(changes: SimpleChanges): void {
+    const visibilityChanged = changes['visible'] && changes['visible'].currentValue === true;
+    const warehouseChanged = changes['warehouseId'] && this.visible;
+
+    if (visibilityChanged || warehouseChanged) {
+      if (visibilityChanged) {
+        this.resetModal();
+      }
       this.fetchNeededItems();
     }
   }
@@ -116,7 +124,7 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
         page: 1,
         page_size: 100,
         time: InventoryReportTime.CLOSING,
-        status: [InventoryStatus.LOW_STOCK, InventoryStatus.CRITICAL],
+        status: [InventoryStatus.LOW_STOCK, InventoryStatus.CRITICAL, InventoryStatus.NEEDS_FULFILLMENT, InventoryStatus.OUT_OF_STOCK],
       })
       .pipe(finalize(() => (this.loading = false)))
       .subscribe(response => {
@@ -147,6 +155,7 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
             stockGood: inv.good,
             stockSemiDamaged: inv.semiDamaged,
             stockDamaged: inv.damaged,
+            orderAmount: available < 0 ? Math.abs(available) : null,
             status: itemStatus,
             unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
             selected: false,
@@ -238,7 +247,7 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
     const selected = this.allItems.filter(i => i.selected).map(i => ({
       ...i,
       variationId: Number(i.id),
-      amount: 0,
+      amount: i.currentStock < 0 ? Math.abs(i.currentStock) : 0,
       supply: selectedSupply,
     }));
     this.itemsSelected.emit(selected);
@@ -256,13 +265,33 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
   getRowClass(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.CRITICAL:
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 'rowNeedsFulfillment';
       case InventoryStatus.OUT_OF_STOCK:
+        return 'rowOutOfStock';
+      case InventoryStatus.CRITICAL:
         return 'rowCritical';
       case InventoryStatus.LOW_STOCK:
         return 'rowLow';
       default:
         return '';
     }
+  }
+
+  getStatusClass(status: InventoryStatus): string {
+    switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.CRITICAL:
+      case InventoryStatus.OUT_OF_STOCK:
+        return 'statusCritical';
+      case InventoryStatus.LOW_STOCK:
+        return 'statusLow';
+      default:
+        return 'statusNormal';
+    }
+  }
+
+  getStatusLabel(status: InventoryStatus): string {
+    return status;
   }
 }

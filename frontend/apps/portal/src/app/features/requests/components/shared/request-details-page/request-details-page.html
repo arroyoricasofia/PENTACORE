@@ -89,30 +89,52 @@
       <!-- RIGHT COLUMN -->
       <div class="right-column">
         <!-- Actions -->
-        @if (canAct) {
+        @if (canAct || canConfirmReturn) {
           <div class="card">
             <div class="headerContainer">
               <h2 class="header">Actions</h2>
             </div>
             <div class="actionsContainer">
-              <p-button
-                label="Approve Request"
-                styleClass="btn-approve"
-                severity="success"
-                (click)="onApprove()"
-                [disabled]="store.loading()"
-                [loading]="store.loading()"
-                [style]="{ width: '100%' }"
-              />
-              <p-button
-                label="Reject Request"
-                styleClass="btn-reject"
-                severity="danger"
-                (click)="onReject()"
-                [disabled]="store.loading()"
-                [loading]="store.loading()"
-                [style]="{ width: '100%' }"
-              />
+              @if (canAct) {
+                <p-button
+                  label="Approve Request"
+                  styleClass="btn-approve"
+                  severity="success"
+                  (click)="onApprove()"
+                  [disabled]="store.loading()"
+                  [loading]="store.loading()"
+                  [style]="{ width: '100%' }"
+                />
+                <p-button
+                  label="Reject Request"
+                  styleClass="btn-reject"
+                  severity="danger"
+                  (click)="onReject()"
+                  [disabled]="store.loading()"
+                  [loading]="store.loading()"
+                  [style]="{ width: '100%' }"
+                />
+              }
+
+              @if (canConfirmReturn) {
+                <p-button
+                  label="Confirm Item Return"
+                  styleClass="btn-approve"
+                  severity="success"
+                  icon="pi pi-box"
+                  (click)="onConfirmReturn()"
+                  [disabled]="store.loading()"
+                  [loading]="store.loading()"
+                  [style]="{ width: '100%' }"
+                />
+                <div class="dialog-info-box info-yellow" style="margin-top: 1rem;">
+                  <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
+                  <span style="margin-left: 0.5rem; font-size: 0.9rem;">
+                    This refund is awaiting physical return of the items. Please verify the items are returned to the warehouse before confirming.
+                  </span>
+                </div>
+              }
+
               @if (store.error()) {
                 <div class="error-banner" role="alert" aria-live="assertive">
                   <i class="pi pi-exclamation-circle"></i>

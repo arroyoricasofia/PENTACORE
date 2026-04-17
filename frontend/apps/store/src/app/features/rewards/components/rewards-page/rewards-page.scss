@@ -35,7 +35,7 @@
   border: 1px solid var(--p-grey-50);
   border-radius: var(--p-border-radius-lg);
   padding: 1.25rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+  box-shadow: var(--pc-surface-shadow-xs);
 
   &.clickable {
     cursor: pointer;

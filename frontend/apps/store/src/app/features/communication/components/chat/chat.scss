@@ -8,7 +8,7 @@
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pc-surface-shadow-md);
   z-index: 2147483647;
   display: flex;
   align-items: center;
@@ -28,7 +28,7 @@
   height: 550px;
   background-color: var(--p-white-50);
   border-radius: 12px;
-  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pc-surface-shadow-lg);
   display: flex;
   flex-direction: column;
   border: 1px;
@@ -96,6 +96,9 @@
       border-radius: 8px;
       align-self: flex-end;
       max-width: 80%;
+      @media (max-width: 480px) {
+        max-width: 90%;
+      }
     }
   }
 

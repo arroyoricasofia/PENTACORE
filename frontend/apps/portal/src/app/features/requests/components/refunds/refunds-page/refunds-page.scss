@@ -64,4 +64,14 @@
     background-color: var(--p-red-50);
     color: var(--p-red-300);
   }
+
+  &.badge-pending {
+    background-color: var(--p-blue-50);
+    color: var(--p-blue-400);
+  }
+
+  &.badge-awaiting {
+    background-color: #fef08a; /* Soft yellow/amber background */
+    color: #854d0e;          /* Dark amber text */
+  }
 }

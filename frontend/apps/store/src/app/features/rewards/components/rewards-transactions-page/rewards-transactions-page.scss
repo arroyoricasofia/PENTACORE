@@ -36,11 +36,11 @@
 
 .card,
 .history-item-card {
-  background: #fff;
+  background: var(--p-white-50);
   border: 1px solid var(--p-grey-50);
   border-radius: var(--p-border-radius-lg);
   padding: 1.25rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+  box-shadow: var(--pc-surface-shadow-xs);
 }
 
 .transaction-row,
@@ -80,7 +80,7 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--pc-overlay-dark);
   display: flex;
   justify-content: center;
   align-items: center;

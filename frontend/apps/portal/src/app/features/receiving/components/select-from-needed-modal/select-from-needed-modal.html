@@ -68,7 +68,9 @@
             <p-checkbox [(ngModel)]="allSelected" [binary]="true" (onChange)="onSelectAll()" />
           </th>
           <th class="colProduct">Product</th>
-          <th class="colStock">Current Stock</th>
+          <th class="colStock">Stock</th>
+          <th class="colOrder">Needed</th>
+          <th class="colStatus">Status</th>
           <th class="colUnit">Unit</th>
         </tr>
       </thead>
@@ -96,6 +98,20 @@
                 <p class="itemSku">{{ item.sku }}</p>
               </td>
               <td class="colStock">{{ getDisplayStock(item) }}</td>
+              <td class="colOrder">
+                @if (item.currentStock < 0) {
+                  <span class="orderAmountCritical">
+                    {{ Math.abs(item.currentStock) }} units
+                  </span>
+                } @else {
+                  <span class="noAmount">–</span>
+                }
+              </td>
+              <td class="colStatus">
+                <span class="statusText" [ngClass]="getStatusClass(item.status)">
+                  {{ item.status }}
+                </span>
+              </td>
               <td class="colUnit">{{ item.unit }}</td>
             </tr>
           }

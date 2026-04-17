@@ -26,6 +26,7 @@ export interface InventorySummary {
   inactive: number;
   critical: number;
   lowStock: number;
+  needsFulfillment: number;
   outOfStock: number;
 }
 
@@ -136,7 +137,7 @@ export const InventoryStore = signalStore(
                 patchState(store, {
                   items: response.data,
                   meta: response.meta,
-                  summary: response.summary,
+                  summary: response.summary as InventorySummary,
                   loading: false,
                 });
               },
