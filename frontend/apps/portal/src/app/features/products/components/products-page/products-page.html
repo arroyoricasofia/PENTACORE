@@ -116,8 +116,15 @@
               </p>
               <div class="product-meta">
                 <p-tag
+                  [value]="product.type === ProductType.SLOW ? 'Slow' : 'Fast'"
+                  [icon]="getTypeIcon(product.type)"
+                  [ngStyle]="getTypeStyle(product.type)"
+                  class="type-tag"
+                />
+                <p-tag
                   [value]="product.isActive ? 'Active' : 'Inactive'"
-                  [style]="getStatusStyle(product.isActive ? 'Active' : 'Inactive')"
+                  [icon]="getStatusIcon(product.isActive ? 'Active' : 'Inactive')"
+                  [ngStyle]="getStatusStyle(product.isActive ? 'Active' : 'Inactive')"
                   class="status-tag"
                 />
               </div>

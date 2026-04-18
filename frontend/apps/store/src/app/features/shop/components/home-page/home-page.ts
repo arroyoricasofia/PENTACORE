@@ -9,7 +9,7 @@ import { Router } from '@angular/router';
 import { ProductsStore } from '../../store/products.store';
 import { ShopCategoryApi } from '../../services/shop-category-api';
 import { ShopApi } from '../../services/shop-api';
-import { Category, SubCategory, Product } from '@pentacore/models';
+import { Category, SubCategory, Product, ProductType } from '@pentacore/models';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageModule } from 'primeng/message';
 import { ChooseOptionsModal, DirectCheckoutItem } from '../choose-options-modal/choose-options-modal';
@@ -40,6 +40,7 @@ export class HomePage implements OnInit {
   readonly categoryApi = inject(ShopCategoryApi);
   private shopApi = inject(ShopApi);
   skeletonItems = Array(5).fill(0);
+  readonly ProductType = ProductType;
 
   isCategoryDropdownOpen = false;
 

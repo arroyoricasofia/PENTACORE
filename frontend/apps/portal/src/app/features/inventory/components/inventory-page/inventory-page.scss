@@ -109,3 +109,43 @@
     }
   }
 }
+
+// Movement Type Filter Dropdown
+.type-filter {
+  min-width: 11rem;
+}
+
+.type-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  i {
+    font-size: 0.8rem;
+  }
+}
+
+// Product cell with inline movement type badge
+.product-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-start; // Prevents the badge from stretching full width
+
+  .product-name-text {
+    font-weight: 500;
+    font-size: 0.825rem;
+    color: var(--p-grey-800);
+  }
+}
+
+.status-tag {
+  :deep(.p-tag) {
+    font-size: 0.725rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 6px;
+    font-weight: 700;
+    text-transform: capitalize;
+    letter-spacing: 0.01em;
+  }
+}

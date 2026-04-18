@@ -135,7 +135,9 @@
         </aside>
 
         <div class="product-grid">
-          @for (product of store.products(); track product.id) {
+
+          <!-- Fast Moving Products -->
+          @for (product of store.fastProducts(); track product.id) {
             <div
               class="product-card"
               (click)="viewProduct(product)"
@@ -184,12 +186,70 @@
               </div>
             </div>
           } @empty {
-            <div class="no-products">
-              <i class="pi pi-search" style="font-size: 2rem"></i>
-              <p>No products found matching your criteria.</p>
-              <p-button label="Clear Filters" [outlined]="true" (click)="store.resetFilters()" />
-            </div>
+            @if (store.products().length === 0) {
+              <div class="no-products">
+                <i class="pi pi-search" style="font-size: 2rem"></i>
+                <p>No products found matching your criteria.</p>
+                <p-button label="Clear Filters" [outlined]="true" (click)="store.resetFilters()" />
+              </div>
+            }
           }
+
+          <!-- Slow Moving / Made-to-Order Section -->
+          @if (store.slowProducts().length > 0) {
+            <div class="mto-section-header">
+              <div class="mto-header-line">
+                <i class="pi pi-calendar-clock mto-icon"></i>
+                <div class="mto-header-text">
+                  <h3>Available to Order</h3>
+                  <p>These items are made or sourced upon request. Place an order and we'll have it ready for you.</p>
+                </div>
+              </div>
+            </div>
+
+            @for (product of store.slowProducts(); track product.id) {
+              <div
+                class="product-card mto-card"
+                (click)="viewProduct(product)"
+                (keydown.enter)="viewProduct(product)"
+                tabindex="0"
+                role="button"
+              >
+                <div class="product-image">
+                  <img [src]="product.thumbnail?.imageUrl || 'assets/placeholder.png'" [alt]="product.name" />
+                </div>
+
+                <div class="product-details">
+                  <h2>{{ product.name }}</h2>
+
+                  <div class="pricing">
+                    @if (product.defaultVariation?.srp) {
+                      <span class="srp"
+                        >SRP: <s>Php {{ product.defaultVariation!.srp | number: '1.2-2' }}</s></span
+                      >
+                    }
+                    <span class="price">Php {{ (product.defaultVariation?.price ?? 0) | number: '1.2-2' }}</span>
+                  </div>
+
+                  <!-- MTO: Always show 'Available for order' instead of stock -->
+                  <div class="stock-display mto-order-badge">
+                    <i class="pi pi-inbox"></i>
+                    <span>Available for order</span>
+                  </div>
+
+                  <div class="variant-btn">
+                    <p-button
+                      label="Choose Variant"
+                      [outlined]="true"
+                      (onClick)="openVariantModal(product); $event.stopPropagation()"
+                    />
+                  </div>
+
+                </div>
+              </div>
+            }
+          }
+
         </div>
       </main>
 

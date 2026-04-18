@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { Product as BackendProduct } from '@pentacore/models';
+import { Product as BackendProduct, ProductType } from '@pentacore/models';
 
 export interface ProductAttribute {
   name: string;
@@ -20,6 +20,7 @@ export interface EdgebandingOption {
 export interface ProductDetailResponse {
   id: number;
   name: string;
+  type?: ProductType;
   images: string[];
   stock: number;
   price: number;
@@ -83,6 +84,7 @@ export class ProductsApi {
         return {
           id: p.id,
           name: p.name,
+          type: p.type,
           images,
           stock: p.activeVariations ? p.activeVariations * 100 : 700,
           price: p.defaultVariation?.price || 0,

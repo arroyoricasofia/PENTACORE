@@ -11,11 +11,13 @@ import { createParams } from '../../../shared/utils/create-params';
 
 
 interface inventorySummary {
-  active: number;
+  inStock: number;
   inactive: number;
   critical: number;
   lowStock: number;
   outOfStock: number;
+  needsFulfillment: number;
+  slowMoving: number;
 }
 
 interface InventoryIndexResponse {

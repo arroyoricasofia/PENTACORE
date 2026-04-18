@@ -18,6 +18,24 @@
     </p-inputgroup>
   </div>
   <div class="inventoryFilters">
+    <p-select
+      [options]="typeOptions"
+      [(ngModel)]="selectedMovementType"
+      optionLabel="label"
+      optionValue="value"
+      (ngModelChange)="applyFilters({ movement_type: $event })"
+      placeholder="Movement Type"
+      class="type-filter"
+      [showClear]="true"
+      appendTo="body"
+    >
+      <ng-template let-option pTemplate="item">
+        <div class="type-option">
+          <i [class]="option.icon ?? 'pi pi-tag'" [ngStyle]="{ color: option.value === ProductType.SLOW ? 'var(--p-orange-700)' : option.value === ProductType.FAST ? 'var(--p-blue-700)' : 'var(--p-grey-500)' }"></i>
+          <span>{{ option.label }}</span>
+        </div>
+      </ng-template>
+    </p-select>
     <div class="filterButton">
       <p-button severity="contrast" (click)="showFilterModal = true">
         <i class="pi pi-filter" pButtonIcon></i>
@@ -82,7 +100,11 @@
       </ng-template>
       <ng-template #body let-item>
         <tr>
-          <td>{{ item.variation?.product?.name ?? '—' }}</td>
+          <td>
+            <div class="product-cell">
+              <span class="product-name-text">{{ item.variation?.product?.name ?? '—' }}</span>
+            </div>
+          </td>
           <td>{{ item.variation?.name ?? '—' }}</td>
           <td class="skuCell">{{ item.variation?.sku ?? '—' }}</td>
           <td>
@@ -163,6 +185,7 @@
                 [value]="computeStatus(item)"
                 [severity]="getStatusSeverity(computeStatus(item))"
                 [style]="getStatusStyle(computeStatus(item))"
+                class="status-tag"
               ></p-tag>
               @if (computeStatus(item) === 'needs fulfillment') {
                 <span style="font-size: 0.7rem; font-weight: 700; color: #5b21b6;">

@@ -44,6 +44,20 @@
           }
         </div>
 
+        <!-- Movement Type -->
+        <div class="form-field full-width">
+          <label class="field-label" for="movementType">Movement Type</label>
+          <p-select
+            id="movementType"
+            [options]="productTypeOptions"
+            [(ngModel)]="selectedType"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select Movement Type"
+            class="w-full"
+          />
+        </div>
+
         <!-- Category -->
         <div class="form-field">
           <label class="field-label" for="category">Category</label>

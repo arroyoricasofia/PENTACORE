@@ -17,6 +17,8 @@ describe('HomePage', () => {
   const mockStore = {
     loading: signal(false),
     products: signal([]),
+    fastProducts: signal([]),
+    slowProducts: signal([]),
     category: signal(null),
     subCategory: signal(null),
     loadTrigger: signal({ params: {}, seed: 0 }),

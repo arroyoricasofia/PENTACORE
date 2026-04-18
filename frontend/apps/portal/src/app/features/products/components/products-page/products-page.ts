@@ -21,7 +21,7 @@ import { ActivatedRoute } from '@angular/router';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { Tooltip } from 'primeng/tooltip';
 import {ProductsStore} from '../../store/products.store';
-import {ProductStatus, Product, Variation} from '@pentacore/models';
+import {ProductStatus, Product, Variation, ProductType} from '@pentacore/models';
 import {CategoriesStore} from '../../../categories/categories/categories-store';
 import { VariationApiService } from '../../services/variation-api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
@@ -66,6 +66,7 @@ export class ProductsPage implements OnInit {
   page_size = input<number>(10);
 
   readonly getImageUrl = getImageUrl;
+  readonly ProductType = ProductType;
 
   constructor() {
     effect(() => {
@@ -253,21 +254,42 @@ export class ProductsPage implements OnInit {
 
   getStatusStyle(status: string): Record<string, string> {
     const baseStyle = {
-      fontSize: '0.75rem',
-      padding: '0.35rem 0.75rem',
+      fontSize: '0.725rem',
+      padding: '0.25rem 0.75rem',
       borderRadius: '1rem',
-      fontWeight: '500',
+      fontWeight: '600',
       border: 'none',
     };
 
     switch (status) {
       case 'Active':
-        return { ...baseStyle, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-100)' };
+        return { ...baseStyle, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-900)' };
       case 'Inactive':
-        return { ...baseStyle, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-700)' };
+        return { ...baseStyle, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-900)' };
       default:
         return baseStyle;
     }
+  }
+
+  getStatusIcon(status: string): string {
+    return status === 'Active' ? 'pi pi-check-circle' : 'pi pi-times-circle';
+  }
+
+  getTypeStyle(type: ProductType | string | null | undefined): Record<string, string> {
+    const base = {
+      fontSize: '0.725rem',
+      padding: '0.25rem 0.75rem',
+      borderRadius: '1rem',
+      fontWeight: '600',
+      border: 'none',
+    };
+    return type === ProductType.FAST || !type
+      ? { ...base, backgroundColor: 'var(--p-blue-50)', color: 'var(--p-blue-900)' }
+      : { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)' };
+  }
+
+  getTypeIcon(type: ProductType | string | null | undefined): string {
+    return type === ProductType.SLOW ? 'pi pi-clock' : 'pi pi-bolt';
   }
 
   onPageChange(event: PaginatorState): void {

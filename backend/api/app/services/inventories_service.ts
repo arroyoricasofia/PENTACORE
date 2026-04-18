@@ -8,7 +8,7 @@ import { inject } from '@adonisjs/core'
 import InventorySnapshotService from '#services/inventory_snapshot_service'
 import WarehouseStock from '#models/warehouse_stock'
 import StockMovement from '#models/stock_movement'
-import { InventoryStatus } from '@pentacore/models'
+import { InventoryStatus, ProductType } from '@pentacore/models'
 import db from '@adonisjs/lucid/services/db'
 
 @inject()
@@ -31,67 +31,86 @@ export default class InventoriesService {
         variationQuery
           .select('id', 'name', 'sku', 'productId')
           .preload('product', (productQuery) => {
-            productQuery.select('id', 'name')
+            productQuery.select('id', 'name', 'type')
           })
       })
 
-    let summary: {}
-
-    const summaryQueryBuilder = WarehouseStock.query().where('warehouse_id', warehouseId)
+    // Build summary — join products so we can segment by movement type.
+    // Fast Moving (or null type) feeds the standard stock-level counts.
+    // Slow Moving items only count toward slow_moving (unless stock < 0 → needs_fulfillment).
+    let summary: {
+      inStock: number
+      inactive: number
+      critical: number
+      lowStock: number
+      needsFulfillment: number
+      outOfStock: number
+      slowMoving: number
+    }
+    const summaryQueryBuilder = WarehouseStock.query()
+      .where('warehouse_stocks.warehouse_id', warehouseId)
+      .join('variations', 'variations.id', 'warehouse_stocks.variation_id')
+      .join('products', 'products.id', 'variations.product_id')
 
     if (request.category) {
-      summaryQueryBuilder.whereHas('variation', (variationQuery) => {
-        variationQuery.whereHas('product', (productQuery) => {
-          productQuery.where('category_id', request.category!)
-        })
-      })
+      summaryQueryBuilder.where('products.category_id', request.category)
     }
-
     if (request.subCategory) {
-      summaryQueryBuilder.whereHas('variation', (variationQuery) => {
-        variationQuery.whereHas('product', (productQuery) => {
-          productQuery.where('sub_category_id', request.subCategory!)
-        })
-      })
+      summaryQueryBuilder.where('products.sub_category_id', request.subCategory)
+    }
+    if (request.query) {
+      summaryQueryBuilder.where((b) =>
+        b
+          .whereILike('variations.sku', `%${request.query}%`)
+          .orWhereILike('variations.name', `%${request.query}%`)
+          .orWhereILike('products.name', `%${request.query}%`)
+      )
     }
 
-    if (request.query) {
-      summaryQueryBuilder.whereHas('variation', (variationQuery) => {
-        variationQuery
-          .whereILike('sku', `%${request.query}%`)
-          .orWhereILike('name', `%${request.query}%`)
-          .orWhereHas('product', (productQuery) => {
-            productQuery.whereILike('name', `%${request.query}%`)
-          })
-      })
-    }
+    const avail =
+      '(warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved)'
+    const isFastOrNull = `(products.type IS NULL OR products.type != '${ProductType.SLOW}')`
+    const isSlow = `products.type = '${ProductType.SLOW}'`
 
     const summaryQuery = await summaryQueryBuilder
       .select([
-        db.raw('count(case when warehouse_stocks.is_active = true then 1 end) as active'),
+        // needs_fulfillment: any product type with stock < 0
+        db.raw(
+          `count(case when warehouse_stocks.is_active = true and ${avail} < 0 then 1 end) as needs_fulfillment`
+        ),
+        // slow_moving: active slow-moving with stock >= 0
+        db.raw(
+          `count(case when warehouse_stocks.is_active = true and ${isSlow} and ${avail} >= 0 then 1 end) as slow_moving`
+        ),
+        // in_stock: fast-moving, active, above low_stock_level
+        db.raw(
+          `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > warehouse_stocks.low_stock_level then 1 end) as in_stock`
+        ),
+        // low_stock: fast-moving, active, above critical but within low_stock_level
+        db.raw(
+          `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > warehouse_stocks.critical_level and ${avail} <= warehouse_stocks.low_stock_level then 1 end) as low_stock`
+        ),
+        // critical: fast-moving, active, above 0 but within critical_level
+        db.raw(
+          `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > 0 and ${avail} <= warehouse_stocks.critical_level then 1 end) as critical`
+        ),
+        // out_of_stock: fast-moving, active, exactly 0
+        db.raw(
+          `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} = 0 then 1 end) as out_of_stock`
+        ),
+        // inactive
         db.raw('count(case when warehouse_stocks.is_active = false then 1 end) as inactive'),
-        db.raw(
-          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) > 0 and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.critical_level then 1 end) as critical'
-        ),
-        db.raw(
-          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) > warehouse_stocks.critical_level and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.low_stock_level then 1 end) as low_stock'
-        ),
-        db.raw(
-          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) < 0 then 1 end) as needs_fulfillment'
-        ),
-        db.raw(
-          'count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) = 0 then 1 end) as out_of_stock'
-        ),
       ])
       .first()
 
     summary = {
-      active: Number(summaryQuery?.$extras?.active || 0),
+      inStock: Number(summaryQuery?.$extras?.in_stock || 0),
       inactive: Number(summaryQuery?.$extras?.inactive || 0),
       critical: Number(summaryQuery?.$extras?.critical || 0),
       lowStock: Number(summaryQuery?.$extras?.low_stock || 0),
       needsFulfillment: Number(summaryQuery?.$extras?.needs_fulfillment || 0),
       outOfStock: Number(summaryQuery?.$extras?.out_of_stock || 0),
+      slowMoving: Number(summaryQuery?.$extras?.slow_moving || 0),
     }
 
     if (request.query) {
@@ -128,6 +147,15 @@ export default class InventoriesService {
       query.whereHas('variation', (variationQuery) => {
         variationQuery.whereHas('product', (productQuery) => {
           productQuery.where('sub_category_id', request.subCategory!)
+        })
+      })
+    }
+
+    if (request.type) {
+      logger.info(`Filtering inventory by product type: ${request.type}`)
+      query.whereHas('variation', (variationQuery) => {
+        variationQuery.whereHas('product', (productQuery) => {
+          productQuery.where('type', request.type!)
         })
       })
     }
@@ -258,28 +286,47 @@ export default class InventoriesService {
 
   private applyStatusFilter(query: any, status: InventoryStatus) {
     const availableExpr = '(good + semi_damaged + damaged - reserved)'
+    // Fast-moving or unassigned products only (used for stock-level filters)
+    const fastOnly = `(EXISTS (SELECT 1 FROM variations v JOIN products p ON p.id = v.product_id WHERE v.id = warehouse_stocks.variation_id AND (p.type IS NULL OR p.type != '${ProductType.SLOW}')))`
 
     switch (status) {
       case InventoryStatus.NEEDS_FULFILLMENT:
+        // Global — any product type with backorder (stock < 0)
         query.where('is_active', true).whereRaw(`${availableExpr} < 0`)
         break
+      case InventoryStatus.SLOW_MOVING:
+        // Active slow-moving items with no backorder
+        query
+          .where('is_active', true)
+          .whereRaw(`${availableExpr} >= 0`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where('type', ProductType.SLOW)
+            })
+          })
+        break
       case InventoryStatus.OUT_OF_STOCK:
-        query.where('is_active', true).whereRaw(`${availableExpr} = 0`)
+        query.where('is_active', true).whereRaw(`${availableExpr} = 0`).whereRaw(fastOnly)
         break
       case InventoryStatus.CRITICAL:
         query
           .where('is_active', true)
           .whereRaw(`${availableExpr} > 0`)
           .whereRaw(`${availableExpr} <= critical_level`)
+          .whereRaw(fastOnly)
         break
       case InventoryStatus.LOW_STOCK:
         query
           .where('is_active', true)
           .whereRaw(`${availableExpr} > critical_level`)
           .whereRaw(`${availableExpr} <= low_stock_level`)
+          .whereRaw(fastOnly)
         break
       case InventoryStatus.IN_STOCK:
-        query.where('is_active', true).whereRaw(`${availableExpr} > low_stock_level`)
+        query
+          .where('is_active', true)
+          .whereRaw(`${availableExpr} > low_stock_level`)
+          .whereRaw(fastOnly)
         break
       case InventoryStatus.UNAVAILABLE:
         query.where('is_active', false)

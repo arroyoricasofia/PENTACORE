@@ -4,5 +4,6 @@ export enum InventoryStatus {
   CRITICAL = 'critical',
   NEEDS_FULFILLMENT = 'needs fulfillment',
   OUT_OF_STOCK = 'out of stock',
+  SLOW_MOVING = 'slow moving',
   UNAVAILABLE = 'unavailable',
 }

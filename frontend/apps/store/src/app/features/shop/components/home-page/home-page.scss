@@ -400,9 +400,7 @@
         gap: 0.25rem;
         font-size: 0.7rem;
         color: var(--p-grey-600);
-        @media (max-width: 768px) {
-          margin-bottom: 0.5rem;
-        }
+        margin-bottom: 0.75rem;
         background-color: var(--p-grey-50);
         padding: 0.2rem 0.45rem;
         border-radius: var(--p-border-radius-sm);
@@ -414,10 +412,10 @@
         }
 
         &.out-of-stock {
-          color: var(--p-red-300);
+          color: var(--p-red-700);
           background-color: var(--p-red-50);
           i {
-            color: var(--p-red-300);
+            color: var(--p-red-700);
           }
         }
       }
@@ -478,3 +476,56 @@
   text-align: center;
   min-height: 50vh;
 }
+
+// ── Made-to-Order Section ──────────────────────────────────────────────────
+
+.mto-section-header {
+  padding: 1.5rem 0 0.75rem;
+  margin-top: 0.5rem;
+  border-top: 2px solid var(--p-grey-100);
+
+  .mto-header-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+
+    .mto-icon {
+      font-size: 1.4rem;
+      color: var(--p-orange-400);
+      margin-top: 0.15rem;
+      flex-shrink: 0;
+    }
+
+    .mto-header-text {
+      h3 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--p-text-color);
+        margin: 0 0 0.25rem;
+      }
+      p {
+        font-size: 0.8rem;
+        color: var(--p-grey-500);
+        margin: 0;
+        line-height: 1.4;
+      }
+    }
+  }
+}
+
+.mto-card {
+  opacity: 0.92;
+
+  .product-image {
+    filter: saturate(0.75);
+  }
+}
+
+.mto-order-badge {
+  background-color: var(--p-orange-50) !important;
+  color: var(--p-orange-900) !important;
+  i {
+    color: var(--p-orange-900) !important;
+  }
+}
+

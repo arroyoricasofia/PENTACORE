@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
 import { Component, effect, inject, input, OnInit, untracked } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgStyle } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
@@ -17,7 +17,7 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { InventoryStore } from '../../store/inventory.store';
-import { InventoryStatus } from '@pentacore/models';
+import { InventoryStatus, ProductType } from '@pentacore/models';
 
 interface FilterCategory {
   key?: string;
@@ -37,12 +37,14 @@ interface FilterCategory {
     TableModule,
     TagModule,
     PopoverModule,
+    SelectModule,
     InventoryFilterModal,
     AutoCompleteModule,
     PaginatorModule,
     MessageModule,
     SkeletonModule,
     DatePipe,
+    NgStyle,
   ],
   providers: [InventoryStore],
   templateUrl: './inventory-page.html',
@@ -60,8 +62,11 @@ export class InventoryPage implements OnInit {
   status = input<InventoryStatus[]>([]);
   category_id = input<string | null>(null);
   sub_category_id = input<string | null>(null);
+  movement_type = input<ProductType | null>(null);
   page = input<number>(1);
   page_size = input<number>(10);
+
+  readonly ProductType = ProductType;
 
   // ── Injected services ─────────────────────────────────────────────────
   private router = inject(Router);
@@ -75,6 +80,7 @@ export class InventoryPage implements OnInit {
       const s = this.status() ?? [];
       const catId = this.category_id();
       const subCatId = this.sub_category_id();
+      const movementType = this.movement_type() ?? null;
       const p = this.page() ?? 1;
       const ps = this.page_size() ?? 10;
 
@@ -85,6 +91,7 @@ export class InventoryPage implements OnInit {
           query: q,
           warehouseId: warehouseId,
           status: statusArray.length ? statusArray : null,
+          type: movementType,
           category: catId ? Number(catId) : null,
           subCategory: subCatId ? Number(subCatId) : null,
           page: Number(p) || 1,
@@ -92,6 +99,7 @@ export class InventoryPage implements OnInit {
         });
 
         this.inventorySearchQuery = q;
+        this.selectedMovementType = movementType;
         this.selectedStatus =
           statusArray.length === 1 ? statusArray[0] : statusArray.length === 0 ? 'all' : null;
       });
@@ -109,7 +117,7 @@ export class InventoryPage implements OnInit {
         color: '#7c3aed',
       },
       {
-        label: `${summary?.active ?? 0} In Stock`,
+        label: `${summary?.inStock ?? 0} In Stock`,
         value: InventoryStatus.IN_STOCK,
         color: '#22c55e',
       },
@@ -129,6 +137,11 @@ export class InventoryPage implements OnInit {
         color: '#ef4444',
       },
       {
+        label: `${summary?.slowMoving ?? 0} Slow Moving`,
+        value: InventoryStatus.SLOW_MOVING,
+        color: '#d97706',
+      },
+      {
         label: `${summary?.inactive ?? 0} Unavailable`,
         value: InventoryStatus.UNAVAILABLE,
         color: '#64748b',
@@ -137,6 +150,13 @@ export class InventoryPage implements OnInit {
   }
 
   selectedStatus: string | null = 'all';
+  selectedMovementType: ProductType | null = null;
+
+  readonly typeOptions = [
+    { label: 'All Types', value: null },
+    { label: 'Fast Moving', value: ProductType.FAST, icon: 'pi pi-bolt' },
+    { label: 'Slow Moving', value: ProductType.SLOW, icon: 'pi pi-clock' },
+  ];
 
   // ── Search ─────────────────────────────────────────────────────────────
   inventorySearchQuery = '';
@@ -154,7 +174,6 @@ export class InventoryPage implements OnInit {
   applyFilters(overrides: Record<string, unknown> = {}): void {
     const currentParams = this.route.snapshot.queryParams;
 
-    // When a quick-status is clicked, it clears the multi-statuses but preserves categories
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
@@ -162,6 +181,7 @@ export class InventoryPage implements OnInit {
         category_id: currentParams['category_id'] || null,
         sub_category_id: currentParams['sub_category_id'] || null,
         status: this.selectedStatus && this.selectedStatus !== 'all' ? [this.selectedStatus] : null,
+        movement_type: this.selectedMovementType || null,
         page: 1,
         ...overrides,
       },
@@ -227,10 +247,14 @@ export class InventoryPage implements OnInit {
     reserved: number;
     criticalLevel: number;
     lowStockLevel: number;
+    variation?: { product?: { type?: string | null } | null } | null;
   }): InventoryStatus {
     if (!item.isActive) return InventoryStatus.UNAVAILABLE;
     const available = item.good + item.semiDamaged + item.damaged - item.reserved;
+    // Needs Fulfillment is global — any product type backordered
     if (available < 0) return InventoryStatus.NEEDS_FULFILLMENT;
+    // Slow Moving items are exempt from stock-level alerts if stock >= 0
+    if (item.variation?.product?.type === ProductType.SLOW) return InventoryStatus.SLOW_MOVING;
     if (available === 0) return InventoryStatus.OUT_OF_STOCK;
     if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
     if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
@@ -259,6 +283,8 @@ export class InventoryPage implements OnInit {
         return 'warn';
       case InventoryStatus.CRITICAL:
         return 'warn';
+      case InventoryStatus.SLOW_MOVING:
+        return 'contrast';
       case InventoryStatus.UNAVAILABLE:
         return 'secondary';
       default:
@@ -268,10 +294,7 @@ export class InventoryPage implements OnInit {
 
   getStatusStyle(status: string): Record<string, string> {
     const base = {
-      fontSize: '0.75rem',
-      padding: '0.35rem 0.75rem',
-      borderRadius: '1rem',
-      fontWeight: '500',
+      border: 'none',
     };
     switch (status) {
       case InventoryStatus.NEEDS_FULFILLMENT:
@@ -284,11 +307,26 @@ export class InventoryPage implements OnInit {
         return { ...base, backgroundColor: '#fffc9e', color: '#a16207', border: 'none' };
       case InventoryStatus.CRITICAL:
         return { ...base, backgroundColor: '#fed7aa', color: '#9a3412', border: 'none' };
+      case InventoryStatus.SLOW_MOVING:
+        return { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)', border: 'none' };
       case InventoryStatus.UNAVAILABLE:
         return { ...base, backgroundColor: '#d8d9dc', color: '#374151', border: 'none' };
       default:
         return base;
     }
+  }
+
+  getTypeStyle(type: ProductType | string | null | undefined): Record<string, string> {
+    const base = {
+      border: 'none',
+    };
+    return type === ProductType.SLOW
+      ? { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)' }
+      : { ...base, backgroundColor: 'var(--p-blue-50)', color: 'var(--p-blue-900)' };
+  }
+
+  getTypeIcon(type: ProductType | string | null | undefined): string {
+    return type === ProductType.SLOW ? 'pi pi-clock' : 'pi pi-bolt';
   }
 
   onFilterApplied(filter: {

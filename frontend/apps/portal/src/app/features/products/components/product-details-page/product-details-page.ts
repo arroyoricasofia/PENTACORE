@@ -12,7 +12,7 @@ import { ConfirmationService, MenuItem } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Menu, MenuModule } from 'primeng/menu';
 import { ProductDetailStore } from '../../store/product-detail.store';
-import { Variation, Attribute, SubCategory } from '@pentacore/models';
+import { Variation, Attribute, SubCategory, ProductType } from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
 interface VariantEditDraft {
@@ -53,9 +53,14 @@ export class ProductDetailsPage implements OnInit {
 
   // ── Edit product basic info ──────────────────────────────────────────────
   isEditingProduct = false;
-  productEditDraft: { name: string; subCategoryId: number | null } = { name: '', subCategoryId: null };
-  private productEditOriginal: { name: string; subCategoryId: number | null } = { name: '', subCategoryId: null };
+  productEditDraft: { name: string; subCategoryId: number | null; type: ProductType } = { name: '', subCategoryId: null, type: ProductType.FAST };
+  private productEditOriginal: { name: string; subCategoryId: number | null; type: ProductType } = { name: '', subCategoryId: null, type: ProductType.FAST };
   productEditSaving = false;
+
+  readonly productTypeOptions = [
+    { label: 'Fast Moving', value: ProductType.FAST },
+    { label: 'Slow Moving', value: ProductType.SLOW }
+  ];
 
   // ── Edit existing variation ──────────────────────────────────────────────
   editingVariationId: number | null = null;
@@ -95,6 +100,7 @@ export class ProductDetailsPage implements OnInit {
     this.productEditOriginal = {
       name: product.name,
       subCategoryId: product.subCategoryId ?? null,
+      type: product.type ?? ProductType.FAST,
     };
     this.productEditDraft = { ...this.productEditOriginal };
     this.isEditingProduct = true;
@@ -102,27 +108,31 @@ export class ProductDetailsPage implements OnInit {
 
   cancelProductEdit(): void {
     this.isEditingProduct = false;
-    this.productEditDraft = { name: '', subCategoryId: null };
-    this.productEditOriginal = { name: '', subCategoryId: null };
+    this.productEditDraft = { name: '', subCategoryId: null, type: ProductType.FAST };
+    this.productEditOriginal = { name: '', subCategoryId: null, type: ProductType.FAST };
     this.productEditSaving = false;
   }
 
   isProductEditDirty(): boolean {
     return (
       this.productEditDraft.name.trim() !== this.productEditOriginal.name ||
-      this.productEditDraft.subCategoryId !== this.productEditOriginal.subCategoryId
+      this.productEditDraft.subCategoryId !== this.productEditOriginal.subCategoryId ||
+      this.productEditDraft.type !== this.productEditOriginal.type
     );
   }
 
   saveProductEdit(): void {
     if (!this.isProductEditDirty() || this.productEditSaving) return;
 
-    const dto: { name?: string; subCategoryId?: number | null } = {};
+    const dto: { name?: string; subCategoryId?: number | null; type?: ProductType } = {};
     if (this.productEditDraft.name.trim() !== this.productEditOriginal.name) {
       dto.name = this.productEditDraft.name.trim();
     }
     if (this.productEditDraft.subCategoryId !== this.productEditOriginal.subCategoryId) {
       dto.subCategoryId = this.productEditDraft.subCategoryId;
+    }
+    if (this.productEditDraft.type !== this.productEditOriginal.type) {
+      dto.type = this.productEditDraft.type;
     }
 
     const originalSlug = this.store.productInfo()?.slug;
@@ -318,7 +328,20 @@ export class ProductDetailsPage implements OnInit {
       border: 'none',
     };
     return available
-      ? { ...base, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-100)' }
-      : { ...base, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-700)' };
+      ? { ...base, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-900)' }
+      : { ...base, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-900)' };
+  }
+
+  getTypeStyle(type: ProductType | string | null | undefined): Record<string, string> {
+    const base = {
+      fontSize: '0.725rem',
+      padding: '0.25rem 0.75rem',
+      borderRadius: '1rem',
+      fontWeight: '600',
+      border: 'none',
+    };
+    return type === ProductType.FAST
+      ? { ...base, backgroundColor: 'var(--p-blue-50)', color: 'var(--p-blue-900)' }
+      : { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)' };
   }
 }

@@ -14,7 +14,13 @@
   <div class="section infoCard">
     <div class="sectionHeader">
       @if (!isEditingProduct) {
-        <h2 class="productName">{{ product.name }}</h2>
+        <div class="flex gap-2 align-items-center mb-2">
+          <h2 class="productName m-0">{{ product.name }}</h2>
+          <p-tag
+            [value]="product.type === 'fast moving' ? 'Fast Moving' : 'Slow Moving'"
+            [style]="getTypeStyle(product.type)"
+          />
+        </div>
         <p-button
           icon="pi pi-pencil"
           [text]="true"
@@ -44,6 +50,17 @@
               optionValue="value"
               [showClear]="true"
               placeholder="None"
+              styleClass="productEditSelect"
+              appendTo="body"
+            />
+          </div>
+          <div class="productEditRow">
+            <p class="productEditLabel">Movement</p>
+            <p-select
+              [options]="productTypeOptions"
+              [(ngModel)]="productEditDraft.type"
+              optionLabel="label"
+              optionValue="value"
               styleClass="productEditSelect"
               appendTo="body"
             />

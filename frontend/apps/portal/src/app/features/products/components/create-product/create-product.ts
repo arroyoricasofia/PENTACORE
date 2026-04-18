@@ -70,6 +70,7 @@ export class CreateProduct implements OnInit {
   showCreatedDialog = false;
 
   productName = '';
+  selectedType = ProductType.FAST;
   selectedCategory: Category | null = null;
   previousCategory: Category | null = null;
   selectedSubcategory: SubCategory | null = null;
@@ -79,6 +80,11 @@ export class CreateProduct implements OnInit {
   categories: Category[] = [];
   subcategories: SubCategory[] = [];
   categoryAttributes: Attribute[] = [];
+
+  readonly productTypeOptions = [
+    { label: 'Fast Moving', value: ProductType.FAST },
+    { label: 'Slow Moving', value: ProductType.SLOW }
+  ];
 
   // Options map for attribute selects: attributeId -> { label, value }[]
   attrOptionsMap: Record<number, { label: string; value: number }[]> = {};
@@ -126,9 +132,9 @@ export class CreateProduct implements OnInit {
       next: (categories: Category[]) => {
         this.categories = categories;
 
-        // Restore state when the user navigates back from Page 2
         const state = history.state as {
           productName?: string;
+          type?: ProductType;
           category?: Category | null;
           subcategory?: SubCategory | null;
           variations?: ProductVariation[];
@@ -136,6 +142,7 @@ export class CreateProduct implements OnInit {
 
         if (state?.variations?.length) {
           this.productName = state.productName ?? '';
+          this.selectedType = state.type ?? ProductType.FAST;
           this.selectedCategory = state.category ?? null;
           this.previousCategory = this.selectedCategory;
           this.selectedSubcategory = state.subcategory ?? null;
@@ -344,7 +351,7 @@ export class CreateProduct implements OnInit {
     const payload: ProductCreateRequest = {
       name: this.productName.trim(),
       categoryId: this.selectedCategory!.id,
-      type: ProductType.FAST,
+      type: this.selectedType,
       subCategoryId: this.selectedSubcategory?.id,
       variations: this.variations.map(v => Object.values(v.attrValues) as number[])
     };
@@ -415,6 +422,7 @@ export class CreateProduct implements OnInit {
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
         this.productName = '';
+        this.selectedType = ProductType.FAST;
         this.selectedCategory = null;
         this.selectedSubcategory = null;
         this.variations = this.defaultVariations();

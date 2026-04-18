@@ -1,4 +1,5 @@
 import { Measurement } from '../../enums/measurement.js'
+import { ProductType } from '../../enums/product_type.js'
 import type { SubCategory } from '../sub-category/sub-category.dto.js'
 import type { Category } from '../category/category.dto.js'
 import type { Variation } from '../variation/variation.dto.js'
@@ -10,6 +11,7 @@ export interface Product {
     categoryId: number | null
     subCategoryId: number | null
     slug: string
+    type: ProductType
     name: string
     description: string | null
     measurement: Measurement | null

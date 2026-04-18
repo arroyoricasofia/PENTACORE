@@ -18,16 +18,17 @@ import {
   tap,
 } from 'rxjs';
 import { InventoryApiService } from '../services/inventory-api';
-import {Inventory, InventoryReportTime, InventoryStatus, Meta} from '@pentacore/models';
+import {Inventory, InventoryReportTime, InventoryStatus, Meta, ProductType} from '@pentacore/models';
 import { InventoryIndexRequestRaw, InventoryUpdateThresholdRequest } from '@pentacore/validators';
 
 export interface InventorySummary {
-  active: number;
+  inStock: number;
   inactive: number;
   critical: number;
   lowStock: number;
   needsFulfillment: number;
   outOfStock: number;
+  slowMoving: number;
 }
 
 export interface InventoryState {
@@ -41,6 +42,7 @@ export interface InventoryState {
   category: number | null;
   subCategory: number | null;
   status: InventoryStatus[] | null;
+  type: ProductType | null;
   date: Date | null;
   page: number;
   pageSize: number;
@@ -58,6 +60,7 @@ const initialState: InventoryState = {
   category: null,
   subCategory: null,
   status: null,
+  type: null,
   date: null,
   page: 1,
   pageSize: 10,
@@ -75,6 +78,7 @@ export const InventoryStore = signalStore(
       time: store.time() ?? undefined,
       subCategory: store.subCategory() ?? undefined,
       status: store.status()?.length ? store.status()! : undefined,
+      type: store.type() ?? undefined,
       date: store.date() ?? undefined,
       page_size: store.pageSize() ?? 10,
     })),
@@ -88,6 +92,7 @@ export const InventoryStore = signalStore(
         time: store.time() ?? undefined,
         subCategory: store.subCategory() ?? undefined,
         status: store.status()?.length ? store.status()! : undefined,
+        type: store.type() ?? undefined,
         date: store.date() ?? undefined,
         page_size: store.pageSize() ?? 10,
       } satisfies InventoryIndexRequestRaw,

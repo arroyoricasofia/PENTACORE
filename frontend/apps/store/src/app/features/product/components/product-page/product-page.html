@@ -83,7 +83,13 @@
 
       <div class="info-section">
         <h1 class="product-title">{{ product.name }}</h1>
-        <p class="stock-status">{{ store.currentStock() }} stocks available</p>
+        @if (store.product()?.type === 'slow moving') {
+          <p class="stock-status mto-availability">
+            <i class="pi pi-inbox"></i> Available for order
+          </p>
+        } @else {
+          <p class="stock-status">{{ store.currentStock() }} stocks available</p>
+        }
         <h2 class="price-tag">Php {{ store.totalPrice() / store.quantity() | number: '1.2-2' }}</h2>
         
         <div class="selection-area">

@@ -61,6 +61,7 @@ export const ProductDetailStore = signalStore(
               ...current,
               name: updated.name ?? current.name,
               slug: updated.slug ?? current.slug,
+              type: updated.type ?? current.type,
               subCategory: updatedSubCategory,
               subCategoryId: updated.subCategoryId ?? current.subCategoryId,
             },

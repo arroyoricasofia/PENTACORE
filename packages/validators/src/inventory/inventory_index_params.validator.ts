@@ -1,5 +1,5 @@
-﻿import { z } from 'zod'
-import {InventoryReportTime, InventoryStatus} from '@pentacore/models';
+import { z } from 'zod'
+import {InventoryReportTime, InventoryStatus, ProductType} from '@pentacore/models';
 
 export const InventoryIndexRequestSchemaRaw = z.object({
     page: z.coerce.number().int().positive().default(1),
@@ -7,6 +7,7 @@ export const InventoryIndexRequestSchemaRaw = z.object({
     category: z.coerce.number().optional(),
     subCategory: z.coerce.number().optional(),
     status: z.enum(InventoryStatus).array().optional(),
+    type: z.nativeEnum(ProductType).optional(),
     time: z.enum(InventoryReportTime).default(InventoryReportTime.CLOSING),
     date: z.coerce.date().optional(),
     page_size: z.coerce.number().int().positive().max(100).default(20),
@@ -19,6 +20,7 @@ export const InventoryIndexRequestSchema = InventoryIndexRequestSchemaRaw.transf
     subCategory: data.subCategory,
     time: data.time,
     status: data.status,
+    type: data.type,
     date: data.date,
     pageSize: data.page_size,
 }))

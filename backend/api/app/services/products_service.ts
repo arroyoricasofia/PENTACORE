@@ -230,7 +230,17 @@ export default class ProductsService {
       )
     }
 
-    query.orderBy('name', 'desc')
+    // 1. Fast moving, active
+    // 2. Slow moving, active
+    // 3. Unavailable (inactive)
+    query.orderByRaw(`
+      CASE
+        WHEN (SELECT COUNT(*) FROM variations WHERE variations.product_id = products.id AND variations.deleted_at IS NULL AND variations.is_available = true AND variations.for_review = false) > 0 AND (products.type = 'fast moving' OR products.type IS NULL) THEN 1
+        WHEN (SELECT COUNT(*) FROM variations WHERE variations.product_id = products.id AND variations.deleted_at IS NULL AND variations.is_available = true AND variations.for_review = false) > 0 AND products.type = 'slow moving' THEN 2
+        ELSE 3
+      END ASC
+    `)
+    query.orderBy('name', 'asc')
 
     const products = await query.paginate(request.page ?? 1, request.perPage)
 

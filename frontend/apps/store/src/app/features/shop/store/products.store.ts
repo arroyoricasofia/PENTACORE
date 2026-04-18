@@ -18,7 +18,7 @@ import {
   tap,
 } from 'rxjs';
 import { ShopApi } from '../services/shop-api';
-import { Product, Meta, ProductStatus } from '@pentacore/models';
+import { Product, Meta, ProductStatus, ProductType } from '@pentacore/models';
 import { ProductIndexParamsRaw } from '@pentacore/validators';
 
 export interface ProductsState {
@@ -63,6 +63,9 @@ export const ProductsStore = signalStore(
 
     hasProducts: computed(() => store.products().length > 0),
     totalRecords: computed(() => store.meta()?.total ?? 0),
+    // Treat null/undefined type as fast moving (in-stock, on-shelf items)
+    fastProducts: computed(() => store.products().filter(p => p.type == null || p.type === ProductType.FAST)),
+    slowProducts: computed(() => store.products().filter(p => p.type === ProductType.SLOW)),
   })),
 
   withComputed((store) => ({
