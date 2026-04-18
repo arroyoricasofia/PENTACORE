@@ -11,6 +11,9 @@ export default class Role extends BaseModel {
   @column()
   declare roleName: string
 
+  @column()
+  declare rank: number
+
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 

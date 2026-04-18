@@ -39,8 +39,16 @@ tasks:
     env:
       CI: 'true'
 
+  db:
+    script: 'node ace db:wipe && node ace migration:run && node ace db:seed && node ace sync:psgc'
+    options:
+      runInCI: false
+    env:
+      CI: 'true'
+
+
   lint:
-    command: 'pnpm exec eslint .'
+    command: 'pnpm exec eslint . --fix'
 
   dev:
     command: 'node ace serve --hmr'

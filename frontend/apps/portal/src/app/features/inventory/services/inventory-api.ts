@@ -47,14 +47,17 @@ interface updateThresholdResponse {
 })
 export class InventoryApiService {
   private http = inject(HttpClient);
-  private base = 'warehouse';
+  private warehouseBase = 'warehouse';
+  private inventoryBase = 'inventory';
 
-  private url(warehouseId: string, id?: number): string {
-    const base = `${this.base}/${warehouseId}/inventory`;
+  private url(warehouseId?: string | null, id?: number): string {
+    const base = warehouseId
+      ? `${this.warehouseBase}/${warehouseId}/inventory`
+      : this.inventoryBase;
     return id !== undefined ? `${base}/${id}` : base;
   }
 
-  getAll(warehouseId: string, params?: InventoryIndexRequestRaw): Observable<InventoryIndexResponse> {
+  getAll(warehouseId?: string | null, params?: InventoryIndexRequestRaw): Observable<InventoryIndexResponse> {
     const httpParams = createParams(params);
     return this.http.get<InventoryIndexResponse>(this.url(warehouseId), { params: httpParams });
   }

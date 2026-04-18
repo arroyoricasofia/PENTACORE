@@ -15,17 +15,30 @@ import db from '@adonisjs/lucid/services/db'
 export default class InventoriesService {
   constructor(protected inventorySnapshots: InventorySnapshotService) {}
 
-  async inventoryIndex(warehouseId: string, request: InventoryIndexRequest) {
-    logger.info(`Fetching inventory for warehouse ID: ${warehouseId} with page: ${request.page}`)
+  async inventoryIndex(warehouseId: string | null, request: InventoryIndexRequest) {
+    const requestedWarehouseId = warehouseId ?? request.warehouseId ?? null
+    const isGlobalView = !requestedWarehouseId || requestedWarehouseId === 'all'
 
-    if (request.date !== undefined && !isToday(request.date)) {
+    logger.info('Fetching inventory', {
+      requestedWarehouseId,
+      isGlobalView,
+      page: request.page,
+    })
+
+    if (!isGlobalView && request.date !== undefined && !isToday(request.date)) {
       logger.info(`Date provided: ${request.date}, fetching inventory snapshot for that date`)
-      return this.inventorySnapshots.getStockAtDate(warehouseId, request, true)
+      return this.inventorySnapshots.getStockAtDate(requestedWarehouseId, request, true)
     }
+
+    if (isGlobalView) {
+      logger.info('No warehouse specified, aggregating inventory across all warehouses')
+      return this.getGlobalInventoryIndex(request)
+    }
+
     logger.info('No date provided, fetching current inventory stocks')
 
     const query = WarehouseStock.query()
-      .where('warehouse_id', warehouseId)
+      .where('warehouse_id', requestedWarehouseId)
       .preload('batches')
       .preload('variation', (variationQuery) => {
         variationQuery
@@ -35,9 +48,6 @@ export default class InventoriesService {
           })
       })
 
-    // Build summary — join products so we can segment by movement type.
-    // Fast Moving (or null type) feeds the standard stock-level counts.
-    // Slow Moving items only count toward slow_moving (unless stock < 0 → needs_fulfillment).
     let summary: {
       inStock: number
       inactive: number
@@ -48,7 +58,7 @@ export default class InventoriesService {
       slowMoving: number
     }
     const summaryQueryBuilder = WarehouseStock.query()
-      .where('warehouse_stocks.warehouse_id', warehouseId)
+      .where('warehouse_stocks.warehouse_id', requestedWarehouseId)
       .join('variations', 'variations.id', 'warehouse_stocks.variation_id')
       .join('products', 'products.id', 'variations.product_id')
 
@@ -177,6 +187,156 @@ export default class InventoriesService {
     logger.info('pagination applied, returning response with summary')
     return {
       ...paginated.toJSON(),
+      summary,
+    }
+  }
+
+  private async getGlobalInventoryIndex(request: InventoryIndexRequest) {
+    const stocks = await WarehouseStock.query()
+      .preload('variation', (variationQuery) => {
+        variationQuery.select('id', 'name', 'sku', 'productId').preload('product', (productQuery) => {
+          productQuery.select('id', 'name', 'type', 'categoryId', 'subCategoryId')
+        })
+      })
+
+    const aggregatedMap = new Map<number, WarehouseStock>()
+
+    for (const stock of stocks) {
+      const existing = aggregatedMap.get(stock.variationId)
+
+      if (!existing) {
+        const seed = new WarehouseStock()
+        seed.id = stock.id
+        seed.warehouseId = 'all'
+        seed.variationId = stock.variationId
+        seed.isActive = stock.isActive
+        seed.criticalLevel = stock.criticalLevel
+        seed.lowStockLevel = stock.lowStockLevel
+        seed.reserved = stock.reserved
+        seed.good = stock.good
+        seed.semiDamaged = stock.semiDamaged
+        seed.damaged = stock.damaged
+        seed.variation = stock.variation
+        aggregatedMap.set(stock.variationId, seed)
+        continue
+      }
+
+      existing.isActive = existing.isActive || stock.isActive
+      existing.criticalLevel += stock.criticalLevel
+      existing.lowStockLevel += stock.lowStockLevel
+      existing.reserved += stock.reserved
+      existing.good += stock.good
+      existing.semiDamaged += stock.semiDamaged
+      existing.damaged += stock.damaged
+    }
+
+    let aggregated = Array.from(aggregatedMap.values())
+
+    if (request.query) {
+      const q = request.query.toLowerCase()
+      aggregated = aggregated.filter((stock) => {
+        const variationName = stock.variation?.name?.toLowerCase() ?? ''
+        const sku = stock.variation?.sku?.toLowerCase() ?? ''
+        const productName = stock.variation?.product?.name?.toLowerCase() ?? ''
+        return variationName.includes(q) || sku.includes(q) || productName.includes(q)
+      })
+    }
+
+    if (request.category) {
+      aggregated = aggregated.filter(
+        (stock) => stock.variation?.product?.categoryId === request.category
+      )
+    }
+
+    if (request.subCategory) {
+      aggregated = aggregated.filter(
+        (stock) => stock.variation?.product?.subCategoryId === request.subCategory
+      )
+    }
+
+    if (request.type) {
+      aggregated = aggregated.filter((stock) => stock.variation?.product?.type === request.type)
+    }
+
+    const summary = {
+      inStock: 0,
+      inactive: 0,
+      critical: 0,
+      lowStock: 0,
+      needsFulfillment: 0,
+      outOfStock: 0,
+      slowMoving: 0,
+    }
+
+    for (const stock of aggregated) {
+      switch (this.computeInventoryStatus(stock)) {
+        case InventoryStatus.IN_STOCK:
+          summary.inStock += 1
+          break
+        case InventoryStatus.UNAVAILABLE:
+          summary.inactive += 1
+          break
+        case InventoryStatus.CRITICAL:
+          summary.critical += 1
+          break
+        case InventoryStatus.LOW_STOCK:
+          summary.lowStock += 1
+          break
+        case InventoryStatus.NEEDS_FULFILLMENT:
+          summary.needsFulfillment += 1
+          break
+        case InventoryStatus.OUT_OF_STOCK:
+          summary.outOfStock += 1
+          break
+        case InventoryStatus.SLOW_MOVING:
+          summary.slowMoving += 1
+          break
+      }
+    }
+
+    if (request.status && request.status.length > 0) {
+      const selectedStatuses = new Set(request.status)
+      aggregated = aggregated.filter((stock) =>
+        selectedStatuses.has(this.computeInventoryStatus(stock))
+      )
+    }
+
+    aggregated.sort((a, b) => {
+      const statusOrder = {
+        [InventoryStatus.NEEDS_FULFILLMENT]: 1,
+        [InventoryStatus.OUT_OF_STOCK]: 2,
+        [InventoryStatus.CRITICAL]: 3,
+        [InventoryStatus.LOW_STOCK]: 4,
+        [InventoryStatus.IN_STOCK]: 5,
+        [InventoryStatus.UNAVAILABLE]: 6,
+        [InventoryStatus.SLOW_MOVING]: 7,
+      } as const
+
+      return (
+        statusOrder[this.computeInventoryStatus(a)] - statusOrder[this.computeInventoryStatus(b)]
+      )
+    })
+
+    const perPage = request.pageSize || 20
+    const currentPage = request.page || 1
+    const total = aggregated.length
+    const lastPage = Math.max(1, Math.ceil(total / perPage))
+    const offset = (currentPage - 1) * perPage
+    const data = aggregated.slice(offset, offset + perPage)
+
+    return {
+      meta: {
+        total,
+        perPage,
+        currentPage,
+        lastPage,
+        firstPage: 1,
+        firstPageUrl: null,
+        lastPageUrl: null,
+        nextPageUrl: null,
+        previousPageUrl: null,
+      },
+      data,
       summary,
     }
   }
@@ -332,6 +492,36 @@ export default class InventoriesService {
         query.where('is_active', false)
         break
     }
+  }
+
+  private computeInventoryStatus(stock: WarehouseStock): InventoryStatus {
+    if (!stock.isActive) {
+      return InventoryStatus.UNAVAILABLE
+    }
+
+    const available = stock.good + stock.semiDamaged + stock.damaged - stock.reserved
+
+    if (available < 0) {
+      return InventoryStatus.NEEDS_FULFILLMENT
+    }
+
+    if (stock.variation?.product?.type === ProductType.SLOW) {
+      return InventoryStatus.SLOW_MOVING
+    }
+
+    if (available === 0) {
+      return InventoryStatus.OUT_OF_STOCK
+    }
+
+    if (available <= stock.criticalLevel) {
+      return InventoryStatus.CRITICAL
+    }
+
+    if (available <= stock.lowStockLevel) {
+      return InventoryStatus.LOW_STOCK
+    }
+
+    return InventoryStatus.IN_STOCK
   }
 }
 

@@ -12,7 +12,6 @@ import { tapResponse } from '@ngrx/operators';
 import {
   debounceTime,
   distinctUntilChanged,
-  filter,
   pipe,
   switchMap,
   tap,
@@ -84,7 +83,7 @@ export const InventoryStore = signalStore(
     })),
 
     loadParams: computed(() => ({
-      warehouseId: store.warehouseId() ?? '',
+      warehouseId: store.warehouseId(),
       params: {
         page: store.page() ?? 1,
         query: store.query() || undefined,
@@ -99,6 +98,7 @@ export const InventoryStore = signalStore(
     })),
 
     hasItems: computed(() => store.items().length > 0),
+    isGlobalView: computed(() => !store.warehouseId() || store.warehouseId() === 'all'),
     totalRecords: computed(() => store.meta()?.total ?? 0),
     currentPage: computed(() => store.meta()?.currentPage ?? 1),
     lastPage: computed(() => store.meta()?.lastPage ?? 1),
@@ -129,9 +129,8 @@ export const InventoryStore = signalStore(
 
     patch: (state: Partial<InventoryState>) => patchState(store, state),
 
-    load: rxMethod<{ warehouseId: string; params: InventoryIndexRequestRaw; force?: boolean }>(
+    load: rxMethod<{ warehouseId: string | null; params: InventoryIndexRequestRaw; force?: boolean }>(
       pipe(
-        filter(({ warehouseId }) => !!warehouseId),
         debounceTime(250),
         distinctUntilChanged((a, b) => !a.force && !b.force && JSON.stringify(a) === JSON.stringify(b)),
         tap(() => patchState(store, { loading: true, error: null })),

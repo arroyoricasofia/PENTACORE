@@ -4,6 +4,7 @@ import InventoriesService from '#services/inventories_service'
 import logger from '@adonisjs/core/services/logger'
 import {
   InventoryIndexRequestSchema,
+  InventoryWarehouseScopeSchema,
   InventoryUpdateThresholdRequestSchema,
   StockMovementIndexRequestSchema,
 } from '@pentacore/validators'
@@ -15,12 +16,13 @@ export default class InventoriesController {
 
   async index({ request, params, response }: HttpContext) {
     logger.info('Retrieving inventory list with query parameters', request.qs())
-    const validateId = z.uuid().safeParse(params.warehouse_id)
+    const requestedWarehouseScope = params.warehouse_id ?? request.input('warehouse_id')
+    const validateWarehouseScope = InventoryWarehouseScopeSchema.safeParse(requestedWarehouseScope)
     const validateRequest = InventoryIndexRequestSchema.safeParse(request.qs())
 
-    if (!validateId.success) {
-      logger.error('Invalid warehouse ID provided', validateId.error)
-      return response.badRequest(validateId.error)
+    if (!validateWarehouseScope.success) {
+      logger.error('Invalid warehouse scope provided', validateWarehouseScope.error)
+      return response.badRequest(validateWarehouseScope.error)
     }
 
     if (!validateRequest.success) {
@@ -29,7 +31,7 @@ export default class InventoriesController {
     }
 
     const inventoryData = await this.inventories.inventoryIndex(
-      validateId.data,
+      validateWarehouseScope.data ?? null,
       validateRequest.data
     )
     return response.ok({ data: inventoryData })

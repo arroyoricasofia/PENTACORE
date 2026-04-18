@@ -157,6 +157,7 @@ router.patch('products/:product_id/variations/:id/set-availability', [
 ])
 
 // Inventory
+router.get('inventory', [controllers.Inventories, 'index'])
 router.resource('warehouse.inventory', controllers.Inventories).apiOnly().only(['index', 'show'])
 router.patch('warehouse/:warehouse_id/inventory/:id/update-threshold', [
   controllers.Inventories,

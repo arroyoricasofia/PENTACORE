@@ -41,9 +41,11 @@ import {
   StockSourceType,
   CustomerOrderStatus,
   WarehouseReleaseQueueStatus,
+  PermissionAction,
 } from '@pentacore/models'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
+import RootAdminSeeder from '#database/seeders/root_admin_seeder'
 
 export default class MainSeeder extends BaseSeeder {
   async run() {
@@ -81,20 +83,8 @@ export default class MainSeeder extends BaseSeeder {
     // -------------------------------------------------------
     // 2. Roles & Permissions
     // -------------------------------------------------------
-    const permissionNames = [
-      'products:create',
-      'products:read',
-      'products:update',
-      'products:delete',
-      'orders:create',
-      'orders:read',
-      'orders:update',
-      'orders:delete',
-      'inventory:create',
-      'inventory:read',
-      'warehouses:read',
-      'users:read',
-    ]
+
+    const permissionNames = Object.values(PermissionAction)
 
     await db.table('permissions').insert(
       permissionNames.map((name) => ({
@@ -105,24 +95,41 @@ export default class MainSeeder extends BaseSeeder {
     const permissions = await Permission.all()
 
     const roles = await Promise.all([
-      Role.create({ roleName: 'admin' }),
-      Role.create({ roleName: 'warehouse_manager' }),
-      Role.create({ roleName: 'warehouse_staff' }),
-      Role.create({ roleName: 'customer' }),
-      Role.create({ roleName: 'supplier' }),
+      Role.create({ roleName: 'owner', rank: 100 }),
+      Role.create({ roleName: 'admin', rank: 80 }),
+      Role.create({ roleName: 'warehouse_manager', rank: 50 }),
+      Role.create({ roleName: 'warehouse_staff', rank: 20 }),
     ])
 
-    // Attach permissions to roles (many-to-many)
-    for (const role of roles) {
-      const subset = permissions.slice(0, Math.ceil(Math.random() * permissions.length))
-      await role.related('permissions').attach(subset.map((p) => p.id))
-    }
+    const ownerRole = roles[0]
+    const adminRole = roles[1]
+    const managerRole = roles[2]
+    const staffRole = roles[3]
+
+    // Owner and Admin get EVERYTHING
+    const allPermIds = permissions.map((p) => p.id)
+    await ownerRole.related('permissions').attach(allPermIds)
+    await adminRole.related('permissions').attach(allPermIds)
+
+    // Warehouse Manager gets inventory, warehouse, and supplier manage
+    const managerPerms = permissions.filter(
+      (p) =>
+        p.name.includes('inventory') ||
+        p.name.includes('warehouses') ||
+        p.name.includes('products:read')
+    )
+    await managerRole.related('permissions').attach(managerPerms.map((p) => p.id))
+
+    // Staff gets read access
+    const staffPerms = permissions.filter((p) => p.name.includes('read'))
+    await staffRole.related('permissions').attach(staffPerms.map((p) => p.id))
 
     // -------------------------------------------------------
-    // 3. Users (20 staff, 15 customers)
+    // 3. Users (20 staff, 15 customers) + Root
     // -------------------------------------------------------
+    await new RootAdminSeeder(this.client).run(this.client)
     const adminUser = await UserFactory.apply('admin').create()
-    const staffUsers = await UserFactory.apply('warehouse_specific_employee').createMany(20)
+    const staffUsers = await UserFactory.createMany(20)
     const customerUsers = await UserFactory.apply('customer').createMany(15)
     const allUsers = [adminUser, ...staffUsers, ...customerUsers]
 

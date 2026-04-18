@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 import {DateRangeRequestSchema} from "../shared/date_range_request.validator.js";
 
 export const StockMovementIndexRequestSchemaRaw = z.object({

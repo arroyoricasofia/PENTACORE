@@ -113,6 +113,7 @@ export type ScannedRoutes = {
     'variations.remove_image': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.set_price': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.toggle_availability': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
+    'inventories.index': { paramsTuple?: []; params?: {} }
     'warehouse.inventory.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouse.inventory.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'inventories.update_threshold': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
@@ -293,6 +294,7 @@ export type ScannedRoutes = {
     'products.show_by_slug': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'products.variations.index': { paramsTuple: [ParamValue]; params: {'product_id': ParamValue} }
     'products.variations.show': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
+    'inventories.index': { paramsTuple?: []; params?: {} }
     'warehouse.inventory.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouse.inventory.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
@@ -383,6 +385,7 @@ export type ScannedRoutes = {
     'products.show_by_slug': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'products.variations.index': { paramsTuple: [ParamValue]; params: {'product_id': ParamValue} }
     'products.variations.show': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
+    'inventories.index': { paramsTuple?: []; params?: {} }
     'warehouse.inventory.index': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouse.inventory.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }

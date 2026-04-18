@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import {InventoryReportTime, InventoryStatus, ProductType} from '@pentacore/models';
 
+export const InventoryWarehouseScopeSchema = z.union([z.uuid(), z.literal('all')]).optional()
+
 export const InventoryIndexRequestSchemaRaw = z.object({
     page: z.coerce.number().int().positive().default(1),
     query: z.string().optional(),
@@ -11,6 +13,7 @@ export const InventoryIndexRequestSchemaRaw = z.object({
     time: z.enum(InventoryReportTime).default(InventoryReportTime.CLOSING),
     date: z.coerce.date().optional(),
     page_size: z.coerce.number().int().positive().max(100).default(20),
+    warehouse_id: InventoryWarehouseScopeSchema,
 })
 
 export const InventoryIndexRequestSchema = InventoryIndexRequestSchemaRaw.transform((data) => ({
@@ -23,6 +26,7 @@ export const InventoryIndexRequestSchema = InventoryIndexRequestSchemaRaw.transf
     type: data.type,
     date: data.date,
     pageSize: data.page_size,
+    warehouseId: data.warehouse_id,
 }))
 
 export type InventoryIndexRequestRaw = z.infer<typeof InventoryIndexRequestSchemaRaw>
