@@ -192,12 +192,11 @@ export default class InventoriesService {
   }
 
   private async getGlobalInventoryIndex(request: InventoryIndexRequest) {
-    const stocks = await WarehouseStock.query()
-      .preload('variation', (variationQuery) => {
-        variationQuery.select('id', 'name', 'sku', 'productId').preload('product', (productQuery) => {
-          productQuery.select('id', 'name', 'type', 'categoryId', 'subCategoryId')
-        })
+    const stocks = await WarehouseStock.query().preload('variation', (variationQuery) => {
+      variationQuery.select('id', 'name', 'sku', 'productId').preload('product', (productQuery) => {
+        productQuery.select('id', 'name', 'type', 'categoryId', 'subCategoryId')
       })
+    })
 
     const aggregatedMap = new Map<number, WarehouseStock>()
 

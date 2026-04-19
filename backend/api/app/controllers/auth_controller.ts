@@ -82,7 +82,7 @@ export default class AuthController {
         validateRequest.data.password
       )
 
-      if (user.userType !== UserType.CUSTOMER) {
+      if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.ROOT) {
         logger.warn('Invalid customer login, employee tried to log in', {
           email: validateRequest.data.email,
         })
@@ -197,7 +197,7 @@ export default class AuthController {
 
       logger.info('User authenticated', { email: user.email, userType: user.userType })
 
-      if (user.userType !== UserType.EMPLOYEE) {
+      if (user.userType !== UserType.EMPLOYEE && user.userType !== UserType.ROOT) {
         logger.warn('Invalid employee login type', { email: user.email, actualType: user.userType })
         return response.badRequest({
           message: `This user is a ${user.userType}. Only employees can log in here.`,

@@ -7,11 +7,15 @@ import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
 import Variation from '#models/variation'
 import StocksService from '#services/stocks_service'
+import FulfillmentService from '#services/fulfillment_service'
 import { PaymentsService } from '#services/payments_service'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
+import Warehouse from '#models/warehouse'
+import WarehouseStock from '#models/warehouse_stock'
 import {
   CustomerOrderStatus,
   CouponType,
+  DeliveryMethod,
   DirectDebitChannelCode,
   EWalletChannelCode,
   PaymentApprovalStatus,
@@ -36,11 +40,15 @@ import env from '#start/env'
 export class CustomerOrdersService {
   constructor(
     protected stocks: StocksService,
+    protected fulfillment: FulfillmentService,
     protected payments: PaymentsService,
     protected cartItems: CustomerCartItemsService
   ) {}
 
   private readonly paymentApprovalRequiredStatuses: ReadonlySet<CustomerOrderStatus> = new Set([
+    CustomerOrderStatus.AWAITING_STOCK,
+    CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP,
+    CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY,
     CustomerOrderStatus.FOR_PICKUP,
     CustomerOrderStatus.FOR_DELIVERY,
     CustomerOrderStatus.IN_TRANSIT,
@@ -149,6 +157,18 @@ export class CustomerOrdersService {
         }
       })
 
+      // 1b. Smart Routing: auto-determine warehouse for delivery orders
+      let resolvedWarehouseId = data.warehouseId
+      if (!resolvedWarehouseId && data.shippingMethod === DeliveryMethod.DELIVERY) {
+        resolvedWarehouseId = await this.determineOptimalWarehouse(variationIds, data.items, trx)
+        logger.info({ resolvedWarehouseId }, 'Smart routing assigned warehouse for delivery order')
+      }
+      if (!resolvedWarehouseId) {
+        throw new Error(
+          'Could not determine a warehouse for this order. Please select one manually.'
+        )
+      }
+
       // 2. Coupon logic — calculate discount based on coupon type
       let discountTotal = 0
       let couponCode: string | null = null
@@ -236,7 +256,7 @@ export class CustomerOrdersService {
       const createdOrder = await CustomerOrder.create(
         {
           userId,
-          warehouseId: data.warehouseId,
+          warehouseId: resolvedWarehouseId,
           shippingAddress: data.shippingAddress,
           billingAddress: data.billingAddress,
           customerEmail,
@@ -288,7 +308,7 @@ export class CustomerOrdersService {
       // 6. Reserve stock
       for (const item of orderItemsData) {
         await this.stocks.reserveStock(
-          data.warehouseId,
+          resolvedWarehouseId,
           item.variationId,
           item.quantity,
           trx,
@@ -516,7 +536,8 @@ export class CustomerOrdersService {
           )
 
           if (data.status === CustomerOrderStatus.CANCELLED) {
-            logger.info('Order cancelled, unreserving stock')
+            logger.info('Order cancelled, unreserving stock and deallocating')
+            await this.fulfillment.deallocateOrder(trxOrder, trx)
             for (const item of trxOrder.items) {
               await this.stocks.unreserveStock(
                 trxOrder.warehouseId!,
@@ -687,6 +708,9 @@ export class CustomerOrdersService {
         )
       }
 
+      // Deallocate and re-distribute freed stock to next-in-line orders
+      await this.fulfillment.deallocateOrder(trxOrder, trx)
+
       return trxOrder
     })
 
@@ -718,5 +742,84 @@ export class CustomerOrdersService {
     logger.info('Cancel request rejected, order %s restored to PENDING', orderId)
     await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
     return order
+  }
+
+  /**
+   * Smart Routing: Determines the optimal warehouse for a delivery order.
+   *
+   * Scoring algorithm:
+   *  1. For each active warehouse, calculate how many of the requested cart items
+   *     it can fulfill from its available "good" stock.
+   *  2. The warehouse with the highest fulfillment score wins.
+   *  3. Tie-breakers (in order):
+   *     a. Highest total "good" stock volume across all products.
+   *     b. Earliest created warehouse (deterministic fallback).
+   */
+  private async determineOptimalWarehouse(
+    variationIds: number[],
+    items: Array<{ variationId: number; quantity: number }>,
+    trx: import('@adonisjs/lucid/types/database').TransactionClientContract
+  ): Promise<string> {
+    const warehouses = await Warehouse.query({ client: trx })
+      .withScopes((scopes) => scopes.ignoreDeleted())
+      .where('is_active', true)
+      .orderBy('created_at', 'asc')
+
+    if (warehouses.length === 0) {
+      throw new Error('No active warehouses available for delivery order routing.')
+    }
+
+    // If only one warehouse exists, short-circuit
+    if (warehouses.length === 1) {
+      return warehouses[0].id
+    }
+
+    // Fetch all relevant stock rows across all warehouses for the requested variations
+    const stockRows = await WarehouseStock.query({ client: trx })
+      .whereIn(
+        'warehouse_id',
+        warehouses.map((w) => w.id)
+      )
+      .whereIn('variation_id', variationIds)
+
+    // Score each warehouse
+    const scores = warehouses.map((warehouse) => {
+      let fulfillmentScore = 0
+
+      for (const cartItem of items) {
+        const stock = stockRows.find(
+          (s) => s.warehouseId === warehouse.id && s.variationId === cartItem.variationId
+        )
+        const available = stock ? Math.max(0, stock.good - stock.reserved) : 0
+        // Add the number of units this warehouse can satisfy (capped at requested qty)
+        fulfillmentScore += Math.min(available, cartItem.quantity)
+      }
+
+      // Tie-breaker: total "good" stock volume across all products in this warehouse
+      const totalVolume = stockRows
+        .filter((s) => s.warehouseId === warehouse.id)
+        .reduce((sum, s) => sum + s.good, 0)
+
+      return {
+        warehouseId: warehouse.id,
+        fulfillmentScore,
+        totalVolume,
+      }
+    })
+
+    // Sort: highest fulfillment score first, then highest volume, then first created (already ordered by created_at)
+    scores.sort((a, b) => {
+      if (b.fulfillmentScore !== a.fulfillmentScore) return b.fulfillmentScore - a.fulfillmentScore
+      if (b.totalVolume !== a.totalVolume) return b.totalVolume - a.totalVolume
+      return 0 // preserve original order (earliest created first)
+    })
+
+    const winner = scores[0]
+    logger.info('Smart routing warehouse scores', {
+      scores,
+      winner: winner.warehouseId,
+    })
+
+    return winner.warehouseId
   }
 }

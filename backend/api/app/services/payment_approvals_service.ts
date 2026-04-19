@@ -1,3 +1,4 @@
+import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
@@ -8,9 +9,9 @@ import CustomerProfile from '#models/customer_profile'
 import PaymentApproval from '#models/payment_approval'
 import OrderStatusHistory from '#models/order_status_history'
 import WalletTransaction from '#models/wallet_transaction'
+import FulfillmentService from '#services/fulfillment_service'
 import {
   CustomerOrderStatus,
-  DeliveryMethod,
   PaymentApprovalStatus,
   PaymentApprovalType,
   WalletTransactionType,
@@ -21,7 +22,9 @@ import type {
 } from '@pentacore/validators'
 import type { WalletCashInMetadata } from '../../types/payment_approvals.js'
 
+@inject()
 export default class PaymentApprovalsService {
+  constructor(protected fulfillment: FulfillmentService) {}
   async index(filters: PaymentApprovalsIndexRequest) {
     logger.info({ filters }, 'PaymentApprovalsService index called')
 
@@ -175,22 +178,28 @@ export default class PaymentApprovalsService {
         .first()
 
       if (!latestStatus || latestStatus.status === CustomerOrderStatus.PENDING_PAYMENT) {
-        const nextStatus =
-          order.shippingMethod === DeliveryMethod.DELIVERY
-            ? CustomerOrderStatus.FOR_DELIVERY
-            : CustomerOrderStatus.FOR_PICKUP
-
+        // Initialize as AWAITING_STOCK — the fulfillment engine will promote
+        // to FOR_PICKUP / FOR_DELIVERY / PARTIALLY_READY if stock is available.
         await OrderStatusHistory.create(
           {
             orderId: order.id,
-            status: nextStatus,
+            status: CustomerOrderStatus.AWAITING_STOCK,
           },
           { client: trx }
         )
         logger.info(
-          { orderId: order.id, status: nextStatus },
-          'Order status transitioned after payment approval'
+          { orderId: order.id, status: CustomerOrderStatus.AWAITING_STOCK },
+          'Order status set to AWAITING_STOCK after payment approval'
         )
+
+        // Trigger FIFO allocation for every item in the order
+        await order.load('items')
+        const variationIds = new Set(
+          order.items.map((item) => item.variationId).filter((id): id is number => id !== null)
+        )
+        for (const variationId of variationIds) {
+          await this.fulfillment.processAllocations(order.warehouseId!, variationId, trx)
+        }
       }
 
       return

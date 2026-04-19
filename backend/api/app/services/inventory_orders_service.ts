@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
 import StocksService from '#services/stocks_service'
+import FulfillmentService from '#services/fulfillment_service'
 import {
   ConfirmInventoryOrderItem,
   InventoryOrderIndexRequest,
@@ -24,7 +25,10 @@ import { BatchSource } from '#services/warehouse_stock_batch_service'
 
 @inject()
 export default class InventoryOrdersService {
-  constructor(protected stocks: StocksService) {}
+  constructor(
+    protected stocks: StocksService,
+    protected fulfillment: FulfillmentService
+  ) {}
   async inventoryOrdersIndex(request: InventoryOrderIndexRequest) {
     logger.info('Fetching inventory orders with filters:', request)
     const query = InventoryOrder.query()
@@ -432,6 +436,22 @@ export default class InventoryOrdersService {
         inventoryOrderId,
         stockUpdateCount: stockUpdates.length,
       })
+
+      // Trigger FIFO allocation for each variation that received "good" stock
+      if (order.warehouseId) {
+        const goodVariationIds = new Set(
+          stockUpdates
+            .filter((u) => u.supply === SupplyType.GOOD && u.quantity > 0)
+            .map((u) => u.variationId)
+        )
+        for (const variationId of goodVariationIds) {
+          await this.fulfillment.processAllocations(order.warehouseId, variationId, trx)
+        }
+        logger.info('Inventory order confirm FIFO allocation triggered', {
+          inventoryOrderId,
+          variationIds: [...goodVariationIds],
+        })
+      }
 
       order.useTransaction(trx).status = InventoryOrderStatus.COMPLETED
       await order.save()

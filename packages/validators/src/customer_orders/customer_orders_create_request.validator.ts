@@ -11,7 +11,7 @@ const DIGITAL_PAYMENT_TYPES = new Set<string>([
 ])
 
 export const CustomerOrderCreateRequestSchema = z.object({
-  warehouseId: z.string().uuid(),
+  warehouseId: z.string().uuid().optional(),
   shippingAddress: z.string(),
   billingAddress: z.string().optional(),
   customerEmail: z.string().email().optional(),
@@ -25,6 +25,18 @@ export const CustomerOrderCreateRequestSchema = z.object({
   paymentMethodType: z.enum(PaymentMethodType).optional(),
   channelCode: z.string().optional(),
 }).refine(
+  (data) => {
+    // warehouseId is required for PICKUP orders
+    if (data.shippingMethod === DeliveryMethod.PICKUP) {
+      return Boolean(data.warehouseId)
+    }
+    return true
+  },
+  {
+    message: 'A warehouseId is required for pickup orders.',
+    path: ['warehouseId'],
+  }
+).refine(
   (data) => {
     if (data.paymentMethodType && DIGITAL_PAYMENT_TYPES.has(data.paymentMethodType)) {
       return Boolean(data.channelCode?.trim())

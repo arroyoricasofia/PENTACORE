@@ -12,4 +12,7 @@ export enum CustomerOrderStatus {
     PARTIALLY_COMPLETED = 'partially completed',
     COMPLETED = 'completed',
     PENDING_PAYMENT = 'pending payment',
-}
+    AWAITING_STOCK = 'awaiting stock',
+    PARTIALLY_READY_FOR_PICKUP = 'partially ready for pickup',
+    PARTIALLY_READY_FOR_DELIVERY = 'partially ready for delivery',
+}

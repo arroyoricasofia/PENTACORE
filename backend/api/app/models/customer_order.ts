@@ -59,6 +59,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
       'total_amount',
       'supply',
       'released_quantity',
+      'allocated_quantity',
     ],
     pivotTimestamps: true,
   })

@@ -170,9 +170,13 @@ export class CustomerOrderReleasesService {
 
     if (
       order.status !== CustomerOrderStatus.FOR_PICKUP &&
-      order.status !== CustomerOrderStatus.FOR_DELIVERY
+      order.status !== CustomerOrderStatus.FOR_DELIVERY &&
+      order.status !== CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP &&
+      order.status !== CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY
     ) {
-      throw new Exception('Order must be FOR_PICKUP or FOR_DELIVERY before creating a release form')
+      throw new Exception(
+        'Order must be FOR_PICKUP, FOR_DELIVERY, or PARTIALLY_READY before creating a release form'
+      )
     }
 
     if (order.warehouseId !== null && order.warehouseId !== request.warehouseId) {
@@ -245,6 +249,22 @@ export class CustomerOrderReleasesService {
           })
           throw new Exception(
             `Cannot release ${releaseQty} for Item ID ${itemId}. Only ${remainingQty} remaining.`
+          )
+        }
+
+        // Guard: cannot release more than what's been allocated by the FIFO engine
+        const releasableFromAllocation = orderItem.allocatedQuantity - orderItem.releasedQuantity
+        if (releaseQty > releasableFromAllocation) {
+          logger.warn('Requested release quantity exceeds allocated quantity', {
+            orderId: order.id,
+            itemId,
+            requested: releaseQty,
+            allocated: orderItem.allocatedQuantity,
+            alreadyReleased: orderItem.releasedQuantity,
+            releasable: releasableFromAllocation,
+          })
+          throw new Exception(
+            `Cannot release ${releaseQty} for Item ID ${itemId}. Only ${releasableFromAllocation} units are allocated and available for release.`
           )
         }
 
@@ -512,9 +532,11 @@ export class CustomerOrderReleasesService {
 
     if (
       order.status !== CustomerOrderStatus.FOR_PICKUP &&
-      order.status !== CustomerOrderStatus.FOR_DELIVERY
+      order.status !== CustomerOrderStatus.FOR_DELIVERY &&
+      order.status !== CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP &&
+      order.status !== CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY
     ) {
-      throw new Exception('Only FOR_PICKUP or FOR_DELIVERY orders can be queued')
+      throw new Exception('Only FOR_PICKUP, FOR_DELIVERY, or PARTIALLY_READY orders can be queued')
     }
 
     if (order.warehouseId !== null && order.warehouseId !== warehouseId) {
