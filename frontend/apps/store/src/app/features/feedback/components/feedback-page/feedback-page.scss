@@ -95,3 +95,39 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .feedback-container {
+    padding: 1.5rem var(--store-shell-inline);
+  }
+
+  .feedback-container .feedback-card {
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .feedback-container .feedback-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .feedback-container .feedback-header h1 {
+    font-size: 1.25rem;
+  }
+
+  .feedback-container .feedback-card {
+    padding: 1rem;
+  }
+
+  .feedback-container .feedback-card .upload-box {
+    padding: 1.25rem 1rem;
+  }
+
+  .feedback-container .feedback-card .actions {
+    width: 100%;
+  }
+
+  .feedback-container .feedback-card .actions ::ng-deep .p-button {
+    width: 100%;
+  }
+}

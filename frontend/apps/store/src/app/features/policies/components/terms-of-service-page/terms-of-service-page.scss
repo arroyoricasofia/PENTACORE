@@ -50,3 +50,38 @@
   justify-content: center;
   flex-shrink: 0;
 }
+
+@media (max-width: 768px) {
+  .page-content {
+    padding: 1.5rem 1rem;
+  }
+
+  .page-content h1 {
+    font-size: 1.625rem;
+    margin-bottom: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-content {
+    padding: 1rem 0.75rem;
+  }
+
+  .page-content h1 {
+    font-size: 1.375rem;
+  }
+
+  .page-content section h3 {
+    font-size: 1.05rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .page-content section p {
+    font-size: 0.9375rem;
+    text-align: left;
+  }
+
+  .page-footer {
+    padding: 1rem 0.75rem calc(1rem + env(safe-area-inset-bottom));
+  }
+}

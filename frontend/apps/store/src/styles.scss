@@ -1,1 +1,86 @@
-/* You can add global styles to this file, and also import other style files */
+/* Theme-backed store tokens sourced from frontend/libs/styles/theme.ts CSS vars. */
+:root {
+  --store-page-surface: var(--p-blue-50);
+  --store-card-surface: var(--p-white-50);
+  --store-card-border-color: var(--p-grey-100);
+  --store-shell-inline: clamp(0.75rem, 2vw, 1.5rem);
+  --store-shell-block: clamp(0.75rem, 2vw, 2rem);
+  --store-gap-sm: clamp(0.5rem, 1.5vw, 0.875rem);
+  --store-gap-md: clamp(0.75rem, 2vw, 1.25rem);
+  --store-gap-lg: clamp(1rem, 3vw, 1.5rem);
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--store-page-surface);
+}
+
+body {
+  color: var(--p-black-50);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
+
+p-button,
+p-inputnumber,
+p-password,
+p-select,
+p-iconfield {
+  max-width: 100%;
+}
+
+.p-dialog,
+.p-drawer,
+.p-overlaypanel {
+  max-width: calc(100vw - 1rem);
+}
+
+@media (max-width: 768px) {
+  .page-header,
+  .header-section,
+  .header-nav,
+  .transactions-header,
+  .notification-meta,
+  .modal-footer,
+  .dialog-footer {
+    flex-wrap: wrap;
+    gap: var(--store-gap-sm);
+  }
+}
+
+@media (max-width: 480px) {
+  .modal-footer,
+  .dialog-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .modal-footer > *,
+  .dialog-footer > * {
+    width: 100%;
+  }
+}

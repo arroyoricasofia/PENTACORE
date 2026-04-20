@@ -127,3 +127,32 @@ $grey-100: var(--p-grey-100);
     z-index: 1000;
   }
 }
+
+@media (max-width: 991px) {
+  .category-wrapper {
+    width: min(88vw, 350px);
+    max-width: calc(100vw - 1rem);
+    box-shadow: var(--pc-surface-shadow-lg);
+  }
+
+  .burger-btn {
+    top: max(15px, env(safe-area-inset-top));
+    left: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .category-wrapper {
+    width: 100vw;
+    max-width: 100vw;
+    border-radius: 0;
+  }
+
+  .category-wrapper .category-header {
+    padding: 1rem;
+  }
+
+  .item-row {
+    padding: 0.875rem 1rem;
+  }
+}

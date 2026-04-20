@@ -74,3 +74,24 @@
   padding: 0.5rem 0.75rem;
   line-height: 1.5;
 }
+
+@media (max-width: 768px) {
+  .page-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar-card {
+    padding: 0.875rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-wrapper {
+    gap: 0.75rem;
+  }
+
+  .amount-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

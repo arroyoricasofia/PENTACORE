@@ -140,3 +140,29 @@
   display: flex;
   justify-content: center;
 }
+
+::ng-deep .add-card-dialog.p-dialog {
+  width: min(500px, calc(100vw - 1rem)) !important;
+}
+
+@media (max-width: 480px) {
+  ::ng-deep .add-card-dialog.p-dialog .p-dialog-header {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  ::ng-deep .add-card-dialog.p-dialog .p-dialog-content {
+    padding: 0 1rem 0.5rem;
+  }
+
+  ::ng-deep .add-card-dialog.p-dialog .p-dialog-footer {
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  .form-card {
+    padding: 1rem;
+  }
+
+  .dialog-title {
+    font-size: 1.125rem;
+  }
+}

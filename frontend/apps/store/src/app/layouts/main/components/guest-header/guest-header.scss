@@ -1,5 +1,10 @@
 nav {
   .search-container {
+    position: relative;
+    padding-inline: 0.5rem;
+  }
+
+  .search-container {
     display: grid;
     grid-template-columns: 1fr minmax(100px, 500px) 1fr;
     align-items: center;
@@ -141,5 +146,39 @@ nav {
         box-sizing: border-box;
       }
     }
+  }
+}
+
+@media (max-width: 768px) {
+  nav .search-container {
+    gap: 0.5rem;
+  }
+
+  nav .search-container .company-name,
+  nav .search-container .icon-group,
+  nav .search-container .search {
+    min-width: 0;
+  }
+
+  nav .search-container .icon-group {
+    justify-self: end;
+  }
+
+  nav .search-container i {
+    margin: 0 0.45rem;
+  }
+}
+
+@media (max-width: 420px) {
+  nav .search-container {
+    padding-inline: 0.25rem;
+  }
+
+  nav .search-container .search {
+    padding: 0.4rem 0.5rem 0.75rem;
+  }
+
+  nav .search-container .icon-group a {
+    padding: 0.25rem 0.125rem;
   }
 }
