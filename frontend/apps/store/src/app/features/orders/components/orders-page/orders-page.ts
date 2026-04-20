@@ -1,18 +1,20 @@
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-orders-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule],
+  imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule, SkeletonModule, RouterModule],
   providers: [ConfirmationService, MessageService],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
@@ -23,26 +25,64 @@ export class OrdersPage implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private ordersApi = inject(OrdersApiService);
+  private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
 
   orders: CustomerOrder[] = [];
   loading = true;
+  loadingMore = false;
+  initialLoadCompleted = false;
+
+  currentPage = 1;
+  lastPage = 1;
+  hasMoreOrders = false;
+  totalItemsCount = 0;
 
   get totalCount(): number {
-    return this.orders?.length ?? 0;
+    return this.totalItemsCount || this.orders?.length || 0;
+  }
+
+  constructor() {
+    effect(() => {
+      if (this.authService.isLoggedIn()) {
+        untracked(() => this.fetchOrders());
+      } else if (this.authService.initialAppLoaded() && !this.authService.isLoggedIn()) {
+         // Redirect to login if auth check finishes and we are not logged in.
+         // Although the guard should handle this, this is a safety measure.
+         this.router.navigate(['/auth/login']);
+      }
+    });
   }
 
   ngOnInit() {
     this.titleService.setTitle('Orders');
-    this.fetchOrders();
   }
 
-  fetchOrders() {
-    this.loading = true;
-    this.ordersApi.getOrders().subscribe({
-      next: (orders) => {
-        this.orders = orders;
+  fetchOrders(page = 1) {
+    if (page === 1) {
+      this.loading = true;
+    } else {
+      this.loadingMore = true;
+    }
+
+    this.ordersApi.getOrders({ page }).subscribe({
+      next: (response) => {
+        const newOrders = response.data || [];
+
+        if (page === 1) {
+          this.orders = newOrders;
+        } else {
+          this.orders = [...this.orders, ...newOrders];
+        }
+
+        this.currentPage = response.meta.currentPage;
+        this.lastPage = response.meta.lastPage;
+        this.totalItemsCount = response.meta.total;
+        this.hasMoreOrders = this.currentPage < this.lastPage;
+
         this.loading = false;
+        this.loadingMore = false;
+        this.initialLoadCompleted = true;
         this.cdr.markForCheck();
       },
       error: () => {
@@ -52,9 +92,17 @@ export class OrdersPage implements OnInit {
           detail: 'Failed to load your orders.',
         });
         this.loading = false;
+        this.loadingMore = false;
+        this.initialLoadCompleted = true;
         this.cdr.markForCheck();
       },
     });
+  }
+
+  onLoadMore() {
+    if (this.hasMoreOrders && !this.loadingMore) {
+      this.fetchOrders(this.currentPage + 1);
+    }
   }
 
   getStatusBucket(

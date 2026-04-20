@@ -293,6 +293,7 @@ export default class ProductsService {
         q.preload('attributeValues', (attributeQuery) => {
           attributeQuery.preload('attribute')
         })
+        q.preload('stocks')
       })
       .withCount('variations', (q) => {
         q.as('variationsCount')

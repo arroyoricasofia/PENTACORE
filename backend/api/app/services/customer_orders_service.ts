@@ -90,7 +90,13 @@ export class CustomerOrdersService {
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .preload('warehouse')
       .preload('customerCoupon')
-      .preload('variations')
+      .preload('items', (q) => {
+        q.preload('variation', (vq) => {
+          vq.preload('product', (pq) => {
+            pq.preload('images')
+          })
+        })
+      })
       .preload('customer')
       .orderBy('created_at', 'desc')
 

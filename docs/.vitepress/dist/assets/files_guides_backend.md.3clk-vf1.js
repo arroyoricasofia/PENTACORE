@@ -1,1 +1,0 @@
-import{_ as e,c as t,o as a}from"./chunks/framework.CP8kftv7.js";const _=JSON.parse('{"title":"","description":"","frontmatter":{},"headers":[],"relativePath":"files/guides/backend.md","filePath":"files/guides/backend.md"}'),s={name:"files/guides/backend.md"};function c(n,r,d,o,i,f){return a(),t("div")}const l=e(s,[["render",c]]);export{_ as __pageData,l as default};

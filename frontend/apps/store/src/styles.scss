@@ -84,3 +84,98 @@ p-iconfield {
     width: 100%;
   }
 }
+
+// --- Global Coupon Design ---
+.coupon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.coupon-item {
+  background: var(--p-white-50);
+  border: 1px solid var(--p-grey-50);
+  border-radius: 4px;
+  display: flex;
+  overflow: hidden;
+
+  .coupon-body {
+    padding: 0.8rem;
+    flex-grow: 1;
+
+    .row-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      .coupon-code {
+        font-weight: 800;
+        font-size: 1rem;
+        color: var(--p-black-50);
+      }
+      .discount-text {
+        color: var(--p-pink-200);
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+    }
+    .sub-detail {
+      margin: 0;
+      font-size: 0.7rem;
+      color: var(--p-grey-500);
+    }
+  }
+
+  &.active-style {
+    .side-btn {
+      background: transparent;
+      border: none;
+      border-left: 1px solid var(--p-grey-50);
+      padding: 0 1rem;
+      color: var(--p-grey-500);
+      font-weight: 600;
+      font-size: 0.65rem;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.2s;
+      &:hover {
+        background: var(--p-blue-50);
+      }
+    }
+  }
+
+  &.available-style {
+    flex-direction: column;
+    .footer-bar {
+      border-top: 1px solid var(--p-grey-50);
+      padding: 0.5rem 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--p-grey-50);
+      .points {
+        font-size: 0.7rem;
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .coupon-item.active-style {
+    flex-direction: column;
+  }
+
+  .coupon-item.active-style .side-btn {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--p-grey-50);
+    padding: 0.75rem 1rem;
+  }
+
+  .coupon-item.available-style .footer-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+}

@@ -1,5 +1,13 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo, scope, manyToMany, hasMany } from '@adonisjs/lucid/orm'
+import {
+  BaseModel,
+  column,
+  belongsTo,
+  scope,
+  manyToMany,
+  hasMany,
+  computed,
+} from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import Product from '#models/product'
 import Adjustment from '#models/adjustment'
@@ -60,6 +68,12 @@ export default class Variation extends BaseModel {
 
   @column.dateTime({ serializeAs: null })
   public deletedAt?: DateTime | null
+
+  @computed()
+  get totalStock(): number {
+    if (!this.stocks || this.stocks.length === 0) return 0
+    return this.stocks.reduce((sum, s) => sum + (Number(s.good) || 0), 0)
+  }
 
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')

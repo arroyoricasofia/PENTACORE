@@ -81,12 +81,15 @@ export class ProductsApi {
           },
         ];
 
+        // Calculate real total stock
+        const totalStock = p.variations?.reduce((sum, v) => sum + (v.stocks?.reduce((sSum, s) => sSum + (Number(s.good) || 0), 0) || 0), 0) || 0;
+
         return {
           id: p.id,
           name: p.name,
           type: p.type,
           images,
-          stock: p.activeVariations ? p.activeVariations * 100 : 700,
+          stock: totalStock,
           price: p.defaultVariation?.price || 0,
           description: p.description || '',
           attributes,

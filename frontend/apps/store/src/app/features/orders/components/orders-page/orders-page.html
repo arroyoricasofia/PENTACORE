@@ -3,7 +3,7 @@
 
 <div class="page-wrapper">
   <div class="page-header">
-    <h1 class="page-title">Order History ({{ totalCount }})</h1>
+    <h1 class="page-title">Order History {{ !loading ? '(' + totalCount + ')' : '' }}</h1>
     <p-button
       icon="pi pi-filter"
       [text]="true"
@@ -13,76 +13,101 @@
     />
   </div>
 
-  @if (loading) {
-    <div
-      class="loading-container animate-fade"
-      style="display: flex; justify-content: center; padding: 4rem"
-    >
-      <i class="pi pi-spin pi-spinner" style="font-size: 2.5rem; color: #1e3a5f"></i>
-    </div>
-  }
-
   <div class="orders-list">
-    @for (order of orders; track order.id) {
-      @let bucket = getStatusBucket(order.status);
-      <div class="order-card animate-fade">
-        <div class="order-top">
-          <img
-            [src]="getOrderImage(order)"
-            [alt]="getOrderDisplayName(order)"
-            class="order-image"
-            onerror="this.src = 'https://placehold.co/80x80?text=IMG'"
-          />
-          <div class="order-info">
-            <span
-              class="order-name"
-              [class.underlined]="bucket !== 'Received' && bucket !== 'Cancelled' && bucket !== 'Refunded'"
-              role="button"
-              tabindex="0"
-              (click)="onViewDetails(order)"
-              (keydown.enter)="onViewDetails(order)"
-              (keydown.space)="onViewDetails(order)"
-              >{{ getOrderDisplayName(order) }}</span
-            >
-            <span class="order-id">{{ order.trackingId }}</span>
-            <span class="order-date">{{ order.createdAt | date: 'MMMM d, y' }}</span>
-            <div class="order-status-row">
-              <span class="order-status-label">Order Status:</span>
-              <span class="status-badge" [ngClass]="getStatusClass(bucket)">
-                {{ bucket }}
-              </span>
+    @if (loading) {
+      @for (i of [1, 2, 3]; track i) {
+        <div class="order-card">
+          <div class="order-top">
+            <p-skeleton width="80px" height="80px" borderRadius="8px" />
+            <div class="order-info" style="flex: 1">
+              <p-skeleton width="60%" height="1.25rem" styleClass="mb-2" />
+              <p-skeleton width="40%" height="1rem" styleClass="mb-1" />
+              <p-skeleton width="30%" height="1rem" styleClass="mb-2" />
+              <div class="order-status-row">
+                <p-skeleton width="80px" height="1rem" />
+                <p-skeleton width="100px" height="1.5rem" borderRadius="999px" />
+              </div>
             </div>
           </div>
-        </div>
-
-        <div class="order-actions">
-          <p-button
-            label="View Details"
-            [outlined]="true"
-            severity="secondary"
-            [rounded]="true"
-            (onClick)="onViewDetails(order)"
-          />
-
-          @if (order.status === 'delivered') {
-            <p-button
-              label="Order Received"
-              severity="primary"
-              [rounded]="true"
-              (onClick)="onOrderReceived(order)"
-            />
-          }
-        </div>
-      </div>
-    } @empty {
-      @if (!loading) {
-        <div class="empty-orders" style="text-align: center; padding: 5rem; color: #6b7280">
-          <i class="pi pi-shopping-bag" style="font-size: 4rem; margin-bottom: 1.5rem"></i>
-          <p style="font-size: 1.1rem; font-weight: 500">You haven't placed any orders yet.</p>
-          <p style="margin-bottom: 2rem">Once you make a purchase, your orders will appear here.</p>
-          <p-button label="Explore Shop" [text]="true" routerLink="/"></p-button>
+          <div class="order-actions">
+            <p-skeleton width="120px" height="2.5rem" borderRadius="999px" />
+          </div>
         </div>
       }
+    } @else if (orders && orders.length > 0) {
+      @for (order of orders; track order.id) {
+        @let bucket = getStatusBucket(order.status);
+        <div class="order-card animate-fade">
+          <div class="order-top">
+            <img
+              [src]="getOrderImage(order)"
+              [alt]="getOrderDisplayName(order)"
+              class="order-image"
+              onerror="this.src = 'https://placehold.co/80x80?text=IMG'"
+            />
+            <div class="order-info">
+              <span
+                class="order-name"
+                [class.underlined]="bucket !== 'Received' && bucket !== 'Cancelled' && bucket !== 'Refunded'"
+                role="button"
+                tabindex="0"
+                (click)="onViewDetails(order)"
+                (keydown.enter)="onViewDetails(order)"
+                (keydown.space)="onViewDetails(order)"
+                >{{ getOrderDisplayName(order) }}</span
+              >
+              <span class="order-id">{{ order.trackingId }}</span>
+              <span class="order-date">{{ order.createdAt | date: 'MMMM d, y' }}</span>
+              <div class="order-status-row">
+                <span class="order-status-label">Order Status:</span>
+                <span class="status-badge" [ngClass]="getStatusClass(bucket)">
+                  {{ bucket }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="order-actions">
+            <p-button
+              label="View Details"
+              [outlined]="true"
+              severity="secondary"
+              [rounded]="true"
+              (onClick)="onViewDetails(order)"
+            />
+
+            @if (order.status === 'delivered') {
+              <p-button
+                label="Order Received"
+                severity="primary"
+                [rounded]="true"
+                (onClick)="onOrderReceived(order)"
+              />
+            }
+          </div>
+        </div>
+      }
+    } @else {
+      <div class="empty-orders" style="text-align: center; padding: 5rem; color: #6b7280">
+        <i class="pi pi-shopping-bag" style="font-size: 4rem; margin-bottom: 1.5rem"></i>
+        <p style="font-size: 1.1rem; font-weight: 500">You haven't placed any orders yet.</p>
+        <p style="margin-bottom: 2rem">Once you make a purchase, your orders will appear here.</p>
+        <p-button label="Explore Shop" [text]="true" routerLink="/"></p-button>
+      </div>
+    }
+
+    @if (hasMoreOrders) {
+      <div class="load-more-container animate-fade">
+        <p-button
+          label="Load More Orders"
+          [outlined]="true"
+          severity="secondary"
+          [rounded]="true"
+          [loading]="loadingMore"
+          (onClick)="onLoadMore()"
+          icon="pi pi-refresh"
+        />
+      </div>
     }
   </div>
 </div>

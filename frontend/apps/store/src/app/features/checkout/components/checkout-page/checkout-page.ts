@@ -288,6 +288,7 @@ export class CheckoutPage implements OnInit {
     label: '10% OFF',
     discountValue: 0.1,
     validUntil: 'Dec 31, 2025',
+    minimumPurchaseAmount: 5000,
   };
 
   constructor() {

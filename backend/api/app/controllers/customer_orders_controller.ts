@@ -39,7 +39,7 @@ export default class CustomerOrdersController {
     }
 
     const orders = await this.customerOrders.index(filters, user)
-    return response.ok(orders)
+    return response.ok({ data: orders })
   }
 
   async store({ request, response, auth }: HttpContext) {

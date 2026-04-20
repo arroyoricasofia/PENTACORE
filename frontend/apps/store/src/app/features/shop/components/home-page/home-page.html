@@ -146,7 +146,14 @@
               role="button"
             >
               <div class="product-image">
-                <img [src]="product.thumbnail?.imageUrl || 'assets/placeholder.png'" [alt]="product.name" />
+                @if (product.thumbnail?.imageUrl) {
+                  <img [src]="product.thumbnail?.imageUrl" [alt]="product.name" />
+                } @else {
+                  <div class="no-image-placeholder">
+                    <i class="pi pi-image"></i>
+                    <span>No image available</span>
+                  </div>
+                }
               </div>
 
               <div class="product-details">
@@ -216,7 +223,14 @@
                 role="button"
               >
                 <div class="product-image">
-                  <img [src]="product.thumbnail?.imageUrl || 'assets/placeholder.png'" [alt]="product.name" />
+                  @if (product.thumbnail?.imageUrl) {
+                    <img [src]="product.thumbnail?.imageUrl" [alt]="product.name" />
+                  } @else {
+                    <div class="no-image-placeholder">
+                      <i class="pi pi-image"></i>
+                      <span>No image available</span>
+                    </div>
+                  }
                 </div>
 
                 <div class="product-details">

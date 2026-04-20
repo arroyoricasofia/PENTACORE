@@ -77,7 +77,14 @@
           }
         </div>
         <div class="main-image-container">
-          <img [src]="selectedImage || product.images[0]" alt="Main Product" class="fit-image" />
+          @if (selectedImage || product.images[0]) {
+            <img [src]="selectedImage || product.images[0]" alt="Main Product" class="fit-image" />
+          } @else {
+            <div class="no-image-placeholder">
+              <i class="pi pi-image"></i>
+              <span>No image available</span>
+            </div>
+          }
         </div>
       </div>
 

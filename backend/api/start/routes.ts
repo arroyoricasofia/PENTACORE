@@ -30,6 +30,28 @@ router.get('/csrf-token', async ({ response }) => {
   return response.noContent()
 })
 
+// Webhooks (public)
+router.post('/webhooks/xendit', [controllers.XenditWebhooks, 'receive'])
+router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
+router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
+
+// Categories (public)
+router.get('categories', [controllers.Categories, 'index'])
+router.get('categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
+router.get('categories/:slug', [controllers.Categories, 'showBySlug']).where('slug', /^[a-z0-9-]+$/)
+router.get('categories/:category_id/sub-categories', [controllers.SubCategories, 'index'])
+
+// Products (public)
+router.get('products', [controllers.Products, 'index'])
+router.get('products/:id', [controllers.Products, 'show']).where('id', /^[0-9]+$/)
+router.get('products/:slug', [controllers.Products, 'showBySlug']).where('slug', /^[a-z0-9-]+$/)
+router.get('products/:product_id/variations', [controllers.Variations, 'index'])
+router.get('products/:product_id/variations/:id', [controllers.Variations, 'show'])
+
+// Variations Stock (public)
+router.get('variations/stock', [controllers.Variations, 'getStocks'])
+router.post('variations/pickup-availability', [controllers.Variations, 'pickupAvailability'])
+
 // Auth (requires session)
 router
   .group(() => {
@@ -89,20 +111,16 @@ router
     router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleStatus'])
 
     // Categories
-    router.resource('categories', controllers.Categories).apiOnly().except(['update', 'show'])
+    router.resource('categories', controllers.Categories).apiOnly().only(['store', 'destroy'])
     router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
     router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
     router.patch('categories/:id/update-unit', [controllers.Categories, 'updateUnit'])
-    router.get('/categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
-    router
-      .get('/categories/:slug', [controllers.Categories, 'showBySlug'])
-      .where('slug', /^[a-z0-9-]+$/)
 
     // Sub-categories
     router
       .resource('categories.sub-categories', controllers.SubCategories)
       .apiOnly()
-      .except(['show'])
+      .only(['store', 'update', 'destroy'])
 
     // Attributes
     router
@@ -120,16 +138,12 @@ router
     router.resource('return-policies', controllers.ReturnPolicies).apiOnly()
 
     // Products
-    router.resource('products', controllers.Products).apiOnly().except(['show'])
+    router.resource('products', controllers.Products).apiOnly().only(['store', 'destroy'])
     router.patch('products/:id/restore', [controllers.Products, 'restore'])
     router.patch('products/:id/associate-variation/:variation_id', [
       controllers.Products,
       'updateAssociatedVariation',
     ])
-    router.get('/products/:id', [controllers.Products, 'show']).where('id', /^[0-9]+$/)
-    router
-      .get('/products/:slug', [controllers.Products, 'showBySlug'])
-      .where('slug', /^[a-z0-9-]+$/)
     router.patch('products/:id/return-policy', [controllers.Products, 'updateReturnPolicy'])
     router.patch('products/:id/default-variation/:variation_id', [
       controllers.Products,
@@ -148,7 +162,10 @@ router
     ])
 
     // Variations
-    router.resource('products.variations', controllers.Variations).apiOnly()
+    router
+      .resource('products.variations', controllers.Variations)
+      .apiOnly()
+      .only(['store', 'update', 'destroy'])
     router.patch('products/:product_id/variations/:id/restore', [controllers.Variations, 'restore'])
     router.patch('products/:product_id/variations/:id/set-image/:image_id', [
       controllers.Variations,
@@ -247,8 +264,6 @@ router
     router.post('customer/coupons/:id/claim', [controllers.CustomerCoupons, 'claim'])
 
     // Customer Cart Items
-    router.get('variations/stock', [controllers.Variations, 'getStocks'])
-    router.post('variations/pickup-availability', [controllers.Variations, 'pickupAvailability'])
     router.resource('cart', controllers.CustomerCartItems).apiOnly().except(['update', 'show'])
     router.patch('cart/increment/:id', [controllers.CustomerCartItems, 'increment'])
     router.patch('cart/decrement/:id', [controllers.CustomerCartItems, 'decrement'])

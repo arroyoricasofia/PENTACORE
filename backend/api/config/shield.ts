@@ -19,7 +19,7 @@ const shieldConfig = defineConfig({
 
   csrf: {
     enabled: env.NODE_ENV === 'production',
-    exceptRoutes: ['/__transmit/subscribe', '/__transmit/unsubscribe'],
+    exceptRoutes: ['/__transmit/subscribe', '/__transmit/unsubscribe', '/webhooks/**'],
     enableXsrfCookie: true,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
   },

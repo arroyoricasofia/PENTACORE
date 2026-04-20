@@ -338,15 +338,16 @@
 
       <div class="right-section">
         @if (activePromo) {
-          <div class="card coupon-card">
-            <div class="inner-box flex-center no-border">
-              <div class="coupon-info">
-                <span class="code">{{ activePromo.code }}</span>
-                <span class="tag">{{ activePromo.label }}</span>
-                <div class="validity">Valid Until: {{ activePromo.validUntil }}</div>
+          <div class="coupon-item active-style mb-3">
+            <div class="coupon-body">
+              <div class="row-header">
+                <span class="coupon-code">{{ activePromo.code }}</span>
+                <span class="discount-text">{{ activePromo.label }}</span>
               </div>
-              <p-button [outlined]="true" severity="secondary" (click)="onChangePromo()" label="Change"/>
+              <p class="sub-detail">Min. Purchase: ₱ {{ activePromo.minimumPurchaseAmount | number:'1.2-2' }}</p>
+              <p class="sub-detail">Valid Until: {{ activePromo.validUntil }}</p>
             </div>
+            <button class="side-btn" (click)="onChangePromo()">CHANGE</button>
           </div>
         }
 

@@ -23,8 +23,10 @@ export class AuthService {
   authEvents = this.authEvents$.asObservable()
 
   private _currentUser = signal<User | null>(null)
+  private _initialAppLoaded = signal(false);
 
   currentUser = this._currentUser.asReadonly()
+  initialAppLoaded = this._initialAppLoaded.asReadonly();
   isLoggedIn = computed(() => this._currentUser() !== null)
   isEmailVerified = computed(() => this._currentUser()?.isEmailVerified ?? false)
   userType = computed(() => this._currentUser()?.userType ?? null)
@@ -48,12 +50,14 @@ export class AuthService {
     return this.authApi.status().pipe(
       tap(({ authenticated, user }) => {
         this._currentUser.set(authenticated ? user : null);
+        this._initialAppLoaded.set(true);
         this.authEvents$.next({ type: AuthEventType.CHECK_AUTH, user: authenticated ? user : null });
       }),
       // Handle the case where the server returns 401 (Unauthorized) for the status check
       // This is common when the user is not logged in, and we should treat it as 'authenticated: false'
       catchError(() => {
         this._currentUser.set(null);
+        this._initialAppLoaded.set(true);
         this.authEvents$.next({ type: AuthEventType.CHECK_AUTH, user: null });
         return of({ authenticated: false, user: null });
       })

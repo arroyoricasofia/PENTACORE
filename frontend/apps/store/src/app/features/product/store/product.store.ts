@@ -75,7 +75,9 @@ export const ProductStore = signalStore(
   withComputed((store) => ({
     currentStock: computed(() => {
       const v = store.currentVariation();
-      if (v) return 700;
+      if (v) {
+        return v.stocks?.reduce((sum, s) => sum + (Number(s.good) || 0), 0) || 0;
+      }
       const p = store.product();
       return p?.stock || 0;
     }),
