@@ -1,3 +1,6 @@
+// customers-page.scss
+$md: 768px;
+
 .page-title {
   font-size: 22px;
   font-weight: 600;
@@ -14,8 +17,21 @@
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
+
   .searchContainer {
     min-width: 800px;
+
+    @media (max-width: $md) {
+      min-width: auto;
+      width: 100%;
+    }
+
     p-inputtext {
       width: 100%;
     }
@@ -41,6 +57,12 @@
   transition:
     box-shadow 0.2s,
     transform 0.2s;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
 
   &:hover {
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
@@ -90,6 +112,11 @@
     font-size: 0.85rem;
     color: var(--p-grey-600);
     flex-wrap: wrap;
+
+    @media (max-width: $md) {
+      gap: 0.5rem;
+      flex-direction: column;
+    }
   }
 
   .card-meta {
@@ -111,11 +138,23 @@
     color: var(--p-grey-600);
     font-size: 1.5rem;
     padding-left: 1rem;
+
+    @media (max-width: $md) {
+      padding-left: 0;
+      display: flex;
+      justify-content: flex-end;
+    }
   }
 }
 
 .filter-select {
   margin-top: 0.5rem;
+
+  @media (max-width: $md) {
+    :deep(.p-select) {
+      width: 100%;
+    }
+  }
 }
 
 /* Loading & Empty States (Retained but styled to match) */

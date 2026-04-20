@@ -1,3 +1,5 @@
+$md: 768px;
+
 .accounts-wrapper {
   display: flex;
   flex-direction: column;
@@ -19,8 +21,20 @@
   padding-right: var(--p-padding-md);
   margin-bottom: var(--p-margin-md);
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
+
   .searchContainer {
     min-width: 500px;
+
+    @media (max-width: $md) {
+      min-width: auto;
+      width: 100%;
+    }
 
     p-inputtext {
       width: 100%;
@@ -31,6 +45,10 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+
+    @media (max-width: $md) {
+      justify-content: flex-end;
+    }
   }
 }
 
@@ -39,6 +57,7 @@
   border-radius: var(--p-border-radius-sm);
   min-height: 750px;
   width: 100%;
+  overflow: hidden;
 
   .card-header {
     padding: 1rem;
@@ -52,8 +71,13 @@
   }
 
   ::ng-deep {
+    .p-datatable-wrapper {
+      overflow-x: auto;
+    }
+
     .p-datatable-table {
-      table-layout: fixed !important;
+      table-layout: auto !important;
+      min-width: 800px; // Ensure table doesn't squish too much, forces scroll
       width: 100% !important;
     }
 

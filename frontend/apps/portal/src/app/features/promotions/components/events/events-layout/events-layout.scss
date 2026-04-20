@@ -1,13 +1,29 @@
+// events-layout.scss
+$md: 768px;
+
 .eventsToolbar {
   display: flex;
   justify-content: space-between;
-  border: 1px solid var(--p-grey-50);
+  align-items: center;
+  border: 1px solid var(--p-grey-100);
   border-radius: var(--p-border-radius-md);
   padding: 0.5rem;
-  margin: 0.5rem;
+  margin: 0.5rem 0;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
 
   .searchContainer {
     min-width: 800px;
+
+    @media (max-width: $md) {
+      min-width: auto;
+      width: 100%;
+    }
 
     p-inputtext {
       width: 100%;

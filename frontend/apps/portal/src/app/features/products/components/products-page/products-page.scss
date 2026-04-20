@@ -1,4 +1,6 @@
 // products-page.scss
+$md: 768px;
+
 .productsPage {
   display: flex;
   flex-direction: column;
@@ -20,8 +22,20 @@
   padding-right: var(--p-padding-md);
   margin-bottom: 0.5rem;
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
+
   .searchContainer {
     min-width: 48rem;
+
+    @media (max-width: $md) {
+      min-width: auto;
+      width: 100%;
+    }
 
     p-inputtext {
       width: 100%;
@@ -32,6 +46,10 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+
+    @media (max-width: $md) {
+      justify-content: flex-end;
+    }
   }
 }
 
@@ -62,6 +80,11 @@
   transition: background-color 0.15s ease;
   outline: none;
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   &:hover {
     background-color: var(--p-blue-50);
   }
@@ -75,6 +98,10 @@
 
 .product-image-wrapper {
   flex-shrink: 0;
+  @media (max-width: $md) {
+    display: flex;
+    justify-content: center;
+  }
 }
 
 .product-image {
@@ -83,6 +110,11 @@
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid var(--p-grey-100);
+
+  @media (max-width: $md) {
+    width: 100%;
+    height: 200px;
+  }
 }
 
 .product-info {
@@ -98,6 +130,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  @media (max-width: $md) {
+    white-space: normal;
+  }
 }
 
 .product-category {
@@ -121,6 +157,7 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  flex-wrap: wrap;
 }
 
 .stock-info {
@@ -129,6 +166,10 @@
 }
 
 .action-btn {
+  @media (max-width: $md) {
+    align-self: flex-end;
+  }
+
   :deep(.p-button) {
     width: 2.2rem;
     height: 2.2rem;
@@ -222,6 +263,11 @@
   padding: 0.875rem 1rem;
   transition: border-color 0.15s ease;
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   &:hover {
     border-color: var(--p-grey-300);
   }
@@ -234,6 +280,11 @@
   border-radius: 8px;
   border: 1px solid var(--p-grey-100);
   flex-shrink: 0;
+
+  @media (max-width: $md) {
+    width: 60px;
+    height: 60px;
+  }
 }
 
 .variant-info {

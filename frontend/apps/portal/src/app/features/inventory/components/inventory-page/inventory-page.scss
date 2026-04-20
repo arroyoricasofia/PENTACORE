@@ -1,3 +1,5 @@
+$md: 768px;
+
 .inventoryToolbar {
   display: flex;
   align-items: center;
@@ -6,8 +8,20 @@
   border-radius: var(--p-border-radius-sm);
   padding-right: var(--p-padding-md);
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
+
   .searchContainer {
     min-width: 800px;
+
+    @media (max-width: $md) {
+      min-width: auto;
+      width: 100%;
+    }
 
     p-inputtext {
       width: 100%;
@@ -18,6 +32,10 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+
+    @media (max-width: $md) {
+      justify-content: flex-end;
+    }
   }
 }
 
@@ -27,7 +45,19 @@
   align-items: center;
   justify-content: space-between;
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
   .selectOptions {
+    @media (max-width: $md) {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
     .status-indicator {
       display: inline-block;
       width: 10px;
