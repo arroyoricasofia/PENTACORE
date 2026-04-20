@@ -11,6 +11,7 @@ import {
 import {
   InventoryOrderStatus,
   InventoryOrderType,
+  ReceivingStatus,
   ReceivingType,
   StockMovementReference,
   StockMovementTransaction,
@@ -290,6 +291,7 @@ export default class InventoryOrdersService {
       } else {
         await order.load('transferOrder')
       }
+      await order.load('items')
 
       const source: BatchSource =
         order.type === InventoryOrderType.PURCHASE
@@ -453,6 +455,14 @@ export default class InventoryOrdersService {
         })
       }
 
+      // ── Calculate Receiving Status ──────────────────────────────
+      const receivingStatus = this.calculateReceivingStatus(order, items)
+      logger.info('Inventory order confirm calculated receiving status', {
+        inventoryOrderId,
+        receivingStatus,
+      })
+
+      order.useTransaction(trx).receivingStatus = receivingStatus
       order.useTransaction(trx).status = InventoryOrderStatus.COMPLETED
       await order.save()
 
@@ -580,5 +590,98 @@ export default class InventoryOrdersService {
       logger.error(`Error deleting inventory order with ID ${inventoryOrderId}:`, error)
       throw error
     }
+  }
+
+  /**
+   * Evaluates the outcome of a receiving process.
+   *
+   * For **Purchase Orders**, any damaged or semi-damaged receipt is unexpected
+   * because suppliers are expected to ship only good stock.
+   *
+   * For **Transfer Orders**, damage is only "unexpected" if the received
+   * damaged/semi-damaged quantities exceed what was originally shipped under
+   * those supply types. This allows intentional transfers of damaged goods
+   * without falsely flagging the receipt.
+   */
+  private calculateReceivingStatus(
+    order: InstanceType<typeof InventoryOrder>,
+    confirmItems: ConfirmInventoryOrderItem[]
+  ): ReceivingStatus {
+    // Load the original order items that were persisted at creation time.
+    // At this point in the flow they are already loaded on the order.
+    const originalItems = order.items || []
+
+    // Build expected totals per variation from the original order items.
+    // Each original item has: variationId, expectedAmount, supply (SupplyType).
+    let totalExpected = 0
+    let expectedDamaged = 0
+    let expectedSemiDamaged = 0
+
+    for (const item of originalItems) {
+      totalExpected += item.expectedAmount
+
+      if (order.type === InventoryOrderType.TRANSFER) {
+        // For TOs, the supply type tells us what condition was intentionally shipped.
+        if (item.supply === SupplyType.DAMAGED) {
+          expectedDamaged += item.expectedAmount
+        } else if (item.supply === SupplyType.SEMI_DAMAGED) {
+          expectedSemiDamaged += item.expectedAmount
+        }
+      }
+      // For POs, expectedDamaged and expectedSemiDamaged stay at 0.
+    }
+
+    // Calculate totals from the confirmation payload (what was actually received).
+    let totalReceived = 0
+    let receivedDamaged = 0
+    let receivedSemiDamaged = 0
+
+    for (const item of confirmItems) {
+      const good = item.receivedGood || 0
+      const damaged = item.receivedDamaged || 0
+      const semiDamaged = item.receivedSemiDamaged || 0
+      totalReceived += good + damaged + semiDamaged
+      receivedDamaged += damaged
+      receivedSemiDamaged += semiDamaged
+    }
+
+    // Determine flags.
+    const unexpectedDamage =
+      Math.max(0, receivedDamaged - expectedDamaged) +
+      Math.max(0, receivedSemiDamaged - expectedSemiDamaged)
+
+    const hasShortage = totalReceived < totalExpected
+    const hasOverage = totalReceived > totalExpected
+    const hasDamage = unexpectedDamage > 0
+
+    logger.info('Inventory order receiving status evaluation', {
+      inventoryOrderId: order.id,
+      totalExpected,
+      totalReceived,
+      expectedDamaged,
+      expectedSemiDamaged,
+      receivedDamaged,
+      receivedSemiDamaged,
+      unexpectedDamage,
+      hasShortage,
+      hasOverage,
+      hasDamage,
+    })
+
+    // Assign status.
+    const issueCount = [hasShortage, hasOverage, hasDamage].filter(Boolean).length
+
+    if (issueCount === 0) {
+      return ReceivingStatus.FULL
+    }
+
+    if (issueCount >= 2) {
+      return ReceivingStatus.MIXED
+    }
+
+    // Exactly one issue.
+    if (hasShortage) return ReceivingStatus.SHORTAGE
+    if (hasOverage) return ReceivingStatus.OVERAGE
+    return ReceivingStatus.DAMAGED
   }
 }

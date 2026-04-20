@@ -21,14 +21,21 @@ export default class NotificationsController {
     }
 
     const result = await this.notifications.index(user.id, validateRequest.data)
-    return response.ok(result)
+
+    logger.info(
+      { userId: user.id, count: result.all().length },
+      'Notifications listed successfully'
+    )
+    return response.ok({ data: result })
   }
 
   async unreadCount({ response, auth }: HttpContext) {
     const user = auth.user!
-    logger.info('>>> NOTIFICATIONS_UNREAD_COUNT_CALLED')
     logger.info({ userId: user.id }, 'Received request to get unread notifications count')
+
     const count = await this.notifications.getUnreadCount(user.id)
+
+    logger.info({ userId: user.id, count }, 'Unread count retrieved successfully')
     return response.ok({ data: { count } })
   }
 

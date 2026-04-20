@@ -2,14 +2,6 @@
   <div class="popup-header">
     <h4>Notifications</h4>
     <div class="header-actions">
-      @if (notifications.unreadCount() > 0) {
-        <button
-          pButton
-          [text]="true"
-          size="small"
-          (click)="notifications.markAllAsRead()"
-        >Mark all read</button>
-      }
       <button
         pButton
         icon="pi pi-times"

@@ -2,7 +2,8 @@ import { effect, inject, Injectable, OnDestroy, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../core/services/auth-service';
 import { TransmitService } from '../../../core/services/transmit.service';
-import { NotificationsApiService, NotificationDto } from './notifications-api.service';
+import { NotificationsApiService } from './notifications-api.service';
+import { NotificationDto } from '@pentacore/models';
 
 interface NotificationEvent {
   type: 'new_notification';

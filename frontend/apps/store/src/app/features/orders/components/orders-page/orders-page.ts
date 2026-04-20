@@ -63,6 +63,22 @@ export class OrdersPage implements OnInit {
     if (!status) return 'Ongoing';
 
     switch (status) {
+      case CustomerOrderStatus.PENDING_PAYMENT:
+        return 'For Payment Approval';
+      case CustomerOrderStatus.PENDING:
+        return 'Pending';
+      case CustomerOrderStatus.AWAITING_STOCK:
+        return 'Awaiting Stock';
+      case CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP:
+        return 'Partially Ready (Pickup)';
+      case CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY:
+        return 'Partially Ready (Delivery)';
+      case CustomerOrderStatus.FOR_DELIVERY:
+        return 'Ready for Delivery';
+      case CustomerOrderStatus.IN_TRANSIT:
+        return 'In Transit';
+      case CustomerOrderStatus.PARTIALLY_COMPLETED:
+        return 'Partially Completed';
       case CustomerOrderStatus.DELIVERED:
       case CustomerOrderStatus.COMPLETED:
         return 'Received';
@@ -76,14 +92,21 @@ export class OrdersPage implements OnInit {
       case CustomerOrderStatus.FOR_RETURN:
         return 'Request for Refund';
       default:
-        return 'Ongoing';
+        return 'Unknown';
     }
   }
 
   getStatusClass(label: string): string {
     const map: Record<string, string> = {
       'Received': 'received',
-      'Ongoing': 'ongoing',
+      'For Payment Approval': 'pending-payment',
+      'Pending': 'pending',
+      'Awaiting Stock': 'awaiting-stock',
+      'Partially Ready (Pickup)': 'partially-ready',
+      'Partially Ready (Delivery)': 'partially-ready',
+      'Ready for Delivery': 'ready-delivery',
+      'In Transit': 'in-transit',
+      'Partially Completed': 'partially-completed',
       'Cancelled': 'cancelled',
       'Refunded': 'refunded',
       'Request for Refund': 'request-refund',

@@ -28,6 +28,7 @@ import {
   InventoryOrderItem,
   InventoryOrderStatus,
   InventoryOrderType,
+  ReceivingStatus,
   SupplyType,
   TransferOrder,
   Variation,
@@ -48,6 +49,7 @@ interface OrderInfo {
   warehouseId: string;
   warehouseName?: string;
   status: InventoryOrderStatus;
+  receivingStatus: ReceivingStatus | null;
 }
 
 interface EditableOrderItem {
@@ -175,7 +177,11 @@ export class ReceivingDetailsPage implements OnInit {
 
   get statusLabel(): string {
     if (!this.order) return '';
-    return this.getStatusLabel(this.order.status);
+    const base = this.getStatusLabel(this.order.status);
+    if (this.order.status === InventoryOrderStatus.COMPLETED && this.order.receivingStatus) {
+      return `${base} - ${this.getReceivingStatusLabel(this.order.receivingStatus)}`;
+    }
+    return base;
   }
 
   get supplyTypeOptions(): { label: string; value: SupplyType }[] {
@@ -282,6 +288,7 @@ export class ReceivingDetailsPage implements OnInit {
       warehouseId: order.warehouseId,
       warehouseName: order.warehouse?.name,
       status: order.status,
+      receivingStatus: order.receivingStatus ?? null,
     };
 
     this.editableOrderName = order.name || '';
@@ -660,6 +667,17 @@ export class ReceivingDetailsPage implements OnInit {
   retryLoad(): void {
     if (this.orderId) {
       this.loadOrder(this.orderId);
+    }
+  }
+
+  getReceivingStatusLabel(status: ReceivingStatus): string {
+    switch (status) {
+      case ReceivingStatus.FULL: return 'Full';
+      case ReceivingStatus.SHORTAGE: return 'Shortage';
+      case ReceivingStatus.OVERAGE: return 'Overage';
+      case ReceivingStatus.DAMAGED: return 'Damaged';
+      case ReceivingStatus.MIXED: return 'Mixed';
+      default: return status;
     }
   }
 }

@@ -51,7 +51,7 @@ export class InventoryApiService {
   private inventoryBase = 'inventory';
 
   private url(warehouseId?: string | null, id?: number): string {
-    const base = warehouseId
+    const base = warehouseId && warehouseId !== 'all'
       ? `${this.warehouseBase}/${warehouseId}/inventory`
       : this.inventoryBase;
     return id !== undefined ? `${base}/${id}` : base;
@@ -62,7 +62,7 @@ export class InventoryApiService {
     return this.http.get<InventoryIndexResponse>(this.url(warehouseId), { params: httpParams });
   }
 
-  get(warehouseId: string, id: number): Observable<Inventory> {
+  get(warehouseId: string | null, id: number): Observable<Inventory> {
     return this.http
       .get<Inventory | Inventory[]>(this.url(warehouseId, id))
       .pipe(map((response) => this.normalizeInventoryResponse(response, warehouseId, id)));
@@ -70,7 +70,7 @@ export class InventoryApiService {
 
   private normalizeInventoryResponse(
     response: Inventory | Inventory[],
-    warehouseId: string,
+    warehouseId: string | null,
     variationId: number
   ): Inventory {
     const inventory = Array.isArray(response) ? response[0] : response;

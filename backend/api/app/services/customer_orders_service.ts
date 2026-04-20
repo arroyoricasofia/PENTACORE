@@ -1,4 +1,5 @@
 import { inject } from '@adonisjs/core'
+import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
 import CustomerOrder from '#models/customer_order'
 import PaymentApproval from '#models/payment_approval'
@@ -12,6 +13,8 @@ import { PaymentsService } from '#services/payments_service'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
 import Warehouse from '#models/warehouse'
 import WarehouseStock from '#models/warehouse_stock'
+import CustomerProfile from '#models/customer_profile'
+import WalletTransaction from '#models/wallet_transaction'
 import {
   CustomerOrderStatus,
   CouponType,
@@ -26,6 +29,7 @@ import {
   OverTheCounterChannelCode,
   SupplyType,
   VirtualAccountChannelCode,
+  WalletTransactionType,
 } from '@pentacore/models'
 import {
   CustomerOrderIndexRequest,
@@ -251,6 +255,7 @@ export class CustomerOrdersService {
       ])
       const isXenditOrderPayment =
         paymentMethodType !== undefined && XENDIT_PAYMENT_TYPES.has(paymentMethodType)
+      const isWalletPayment = paymentMethodType === PaymentMethodType.PENTACORE_WALLET
 
       const totalAmount = Number((subtotal - discountTotal).toFixed(2)) // + shippingAmount if any
       const createdOrder = await CustomerOrder.create(
@@ -282,27 +287,30 @@ export class CustomerOrdersService {
       // 4. Create Items
       await createdOrder.useTransaction(trx).related('items').createMany(orderItemsData)
 
-      // 5. Orders start as pending payment and wait for manual approval.
-      await OrderStatusHistory.create(
-        {
-          orderId: createdOrder.id,
-          status: CustomerOrderStatus.PENDING_PAYMENT,
-        },
-        { client: trx }
-      )
-
-      // If not using Xendit, add to manual payment approval queue.
-      if (!isXenditOrderPayment) {
-        await PaymentApproval.create(
+      // 5. Orders start as pending payment and wait for approval.
+      //    Wallet payments skip this entirely — they are auto-approved below.
+      if (!isWalletPayment) {
+        await OrderStatusHistory.create(
           {
-            targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
-            targetId: createdOrder.id,
-            status: PaymentApprovalStatus.PENDING,
-            requestedByUserId: userId ?? null,
-            metadata: null,
+            orderId: createdOrder.id,
+            status: CustomerOrderStatus.PENDING_PAYMENT,
           },
           { client: trx }
         )
+
+        // If not using Xendit, add to manual payment approval queue.
+        if (!isXenditOrderPayment) {
+          await PaymentApproval.create(
+            {
+              targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+              targetId: createdOrder.id,
+              status: PaymentApprovalStatus.PENDING,
+              requestedByUserId: userId ?? null,
+              metadata: null,
+            },
+            { client: trx }
+          )
+        }
       }
 
       // 6. Reserve stock
@@ -445,6 +453,73 @@ export class CustomerOrdersService {
           orderId: createdOrder.id,
           xenditId: xenditResult.id,
           checkoutUrl,
+        })
+      }
+
+      // 8. PentaCore Wallet payment — instant deduction, auto-approve, trigger fulfillment.
+      if (isWalletPayment && userId) {
+        logger.info('Processing PentaCore Wallet payment', {
+          orderId: createdOrder.id,
+          userId,
+          totalAmount,
+        })
+
+        const profile = await CustomerProfile.query({ client: trx })
+          .where('userId', userId)
+          .forUpdate()
+          .firstOrFail()
+
+        const walletBalance = Number(profile.walletBalance)
+        if (walletBalance < totalAmount) {
+          throw new Exception('Insufficient wallet balance', { status: 400 })
+        }
+
+        // Deduct balance
+        profile.walletBalance = walletBalance - totalAmount
+        await profile.save()
+
+        // Record the wallet transaction ledger entry
+        await WalletTransaction.create(
+          {
+            userId,
+            type: WalletTransactionType.PAYMENT,
+            amount: totalAmount,
+            balanceAfter: profile.walletBalance,
+            referenceId: createdOrder.id,
+            description: `Order ${createdOrder.trackingId} — Wallet Payment`,
+          },
+          { client: trx }
+        )
+
+        // Mark payment as approved
+        createdOrder.isPaymentApproved = true
+        createdOrder.useTransaction(trx)
+        await createdOrder.save()
+
+        // Stamp AWAITING_STOCK — fulfillment engine will promote further if stock is available
+        await OrderStatusHistory.create(
+          {
+            orderId: createdOrder.id,
+            status: CustomerOrderStatus.AWAITING_STOCK,
+          },
+          { client: trx }
+        )
+
+        // Trigger FIFO fulfillment allocation for each item variation
+        await createdOrder.load('items')
+        const allocatedVariationIds = new Set(
+          createdOrder.items
+            .map((item) => item.variationId)
+            .filter((id): id is number => id !== null)
+        )
+        for (const variationId of allocatedVariationIds) {
+          await this.fulfillment.processAllocations(resolvedWarehouseId, variationId, trx)
+        }
+
+        logger.info('Wallet payment completed and fulfillment triggered', {
+          orderId: createdOrder.id,
+          deducted: totalAmount,
+          newBalance: profile.walletBalance,
         })
       }
 

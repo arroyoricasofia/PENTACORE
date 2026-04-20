@@ -1,9 +1,9 @@
-﻿import {z} from 'zod';
+import {z} from 'zod';
 
 export const NotificationsIndexRequestRawSchema = z.object({
     page: z.coerce.number().positive().default(1),
     page_size: z.coerce.number().positive().default(10),
-    unread: z.coerce.boolean().default(false),
+    unread: z.coerce.boolean().optional().default(false),
 })
 
 export const NotificationsIndexRequestSchema = NotificationsIndexRequestRawSchema.transform((data) => ({

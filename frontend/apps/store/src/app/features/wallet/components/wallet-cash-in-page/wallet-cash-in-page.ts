@@ -14,8 +14,22 @@ import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
+import { TooltipModule } from 'primeng/tooltip';
 import { WalletApiService } from '../../services/wallet-api';
-import { EWalletChannelCode } from '@pentacore/models';
+import {
+  EWalletChannelCode,
+  OverTheCounterChannelCode,
+  VirtualAccountChannelCode,
+  PaymentMethodType,
+} from '@pentacore/models';
+
+export interface TopUpPaymentChannel {
+  label: string;
+  code: string;
+  type: PaymentMethodType;
+  icon: string;
+  maxLimit?: number;
+}
 
 @Component({
   selector: 'app-wallet-cash-in-page',
@@ -26,6 +40,7 @@ import { EWalletChannelCode } from '@pentacore/models';
     ButtonModule,
     InputNumberModule,
     ToastModule,
+    TooltipModule,
   ],
   providers: [MessageService],
   templateUrl: './wallet-cash-in-page.html',
@@ -43,26 +58,69 @@ export class WalletCashInPage implements OnChanges {
   step: 1 | 2 = 1;
   amountForm!: FormGroup;
   formSubmitted = false;
-  selectedChannel: EWalletChannelCode | null = null;
-  methodSubmitted = false;
   submitting = false;
+
+  selectedPaymentType: PaymentMethodType | '' = '';
+  selectedChannel: TopUpPaymentChannel | null = null;
 
   readonly MIN_AMOUNT = 100;
 
-  channels: { value: EWalletChannelCode; label: string }[] = [
-    { value: EWalletChannelCode.GCASH, label: 'GCash' },
-    { value: EWalletChannelCode.MAYA, label: 'Maya' },
-    { value: EWalletChannelCode.GRABPAY, label: 'GrabPay' },
-    { value: EWalletChannelCode.SHOPEEPAY, label: 'ShopeePay' },
+  readonly paymentGroups: {
+    label: string;
+    type: PaymentMethodType;
+    icon: string;
+    channels: TopUpPaymentChannel[];
+  }[] = [
+    {
+      label: 'E-Wallet',
+      type: PaymentMethodType.EWALLET,
+      icon: 'pi pi-wallet',
+      channels: [
+        { label: 'GCash', code: EWalletChannelCode.GCASH, type: PaymentMethodType.EWALLET, icon: 'gcash', maxLimit: 100000 },
+        { label: 'Maya', code: EWalletChannelCode.MAYA, type: PaymentMethodType.EWALLET, icon: 'maya', maxLimit: 100000 },
+        { label: 'ShopeePay', code: EWalletChannelCode.SHOPEEPAY, type: PaymentMethodType.EWALLET, icon: 'shopeepay', maxLimit: 100000 },
+        { label: 'GrabPay', code: EWalletChannelCode.GRABPAY, type: PaymentMethodType.EWALLET, icon: 'grabpay', maxLimit: 100000 },
+      ]
+    },
+    {
+      label: 'Over-the-Counter',
+      type: PaymentMethodType.OVER_THE_COUNTER,
+      icon: 'pi pi-building',
+      channels: [
+        { label: '7-Eleven', code: OverTheCounterChannelCode.SEVEN_ELEVEN, type: PaymentMethodType.OVER_THE_COUNTER, icon: '7eleven', maxLimit: 50000 },
+        { label: 'Cebuana', code: OverTheCounterChannelCode.CEBUANA, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'cebuana', maxLimit: 30000 },
+        { label: 'Palawan', code: OverTheCounterChannelCode.PALAWAN, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'palawan', maxLimit: 20000 },
+        { label: 'MLhuillier', code: OverTheCounterChannelCode.MLHUILLIER, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'mlhuillier', maxLimit: 150000 },
+        { label: 'ECPay', code: OverTheCounterChannelCode.ECPAY, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'ecpay', maxLimit: 50000 },
+        { label: 'LBC', code: OverTheCounterChannelCode.LBC, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'lbc', maxLimit: 300000 },
+      ]
+    },
+    {
+      label: 'Bank Transfer',
+      type: PaymentMethodType.VIRTUAL_ACCOUNT,
+      icon: 'pi pi-building-columns',
+      channels: [
+        { label: 'BDO', code: VirtualAccountChannelCode.BDO, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'bdo' },
+        { label: 'BPI', code: VirtualAccountChannelCode.BPI, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'bpi' },
+        { label: 'UnionBank', code: VirtualAccountChannelCode.UNIONBANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'unionbank' },
+        { label: 'Metrobank', code: VirtualAccountChannelCode.METROBANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'metrobank' },
+        { label: 'RCBC', code: VirtualAccountChannelCode.RCBC, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'rcbc' },
+        { label: 'Security Bank', code: VirtualAccountChannelCode.SECURITY_BANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'security_bank' },
+      ]
+    },
   ];
+
+  get activePaymentGroup() {
+    return this.paymentGroups.find(g => g.type === this.selectedPaymentType) ?? null;
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true) {
       this.step = 1;
       this.formSubmitted = false;
-      this.methodSubmitted = false;
       this.submitting = false;
-      this.selectedChannel = EWalletChannelCode.GCASH;
+      this.selectedPaymentType = '';
+      this.selectedChannel = null;
       this.amountForm = this.fb.group({
         amount: [null, [Validators.required, Validators.min(this.MIN_AMOUNT)]],
       });
@@ -98,16 +156,36 @@ export class WalletCashInPage implements OnChanges {
 
   onBack(): void {
     this.step = 1;
-    this.methodSubmitted = false;
+  }
+
+  selectPaymentType(type: PaymentMethodType): void {
+    this.selectedPaymentType = type;
+    this.selectedChannel = null;
+  }
+
+  selectChannel(channel: TopUpPaymentChannel): void {
+    if (this.isChannelDisabled(channel)) return;
+    this.selectedChannel = channel;
+  }
+
+  isChannelDisabled(ch: TopUpPaymentChannel): boolean {
+    if (!ch.maxLimit) return false;
+    return this.amount > ch.maxLimit;
+  }
+
+  getChannelTooltip(ch: TopUpPaymentChannel): string {
+    if (this.isChannelDisabled(ch)) {
+      return `This method supports up to ₱${(ch.maxLimit || 0).toLocaleString()}. Your amount is ₱${this.amount.toLocaleString()}.`;
+    }
+    return '';
   }
 
   onCashIn(): void {
-    this.methodSubmitted = true;
     if (!this.selectedChannel) return;
 
     this.submitting = true;
 
-    this.walletApi.topUp(this.amount, this.selectedChannel).subscribe({
+    this.walletApi.topUp(this.amount, this.selectedChannel.type, this.selectedChannel.code).subscribe({
       next: (res) => {
         this.submitting = false;
 

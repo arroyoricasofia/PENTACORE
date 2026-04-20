@@ -2,7 +2,7 @@ import { InventoryOrderItemRequestSchema } from '../inventory_order/inventory_or
 import { z } from 'zod'
 
 export const PurchaseRequisitionCreateRequestSchema = z.object({
-  warehouseId: z.string().uuid(),
+  warehouseId: z.uuid().nullable().optional(),
   note: z.string().trim().min(1).optional(),
   items: z.array(InventoryOrderItemRequestSchema).min(1),
 })

@@ -1,5 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { InventoryOrderStatus, InventoryOrderType } from '@pentacore/models'
+import { InventoryOrderStatus, InventoryOrderType, ReceivingStatus } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'inventory_orders'
@@ -16,6 +16,7 @@ export default class extends BaseSchema {
       table.string('note').nullable()
       table.uuid('created_by').references('users.id').onDelete('SET NULL').notNullable()
       table.uuid('verified_by').references('users.id').onDelete('SET NULL')
+      table.enum('receiving_status', Object.values(ReceivingStatus)).nullable()
       table.timestamp('created_at')
       table.timestamp('updated_at')
     })

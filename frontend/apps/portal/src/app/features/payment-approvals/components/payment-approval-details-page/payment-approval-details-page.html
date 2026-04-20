@@ -66,6 +66,31 @@
         </span>
       </div>
 
+      <!-- Payment Info -->
+      <div class="row">
+        <span class="label">Amount</span>
+        <span class="value">
+          @if ($any(approval.metadata)?.amount !== null) {
+            <span class="font-bold text-primary">₱ {{ $any(approval.metadata).amount | number: '1.2-2' }}</span>
+          } @else {
+            <span class="text-slate-400 italic">-</span>
+          }
+        </span>
+      </div>
+      <div class="row">
+        <span class="label">Payment Method</span>
+        <span class="value">
+          @if ($any(approval.metadata)?.paymentMethod) {
+            <span class="font-semibold">{{ formatEnum($any(approval.metadata).paymentMethod) }}</span>
+            @if ($any(approval.metadata).channel) {
+              <span class="text-slate-500"> ({{ $any(approval.metadata).channel }})</span>
+            }
+          } @else {
+            <span class="text-slate-400 italic">-</span>
+          }
+        </span>
+      </div>
+
       <!-- Identity Info -->
       <div class="row">
         <span class="label">Requested By</span>

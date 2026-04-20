@@ -241,14 +241,28 @@
                     }
                   </div>
 
-                  <!-- Digital payment information -->
-                  <div class="payment-cash-info">
-                    <i class="pi pi-info-circle text-primary mr-2"></i>
-                    <span>Select a payment channel below. Your payment will be processed via Xendit and queued for staff confirmation.</span>
-                  </div>
+                  <!-- Payment information -->
+                  @if (selectedPaymentType() === 'PENTACORE_WALLET') {
+                    <div class="payment-cash-info wallet-info">
+                      <i class="pi pi-wallet text-primary mr-2"></i>
+                      <span>
+                        Available Balance: <strong>₱ {{ walletBalance() | number: '1.2-2' }}</strong>.
+                        @if (walletBalance() < total) {
+                          <span class="text-red-500 ml-1">Insufficient balance. Please top up first.</span>
+                        } @else {
+                          Your balance will be deducted instantly upon checkout.
+                        }
+                      </span>
+                    </div>
+                  } @else {
+                    <div class="payment-cash-info">
+                      <i class="pi pi-info-circle text-primary mr-2"></i>
+                      <span>Select a payment channel below. Your payment will be processed via Xendit and queued for staff confirmation.</span>
+                    </div>
+                  }
 
                   <!-- Channel grid for digital payments -->
-                  @if (activePaymentGroup && activePaymentGroup.channels.length > 0) {
+                  @if (activePaymentGroup && activePaymentGroup.channels.length > 0 && selectedPaymentType() !== 'PENTACORE_WALLET') {
                     <div class="payment-channel-grid" role="group" [attr.aria-label]="activePaymentGroup.label + ' options'">
                       @for (ch of activePaymentGroup.channels; track ch.code) {
                         <button
@@ -382,7 +396,7 @@
     </div>
   </div>
 </div>
-
+</div>
 
 <p-dialog header="Delivery & Warehouse" [(visible)]="showFulfillmentDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '580px'}">
   <div class="dialog-inner">

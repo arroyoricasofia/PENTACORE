@@ -148,15 +148,12 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
       return;
     }
 
-    const statusFilter = this.activeStatus !== 'all' ? [this.activeStatus as InventoryStatus] : undefined;
-
     this.loading = true;
     this.inventoryApi
       .getAll(warehouseId, {
         page: 1,
         page_size: 100,
         time: InventoryReportTime.CLOSING,
-        status: statusFilter,
       })
       .subscribe({
         next: response => {
@@ -222,10 +219,13 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
     const q = this.searchQuery.toLowerCase();
 
     this.filteredItems = this.allItems.filter(item =>
-      !q ||
-      item.productName.toLowerCase().includes(q) ||
-      item.sku.toLowerCase().includes(q) ||
-      item.variant.toLowerCase().includes(q)
+      (this.activeStatus === 'all' || item.status === this.activeStatus) &&
+      (
+        !q ||
+        item.productName.toLowerCase().includes(q) ||
+        item.sku.toLowerCase().includes(q) ||
+        item.variant.toLowerCase().includes(q)
+      )
     );
 
     this.updateSelectAll();
@@ -233,12 +233,7 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
 
   setStatus(status: string): void {
     this.activeStatus = status;
-    this.fetchInventory();
-  }
-
-  onSelectAll(): void {
-    this.filteredItems.forEach(item => (item.selected = this.allSelected));
-    this.updateCount();
+    this.applyFilters();
   }
 
   onItemSelect(): void {

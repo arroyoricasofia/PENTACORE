@@ -81,7 +81,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   private warehouseApi = inject(WarehouseApiService);
   private inventoryApi = inject(InventoryApiService);
 
-  selectedWarehouse = '';
+  selectedWarehouse = 'all';
   orderNote = '';
 
   showSelectFromNeededModal = false;
@@ -103,10 +103,13 @@ export class CreatePurchaseOrderPage implements OnInit {
   loadOptions(): void {
     this.warehouseApi.getAll().subscribe({
       next: (warehouses) => {
-        this.warehouseOptions = warehouses.map((w) => ({
-          label: w.name,
-          value: w.id as string,
-        }));
+        this.warehouseOptions = [
+          { label: 'All Warehouses', value: 'all' },
+          ...warehouses.map((w) => ({
+            label: w.name,
+            value: w.id as string,
+          })),
+        ];
       },
       error: () =>
         this.messageService.add({
@@ -148,10 +151,12 @@ export class CreatePurchaseOrderPage implements OnInit {
   }
 
   refreshAllStocks(): void {
-    if (this.items.length === 0 || !this.selectedWarehouse) return;
+    if (this.items.length === 0) return;
+
+    const warehouseId = this.selectedWarehouse === 'all' ? null : this.selectedWarehouse;
 
     const requests = this.items.map((item) =>
-      this.inventoryApi.get(this.selectedWarehouse, item.variationId).pipe(
+      this.inventoryApi.get(warehouseId, item.variationId).pipe(
         map((inv) => ({ variationId: item.variationId, stock: this.toBreakdown(inv) })),
         catchError(() => of({ variationId: item.variationId, stock: this.emptyStock() }))
       )
@@ -310,7 +315,7 @@ export class CreatePurchaseOrderPage implements OnInit {
     this.isSubmitting = true;
 
     const payload: PurchaseRequisitionCreateRequest = {
-      warehouseId: this.selectedWarehouse,
+      warehouseId: this.selectedWarehouse === 'all' ? null : this.selectedWarehouse,
       note: this.orderNote || undefined,
       items: this.items.map((i) => ({
         variationId: i.variationId,

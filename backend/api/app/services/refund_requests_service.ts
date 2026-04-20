@@ -7,6 +7,7 @@ import RefundRequestItem from '#models/refund_request_item'
 import CustomerOrderItem from '#models/customer_order_item'
 import OrderStatusHistory from '#models/order_status_history'
 import StocksService from '#services/stocks_service'
+import { NotificationsService } from '#services/notifications_service'
 import {
   RefundRequestStatus,
   CustomerOrderStatus,
@@ -22,7 +23,10 @@ import {
 
 @inject()
 export class RefundRequestsService {
-  constructor(protected stocks: StocksService) {}
+  constructor(
+    protected stocks: StocksService,
+    protected notifications: NotificationsService
+  ) {}
 
   private formatPayload(model: any) {
     if (!model) return model
@@ -443,7 +447,24 @@ export class RefundRequestsService {
       }
 
       // Explicit Serialization Mapping
-      return this.formatPayload(refundRequest) as RefundRequest
+      const result = this.formatPayload(refundRequest) as RefundRequest
+
+      // Notify customer about refund approval (fire-and-forget)
+      if (refundRequest.customerId) {
+        const order = refundRequest.order
+        const trackingId = order?.trackingId ?? `#${refundRequest.orderId}`
+        this.notifications
+          .create({
+            userId: refundRequest.customerId,
+            title: 'Refund Approved',
+            content: `Your refund request for Order ${trackingId} has been formally approved.`,
+            actionUrl: `/orders`,
+            notificationType: 'REFUND_APPROVED',
+          })
+          .catch((err) => logger.error({ err }, 'Failed to send refund-approved notification'))
+      }
+
+      return result
     } catch (error) {
       await trx.rollback()
       throw error
@@ -566,6 +587,24 @@ export class RefundRequestsService {
       })
     }
 
+    // Notify the customer about the refund rejection (fire-and-forget)
+    if (refundRequest.customerId) {
+      const order = await CustomerOrder.query()
+        .where('id', refundRequest.orderId)
+        .preload('statusHistory')
+        .first()
+      const trackingId = order?.trackingId ?? `#${refundRequest.orderId}`
+      this.notifications
+        .create({
+          userId: refundRequest.customerId,
+          title: 'Refund Rejected',
+          content: `Your refund request for Order ${trackingId} has been rejected. Please review the refund notes for details.`,
+          actionUrl: `/orders`,
+          notificationType: 'REFUND_REJECTED',
+        })
+        .catch((err) => logger.error({ err }, 'Failed to send refund-rejected notification'))
+    }
+
     return this.formatPayload(refundRequest) as RefundRequest
   }
 
@@ -601,6 +640,25 @@ export class RefundRequestsService {
 
     refundRequest.status = RefundRequestStatus.COMPLETED
     await refundRequest.save()
+
+    // Notify the customer about the refund completion (fire-and-forget)
+    if (refundRequest.customerId) {
+      const order = await CustomerOrder.query()
+        .where('id', refundRequest.orderId)
+        .preload('statusHistory')
+        .first()
+      const trackingId = order?.trackingId ?? `#${refundRequest.orderId}`
+      this.notifications
+        .create({
+          userId: refundRequest.customerId,
+          title: 'Refund Completed',
+          content: `Your refund for Order ${trackingId} has been fully processed and completed.`,
+          actionUrl: `/orders`,
+          notificationType: 'REFUND_COMPLETED',
+        })
+        .catch((err) => logger.error({ err }, 'Failed to send refund-completed notification'))
+    }
+
     return this.formatPayload(refundRequest) as RefundRequest
   }
 }

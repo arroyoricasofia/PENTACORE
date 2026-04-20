@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { EWalletChannelCode } from '@pentacore/models';
+import { PaymentMethodType } from '@pentacore/models';
 
 export interface WalletTransaction {
   id: string;
@@ -58,11 +58,11 @@ export class WalletApiService {
     });
   }
 
-  topUp(amount: number, channelCode: EWalletChannelCode): Observable<TopUpResponse> {
+  topUp(amount: number, paymentMethodType: PaymentMethodType, channelCode: string): Observable<TopUpResponse> {
     return this.http.post<TopUpResponse>(`${this.baseUrl}/topup`, {
       amount,
+      paymentMethodType,
       channelCode,
-      paymentMethodType: 'EWALLET', 
     });
   }
 }

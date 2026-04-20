@@ -1,4 +1,4 @@
-﻿export type WalletCashInMetadata = {
+export type WalletCashInMetadata = {
   userId: string
   amount: number
   referenceId: string

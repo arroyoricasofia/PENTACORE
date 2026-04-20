@@ -6,25 +6,13 @@ import CustomerOrder from '#models/customer_order'
 import CustomerOrderItem from '#models/customer_order_item'
 import WarehouseStock from '#models/warehouse_stock'
 import OrderStatusHistory from '#models/order_status_history'
+import { NotificationsService } from '#services/notifications_service'
 import { CustomerOrderStatus, DeliveryMethod } from '@pentacore/models'
 
-/**
- * FulfillmentService manages FIFO stock allocation for customer orders.
- *
- * When stock arrives (via PO receipt) or when payment is approved, this service
- * scans waiting orders sorted by creation date and allocates available "good"
- * stock to the oldest orders first.
- *
- * Three quantities are tracked per order item:
- *   - `quantity`:          What the customer ordered.
- *   - `allocatedQuantity`: Units physically claimed from warehouse stock for this item.
- *   - `releasedQuantity`:  Units that have left the warehouse (handed over).
- */
 @inject()
 export default class FulfillmentService {
+  constructor(protected notifications: NotificationsService) {}
   /**
-   * Run the FIFO allocation sweep for a specific variation in a warehouse.
-   *
    * Called after:
    *  1. Payment approval (to immediately allocate on-hand stock)
    *  2. Inventory order confirmation (to distribute newly received stock)
@@ -39,7 +27,6 @@ export default class FulfillmentService {
     const trx = transaction ?? (await db.transaction())
 
     try {
-      // 1. Lock the warehouse stock row to get a consistent read
       const stock = await WarehouseStock.query({ client: trx })
         .where('warehouse_id', warehouseId)
         .where('variation_id', variationId)
@@ -55,8 +42,6 @@ export default class FulfillmentService {
         return
       }
 
-      // 2. Calculate how much "good" stock is physically available for allocation.
-      //    Available = good stock - (already allocated but not yet released across ALL orders)
       const totalClaimedResult = await CustomerOrderItem.query({ client: trx })
         .innerJoin('customer_orders', 'customer_orders.id', 'customer_order_items.order_id')
         .where('customer_orders.warehouse_id', warehouseId)
@@ -104,7 +89,7 @@ export default class FulfillmentService {
         return
       }
 
-      // 3. Find orders that need allocation, sorted by FIFO (oldest first)
+      // sorted by FIFO (oldest first)
       const waitingOrders = await CustomerOrder.query({ client: trx })
         .where('warehouse_id', warehouseId)
         .whereIn('id', (subquery) => {
@@ -128,7 +113,7 @@ export default class FulfillmentService {
 
       logger.info('FulfillmentService: Found %d waiting orders', waitingOrders.length)
 
-      // 4. Allocate stock to orders in FIFO order
+      // Allocate stock to orders in FIFO order
       for (const order of waitingOrders) {
         if (availableToAllocate <= 0) break
 
@@ -153,7 +138,7 @@ export default class FulfillmentService {
           })
         }
 
-        // 5. Update the order's status based on its overall allocation state
+        // Update the order's status based on its overall allocation state
         await this.updateOrderStatus(order, trx)
       }
 
@@ -175,14 +160,6 @@ export default class FulfillmentService {
     }
   }
 
-  /**
-   * Check the allocation state of a single order and update its status accordingly.
-   *
-   * Status transitions:
-   *  - 0% allocated       → AWAITING_STOCK
-   *  - 0% < x < 100%     → PARTIALLY_READY_FOR_PICKUP or PARTIALLY_READY_FOR_DELIVERY
-   *  - 100% allocated     → FOR_PICKUP or FOR_DELIVERY
-   */
   async updateOrderStatus(order: CustomerOrder, trx: TransactionClientContract) {
     // Reload all items for this order to get the full allocation picture
     const allItems = await CustomerOrderItem.query({ client: trx }).where('order_id', order.id)
@@ -218,6 +195,49 @@ export default class FulfillmentService {
       totalOrdered,
       totalAllocated,
     })
+
+    // Send customer notifications based on the status transition
+    if (order.userId) {
+      const trackingId = order.trackingId
+      const isBackorderResolved =
+        (currentStatus === CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP ||
+          currentStatus === CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY) &&
+        (newStatus === CustomerOrderStatus.FOR_PICKUP ||
+          newStatus === CustomerOrderStatus.FOR_DELIVERY)
+
+      if (isBackorderResolved) {
+        // Backorder fulfilled — stocks arrived to complete the order
+        this.notifications
+          .create({
+            userId: order.userId,
+            title: 'Backorder Complete',
+            content: `The pending stocks for your order ${trackingId} have successfully arrived! Your order is now fully ready for release.`,
+            actionUrl: `/checkout/status/${trackingId}`,
+            notificationType: 'BACKORDER_FULFILLED',
+          })
+          .catch((err) => logger.error({ err }, 'Failed to send backorder notification'))
+      } else if (newStatus === CustomerOrderStatus.FOR_PICKUP) {
+        this.notifications
+          .create({
+            userId: order.userId,
+            title: 'Order Ready for Pickup',
+            content: `Great news! Your order ${trackingId} is fully allocated and ready for pickup at our warehouse.`,
+            actionUrl: `/checkout/status/${trackingId}`,
+            notificationType: 'ORDER_READY_PICKUP',
+          })
+          .catch((err) => logger.error({ err }, 'Failed to send ready-for-pickup notification'))
+      } else if (newStatus === CustomerOrderStatus.FOR_DELIVERY) {
+        this.notifications
+          .create({
+            userId: order.userId,
+            title: 'Order Packed',
+            content: `Your order ${trackingId} has been packed and is scheduled for future dispatch.`,
+            actionUrl: `/checkout/status/${trackingId}`,
+            notificationType: 'ORDER_PACKED',
+          })
+          .catch((err) => logger.error({ err }, 'Failed to send order-packed notification'))
+      }
+    }
   }
 
   /**

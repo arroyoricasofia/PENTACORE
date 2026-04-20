@@ -17,7 +17,12 @@ export class NotificationsService {
 
     query.orderBy('created_at', 'desc')
 
-    return await query.paginate(params.page, params.pageSize)
+    const result = await query.paginate(params.page, params.pageSize)
+    logger.info(
+      { userId, count: result.all().length, total: result.getMeta().total },
+      'Fetched notifications page'
+    )
+    return result
   }
 
   async getUnreadCount(userId: string): Promise<number> {
@@ -30,7 +35,9 @@ export class NotificationsService {
       .count('* as total')
       .first()
 
-    return Number(result?.$extras.total ?? 0)
+    const total = Number(result?.$extras.total ?? 0)
+    logger.info({ userId, total }, 'Calculated unread count')
+    return total
   }
 
   async create(payload: CreateNotificationRequest): Promise<Notification> {

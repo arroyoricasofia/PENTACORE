@@ -36,7 +36,7 @@
           <div class="order-info">
             <span
               class="order-name"
-              [class.underlined]="bucket === 'Ongoing'"
+              [class.underlined]="bucket !== 'Received' && bucket !== 'Cancelled' && bucket !== 'Refunded'"
               role="button"
               tabindex="0"
               (click)="onViewDetails(order)"
@@ -64,15 +64,13 @@
             (onClick)="onViewDetails(order)"
           />
 
-          @if (bucket === 'Ongoing') {
-            @if (order.status === 'delivered') {
-              <p-button
-                label="Order Received"
-                severity="primary"
-                [rounded]="true"
-                (onClick)="onOrderReceived(order)"
-              />
-            }
+          @if (order.status === 'delivered') {
+            <p-button
+              label="Order Received"
+              severity="primary"
+              [rounded]="true"
+              (onClick)="onOrderReceived(order)"
+            />
           }
         </div>
       </div>

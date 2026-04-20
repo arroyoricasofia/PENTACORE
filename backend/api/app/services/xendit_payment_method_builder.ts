@@ -1,6 +1,8 @@
 import {
   type EWalletChannelCode,
   type OverTheCounterChannelCode,
+  type VirtualAccountChannelCode,
+  type DirectDebitChannelCode,
   PaymentMethodType,
   PaymentMethodReusability,
 } from '@pentacore/models'
@@ -23,6 +25,17 @@ export default class XenditPaymentMethodBuilder {
 
     if (request.paymentMethodType === PaymentMethodType.OVER_THE_COUNTER) {
       return this.buildOverTheCounter(request.channelCode, customerName)
+    }
+
+    if (request.paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT) {
+      return this.buildVirtualAccount(
+        request.channelCode as VirtualAccountChannelCode,
+        customerName
+      )
+    }
+
+    if (request.paymentMethodType === PaymentMethodType.DIRECT_DEBIT) {
+      return this.buildDirectDebit(request.channelCode as DirectDebitChannelCode)
     }
 
     logger.error({ request }, 'Unsupported payment method type')
@@ -57,6 +70,37 @@ export default class XenditPaymentMethodBuilder {
         channelProperties: {
           customerName,
           expiresAt: DateTime.now().plus({ hours: 24 }).toISO(),
+        },
+      },
+    }
+  }
+
+  private buildVirtualAccount(channelCode: VirtualAccountChannelCode, customerName: string) {
+    logger.info({ channelCode, customerName }, 'Building Virtual Account payment method')
+
+    return {
+      type: PaymentMethodType.VIRTUAL_ACCOUNT as const,
+      reusability: PaymentMethodReusability.ONE_TIME_USE as const,
+      virtualAccount: {
+        channelCode,
+        channelProperties: {
+          customerName,
+        },
+      },
+    }
+  }
+
+  private buildDirectDebit(channelCode: DirectDebitChannelCode) {
+    logger.info({ channelCode }, 'Building Direct Debit payment method')
+
+    return {
+      type: PaymentMethodType.DIRECT_DEBIT as const,
+      reusability: PaymentMethodReusability.ONE_TIME_USE as const,
+      directDebit: {
+        channelCode,
+        channelProperties: {
+          successReturnUrl: `${this.frontendUrl}/account/wallet?status=success`,
+          failureReturnUrl: `${this.frontendUrl}/account/wallet?status=failure`,
         },
       },
     }

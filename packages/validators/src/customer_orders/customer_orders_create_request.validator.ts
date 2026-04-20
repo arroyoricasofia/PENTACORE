@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { DeliveryMethod, PaymentMethodType } from '@pentacore/models'
 
+// Xendit-based payment types that require a channelCode.
+// PENTACORE_WALLET is intentionally excluded — it is an internal payment.
 const DIGITAL_PAYMENT_TYPES = new Set<string>([
   PaymentMethodType.EWALLET,
   PaymentMethodType.OVER_THE_COUNTER,

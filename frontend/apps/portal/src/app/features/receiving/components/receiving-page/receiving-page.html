@@ -140,7 +140,7 @@
         <div class="statusBadge">
           <div class="statusChip" [ngClass]="getStatusClass(order.status)">
             <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
-            <span class="statusText">{{ getStatusLabel(order.status) }}</span>
+            <span class="statusText">{{ getCombinedStatusLabel(order) }}</span>
           </div>
         </div>
 

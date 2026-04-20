@@ -1,10 +1,10 @@
-import { Component, inject, output } from '@angular/core';
+import { Component, inject, output, OnInit, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DividerModule } from 'primeng/divider';
 import { NotificationsStateService } from '../../services/notifications-state.service';
-import { NotificationDto } from '../../services/notifications-api.service';
-import { DatePipe } from '@angular/common';
+import { NotificationDto } from '@pentacore/models';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
 
 @Component({
   selector: 'app-notifications-popup',
@@ -12,11 +12,20 @@ import { DatePipe } from '@angular/common';
   templateUrl: './notifications-popup.html',
   styleUrl: './notifications-popup.scss',
 })
-export class NotificationsPopup {
+export class NotificationsPopup implements OnInit {
   protected notifications = inject(NotificationsStateService);
   private router = inject(Router);
+  private platformId = inject(PLATFORM_ID);
 
   closePopup = output<void>();
+
+  ngOnInit() {
+    if (isPlatformBrowser(this.platformId)) {
+      if (this.notifications.unreadCount() > 0) {
+        this.notifications.markAllAsRead();
+      }
+    }
+  }
 
   get recentNotifications() {
     const list = this.notifications.notifications();

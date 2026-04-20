@@ -209,24 +209,27 @@ export default class InventoriesService {
         seed.warehouseId = 'all'
         seed.variationId = stock.variationId
         seed.isActive = stock.isActive
-        seed.criticalLevel = stock.criticalLevel
-        seed.lowStockLevel = stock.lowStockLevel
-        seed.reserved = stock.reserved
-        seed.good = stock.good
-        seed.semiDamaged = stock.semiDamaged
-        seed.damaged = stock.damaged
         seed.variation = stock.variation
+
+        // Initialize numeric fields to 0
+        seed.criticalLevel = 0
+        seed.lowStockLevel = 0
+        seed.reserved = 0
+        seed.good = 0
+        seed.semiDamaged = 0
+        seed.damaged = 0
+
         aggregatedMap.set(stock.variationId, seed)
-        continue
       }
 
-      existing.isActive = existing.isActive || stock.isActive
-      existing.criticalLevel += stock.criticalLevel
-      existing.lowStockLevel += stock.lowStockLevel
-      existing.reserved += stock.reserved
-      existing.good += stock.good
-      existing.semiDamaged += stock.semiDamaged
-      existing.damaged += stock.damaged
+      const current = aggregatedMap.get(stock.variationId)!
+      current.isActive = current.isActive || stock.isActive
+      current.criticalLevel += stock.criticalLevel || 0
+      current.lowStockLevel += stock.lowStockLevel || 0
+      current.reserved += stock.reserved || 0
+      current.good += stock.good || 0
+      current.semiDamaged += stock.semiDamaged || 0
+      current.damaged += stock.damaged || 0
     }
 
     let aggregated = Array.from(aggregatedMap.values())
@@ -340,14 +343,37 @@ export default class InventoriesService {
     }
   }
 
-  async getInventory(warehouseId: string, variationId: number) {
+  async getInventory(warehouseId: string | null, variationId: number) {
     logger.info(
-      `Fetching inventories for warehouse ID: ${warehouseId} and variation IDs: ${variationId}`
+      `Fetching inventories for warehouse ID: ${warehouseId ?? 'all'} and variation ID: ${variationId}`
     )
-    return WarehouseStock.query()
-      .where('warehouse_id', warehouseId)
-      .where('variation_id', variationId)
-      .preload('batches')
+    if (warehouseId) {
+      return WarehouseStock.query()
+        .where('warehouse_id', warehouseId)
+        .where('variation_id', variationId)
+        .preload('batches')
+    }
+
+    const stocks = await WarehouseStock.query().where('variation_id', variationId)
+
+    if (stocks.length === 0) return null
+
+    const aggregated = {
+      variationId,
+      good: 0,
+      semiDamaged: 0,
+      damaged: 0,
+      reserved: 0,
+    }
+
+    for (const s of stocks) {
+      aggregated.good += s.good
+      aggregated.semiDamaged += s.semiDamaged
+      aggregated.damaged += s.damaged
+      aggregated.reserved += s.reserved
+    }
+
+    return aggregated
   }
 
   async toggleAvailability(warehouseId: string, variationId: number) {
