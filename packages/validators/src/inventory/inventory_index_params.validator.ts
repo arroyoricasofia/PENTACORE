@@ -9,7 +9,7 @@ export const InventoryIndexRequestSchemaRaw = z.object({
     category: z.coerce.number().optional(),
     subCategory: z.coerce.number().optional(),
     status: z.enum(InventoryStatus).array().optional(),
-    type: z.nativeEnum(ProductType).optional(),
+    type: z.enum(ProductType).optional(),
     time: z.enum(InventoryReportTime).default(InventoryReportTime.CLOSING),
     date: z.coerce.date().optional(),
     page_size: z.coerce.number().int().positive().max(100).default(20),

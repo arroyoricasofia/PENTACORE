@@ -93,6 +93,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   warehouseOptions: Warehouse[] = [];
   selectedWarehouseId: string | null = null;
+  hasListWarehouseFilter = false;
 
   releasingItems: ReleasingItem[] = [];
   releaseHistory: ReleaseForm[] = [];
@@ -110,6 +111,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     this.titleService.setTitle('Release Details | Pentacore');
     this.orderId = this.route.snapshot.paramMap.get('order-id');
     this.isReadOnly = this.route.snapshot.queryParamMap.get('mode') === 'view';
+    this.hasListWarehouseFilter = !!this.route.snapshot.queryParamMap.get('warehouseId');
 
     this.loadWarehouses();
     if (this.orderId) {

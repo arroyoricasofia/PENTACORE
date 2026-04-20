@@ -19,6 +19,7 @@ function isDataWrapped(body: unknown): body is { data: unknown } {
   return (
     typeof body === 'object' &&
     body !== null &&
-    'data' in body
+    'data' in body &&
+    !('meta' in body)
   );
 }

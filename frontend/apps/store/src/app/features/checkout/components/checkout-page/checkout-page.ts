@@ -125,7 +125,14 @@ export class CheckoutPage implements OnInit {
     if (this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && !this.checkoutStore.selectedWarehouse()) {
         return 'Please select a warehouse for pickup.';
     }
-    if (!this.selectedChannel()) return 'Please select a payment method.';
+    const channel = this.selectedChannel();
+    if (!channel) return 'Please select a payment method.';
+    if (this.isChannelDisabled(channel)) {
+      if (channel.type === PaymentMethodType.PENTACORE_WALLET) {
+        return 'Insufficient wallet balance for this purchase.';
+      }
+      return 'Payment amount exceeds maximum limit for this channel.';
+    }
     return null;
   });
 
@@ -182,6 +189,14 @@ export class CheckoutPage implements OnInit {
         { label: 'Security Bank', code: VirtualAccountChannelCode.SECURITY_BANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'security_bank' },
       ]
     },
+    {
+      label: 'PentaCore E-Wallet',
+      type: PaymentMethodType.PENTACORE_WALLET,
+      icon: 'pi pi-wallet',
+      channels: [
+        { label: 'Pay with Wallet Balance', code: 'INTERNAL', type: PaymentMethodType.PENTACORE_WALLET, icon: 'wallet' },
+      ]
+    },
   ];
 
   // PSGC Address Form
@@ -200,6 +215,7 @@ export class CheckoutPage implements OnInit {
   });
 
   userId = computed(() => this.authService.currentUser()?.id || '');
+  walletBalance = computed(() => this.checkoutStore.customerProfile()?.walletBalance ?? 0);
   userName = computed(() => {
     const user = this.authService.currentUser();
     return user ? (user.name || `${user.firstName} ${user.lastName}`) : '';
@@ -456,6 +472,8 @@ export class CheckoutPage implements OnInit {
         return;
     }
 
+    const isWallet = channel.type === PaymentMethodType.PENTACORE_WALLET;
+
     const payload: CustomerOrderCreateRequest = {
       warehouseId: selectedWarehouse.id,
       shippingAddress: this.userAddress(),
@@ -467,7 +485,7 @@ export class CheckoutPage implements OnInit {
       customerEmail: this.userEmail(),
       customerPhone: this.userPhone(),
       paymentMethodType: channel.type,
-      channelCode: channel.code,
+      ...(isWallet ? {} : { channelCode: channel.code }),
     };
 
     this.checkoutStore.placeOrder(payload);
@@ -475,7 +493,14 @@ export class CheckoutPage implements OnInit {
 
   selectPaymentType(type: PaymentMethodType) {
     this.selectedPaymentType.set(type);
-    this.selectedChannel.set(null); // reset specific channel when switching categories
+    if (type === PaymentMethodType.PENTACORE_WALLET) {
+      const group = this.paymentGroups.find(g => g.type === type);
+      if (group && group.channels.length > 0) {
+        this.selectedChannel.set(group.channels[0]);
+      }
+    } else {
+      this.selectedChannel.set(null); // reset specific channel when switching categories
+    }
   }
 
   selectChannel(channel: XenditPaymentChannel) {
@@ -484,11 +509,18 @@ export class CheckoutPage implements OnInit {
   }
 
   isChannelDisabled(ch: XenditPaymentChannel): boolean {
+    // Wallet: disabled if balance is insufficient
+    if (ch.type === PaymentMethodType.PENTACORE_WALLET) {
+      return this.total > this.walletBalance();
+    }
     if (!ch.maxLimit) return false;
     return this.total > ch.maxLimit;
   }
 
   getChannelTooltip(ch: XenditPaymentChannel): string {
+    if (ch.type === PaymentMethodType.PENTACORE_WALLET && this.isChannelDisabled(ch)) {
+      return `Insufficient wallet balance. You have ₱${this.walletBalance().toLocaleString()} but the total is ₱${this.total.toLocaleString()}.`;
+    }
     if (this.isChannelDisabled(ch)) {
         return `This method supports up to ₱${(ch.maxLimit || 0).toLocaleString()}. Your total is ₱${this.total.toLocaleString()}.`;
     }

@@ -10,6 +10,7 @@ import PaymentApproval from '#models/payment_approval'
 import OrderStatusHistory from '#models/order_status_history'
 import WalletTransaction from '#models/wallet_transaction'
 import FulfillmentService from '#services/fulfillment_service'
+import { NotificationsService } from '#services/notifications_service'
 import {
   CustomerOrderStatus,
   PaymentApprovalStatus,
@@ -24,7 +25,10 @@ import type { WalletCashInMetadata } from '../../types/payment_approvals.js'
 
 @inject()
 export default class PaymentApprovalsService {
-  constructor(protected fulfillment: FulfillmentService) {}
+  constructor(
+    protected fulfillment: FulfillmentService,
+    protected notifications: NotificationsService
+  ) {}
   async index(filters: PaymentApprovalsIndexRequest) {
     logger.info({ filters }, 'PaymentApprovalsService index called')
 
@@ -202,6 +206,18 @@ export default class PaymentApprovalsService {
         }
       }
 
+      if (order.userId) {
+        this.notifications
+          .create({
+            userId: order.userId,
+            title: 'Payment Approved',
+            content: `Payment for your order ${order.trackingId} has been approved. We are now processing it.`,
+            actionUrl: `/checkout/status/${order.trackingId}`,
+            notificationType: 'ORDER_PAYMENT_APPROVED',
+          })
+          .catch((err) => logger.error({ err }, 'Failed to send payment approval notification'))
+      }
+
       return
     }
 
@@ -251,6 +267,17 @@ export default class PaymentApprovalsService {
         { userId: metadata.userId, referenceId: metadata.referenceId },
         'Wallet top-up transaction created'
       )
+
+      this.notifications
+        .create({
+          userId: metadata.userId,
+          title: 'Top-up Approved',
+          content: `Your E-Wallet top-up of ₱ ${metadata.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} was successful.`,
+          actionUrl: '/wallet',
+          notificationType: 'WALLET_TOPUP_APPROVED',
+        })
+        .catch((err) => logger.error({ err }, 'Failed to send wallet top-up notification'))
+
       return
     }
 
@@ -262,6 +289,36 @@ export default class PaymentApprovalsService {
   }
 
   private async applyRejection(trx: TransactionClientContract, approval: PaymentApproval) {
+    if (approval.targetType === PaymentApprovalType.WALLET_CASH_IN) {
+      logger.info(
+        { approvalId: approval.id, targetType: approval.targetType },
+        'No database side effects for wallet cash-in rejection'
+      )
+
+      // Try to parse metadata to get user + amount for the notification
+      try {
+        const metadata = this.getWalletCashInMetadata(approval)
+        this.notifications
+          .create({
+            userId: metadata.userId,
+            title: 'Top-up Rejected',
+            content: `Your E-Wallet top-up of ₱ ${metadata.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} has been rejected.`,
+            actionUrl: '/wallet',
+            notificationType: 'WALLET_TOPUP_REJECTED',
+          })
+          .catch((err) =>
+            logger.error({ err }, 'Failed to send wallet top-up rejection notification')
+          )
+      } catch (err) {
+        logger.error(
+          { err, approvalId: approval.id },
+          'Could not parse metadata for wallet rejection notification'
+        )
+      }
+
+      return
+    }
+
     if (
       approval.targetType !== PaymentApprovalType.CUSTOMER_ORDER_PAYMENT &&
       approval.targetType !== PaymentApprovalType.QUOTATION_PAYMENT
@@ -304,6 +361,19 @@ export default class PaymentApprovalsService {
         { orderId: order.id, status: CustomerOrderStatus.PENDING_PAYMENT },
         'Order status reverted after rejection'
       )
+    }
+
+    // Notify customer about order payment rejection (fire-and-forget)
+    if (order.userId) {
+      this.notifications
+        .create({
+          userId: order.userId,
+          title: 'Payment Rejected',
+          content: `Payment for your order ${order.trackingId} has been rejected. Please review your order payment details or try another payment method.`,
+          actionUrl: `/checkout/status/${order.trackingId}`,
+          notificationType: 'ORDER_PAYMENT_REJECTED',
+        })
+        .catch((err) => logger.error({ err }, 'Failed to send payment rejection notification'))
     }
   }
 

@@ -1,26 +1,3 @@
-<!-- Search toolbar -->
-<div class="inventoryToolbar">
-  <div class="searchContainer">
-    <p-inputgroup class="p-inputtext-sm">
-      <p-inputgroup-addon>
-        <p-button icon="pi pi-search" variant="text" (click)="onSearch()" />
-      </p-inputgroup-addon>
-      <input
-        type="text"
-        pInputText
-        [(ngModel)]="searchQuery"
-        (keyup.enter)="onSearch()"
-        placeholder="Search stock movements..."
-      />
-      @if (searchQuery) {
-        <p-inputgroup-addon>
-          <p-button icon="pi pi-times" variant="text" severity="secondary" (click)="onSearchClear()" />
-        </p-inputgroup-addon>
-      }
-    </p-inputgroup>
-  </div>
-</div>
-
 <!-- Date range filter -->
 <div class="dateRangeSection">
   <div><p>Date Range</p></div>
@@ -160,7 +137,7 @@
               <div class="emptyState">
                 <i class="pi pi-inbox" style="font-size: 2rem; color: var(--color-gray-400)"></i>
                 <p>No stock movements found</p>
-                <span>Try adjusting your search or date range filters</span>
+                <span>Try adjusting your date range filters</span>
               </div>
             </td>
           </tr>

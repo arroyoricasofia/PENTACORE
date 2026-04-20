@@ -59,6 +59,19 @@ export default class InventoriesController {
     return response.ok({ data: inventoryDetails })
   }
 
+  async showGlobal({ params, response }: HttpContext) {
+    logger.info('Retrieving global inventory details for variation', params)
+    const validateId = z.coerce.number().positive().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.error('Invalid variation ID provided', validateId.error)
+      return response.badRequest(validateId.error.message)
+    }
+
+    const inventoryDetails = await this.inventories.getInventory(null, validateId.data)
+    return response.ok({ data: inventoryDetails })
+  }
+
   async getStockMovements({ params, request, response }: HttpContext) {
     logger.info('Retrieving stock movements for variation with ID: %d', params.id)
     const validateParams = StockMovementIndexRequestSchema.safeParse(request.qs())

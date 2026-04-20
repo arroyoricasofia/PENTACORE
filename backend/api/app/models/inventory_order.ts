@@ -8,7 +8,7 @@ import {
   hasOne,
   manyToMany,
 } from '@adonisjs/lucid/orm'
-import { InventoryOrderStatus, InventoryOrderType } from '@pentacore/models'
+import { InventoryOrderStatus, InventoryOrderType, ReceivingStatus } from '@pentacore/models'
 import type { BelongsTo, HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import User from '#models/user'
 import Variation from '#models/variation'
@@ -48,6 +48,9 @@ export default class InventoryOrder extends BaseModel {
 
   @column()
   declare verifiedBy: string | null
+
+  @column()
+  declare receivingStatus: ReceivingStatus | null
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime

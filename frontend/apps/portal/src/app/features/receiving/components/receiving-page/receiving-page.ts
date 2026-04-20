@@ -13,7 +13,7 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { InventoryOrder, InventoryOrderStatus, InventoryOrderType } from '@pentacore/models';
+import { InventoryOrder, InventoryOrderStatus, InventoryOrderType, ReceivingStatus } from '@pentacore/models';
 import { InventoryOrderIndexRequestRaw } from '@pentacore/validators';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 
@@ -302,5 +302,24 @@ export class ReceivingPage implements OnInit, OnDestroy {
     this.first = newFirst;
     this.pageSize = newPageSize;
     this.loadData();
+  }
+
+  getReceivingStatusLabel(status: ReceivingStatus): string {
+    switch (status) {
+      case ReceivingStatus.FULL: return 'Full';
+      case ReceivingStatus.SHORTAGE: return 'Shortage';
+      case ReceivingStatus.OVERAGE: return 'Overage';
+      case ReceivingStatus.DAMAGED: return 'Damaged';
+      case ReceivingStatus.MIXED: return 'Mixed';
+      default: return status;
+    }
+  }
+
+  getCombinedStatusLabel(order: InventoryOrder): string {
+    const base = this.getStatusLabel(order.status);
+    if (order.status === InventoryOrderStatus.COMPLETED && order.receivingStatus) {
+      return `${base} - ${this.getReceivingStatusLabel(order.receivingStatus)}`;
+    }
+    return base;
   }
 }

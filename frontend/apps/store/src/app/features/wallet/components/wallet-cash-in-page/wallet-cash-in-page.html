@@ -8,7 +8,7 @@
   [draggable]="false"
   [resizable]="false"
   styleClass="cash-in-dialog"
-  [style]="{ width: '480px' }"
+  [style]="{ width: 'min(560px, 96vw)' }"
 >
   <ng-template pTemplate="header">
     @if (step === 1) {
@@ -23,7 +23,7 @@
         <button class="close-btn back" type="button" (click)="onBack()">
           <i class="pi pi-angle-left"></i>
         </button>
-        <span class="dialog-title">Select E-Wallet</span>
+        <span class="dialog-title">Select Payment Method</span>
       </div>
     }
   </ng-template>
@@ -71,37 +71,55 @@
           <span class="summary-amount">₱ {{ amount | number: '1.2-2' }}</span>
         </div>
 
-        <div class="methods-list">
-          @for (channel of channels; track channel.value) {
-            <div
-              class="method-row"
-              [class.selected]="selectedChannel === channel.value"
-              role="button"
-              tabindex="0"
-              (click)="selectedChannel = channel.value"
-              (keydown.enter)="selectedChannel = channel.value"
-              (keydown.space)="selectedChannel = channel.value"
-            >
-              <div class="method-info">
-                <span class="method-label">{{ channel.label }}</span>
-              </div>
+        <div class="payment-selector mt-3">
+          <!-- 1. Tabs for Payment Groups -->
+          <div class="payment-type-tabs" role="tablist">
+            @for (group of paymentGroups; track group.type) {
+              <button
+                class="payment-type-tab"
+                [class.active]="selectedPaymentType === group.type"
+                (click)="selectPaymentType(group.type)"
+                role="tab"
+                [id]="'tab-' + group.type"
+              >
+                <i [class]="group.icon" class="mr-1"></i>
+                {{ group.label }}
+              </button>
+            }
+          </div>
 
-              <div class="method-radio">
-                @if (selectedChannel === channel.value) {
-                  <div class="radio-selected">
-                    <div class="radio-dot"></div>
-                  </div>
-                } @else {
-                  <div class="radio-empty"></div>
+          <!-- 2. Channel Grid for the Selected Payment Group -->
+          <div class="mt-3">
+            @if (activePaymentGroup && activePaymentGroup.channels.length > 0) {
+              <div class="payment-channel-grid" role="group" [attr.aria-label]="activePaymentGroup.label + ' options'">
+                @for (ch of activePaymentGroup.channels; track ch.code) {
+                  <button
+                    class="payment-channel-btn"
+                    [class.active]="selectedChannel?.code === ch.code"
+                    [class.disabled]="isChannelDisabled(ch)"
+                    (click)="selectChannel(ch)"
+                    [attr.aria-pressed]="selectedChannel?.code === ch.code"
+                    [attr.aria-label]="'Pay with ' + ch.label"
+                    [id]="'channel-' + ch.code"
+                    [pTooltip]="getChannelTooltip(ch)"
+                    tooltipPosition="top"
+                    [disabled]="isChannelDisabled(ch)"
+                  >
+                    <span class="channel-name" [class.text-gray-400]="isChannelDisabled(ch)">{{ ch.label }}</span>
+                    @if (selectedChannel?.code === ch.code) {
+                      <i class="pi pi-check-circle channel-checked"></i>
+                    }
+                  </button>
                 }
               </div>
-            </div>
-          }
+            } @else {
+               <div class="payment-cash-info">
+                  <i class="pi pi-info-circle text-primary mr-2"></i>
+                  <span>Select a payment channel above.</span>
+                </div>
+            }
+          </div>
         </div>
-
-        @if (methodSubmitted && !selectedChannel) {
-          <span class="error-msg">Please select an e-wallet provider.</span>
-        }
       </div>
     }
   </ng-template>

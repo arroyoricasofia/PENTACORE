@@ -55,12 +55,13 @@
   >
     <ng-template pTemplate="header">
       <tr>
-        <th style="width: 200px">Requested At</th>
+        <th style="width: 150px">Requested At</th>
         <th style="width: 180px">Type</th>
-        <th>Reference</th>
-        <th style="width: 140px">Status</th>
-        <th style="width: 200px">Decided At</th>
-        <th style="width: 220px">Actions</th>
+        <th style="width: 200px">Customer</th>
+        <th style="width: 140px">Amount</th>
+        <th style="width: 160px">Method</th>
+        <th style="width: 130px">Status</th>
+        <th style="width: 180px">Actions</th>
       </tr>
     </ng-template>
 
@@ -72,19 +73,35 @@
           <span class="font-semibold">{{ formatEnum(item.targetType) }}</span>
         </td>
         <td>
-          <span class="reference-code" [title]="item.targetId">{{ item.targetId }}</span>
+          @if (item.requestedBy) {
+            <span class="font-medium">{{ item.requestedBy.firstName }} {{ item.requestedBy.lastName }}</span>
+          } @else {
+            <span class="text-muted-foreground italic">Unknown</span>
+          }
+        </td>
+        <td>
+          @if ($any(item.metadata)?.amount !== null) {
+            <span class="font-bold text-primary">₱ {{ $any(item.metadata).amount | number: '1.2-2' }}</span>
+          } @else {
+            <span class="text-muted-foreground">-</span>
+          }
+        </td>
+        <td>
+          @if ($any(item.metadata)?.paymentMethod) {
+            <div class="flex flex-col" style="gap: 2px">
+              <span class="font-medium text-xs">{{ formatEnum($any(item.metadata).paymentMethod) }}</span>
+              @if ($any(item.metadata).channel) {
+                <span class="text-xs text-muted-foreground">{{ $any(item.metadata).channel }}</span>
+              }
+            </div>
+          } @else {
+            <span class="text-muted-foreground">-</span>
+          }
         </td>
         <td>
           <span class="status-tag" [ngClass]="item.status.toLowerCase()">
             {{ item.status }}
           </span>
-        </td>
-        <td>
-          @if (item.decidedAt) {
-            {{ item.decidedAt | date: 'MMM d, y, h:mm a' }}
-          } @else {
-            <span class="text-muted-foreground opacity-50">-</span>
-          }
         </td>
         <td>
           <div class="actions">

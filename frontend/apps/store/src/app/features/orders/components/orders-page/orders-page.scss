@@ -111,6 +111,41 @@
     color: var(--p-blue-600);
   }
 
+  &.pending-payment {
+    background: #fff4e5;
+    color: #b95000;
+  }
+
+  &.pending {
+    background: #f3f4f6;
+    color: #4b5563;
+  }
+
+  &.awaiting-stock {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &.partially-ready {
+    background: #e0e7ff;
+    color: #3730a3;
+  }
+
+  &.ready-delivery {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &.in-transit {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  &.partially-completed {
+    background: #f1f5f9;
+    color: #475569;
+  }
+
   &.cancelled {
     background: var(--p-red-50);
     color: var(--p-red-100);

@@ -158,6 +158,8 @@ router.patch('products/:product_id/variations/:id/set-availability', [
 
 // Inventory
 router.get('inventory', [controllers.Inventories, 'index'])
+router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
+router.get('inventory/:id', [controllers.Inventories, 'showGlobal'])
 router.resource('warehouse.inventory', controllers.Inventories).apiOnly().only(['index', 'show'])
 router.patch('warehouse/:warehouse_id/inventory/:id/update-threshold', [
   controllers.Inventories,
@@ -167,7 +169,6 @@ router.patch('warehouse/:warehouse_id/inventory/:id/toggle-availability', [
   controllers.Inventories,
   'toggleAvailability',
 ])
-router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
 
 // Budgeting
 router.resource('budgeting', controllers.Budgetings).apiOnly()

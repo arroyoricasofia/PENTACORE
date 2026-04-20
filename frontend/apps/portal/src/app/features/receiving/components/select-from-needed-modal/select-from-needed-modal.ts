@@ -77,6 +77,12 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
   selectedCount = 0;
   loading = false;
   protected Math = Math;
+  private readonly neededStatuses = new Set<InventoryStatus>([
+    InventoryStatus.NEEDS_FULFILLMENT,
+    InventoryStatus.OUT_OF_STOCK,
+    InventoryStatus.LOW_STOCK,
+    InventoryStatus.CRITICAL,
+  ]);
 
   get statusTabs() {
     return [
@@ -124,11 +130,11 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
         page: 1,
         page_size: 100,
         time: InventoryReportTime.CLOSING,
-        status: [InventoryStatus.LOW_STOCK, InventoryStatus.CRITICAL, InventoryStatus.NEEDS_FULFILLMENT, InventoryStatus.OUT_OF_STOCK],
       })
       .pipe(finalize(() => (this.loading = false)))
       .subscribe(response => {
-        this.allItems = response.data.map((inv: Inventory) => {
+        this.allItems = response.data
+          .map((inv: Inventory) => {
           /**
            * UI-only aggregation of backend-provided Inventory DTO fields.
            *
@@ -146,21 +152,22 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
            */
           const itemStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.LOW_STOCK;
 
-          return {
-            id: inv.variationId.toString(),
-            productName: inv.variation?.product?.name || 'Unknown Product',
-            variant: inv.variation?.name || 'Unknown Variant',
-            sku: inv.variation?.sku || 'N/A',
-            currentStock: available,
-            stockGood: inv.good,
-            stockSemiDamaged: inv.semiDamaged,
-            stockDamaged: inv.damaged,
-            orderAmount: available < 0 ? Math.abs(available) : null,
-            status: itemStatus,
-            unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
-            selected: false,
-          };
-        });
+            return {
+              id: inv.variationId.toString(),
+              productName: inv.variation?.product?.name || 'Unknown Product',
+              variant: inv.variation?.name || 'Unknown Variant',
+              sku: inv.variation?.sku || 'N/A',
+              currentStock: available,
+              stockGood: inv.good,
+              stockSemiDamaged: inv.semiDamaged,
+              stockDamaged: inv.damaged,
+              orderAmount: available < 0 ? Math.abs(available) : null,
+              status: itemStatus,
+              unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
+              selected: false,
+            };
+          })
+          .filter((item) => this.neededStatuses.has(item.status));
 
         this.applyFilters();
       });

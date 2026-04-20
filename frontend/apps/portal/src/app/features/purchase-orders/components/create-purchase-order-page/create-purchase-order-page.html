@@ -27,19 +27,19 @@
             class="warehouseSelect"
             [invalid]="isWarehouseInvalid"
             (ngModelChange)="onWarehouseChange()"
-            placeholder="Select warehouse"
+            placeholder="Select destination..."
             appendTo="body"
           >
             <ng-template #selectedItem let-item>
               <div class="warehouseItem">
                 <i class="pi pi-building"></i>
-                <span>{{ item?.label }}</span>
+                <span>{{ item?.label || 'Select destination...' }}</span>
               </div>
             </ng-template>
           </p-select>
           @if (isWarehouseInvalid) {
           <span class="error-msg">
-            <i class="pi pi-exclamation-circle"></i> Warehouse is required
+            <i class="pi pi-exclamation-circle"></i> Selection is required
           </span>
           }
         </div>

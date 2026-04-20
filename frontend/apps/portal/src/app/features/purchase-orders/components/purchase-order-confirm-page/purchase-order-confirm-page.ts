@@ -15,12 +15,14 @@ import { ToastModule } from 'primeng/toast';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
 import { PurchaseOrderApiService } from '../../../receiving/services/purchase-order-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
 import type { PurchaseRequisition } from '@pentacore/models';
 import { PurchaseRequisitionStatus, SupplyType } from '@pentacore/models';
 import type { PurchaseOrderCreateRequest } from '@pentacore/validators';
 import { finalize, forkJoin, map, of, timeout } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, take } from 'rxjs/operators';
+import { SelectModule } from 'primeng/select';
 
 interface StockBreakdown {
   good: number;
@@ -53,6 +55,7 @@ interface ConfirmItem {
     InputTextModule,
     SkeletonModule,
     ToastModule,
+    SelectModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './purchase-order-confirm-page.html',
@@ -69,12 +72,15 @@ export class PurchaseOrderConfirmPage implements OnInit {
   private prApi = inject(PurchaseRequisitionsApiService);
   private poApi = inject(PurchaseOrderApiService);
   private inventoryApi = inject(InventoryApiService);
+  private warehouseApi = inject(WarehouseApiService);
 
   requisitionId: string | null = null;
   requisition: PurchaseRequisition | null = null;
 
   proformaInvoiceNumber = '';
   expectedArrivalDate: Date | null = null;
+  selectedWarehouseId: string | null = null;
+  warehouseOptions: { label: string; value: string }[] = [];
   items: ConfirmItem[] = [];
 
   isLoading = false;
@@ -85,9 +91,23 @@ export class PurchaseOrderConfirmPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Convert to Purchase Order | Pentacore');
     this.requisitionId = this.route.snapshot.paramMap.get('id');
+    this.loadWarehouses();
     if (this.requisitionId) {
       this.loadRequisition(this.requisitionId);
     }
+  }
+
+  loadWarehouses(): void {
+    this.warehouseApi
+      .getAll()
+      .pipe(take(1))
+      .subscribe((warehouses) => {
+        this.warehouseOptions = warehouses.map((w) => ({
+          label: w.name,
+          value: w.id as string,
+        }));
+        this.cdr.detectChanges();
+      });
   }
 
   // ── Data loading ───────────────────────────────────────────────
@@ -109,6 +129,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
       .subscribe({
         next: (requisition) => {
           this.requisition = requisition;
+          this.selectedWarehouseId = requisition.warehouseId;
 
           if (this.requisition.status !== PurchaseRequisitionStatus.PENDING) {
             this.loadError = 'This requisition has already been processed.';
@@ -159,9 +180,12 @@ export class PurchaseOrderConfirmPage implements OnInit {
   }
 
   refreshAllStocks(): void {
-    if (!this.requisition?.warehouseId || this.items.length === 0) return;
+    if (!this.selectedWarehouseId || this.items.length === 0) {
+      this.items = this.items.map(i => ({ ...i, destinationStock: this.emptyStock() }));
+      return;
+    }
 
-    const warehouseId = this.requisition.warehouseId;
+    const warehouseId = this.selectedWarehouseId;
     const requests = this.items.map((item) =>
       this.inventoryApi.get(warehouseId, item.variationId).pipe(
         map((inv) => ({
@@ -200,6 +224,10 @@ export class PurchaseOrderConfirmPage implements OnInit {
     return this.submitted && this.items.length === 0;
   }
 
+  get isWarehouseInvalid(): boolean {
+    return this.submitted && !this.selectedWarehouseId;
+  }
+
   isAmountInvalid(item: ConfirmItem): boolean {
     return this.submitted && (!item.amount || item.amount <= 0);
   }
@@ -208,6 +236,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
     return (
       !!this.proformaInvoiceNumber.trim() &&
       !!this.expectedArrivalDate &&
+      !!this.selectedWarehouseId &&
       this.items.length > 0 &&
       this.items.every((i) => i.amount > 0)
     );
@@ -246,7 +275,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
 
     const payload: PurchaseOrderCreateRequest = {
       name: this.proformaInvoiceNumber.trim(),
-      warehouseId: this.requisition.warehouseId,
+      warehouseId: this.selectedWarehouseId as string,
       expectedDeliveryDate: this.expectedArrivalDate,
       purchaseRequisitionId: this.requisition.id,
       items: this.items.map((i) => ({

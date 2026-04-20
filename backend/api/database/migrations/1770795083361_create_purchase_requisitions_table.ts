@@ -8,7 +8,7 @@ export default class extends BaseSchema {
     this.schema.createTable(this.tableName, (table) => {
       table.uuid('id').primary()
       table.string('name').unique()
-      table.uuid('warehouse_id').notNullable().references('warehouses.id').onDelete('CASCADE')
+      table.uuid('warehouse_id').nullable().references('warehouses.id').onDelete('CASCADE')
       table.uuid('created_by').notNullable().references('users.id').onDelete('CASCADE')
       table.text('note').nullable()
       table

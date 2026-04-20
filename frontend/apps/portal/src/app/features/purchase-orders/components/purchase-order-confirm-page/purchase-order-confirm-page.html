@@ -67,6 +67,28 @@
 
         <div class="detailsGrid">
           <div class="detailRow">
+            <span class="detailLabel">Destination Warehouse:</span>
+            <div class="field-wrap">
+              <p-select
+                [options]="warehouseOptions"
+                [(ngModel)]="selectedWarehouseId"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select destination..."
+                [invalid]="isWarehouseInvalid"
+                (ngModelChange)="refreshAllStocks()"
+                appendTo="body"
+                class="warehouseSelect"
+              />
+              @if (isWarehouseInvalid) {
+                <span class="error-msg">
+                  <i class="pi pi-exclamation-circle"></i> Required
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="detailRow">
             <span class="detailLabel">Proforma Invoice #:</span>
             <div class="field-wrap">
               <input

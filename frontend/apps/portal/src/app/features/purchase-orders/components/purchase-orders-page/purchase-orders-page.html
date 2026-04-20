@@ -101,7 +101,7 @@
         <!-- Order Info -->
         <div class="orderInfo">
           <p class="orderId">{{ order.name }}</p>
-          <p class="warehouseName">{{ order.warehouse?.name || 'Unknown Warehouse' }}</p>
+          <p class="warehouseName">{{ order.warehouse?.name || 'All Warehouses' }}</p>
           <p class="arrivalDate">
             <i class="pi pi-calendar calendarIcon"></i>
             Created: {{ order.createdAt | date: 'MMM dd, yyyy' }}

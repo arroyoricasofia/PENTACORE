@@ -16,15 +16,20 @@ import ReleaseForm from '#models/release_form'
 import ReleaseItem from '#models/release_item'
 import OrderStatusHistory from '#models/order_status_history'
 import db from '@adonisjs/lucid/services/db'
+import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
 import puppeteer from 'puppeteer'
 import { generateReleaseFormHtml } from '#services/release_form_template'
+import { NotificationsService } from '#services/notifications_service'
 import transmit from '@adonisjs/transmit/services/main'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
 
+@inject()
 export class CustomerOrderReleasesService {
+  constructor(protected notifications: NotificationsService) {}
+
   private isPdfBuffer(value: Buffer): boolean {
     if (!value.length) return false
     return value.subarray(0, 4).toString('utf8') === '%PDF'
@@ -337,6 +342,34 @@ export class CustomerOrderReleasesService {
               latestStatus.status,
               newStatusVal
             )
+
+            // Send customer notification for release transitions
+            if (order.userId) {
+              const trackingId = order.trackingId
+              if (newStatusVal === CustomerOrderStatus.IN_TRANSIT) {
+                this.notifications
+                  .create({
+                    userId: order.userId,
+                    title: 'Order Out for Delivery',
+                    content: `Your order ${trackingId} has been released and is out for delivery! Please prepare to receive it today.`,
+                    actionUrl: `/checkout/status/${trackingId}`,
+                    notificationType: 'ORDER_IN_TRANSIT',
+                  })
+                  .catch((err) => logger.error({ err }, 'Failed to send in-transit notification'))
+              } else if (newStatusVal === CustomerOrderStatus.COMPLETED) {
+                this.notifications
+                  .create({
+                    userId: order.userId,
+                    title: 'Order Completed',
+                    content: `Your order ${trackingId} has been successfully picked up. Thank you for your purchase!`,
+                    actionUrl: `/checkout/status/${trackingId}`,
+                    notificationType: 'ORDER_COMPLETED',
+                  })
+                  .catch((err) =>
+                    logger.error({ err }, 'Failed to send order-completed notification')
+                  )
+              }
+            }
           }
         }
       }

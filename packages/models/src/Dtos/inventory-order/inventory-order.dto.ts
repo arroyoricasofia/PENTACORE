@@ -1,5 +1,6 @@
 import { InventoryOrderStatus } from '../../enums/inventory_order_status.js'
 import { InventoryOrderType } from '../../enums/inventory_order_type.js'
+import { ReceivingStatus } from '../../enums/receiving_status.js'
 import type { User } from '../user/user.dto.js'
 import type { Warehouse } from '../warehouse/warehouse.dto.js'
 import {PurchaseOrder} from "../purchase-order/purchase-order.dto.js";
@@ -10,6 +11,7 @@ export interface InventoryOrder {
     id: string
     type: InventoryOrderType
     status: InventoryOrderStatus
+    receivingStatus: ReceivingStatus | null
     name: string
     expectedDeliveryDate: string
     completedAt: string | null
