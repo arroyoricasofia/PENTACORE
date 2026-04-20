@@ -1,3 +1,6 @@
+// settings-page.scss
+$md: 768px;
+
 .settings-wrapper {
   min-height: 100vh;
 }
@@ -12,16 +15,29 @@
   display: flex;
   gap: 1.25rem;
   align-items: flex-start;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 // ── Left Nav ─────────────────────────────────────────────────
 .settings-nav {
   width: 240px;
   flex-shrink: 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--p-grey-100);
   border-radius: 8px;
   background: white;
   overflow: hidden;
+
+  @media (max-width: $md) {
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
 }
 
 .nav-item {
@@ -34,8 +50,18 @@
   border-bottom: 1px solid var(--p-grey-50);
   transition: background 0.15s;
 
+  @media (max-width: $md) {
+    border-bottom: none;
+    border-right: 1px solid var(--p-grey-50);
+    white-space: nowrap;
+    padding: 0.75rem 1rem;
+  }
+
   &:last-child {
     border-bottom: none;
+    @media (max-width: $md) {
+      border-right: none;
+    }
   }
 
   &:hover {
@@ -47,6 +73,10 @@
     background: var(--p-blue-50);
     color: var(--p-blue-400);
 
+    @media (max-width: $md) {
+      border-bottom: 2px solid var(--p-blue-400);
+    }
+
     i {
       color: var(--p-blue-400);
     }
@@ -55,13 +85,16 @@
   i {
     font-size: 0.75rem;
     color: var(--p-grey-300);
+    @media (max-width: $md) {
+      display: none;
+    }
   }
 }
 
 // ── Right Panel ───────────────────────────────────────────────
 .settings-panel {
   flex: 1;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--p-grey-100);
   border-radius: 8px;
   background: white;
   min-height: 300px;
@@ -75,7 +108,7 @@
   font-size: 20px;
   font-weight: 600;
   margin: 0 0 0.25rem;
-  color: #111;
+  color: var(--p-black-50);
 }
 
 // ── Profile Fields ────────────────────────────────────────────
@@ -87,13 +120,13 @@
 
   .field-label {
     font-size: 0.8rem;
-    color: #9ca3af;
+    color: var(--p-grey-500);
   }
 
   .field-value {
     font-size: 0.95rem;
     font-weight: 500;
-    color: #111;
+    color: var(--p-black-50);
   }
 }
 
@@ -103,11 +136,19 @@
   flex-direction: column;
   gap: 0.75rem;
   max-width: 320px;
+
+  @media (max-width: $md) {
+    max-width: none;
+  }
 }
 
 ::ng-deep {
   .save-btn {
     font-weight: 600;
     width: fit-content;
+
+    @media (max-width: $md) {
+      width: 100%;
+    }
   }
 }

@@ -206,8 +206,16 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  &:hover { background: var(--pc-blue-700-tint-5); color: var(--p-blue-600); }
-  &.active { background: var(--p-white-50); color: var(--p-blue-600); box-shadow: var(--pc-surface-shadow-sm); border: 1px solid var(--p-grey-200); }
+  &:hover {
+    background: var(--pc-blue-700-tint-5);
+    color: var(--p-blue-600);
+  }
+  &.active {
+    background: var(--p-white-50);
+    color: var(--p-blue-600);
+    box-shadow: var(--pc-surface-shadow-sm);
+    border: 1px solid var(--p-grey-200);
+  }
 }
 
 .payment-channel-grid {
@@ -316,4 +324,3 @@
     gap: 0.75rem;
   }
 }
-

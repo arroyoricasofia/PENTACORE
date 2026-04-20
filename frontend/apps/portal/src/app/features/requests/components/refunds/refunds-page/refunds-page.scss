@@ -1,3 +1,6 @@
+// refunds-page.scss
+$md: 768px;
+
 .page-container {
   display: flex;
   flex-direction: column;
@@ -11,16 +14,39 @@
   justify-content: space-between;
   border: 1px solid var(--p-grey-100);
   border-radius: var(--p-border-radius-sm);
-  padding-right: var(--p-padding-md);
   padding: 0.5rem;
-  margin-top: 0.5rem;
-  margin-bottom: 0.5rem;
+  margin: 0.5rem 0;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
 
   .searchContainer {
     min-width: 800px;
 
+    @media (max-width: $md) {
+      min-width: auto;
+      width: 100%;
+    }
+
     p-inputtext {
       width: 100%;
+    }
+  }
+}
+
+::ng-deep .refunds-table {
+  .p-datatable-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .p-datatable-table {
+    @media (max-width: $md) {
+      min-width: 900px;
     }
   }
 }
@@ -38,8 +64,8 @@
   }
 
   &.badge-full {
-    background-color: #fdd5b0;
-    color: #c94a1a;
+    background-color: var(--p-orange-50);
+    color: var(--p-orange-100);
   }
 }
 
@@ -52,17 +78,17 @@
 
   &.badge-accepted {
     background-color: var(--p-green-50);
-    color: var(--p-green-200);
+    color: var(--p-green-100);
   }
 
   &.badge-completed {
     background-color: var(--p-grey-50);
-    color: var(--p-grey-500);
+    color: var(--p-grey-600);
   }
 
   &.badge-rejected {
     background-color: var(--p-red-50);
-    color: var(--p-red-300);
+    color: var(--p-red-100);
   }
 
   &.badge-pending {
@@ -71,7 +97,7 @@
   }
 
   &.badge-awaiting {
-    background-color: #fef08a; /* Soft yellow/amber background */
-    color: #854d0e;          /* Dark amber text */
+    background-color: var(--p-yellow-50);
+    color: var(--p-yellow-300);
   }
 }

@@ -1,3 +1,6 @@
+// orders-list-page.scss
+$md: 768px;
+
 .orders-container {
   min-height: 100vh;
 
@@ -6,6 +9,12 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 1rem;
+
+    @media (max-width: $md) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
 
     h1 {
       font-size: 22px;
@@ -24,8 +33,21 @@
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
+
   .searchContainer {
     min-width: 800px;
+
+    @media (max-width: $md) {
+      min-width: auto;
+      width: 100%;
+    }
+
     p-inputtext {
       width: 100%;
     }
@@ -35,6 +57,10 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+
+    @media (max-width: $md) {
+      justify-content: flex-end;
+    }
   }
 }
 
@@ -45,19 +71,31 @@
   font-weight: 600;
 
   &.success {
-    background: #cbffde;
-    color: #15845d;
+    background: var(--p-green-50);
+    color: var(--p-green-100);
   }
   &.warn {
-    background: #fffc9e;
-    color: #a16207;
+    background: var(--p-yellow-50);
+    color: var(--p-yellow-300);
   }
   &.danger {
-    background: #ffc4c4;
-    color: #b91c1c;
+    background: var(--p-red-50);
+    color: var(--p-red-100);
   }
 }
 
 .text-center {
   text-align: center;
+}
+
+::ng-deep .orders-table {
+  .p-datatable-wrapper {
+    overflow-x: auto;
+  }
+  
+  .p-datatable-table {
+    @media (max-width: $md) {
+      min-width: 900px;
+    }
+  }
 }

@@ -1,3 +1,5 @@
+$md: 768px;
+
 // ─── Layout ───────────────────────────────────────────────────────────────────
 .sales-dashboard {
   min-height: 100vh;
@@ -10,6 +12,12 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1rem;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
 }
 
 .page-title {
@@ -32,6 +40,10 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   cursor: pointer;
 
+  @media (max-width: $md) {
+    justify-content: center;
+  }
+
   &:hover {
     background: #f8fafc !important;
     border-color: #cbd5e1 !important;
@@ -45,10 +57,10 @@
   gap: 1rem;
   margin-bottom: 1.25rem;
 
-  @media (max-width: 900px) {
+  @media (max-width: 1024px) {
     grid-template-columns: repeat(2, 1fr);
   }
-  @media (max-width: 540px) {
+  @media (max-width: $md) {
     grid-template-columns: 1fr;
   }
 }

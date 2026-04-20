@@ -16,6 +16,8 @@ nav {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+    position: relative;
+    padding-inline: 0.5rem;
 
     @media (max-width: 960px) {
       grid-template-columns: 1fr 1fr;
@@ -121,5 +123,39 @@ nav {
       color: var(--p-blue-600);
       margin: 0 1rem;
     }
+  }
+}
+
+nav .search-container .company-name,
+nav .search-container .search,
+nav .search-container .icon-group {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  nav .search-container .company-name {
+    justify-content: flex-start;
+    margin: 0 4.5rem 0.5rem 0.5rem;
+  }
+
+  nav .search-container .search {
+    padding: 0.5rem 0.5rem 0.75rem;
+  }
+
+  nav .search-container .icon-group {
+    right: 0.5rem;
+    top: 0.5rem;
+    gap: 0.25rem;
+  }
+
+  nav .search-container i {
+    margin: 0 0.35rem;
+  }
+}
+
+@media (max-width: 420px) {
+  nav .search-container .company-name {
+    font-size: 1.05rem;
+    margin-right: 4rem;
   }
 }

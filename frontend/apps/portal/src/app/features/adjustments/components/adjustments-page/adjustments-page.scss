@@ -1,4 +1,6 @@
 // adjustments-page.scss
+$md: 768px;
+
 .adjustmentsPage {
   min-height: 100vh;
   display: flex;
@@ -20,12 +22,22 @@
   border: 1px solid var(--p-grey-50);
   border-radius: var(--p-border-radius-md);
   padding-right: 0.5rem;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+  }
 }
 
 .searchContainer {
   flex: 1;
   min-width: 260px;
   border-radius: 8px;
+
+  @media (max-width: $md) {
+    min-width: auto;
+  }
 }
 
 .clearAddon {
@@ -61,6 +73,10 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+
+  @media (max-width: $md) {
+    justify-content: flex-end;
+  }
 }
 
 .warehouseSelect {
@@ -68,6 +84,10 @@
     border-radius: 8px;
     border-color: #d1d5db;
     min-width: 170px;
+
+    @media (max-width: $md) {
+      width: 100%;
+    }
   }
 }
 
@@ -87,11 +107,24 @@
   align-items: center;
   justify-content: space-between;
   margin: 0.5rem 0;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
 }
 
 .statusTabs {
   display: flex;
   gap: 0.4rem;
+
+  @media (max-width: $md) {
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
 }
 
 .tabBtn {
@@ -107,6 +140,7 @@
   color: #374151;
   cursor: pointer;
   transition: all 0.15s;
+  white-space: nowrap;
 
   &:hover:not(.activeTab) {
     background: #f9fafb;
@@ -120,7 +154,7 @@
 }
 
 .tabCount {
-  background: #e5e7eb;
+  background: var(--p-grey-50);
   color: #374151;
   border-radius: 12px;
   padding: 0.1rem 0.5rem;
@@ -168,11 +202,21 @@
   gap: 1rem;
   padding: 0.875rem 1.25rem;
   flex-wrap: wrap;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .orderInfo {
   min-width: 160px;
   flex: 0 0 auto;
+
+  @media (max-width: $md) {
+    min-width: auto;
+    width: 100%;
+  }
 }
 
 .orderId {
@@ -225,16 +269,16 @@
   justify-content: center;
 
   &.chipForApproval {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--p-blue-100);
+    color: var(--p-blue-700);
   }
   &.chipApproved {
-    background: #f3f4f6;
-    color: #6b7280;
+    background: var(--p-grey-50);
+    color: var(--p-grey-600);
   }
   &.chipCancelled {
-    background: #fee2e2;
-    color: #dc2626;
+    background: var(--p-red-50);
+    color: var(--p-red-100);
   }
 }
 
@@ -257,6 +301,13 @@
 .orderActions {
   flex: 0 0 auto;
   margin-left: auto;
+
+  @media (max-width: $md) {
+    margin-left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
 }
 
 // ── Adjustment Items ───────────────────────────────────────
@@ -271,6 +322,11 @@
   padding: 0.6rem 1.25rem;
   font-size: 0.82rem;
   border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  flex-wrap: wrap;
+
+  @media (max-width: $md) {
+    gap: 0.5rem;
+  }
 
   &:last-child {
     border-bottom: none;
@@ -288,6 +344,7 @@
   font-weight: 600;
   color: #111827;
   font-size: 0.85rem;
+  min-width: 150px;
 }
 
 .itemMeta {
@@ -302,10 +359,10 @@
   min-width: 35px;
   text-align: center;
   &.adjPositive {
-    color: #16a34a;
+    color: var(--p-green-200);
   }
   &.adjNegative {
-    color: #dc2626;
+    color: var(--p-red-200);
   }
 }
 
@@ -327,9 +384,9 @@
 .emptyState {
   text-align: center;
   padding: 3rem;
-  color: #9ca3af;
+  color: var(--p-grey-400);
   background: #fff;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--p-grey-100);
   border-radius: 10px;
 
   .emptyIcon {

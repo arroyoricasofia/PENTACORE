@@ -1,4 +1,11 @@
 .main-content {
   background-color: var(--p-blue-50);
   font-family: var(--main-font);
+  min-height: 100dvh;
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }

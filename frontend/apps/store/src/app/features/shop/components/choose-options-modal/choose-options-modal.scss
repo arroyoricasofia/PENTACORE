@@ -279,3 +279,20 @@
     }
   }
 }
+
+@media (max-width: 640px) {
+  ::ng-deep .options-modal {
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+  }
+
+  ::ng-deep .options-modal .p-dialog-content {
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+  }
+
+  .action-buttons ::ng-deep .p-button {
+    width: 100%;
+    justify-content: center;
+  }
+}

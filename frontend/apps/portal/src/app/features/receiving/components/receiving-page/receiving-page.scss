@@ -1,4 +1,5 @@
 // receiving-page.scss
+$md: 768px;
 
 .receivingPage {
   min-height: 100vh;
@@ -24,8 +25,20 @@
   padding-right: var(--p-padding-md);
   margin-bottom: 0.5rem;
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
+
   .searchContainer {
     min-width: 500px;
+
+    @media (max-width: $md) {
+      min-width: auto;
+      width: 100%;
+    }
 
     p-inputtext {
       width: 100%;
@@ -51,6 +64,10 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+
+  @media (max-width: $md) {
+    justify-content: flex-end;
+  }
 }
 
 .filterBtn,
@@ -88,12 +105,30 @@
   gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: var(--p-margin-lg);
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .statusTabs {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+
+  @media (max-width: $md) {
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    -webkit-overflow-scrolling: touch;
+    
+    // Hide scrollbar but allow scrolling
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
 }
 
 .tabBtn {
@@ -108,6 +143,7 @@
   font-size: 0.875rem;
   color: #374151;
   transition: all 0.15s ease;
+  white-space: nowrap;
 
   &:hover:not(.activeTab) {
     background: #f9fafb;
@@ -147,6 +183,17 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+
+  @media (max-width: $md) {
+    justify-content: space-between;
+    
+    .suppliersBtn, .addNewBtn {
+      flex: 1;
+      :deep(.p-button) {
+        width: 100%;
+      }
+    }
+  }
 }
 
 .suppliersBtn {
@@ -192,6 +239,12 @@
   border-bottom: 1px solid #f3f4f6;
   transition: background 0.15s;
 
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
   &:last-child {
     border-bottom: none;
   }
@@ -204,6 +257,11 @@
 .orderInfo {
   min-width: 220px;
   flex-shrink: 0;
+
+  @media (max-width: $md) {
+    min-width: auto;
+    width: 100%;
+  }
 }
 
 .orderId {
@@ -236,6 +294,13 @@
   display: flex;
   gap: 2rem;
   flex-shrink: 0;
+
+  @media (max-width: $md) {
+    width: 100%;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
 }
 
 .statGroup {
@@ -323,6 +388,14 @@
 .orderActions {
   margin-left: auto;
   flex-shrink: 0;
+
+  @media (max-width: $md) {
+    margin-left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
 }
 
 .reviewBtn {

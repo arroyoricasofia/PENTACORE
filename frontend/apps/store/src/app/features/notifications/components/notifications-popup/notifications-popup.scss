@@ -62,9 +62,26 @@
 
       .notification-title {
         font-weight: 600;
-      }
     }
   }
+}
+
+@media (max-width: 640px) {
+  .notifications-popup {
+    width: min(100vw - 1rem, 360px);
+    max-height: min(70vh, 480px);
+  }
+
+  .notifications-popup .popup-header,
+  .notifications-popup .header-actions,
+  .notifications-popup .notification-item {
+    flex-wrap: wrap;
+  }
+
+  .notifications-popup .notification-title {
+    white-space: normal;
+  }
+}
 
   .notification-content {
     display: flex;

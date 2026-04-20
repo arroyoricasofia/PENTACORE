@@ -30,3 +30,9 @@ router-outlet {
     }
   }
 }
+
+@media (max-width: 768px) {
+  .p-menubar {
+    padding-inline: 0.75rem !important;
+  }
+}

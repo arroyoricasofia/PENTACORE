@@ -39,3 +39,32 @@
 }
 
 .step-sub { font-size: 0.8125rem; color: var(--p-blue-400); }
+
+@media (max-width: 640px) {
+  .timeline {
+    padding: 1.25rem 1rem 0.5rem;
+  }
+
+  .timeline-step {
+    gap: 0.875rem;
+  }
+
+  .step-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .step-content {
+    padding: 0.5rem 0 1.25rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .step-label {
+    font-size: 0.875rem;
+  }
+
+  .step-sub {
+    font-size: 0.75rem;
+  }
+}

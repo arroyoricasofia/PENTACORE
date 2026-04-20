@@ -373,3 +373,65 @@
     padding: 1rem;
   }
 }
+
+@media (max-width: 640px) {
+  .product-container {
+    padding: 0 var(--store-shell-inline) 1.25rem;
+  }
+
+  .header-nav {
+    align-items: flex-start;
+
+    h1 {
+      line-height: 1.25;
+    }
+  }
+
+  .image-section .thumbnail-column {
+    width: 100%;
+    padding-bottom: 0.25rem;
+  }
+
+  .image-section .thumb-box {
+    flex: 0 0 56px;
+  }
+
+  .edging-card {
+    padding: 1rem;
+  }
+
+  .edging-card .edging-controls {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .edging-card .edging-controls > * {
+    grid-column: auto !important;
+  }
+
+  .button-actions ::ng-deep .p-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .details-tabs ::ng-deep .p-tablist {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 420px) {
+  .image-section .main-image-container {
+    height: 240px;
+  }
+
+  .edging-card .edging-controls .edging-product {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .edging-card .edging-controls .edging-product img {
+    width: 100%;
+    height: clamp(120px, 40vw, 160px);
+  }
+}
