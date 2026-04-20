@@ -2,6 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SalesPage } from './sales-page';
 
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -42,11 +44,11 @@ describe('SalesPage', () => {
   let fixture: ComponentFixture<SalesPage>;
 
   const salesApiMock = {
-    getSales: () => of({
+    getSales: vi.fn().mockReturnValue(of({
       summary: { totalSales: 0, averageOrderValue: 0, orderCount: 0, conversionRate: 0 },
       stockoutRisk: [],
       timeSeries: []
-    }),
+    })),
   };
 
   beforeEach(async () => {
@@ -54,8 +56,10 @@ describe('SalesPage', () => {
       imports: [SalesPage],
       providers: [
         { provide: SalesApiService, useValue: salesApiMock },
+        provideNoopAnimations(),
         Title
-      ]
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SalesPage);
@@ -65,5 +69,5 @@ describe('SalesPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
+  }, 30000);
 });

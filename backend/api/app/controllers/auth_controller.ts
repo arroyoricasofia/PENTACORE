@@ -97,6 +97,9 @@ export default class AuthController {
         profile.preload('shippingAddress')
         profile.preload('billingAddress')
       })
+      await user.load('roles', (role) => {
+        role.preload('permissions')
+      })
 
       user.lastLoginAt = DateTime.now()
       await user.save()
@@ -146,6 +149,9 @@ export default class AuthController {
       }
 
       await auth.use('web').login(user, validateRequest.data.rememberMe)
+      await user.load('roles', (role) => {
+        role.preload('permissions')
+      })
 
       user.lastLoginAt = DateTime.now()
       await user.save()
@@ -185,6 +191,7 @@ export default class AuthController {
         logger.info('User found in DB', {
           email: initialUser.email,
           hashPrefix: initialUser.password?.substring(0, 20),
+          userType: initialUser.userType,
         })
       } else {
         logger.warn('User NOT found in DB', { email: validateRequest.data.email })
@@ -205,6 +212,10 @@ export default class AuthController {
       }
 
       await auth.use('web').login(user, validateRequest.data.rememberMe)
+      await user.load('roles', (role) => {
+        role.preload('permissions')
+      })
+      await user.load('warehouses')
 
       user.lastLoginAt = DateTime.now()
       await user.save()
@@ -306,6 +317,9 @@ export default class AuthController {
     )
 
     await auth.use('web').login(user, true)
+    await user.load('roles', (role) => {
+      role.preload('permissions')
+    })
 
     logger.info(`Providing callback for ${providerUser.name}`)
     return response.redirect(env.get('FRONTEND_URL') + '/')
@@ -317,6 +331,10 @@ export default class AuthController {
       profile.preload('shippingAddress')
       profile.preload('billingAddress')
     })
+    await user.load('roles', (role) => {
+      role.preload('permissions')
+    })
+    await user.load('warehouses')
     logger.info(`Refreshing token for ${user.normalizedUsername}`)
     return user
   }
@@ -329,6 +347,10 @@ export default class AuthController {
         profile.preload('shippingAddress')
         profile.preload('billingAddress')
       })
+      await user.load('roles', (role) => {
+        role.preload('permissions')
+      })
+      await user.load('warehouses')
     }
     return {
       authenticated: auth.use('web').isAuthenticated,

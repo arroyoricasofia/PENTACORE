@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { Sidebar } from './sidebar';
 import { AuthService } from '../../../core/services/auth-service';
 import { signal } from '@angular/core';
+import { of } from 'rxjs';
 
 describe('Sidebar', () => {
   let component: Sidebar;
@@ -11,9 +12,8 @@ describe('Sidebar', () => {
   beforeEach(async () => {
     const mockAuthService = {
       user: signal(null),
-      logout: () => {
-        console.log('logout called');
-      },
+      logout: () => of(void 0),
+      hasPermission: () => true,
     };
 
     await TestBed.configureTestingModule({

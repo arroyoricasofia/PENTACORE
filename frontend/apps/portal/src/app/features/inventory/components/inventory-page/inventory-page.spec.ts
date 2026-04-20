@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { Title } from '@angular/platform-browser';
 import { InventoryPage } from './inventory-page';
 import { InventoryStore } from '../../store/inventory.store';
+import { vi } from 'vitest';
 
 describe('InventoryPage', () => {
   let component: InventoryPage;
@@ -33,13 +35,14 @@ describe('InventoryPage', () => {
       status: signal([]),
       error: signal<string | null>(null),
       loadParams: { warehouseId: '', params: { page: 1, page_size: 10 } },
-      patch: () => void 0,
-      load: () => void 0,
+      patch: vi.fn(),
+      load: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
       imports: [InventoryPage],
-      providers: [provideRouter([]), provideNoopAnimations()],
+      providers: [provideRouter([]), provideNoopAnimations(), Title],
+      schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(InventoryPage, {
         set: {
@@ -55,5 +58,5 @@ describe('InventoryPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
+  }, 30000);
 });

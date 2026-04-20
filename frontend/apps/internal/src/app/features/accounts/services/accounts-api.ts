@@ -36,6 +36,7 @@ interface RawUser {
   roles?: RawRole[] | null;
   userType?: number;
   user_type?: number;
+  warehouses?: { id: string }[] | null;
   [key: string]: unknown;
 }
 
@@ -135,6 +136,7 @@ export class AccountsApiService {
         ...(r as unknown as Role),
         roleName: r.role_name ?? r.roleName ?? '',
       })),
+      warehouseAccess: (user.warehouses ?? []).map((w) => w.id),
       isActive: !!(user.is_active ?? user.isActive),
       createdAt: user.created_at ?? user.createdAt ?? null,
       lastLoginAt: user.last_login_at ?? user.lastLogin_At ?? user.lastLoginAt ?? null,

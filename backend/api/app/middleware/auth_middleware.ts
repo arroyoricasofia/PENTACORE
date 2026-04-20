@@ -20,6 +20,15 @@ export default class AuthMiddleware {
     } = {}
   ) {
     await ctx.auth.authenticateUsing(options.guards, { loginRoute: this.redirectTo })
+
+    const user = ctx.auth.user
+    if (user) {
+      await user.load('warehouses')
+      await user.load('roles', (role) => {
+        role.preload('permissions')
+      })
+    }
+
     return next()
   }
 }

@@ -20,6 +20,7 @@ import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { CustomerOrder, CustomerOrderStatus, Meta, WarehouseReleaseQueueDto, WarehouseReleaseQueueStatus } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-releasing-page',
@@ -54,6 +55,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
+  private auth = inject(AuthService);
   private destroy$ = new Subject<void>();
   private queueStop$ = new Subject<void>();
 
@@ -86,7 +88,17 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   private syncStateWithUrl(): void {
     const params = this.route.snapshot.queryParams;
-    if (params['warehouseId']) this.selectedWarehouseId = params['warehouseId'];
+    if (params['warehouseId']) {
+      this.selectedWarehouseId = params['warehouseId'];
+    } else if (!this.auth.isWarehouseRestricted()) {
+      this.selectedWarehouseId = null;
+    } else {
+      const allowed = this.auth.allowedWarehouseIds();
+      if (allowed && allowed.length > 0) {
+        this.selectedWarehouseId = allowed[0];
+      }
+    }
+
     if (params['tab']) this.activeTab = params['tab'] as typeof this.activeTab;
     if (params['page']) this.currentPage = Number(params['page']);
     if (params['query']) this.searchQuery = params['query'];
@@ -128,13 +140,31 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (warehouses) => {
-            this.warehouseOptions = [
-              { label: 'All Warehouses', value: null },
-              ...warehouses.map(w => ({
-                label: w.name,
-                value: w.id as string,
-              })),
-            ];
+            const isRestricted = this.auth.isWarehouseRestricted();
+            const allowedIds = this.auth.allowedWarehouseIds() || [];
+            
+            const filtered = isRestricted 
+              ? warehouses.filter(w => allowedIds.includes(w.id))
+              : warehouses;
+
+            const options = filtered.map(w => ({
+              label: w.name,
+              value: w.id as string,
+            }));
+
+            if (filtered.length > 1) {
+              this.warehouseOptions = [
+                { label: 'All Warehouses', value: null },
+                ...options,
+              ];
+            } else {
+              this.warehouseOptions = options;
+              if (filtered.length === 1 && !this.selectedWarehouseId) {
+                this.selectedWarehouseId = filtered[0].id;
+                this.startQueueStream();
+                this.loadOrders();
+              }
+            }
             this.cdr.detectChanges();
           },
           error: (err) => console.error('Error loading warehouses:', err),

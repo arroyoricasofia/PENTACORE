@@ -22,6 +22,7 @@ import { Subject, merge, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil, tap, switchMap, catchError } from 'rxjs/operators';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { AuthService } from '../../../../core/services/auth-service';
 
 /** Tab key is either 'all' or one of the backend AdjustmentStatus enum values */
 type TabKey = 'all' | AdjustmentStatus;
@@ -69,6 +70,7 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private auth = inject(AuthService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -203,10 +205,28 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
     this.warehouseApi.getAll().subscribe({
       next: (res: Warehouse[] | { data: Warehouse[] }) => {
         const list: Warehouse[] = Array.isArray(res) ? res : res.data ?? [];
-        this.warehouseOptions = [
-          { label: 'All Warehouses', value: '' },
-          ...list.map((w) => ({ label: w.name, value: w.id })),
-        ];
+        
+        const isRestricted = this.auth.isWarehouseRestricted();
+        const allowedIds = this.auth.allowedWarehouseIds() || [];
+        
+        const filtered = isRestricted 
+          ? list.filter(w => allowedIds.includes(w.id))
+          : list;
+
+        const options = filtered.map((w) => ({ label: w.name, value: w.id }));
+        
+        if (filtered.length > 1) {
+          this.warehouseOptions = [
+            { label: 'All Warehouses', value: '' },
+            ...options,
+          ];
+        } else {
+          this.warehouseOptions = options;
+          if (filtered.length === 1) {
+            this.selectedWarehouse = filtered[0].id;
+            this.triggerLoad$.next();
+          }
+        }
         this.cdr.detectChanges();
       },
     });

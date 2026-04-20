@@ -16,9 +16,11 @@ import {
   StockMovementReference,
   StockMovementTransaction,
   SupplyType,
+  WarehouseScope,
 } from '@pentacore/models'
 import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
+import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
 import InventoryOrder from '#models/inventory_order'
 import InventoryOrderItem from '#models/inventory_order_item'
@@ -30,9 +32,26 @@ export default class InventoryOrdersService {
     protected stocks: StocksService,
     protected fulfillment: FulfillmentService
   ) {}
-  async inventoryOrdersIndex(request: InventoryOrderIndexRequest) {
-    logger.info('Fetching inventory orders with filters:', request)
+  async inventoryOrdersIndex(request: InventoryOrderIndexRequest, user: User) {
+    logger.info('Fetching inventory orders with filters:', { ...request, userId: user.id })
     const query = InventoryOrder.query()
+
+    const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+    const allowedIds = (((user as any).warehouses as { id: string }[]) ?? []).map((w) => w.id)
+
+    if (isRestricted) {
+      if (request.warehouseId) {
+        if (!allowedIds.includes(request.warehouseId)) {
+          throw new Error('Access denied to requested warehouse')
+        }
+        query.where('warehouse_id', request.warehouseId)
+      } else {
+        query.whereIn('warehouse_id', allowedIds)
+      }
+    } else if (request.warehouseId) {
+      query.where('warehouse_id', request.warehouseId)
+    }
+
     const pageSize = request.pageSize
     query
       .orderByRaw(
@@ -58,10 +77,6 @@ export default class InventoryOrdersService {
         query.where('status', request.status)
       }
     }
-    if (request.warehouseId) {
-      query.where('warehouseId', request.warehouseId)
-    }
-
     if (request.name) {
       query.whereILike('name', `%${request.name}%`)
     }
@@ -90,11 +105,15 @@ export default class InventoryOrdersService {
     }
   }
 
-  async getPendingCount(): Promise<number> {
-    const result = await InventoryOrder.query()
-      .where('status', InventoryOrderStatus.PENDING)
-      .count('* as total')
-      .first()
+  async getPendingCount(user: User): Promise<number> {
+    const query = InventoryOrder.query().where('status', InventoryOrderStatus.PENDING)
+
+    if (user.warehouseScope === WarehouseScope.SPECIFIC) {
+      const allowedIds = (((user as any).warehouses as { id: string }[]) ?? []).map((w) => w.id)
+      query.whereIn('warehouse_id', allowedIds)
+    }
+
+    const result = await query.count('* as total').first()
     return Number(result?.$extras.total ?? 0)
   }
 

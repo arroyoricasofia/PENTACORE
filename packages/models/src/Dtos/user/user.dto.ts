@@ -21,6 +21,7 @@ export interface User {
     createdAt: string | null
     updatedAt: string | null
     roles: Role[] | null
+    warehouseAccess?: string[]
     customerProfile: CustomerProfile | null
     customerSocials: CustomerSocial[] | null
 }

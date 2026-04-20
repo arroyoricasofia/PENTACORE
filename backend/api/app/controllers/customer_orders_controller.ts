@@ -24,6 +24,7 @@ export default class CustomerOrdersController {
     }
 
     const user = auth.user!
+    await user.load('warehouses')
     const filters = validateRequest.data
 
     logger.info(
@@ -32,24 +33,12 @@ export default class CustomerOrdersController {
     )
 
     // Security: Only Customers are restricted to their own orders.
-    // Admins and Employees can see all orders.
+    // Admins and Employees can see all orders (subject to warehouse scoping).
     if (user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER) {
       filters.userId = user.id
-    } else {
-      // If the user is staff, ensure that any "userId" sent from the frontend
-      // (e.g. from an accidental filter or stale state) is removed unless
-      // they explicitly searched for it (handled by the search logic).
-      if (typeof filters.userId !== 'undefined' && filters.userId === user.id) {
-        delete filters.userId
-      }
     }
 
-    logger.info(
-      { filters, userType: user.userType, userId: user.id },
-      '>>> FINAL FILTERS being sent to customerOrders.index'
-    )
-
-    const orders = await this.customerOrders.index(filters)
+    const orders = await this.customerOrders.index(filters, user)
     return response.ok(orders)
   }
 

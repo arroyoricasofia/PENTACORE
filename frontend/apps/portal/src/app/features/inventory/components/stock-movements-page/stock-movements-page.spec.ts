@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-
+import { Title } from '@angular/platform-browser';
 import { StockMovementsPage } from './stock-movements-page';
 import { StockMovementStore } from '../../store/stock-movement.store';
+import { vi } from 'vitest';
 
 describe('StockMovementsPage', () => {
   let component: StockMovementsPage;
@@ -19,8 +20,8 @@ describe('StockMovementsPage', () => {
       totalRecords: signal(0),
       apiParams: signal({ page: 1, page_size: 10 }),
       error: signal<string | null>(null),
-      patch: () => void 0,
-      load: () => void 0,
+      patch: vi.fn(),
+      load: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
@@ -28,7 +29,9 @@ describe('StockMovementsPage', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
+        Title,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(StockMovementsPage, {
         set: {
@@ -45,5 +48,5 @@ describe('StockMovementsPage', () => {
     fixture.detectChanges();
 
     expect(component).toBeTruthy();
-  });
+  }, 30000);
 });

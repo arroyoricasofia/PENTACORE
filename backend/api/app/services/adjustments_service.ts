@@ -13,17 +13,31 @@ import {
   AdjustmentStatus,
   StockMovementReference,
   StockMovementTransaction,
+  WarehouseScope,
 } from '@pentacore/models'
+import User from '#models/user'
 
 @inject()
 export default class AdjustmentsService {
   constructor(protected stocks: StocksService) {}
 
-  async adjustmentsIndex(request: AdjustmentIndexRequest) {
-    logger.info('Fetching adjustments with filters', { filters: request })
+  async adjustmentsIndex(request: AdjustmentIndexRequest, user: User) {
+    logger.info('Fetching adjustments with filters', { filters: request, userId: user.id })
     const query = Adjustment.query()
 
-    if (request.warehouseId) {
+    const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+    const allowedIds = (((user as any).warehouses as { id: string }[]) ?? []).map((w) => w.id)
+
+    if (isRestricted) {
+      if (request.warehouseId) {
+        if (!allowedIds.includes(request.warehouseId)) {
+          throw new Error('Access denied to requested warehouse')
+        }
+        query.where('warehouse_id', request.warehouseId)
+      } else {
+        query.whereIn('warehouse_id', allowedIds)
+      }
+    } else if (request.warehouseId) {
       query.where('warehouse_id', request.warehouseId)
     }
 

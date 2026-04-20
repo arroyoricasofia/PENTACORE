@@ -6,6 +6,8 @@ import {inject} from '@angular/core';
 import {AuthService} from './core/services/auth-service';
 import {authPagesGuard} from './core/guards/auth-pages-guard';
 import { PublicQueuePage } from './features/releasing/components/public-queue-page/public-queue-page';
+import { permissionGuard } from './core/guards/permission-guard';
+import { PermissionAction } from '@pentacore/models';
 
 export const routes: Routes = [
   {
@@ -13,14 +15,38 @@ export const routes: Routes = [
     pathMatch: 'full',
     redirectTo: () => {
       const auth = inject(AuthService)
-      const user = auth.currentUser()
 
       if (!auth.isLoggedIn()) return '/auth/login'
 
-      if (user?.roles?.some(r => r.roleName === 'admin')) return '/dashboard'
-      if (user?.roles?.some(r => r.roleName === 'staff')) return '/orders'
+      // Ordered list of routes to try, with their required permissions
+      const routePermissions: [string, PermissionAction][] = [
+        ['/dashboard', PermissionAction.DASHBOARD_MANAGE],
+        ['/orders', PermissionAction.ORDER_READ],
+        ['/inventory', PermissionAction.INVENTORY_READ],
+        ['/product', PermissionAction.PRODUCT_READ],
+        ['/category', PermissionAction.CATEGORY_MANAGE],
+        ['/receiving', PermissionAction.RECEIVING_MANAGE],
+        ['/purchase-orders', PermissionAction.PROCUREMENT_MANAGE],
+        ['/releasing', PermissionAction.RELEASING_READ],
+        ['/warehouses', PermissionAction.WAREHOUSE_READ],
+        ['/adjustments', PermissionAction.ADJUSTMENT_READ],
+        ['/sales', PermissionAction.SALES_READ],
+        ['/accounts', PermissionAction.EMPLOYEE_READ],
+        ['/promotions', PermissionAction.COUPON_READ],
+        ['/requests', PermissionAction.CUSTOMER_READ],
+        ['/customers', PermissionAction.CUSTOMER_READ],
+        ['/payment-approvals', PermissionAction.PAYMENT_APPROVAL_MANAGE],
+        ['/chat', PermissionAction.CHAT_READ],
+      ]
 
-      return '/dashboard'
+      for (const [route, permission] of routePermissions) {
+        if (auth.hasPermission(permission)) {
+          return route
+        }
+      }
+
+      // Fallback to settings if no other module permissions match
+      return '/settings'
     },
   },
   {
@@ -39,6 +65,8 @@ export const routes: Routes = [
     children: [
       {
         path: 'dashboard',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.DASHBOARD_MANAGE },
         loadComponent: () =>
           import('./features/orders/components/orders-dashboard-page/orders-dashboard-page').then(
             c => c.OrdersDashboardPage
@@ -46,95 +74,99 @@ export const routes: Routes = [
       },
       {
         path: 'inventory',
-        //canActivate:
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.INVENTORY_READ },
         loadChildren: () =>
           import('./features/inventory/inventory.routes').then(m => m.INVENTORY_ROUTES),
       },
       {
         path: 'product',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.PRODUCT_READ },
         loadChildren: () =>
           import('./features/products/products.routes').then(m => m.PRODUCTS_ROUTES),
       },
       {
         path: 'category',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.CATEGORY_MANAGE },
         loadChildren: () =>
           import('./features/categories/category.routes').then(m => m.CATEGORY_ROUTES),
       },
       {
         path: 'purchase-orders',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.PROCUREMENT_MANAGE },
         loadChildren: () =>
           import('./features/purchase-orders/purchase-orders.routes').then(m => m.PURCHASE_ORDERS_ROUTES),
       },
       {
         path: 'receiving',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.RECEIVING_MANAGE },
         loadChildren: () =>
           import('./features/receiving/receiving.routes').then(m => m.RECEIVING_ROUTES),
       },
-      /*
-      {
-        path: 'suppliers',
-        loadChildren: () =>
-          import('./features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES),
-      },
-      {
-        path: 'suppliers',
-        loadChildren: () => import('./features/suppliers/suppliers.routes').then((m) => m.SUPPLIERS_ROUTES),
-      },
-      */
       {
         path: 'releasing',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.RELEASING_READ },
         loadChildren: () =>
           import('./features/releasing/releasing.routes').then(m => m.RELEASING_ROUTES),
       },
       {
         path: 'warehouses',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.WAREHOUSE_READ },
         loadChildren: () =>
           import('./features/warehouses/warehouses.routes').then(m => m.WAREHOUSES_ROUTES),
       },
       {
         path: 'adjustments',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.ADJUSTMENT_READ },
         loadChildren: () =>
           import('./features/adjustments/adjustments.routes').then(m => m.ADJUSTMENT_ROUTES),
       },
       {
         path: 'sales',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.SALES_READ },
         loadComponent: () =>
           import('./features/sales/components/sales-page/sales-page').then(c => c.SalesPage),
       },
       {
         path: 'accounts',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.EMPLOYEE_READ },
         loadChildren: () =>
           import('./features/accounts/accounts.routes').then(m => m.ACCOUNTS_ROUTES),
       },
-      // {
-      //   path: 'budgeting',
-      //   loadChildren: () =>
-      //     import('./features/budgeting/budgeting.routes').then(m => m.BUDGETING_ROUTES),
-      // },
-      /* {
-        path: 'content-management',
-        loadComponent: () =>
-          import(
-            './features/content-management/components/content-manage-page/content-manage-page'
-          ).then(c => c.ContentManagePage),
-      }, */
       {
         path: 'promotions',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.COUPON_READ },
         loadChildren: () =>
           import('./features/promotions/promotions.routes').then(m => m.PROMOTIONS_ROUTES),
       },
       {
         path: 'requests',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.CUSTOMER_READ },
         loadChildren: () =>
           import('./features/requests/requests.routes').then(m => m.REQUESTS_ROUTES),
       },
       {
         path: 'customers',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.CUSTOMER_READ },
         loadChildren: () =>
           import('./features/customers/customers.routes').then(m => m.CUSTOMERS_ROUTES),
       },
       {
         path: 'payment-approvals',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.PAYMENT_APPROVAL_MANAGE },
         loadChildren: () =>
           import('./features/payment-approvals/payment-approval.routes').then(m => m.PAYMENT_APPROVAL_ROUTES),
       },
@@ -145,16 +177,16 @@ export const routes: Routes = [
       },
       {
         path: 'orders',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.ORDER_READ },
         loadChildren: () => import('./features/orders/orders.routes').then(m => m.ORDERS_ROUTES),
       },
       {
         path: 'chat',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.CHAT_READ },
         loadChildren: () => import('./features/chat/chat.routes').then(m => m.CHAT_ROUTES),
       },
-      // {
-      //   path: 'calls',
-      //   loadChildren: () => import('./features/calls/calls.routes').then(m => m.CALLS_ROUTES),
-      // },
       {
         path: 'settings',
         loadChildren: () =>

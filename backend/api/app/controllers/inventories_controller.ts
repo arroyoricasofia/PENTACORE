@@ -14,7 +14,7 @@ import { z } from 'zod'
 export default class InventoriesController {
   constructor(protected inventories: InventoriesService) {}
 
-  async index({ request, params, response }: HttpContext) {
+  async index({ request, params, response, auth }: HttpContext) {
     logger.info('Retrieving inventory list with query parameters', request.qs())
     const requestedWarehouseScope = params.warehouse_id ?? request.input('warehouse_id')
     const validateWarehouseScope = InventoryWarehouseScopeSchema.safeParse(requestedWarehouseScope)
@@ -30,9 +30,13 @@ export default class InventoriesController {
       return response.badRequest(validateRequest.error)
     }
 
+    const user = auth.user!
+    await user.load('warehouses')
+
     const inventoryData = await this.inventories.inventoryIndex(
       validateWarehouseScope.data ?? null,
-      validateRequest.data
+      validateRequest.data,
+      user
     )
     return response.ok({ data: inventoryData })
   }

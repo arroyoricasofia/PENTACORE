@@ -7,7 +7,7 @@ import {
   CreateCustomerOrderReleaseRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
-import { WarehouseReleaseQueueDto } from '@pentacore/models'
+import { WarehouseReleaseQueueDto, WarehouseScope } from '@pentacore/models'
 import { randomUUID } from 'node:crypto'
 import drive from '@adonisjs/drive/services/main'
 
@@ -33,13 +33,18 @@ export default class CustomerOrderReleasesController {
     return response.ok({ data: releases })
   }
 
-  async stream({ params, response }: HttpContext) {
+  async stream({ auth, params, response }: HttpContext) {
     logger.info('Getting release forms queue for %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
-
     if (!validateId.success) {
       logger.warn('Invalid Warehouse ID to get queue', validateId)
       return response.badRequest(validateId.error.message)
+    }
+
+    const user = auth.user!
+    const allowedIds = user.warehouseAccess
+    if (user.warehouseScope === WarehouseScope.SPECIFIC && !allowedIds.includes(validateId.data)) {
+      return response.forbidden('Access denied to this warehouse queue')
     }
 
     // Set headers for SSE
@@ -82,13 +87,18 @@ export default class CustomerOrderReleasesController {
     })
   }
 
-  async getQueue({ params, response }: HttpContext) {
+  async getQueue({ auth, params, response }: HttpContext) {
     logger.info('Fetching warehouse queue for %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
-
     if (!validateId.success) {
       logger.warn('Invalid Warehouse ID to get queue', validateId)
       return response.badRequest(validateId.error.message)
+    }
+
+    const user = auth.user!
+    const allowedIds = user.warehouseAccess
+    if (user.warehouseScope === WarehouseScope.SPECIFIC && !allowedIds.includes(validateId.data)) {
+      return response.forbidden('Access denied to this warehouse queue')
     }
 
     const queue = await this.customerOrderReleases.getQueue(validateId.data)
@@ -144,7 +154,7 @@ export default class CustomerOrderReleasesController {
     return response.created(releaseForm)
   }
 
-  async addToQueue({ params, response }: HttpContext) {
+  async addToQueue({ auth, params, response }: HttpContext) {
     logger.info('adding order to queue %s', params.id)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateOrderNumber = z
@@ -163,6 +173,15 @@ export default class CustomerOrderReleasesController {
     if (!validateWarehouseId.success) {
       logger.warn('Invalid warehouse Id', validateWarehouseId.error.message)
       return response.badRequest(validateWarehouseId.error.message)
+    }
+
+    const user = auth.user!
+    const allowedIds = user.warehouseAccess
+    if (
+      user.warehouseScope === WarehouseScope.SPECIFIC &&
+      !allowedIds.includes(validateWarehouseId.data)
+    ) {
+      return response.forbidden('Access denied to this warehouse')
     }
 
     if (!validateOrderNumber.success) {

@@ -107,6 +107,27 @@
           </div>
         </div>
 
+        <div class="module-access-box">
+          <h3>Module Access</h3>
+          <p class="description">Select which primary modules this role can access in the Portal sidebar.</p>
+          <div class="module-access-grid">
+            @for (module of store.modulePermissions(); track module.permissionKey) {
+              <div class="module-card" [class.enabled]="module.permission && isPermissionEnabled(module.permission)">
+                <div class="module-info">
+                  <i [class]="module.icon"></i>
+                  <span>{{ module.label }}</span>
+                </div>
+                <input 
+                  type="checkbox" 
+                  [disabled]="!module.permission"
+                  [checked]="module.permission && isPermissionEnabled(module.permission)"
+                  (change)="module.permission ? togglePermission(module.permission) : null"
+                />
+              </div>
+            }
+          </div>
+        </div>
+
         <div class="access-box">
           <h3>Warehouse Access</h3>
 

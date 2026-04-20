@@ -5,6 +5,7 @@ import {
   BaseModel,
   beforeCreate,
   column,
+  computed,
   hasMany,
   hasOne,
   manyToMany,
@@ -81,6 +82,12 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: 'updatedAt' })
   declare updatedAt: DateTime
+
+  @computed()
+  public get warehouseAccess() {
+    if (!this.warehouses) return []
+    return this.warehouses.map((w) => w.id)
+  }
 
   @column.dateTime({ serializeAs: null })
   public deletedAt?: DateTime | null

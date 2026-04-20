@@ -19,6 +19,7 @@ export class EmployeesService {
     logger.info('retrieving employees index', request)
     const employees = User.query()
       .preload('roles')
+      .preload('warehouses')
       .where('userType', UserType.EMPLOYEE)
       .orderBy('created_at', 'desc')
 
@@ -71,6 +72,9 @@ export class EmployeesService {
       relations: {
         roles: {
           fields: ['roleName'],
+        },
+        warehouses: {
+          fields: ['id'],
         },
       },
     })
@@ -184,15 +188,17 @@ export class EmployeesService {
     const roleIds = employee.roles.map((role) => role.id)
     if (roleIds.includes(roleId)) {
       logger.warn('User already has this role', { userId, roleId })
-      return 'User already has this role'
+      return employee
     }
 
     const role = await Role.findOrFail(roleId)
-    employee.related('roles').sync([role.id])
-    employee.save()
+    await employee.related('roles').sync([role.id])
+    await employee.save()
+
+    await employee.load('roles')
 
     logger.info('successfully updated user role', { userId, roleId })
-    return role
+    return employee
   }
 
   async updateWarehousePermission(userId: string, request: EmployeeUpdateWarehouseScopeRequest) {
@@ -206,16 +212,19 @@ export class EmployeesService {
     if (request.scope === WarehouseScope.ALL) {
       if (employee.warehouseScope === WarehouseScope.ALL) {
         logger.info('user already has this scope')
-        return 'User already has this scope'
+        await employee.load('warehouses')
+        return employee
       }
 
       const trx = await db.transaction()
 
       try {
         employee.useTransaction(trx).warehouseScope = WarehouseScope.ALL
-        employee.useTransaction(trx).related('warehouses').detach()
+        await employee.useTransaction(trx).related('warehouses').detach()
         await employee.useTransaction(trx).save()
         await trx.commit()
+
+        await employee.load('warehouses')
         logger.info('successfully updated warehouse scope', { userId, scope: WarehouseScope.ALL })
 
         return employee
@@ -233,14 +242,18 @@ export class EmployeesService {
         employee.useTransaction(trx).warehouseScope = WarehouseScope.SPECIFIC
       }
 
-      employee.useTransaction(trx).related('warehouses').sync(request.warehouses)
+      await employee.useTransaction(trx).save()
+      await employee.useTransaction(trx).related('warehouses').sync(request.warehouses)
+
+      await trx.commit()
+
+      await employee.load('warehouses')
 
       logger.info('successfully updated user warehouseScope', {
         userId,
         scope: WarehouseScope.SPECIFIC,
         warehouses: request.warehouses,
       })
-      await trx.commit()
 
       return employee
     } catch (error) {
@@ -260,7 +273,7 @@ export class EmployeesService {
     const password = crypto.randomBytes(8).toString('base64url')
 
     employee.password = password
-    employee.save()
+    await employee.save()
     logger.info(`Employee password successfully reset for ${employee.email}`)
     return password
   }
@@ -307,7 +320,7 @@ export class EmployeesService {
       .firstOrFail()
 
     employee.isActive = true
-    employee.save()
+    await employee.save()
 
     logger.info('successfully set user %s  as active', userId)
   }
@@ -321,7 +334,7 @@ export class EmployeesService {
       .firstOrFail()
 
     employee.isActive = false
-    employee.save()
+    await employee.save()
 
     logger.info('successfully set user %s  as inactive', userId)
   }

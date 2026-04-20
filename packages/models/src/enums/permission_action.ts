@@ -57,4 +57,9 @@ export enum PermissionAction {
     CHAT_READ = 'chats:read',
     CHAT_SEND = 'chats:send',
     CHAT_MANAGE = 'chats:manage',
+
+    // Module Access
+    DASHBOARD_MANAGE = 'dashboard:manage',
+    RECEIVING_MANAGE = 'receiving:manage',
+    PAYMENT_APPROVAL_MANAGE = 'payment_approvals:manage',
 }

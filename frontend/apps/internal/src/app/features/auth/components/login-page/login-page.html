@@ -2,12 +2,12 @@
   <div class="companyNameContainer">
     <img src="/pentacore-icon-white-hq.png" alt="pentacore-logo-white" />
     <div class="companyName">
-      <span><p>PENTACORE CONTROL</p></span>
-      <p class="portalName"></p>
+      <p class="brandName">PENTACORE</p>
+      <p class="portalName">CONTROL CENTER</p>
     </div>
   </div>
 
-  <div class="loginContainer card">
+  <div class="loginContainer">
     <form [formGroup]="form" (ngSubmit)="onLogin()">
       <div class="loginField">
         <label for="email">Email</label>
@@ -42,13 +42,22 @@
           inputStyleClass="w-full"
           [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
         />
+        <div class="rememberMeRow">
+          <p-checkbox
+            inputId="remember-me"
+            name="rememberMe"
+            [binary]="true"
+            formControlName="rememberMe"
+          />
+          <label for="remember-me">Remember me</label>
+        </div>
         @if (serverError()) {
           <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
         }
       </div>
 
       <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()"
-                [disabled]="loading()" />
+                [disabled]="loading()" styleClass="login-btn" />
     </form>
   </div>
 </div>

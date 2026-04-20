@@ -8,7 +8,7 @@ import { SalesIndexRequestSchema } from '@pentacore/validators'
 export default class SalesController {
   constructor(protected sales: SalesService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ request, response, auth }: HttpContext) {
     logger.info('Fetching sales dashboard data', request.qs())
 
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
@@ -19,7 +19,10 @@ export default class SalesController {
     }
 
     try {
-      const sales = await this.sales.getSales(validateRequest.data)
+      const user = auth.user!
+      await user.load('warehouses')
+
+      const sales = await this.sales.getSales(validateRequest.data, user)
       return response.ok(sales)
     } catch (error) {
       logger.error('Unable to fetch sales', error)
@@ -28,37 +31,52 @@ export default class SalesController {
   }
 
   // Individual endpoints for more granular control if needed
-  async summary({ request, response }: HttpContext) {
+  async summary({ request, response, auth }: HttpContext) {
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
 
-    const sales = await this.sales.getSales(validateRequest.data)
+    const user = auth.user!
+    await user.load('warehouses')
+
+    const sales = await this.sales.getSales(validateRequest.data, user)
     return response.ok(sales.summary)
   }
 
-  async timeSeries({ request, response }: HttpContext) {
+  async timeSeries({ request, response, auth }: HttpContext) {
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
 
-    const sales = await this.sales.getSales(validateRequest.data)
+    const user = auth.user!
+    await user.load('warehouses')
+
+    const sales = await this.sales.getSales(validateRequest.data, user)
     return response.ok(sales.timeSeries)
   }
 
-  async performance({ request, response }: HttpContext) {
+  async performance({ request, response, auth }: HttpContext) {
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
 
-    const sales = await this.sales.getSales(validateRequest.data)
+    const user = auth.user!
+    await user.load('warehouses')
+
+    const sales = await this.sales.getSales(validateRequest.data, user)
     return response.ok(sales.productPerformance)
   }
 
-  async stockoutRisk({ response }: HttpContext) {
-    const sales = await this.sales.getSales({
-      fromDate: undefined,
-      toDate: undefined,
-      groupBy: 'day',
-      limit: 20,
-    })
+  async stockoutRisk({ response, auth }: HttpContext) {
+    const user = auth.user!
+    await user.load('warehouses')
+
+    const sales = await this.sales.getSales(
+      {
+        fromDate: undefined,
+        toDate: undefined,
+        groupBy: 'day',
+        limit: 20,
+      },
+      user
+    )
     return response.ok(sales.stockoutRisk)
   }
 }

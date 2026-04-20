@@ -1,4 +1,4 @@
-﻿import logger from '@adonisjs/core/services/logger'
+import logger from '@adonisjs/core/services/logger'
 import cache from '@adonisjs/cache/services/main'
 import { type RoleCreateRequest, type RoleUpdateRequest } from '@pentacore/validators'
 import Role from '#models/role'
@@ -48,16 +48,20 @@ export default class RolesService {
 
     const role = await Role.findOrFail(id)
 
-    role.merge({
-      roleName: request.name,
-    })
-    await role.save()
+    if (request.name) {
+      role.merge({
+        roleName: request.name,
+      })
+      await role.save()
+    }
 
     if (request.permissions) {
       await role.related('permissions').sync(request.permissions)
     }
 
     await cache.delete({ key: 'roles' })
+
+    await role.load('permissions')
 
     logger.info(`Successfully updated role with id: ${id}`)
     return role

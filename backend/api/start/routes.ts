@@ -36,150 +36,154 @@ router
     router.post('/logout', [controllers.Auth, 'logout'])
     router.patch('/change-password', [controllers.Auth, 'changePassword'])
     router.get('/me', [controllers.Auth, 'me'])
-  })
-  .use(middleware.auth())
 
-// Social auth
-router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
-router.get('/:provider/callback', [controllers.Auth, 'callback'])
+    // Customers
+    router.resource('customers', controllers.Customers).apiOnly().except(['store'])
+    router.get('customers/:id/addresses', [controllers.Customers, 'showAddresses'])
+    router.post('customers/:id/addresses', [controllers.Customers, 'storeAddress'])
+    router.patch('customers/:id/addresses/:address_id', [controllers.Customers, 'updateAddress'])
+    router.patch('customers/:id/set-shipping-address/:address_id', [
+      controllers.Customers,
+      'setShippingAddress',
+    ])
+    router.patch('customers/:id/set-billing-address/:address_id', [
+      controllers.Customers,
+      'setBillingAddress',
+    ])
 
-// Customers
-router.resource('customers', controllers.Customers).apiOnly().except(['store'])
-router.get('customers/:id/addresses', [controllers.Customers, 'showAddresses'])
-router.post('customers/:id/addresses', [controllers.Customers, 'storeAddress'])
-router.patch('customers/:id/addresses/:address_id', [controllers.Customers, 'updateAddress'])
-router.patch('customers/:id/set-shipping-address/:address_id', [
-  controllers.Customers,
-  'setShippingAddress',
-])
-router.patch('customers/:id/set-billing-address/:address_id', [
-  controllers.Customers,
-  'setBillingAddress',
-])
+    // Guest Customers
+    router.resource('guest-customers', controllers.GuestCustomers).apiOnly()
 
-// Guest Customers
-router.resource('guest-customers', controllers.GuestCustomers).apiOnly()
+    // Customer Socials
+    router.post('customer-socials', [controllers.CustomerSocials, 'store'])
+    router.post('customers/:customer_id/socials', [controllers.CustomerSocials, 'storeForCustomer'])
+    router.patch('customer-socials/:id', [controllers.CustomerSocials, 'update'])
+    router.delete('customer-socials/:id', [controllers.CustomerSocials, 'destroy'])
 
-// Customer Socials
-router.post('customer-socials', [controllers.CustomerSocials, 'store'])
-router.post('customers/:customer_id/socials', [controllers.CustomerSocials, 'storeForCustomer'])
-router.patch('customer-socials/:id', [controllers.CustomerSocials, 'update'])
-router.delete('customer-socials/:id', [controllers.CustomerSocials, 'destroy'])
+    // Quotations
+    router.resource('quotations', controllers.Quotations).apiOnly().except(['index', 'show'])
+    router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
 
-// Quotations
-router.resource('quotations', controllers.Quotations).apiOnly().except(['index', 'show'])
-router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
+    // Quotation Items
+    router
+      .resource('quotations.items', controllers.QuotationItems)
+      .apiOnly()
+      .except(['index', 'show'])
 
-// Quotation Items
-router.resource('quotations.items', controllers.QuotationItems).apiOnly().except(['index', 'show'])
+    // Employees
+    router.get('employees/names', [controllers.Employees, 'indexNames'])
+    router.resource('employees', controllers.Employees).apiOnly()
+    router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
+    router.patch('employees/:id/update-warehouse-permission', [
+      controllers.Employees,
+      'updateWarehousePermission',
+    ])
+    router.patch('employees/:id/reset-password', [controllers.Employees, 'resetPassword'])
+    router.patch('employees/:id/set-active', [controllers.Employees, 'setActive'])
+    router.patch('employees/:id/set-inactive', [controllers.Employees, 'setInactive'])
 
-// Employees
-router.get('employees/names', [controllers.Employees, 'indexNames'])
-router.resource('employees', controllers.Employees).apiOnly()
-router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
-router.patch('employees/:id/update-warehouse-permission', [
-  controllers.Employees,
-  'updateWarehousePermission',
-])
-router.patch('employees/:id/reset-password', [controllers.Employees, 'resetPassword'])
-router.patch('employees/:id/set-active', [controllers.Employees, 'setActive'])
-router.patch('employees/:id/set-inactive', [controllers.Employees, 'setInactive'])
+    // Warehouses
+    router.resource('warehouses', controllers.Warehouses).apiOnly()
+    router.patch('warehouses/:id/assign', [controllers.Warehouses, 'assignStaff'])
+    router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])
+    router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleStatus'])
 
-// Warehouses
-router.resource('warehouses', controllers.Warehouses).apiOnly()
-router.patch('warehouses/:id/assign', [controllers.Warehouses, 'assignStaff'])
-router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])
-router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleStatus'])
+    // Categories
+    router.resource('categories', controllers.Categories).apiOnly().except(['update', 'show'])
+    router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
+    router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
+    router.patch('categories/:id/update-unit', [controllers.Categories, 'updateUnit'])
+    router.get('/categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
+    router
+      .get('/categories/:slug', [controllers.Categories, 'showBySlug'])
+      .where('slug', /^[a-z0-9-]+$/)
 
-// Categories
-router.resource('categories', controllers.Categories).apiOnly().except(['update', 'show'])
-router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
-router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
-router.patch('categories/:id/update-unit', [controllers.Categories, 'updateUnit'])
-router.get('/categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
-router
-  .get('/categories/:slug', [controllers.Categories, 'showBySlug'])
-  .where('slug', /^[a-z0-9-]+$/)
+    // Sub-categories
+    router
+      .resource('categories.sub-categories', controllers.SubCategories)
+      .apiOnly()
+      .except(['show'])
 
-// Sub-categories
-router.resource('categories.sub-categories', controllers.SubCategories).apiOnly().except(['show'])
+    // Attributes
+    router
+      .resource('categories.attributes', controllers.Attributes)
+      .apiOnly()
+      .except(['index', 'show'])
 
-// Attributes
-router.resource('categories.attributes', controllers.Attributes).apiOnly().except(['index', 'show'])
+    // Attribute values
+    router
+      .resource('categories.attributes.values', controllers.AttributeValues)
+      .apiOnly()
+      .except(['show'])
 
-// Attribute values
-router
-  .resource('categories.attributes.values', controllers.AttributeValues)
-  .apiOnly()
-  .except(['show'])
+    // Return policies
+    router.resource('return-policies', controllers.ReturnPolicies).apiOnly()
 
-// Return policies
-router.resource('return-policies', controllers.ReturnPolicies).apiOnly()
+    // Products
+    router.resource('products', controllers.Products).apiOnly().except(['show'])
+    router.patch('products/:id/restore', [controllers.Products, 'restore'])
+    router.patch('products/:id/associate-variation/:variation_id', [
+      controllers.Products,
+      'updateAssociatedVariation',
+    ])
+    router.get('/products/:id', [controllers.Products, 'show']).where('id', /^[0-9]+$/)
+    router
+      .get('/products/:slug', [controllers.Products, 'showBySlug'])
+      .where('slug', /^[a-z0-9-]+$/)
+    router.patch('products/:id/return-policy', [controllers.Products, 'updateReturnPolicy'])
+    router.patch('products/:id/default-variation/:variation_id', [
+      controllers.Products,
+      'updateDefaultVariation',
+    ])
+    router.patch('products/:id/update-description', [controllers.Products, 'updateDescription'])
 
-// Products
-router.resource('products', controllers.Products).apiOnly().except(['show'])
-router.patch('products/:id/restore', [controllers.Products, 'restore'])
-router.patch('products/:id/associate-variation/:variation_id', [
-  controllers.Products,
-  'updateAssociatedVariation',
-])
-router.get('/products/:id', [controllers.Products, 'show']).where('id', /^[0-9]+$/)
-router.get('/products/:slug', [controllers.Products, 'showBySlug']).where('slug', /^[a-z0-9-]+$/)
-router.patch('products/:id/return-policy', [controllers.Products, 'updateReturnPolicy'])
-router.patch('products/:id/default-variation/:variation_id', [
-  controllers.Products,
-  'updateDefaultVariation',
-])
-router.patch('products/:id/update-description', [controllers.Products, 'updateDescription'])
+    // Product images
+    router
+      .resource('products.images', controllers.ProductImages)
+      .apiOnly()
+      .only(['store', 'destroy'])
+    router.patch('products/:product_id/images/:id/default', [
+      controllers.ProductImages,
+      'setDefaultImage',
+    ])
 
-// Product images
-router.resource('products.images', controllers.ProductImages).apiOnly().only(['store', 'destroy'])
-router.patch('products/:product_id/images/:id/default', [
-  controllers.ProductImages,
-  'setDefaultImage',
-])
+    // Variations
+    router.resource('products.variations', controllers.Variations).apiOnly()
+    router.patch('products/:product_id/variations/:id/restore', [controllers.Variations, 'restore'])
+    router.patch('products/:product_id/variations/:id/set-image/:image_id', [
+      controllers.Variations,
+      'setImage',
+    ])
+    router.patch('products/:product_id/variations/:id/remove-image', [
+      controllers.Variations,
+      'removeImage',
+    ])
+    router.patch('products/:product_id/variations/:id/set-price', [
+      controllers.Variations,
+      'setPrice',
+    ])
+    router.patch('products/:product_id/variations/:id/set-availability', [
+      controllers.Variations,
+      'toggleAvailability',
+    ])
 
-// Variations
-router.resource('products.variations', controllers.Variations).apiOnly()
-router.patch('products/:product_id/variations/:id/restore', [controllers.Variations, 'restore'])
-router.patch('products/:product_id/variations/:id/set-image/:image_id', [
-  controllers.Variations,
-  'setImage',
-])
-router.patch('products/:product_id/variations/:id/remove-image', [
-  controllers.Variations,
-  'removeImage',
-])
-router.patch('products/:product_id/variations/:id/set-price', [controllers.Variations, 'setPrice'])
-router.patch('products/:product_id/variations/:id/set-availability', [
-  controllers.Variations,
-  'toggleAvailability',
-])
+    // Inventory
+    router.get('inventory', [controllers.Inventories, 'index'])
+    router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
+    router.get('inventory/:id', [controllers.Inventories, 'showGlobal'])
+    router
+      .resource('warehouse.inventory', controllers.Inventories)
+      .apiOnly()
+      .only(['index', 'show'])
+    router.patch('warehouse/:warehouse_id/inventory/:id/update-threshold', [
+      controllers.Inventories,
+      'updateThreshold',
+    ])
+    router.patch('warehouse/:warehouse_id/inventory/:id/toggle-availability', [
+      controllers.Inventories,
+      'toggleAvailability',
+    ])
 
-// Inventory
-router.get('inventory', [controllers.Inventories, 'index'])
-router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
-router.get('inventory/:id', [controllers.Inventories, 'showGlobal'])
-router.resource('warehouse.inventory', controllers.Inventories).apiOnly().only(['index', 'show'])
-router.patch('warehouse/:warehouse_id/inventory/:id/update-threshold', [
-  controllers.Inventories,
-  'updateThreshold',
-])
-router.patch('warehouse/:warehouse_id/inventory/:id/toggle-availability', [
-  controllers.Inventories,
-  'toggleAvailability',
-])
-
-// Budgeting
-router.resource('budgeting', controllers.Budgetings).apiOnly()
-
-// Address
-router.get('address/countries', [controllers.Addresses, 'getCountries'])
-router.get('address/provinces', [controllers.Addresses, 'getProvinces'])
-router.get('address/cities-municipalities', [controllers.Addresses, 'getCitiesMunicipalities'])
-
-router
-  .group(() => {
     // Inventory orders
     router
       .resource('inventory-orders', controllers.InventoryOrders)
@@ -273,7 +277,7 @@ router
     ])
     router.patch('releasing/queue/:id/cancel', [controllers.CustomerOrderReleases, 'cancelQueue'])
 
-    // Refund Requests (mirrors Quotations pattern)
+    // Refund Requests
     router
       .resource('refund-requests', controllers.RefundRequests)
       .apiOnly()
@@ -287,7 +291,7 @@ router
     router.patch('refund-requests/:id/complete', [controllers.RefundRequests, 'complete'])
     router.patch('refund-requests/:id/under-review', [controllers.RefundRequests, 'underReview'])
 
-    // Refund Request Items (mirrors Quotation Items pattern)
+    // Refund Request Items
     router
       .resource('refund-requests.items', controllers.RefundRequestItems)
       .apiOnly()
@@ -308,41 +312,32 @@ router
     // Payment approvals
     router.get('payment-approvals', [controllers.PaymentApprovals, 'index'])
     router.patch('payment-approvals/:id/decision', [controllers.PaymentApprovals, 'decide'])
-  })
-  .use(middleware.auth())
 
-// Physical count reports
-router
-  .resource('warehouses.physical-count-reports', controllers.PhysicalCountReports)
-  .apiOnly()
-  .only(['index', 'store', 'show'])
+    // Supplier
+    router.resource('suppliers', controllers.Suppliers).apiOnly()
 
-// Supplier
-router.resource('suppliers', controllers.Suppliers).apiOnly()
+    // Coupons
+    router.resource('coupons', controllers.Coupons).apiOnly().except(['update'])
+    router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])
+    router
+      .resource('percentage-coupons', controllers.PercentageCoupons)
+      .apiOnly()
+      .only(['update', 'show'])
 
-// Coupons
-router.resource('coupons', controllers.Coupons).apiOnly().except(['update'])
-router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])
-router
-  .resource('percentage-coupons', controllers.PercentageCoupons)
-  .apiOnly()
-  .only(['update', 'show'])
+    // Events
+    router.resource('events', controllers.Events).apiOnly()
+    router.get('events/status/:status', [controllers.Events, 'getByStatus'])
+    router.patch('events/:id/toggle-status', [controllers.Events, 'toggleStatus'])
 
-// Events
-router.resource('events', controllers.Events).apiOnly()
-router.get('events/status/:status', [controllers.Events, 'getByStatus'])
-router.patch('events/:id/toggle-status', [controllers.Events, 'toggleStatus'])
+    // Point Settings
+    router.resource('point-settings', controllers.PointSettings).apiOnly()
+    router.patch('point-settings/:id/toggle-status', [controllers.PointSettings, 'toggleStatus'])
 
-// Point Settings
-router.resource('point-settings', controllers.PointSettings).apiOnly()
-router.patch('point-settings/:id/toggle-status', [controllers.PointSettings, 'toggleStatus'])
-
-// Conversations
-router
-  .group(() => {
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])
     router.resource('roles', controllers.Roles).apiOnly()
+
+    // Conversations
     router.get('conversations/my-active', [controllers.Conversations, 'myActive'])
     router
       .resource('conversations', controllers.Conversations)
@@ -366,19 +361,8 @@ router
 
     // Facebook Pages Management
     router.resource('facebook-pages', controllers.FacebookPages).apiOnly()
-  })
-  .use(middleware.auth())
 
-// Facebook Webhooks
-router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
-router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
-
-// Xendit Webhooks
-router.post('/webhooks/xendit', [controllers.XenditWebhooks, 'receive'])
-
-// Sales
-router
-  .group(() => {
+    // Sales
     router.get('/sales', [controllers.Sales, 'index'])
     router.get('/sales/summary', [controllers.Sales, 'summary'])
     router.get('/sales/time-series', [controllers.Sales, 'timeSeries'])

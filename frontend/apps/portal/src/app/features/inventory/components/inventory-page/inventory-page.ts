@@ -46,7 +46,6 @@ interface FilterCategory {
     DatePipe,
     NgStyle,
   ],
-  providers: [InventoryStore],
   templateUrl: './inventory-page.html',
   styleUrls: ['./inventory-page.scss'],
 })
@@ -76,7 +75,6 @@ export class InventoryPage implements OnInit {
     // Sync URL inputs → store whenever any of them change
     effect(() => {
       const q = this.query() ?? '';
-      const warehouseId = this.warehouse_id() ?? null;
       const s = this.status() ?? [];
       const catId = this.category_id();
       const subCatId = this.sub_category_id();
@@ -89,7 +87,6 @@ export class InventoryPage implements OnInit {
       untracked(() => {
         this.store.patch({
           query: q,
-          warehouseId: warehouseId,
           status: statusArray.length ? statusArray : null,
           type: movementType,
           category: catId ? Number(catId) : null,

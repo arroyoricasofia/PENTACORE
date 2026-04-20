@@ -32,7 +32,6 @@ import { StockMovementStore } from '../../store/stock-movement.store';
     NgClass,
     TitleCasePipe,
   ],
-  providers: [StockMovementStore],
   templateUrl: './stock-movements-page.html',
   styleUrl: './stock-movements-page.scss',
 })

@@ -67,7 +67,7 @@ export class AccountsPage implements OnInit {
 
   ngOnInit() {
     this.title.setTitle('Accounts │ Pentacore');
-    this.store.load(this.store.apiParams());
+    this.store.load(this.store.apiParams);
   }
 
   buildActionItems(employee: User): MenuItem[] {
@@ -160,6 +160,7 @@ export class AccountsPage implements OnInit {
       email: employee.email ?? undefined,
       role: employee.roles?.[0]?.roleName ?? undefined,
       status: employee.isActive ? 'Active' : 'Deactivated',
+      warehouseAccess: employee.warehouseAccess,
     };
     this.showAddEmployeeDialog = true;
   }
@@ -171,7 +172,8 @@ export class AccountsPage implements OnInit {
       detail: `${employee.name} has been added successfully.`,
       life: 4000,
     });
-    this.store.setPage(1);
+    this.searchQuery = '';
+    this.store.setSearch('');
     this.store.reload();
   }
 

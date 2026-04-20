@@ -254,7 +254,7 @@ export class CreateCouponsPage implements OnInit {
         finalize(() => {
           console.log('[CreateCouponsPage] Loading finalized. Setting formLoading = false.');
           this.formLoading = false;
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         })
       )
       .subscribe({
@@ -278,7 +278,7 @@ export class CreateCouponsPage implements OnInit {
           this.apiError = err.name === 'TimeoutError' 
             ? 'The server took too long to respond. Please check your connection and try again.'
             : 'Failed to load form data. Please refresh the page.';
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
       });
   }

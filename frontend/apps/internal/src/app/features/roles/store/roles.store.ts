@@ -10,7 +10,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { pipe, switchMap, tap } from 'rxjs';
 import { RolesApiService } from '../services/roles-api';
-import { Role, Permission } from '@pentacore/models';
+import { Permission, Role, PermissionAction } from '@pentacore/models';
 
 export interface PermissionGroup {
   name: string;
@@ -18,6 +18,25 @@ export interface PermissionGroup {
   expanded: boolean;
   permissions: Permission[];
 }
+
+export interface ModuleAccessEntry {
+  label: string;
+  icon: string;
+  permissionKey: PermissionAction;
+  permission?: Permission;
+}
+
+const MODULE_ACCESS_KEYS: Record<string, { label: string; icon: string; key: PermissionAction }> = {
+  dashboard: { label: 'Dashboard', icon: 'pi pi-home', key: PermissionAction.DASHBOARD_MANAGE },
+  inventory: { label: 'Inventory', icon: 'pi pi-warehouse', key: PermissionAction.INVENTORY_READ },
+  receiving: { label: 'Receiving', icon: 'pi pi-truck', key: PermissionAction.RECEIVING_MANAGE },
+  products: { label: 'Products', icon: 'pi pi-box', key: PermissionAction.PRODUCT_READ },
+  categories: { label: 'Categories', icon: 'pi pi-tag', key: PermissionAction.CATEGORY_MANAGE },
+  procurement: { label: 'Procurement', icon: 'pi pi-shopping-cart', key: PermissionAction.PROCUREMENT_MANAGE },
+  payment: { label: 'Payment Approvals', icon: 'pi pi-verified', key: PermissionAction.PAYMENT_APPROVAL_MANAGE },
+  customers: { label: 'Customers', icon: 'pi pi-users', key: PermissionAction.CUSTOMER_READ },
+  sales: { label: 'Sales & Orders', icon: 'pi pi-chart-line', key: PermissionAction.ORDER_READ },
+};
 
 interface RolesState {
   roles: Role[];
@@ -78,11 +97,28 @@ export const RolesStore = signalStore(
       ).length;
     }),
 
+    modulePermissions: computed((): ModuleAccessEntry[] => {
+      const permissions = store.permissions();
+      
+      return Object.entries(MODULE_ACCESS_KEYS).map(([_, config]) => {
+        const found = permissions.find(p => p.name === config.key);
+        return {
+          label: config.label,
+          icon: config.icon,
+          permissionKey: config.key,
+          permission: found
+        };
+      });
+    }),
+
     permissionGroups: computed((): PermissionGroup[] => {
       const permissions = store.permissions();
+      const moduleKeys = Object.values(MODULE_ACCESS_KEYS).map(v => v.key as string);
+      
+      const filteredPermissions = permissions.filter(p => !moduleKeys.includes(p.name));
       const groupMap = new Map<string, Permission[]>();
 
-      for (const perm of permissions) {
+      for (const perm of filteredPermissions) {
         const colonIndex = perm.name.indexOf(':');
         const groupKey = colonIndex !== -1 ? perm.name.substring(0, colonIndex) : perm.name;
 

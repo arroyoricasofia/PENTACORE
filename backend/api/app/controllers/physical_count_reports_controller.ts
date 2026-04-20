@@ -7,11 +7,12 @@ import {
   CreatePhysicalCountReportRequestSchema,
   PhysicalCountReportIndexRequestSchema,
 } from '@pentacore/validators'
+import { WarehouseScope } from '@pentacore/models'
 
 @inject()
 export default class PhysicalCountReportsController {
   constructor(protected physicalCountReports: PhysicalCountReportsService) {}
-  async index({ params, request, response }: HttpContext) {
+  async index({ auth, params, request, response }: HttpContext) {
     logger.info('Retrieving physical count reports index', { request, response })
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validatePage = z
@@ -25,6 +26,15 @@ export default class PhysicalCountReportsController {
     if (!validateWarehouseId.success) {
       logger.error('Invalid warehouse ID for physical count reports index', { request, response })
       return response.badRequest(validateWarehouseId.error)
+    }
+
+    const user = auth.user!
+    const allowedIds = user.warehouseAccess
+    if (
+      user.warehouseScope === WarehouseScope.SPECIFIC &&
+      !allowedIds.includes(validateWarehouseId.data)
+    ) {
+      return response.forbidden('Access denied to this warehouse')
     }
 
     if (!validatePage.success) {
@@ -56,6 +66,15 @@ export default class PhysicalCountReportsController {
       return response.badRequest(validateRequest.error)
     }
 
+    const user = auth.user!
+    const allowedIds = user.warehouseAccess
+    if (
+      user.warehouseScope === WarehouseScope.SPECIFIC &&
+      !allowedIds.includes(validateRequest.data.warehouseId)
+    ) {
+      return response.forbidden('Access denied to this warehouse')
+    }
+
     try {
       const report = await this.physicalCountReports.createPhysicalCountReport(
         auth.user!.id,
@@ -70,7 +89,7 @@ export default class PhysicalCountReportsController {
     }
   }
 
-  async show({ request, params, response }: HttpContext) {
+  async show({ auth, request, params, response }: HttpContext) {
     logger.info('Retrieving physical count report show', { params })
     const validateWarehouseId = z.uuid().safeParse(params.id)
     const validateRequest = PhysicalCountReportIndexRequestSchema.safeParse(request.qs())
@@ -78,6 +97,20 @@ export default class PhysicalCountReportsController {
     if (!validateWarehouseId.success) {
       logger.error('Invalid warehouse ID for physical count report show', { params })
       return response.badRequest(validateWarehouseId.error)
+    }
+
+    const user = auth.user!
+    const allowedIds = user.warehouseAccess
+    if (
+      user.warehouseScope === WarehouseScope.SPECIFIC &&
+      !allowedIds.includes(params.warehouse_id || params.id)
+    ) {
+      // Note: the route might be /warehouse/:warehouse_id/physical-counts/:id
+      // We should check both if they exist.
+      const targetWarehouseId = params.warehouse_id || validateWarehouseId.data
+      if (!allowedIds.includes(targetWarehouseId)) {
+        return response.forbidden('Access denied to this warehouse')
+      }
     }
 
     if (!validateRequest.success) {

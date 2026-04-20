@@ -1,14 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { ProductsPage } from './products-page';
 import { ProductsStore } from '../../store/products.store';
 import { CategoriesStore } from '../../../categories/categories/categories-store';
+import { VariationApiService } from '../../services/variation-api';
 
-import { signal } from '@angular/core';
 import { vi } from 'vitest';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { of } from 'rxjs';
 
 describe('ProductsPage', () => {
   let component: ProductsPage;
@@ -26,6 +28,9 @@ describe('ProductsPage', () => {
     apiParams: signal({ page: 1, page_size: 10 }),
     totalRecords: signal(0),
     hasProducts: signal(false),
+    currentPage: signal(1),
+    lastPage: signal(1),
+    meta: signal(null),
     load: vi.fn(),
     setQuery: vi.fn(),
     setCategory: vi.fn(),
@@ -38,7 +43,11 @@ describe('ProductsPage', () => {
 
   const categoriesStoreMock = {
     tree: signal([]),
-    load: vi.fn(),
+    categories: signal([]),
+    loading: signal(false),
+    error: signal(null),
+    loadAll: vi.fn(),
+    refresh: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -46,7 +55,9 @@ describe('ProductsPage', () => {
       imports: [ProductsPage],
       providers: [
         provideRouter([]),
+        provideNoopAnimations(),
         { provide: CategoriesStore, useValue: categoriesStoreMock },
+        { provide: VariationApiService, useValue: { getAll: () => of([]) } },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })

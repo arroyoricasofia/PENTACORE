@@ -1,8 +1,9 @@
+import { DateTime } from 'luxon'
+import { WarehouseScope, CustomerOrderStatus } from '@pentacore/models'
+import type User from '#models/user'
 import { type SalesIndexRequest } from '@pentacore/validators'
-import { CustomerOrderStatus } from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
-import { DateTime } from 'luxon'
 
 export class SalesService {
   private readonly excludedStatuses = [
@@ -12,22 +13,29 @@ export class SalesService {
     CustomerOrderStatus.FAILED_TRANSIT,
   ]
 
-  async getSales(request: SalesIndexRequest) {
+  async getSales(request: SalesIndexRequest, user: User) {
     try {
       const fromDate = request.fromDate ?? DateTime.now().startOf('month').toJSDate()
       const toDate = request.toDate ?? DateTime.now().toJSDate()
 
+      const allowedWarehouses = user.warehouseAccess ?? null
+      const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+
       logger.info(
-        'SalesService.getSales: Fetching data from %s to %s',
+        'SalesService.getSales: Fetching data from %s to %s for user %s (Restricted: %s)',
         fromDate.toISOString(),
-        toDate.toISOString()
+        toDate.toISOString(),
+        user.id,
+        isRestricted
       )
 
+      const scopingIds = isRestricted ? allowedWarehouses : null
+
       const [summary, timeSeries, productPerformance, stockoutRisk] = await Promise.all([
-        this.getSalesSummary(fromDate, toDate),
-        this.getSalesTimeSeries(fromDate, toDate, request.groupBy),
-        this.getProductPerformance(fromDate, toDate, request.limit),
-        this.getStockoutRisk(),
+        this.getSalesSummary(fromDate, toDate, scopingIds),
+        this.getSalesTimeSeries(fromDate, toDate, scopingIds, request.groupBy),
+        this.getProductPerformance(fromDate, toDate, scopingIds, request.limit),
+        this.getStockoutRisk(scopingIds),
       ])
 
       return {
@@ -46,11 +54,21 @@ export class SalesService {
     }
   }
 
-  private async getSalesSummary(fromDate: Date, toDate: Date) {
+  private async getSalesSummary(
+    fromDate: Date,
+    toDate: Date,
+    allowedWarehouseIds: string[] | null
+  ) {
     try {
-      const result = await db
+      const query = db
         .from('customer_orders as co')
         .whereBetween('co.created_at', [fromDate, toDate])
+
+      if (allowedWarehouseIds) {
+        query.whereIn('co.warehouse_id', allowedWarehouseIds)
+      }
+
+      const result = await query
         .whereNotIn('co.id', (subquery) => {
           subquery
             .from('order_status_histories as osh')
@@ -97,6 +115,7 @@ export class SalesService {
   private async getSalesTimeSeries(
     fromDate: Date,
     toDate: Date,
+    allowedWarehouseIds: string[] | null,
     groupBy: 'day' | 'week' | 'month' = 'day'
   ) {
     try {
@@ -104,11 +123,17 @@ export class SalesService {
         groupBy === 'day' ? 'YYYY-MM-DD' : groupBy === 'week' ? 'IYYY-IW' : 'YYYY-MM'
       const dateExpr = `TO_CHAR(co.created_at, '${dateFormat}')`
 
-      const results = await db
+      const query = db
         .from('customer_orders as co')
         .select(db.raw(`${dateExpr} as date`))
         .select(db.raw('SUM(co.total_amount) as revenue'))
         .whereBetween('co.created_at', [fromDate, toDate])
+
+      if (allowedWarehouseIds) {
+        query.whereIn('co.warehouse_id', allowedWarehouseIds)
+      }
+
+      const results = await query
         .whereNotIn('co.id', (subquery) => {
           subquery
             .from('order_status_histories as osh')
@@ -131,9 +156,14 @@ export class SalesService {
     }
   }
 
-  private async getProductPerformance(fromDate: Date, toDate: Date, limit: number = 20) {
+  private async getProductPerformance(
+    fromDate: Date,
+    toDate: Date,
+    allowedWarehouseIds: string[] | null,
+    limit: number = 20
+  ) {
     try {
-      const results = await db
+      const query = db
         .from('customer_order_items as coi')
         .join('customer_orders as co', 'co.id', 'coi.order_id')
         .join('variations as v', 'v.id', 'coi.variation_id')
@@ -141,6 +171,12 @@ export class SalesService {
         .select(db.raw('SUM(coi.quantity) as quantity_sold'))
         .select(db.raw('SUM(coi.total_amount) as revenue'))
         .whereBetween('co.created_at', [fromDate, toDate])
+
+      if (allowedWarehouseIds) {
+        query.whereIn('co.warehouse_id', allowedWarehouseIds)
+      }
+
+      const results = await query
         .whereNotIn('co.id', (subquery) => {
           subquery
             .from('order_status_histories as osh')
@@ -181,28 +217,40 @@ export class SalesService {
     }
   }
 
-  private async getStockoutRisk() {
+  private async getStockoutRisk(allowedWarehouseIds: string[] | null) {
     try {
       const thirtyDaysAgo = DateTime.now().minus({ days: 30 }).toJSDate()
 
-      const velocityResults = await db
+      const velocityQuery = db
         .from('customer_order_items as coi')
         .join('customer_orders as co', 'co.id', 'coi.order_id')
         .select('coi.variation_id')
         .select(db.raw('SUM(coi.quantity) as total_sold'))
         .where('co.created_at', '>=', thirtyDaysAgo)
-        .groupBy('coi.variation_id')
 
-      const velocities = new Map(
+      if (allowedWarehouseIds) {
+        velocityQuery.whereIn('co.warehouse_id', allowedWarehouseIds)
+      }
+
+      const velocityResults: { variation_id: number; total_sold: string | null }[] =
+        await velocityQuery.groupBy('coi.variation_id')
+
+      const velocities = new Map<number, number>(
         velocityResults.map((v) => [v.variation_id, Number.parseFloat(v.total_sold ?? '0') / 30])
       )
 
-      const stocks = await db
+      const stockQuery = db
         .from('warehouse_stocks as ws')
         .join('variations as v', 'v.id', 'ws.variation_id')
         .select('v.id', 'v.name', 'v.sku')
         .select(db.raw('SUM(ws.good) as current_stock'))
-        .groupBy('v.id', 'v.name', 'v.sku')
+
+      if (allowedWarehouseIds) {
+        stockQuery.whereIn('ws.warehouse_id', allowedWarehouseIds)
+      }
+
+      const stocks: { id: number; name: string; sku: string; current_stock: string | null }[] =
+        await stockQuery.groupBy('v.id', 'v.name', 'v.sku')
 
       return stocks
         .map((s) => {
@@ -216,7 +264,7 @@ export class SalesService {
             daysLeft,
           }
         })
-        .filter((s) => s.daysLeft < 15)
+        .filter((s: { daysLeft: number }) => s.daysLeft < 15)
         .sort((a, b) => a.daysLeft - b.daysLeft)
         .slice(0, 5)
     } catch (error) {

@@ -29,6 +29,7 @@ import {
   OverTheCounterChannelCode,
   SupplyType,
   VirtualAccountChannelCode,
+  WarehouseScope,
   WalletTransactionType,
 } from '@pentacore/models'
 import {
@@ -64,10 +65,27 @@ export class CustomerOrdersService {
     CustomerOrderStatus.FAILED_TRANSIT,
   ])
 
-  async index(request: CustomerOrderIndexRequest) {
-    logger.info({ request }, 'Fetching customer orders with filters')
+  async index(request: CustomerOrderIndexRequest, user: User) {
+    logger.info({ request, userId: user.id }, 'Fetching customer orders with filters')
     const query = CustomerOrder.query()
     const pageSize = 20
+
+    const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+    const allowedIds = user.warehouseAccess
+
+    if (isRestricted) {
+      if (request.warehouseId) {
+        if (!allowedIds.includes(request.warehouseId)) {
+          throw new Error('Access denied to requested warehouse')
+        }
+        query.where('warehouse_id', request.warehouseId)
+      } else {
+        query.whereIn('warehouse_id', allowedIds)
+      }
+    } else if (request.warehouseId) {
+      query.where('warehouse_id', request.warehouseId)
+    }
+
     query
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .preload('warehouse')
@@ -75,14 +93,6 @@ export class CustomerOrdersService {
       .preload('variations')
       .preload('customer')
       .orderBy('created_at', 'desc')
-
-    if (request.userId) {
-      query.where('user_id', request.userId)
-    }
-
-    if (request.warehouseId) {
-      query.where('warehouse_id', request.warehouseId)
-    }
 
     if (request.from) {
       query.where('created_at', '>=', request.from)

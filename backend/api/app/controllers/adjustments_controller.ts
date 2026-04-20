@@ -13,7 +13,7 @@ import { z } from 'zod'
 export default class AdjustmentsController {
   constructor(protected adjustments: AdjustmentsService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ request, response, auth }: HttpContext) {
     logger.info('Retrieving adjustments index', { request, response })
     const validateRequest = AdjustmentIndexRequestSchema.safeParse(request.qs())
 
@@ -22,8 +22,11 @@ export default class AdjustmentsController {
       return response.badRequest(validateRequest.error)
     }
 
+    const user = auth.user!
+    await user.load('warehouses')
+
     try {
-      const adjustments = await this.adjustments.adjustmentsIndex(validateRequest.data)
+      const adjustments = await this.adjustments.adjustmentsIndex(validateRequest.data, user)
 
       logger.info('successfully retrieved adjustments')
       return response.ok(adjustments)

@@ -46,7 +46,7 @@ interface FilterCategory {
     MessageModule,
     SkeletonModule,
   ],
-  providers: [InventoryStore, MessageService, ConfirmationService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './warehouse-configuration-page.html',
   styleUrl: './warehouse-configuration-page.scss',
 })
@@ -89,7 +89,6 @@ export class WarehouseConfigurationPage implements OnInit {
   constructor() {
     effect(() => {
       const q = this.query() ?? '';
-      const warehouseId = this.warehouse_id() ?? null;
       const catId = this.category_id();
       const subCatId = this.sub_category_id();
       const s = this.status() ?? [];
@@ -101,7 +100,6 @@ export class WarehouseConfigurationPage implements OnInit {
       untracked(() => {
         this.store.patch({
           query: q,
-          warehouseId: warehouseId,
           category: catId ? Number(catId) : null,
           subCategory: subCatId ? Number(subCatId) : null,
           status: statusArray.length ? statusArray : null,

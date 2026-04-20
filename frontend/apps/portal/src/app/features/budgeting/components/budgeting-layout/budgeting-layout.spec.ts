@@ -2,6 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { BudgetingLayout } from './budgeting-layout';
 import { provideRouter } from '@angular/router';
+import { Title } from '@angular/platform-browser';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 describe('BudgetingLayout', () => {
   let component: BudgetingLayout;
@@ -10,7 +13,8 @@ describe('BudgetingLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [BudgetingLayout],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideNoopAnimations(), Title],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(BudgetingLayout);

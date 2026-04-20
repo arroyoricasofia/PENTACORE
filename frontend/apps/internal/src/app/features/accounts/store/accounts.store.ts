@@ -38,6 +38,7 @@ interface AccountsState {
   warehouses: string[];
   page: number;
   pageSize: number;
+  refreshTrigger: number;
 }
 
 const initialState: AccountsState = {
@@ -52,6 +53,7 @@ const initialState: AccountsState = {
   warehouses: [],
   page: 1,
   pageSize: 20,
+  refreshTrigger: 0,
 };
 
 export const AccountsStore = signalStore(
@@ -59,36 +61,14 @@ export const AccountsStore = signalStore(
   withState<AccountsState>(initialState),
 
   withComputed((store) => ({
-    apiParams: computed((): InternalGetAccountsRequest => {
+    apiParams: computed((): InternalGetAccountsRequest & { _t: number } => {
       const page = store.page();
       const limit = store.pageSize();
       const search = store.search() || undefined;
       const status = store.status() || undefined;
       const role = store.role().length ? store.role() : undefined;
       const scope = store.scope();
-
-      if (scope === WarehouseScope.ALL) {
-        return {
-          page,
-          limit,
-          search,
-          status,
-          role,
-          scope: WarehouseScope.ALL,
-        };
-      }
-
-      if (scope === WarehouseScope.SPECIFIC) {
-        return {
-          page,
-          limit,
-          search,
-          status,
-          role,
-          scope: WarehouseScope.SPECIFIC,
-          warehouses: store.warehouses(),
-        };
-      }
+      const _t = store.refreshTrigger();
 
       return {
         page,
@@ -96,6 +76,9 @@ export const AccountsStore = signalStore(
         search,
         status,
         role,
+        scope: scope || undefined,
+        warehouses: scope === WarehouseScope.SPECIFIC ? store.warehouses() : undefined,
+        _t
       };
     }),
 
@@ -105,110 +88,92 @@ export const AccountsStore = signalStore(
     lastPage: computed(() => store.meta()?.lastPage ?? 1),
   })),
 
-  withMethods((store, api = inject(AccountsApiService)) => ({
-    setSearch: (search: string) => patchState(store, { search, page: 1 }),
-    setStatus: (status: string | null) => patchState(store, { status, page: 1 }),
-    setRole: (role: number[]) => patchState(store, { role, page: 1 }),
-    setScope: (scope: WarehouseScope | null) => patchState(store, { scope, page: 1 }),
-    setWarehouses: (warehouses: string[]) => patchState(store, { warehouses, page: 1 }),
-    setPage: (page: number) => patchState(store, { page }),
-    setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
-    resetFilters: () => patchState(store, { ...initialState }),
+  withMethods((store, api = inject(AccountsApiService)) => {
+    const reload = () => patchState(store, (state) => ({ refreshTrigger: state.refreshTrigger + 1 }));
+    
+    return {
+      setSearch: (search: string) => patchState(store, { search, page: 1 }),
+      setStatus: (status: string | null) => patchState(store, { status, page: 1 }),
+      setRole: (role: number[]) => patchState(store, { role, page: 1 }),
+      setScope: (scope: WarehouseScope | null) => patchState(store, { scope, page: 1 }),
+      setWarehouses: (warehouses: string[]) => patchState(store, { warehouses, page: 1 }),
+      setPage: (page: number) => patchState(store, { page }),
+      setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
+      resetFilters: () => patchState(store, { ...initialState }),
 
-    reload: () => {
-      patchState(store, { loading: true, error: null });
-      api.getAccounts(store.apiParams()).subscribe({
-        next: (response) => {
-          patchState(store, {
-            accounts: response.data,
-            meta: response.meta,
-            loading: false,
-          });
-        },
-        error: (err: unknown) => {
-          console.error('[AccountsStore] reload error:', err);
-          patchState(store, {
-            loading: false,
-            error: (err as { message?: string }).message || 'Failed to load accounts',
-          });
-        },
-      });
-    },
+      reload,
 
-    load: rxMethod<InternalGetAccountsRequest>(
-      pipe(
-        debounceTime(250),
-        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
-        tap(() => patchState(store, { loading: true, error: null })),
-        switchMap((params) =>
-          api.getAccounts(params).pipe(
-            tapResponse({
-              next: (response) => {
-                patchState(store, {
-                  accounts: response.data,
-                  meta: response.meta,
-                  loading: false,
-                });
-              },
-              error: (err: unknown) => {
-                console.error('[AccountsStore] load error:', err);
-                patchState(store, {
-                  loading: false,
-                  error: (err as { message?: string }).message || 'Failed to load accounts',
-                });
-              },
-            })
+      load: rxMethod<InternalGetAccountsRequest>(
+        pipe(
+          debounceTime(250),
+          distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+          tap(() => patchState(store, { loading: true, error: null })),
+          switchMap((params) =>
+            api.getAccounts(params).pipe(
+              tapResponse({
+                next: (response) => {
+                  patchState(store, {
+                    accounts: response.data,
+                    meta: response.meta,
+                    loading: false,
+                  });
+                },
+                error: (err: unknown) => {
+                  console.error('[AccountsStore] load error:', err);
+                  patchState(store, {
+                    loading: false,
+                    error: (err as { message?: string }).message || 'Failed to load accounts',
+                  });
+                },
+              })
+            )
           )
         )
-      )
-    ),
+      ),
 
-    activate: rxMethod<string>(
-      pipe(
-        tap(() => patchState(store, { loading: true })),
-        switchMap((id) =>
-          api.setActive(id).pipe(
-            tapResponse({
-              next: () => {
-                patchState(store, { loading: false });
-                api.getAccounts(store.apiParams()).subscribe({
-                  next: (res) => patchState(store, { accounts: res.data, meta: res.meta }),
-                });
-              },
-              error: (err: unknown) => patchState(store, { loading: false, error: (err as { message?: string }).message }),
-            })
+      activate: rxMethod<string>(
+        pipe(
+          tap(() => patchState(store, { loading: true })),
+          switchMap((id) =>
+            api.setActive(id).pipe(
+              tapResponse({
+                next: () => {
+                  patchState(store, { loading: false });
+                  reload();
+                },
+                error: (err: unknown) => patchState(store, { loading: false, error: (err as { message?: string }).message }),
+              })
+            )
           )
         )
-      )
-    ),
+      ),
 
-    deactivate: rxMethod<string>(
-      pipe(
-        tap(() => patchState(store, { loading: true })),
-        switchMap((id) =>
-          api.setInactive(id).pipe(
-            tapResponse({
-              next: () => {
-                patchState(store, { loading: false });
-                api.getAccounts(store.apiParams()).subscribe({
-                  next: (res) => patchState(store, { accounts: res.data, meta: res.meta }),
-                });
-              },
-              error: (err: unknown) => patchState(store, { loading: false, error: (err as { message?: string }).message }),
-            })
+      deactivate: rxMethod<string>(
+        pipe(
+          tap(() => patchState(store, { loading: true })),
+          switchMap((id) =>
+            api.setInactive(id).pipe(
+              tapResponse({
+                next: () => {
+                  patchState(store, { loading: false });
+                  reload();
+                },
+                error: (err: unknown) => patchState(store, { loading: false, error: (err as { message?: string }).message }),
+              })
+            )
           )
         )
-      )
-    ),
+      ),
 
-    resetPassword: (id: string) => {
-      patchState(store, { loading: true });
-      return api.resetPassword(id).pipe(
-        tap({
-          next: () => patchState(store, { loading: false }),
-          error: (err: unknown) => patchState(store, { loading: false, error: (err as { message?: string }).message })
-        })
-      );
-    }
-  }))
+      resetPassword: (id: string) => {
+        patchState(store, { loading: true });
+        return api.resetPassword(id).pipe(
+          tap({
+            next: () => patchState(store, { loading: false }),
+            error: (err: unknown) => patchState(store, { loading: false, error: (err as { message?: string }).message })
+          })
+        );
+      }
+    };
+  })
 );

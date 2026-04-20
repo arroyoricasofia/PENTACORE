@@ -8,16 +8,36 @@ import { inject } from '@adonisjs/core'
 import InventorySnapshotService from '#services/inventory_snapshot_service'
 import WarehouseStock from '#models/warehouse_stock'
 import StockMovement from '#models/stock_movement'
-import { InventoryStatus, ProductType } from '@pentacore/models'
+import { InventoryStatus, ProductType, WarehouseScope } from '@pentacore/models'
+import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
 
 @inject()
 export default class InventoriesService {
   constructor(protected inventorySnapshots: InventorySnapshotService) {}
 
-  async inventoryIndex(warehouseId: string | null, request: InventoryIndexRequest) {
+  async inventoryIndex(warehouseId: string | null, request: InventoryIndexRequest, user: User) {
     const requestedWarehouseId = warehouseId ?? request.warehouseId ?? null
     const isGlobalView = !requestedWarehouseId || requestedWarehouseId === 'all'
+
+    // ── Warehouse Scoping Enforcement ───────────────────────────────────
+    const allowedWarehouses = user.warehouseAccess ?? null
+    const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+
+    if (isRestricted) {
+      if (isGlobalView) {
+        logger.info(
+          'User restricted to specific warehouses, aggregating allowed list',
+          allowedWarehouses
+        )
+      } else if (!allowedWarehouses.includes(requestedWarehouseId!)) {
+        logger.warn('User attempted to access unauthorized warehouse', {
+          userId: user.id,
+          warehouseId: requestedWarehouseId,
+        })
+        throw new Error('Access denied to this warehouse')
+      }
+    }
 
     logger.info('Fetching inventory', {
       requestedWarehouseId,
@@ -32,7 +52,7 @@ export default class InventoriesService {
 
     if (isGlobalView) {
       logger.info('No warehouse specified, aggregating inventory across all warehouses')
-      return this.getGlobalInventoryIndex(request)
+      return this.getGlobalInventoryIndex(request, isRestricted ? allowedWarehouses : null)
     }
 
     logger.info('No date provided, fetching current inventory stocks')
@@ -191,12 +211,21 @@ export default class InventoriesService {
     }
   }
 
-  private async getGlobalInventoryIndex(request: InventoryIndexRequest) {
-    const stocks = await WarehouseStock.query().preload('variation', (variationQuery) => {
+  private async getGlobalInventoryIndex(
+    request: InventoryIndexRequest,
+    allowedWarehouseIds: string[] | null
+  ) {
+    const query = WarehouseStock.query().preload('variation', (variationQuery) => {
       variationQuery.select('id', 'name', 'sku', 'productId').preload('product', (productQuery) => {
         productQuery.select('id', 'name', 'type', 'categoryId', 'subCategoryId')
       })
     })
+
+    if (allowedWarehouseIds) {
+      query.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    const stocks = await query
 
     const aggregatedMap = new Map<number, WarehouseStock>()
 

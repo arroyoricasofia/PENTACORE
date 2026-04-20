@@ -9,7 +9,7 @@ import { z } from 'zod'
 export default class InventoryOrdersController {
   constructor(protected inventoryOrders: InventoryOrdersService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ request, response, auth }: HttpContext) {
     logger.info('Fetching inventory orders with query parameters', request.qs())
     const validateRequest = InventoryOrderIndexRequestSchema.safeParse(request.qs())
 
@@ -18,9 +18,12 @@ export default class InventoryOrdersController {
       return response.badRequest(validateRequest.error)
     }
 
+    const user = auth.user!
+    await user.load('warehouses')
+
     const [inventoryOrders, pendingCount] = await Promise.all([
-      this.inventoryOrders.inventoryOrdersIndex(validateRequest.data),
-      this.inventoryOrders.getPendingCount(),
+      this.inventoryOrders.inventoryOrdersIndex(validateRequest.data, user),
+      this.inventoryOrders.getPendingCount(user),
     ])
 
     const serialized = inventoryOrders.toJSON()

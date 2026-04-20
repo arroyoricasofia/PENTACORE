@@ -126,6 +126,23 @@
   }
 }
 
+.dialog-skeleton {
+  padding: 1rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  .skeleton-section {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.dialog-footer-content {
+  padding: 1rem 1.5rem 1.5rem;
+  border-top: 1px solid var(--p-grey-100);
+}
+
 .dialog-footer {
   padding-top: 0.75rem;
 }

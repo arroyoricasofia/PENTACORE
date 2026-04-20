@@ -16,16 +16,23 @@
     </nav>
 
     <div class="headerControls">
-      <p-select
-        [options]="warehouses()"
-        optionLabel="name"
-        optionValue="id"
-        [(ngModel)]="selectedWarehouseId"
-        (ngModelChange)="onWarehouseChange()"
-        [style]="{ width: '220px' }"
-        placeholder="Select Warehouse"
-        [showClear]="true"
-      />
+      @if (warehouses().length > 1) {
+        <p-select
+          [options]="warehouses()"
+          optionLabel="name"
+          optionValue="id"
+          [(ngModel)]="selectedWarehouseId"
+          (ngModelChange)="onWarehouseChange()"
+          [style]="{ width: '220px' }"
+          placeholder="Select Warehouse"
+          [showClear]="true"
+        />
+      } @else if (warehouses().length === 1) {
+        <div class="activeWarehouseLabel">
+          <span class="labelPrefix">Warehouse:</span>
+          <span class="labelValue">{{ selectedWarehouseName() }}</span>
+        </div>
+      }
     </div>
   </div>
 

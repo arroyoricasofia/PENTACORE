@@ -11,6 +11,7 @@ import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { MessageService, ConfirmationService, Confirmation } from 'primeng/api';
 import { SupplyType } from '@pentacore/models';
+import { Title } from '@angular/platform-browser';
 
 describe('CreateReceivingPage', () => {
   let component: CreateReceivingPage;
@@ -49,6 +50,7 @@ describe('CreateReceivingPage', () => {
         { provide: InventoryApiService, useValue: mockInventoryApi },
         { provide: MessageService, useValue: mockMessageService },
         { provide: ConfirmationService, useValue: mockConfirmationService },
+        Title,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

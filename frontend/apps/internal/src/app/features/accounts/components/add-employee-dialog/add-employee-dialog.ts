@@ -14,6 +14,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
 import { WarehouseScope, Warehouse, User } from '@pentacore/models';
 import { HttpClient } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
@@ -44,6 +45,7 @@ export interface EmployeeData {
     RadioButtonModule,
     DividerModule,
     MessageModule,
+    SkeletonModule,
   ],
   templateUrl: './add-employee-dialog.html',
   styleUrl: './add-employee-dialog.scss',
@@ -64,6 +66,7 @@ export class AddEmployeeDialog implements OnChanges {
 
   roleOptions = signal<{ label: string; value: number }[]>([]);
   warehouseOptions = signal<{ label: string; value: string }[]>([]);
+  loading = signal(false);
 
   get isEditMode(): boolean {
     return this.mode() === 'edit';
@@ -124,12 +127,14 @@ export class AddEmployeeDialog implements OnChanges {
     this.isCreated.set(false);
     this.generatedPassword.set(null);
     this.form = this.buildForm();
+    this.loading.set(true);
     
     forkJoin({
       roles: this.rolesApi.getAll(),
       warehouses: this.http.get<Warehouse[]>('warehouses')
     }).subscribe({
       next: ({ roles, warehouses }) => {
+        this.loading.set(false);
         this.roleOptions.set(
           roles.map(r => ({ label: r.roleName, value: r.id }))
         );
@@ -143,6 +148,7 @@ export class AddEmployeeDialog implements OnChanges {
         }
       },
       error: () => {
+        this.loading.set(false);
         this.roleOptions.set([]);
         this.warehouseOptions.set([]);
       }
@@ -266,9 +272,15 @@ export class AddEmployeeDialog implements OnChanges {
   const warehouse$ = this.accountsApi.updateWarehousePermission(data.id, { scope, warehouses });
 
   forkJoin([basicInfo$, role$, warehouse$]).subscribe({
-    next: ([basicRes]) => {
+    next: ([basicRes, roleRes, warehouseRes]) => {
       this.submitting.set(false);
-      this.employeeUpdated.emit(basicRes);
+      // Merge results to get the most complete user state
+      const updatedEmployee = {
+        ...basicRes,
+        roles: roleRes.roles,
+        warehouseAccess: warehouseRes.warehouseAccess
+      };
+      this.employeeUpdated.emit(updatedEmployee);
       this.visible.set(false);
     },
     error: (err) => {

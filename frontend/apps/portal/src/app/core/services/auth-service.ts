@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
 import { switchMap, tap } from 'rxjs'
-import { User } from '@pentacore/models'
+import { PermissionAction, User, WarehouseScope } from '@pentacore/models'
 import { ChangePasswordRequest, LoginRequest } from '@pentacore/validators'
 import { AuthApiService } from '../../features/auth/services/auth-api'
 
@@ -18,6 +18,12 @@ export class AuthService {
     const u = this._currentUser()
     return u ? `${u.firstName} ${u.lastName}` : null
   })
+  warehouseScope = computed(() => this._currentUser()?.warehouseScope ?? WarehouseScope.ALL)
+  warehouseAccess = computed(() => this._currentUser()?.warehouseAccess ?? [])
+  isWarehouseRestricted = computed(() => this.warehouseScope() === WarehouseScope.SPECIFIC)
+  allowedWarehouseIds = computed(() => 
+    this.isWarehouseRestricted() ? this.warehouseAccess() : null
+  )
 
   initApp() {
     return this.authApi.getCsrfToken().pipe(switchMap(() => this.checkAuth()))
@@ -48,5 +54,14 @@ export class AuthService {
       const type = this._currentUser()?.userType
       return type ? roles.includes(type) : false
     })
+  }
+
+  hasPermission(action: PermissionAction): boolean {
+    const user = this._currentUser()
+    if (!user || !user.roles) return false
+
+    return user.roles.some((role) =>
+      role.permissions?.some((permission) => permission.name === action)
+    )
   }
 }

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, ViewChild } from '@angular/core';
+import { Component, effect, inject, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -54,6 +54,15 @@ export class RolesPage implements OnInit, OnDestroy {
   
   warehouseAccess: 'all' | 'specific' = 'all';
   warehouses: Record<string, boolean> = { A: true, B: false, C: false };
+
+  constructor() {
+    effect(() => {
+      const role = this.store.selectedRole();
+      if (role) {
+        this.syncPermissionState();
+      }
+    });
+  }
 
   private readonly searchSubject = new Subject<string>();
   private searchSub?: Subscription;

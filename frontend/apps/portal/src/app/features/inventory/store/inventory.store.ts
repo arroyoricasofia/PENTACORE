@@ -6,6 +6,7 @@ import {
   withComputed,
   withMethods,
   withState,
+  withHooks,
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
@@ -17,6 +18,7 @@ import {
   tap,
 } from 'rxjs';
 import { InventoryApiService } from '../services/inventory-api';
+import { AuthService } from '../../../core/services/auth-service';
 import {Inventory, InventoryReportTime, InventoryStatus, Meta, ProductType} from '@pentacore/models';
 import { InventoryIndexRequestRaw, InventoryUpdateThresholdRequest } from '@pentacore/validators';
 
@@ -205,5 +207,16 @@ export const InventoryStore = signalStore(
         )
       )
     ),
-  }))
+  })),
+
+  withHooks({
+    onInit(store, auth = inject(AuthService)) {
+      if (auth.isWarehouseRestricted() && !store.warehouseId()) {
+        const allowed = auth.allowedWarehouseIds();
+        if (allowed && allowed.length > 0) {
+          patchState(store, { warehouseId: allowed[0] });
+        }
+      }
+    },
+  })
 );

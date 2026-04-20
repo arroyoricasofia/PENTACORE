@@ -8,9 +8,19 @@ import {AuthService} from '../../../../core/services/auth-service';
 import {Message} from 'primeng/message';
 import { Title } from '@angular/platform-browser';
 
+import { CheckboxModule } from 'primeng/checkbox';
+
 @Component({
   selector: 'app-login-page',
-  imports: [ButtonModule, InputTextModule, PasswordModule, Message, ReactiveFormsModule],
+  standalone: true,
+  imports: [
+    ButtonModule,
+    InputTextModule,
+    PasswordModule,
+    Message,
+    ReactiveFormsModule,
+    CheckboxModule,
+  ],
   templateUrl: './login-page.html',
   styleUrls: ['./login-page.scss'],
 })
@@ -26,9 +36,11 @@ export class LoginPage implements OnInit {
   form: FormGroup<{
     email: FormControl<string>;
     password: FormControl<string>;
+    rememberMe: FormControl<boolean>;
   }> = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
+    rememberMe: [false],
   });
 
   get emailControl(): FormControl<string> {
@@ -49,21 +61,21 @@ export class LoginPage implements OnInit {
     this.loading.set(true);
     this.serverError.set(null);
 
-    const { email, password } = this.form.getRawValue();
+    const { email, password, rememberMe } = this.form.getRawValue();
     this.auth
       .login({
         email,
         password,
-        rememberMe: false,
+        rememberMe,
       })
       .subscribe({
         next: () => {
           this.loading.set(false);
           this.router.navigate(['dashboard']);
         },
-        error: () => {
+        error: (err) => {
           this.loading.set(false);
-          this.serverError.set('An Error Occurred, please try again');
+          this.serverError.set(err.error?.message || 'An error occurred, please try again');
         },
       });
   }

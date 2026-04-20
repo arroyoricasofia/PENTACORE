@@ -36,21 +36,23 @@
     <div class="toolbarRight">
       <!-- Filter and Sort Buttons Removed -->
 
-      <p-select
-        [options]="warehouseOptions"
-        [(ngModel)]="selectedWarehouse"
-        optionLabel="label"
-        optionValue="value"
-        (ngModelChange)="applyFilters()"
-        class="warehouseSelect"
-      >
-        <ng-template #selectedItem let-item>
-          <div class="warehouseBtnContent">
-            <i class="pi pi-building"></i>
-            <span>{{ item?.label }}</span>
-          </div>
-        </ng-template>
-      </p-select>
+      @if (warehouseOptions.length > 1) {
+        <p-select
+          [options]="warehouseOptions"
+          [(ngModel)]="selectedWarehouse"
+          optionLabel="label"
+          optionValue="value"
+          (ngModelChange)="applyFilters()"
+          class="warehouseSelect"
+        >
+          <ng-template #selectedItem let-item>
+            <div class="warehouseBtnContent">
+              <i class="pi pi-building"></i>
+              <span>{{ item?.label }}</span>
+            </div>
+          </ng-template>
+        </p-select>
+      }
     </div>
   </div>
 
