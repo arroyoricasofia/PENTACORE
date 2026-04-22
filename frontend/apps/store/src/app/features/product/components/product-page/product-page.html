@@ -95,9 +95,12 @@
             <i class="pi pi-inbox"></i> Available for order
           </p>
         } @else {
-          <p class="stock-status">{{ store.currentStock() }} stocks available</p>
+          <p class="stock-status">
+            <i class="pi pi-check-circle" [class.out-of-stock]="store.currentStock() <= 0"></i>
+            {{ store.currentStock() }} items available
+          </p>
         }
-        <h2 class="price-tag">Php {{ store.totalPrice() / store.quantity() | number: '1.2-2' }}</h2>
+        <h2 class="price-tag">Php {{ store.unitPrice() | number: '1.2-2' }}</h2>
         
         <div class="selection-area">
           @for (attr of product.attributes; track attr.name) {
@@ -129,6 +132,12 @@
               incrementButtonIcon="pi pi-plus"
               [min]="1"
             />
+            @if (store.product()?.type !== 'slow moving' && store.quantity() > store.currentStock()) {
+              <div class="backorder-warning">
+                <i class="pi pi-info-circle"></i>
+                <span>Note: Some items are on backorder. Expect a longer delivery time.</span>
+              </div>
+            }
           </div>
         </div>
 

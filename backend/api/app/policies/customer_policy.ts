@@ -10,7 +10,7 @@ export default class CustomerPolicy extends AppBasePolicy {
       return baseResult
     }
 
-    if (user?.userType !== UserType.CUSTOMER && user?.userType !== UserType.GUEST_CUSTOMER) {
+    if (user?.userType !== UserType.CUSTOMER) {
       return false
     }
 

@@ -36,6 +36,33 @@ globalThis.ResizeObserver = class ResizeObserver {
   }
 };
 
+// Mock IntersectionObserver
+class MockIntersectionObserver implements IntersectionObserver {
+  readonly root: Element | Document | null = null;
+  readonly rootMargin = '0px';
+  readonly thresholds: number[] = [];
+
+  constructor(
+    private readonly _callback: IntersectionObserverCallback,
+    private readonly _options?: IntersectionObserverInit
+  ) {}
+
+  observe() {
+    /* noop */
+  }
+  unobserve() {
+    /* noop */
+  }
+  disconnect() {
+    /* noop */
+  }
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+
+globalThis.IntersectionObserver = MockIntersectionObserver;
+
 // Mock EventSource (@adonisjs/transmit-client needs this in browser-like test env)
 if (!('EventSource' in globalThis)) {
   class MockEventSource {

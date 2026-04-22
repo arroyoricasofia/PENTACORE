@@ -1433,6 +1433,7 @@ export class PurchaseRequisitionSchema extends BaseModel {
     'id',
     'name',
     'warehouseId',
+    'pdfPath',
     'createdBy',
     'note',
     'status',
@@ -1446,6 +1447,8 @@ export class PurchaseRequisitionSchema extends BaseModel {
   declare name: string | null
   @column()
   declare warehouseId: string | null
+  @column()
+  declare pdfPath: string | null
   @column()
   declare createdBy: string
   @column()

@@ -104,31 +104,24 @@ export default class InventoriesService {
 
     const summaryQuery = await summaryQueryBuilder
       .select([
-        // needs_fulfillment: any product type with stock < 0
         db.raw(
           `count(case when warehouse_stocks.is_active = true and ${avail} < 0 then 1 end) as needs_fulfillment`
         ),
-        // slow_moving: active slow-moving with stock >= 0
         db.raw(
           `count(case when warehouse_stocks.is_active = true and ${isSlow} and ${avail} >= 0 then 1 end) as slow_moving`
         ),
-        // in_stock: fast-moving, active, above low_stock_level
         db.raw(
           `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > warehouse_stocks.low_stock_level then 1 end) as in_stock`
         ),
-        // low_stock: fast-moving, active, above critical but within low_stock_level
         db.raw(
           `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > warehouse_stocks.critical_level and ${avail} <= warehouse_stocks.low_stock_level then 1 end) as low_stock`
         ),
-        // critical: fast-moving, active, above 0 but within critical_level
         db.raw(
           `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > 0 and ${avail} <= warehouse_stocks.critical_level then 1 end) as critical`
         ),
-        // out_of_stock: fast-moving, active, exactly 0
         db.raw(
           `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} = 0 then 1 end) as out_of_stock`
         ),
-        // inactive
         db.raw('count(case when warehouse_stocks.is_active = false then 1 end) as inactive'),
       ])
       .first()

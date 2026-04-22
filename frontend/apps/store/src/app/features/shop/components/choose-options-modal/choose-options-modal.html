@@ -14,8 +14,9 @@
       <div class="product-header">
         <div class="product-thumbnail">
           <img
-            [src]="product.thumbnail?.imageUrl || 'assets/placeholder.png'"
+            [src]="displayImage"
             [alt]="product.name"
+            onerror="this.src='assets/placeholder.png'"
           />
         </div>
         <div class="product-info">
@@ -23,6 +24,10 @@
           <p class="base-price">
             Php {{ (selectedVariation?.price ?? product.defaultVariation?.price ?? 0) | number: '1.2-2' }}/ea
           </p>
+          <div class="availability-status" [class.out-of-stock]="(selectedVariation?.maxStockQuantity ?? 0) <= 0">
+            <i class="pi pi-check-circle"></i>
+            {{ (selectedVariation?.maxStockQuantity ?? 0) }} items available
+          </div>
         </div>
       </div>
 
@@ -53,16 +58,30 @@
         </div>
       }
 
+      <div class="availability-status" [class.out-of-stock]="(selectedVariation?.maxStockQuantity ?? 0) <= 0">
+        <i class="pi" [class.pi-check-circle]="(selectedVariation?.maxStockQuantity ?? 0) > 0" [class.pi-times-circle]="(selectedVariation?.maxStockQuantity ?? 0) <= 0"></i>
+        {{ (selectedVariation?.maxStockQuantity ?? 0) > 0 ? (selectedVariation?.maxStockQuantity ?? 0) + ' items available' : 'Out of stock' }}
+      </div>
+
       <div class="variation-group">
         <span class="group-label">Quantity</span>
-        <div class="quantity-stepper">
-          <button class="stepper-btn" (click)="decrement()" [disabled]="quantity <= 1">
-            <i class="pi pi-minus"></i>
-          </button>
-          <span class="quantity-value">{{ quantity }}</span>
-          <button class="stepper-btn" (click)="increment()">
-            <i class="pi pi-plus"></i>
-          </button>
+        <div class="quantity-input-container">
+          <p-inputNumber
+            [(ngModel)]="quantity"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            class="centered-input"
+            decrementButtonIcon="pi pi-minus"
+            incrementButtonIcon="pi pi-plus"
+            [min]="1"
+            [fluid]="true"
+          />
+          @if (product.type !== 'slow moving' && quantity > (selectedVariation?.maxStockQuantity ?? 0)) {
+            <div class="backorder-warning">
+              <i class="pi pi-info-circle"></i>
+              <span>Note: Some items are on backorder. Expect a longer delivery time.</span>
+            </div>
+          }
         </div>
       </div>
 

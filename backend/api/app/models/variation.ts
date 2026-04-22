@@ -75,6 +75,12 @@ export default class Variation extends BaseModel {
     return this.stocks.reduce((sum, s) => sum + (Number(s.good) || 0), 0)
   }
 
+  @computed()
+  get maxStockQuantity(): number {
+    if (!this.stocks || this.stocks.length === 0) return 0
+    return Math.max(...this.stocks.map((s) => Number(s.good) || 0))
+  }
+
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')
   })

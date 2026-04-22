@@ -55,6 +55,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
 
   isLoading = false;
   isCancelling = false;
+  isDownloading = false;
   loadError: string | null = null;
 
   ngOnInit(): void {
@@ -188,5 +189,37 @@ export class PurchaseOrderDetailsPage implements OnInit {
     if (this.requisitionId) {
       this.loadRequisition(this.requisitionId);
     }
+  }
+
+  onDownloadPdf(): void {
+    if (!this.requisitionId || this.isDownloading) return;
+
+    this.isDownloading = true;
+    this.apiService
+      .downloadRequisition(this.requisitionId)
+      .pipe(
+        timeout(30000),
+        finalize(() => {
+          this.isDownloading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (blob) => {
+          const url = window.URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = `${this.requisition?.name || 'purchase-requisition'}.pdf`;
+          anchor.click();
+          window.URL.revokeObjectURL(url);
+        },
+        error: (err) => {
+          let detail = 'Failed to download PDF.';
+          if (err?.name === 'TimeoutError') {
+            detail = 'The PDF generation timed out. Please try again.';
+          }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
+        },
+      });
   }
 }

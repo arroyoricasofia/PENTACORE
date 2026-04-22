@@ -137,6 +137,7 @@ export type ScannedRoutes = {
     'purchase_requisitions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_requisitions.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_requisitions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase_requisitions.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.store': { paramsTuple?: []; params?: {} }
     'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -290,6 +291,7 @@ export type ScannedRoutes = {
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_requisitions.index': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase_requisitions.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
@@ -373,6 +375,7 @@ export type ScannedRoutes = {
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_requisitions.index': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase_requisitions.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }

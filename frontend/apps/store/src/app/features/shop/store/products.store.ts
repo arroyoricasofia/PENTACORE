@@ -32,6 +32,7 @@ export interface ProductsState {
   page: number;
   pageSize: number;
   status: ProductStatus[];
+  isAppending: boolean;
 }
 
 const initialState: ProductsState = {
@@ -45,6 +46,7 @@ const initialState: ProductsState = {
   page: 1,
   pageSize: 10,
   status: [] as ProductStatus[],
+  isAppending: false,
 };
 
 export const ProductsStore = signalStore(
@@ -80,6 +82,13 @@ export const ProductsStore = signalStore(
     setSubCategory: (subCategory: string | null) => patchState(store, { subCategory, page: 1 }),
     setPage: (page: number) => patchState(store, { page }),
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
+    loadMore: () => {
+      const currentPage = store.page();
+      const lastPage = store.meta()?.lastPage ?? 1;
+      if (currentPage < lastPage && !store.loading()) {
+        patchState(store, { page: currentPage + 1, isAppending: true });
+      }
+    },
     resetFilters: () => patchState(store, { ...initialState }),
 
     load: rxMethod<{ params: ProductIndexParamsRaw }>(
@@ -91,10 +100,15 @@ export const ProductsStore = signalStore(
           api.getAll(params).pipe(
             tapResponse({
               next: (response) => {
+                const products = store.isAppending()
+                  ? [...store.products(), ...(response.products ?? [])]
+                  : (response.products ?? []);
+
                 patchState(store, {
-                  products: response.products ?? [],
+                  products,
                   meta: response.meta,
                   loading: false,
+                  isAppending: false,
                   error: null,
                 });
               },

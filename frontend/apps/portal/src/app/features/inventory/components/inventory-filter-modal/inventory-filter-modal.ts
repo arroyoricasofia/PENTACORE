@@ -57,6 +57,7 @@ export class InventoryFilterModal implements OnInit, OnChanges {
     this.statuses = [
       { key: InventoryStatus.NEEDS_FULFILLMENT, name: 'Needs Fulfillment' },
       { key: InventoryStatus.IN_STOCK, name: 'In Stock' },
+      { key: InventoryStatus.SLOW_MOVING, name: 'Slow Moving' },
       { key: InventoryStatus.LOW_STOCK, name: 'Low Stock' },
       { key: InventoryStatus.OUT_OF_STOCK, name: 'Out of Stock' },
       { key: InventoryStatus.CRITICAL, name: 'Critical' },
@@ -79,7 +80,7 @@ export class InventoryFilterModal implements OnInit, OnChanges {
     } else {
       this.selectedCategory = null;
     }
-    
+
     if (this.activeStatuses) {
       this.selectedStatuses = this.statuses.filter((s) => this.activeStatuses.includes(s.key));
     } else {

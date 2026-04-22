@@ -51,4 +51,10 @@ export class PurchaseRequisitionsApiService {
   cancelRequisition(id: string): Observable<void> {
     return this.http.delete<void>(`${this.endpoint}/${id}`);
   }
+
+  downloadRequisition(id: string): Observable<Blob> {
+    return this.http.get(`${this.endpoint}/${id}/download`, {
+      responseType: 'blob',
+    });
+  }
 }

@@ -62,14 +62,13 @@
   </div>
 
   <!-- Table -->
-  <div class="tableWrapper">
+  <div class="tableWrapper" (scroll)="onTableScroll($event)">
     <table class="inventoryTable">
       <thead>
         <tr class="tableHeader">
           <th class="checkCol">
           </th>
           <th class="colProduct">Product</th>
-          <th class="colAlert">Alert Level</th>
           <th class="colStock">Current Stock</th>
           <th class="colOrder">Needed</th>
           <th class="colStatus">Status</th>
@@ -79,14 +78,14 @@
       <tbody>
         @if (loading) {
           <tr>
-            <td colspan="7" class="emptyState">
+            <td colspan="6" class="emptyState">
               <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
               <p>Loading inventory...</p>
             </td>
           </tr>
         } @else if (filteredItems.length === 0) {
           <tr>
-            <td colspan="7" class="emptyState">No items found.</td>
+            <td colspan="6" class="emptyState">No items found.</td>
           </tr>
         } @else {
           @for (item of filteredItems; track item.id) {
@@ -99,7 +98,6 @@
                 <p class="itemVariant">{{ item.variant }}</p>
                 <p class="itemSku">{{ item.sku }}</p>
               </td>
-              <td class="colAlert">{{ item.alertLevel }} units</td>
               <td class="colStock">{{ getDisplayStock(item) }}</td>
               <td class="colOrder">
                 @if (item.orderAmount) {
@@ -125,6 +123,25 @@
       </tbody>
     </table>
   </div>
+
+  @if (!loading && hasMore) {
+    <div class="loadMoreRow">
+      <p-button
+        label="Load More"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="loadNextPage()"
+        [loading]="isLoadingMore"
+        [disabled]="isLoadingMore"
+      />
+    </div>
+  }
+
+  @if (isLoadingMore) {
+    <div class="loadMoreHint" aria-live="polite">
+      Loading more items...
+    </div>
+  }
 
   <!-- Footer -->
   <ng-template #footer>

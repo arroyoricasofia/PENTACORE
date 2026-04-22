@@ -109,19 +109,22 @@
   width: 40px;
 }
 .colProduct {
-  width: 32%;
+  width: 28%;
+}
+.colAlert {
+  width: 12%;
 }
 .colStock {
-  width: 12%;
+  width: 10%;
 }
 .colOrder {
-  width: 14%;
+  width: 12%;
 }
 .colStatus {
-  width: 14%;
+  width: 16%;
 }
 .colUnit {
-  width: 12%;
+  width: 8%;
 }
 
 .tableRow {
@@ -218,3 +221,17 @@
   font-size: 0.875rem;
   padding: 2rem !important;
 }
+
+.loadMoreRow {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 1rem 0.25rem;
+}
+
+.loadMoreHint {
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.8rem;
+  padding: 0 1rem 0.4rem;
+}
+

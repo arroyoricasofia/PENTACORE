@@ -36,10 +36,6 @@ export class OrdersDashboardPage implements OnInit {
     this.store.startConversationStream();
   }
 
-  onCreateQuotation(): void {
-    this.router.navigate(['orders', 'create'], { queryParams: { openSearch: 'true' } });
-  }
-
   onView(type: string): void {
     console.log(`Navigating to view details for: ${type}`);
   }

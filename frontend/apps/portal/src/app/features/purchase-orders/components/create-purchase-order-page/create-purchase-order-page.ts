@@ -229,7 +229,7 @@ export class CreatePurchaseOrderPage implements OnInit {
         productName: item.productName,
         variant: item.variant,
         sku: item.sku,
-        amount: 0,
+        amount: item.orderAmount ?? item.amount ?? 0,
         unit: item.unit,
         destinationStock: {
           good: item.stockGood ?? item.currentStock ?? 0,

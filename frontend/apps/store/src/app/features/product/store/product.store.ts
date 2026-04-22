@@ -76,16 +76,21 @@ export const ProductStore = signalStore(
     currentStock: computed(() => {
       const v = store.currentVariation();
       if (v) {
-        return v.stocks?.reduce((sum, s) => sum + (Number(s.good) || 0), 0) || 0;
+        return v.maxStockQuantity ?? 0;
       }
+      return store.product()?.stock ?? 0;
+    }),
+    unitPrice: computed(() => {
       const p = store.product();
-      return p?.stock || 0;
+      if (!p) return 0;
+      const v = store.currentVariation();
+      return (v ? (v.price ?? 0) : p.price) ?? 0;
     }),
     totalPrice: computed(() => {
       const p = store.product();
       if (!p) return 0;
       const v = store.currentVariation();
-      const price = (v ? v.price : p.price) ?? 0;
+      const price = (v ? (v.price ?? 0) : p.price) ?? 0;
       return price * store.quantity() + store.totalEdgebandingCost();
     }),
   })),

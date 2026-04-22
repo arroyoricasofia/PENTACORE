@@ -16,14 +16,17 @@ describe('HomePage', () => {
 
   const mockStore = {
     loading: signal(false),
+    isAppending: signal(false),
     products: signal([]),
     fastProducts: signal([]),
     slowProducts: signal([]),
     category: signal(null),
     subCategory: signal(null),
+    meta: signal(null),
     loadTrigger: signal({ params: {}, seed: 0 }),
     error: signal(null),
     load: vi.fn(),
+    loadMore: vi.fn(),
     setCategory: vi.fn(),
     setSubCategory: vi.fn(),
     resetFilters: vi.fn(),

@@ -9,6 +9,10 @@ import { PurchaseRequisitionStatus } from '@pentacore/models'
 import PurchaseRequisition from '#models/purchase_requisition'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
+import puppeteer from 'puppeteer'
+import { generatePurchaseRequisitionHtml } from '#services/purchase_requisition_template'
+import drive from '@adonisjs/drive/services/main'
+import { buffer as streamToBuffer } from 'node:stream/consumers'
 
 export default class PurchaseRequisitionsService {
   async index(request: PurchaseRequisitionIndexRequest) {
@@ -170,6 +174,11 @@ export default class PurchaseRequisitionsService {
         durationMs: Date.now() - startedAt,
       })
 
+      // Trigger background PDF pre-generation
+      this.downloadRequisition(requisition.id).catch((err) => {
+        logger.error('Failed to pre-generate PDF for requisition %s', requisition.id, err)
+      })
+
       return requisition
     } catch (error) {
       logger.error('Failed to create purchase requisition, rolling back', {
@@ -258,6 +267,13 @@ export default class PurchaseRequisitionsService {
         durationMs: Date.now() - startedAt,
       })
 
+      // Invalidate and regenerate PDF on update
+      requisition.pdfPath = null
+      await requisition.save()
+      this.downloadRequisition(id).catch((err) => {
+        logger.error('Failed to regenerate PDF for requisition %s', id, err)
+      })
+
       return requisition
     } catch (error) {
       logger.error('Failed to update purchase requisition, rolling back', {
@@ -300,5 +316,105 @@ export default class PurchaseRequisitionsService {
       durationMs: Date.now() - startedAt,
     })
     return true
+  }
+
+  private isPdfBuffer(value: Buffer): boolean {
+    if (!value.length) return false
+    return value.subarray(0, 4).toString('utf8') === '%PDF'
+  }
+
+  async downloadRequisition(
+    requisitionId: string
+  ): Promise<{ pdfBuffer: Buffer; requisitionName: string }> {
+    logger.info('Processing download request for purchase requisition ID: %s', requisitionId)
+
+    const requisition = await PurchaseRequisition.query()
+      .where('id', requisitionId)
+      .preload('items', (itemsQuery) => {
+        itemsQuery.preload('variation', (variationQuery) => {
+          variationQuery.preload('product')
+        })
+      })
+      .preload('creator')
+      .preload('warehouse')
+      .firstOrFail()
+
+    const requisitionName = requisition.name || `purchase-requisition-${requisitionId}`
+
+    // 1. Check if PDF already exists in storage
+    if (requisition.pdfPath) {
+      try {
+        const exists = await drive.use('fs').exists(requisition.pdfPath)
+        if (exists) {
+          logger.info('Serving existing PDF from storage for requisition ID: %s', requisitionId)
+          const pdfStream = await drive.use('fs').getStream(requisition.pdfPath)
+          const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
+
+          if (this.isPdfBuffer(pdfBuffer)) {
+            return { pdfBuffer, requisitionName }
+          }
+
+          logger.warn(
+            'Stored PDF is invalid/corrupt for requisition ID: %s. Regenerating.',
+            requisitionId
+          )
+        } else {
+          logger.warn(
+            'PDF path exists in DB but file not found on disk for requisition ID: %s',
+            requisitionId
+          )
+        }
+      } catch (err) {
+        logger.error('Error reading PDF from storage for requisition ID: %s', requisitionId, err)
+      }
+    }
+
+    // 2. Generate PDF if it doesn't exist or failed to load
+    logger.info('Generating new PDF for requisition ID: %s', requisitionId)
+    const pdfBuffer = await this.generateRequisitionBuffer(requisition)
+
+    // 3. Save to storage for future requests
+    try {
+      const fileName = `requisitions/pdfs/${requisitionName}_${DateTime.now().toMillis()}.pdf`
+      await drive.use('fs').put(fileName, pdfBuffer)
+
+      requisition.pdfPath = fileName
+      await requisition.save()
+      logger.info('Saved generated PDF to storage: %s', fileName)
+    } catch (err) {
+      logger.error(
+        'Failed to save generated PDF to storage for requisition ID: %s',
+        requisitionId,
+        err
+      )
+    }
+
+    return { pdfBuffer, requisitionName }
+  }
+
+  private async generateRequisitionBuffer(requisition: PurchaseRequisition): Promise<Buffer> {
+    const htmlContent = generatePurchaseRequisitionHtml(requisition)
+
+    const browser = await puppeteer.launch({
+      headless: true,
+      channel: 'chrome',
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    })
+
+    try {
+      const page = await browser.newPage()
+      await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
+
+      const pdfBuffer = await page.pdf({
+        format: 'A4',
+        landscape: true,
+        printBackground: true,
+      })
+
+      logger.info('Successfully generated PDF buffer for requisition ID: %s', requisition.id)
+      return Buffer.from(pdfBuffer)
+    } finally {
+      await browser.close()
+    }
   }
 }

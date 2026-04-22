@@ -281,4 +281,51 @@ export default class PurchaseRequisitionsController {
       })
     }
   }
+
+  async download({ params, response }: HttpContext) {
+    const startedAt = Date.now()
+    logger.info('Purchase requisition PDF download request received', { id: params.id })
+
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Purchase requisition download request validation failed', {
+        id: params.id,
+        issues: validateId.error.issues,
+      })
+      return response.badRequest(validateId.error)
+    }
+
+    try {
+      const { pdfBuffer, requisitionName } = await this.requisitions.downloadRequisition(
+        validateId.data
+      )
+
+      response.header('Content-Type', 'application/pdf')
+      response.header('Content-Disposition', `inline; filename="${requisitionName}.pdf"`)
+      response.header('Content-Length', String(pdfBuffer.length))
+      response.header('Cache-Control', 'no-store')
+
+      logger.info('Purchase requisition PDF download completed', {
+        id: validateId.data,
+        durationMs: Date.now() - startedAt,
+      })
+
+      return response.send(pdfBuffer)
+    } catch (error: unknown) {
+      logger.error('Purchase requisition PDF download failed', {
+        id: validateId.data,
+        ...this.formatError(error),
+      })
+
+      if (error instanceof Exception) {
+        return response.status(error.status).send({ message: error.message })
+      }
+
+      return response.internalServerError({
+        message: 'Failed to generate purchase requisition PDF',
+        details: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
 }

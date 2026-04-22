@@ -120,10 +120,7 @@
   width: 40px;
 }
 .colProduct {
-  width: 28%;
-}
-.colAlert {
-  width: 11%;
+  width: 34%;
 }
 .colStock {
   width: 11%;
@@ -132,10 +129,10 @@
   width: 12%;
 }
 .colStatus {
-  width: 10%;
+  width: 12%;
 }
 .colUnit {
-  width: 14%;
+  width: 10%;
 }
 
 .tableRow {
@@ -232,3 +229,17 @@
   font-size: 0.875rem;
   padding: 2rem !important;
 }
+
+.loadMoreRow {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 1rem 0.25rem;
+}
+
+.loadMoreHint {
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.8rem;
+  padding: 0 1rem 0.4rem;
+}
+

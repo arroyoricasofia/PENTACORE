@@ -9,7 +9,7 @@
       icon="pi pi-angle-left"
       (click)="navigateBack()"
     />
-    <p>Convert to Purchase Order</p>
+    <p>Confirm Purchase Order</p>
   </div>
 
   @if (isLoading) {
@@ -131,8 +131,20 @@
     <!-- Items Table -->
     <div class="itemsSection">
       <div class="itemsHeader">
-        <span class="itemsTitle">Items to Order</span>
-        <span class="itemsSubtitle">{{ items.length }} item(s)</span>
+        <div class="itemsHeaderText">
+          <span class="itemsTitle">Items to Order</span>
+          <span class="itemsSubtitle">{{ items.length }} item(s)</span>
+        </div>
+        <div class="itemsActions">
+          <p-button
+            label="Choose Item"
+            icon="pi pi-plus"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="onChooseItem()"
+            [disabled]="!selectedWarehouseId"
+          />
+        </div>
       </div>
 
       <table class="itemsTable">
@@ -143,10 +155,11 @@
             <th class="colAmount">Order Amount</th>
             <th class="colUnit">Unit</th>
             <th class="colCurrentSupply">Current Supply</th>
+            <th class="colActions">Actions</th>
           </tr>
         </thead>
         <tbody>
-          @for (item of items; track item.variationId) {
+          @for (item of items; track item.rowId) {
             <tr class="tableRow">
               <td class="colProduct">
                 <p class="itemName">{{ item.productName }}</p>
@@ -175,12 +188,21 @@
               </td>
               <td class="colUnit">{{ item.unit }}</td>
               <td class="colCurrentSupply">{{ item.destinationStock.good }}</td>
+              <td class="colActions">
+                <p-button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [text]="true"
+                  (onClick)="removeItem(item.rowId)"
+                  [attr.aria-label]="'Remove ' + item.productName"
+                />
+              </td>
             </tr>
           }
 
           @if (items.length === 0) {
             <tr>
-              <td colspan="5" class="emptyItemsRow">
+              <td colspan="6" class="emptyItemsRow">
                 <span>No items in this requisition.</span>
               </td>
             </tr>
@@ -188,6 +210,15 @@
         </tbody>
       </table>
     </div>
+
+
+    <app-select-from-inventory-modal
+      [visible]="showSelectFromInventoryModal"
+      [warehouseId]="selectedWarehouseId || ''"
+      [isTransferOrder]="false"
+      (visibleChange)="showSelectFromInventoryModal = $event"
+      (itemsSelected)="onInventoryAdded($event)"
+    />
 
     <!-- Footer Actions -->
     <div class="formFooter">

@@ -24,6 +24,17 @@ interface FilterCategory {
   label?: string;
 }
 
+interface InventoryRow {
+  isActive: boolean;
+  good: number;
+  semiDamaged: number;
+  damaged: number;
+  reserved: number;
+  criticalLevel: number;
+  lowStockLevel: number;
+  variation?: { product?: { type?: string | null } | null } | null;
+}
+
 @Component({
   selector: 'app-inventory-page',
   standalone: true,
@@ -236,6 +247,15 @@ export class InventoryPage implements OnInit {
     });
   }
 
+  displayItems(): InventoryRow[] {
+    const items = this.store.items() as InventoryRow[];
+    if (!this.selectedStatus || this.selectedStatus === 'all') {
+      return items;
+    }
+
+    return items.filter((item) => this.computeStatus(item) === this.selectedStatus);
+  }
+
   computeStatus(item: {
     isActive: boolean;
     good: number;
@@ -310,6 +330,26 @@ export class InventoryPage implements OnInit {
         return { ...base, backgroundColor: '#d8d9dc', color: '#374151', border: 'none' };
       default:
         return base;
+    }
+  }
+
+  getStatusLabel(status: InventoryStatus): string {
+    switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 'Needs Fulfillment';
+      case InventoryStatus.OUT_OF_STOCK:
+        return 'Out of Stock';
+      case InventoryStatus.LOW_STOCK:
+        return 'Low Stock';
+      case InventoryStatus.SLOW_MOVING:
+        return 'Slow Moving';
+      case InventoryStatus.UNAVAILABLE:
+        return 'Unavailable';
+      case InventoryStatus.IN_STOCK:
+        return 'In Stock';
+      case InventoryStatus.CRITICAL:
+      default:
+        return 'Critical';
     }
   }
 

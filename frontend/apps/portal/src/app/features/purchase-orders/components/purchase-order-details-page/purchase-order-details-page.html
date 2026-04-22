@@ -154,23 +154,34 @@
         (onClick)="navigateBack()"
       />
 
-      @if (requisition.status === RequisitionStatus.PENDING) {
+      <div class="footerActions">
         <p-button
-          label="Cancel Requisition"
-          icon="pi pi-times"
-          severity="danger"
+          label="Download PDF"
+          icon="pi pi-file-pdf"
+          severity="info"
           [outlined]="true"
-          [loading]="isCancelling"
-          (onClick)="onCancelRequisition()"
+          [loading]="isDownloading"
+          (onClick)="onDownloadPdf()"
         />
 
-        <p-button
-          label="Convert to Purchase Order"
-          severity="primary"
-          (onClick)="navigateToConfirm()"
-          class="confirmBtn"
-        />
-      }
+        @if (requisition.status === RequisitionStatus.PENDING) {
+          <p-button
+            label="Cancel Requisition"
+            icon="pi pi-times"
+            severity="danger"
+            [outlined]="true"
+            [loading]="isCancelling"
+            (onClick)="onCancelRequisition()"
+          />
+
+          <p-button
+            label="Confirm Purchase Order"
+            severity="primary"
+            (onClick)="navigateToConfirm()"
+            class="confirmBtn"
+          />
+        }
+      </div>
     </div>
   }
 </div>

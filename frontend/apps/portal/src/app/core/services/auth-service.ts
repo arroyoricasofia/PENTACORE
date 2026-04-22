@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
 import { switchMap, tap } from 'rxjs'
-import { PermissionAction, User, WarehouseScope } from '@pentacore/models'
+import {PermissionAction, User, UserType, WarehouseScope} from '@pentacore/models'
 import { ChangePasswordRequest, LoginRequest } from '@pentacore/validators'
 import { AuthApiService } from '../../features/auth/services/auth-api'
 
@@ -21,7 +21,7 @@ export class AuthService {
   warehouseScope = computed(() => this._currentUser()?.warehouseScope ?? WarehouseScope.ALL)
   warehouseAccess = computed(() => this._currentUser()?.warehouseAccess ?? [])
   isWarehouseRestricted = computed(() => this.warehouseScope() === WarehouseScope.SPECIFIC)
-  allowedWarehouseIds = computed(() => 
+  allowedWarehouseIds = computed(() =>
     this.isWarehouseRestricted() ? this.warehouseAccess() : null
   )
 
@@ -58,7 +58,11 @@ export class AuthService {
 
   hasPermission(action: PermissionAction): boolean {
     const user = this._currentUser()
-    if (!user || !user.roles) return false
+    if (!user) return false
+
+    if (user.userType === UserType.ROOT) return true
+
+    if (!user.roles) return false
 
     return user.roles.some((role) =>
       role.permissions?.some((permission) => permission.name === action)

@@ -24,3 +24,39 @@
   display: flex;
   gap: 0.5rem;
 }
+.emptyWarehouseState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  text-align: center;
+  background: var(--p-white-50);
+  border-radius: var(--p-border-radius-md);
+  border: 1px dashed var(--p-grey-200);
+  margin-top: var(--p-margin-md);
+
+  &__content {
+    max-width: 400px;
+    padding: 2rem;
+
+    i {
+      font-size: 4rem;
+      color: var(--p-grey-300);
+      margin-bottom: 1.5rem;
+      display: block;
+    }
+
+    h3 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--p-grey-800);
+      margin-bottom: 0.75rem;
+    }
+
+    p {
+      color: var(--p-grey-500);
+      line-height: 1.6;
+      margin: 0;
+    }
+  }
+}

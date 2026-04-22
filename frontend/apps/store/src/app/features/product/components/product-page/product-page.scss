@@ -46,6 +46,21 @@
 
 .stock-status {
   margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--p-green-700);
+
+  i {
+    font-size: 1rem;
+    color: var(--p-green-700);
+  }
+
+  i.out-of-stock {
+    color: var(--p-orange-700);
+  }
 }
 
 .mto-availability {
@@ -63,6 +78,27 @@
   i {
     font-size: 0.8rem;
     color: var(--p-orange-900);
+  }
+}
+
+.backorder-warning {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  background-color: var(--p-orange-50);
+  border: 1px solid var(--p-orange-100);
+  border-radius: 8px;
+  color: var(--p-orange-800);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.4;
+
+  i {
+    font-size: 1rem;
+    color: var(--p-orange-700);
+    flex-shrink: 0;
   }
 }
 

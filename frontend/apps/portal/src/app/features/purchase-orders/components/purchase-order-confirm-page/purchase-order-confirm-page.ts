@@ -23,6 +23,10 @@ import type { PurchaseOrderCreateRequest } from '@pentacore/validators';
 import { finalize, forkJoin, map, of, timeout } from 'rxjs';
 import { catchError, take } from 'rxjs/operators';
 import { SelectModule } from 'primeng/select';
+import {
+  InventoryItem,
+  SelectFromInventoryModal,
+} from '../../../receiving/components/select-from-inventory-modal/select-from-inventory-modal';
 
 interface StockBreakdown {
   good: number;
@@ -32,6 +36,7 @@ interface StockBreakdown {
 }
 
 interface ConfirmItem {
+  readonly rowId: string;
   readonly variationId: number;
   readonly productName: string;
   readonly variant: string;
@@ -56,6 +61,7 @@ interface ConfirmItem {
     SkeletonModule,
     ToastModule,
     SelectModule,
+    SelectFromInventoryModal,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './purchase-order-confirm-page.html',
@@ -82,14 +88,16 @@ export class PurchaseOrderConfirmPage implements OnInit {
   selectedWarehouseId: string | null = null;
   warehouseOptions: { label: string; value: string }[] = [];
   items: ConfirmItem[] = [];
+  showSelectFromInventoryModal = false;
 
   isLoading = false;
   isSubmitting = false;
   submitted = false;
   loadError: string | null = null;
+  private nextRowId = 1;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Convert to Purchase Order | Pentacore');
+    this.titleService.setTitle('Confirm Purchase Order | Pentacore');
     this.requisitionId = this.route.snapshot.paramMap.get('id');
     this.loadWarehouses();
     if (this.requisitionId) {
@@ -162,6 +170,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
     }
 
     this.items = this.requisition.items.map((item) => ({
+      rowId: this.createRowId(),
       variationId: item.variationId,
       productName: item.variation?.product?.name || 'Unknown Product',
       variant: item.variation?.sku || 'Unknown Variant',
@@ -171,6 +180,86 @@ export class PurchaseOrderConfirmPage implements OnInit {
       unit: 'Units',
       destinationStock: { good: 0, semiDamaged: 0, damaged: 0, reserved: 0 },
     }));
+  }
+
+  private createRowId(): string {
+    const rowId = String(this.nextRowId);
+    this.nextRowId += 1;
+    return rowId;
+  }
+
+  private buildItemKey(variationId: number): string {
+    return `${variationId}`;
+  }
+
+  onChooseItem(): void {
+    this.showSelectFromInventoryModal = true;
+  }
+
+  onInventoryAdded(selected: InventoryItem[]): void {
+    this.addItemsWithRules(selected, (item) => {
+      return {
+        rowId: this.createRowId(),
+        variationId: item.variationId || Number(item.id),
+        productName: item.productName,
+        variant: item.variant,
+        sku: item.sku,
+        requestedAmount: 0,
+        amount: item.orderAmount ?? item.amount ?? 0,
+        unit: item.unit,
+        destinationStock: {
+          good: item.stockGood ?? item.currentStock ?? 0,
+          semiDamaged: item.stockSemiDamaged ?? 0,
+          damaged: item.stockDamaged ?? 0,
+          reserved: 0,
+        },
+      };
+    });
+  }
+
+  private addItemsWithRules(
+    selected: readonly InventoryItem[],
+    toItem: (source: InventoryItem) => ConfirmItem
+  ): void {
+    const existingKeys = new Set(this.items.map((item) => this.buildItemKey(item.variationId)));
+    const newItems: ConfirmItem[] = [];
+
+    for (const selectedItem of selected) {
+      const item = toItem(selectedItem);
+      const key = this.buildItemKey(item.variationId);
+
+      if (existingKeys.has(key)) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Duplicate Item',
+          detail: `${item.productName} is already in the order list.`,
+        });
+        continue;
+      }
+
+      existingKeys.add(key);
+      newItems.push(item);
+    }
+
+    if (newItems.length > 0) {
+      this.items = [...this.items, ...newItems];
+      this.refreshAllStocks();
+    }
+  }
+
+  removeItem(rowId: string): void {
+    this.confirmationService.confirm({
+      message: 'Remove this item from the purchase order?',
+      header: 'Remove Item',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.items = this.items.filter((item) => item.rowId !== rowId);
+      },
+    });
   }
 
   // ── Stock helpers ──────────────────────────────────────────────
@@ -220,9 +309,6 @@ export class PurchaseOrderConfirmPage implements OnInit {
     return this.submitted && !this.expectedArrivalDate;
   }
 
-  get isItemsEmpty(): boolean {
-    return this.submitted && this.items.length === 0;
-  }
 
   get isWarehouseInvalid(): boolean {
     return this.submitted && !this.selectedWarehouseId;

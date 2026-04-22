@@ -14,6 +14,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { MessageModule } from 'primeng/message';
 import { ChooseOptionsModal, DirectCheckoutItem } from '../choose-options-modal/choose-options-modal';
 import { ShopFooter } from '../shop-page/shop-footer';
+import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
 
 
 @Component({
@@ -29,6 +30,7 @@ import { ShopFooter } from '../shop-page/shop-footer';
     MessageModule,
     ChooseOptionsModal,
     ShopFooter,
+    InfiniteScrollDirective,
   ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',

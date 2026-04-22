@@ -12,7 +12,7 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
-import { Inventory, InventoryReportTime, InventoryStatus, SupplyType } from '@pentacore/models';
+import { Inventory, InventoryReportTime, InventoryStatus, ProductType, SupplyType } from '@pentacore/models';
 
 export interface InventoryItem {
   id: string; // The variation ID for the receiving page
@@ -26,6 +26,7 @@ export interface InventoryItem {
   stockDamaged: number;
   orderAmount: number | null;
   status: InventoryStatus;
+  productType: ProductType | null;
   unit: string;
   selected: boolean;
   variationId?: number;
@@ -109,11 +110,24 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
   allSelected = false;
   selectedCount = 0;
   loading = false;
+  isLoadingMore = false;
+  hasMore = false;
+  private currentPage = 1;
+  private lastPage = 1;
+  private readonly pageSize = 50;
+  private fetchVersion = 0;
   protected Math = Math;
+  private readonly fastMovingPriorityStatuses = new Set<InventoryStatus>([
+    InventoryStatus.CRITICAL,
+    InventoryStatus.LOW_STOCK,
+    InventoryStatus.OUT_OF_STOCK,
+    InventoryStatus.NEEDS_FULFILLMENT,
+  ]);
 
   readonly statusTabs: StatusTab[] = [
     { label: 'All', value: 'all' },
     { label: 'Normal', value: InventoryStatus.IN_STOCK },
+    { label: 'Slow Moving', value: InventoryStatus.SLOW_MOVING },
     { label: 'Needs Fulfillment', value: InventoryStatus.NEEDS_FULFILLMENT },
     { label: 'Out of Stock', value: InventoryStatus.OUT_OF_STOCK },
     { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
@@ -142,67 +156,41 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
 
   fetchInventory(): void {
     const warehouseId = this.warehouseId;
+    const fetchVersion = ++this.fetchVersion;
     if (!warehouseId) {
       this.allItems = [];
+      this.hasMore = false;
+      this.currentPage = 1;
+      this.lastPage = 1;
       this.applyFilters();
       return;
     }
 
     this.loading = true;
-    this.inventoryApi
-      .getAll(warehouseId, {
-        page: 1,
-        page_size: 100,
-        time: InventoryReportTime.CLOSING,
-      })
-      .subscribe({
-        next: response => {
-          this.allItems = response.data.map((inv: Inventory) => {
-            /**
-             * UI-only aggregation of backend-provided Inventory DTO fields.
-             *
-             * Backend limitation: The Inventory DTO exposes `good`, `semiDamaged`,
-             * `damaged`, and `reserved` as individual numeric fields but does not
-             * provide a pre-computed `available` or `total` field. This summation
-             * is a pure display concern — no business logic is added beyond
-             * aggregating backend-provided values.
-             */
-            const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+    this.currentPage = 1;
+    this.lastPage = 1;
+    this.hasMore = false;
+    this.loadPage(1, fetchVersion, true);
+  }
 
-            /**
-             * Maps backend InventoryStatus enum directly.
-             * Based on requirements, the display must use the exact enum values.
-             */
-            const itemStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.IN_STOCK;
+  onTableScroll(event: Event): void {
+    if (!this.hasMore || this.loading || this.isLoadingMore) {
+      return;
+    }
 
-            return {
-              id: inv.variationId.toString(),
-              variationId: inv.variationId,
-              inventoryId: inv.id,
-              productName: inv.variation?.product?.name || 'Unknown Product',
-              variant: inv.variation?.name || 'Unknown Variant',
-              sku: inv.variation?.sku || 'N/A',
-              alertLevel: inv.lowStockLevel,
-              currentStock: available,
-              stockGood: inv.good,
-              stockSemiDamaged: inv.semiDamaged,
-              stockDamaged: inv.damaged,
-              orderAmount: available < 0 ? Math.abs(available) : null,
-              status: itemStatus,
-              unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
-              selected: false,
-            };
-          });
-          this.applyFilters();
-          this.updateCount();
-          this.loading = false;
-          this.cdr.detectChanges();
-        },
-        error: () => {
-          this.loading = false;
-          this.cdr.detectChanges();
-        }
-      });
+    const element = event.target as HTMLElement;
+    const threshold = 64;
+    const reachedBottom = element.scrollTop + element.clientHeight >= element.scrollHeight - threshold;
+    if (reachedBottom) {
+      this.loadNextPage();
+    }
+  }
+
+  loadNextPage(): void {
+    if (!this.hasMore || this.loading || this.isLoadingMore) {
+      return;
+    }
+    this.loadPage(this.currentPage + 1, this.fetchVersion, false);
   }
 
   resetModal(): void {
@@ -218,7 +206,7 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
   applyFilters(): void {
     const q = this.searchQuery.toLowerCase();
 
-    this.filteredItems = this.allItems.filter(item =>
+    this.filteredItems = this.sortByStatusPriority(this.allItems.filter(item =>
       (this.activeStatus === 'all' || item.status === this.activeStatus) &&
       (
         !q ||
@@ -226,7 +214,7 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
         item.sku.toLowerCase().includes(q) ||
         item.variant.toLowerCase().includes(q)
       )
-    );
+    ));
 
     this.updateSelectAll();
   }
@@ -302,6 +290,197 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
   }
 
   getStatusLabel(status: InventoryStatus): string {
-    return status;
+    switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 'Needs Fulfillment';
+      case InventoryStatus.OUT_OF_STOCK:
+        return 'Out of Stock';
+      case InventoryStatus.LOW_STOCK:
+        return 'Low Stock';
+      case InventoryStatus.SLOW_MOVING:
+        return 'Slow Moving';
+      case InventoryStatus.UNAVAILABLE:
+        return 'Unavailable';
+      case InventoryStatus.IN_STOCK:
+        return 'Normal';
+      case InventoryStatus.CRITICAL:
+      default:
+        return 'Critical';
+    }
+  }
+
+  private getEffectiveStatus(
+    status: InventoryStatus,
+    productType: ProductType | null,
+  ): InventoryStatus {
+    if (productType !== ProductType.SLOW) {
+      return status;
+    }
+
+    if (status === InventoryStatus.NEEDS_FULFILLMENT || status === InventoryStatus.UNAVAILABLE) {
+      return status;
+    }
+
+    return InventoryStatus.SLOW_MOVING;
+  }
+
+  private getDefaultOrderAmount(input: {
+    status: InventoryStatus;
+    productType: ProductType | null;
+    currentStock: number;
+    lowStockLevel: number;
+    shortageAmount: number;
+  }): number {
+    if (input.productType === ProductType.SLOW) {
+      if (input.status === InventoryStatus.NEEDS_FULFILLMENT) {
+        return Math.max(input.shortageAmount, 0);
+      }
+      return 0;
+    }
+
+    if (input.productType === ProductType.FAST && this.fastMovingPriorityStatuses.has(input.status)) {
+      return Math.max(input.lowStockLevel - input.currentStock + 1, 0);
+    }
+
+    return Math.max(input.shortageAmount, 0);
+  }
+
+  private sortByStatusPriority(items: InventoryItem[]): InventoryItem[] {
+    return [...items].sort((left, right) => {
+      const priorityDiff = this.getStatusPriority(left.status) - this.getStatusPriority(right.status);
+      if (priorityDiff !== 0) {
+        return priorityDiff;
+      }
+
+      return left.productName.localeCompare(right.productName);
+    });
+  }
+
+  private getStatusPriority(status: InventoryStatus): number {
+    switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 0;
+      case InventoryStatus.OUT_OF_STOCK:
+        return 1;
+      case InventoryStatus.CRITICAL:
+        return 2;
+      case InventoryStatus.LOW_STOCK:
+        return 3;
+      case InventoryStatus.SLOW_MOVING:
+        return 4;
+      case InventoryStatus.UNAVAILABLE:
+        return 5;
+      case InventoryStatus.IN_STOCK:
+      default:
+        return 6;
+    }
+  }
+
+  private loadPage(page: number, fetchVersion: number, replaceItems: boolean): void {
+    const warehouseId = this.warehouseId;
+    if (!warehouseId) {
+      return;
+    }
+
+    if (replaceItems) {
+      this.loading = true;
+      this.isLoadingMore = false;
+    } else {
+      this.isLoadingMore = true;
+    }
+
+    this.inventoryApi
+      .getAll(warehouseId, {
+        page,
+        page_size: this.pageSize,
+        time: InventoryReportTime.CLOSING,
+      })
+      .subscribe({
+        next: (response) => {
+          if (fetchVersion !== this.fetchVersion) {
+            return;
+          }
+
+          const incoming = response.data.map((inv) => this.toInventoryItem(inv));
+          this.currentPage = response.meta?.currentPage ?? page;
+          this.lastPage = response.meta?.lastPage ?? this.currentPage;
+          this.hasMore = this.currentPage < this.lastPage;
+
+          this.allItems = replaceItems
+            ? incoming
+            : this.mergeItems(this.allItems, incoming);
+
+          this.applyFilters();
+          this.updateCount();
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          if (fetchVersion !== this.fetchVersion) {
+            return;
+          }
+          this.loading = false;
+          this.isLoadingMore = false;
+          this.cdr.detectChanges();
+        },
+        complete: () => {
+          if (fetchVersion !== this.fetchVersion) {
+            return;
+          }
+          this.loading = false;
+          this.isLoadingMore = false;
+          this.cdr.detectChanges();
+        },
+      });
+  }
+
+  private toInventoryItem(inv: Inventory): InventoryItem {
+    const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
+    const rawStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.IN_STOCK;
+    const productType = inv.variation?.product?.type ?? null;
+    const itemStatus = this.getEffectiveStatus(rawStatus, productType);
+
+    return {
+      id: inv.variationId.toString(),
+      variationId: inv.variationId,
+      inventoryId: inv.id,
+      productName: inv.variation?.product?.name || 'Unknown Product',
+      variant: inv.variation?.name || 'Unknown Variant',
+      sku: inv.variation?.sku || 'N/A',
+      alertLevel: inv.lowStockLevel,
+      currentStock: available,
+      stockGood: inv.good,
+      stockSemiDamaged: inv.semiDamaged,
+      stockDamaged: inv.damaged,
+      orderAmount: this.getDefaultOrderAmount({
+        status: itemStatus,
+        productType,
+        currentStock: available,
+        lowStockLevel: inv.lowStockLevel,
+        shortageAmount: available < 0 ? Math.abs(available) : 0,
+      }),
+      status: itemStatus,
+      productType,
+      unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
+      selected: false,
+    };
+  }
+
+  private mergeItems(existing: InventoryItem[], incoming: InventoryItem[]): InventoryItem[] {
+    const selectedByKey = new Map(existing.map((item) => [item.variationId, item.selected]));
+    const merged = new Map<number, InventoryItem>();
+
+    for (const item of existing) {
+      merged.set(item.variationId ?? Number(item.id), item);
+    }
+
+    for (const item of incoming) {
+      const key = item.variationId ?? Number(item.id);
+      merged.set(key, {
+        ...item,
+        selected: selectedByKey.get(key) ?? false,
+      });
+    }
+
+    return Array.from(merged.values());
   }
 }

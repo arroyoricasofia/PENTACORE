@@ -1,4 +1,4 @@
-﻿import type { AttributeValue } from '../attribute-value/attribute-value.dto.js'
+import type { AttributeValue } from '../attribute-value/attribute-value.dto.js'
 import type { Product } from '../product/product.dto.js'
 import type { ProductImage } from '../product-image/product-image.dto.js'
 import type { WarehouseStock } from '../warehouse/warehouse-stock.dto.js'
@@ -21,6 +21,7 @@ export interface Variation {
     image: ProductImage | null
     attributeValues: AttributeValue[] | null
     stocks: WarehouseStock[] | null
+    maxStockQuantity?: number
     movements: StockMovement[] | null
     inventoryOrderItems: InventoryOrderItem[] | null
 }

@@ -147,7 +147,7 @@
             >
               <div class="product-image">
                 @if (product.thumbnail?.imageUrl) {
-                  <img [src]="product.thumbnail?.imageUrl" [alt]="product.name" />
+                   <img [src]="product.thumbnail?.imageUrl" [alt]="product.name" />
                 } @else {
                   <div class="no-image-placeholder">
                     <i class="pi pi-image"></i>
@@ -263,6 +263,21 @@
               </div>
             }
           }
+
+          <!-- Sentinel for Infinite Scroll -->
+          <div
+            class="scroll-sentinel"
+            appInfiniteScroll
+            (appInfiniteScroll)="store.loadMore()"
+            [scrollDisabled]="store.loading() || (store.meta()?.currentPage ?? 1) >= (store.meta()?.lastPage ?? 1)"
+          >
+            @if (store.loading() && store.isAppending()) {
+              <div class="append-loading">
+                <i class="pi pi-spin pi-spinner"></i>
+                <span>Loading more products...</span>
+              </div>
+            }
+          </div>
 
         </div>
       </main>

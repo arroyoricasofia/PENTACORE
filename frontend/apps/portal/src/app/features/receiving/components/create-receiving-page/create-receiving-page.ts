@@ -423,7 +423,7 @@ export class CreateReceivingPage implements OnInit {
         productName: item.productName,
         variant: item.variant,
         sku: item.sku,
-        amount: 0,
+        amount: item.orderAmount ?? item.amount ?? 0,
         unit: item.unit,
         supplyType,
         previousSupplyType: supplyType,

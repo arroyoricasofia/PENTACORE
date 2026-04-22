@@ -138,7 +138,7 @@ router
     router.resource('return-policies', controllers.ReturnPolicies).apiOnly()
 
     // Products
-    router.resource('products', controllers.Products).apiOnly().only(['store', 'destroy'])
+    router.resource('products', controllers.Products).apiOnly().only(['store', 'update', 'destroy'])
     router.patch('products/:id/restore', [controllers.Products, 'restore'])
     router.patch('products/:id/associate-variation/:variation_id', [
       controllers.Products,
@@ -226,6 +226,7 @@ router
 
     // Purchase requisitions
     router.resource('purchase-requisitions', controllers.PurchaseRequisitions).apiOnly()
+    router.get('purchase-requisitions/:id/download', [controllers.PurchaseRequisitions, 'download'])
 
     // Transfer orders
     router

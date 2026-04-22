@@ -62,6 +62,12 @@ export class ChooseOptionsModal implements OnChanges {
     return [...names];
   }
 
+  get displayImage(): string {
+    const vImage = this.selectedVariation?.image?.imageUrl;
+    const pImage = this.product?.thumbnail?.imageUrl;
+    return vImage || pImage || 'assets/placeholder.png';
+  }
+
   get subtotal(): number {
     return (this.selectedVariation?.price ?? this.product?.defaultVariation?.price ?? 0) * this.quantity;
   }
@@ -98,14 +104,6 @@ export class ChooseOptionsModal implements OnChanges {
  
   isSelected(variation: Variation): boolean {
     return this.selectedVariation?.id === variation.id;
-  }
- 
-  increment() {
-    this.quantity++;
-  }
- 
-  decrement() {
-    if (this.quantity > 1) this.quantity--;
   }
  
   onAddToCart() {
