@@ -105,6 +105,7 @@ router
     router.patch('employees/:id/set-inactive', [controllers.Employees, 'setInactive'])
 
     // Warehouses
+    router.get('warehouses/for-fulfillment', [controllers.Warehouses, 'forFulfillment'])
     router.resource('warehouses', controllers.Warehouses).apiOnly()
     router.patch('warehouses/:id/assign', [controllers.Warehouses, 'assignStaff'])
     router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])

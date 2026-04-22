@@ -1,14 +1,20 @@
 import { z } from 'zod'
 import { DeliveryMethod, SupplyType } from '@pentacore/models'
+import { CustomerSocialCreateRequestSchema } from '../customer_socials/customer_social_create_request.validator.js'
 
 export const QuotationCreateRequestSchema = z.object({
   customerId: z.string().uuid(),
   warehouseId: z.string().uuid(),
   shippingAddress: z.string().optional(),
   billingAddress: z.string().optional(),
+  addressLine: z.string().optional(),
+  barangay: z.string().optional(),
+  cityMunicipality: z.string().optional(),
+  province: z.string().optional(),
   customerEmail: z.string().email().optional(),
   customerPhone: z.string().optional(),
   shippingMethod: z.enum(DeliveryMethod),
+  socials: z.array(CustomerSocialCreateRequestSchema).optional(),
   couponId: z.coerce.number().positive().optional(),
   items: z.array(z.object({
     variationId: z.coerce.number().positive(),

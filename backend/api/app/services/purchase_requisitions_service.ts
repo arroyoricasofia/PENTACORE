@@ -137,7 +137,7 @@ export default class PurchaseRequisitionsService {
       const requisition = await PurchaseRequisition.create(
         {
           name: generatedName,
-          warehouseId: data.warehouseId,
+          warehouseId: data.warehouseId ?? undefined,
           createdBy: userId,
           note: data.note ?? null,
           status: PurchaseRequisitionStatus.PENDING,

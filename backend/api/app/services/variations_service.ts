@@ -335,13 +335,16 @@ export default class VariationsService {
     }
   }
 
-  async getStocks(ids: number[]) {
+  async getStocks(ids: number[], includeInactive: boolean = false) {
     logger.info(`Fetching stocks for variations: ${ids.join(', ')}`)
     const variations = await Variation.query()
       .whereIn('id', ids)
       .preload('stocks', (stocksQuery) => {
         stocksQuery.preload('warehouse', (warehouseQuery) => {
-          warehouseQuery.where('is_active', true).preload('address')
+          if (!includeInactive) {
+            warehouseQuery.where('is_active', true)
+          }
+          warehouseQuery.preload('address')
         })
       })
 

@@ -69,6 +69,7 @@ export type ScannedRoutes = {
     'employees.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.set_active': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.set_inactive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.store': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -98,6 +99,7 @@ export type ScannedRoutes = {
     'return_policies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'return_policies.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.store': { paramsTuple?: []; params?: {} }
+    'products.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.update_associated_variation': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'variation_id': ParamValue} }
@@ -277,6 +279,7 @@ export type ScannedRoutes = {
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
@@ -361,6 +364,7 @@ export type ScannedRoutes = {
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
@@ -501,6 +505,7 @@ export type ScannedRoutes = {
     'categories.attributes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.values.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue,'id': ParamValue} }
     'return_policies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.update_associated_variation': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'variation_id': ParamValue} }
     'products.update_return_policy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -569,6 +574,7 @@ export type ScannedRoutes = {
     'categories.attributes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.values.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue,'id': ParamValue} }
     'return_policies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.variations.update': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'inventory_orders.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'inventory_order_id': ParamValue,'id': ParamValue} }
     'purchase_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

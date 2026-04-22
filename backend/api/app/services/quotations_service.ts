@@ -9,6 +9,8 @@ import Coupon from '#models/coupon'
 import Variation from '#models/variation'
 import PaymentApproval from '#models/payment_approval'
 import StocksService from '#services/stocks_service'
+import User from '#models/user'
+import Address from '#models/address'
 import { toError } from '#helpers/to_error'
 import {
   CustomerOrderStatus,
@@ -17,6 +19,7 @@ import {
   PaymentApprovalStatus,
   PaymentApprovalType,
   SupplyType,
+  UserType,
 } from '@pentacore/models'
 import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators'
 import { DateTime } from 'luxon'
@@ -166,6 +169,58 @@ export class QuotationsService {
         },
         { client: trx }
       )
+
+      // Cache guest-customer address
+      const user = await User.query({ client: trx })
+        .where('id', userId)
+        .preload('customerProfile', (q) => q.preload('shippingAddress'))
+        .first()
+
+      if (
+        user &&
+        user.userType === UserType.GUEST_CUSTOMER &&
+        request.addressLine &&
+        request.cityMunicipality
+      ) {
+        let shouldUpdate = true
+        if (user.customerProfile?.shippingAddress) {
+          const addr = user.customerProfile.shippingAddress
+          if (
+            addr.addressLine === request.addressLine &&
+            addr.barangay === (request.barangay || '') &&
+            addr.cityMunicipality === request.cityMunicipality &&
+            addr.province === request.province
+          ) {
+            shouldUpdate = false
+          }
+        }
+
+        if (shouldUpdate && user.customerProfile) {
+          const newAddress = await Address.create(
+            {
+              userId: user.id,
+              addressLine: request.addressLine,
+              barangay: request.barangay || '',
+              cityMunicipality: request.cityMunicipality,
+              province: request.province || '',
+              countryId: 1, // Default PH mapping
+              street: '',
+              postalCode: '0000',
+            },
+            { client: trx }
+          )
+
+          user.customerProfile.defaultShippingAddressId = newAddress.id
+          user.customerProfile.defaultBillingAddressId = newAddress.id
+          await user.customerProfile.save()
+        }
+
+        // Sync guest-customer socials
+        if (request.socials && request.socials.length > 0) {
+          await user.related('customerSocials').query().useTransaction(trx).delete()
+          await user.related('customerSocials').createMany(request.socials)
+        }
+      }
 
       await trx.commit()
       logger.info('Quotation created successfully', { orderId: order.id })

@@ -1,4 +1,4 @@
-﻿import {
+import {
   WarehouseCreateRequest,
   WarehouseIndexParams,
   WarehouseStaffRequest,
@@ -29,7 +29,13 @@ export default class WarehousesService {
       warehouses.whereIn('status', params.status)
     }
 
-    warehouses.select('id', 'name', 'is_active').orderBy('created_at', 'desc')
+    const columns: string[] = ['id', 'name', 'is_active']
+    if (params?.withAddress) {
+      columns.push('address_id')
+      warehouses.preload('address', (q) => q.preload('country'))
+    }
+
+    warehouses.select(...columns).orderBy('created_at', 'desc')
 
     const records = await warehouses
     logger.info('warehouses retrieved', { count: records.length })
@@ -118,6 +124,17 @@ export default class WarehousesService {
     logger.info('warehouse staff retrieved', { count: staff.length })
 
     return { warehouse: warehouse, staff: staff }
+  }
+
+  async getWarehousesForFulfillment() {
+    logger.info('WarehousesService getWarehousesForFulfillment called')
+    const warehouses = await Warehouse.query()
+      .withScopes((scopes) => scopes.ignoreDeleted)
+      .preload('address', (q) => q.preload('country'))
+      .orderBy('name', 'asc')
+
+    logger.info('fulfillment warehouses retrieved', { count: warehouses.length })
+    return warehouses.map((w) => w.serialize())
   }
 
   async updateWarehouse(id: string, data: Partial<WarehouseCreateRequest>, address?: string) {

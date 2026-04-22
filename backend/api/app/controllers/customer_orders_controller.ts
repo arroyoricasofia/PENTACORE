@@ -69,7 +69,9 @@ export default class CustomerOrdersController {
     logger.info({ orderId }, 'Received request to show customer order details')
 
     const user = auth.user!
-    const userId = user.userType !== UserType.EMPLOYEE ? user.id : undefined
+    const isCustomer =
+      user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER
+    const userId = isCustomer ? user.id : undefined
 
     try {
       const order = await this.customerOrders.show(orderId, userId)

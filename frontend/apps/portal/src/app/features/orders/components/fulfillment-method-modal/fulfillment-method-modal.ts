@@ -4,11 +4,13 @@ import {
   Input,
   Output,
   inject,
-  OnInit,
+  OnChanges,
+  SimpleChanges,
   computed,
   signal,
   ChangeDetectorRef,
   ViewEncapsulation,
+  input,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -22,10 +24,12 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { TagModule } from 'primeng/tag';
 import { OrdersFulfillmentApiService, WarehouseWithStock, PortalAddress } from '../../services/orders-fulfillment-api';
+import { WarehouseStock } from '@pentacore/models';
 import { DividerModule } from 'primeng/divider';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TooltipModule } from 'primeng/tooltip';
 
 
 export type FulfillmentMethod = 'pickup' | 'delivery';
@@ -55,17 +59,19 @@ export interface FulfillmentSelection {
     ScrollPanelModule,
     MessageModule,
     SkeletonModule,
+    TooltipModule,
   ],
   templateUrl: './fulfillment-method-modal.html',
   styleUrl: './fulfillment-method-modal.scss',
   encapsulation: ViewEncapsulation.None,
 })
-export class FulfillmentMethodModal implements OnInit {
+export class FulfillmentMethodModal implements OnChanges {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
-  @Input() items: { variationId: number; qty: number | null; description?: string }[] = [];
-  @Input() customAddress: { addressLine: string; cityMunicipality: string; province: string } | null = null;
+  @Input() items: { variationId: number; qty: number | null; description?: string; supply?: string }[] = [];
+  customAddress = input<{ addressLine: string; cityMunicipality: string; province: string } | null>(null);
   @Input() customerId?: string | null;
+  @Input() defaultWarehouseId: string | null = null;
   @Output() selectionApplied = new EventEmitter<FulfillmentSelection>();
 
   private warehouseApi = inject(WarehouseApiService);
@@ -88,16 +94,18 @@ export class FulfillmentMethodModal implements OnInit {
   addresses = signal<PortalAddress[]>([]);
 
   displayAddresses = computed(() => {
-    const list = [...this.addresses()];
-    if (this.customAddress) {
-      const { addressLine, cityMunicipality, province } = this.customAddress;
+    const list: (PortalAddress & { isTemporary?: boolean })[] = [...this.addresses()];
+    const formVal = this.customAddress();
+    if (formVal) {
+      const { addressLine, cityMunicipality, province } = formVal;
       if (addressLine || cityMunicipality || province) {
         list.unshift({
-          id: -1,
+          id: -1 as unknown as PortalAddress["id"],
           addressLine: addressLine || '',
           cityMunicipality: cityMunicipality || '',
           province: province || '',
-        } as unknown as PortalAddress);
+          isTemporary: true
+        } as unknown as PortalAddress & { isTemporary?: boolean });
       }
     }
     return list;
@@ -113,13 +121,17 @@ export class FulfillmentMethodModal implements OnInit {
     );
   });
 
-  ngOnInit(): void {
-    this.loadData();
-  }
 
-  loadData() {
-    this.loadWarehouses();
-    this.loadAddresses();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // Reload all data every time the modal opens.
+    // ngOnChanges fires after Angular has set all @Input() values,
+    // so this.items is guaranteed to reflect the current quotation lines.
+    if (changes['visible']?.currentValue === true) {
+      this.loadWarehouses();
+      this.loadAddresses();
+      this.applyDefaults();
+    }
   }
 
   loadWarehouses() {
@@ -127,25 +139,6 @@ export class FulfillmentMethodModal implements OnInit {
     this.errorMessage.set(null);
 
     const variationIds = this.items.map(item => item.variationId);
-    if (variationIds.length === 0) {
-      this.warehouseApi.getAll().subscribe({
-        next: (res) => {
-          this.warehouses.set(res.map(w => ({ 
-            ...w, 
-            address: w.address as PortalAddress | null,
-            stockItems: [] 
-          } as WarehouseWithStock)));
-          this.loading.set(false);
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error('[FulfillmentMethodModal] Failed to load warehouses:', err);
-          this.errorMessage.set(err.error?.message || err.message || 'Failed to load warehouses');
-          this.loading.set(false);
-        }
-      });
-      return;
-    }
 
     this.fulfillmentApi.getWarehousesWithStock(variationIds).subscribe({
       next: (res) => {
@@ -154,8 +147,8 @@ export class FulfillmentMethodModal implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('[FulfillmentMethodModal] Failed to load warehouses with stock:', err);
-        this.errorMessage.set(err.error?.message || err.message || 'Failed to load warehouses with stock');
+        console.error('[FulfillmentMethodModal] Failed to load warehouses:', err);
+        this.errorMessage.set(err.error?.message || err.message || 'Failed to load warehouses');
         this.loading.set(false);
       }
     });
@@ -211,6 +204,7 @@ export class FulfillmentMethodModal implements OnInit {
     let label = '';
     if (method === 'pickup') {
       const warehouse = this.warehouses().find(w => w.id === id);
+      if (warehouse && !warehouse.isActive) return; // Prevent selection of inactive warehouses
       label = warehouse?.name || '';
     } else {
       const addr = this.displayAddresses().find(a => a.id.toString() === id);
@@ -226,7 +220,21 @@ export class FulfillmentMethodModal implements OnInit {
   }
 
   close() {
+    this.selectedId.set(null); // Reset so next open always re-defaults to the form's state
     this.visibleChange.emit(false);
+  }
+
+  private applyDefaults(): void {
+    if (this.defaultWarehouseId) {
+      this.selectedMethod.set('pickup');
+      this.selectedId.set(this.defaultWarehouseId);
+    } else if (this.customAddress()) {
+      this.selectedMethod.set('delivery');
+      this.selectedId.set('-1'); // sentinel ID for the temporary address entry
+    } else {
+      // No default available — clear any prior selection
+      this.selectedId.set(null);
+    }
   }
 
   // Real stock status derivation
@@ -240,16 +248,31 @@ export class FulfillmentMethodModal implements OnInit {
       };
     }
 
-    const itemStatuses = this.items.map(item => {
-      const stock = warehouse.stockItems.find(s => s.variationId === item.variationId);
-      const available = stock ? stock.good : 0;
-      return available >= (item.qty || 0);
+    if (!warehouse.isActive) {
+      return { 
+        label: 'Closed / Inactive', 
+        severity: 'danger' as const, 
+        color: '#ef4444',
+        bg: '#fef2f2'
+      };
+    }
+
+    // Determine state for each item
+    const itemStates = this.items.map(item => {
+      const stock = warehouse.stockItems.find(s => Number(s.variationId) === Number(item.variationId));
+      const available = this.getAvailableStock(stock, item);
+      const requested = item.qty || 0;
+      
+      return {
+        isFull: available >= requested,
+        isAny: available > 0
+      };
     });
 
-    const allAvailable = itemStatuses.every(s => s);
-    const someAvailable = itemStatuses.some(s => s);
+    const allFull = itemStates.every(s => s.isFull);
+    const anyAvailable = itemStates.some(s => s.isAny);
 
-    if (allAvailable) {
+    if (allFull) {
       return { 
         label: 'Ready for Pickup', 
         severity: 'success' as const, 
@@ -257,7 +280,8 @@ export class FulfillmentMethodModal implements OnInit {
         bg: '#f0fdf4'
       };
     }
-    if (someAvailable) {
+    
+    if (anyAvailable) {
       return { 
         label: 'Partial Stock', 
         severity: 'warn' as const, 
@@ -265,6 +289,7 @@ export class FulfillmentMethodModal implements OnInit {
         bg: '#fefce8'
       };
     }
+    
     return { 
       label: 'Unavailable', 
       severity: 'danger' as const, 
@@ -275,12 +300,26 @@ export class FulfillmentMethodModal implements OnInit {
 
   getStockItems(warehouse: WarehouseWithStock) {
     return this.items.map(item => {
-      const stock = warehouse.stockItems.find(s => s.variationId === item.variationId);
+      const stock = warehouse.stockItems.find(s => Number(s.variationId) === Number(item.variationId));
+      const available = this.getAvailableStock(stock, item);
+
       return {
         name: item.description || `Item ${item.variationId}`,
-        qty: stock ? stock.good : 0,
+        qty: available,
         requestedQty: item.qty || 0
       };
     });
+  }
+
+  private getAvailableStock(stock: WarehouseStock | undefined, item: { variationId: number; qty: number | null; supply?: string }): number {
+    if (!stock) return 0;
+    
+    if (item.supply === 'damaged') {
+      return stock.damaged || 0;
+    } else if (item.supply === 'semi damaged' || item.supply === 'semiDamaged') {
+      return stock.semiDamaged || 0;
+    }
+    
+    return stock.good || 0;
   }
 }

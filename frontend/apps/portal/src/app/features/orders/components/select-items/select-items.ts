@@ -100,9 +100,8 @@ export class SelectItems implements OnInit {
   }
 
   loadInventory(query = '') {
-    if (!this.warehouseId) return;
     this.loading = true;
-    this.inventoryApi.getAll(this.warehouseId, { query, page: 1, page_size: 5, time: InventoryReportTime.END_OF_DAY }).subscribe({
+    this.inventoryApi.getAll(this.warehouseId, { query, page: 1, page_size: 50, time: InventoryReportTime.END_OF_DAY }).subscribe({
       next: (res) => {
         // Use setTimeout to move the update to the next tick, avoiding NG0100
         setTimeout(() => {
@@ -163,7 +162,7 @@ export class SelectItems implements OnInit {
       });
       return;
     }
-    if (!this.quantity || !this.price) {
+    if (!this.quantity || this.price === null || this.price === undefined) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Missing Fields',
@@ -178,7 +177,7 @@ export class SelectItems implements OnInit {
 
     this.itemAdded.emit({
       variationId: this.selectedInventory.variationId,
-      description: `${this.selectedInventory.variation?.product?.name} (${supplyLabel})`,
+      description: `${this.selectedInventory.variation?.name} (${supplyLabel})`,
       qty: this.quantity,
       unitPrice: this.price,
       supply: this.selectedSupply,

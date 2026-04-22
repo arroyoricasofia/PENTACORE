@@ -42,7 +42,7 @@
         <ng-template pTemplate="body" let-inv>
           <tr [pSelectableRow]="inv" class="cursor-pointer">
             <td>{{ inv.variation?.sku }}</td>
-            <td>{{ inv.variation?.product?.name }}</td>
+            <td>{{ inv.variation?.name }}</td>
             <td>₱ {{ (inv.variation?.price || 0) | number: '1.2-2' }}</td>
             <td>{{ inv.good }}</td>
           </tr>
@@ -50,9 +50,7 @@
         <ng-template pTemplate="emptymessage">
           <tr>
             <td colspan="4" class="text-center p-4 text-gray-500">
-              @if (!warehouseId) {
-                Please select a warehouse on the main form first.
-              } @else if (hasSearched) {
+              @if (hasSearched) {
                 No items found for "{{ searchQuery }}".
               } @else {
                 Search for items to add to the quotation.
@@ -68,7 +66,7 @@
       </div>
       <div class="product-info">
         <div class="details">
-          <h3>{{ selectedInventory.variation?.product?.name }}</h3>
+          <h3>{{ selectedInventory.variation?.name }}</h3>
           <p>{{ selectedInventory.variation?.product?.description }}</p>
           <p class="sku">{{ selectedInventory.variation?.sku }}</p>
         </div>

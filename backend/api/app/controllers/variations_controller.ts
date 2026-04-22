@@ -349,6 +349,7 @@ export default class VariationsController {
               .map((v) => Number.parseInt(v, 10))
               .filter((v) => !Number.isNaN(v))
           ),
+        include_inactive: z.coerce.boolean().optional(),
       })
       .safeParse(request.qs())
 
@@ -357,7 +358,10 @@ export default class VariationsController {
       return response.badRequest(validateRequest.error)
     }
 
-    const variations = await this.variations.getStocks(validateRequest.data.ids)
+    const variations = await this.variations.getStocks(
+      validateRequest.data.ids,
+      validateRequest.data.include_inactive
+    )
     return response.ok({ data: variations })
   }
 

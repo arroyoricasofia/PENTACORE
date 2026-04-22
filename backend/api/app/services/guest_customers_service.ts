@@ -16,7 +16,11 @@ export class GuestCustomersService {
 
     const query = User.query()
       .withScopes((scopes) => scopes.ignoreDeleted)
-      .select('id', 'firstName', 'lastName', 'contactNo')
+      .preload('customerProfile', (q) => {
+        q.preload('shippingAddress')
+      })
+      .preload('customerSocials')
+      .select('id', 'firstName', 'lastName', 'email', 'contactNo')
       .where('userType', UserType.GUEST_CUSTOMER)
 
     if (payload.query) {

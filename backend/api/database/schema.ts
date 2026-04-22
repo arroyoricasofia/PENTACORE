@@ -775,7 +775,6 @@ export class InventoryOrderSchema extends BaseModel {
     'note',
     'createdBy',
     'verifiedBy',
-    'receivingStatus',
     'createdAt',
     'updatedAt',
   ] as const
@@ -800,8 +799,6 @@ export class InventoryOrderSchema extends BaseModel {
   declare createdBy: string
   @column()
   declare verifiedBy: string | null
-  @column()
-  declare receivingStatus: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1446,7 +1443,7 @@ export class PurchaseRequisitionSchema extends BaseModel {
   @column()
   declare name: string | null
   @column()
-  declare warehouseId: string | null
+  declare warehouseId: string
   @column()
   declare pdfPath: string | null
   @column()

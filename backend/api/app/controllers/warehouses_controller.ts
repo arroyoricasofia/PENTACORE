@@ -50,6 +50,12 @@ export default class WarehousesController {
     return response.ok({ data: warehouses })
   }
 
+  async forFulfillment({ response }: HttpContext) {
+    logger.info('WarehousesController forFulfillment called')
+    const warehouses = await this.warehouses.getWarehousesForFulfillment()
+    return response.ok({ data: warehouses })
+  }
+
   async store({ request, response }: HttpContext) {
     logger.info('WarehousesController store called', { request })
     const validateRequest = WarehouseCreateRequestSchema.safeParse(request.body())

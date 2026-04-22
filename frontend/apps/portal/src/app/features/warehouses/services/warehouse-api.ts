@@ -27,6 +27,10 @@ export class WarehouseApiService {
     return this.http.get<Warehouse[]>(this.base, { params: httpParams });
   }
 
+  getForFulfillment(): Observable<Warehouse[]> {
+    return this.http.get<Warehouse[]>(`${this.base}/for-fulfillment`);
+  }
+
   getById(id: string): Observable<{ warehouse: Warehouse; staff: User[] }> {
     return this.http.get<{ warehouse: Warehouse; staff: User[] }>(`${this.base}/${id}`);
   }

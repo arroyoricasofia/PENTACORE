@@ -83,9 +83,12 @@
               <div
                 class="selection-card"
                 [class.selected]="selectedId() === warehouse.id"
+                [class.disabled-card]="!warehouse.isActive"
                 tabindex="0"
-                (click)="selectedId.set(warehouse.id)"
-                (keydown.enter)="selectedId.set(warehouse.id)"
+                (click)="warehouse.isActive ? selectedId.set(warehouse.id) : null"
+                (keydown.enter)="warehouse.isActive ? selectedId.set(warehouse.id) : null"
+                [pTooltip]="!warehouse.isActive ? 'This warehouse is currently inactive. Please enable it in Settings to select.' : undefined"
+                tooltipPosition="top"
               >
                 <div class="card-radio">
                   <p-radioButton
@@ -93,14 +96,20 @@
                     [value]="warehouse.id"
                     [ngModel]="selectedId()"
                     (ngModelChange)="selectedId.set($event)"
+                    [disabled]="!warehouse.isActive"
                   />
                 </div>
 
                 <div class="card-content">
                   <div class="card-header">
-                    <div class="warehouse-name">{{ warehouse.name }}</div>
+                    <div class="warehouse-name">
+                      {{ warehouse.name }}
+                      @if (!warehouse.isActive) {
+                        <p-tag severity="danger" value="Inactive" styleClass="ml-2" />
+                      }
+                    </div>
                     <div class="warehouse-location">
-                      {{ warehouse.address?.cityMunicipality }}, {{ warehouse.address?.province }}, {{ warehouse.address?.country || 'Philippines' }}
+                      {{ warehouse.address?.cityMunicipality }}, {{ warehouse.address?.province }}, {{ warehouse.address?.country?.name || 'Philippines' }}
                     </div>
                   </div>
 
@@ -164,7 +173,12 @@
                 (keydown.enter)="selectedId.set(addr.id.toString())"
               >
                 <div class="card-content">
-                  <div class="address-line">{{ addr.addressLine }}</div>
+                  <div class="address-line">
+                    {{ addr.addressLine }}
+                    @if (addr.isTemporary) {
+                      <p-tag severity="info" value="Unsaved Form Data" styleClass="ml-2" />
+                    }
+                  </div>
                   <div class="address-sub">
                     {{ addr.cityMunicipality }}, {{ addr.province }}, Philippines
                   </div>
@@ -173,7 +187,8 @@
             } @empty {
               <div class="empty-state">
                 <i class="pi pi-inbox"></i>
-                <p>No active shipping addresses found.</p>
+                <p style="margin-bottom: 1rem;">No active shipping addresses found. Manually enter the target address inside the main order form!</p>
+                <p-button label="Return to Form" icon="pi pi-pencil" (click)="close()" />
               </div>
             }
           }
@@ -196,6 +211,8 @@
       icon="pi pi-check"
       iconPos="left"
       [disabled]="!selectedId()"
+      [pTooltip]="!selectedId() ? 'Please select a warehouse or address' : undefined"
+      tooltipPosition="top"
       (click)="apply()"
       severity="primary"
     />

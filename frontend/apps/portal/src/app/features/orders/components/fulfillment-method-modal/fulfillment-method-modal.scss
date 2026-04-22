@@ -112,13 +112,29 @@
         border-color: #cbd5e1;
         background: #f8fafc;
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
       }
 
       &.selected {
         border-color: #3b82f6;
         background: #f0f7ff;
         box-shadow: 0 0 0 1px #3b82f6;
+      }
+
+      &.disabled-card {
+        opacity: 0.6;
+        cursor: not-allowed;
+        background: #f1f5f9;
+        border-color: #e2e8f0;
+        
+        &:hover {
+          transform: none;
+          box-shadow: none;
+        }
+
+        .card-radio {
+          pointer-events: none;
+        }
       }
     }
 

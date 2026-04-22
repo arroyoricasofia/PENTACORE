@@ -31,4 +31,18 @@ export class AddressApiService {
       `${this.base}/cities-municipalities/${cityMunicipalityCode}/barangays`
     );
   }
+
+  getRegions(): Observable<Psgc[]> {
+    return this.http.get<Psgc[]>(`${this.base}/regions`);
+  }
+
+  getRegionProvinces(regionCode: string): Observable<Psgc[]> {
+    return this.http.get<Psgc[]>(`${this.base}/regions/${regionCode}/provinces`);
+  }
+
+  getRegionCitiesMunicipalities(regionCode: string): Observable<PsgcCityMunicipality[]> {
+    return this.http.get<PsgcCityMunicipality[]>(
+      `${this.base}/regions/${regionCode}/cities-municipalities`
+    );
+  }
 }

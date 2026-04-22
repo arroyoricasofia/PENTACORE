@@ -44,7 +44,7 @@
           </div>
 
           <div class="form-group">
-            <label for="companyName">Company Name: <span class="required">*</span></label>
+            <label for="companyName">Company Name:</label>
             <input
               id="companyName"
               pInputText
@@ -70,6 +70,20 @@
               <small class="error-msg">{{ getError('contactNo') }}</small>
             }
           </div>
+
+          <div class="form-group">
+            <label for="customerEmail">Email Address:</label>
+            <input
+              id="customerEmail"
+              pInputText
+              formControlName="customerEmail"
+              class="w-full"
+              [class.ng-invalid]="isInvalid('customerEmail')"
+            />
+            @if (isInvalid('customerEmail')) {
+              <small class="error-msg">{{ getError('customerEmail') }}</small>
+            }
+          </div>
         </div>
       </div>
     </div>
@@ -80,30 +94,100 @@
       <div class="section-content">
         <h2 class="section-title">Address Details</h2>
         <div class="vertical-form">
+
+          <!-- Region -->
           <div class="form-group">
-            <label for="warehouseId">Warehouse <span class="required">*</span></label>
+            <label for="region">Region: <span class="required">*</span></label>
             <p-select
-              id="warehouseId"
-              formControlName="warehouseId"
-              [options]="warehouses()"
+              inputId="region"
+              formControlName="region"
+              [options]="regions()"
               optionLabel="name"
-              optionValue="id"
-              placeholder="Select a Warehouse"
+              optionValue="code"
+              placeholder="Select Region"
               styleClass="w-full"
-              [class.ng-invalid]="isInvalid('warehouseId')"
+              [filter]="true"
+              filterPlaceholder="Search region..."
+              [class.ng-invalid]="isInvalid('region')"
+              (onChange)="onRegionChange($event.value)"
             />
-            @if (isInvalid('warehouseId')) {
-              <small class="error-msg">{{ getError('warehouseId') }}</small>
+            @if (isInvalid('region')) {
+              <small class="error-msg">{{ getError('region') }}</small>
             }
           </div>
 
+          <!-- Province (always rendered; disabled for NCR-type regions) -->
           <div class="form-group">
-            <label for="address">Full Address: <span class="required">*</span></label>
+            <label for="province">
+              Province:
+              @if (regionHasProvinces()) {
+                <span class="required">*</span>
+              }
+            </label>
+            <p-select
+              inputId="province"
+              formControlName="province"
+              [options]="provinces()"
+              optionLabel="name"
+              optionValue="code"
+              [placeholder]="regionHasProvinces() ? 'Select Province' : 'Not applicable for this region'"
+              styleClass="w-full"
+              [filter]="true"
+              filterPlaceholder="Search province..."
+              [class.ng-invalid]="isInvalid('province')"
+              (onChange)="onProvinceChange($event.value)"
+            />
+            @if (isInvalid('province')) {
+              <small class="error-msg">{{ getError('province') }}</small>
+            }
+          </div>
+
+          <!-- City / Municipality -->
+          <div class="form-group">
+            <label for="city">City / Municipality: <span class="required">*</span></label>
+            <p-select
+              inputId="city"
+              formControlName="city"
+              [options]="cities()"
+              optionLabel="name"
+              optionValue="code"
+              placeholder="Select City / Municipality"
+              styleClass="w-full"
+              [filter]="true"
+              filterPlaceholder="Search city..."
+              [class.ng-invalid]="isInvalid('city')"
+              (onChange)="onCityChange($event.value)"
+            />
+            @if (isInvalid('city')) {
+              <small class="error-msg">{{ getError('city') }}</small>
+            }
+          </div>
+
+          <!-- Barangay (free-text input) -->
+          <div class="form-group">
+            <label for="barangay">Barangay: <span class="required">*</span></label>
+            <input
+              id="barangay"
+              pInputText
+              formControlName="barangay"
+              class="w-full"
+              placeholder="e.g. Barangay San Antonio"
+              [class.ng-invalid]="isInvalid('barangay')"
+            />
+            @if (isInvalid('barangay')) {
+              <small class="error-msg">{{ getError('barangay') }}</small>
+            }
+          </div>
+
+          <!-- House / Street (free-text input) -->
+          <div class="form-group">
+            <label for="address">House No./Blk/Lt/Street: <span class="required">*</span></label>
             <input
               id="address"
               pInputText
               formControlName="address"
               class="w-full"
+              placeholder="e.g. 123 Rizal Street"
               [class.ng-invalid]="isInvalid('address')"
             />
             @if (isInvalid('address')) {
@@ -111,39 +195,10 @@
             }
           </div>
 
-          <div class="form-row">
-            <div class="form-group half-width">
-              <label for="city">City: <span class="required">*</span></label>
-              <p-select
-                inputId="city"
-                formControlName="city"
-                [options]="cityOptions"
-                placeholder="Select City"
-                styleClass="w-full"
-                [class.ng-invalid]="isInvalid('city')"
-              />
-              @if (isInvalid('city')) {
-                <small class="error-msg">{{ getError('city') }}</small>
-              }
-            </div>
-            <div class="form-group half-width">
-              <label for="province">Province: <span class="required">*</span></label>
-              <p-select
-                inputId="province"
-                formControlName="province"
-                [options]="provinceOptions"
-                placeholder="Select Province"
-                styleClass="w-full"
-                [class.ng-invalid]="isInvalid('province')"
-              />
-              @if (isInvalid('province')) {
-                <small class="error-msg">{{ getError('province') }}</small>
-              }
-            </div>
-          </div>
         </div>
       </div>
     </div>
+
 
     <!-- Socials Section -->
     <div class="form-section">
@@ -165,8 +220,8 @@
             <div [formGroupName]="$index" class="social-item">
               <input
                 pInputText
-                formControlName="siteName"
-                placeholder="Site Name (e.g. Facebook)"
+                formControlName="platform"
+                placeholder="Platform (e.g. Facebook)"
                 class="name-input"
               />
               <input
@@ -192,8 +247,33 @@
 
 
     <!-- Items Table -->
-    <div class="table-actions">
-      <p-button label="Add Item" icon="pi pi-plus" (click)="showItemsDialog.set(true)" />
+    <div class="table-actions" style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem;">
+      <div class="form-group" style="width: 300px; margin-bottom: 0;">
+        <label for="warehouseId">Warehouse <span class="required">*</span></label>
+        <p-select
+          id="warehouseId"
+          formControlName="warehouseId"
+          [options]="warehouses()"
+          optionLabel="name"
+          optionValue="id"
+          [filter]="true"
+          filterBy="name"
+          placeholder="Select a Warehouse"
+          styleClass="w-full"
+          [class.ng-invalid]="isInvalid('warehouseId')"
+        />
+        @if (isInvalid('warehouseId')) {
+          <small class="error-msg" style="display: block; margin-top: 0.25rem;">{{ getError('warehouseId') }}</small>
+        }
+      </div>
+      <div style="padding-top: 1.5rem;">
+        <p-button 
+          label="Add Item" 
+          icon="pi pi-plus" 
+          [disabled]="!form.get('warehouseId')?.value" 
+          (click)="showItemsDialog.set(true)" 
+        />
+      </div>
     </div>
 
     <p-table [value]="items()" [tableStyle]="{ 'min-width': '900px' }" styleClass="items-table">
@@ -289,8 +369,16 @@
         </div>
 
         <div class="delivery-charge">
-          <label for="deliveryCharge">Delivery Charge:</label>
-          <input id="deliveryCharge" pInputText formControlName="deliveryCharge" type="number" />
+          <label for="deliveryCharge"
+            >Delivery Charge:
+            @if (form.get('shippingMethod')?.value !== 'pickup') {
+              <span class="required">*</span>
+            }
+          </label>
+          <input id="deliveryCharge" pInputText formControlName="deliveryCharge" type="number" [class.ng-invalid]="isInvalid('deliveryCharge')" />
+          @if (isInvalid('deliveryCharge')) {
+            <small class="error-msg" style="display: block; margin-top: 0.25rem;">{{ getError('deliveryCharge') }}</small>
+          }
         </div>
       </div>
 
@@ -327,7 +415,7 @@
     <!-- Bottom Actions -->
     <div class="bottom-actions">
       <p-button label="Cancel" [outlined]="true" (click)="onCancel()" />
-      <p-button label="Create Quotation" severity="primary" (click)="onCreateQuotation()" />
+      <p-button label="Create Quotation" severity="primary" (click)="onCreateQuotation()" [disabled]="!isFormReady" />
     </div>
   </form>
 </div>
@@ -351,5 +439,6 @@
   (visibleChange)="showFulfillmentModal.set($event)"
   [items]="items()"
   [customAddress]="currentFormAddress"
+  [defaultWarehouseId]="form.value.warehouseId || null"
   (selectionApplied)="onFulfillmentSelected($event)"
 />
