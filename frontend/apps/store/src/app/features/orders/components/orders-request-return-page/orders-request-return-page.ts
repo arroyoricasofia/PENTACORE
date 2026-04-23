@@ -67,7 +67,6 @@ export class OrdersRequestReturnPage implements OnInit {
   private initForm() {
     this.returnForm = this.fb.group({
       requestType: ['Full Refund', Validators.required],
-      itemReceived: ['Yes'],
       reason: [null, Validators.required],
       description: [''],
       imageFile: [null],

@@ -41,7 +41,7 @@ export class AccountLayout {
       items: [
         { label: 'Order History', route: '/account/orders', icon: 'pi pi-receipt' },
         {
-          label: 'Return & Exchange Requests',
+          label: 'Return Requests',
           route: '/account/returns',
           icon: 'pi pi-arrow-right-arrow-left',
         },

@@ -59,6 +59,15 @@ router
     router.patch('/change-password', [controllers.Auth, 'changePassword'])
     router.get('/me', [controllers.Auth, 'me'])
 
+    // Address
+    router
+      .group(() => {
+        router.get('countries', [controllers.Addresses, 'getCountries'])
+        router.get('provinces', [controllers.Addresses, 'getProvinces'])
+        router.get('cities-municipalities', [controllers.Addresses, 'getCitiesMunicipalities'])
+      })
+      .prefix('address')
+
     // Customers
     router.resource('customers', controllers.Customers).apiOnly().except(['store'])
     router.get('customers/:id/addresses', [controllers.Customers, 'showAddresses'])
@@ -305,7 +314,10 @@ router
       'confirmReturn',
     ])
     router.patch('refund-requests/:id/reject', [controllers.RefundRequests, 'reject'])
-    router.patch('refund-requests/:id/complete', [controllers.RefundRequests, 'complete'])
+    router.patch('refund-requests/:id/confirm-payout', [
+      controllers.RefundRequests,
+      'confirmPayout',
+    ])
     router.patch('refund-requests/:id/under-review', [controllers.RefundRequests, 'underReview'])
 
     // Refund Request Items

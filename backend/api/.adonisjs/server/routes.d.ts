@@ -33,6 +33,9 @@ export type ScannedRoutes = {
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.change_password': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'addresses.get_countries': { paramsTuple?: []; params?: {} }
+    'addresses.get_provinces': { paramsTuple?: []; params?: {} }
+    'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
     'customers.index': { paramsTuple?: []; params?: {} }
     'customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -183,7 +186,7 @@ export type ScannedRoutes = {
     'refund_requests.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.confirm_return': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'refund_requests.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'refund_requests.confirm_payout': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.under_review': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.items.store': { paramsTuple: [ParamValue]; params: {'refund_request_id': ParamValue} }
     'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
@@ -271,6 +274,9 @@ export type ScannedRoutes = {
     'variations.show': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.get_stocks': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'addresses.get_countries': { paramsTuple?: []; params?: {} }
+    'addresses.get_provinces': { paramsTuple?: []; params?: {} }
+    'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
     'customers.index': { paramsTuple?: []; params?: {} }
     'customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.show_addresses': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -356,6 +362,9 @@ export type ScannedRoutes = {
     'variations.show': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.get_stocks': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'addresses.get_countries': { paramsTuple?: []; params?: {} }
+    'addresses.get_provinces': { paramsTuple?: []; params?: {} }
+    'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
     'customers.index': { paramsTuple?: []; params?: {} }
     'customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.show_addresses': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -543,7 +552,7 @@ export type ScannedRoutes = {
     'refund_requests.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.confirm_return': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'refund_requests.complete': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'refund_requests.confirm_payout': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.under_review': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
     'notifications.mark_as_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

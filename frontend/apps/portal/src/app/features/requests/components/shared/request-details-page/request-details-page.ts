@@ -15,8 +15,10 @@ import { TextareaModule } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { InputTextModule } from 'primeng/inputtext';
+import { RadioButtonModule } from 'primeng/radiobutton';
 import { RefundsStore } from '../../../store/refunds.store';
-import { RefundRequestStatus, RefundType } from '@pentacore/models';
+import { RefundRequestStatus, RefundType, SupplyType } from '@pentacore/models';
+import type { ConfirmReturnItem } from '../../../services/refunds-api.service';
 
 @Component({
   selector: 'app-request-details-page',
@@ -34,6 +36,7 @@ import { RefundRequestStatus, RefundType } from '@pentacore/models';
     TextareaModule,
     ToastModule,
     InputTextModule,
+    RadioButtonModule,
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './request-details-page.html',
@@ -51,24 +54,41 @@ export class RequestDetailsPage implements OnInit {
   requestId: number | null = null;
   showApproveDialog = false;
   showRejectDialog = false;
+  showConfirmReturnDialog = false;
+  showConfirmPayoutDialog = false;
+
   approveRefundAmount: number | null = null;
   approveRefundMethod = '';
   rejectReason = '';
 
+  // Confirm Return state
+
+  itemConditions: Record<number, SupplyType> = {};
+
+  // Confirm Payout state
+  payoutMethod: 'wallet' | 'xendit' = 'wallet';
+  payoutNote = '';
+
   /** Tracks whether the employee has modified any dialog field. */
   isDirty = false;
+
+  readonly conditionOptions = [
+    { label: 'Good', value: SupplyType.GOOD },
+    { label: 'Semi-Damaged', value: SupplyType.SEMI_DAMAGED },
+    { label: 'Damaged', value: SupplyType.DAMAGED },
+  ];
 
   readonly statusOptions = [
     { label: 'Pending', value: RefundRequestStatus.PENDING },
     { label: 'Under Review', value: RefundRequestStatus.UNDER_REVIEW },
     { label: 'Accepted', value: RefundRequestStatus.APPROVED },
     { label: 'Awaiting Return', value: RefundRequestStatus.AWAITING_RETURN },
+    { label: 'Awaiting Payout', value: RefundRequestStatus.AWAITING_PAYOUT },
     { label: 'Rejected', value: RefundRequestStatus.REJECTED },
     { label: 'Completed', value: RefundRequestStatus.COMPLETED },
   ];
 
   constructor() {
-    // Show success/rejection toast only after the API call resolves.
     effect(() => {
       const action = this.store.lastAction();
       if (action === 'approve') {
@@ -85,10 +105,23 @@ export class RequestDetailsPage implements OnInit {
           detail: 'The request has been rejected.',
           life: 4000,
         });
+      } else if (action === 'confirmReturn') {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Return Confirmed',
+          detail: 'Items received and inventory has been updated. Refund is now awaiting payout.',
+          life: 4000,
+        });
+      } else if (action === 'confirmPayout') {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Payout Confirmed',
+          detail: 'The refund payout has been processed successfully.',
+          life: 4000,
+        });
       }
     });
 
-    // Surface API errors to the user via toast.
     effect(() => {
       const err = this.store.error();
       if (err) {
@@ -101,7 +134,7 @@ export class RequestDetailsPage implements OnInit {
       }
     });
 
-    // ASSIGNMENT TRIGGER: Automatically mark a PENDING refund as UNDER_REVIEW when it is first viewed by staff.
+    // ASSIGNMENT TRIGGER: Automatically mark a PENDING refund as UNDER_REVIEW when viewed.
     effect(() => {
       const refund = this.store.selectedRefund();
       if (refund && refund.status === RefundRequestStatus.PENDING) {
@@ -133,6 +166,10 @@ export class RequestDetailsPage implements OnInit {
     return this.request?.status === RefundRequestStatus.AWAITING_RETURN;
   }
 
+  get canConfirmPayout(): boolean {
+    return this.request?.status === RefundRequestStatus.AWAITING_PAYOUT;
+  }
+
   getTypeLabel(type: string): string {
     return type === RefundType.FULL ? 'Full Refund' : 'Partial Refund';
   }
@@ -148,12 +185,32 @@ export class RequestDetailsPage implements OnInit {
         return 'pill-accepted';
       case RefundRequestStatus.COMPLETED:
         return 'pill-completed';
+      case RefundRequestStatus.AWAITING_PAYOUT:
+        return 'pill-payout';
       case RefundRequestStatus.AWAITING_RETURN:
       case RefundRequestStatus.PENDING:
       case RefundRequestStatus.UNDER_REVIEW:
         return 'pill-ongoing';
       case RefundRequestStatus.REJECTED:
         return 'pill-rejected';
+      default:
+        return '';
+    }
+  }
+
+  getConditionLabel(condition: string | null): string {
+    if (!condition) return '—';
+    return this.conditionOptions.find((c) => c.value === condition)?.label ?? condition;
+  }
+
+  getConditionClass(condition: string | null): string {
+    switch (condition) {
+      case SupplyType.GOOD:
+        return 'condition-good';
+      case SupplyType.SEMI_DAMAGED:
+        return 'condition-semi';
+      case SupplyType.DAMAGED:
+        return 'condition-damaged';
       default:
         return '';
     }
@@ -170,6 +227,24 @@ export class RequestDetailsPage implements OnInit {
     this.rejectReason = '';
     this.isDirty = false;
     this.showRejectDialog = true;
+  }
+
+  onConfirmReturn() {
+    // Pre-populate item conditions to GOOD by default
+    this.itemConditions = {};
+    for (const item of this.request?.items ?? []) {
+      this.itemConditions[Number(item.orderItemId)] = SupplyType.GOOD;
+    }
+
+    this.isDirty = false;
+    this.showConfirmReturnDialog = true;
+  }
+
+  onConfirmPayout() {
+    this.payoutMethod = 'wallet';
+    this.payoutNote = '';
+    this.isDirty = false;
+    this.showConfirmPayoutDialog = true;
   }
 
   confirmApprove() {
@@ -193,20 +268,35 @@ export class RequestDetailsPage implements OnInit {
     this.isDirty = false;
   }
 
-  onConfirmReturn() {
-    this.confirmationService.confirm({
-      message: 'Are you sure you want to confirm that all items for this refund have been physically returned to the warehouse? This will restock the inventory.',
-      header: 'Confirm Item Return',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Yes, Confirm Return',
-      rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-success',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => {
-        if (!this.requestId) return;
-        this.store.confirmReturn(this.requestId);
+  submitConfirmReturn() {
+    if (!this.requestId) return;
+
+    const items: ConfirmReturnItem[] = (this.request?.items ?? []).map((item) => ({
+      orderItemId: Number(item.orderItemId),
+      condition: (this.itemConditions[Number(item.orderItemId)] ?? SupplyType.GOOD) as ConfirmReturnItem['condition'],
+    }));
+
+    this.store.confirmReturn({
+      id: this.requestId,
+      payload: {
+        items,
       },
     });
+    this.showConfirmReturnDialog = false;
+    this.isDirty = false;
+  }
+
+  submitConfirmPayout() {
+    if (!this.requestId) return;
+    this.store.confirmPayout({
+      id: this.requestId,
+      payload: {
+        payoutMethod: this.payoutMethod,
+        payoutNote: this.payoutNote || undefined,
+      },
+    });
+    this.showConfirmPayoutDialog = false;
+    this.isDirty = false;
   }
 
   onBack() {

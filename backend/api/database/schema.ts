@@ -775,6 +775,7 @@ export class InventoryOrderSchema extends BaseModel {
     'note',
     'createdBy',
     'verifiedBy',
+    'receivingStatus',
     'createdAt',
     'updatedAt',
   ] as const
@@ -799,6 +800,8 @@ export class InventoryOrderSchema extends BaseModel {
   declare createdBy: string
   @column()
   declare verifiedBy: string | null
+  @column()
+  declare receivingStatus: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1443,7 +1446,7 @@ export class PurchaseRequisitionSchema extends BaseModel {
   @column()
   declare name: string | null
   @column()
-  declare warehouseId: string
+  declare warehouseId: string | null
   @column()
   declare pdfPath: string | null
   @column()
@@ -1474,6 +1477,8 @@ export class RefundRequestItemSchema extends BaseModel {
     'id',
     'refundRequestId',
     'orderItemId',
+    'condition',
+    'isRestocked',
     'quantity',
     'refundAmount',
     'createdAt',
@@ -1486,6 +1491,10 @@ export class RefundRequestItemSchema extends BaseModel {
   declare refundRequestId: bigint | number
   @column()
   declare orderItemId: bigint | number
+  @column()
+  declare condition: string | null
+  @column()
+  declare isRestocked: boolean
   @column()
   declare quantity: number
   @column()
@@ -1506,6 +1515,12 @@ export class RefundRequestSchema extends BaseModel {
     'reason',
     'totalRefund',
     'refundMethod',
+    'receivedBy',
+    'receivedAt',
+    'payoutConfirmedBy',
+    'payoutConfirmedAt',
+    'returnTrackingNumber',
+    'returnCourier',
     'reviewedBy',
     'createdAt',
     'updatedAt',
@@ -1528,6 +1543,18 @@ export class RefundRequestSchema extends BaseModel {
   declare totalRefund: string | null
   @column()
   declare refundMethod: string | null
+  @column()
+  declare receivedBy: string | null
+  @column.dateTime()
+  declare receivedAt: DateTime | null
+  @column()
+  declare payoutConfirmedBy: string | null
+  @column.dateTime()
+  declare payoutConfirmedAt: DateTime | null
+  @column()
+  declare returnTrackingNumber: string | null
+  @column()
+  declare returnCourier: string | null
   @column()
   declare reviewedBy: string | null
   @column.dateTime({ autoCreate: true })

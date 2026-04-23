@@ -6,6 +6,8 @@ import {
   RefundRequestCreateSchema,
   RefundRequestUpdateSchema,
   RefundRequestIndexSchema,
+  RefundRequestConfirmReturnSchema,
+  RefundRequestConfirmPayoutSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 import { UserType } from '@pentacore/models'
@@ -25,7 +27,7 @@ export default class RefundRequestsController {
     const user = auth.user!
     const filters = validateRequest.data
 
-    if (user.userType !== UserType.EMPLOYEE) {
+    if (user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER) {
       filters.customerId = user.id
     }
 
@@ -42,7 +44,9 @@ export default class RefundRequestsController {
     }
 
     const user = auth.user!
-    const customerId = user.userType !== UserType.EMPLOYEE ? user.id : undefined
+    const isCustomer =
+      user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER
+    const customerId = isCustomer ? user.id : undefined
 
     try {
       const request = await this.service.show(id.data, customerId)
@@ -104,15 +108,35 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
-  async confirmReturn({ auth, params, response }: HttpContext) {
+  async confirmReturn({ auth, params, request, response }: HttpContext) {
     logger.info('RefundRequestsController confirmReturn called', { params })
     const id = z.coerce.number().safeParse(params.id)
+    const validateRequest = RefundRequestConfirmReturnSchema.safeParse(request.body())
 
-    if (!id.success) {
-      return response.badRequest(id.error)
+    if (!id.success || !validateRequest.success) {
+      return response.badRequest({
+        idError: !id.success ? id.error : null,
+        bodyError: !validateRequest.success ? validateRequest.error : null,
+      })
     }
 
-    const result = await this.service.confirmReturn(id.data, auth.user!.id)
+    const result = await this.service.confirmReturn(id.data, auth.user!.id, validateRequest.data)
+    return response.ok({ data: result })
+  }
+
+  async confirmPayout({ auth, params, request, response }: HttpContext) {
+    logger.info('RefundRequestsController confirmPayout called', { params })
+    const id = z.coerce.number().safeParse(params.id)
+    const validateRequest = RefundRequestConfirmPayoutSchema.safeParse(request.body())
+
+    if (!id.success || !validateRequest.success) {
+      return response.badRequest({
+        idError: !id.success ? id.error : null,
+        bodyError: !validateRequest.success ? validateRequest.error : null,
+      })
+    }
+
+    const result = await this.service.confirmPayout(id.data, auth.user!.id, validateRequest.data)
     return response.ok({ data: result })
   }
 
@@ -137,18 +161,6 @@ export default class RefundRequestsController {
     }
 
     const result = await this.service.markAsUnderReview(id.data)
-    return response.ok({ data: result })
-  }
-
-  async complete({ params, response }: HttpContext) {
-    logger.info('RefundRequestsController complete called', { params })
-    const id = z.coerce.number().safeParse(params.id)
-
-    if (!id.success) {
-      return response.badRequest(id.error)
-    }
-
-    const result = await this.service.complete(id.data)
     return response.ok({ data: result })
   }
 }

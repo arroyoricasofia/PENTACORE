@@ -60,12 +60,12 @@ $md: 768px;
 
   &.badge-partial {
     background-color: var(--p-purple-50);
-    color: var(--p-purple-100);
+    color: var(--p-purple-700);
   }
 
   &.badge-full {
     background-color: var(--p-orange-50);
-    color: var(--p-orange-100);
+    color: var(--p-orange-700);
   }
 }
 
@@ -78,7 +78,7 @@ $md: 768px;
 
   &.badge-accepted {
     background-color: var(--p-green-50);
-    color: var(--p-green-100);
+    color: var(--p-green-700);
   }
 
   &.badge-completed {
@@ -88,16 +88,16 @@ $md: 768px;
 
   &.badge-rejected {
     background-color: var(--p-red-50);
-    color: var(--p-red-100);
+    color: var(--p-red-700);
   }
 
   &.badge-pending {
     background-color: var(--p-blue-50);
-    color: var(--p-blue-400);
+    color: var(--p-blue-700);
   }
 
   &.badge-awaiting {
     background-color: var(--p-yellow-50);
-    color: var(--p-yellow-300);
+    color: var(--p-yellow-700);
   }
 }

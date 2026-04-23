@@ -92,6 +92,8 @@ export class RefundsPage implements OnInit {
         return 'Under Review';
       case RefundRequestStatus.AWAITING_RETURN:
         return 'Awaiting Return';
+      case RefundRequestStatus.AWAITING_PAYOUT:
+        return 'Awaiting Payout';
       case RefundRequestStatus.APPROVED:
         return 'Accepted';
       case RefundRequestStatus.REJECTED:
@@ -110,6 +112,8 @@ export class RefundsPage implements OnInit {
         return 'badge-pending';
       case RefundRequestStatus.AWAITING_RETURN:
         return 'badge-awaiting';
+      case RefundRequestStatus.AWAITING_PAYOUT:
+        return 'badge-payout';
       case RefundRequestStatus.APPROVED:
         return 'badge-accepted';
       case RefundRequestStatus.COMPLETED:

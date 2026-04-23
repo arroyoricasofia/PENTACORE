@@ -1,9 +1,9 @@
 <p-toast></p-toast>
 
 <div class="returns-container" [formGroup]="returnForm">
-  <h1>Return & Exchange Request</h1>
+  <h1>Return Request</h1>
 
-  <div class="policy-banner"><i class="pi pi-info-circle"></i> Return and Exchange Policy</div>
+  <div class="policy-banner"><i class="pi pi-info-circle"></i> Return Policy</div>
 
   @if (loading) {
     <div class="loading-overlay">
@@ -46,17 +46,7 @@
         </fieldset>
       </section>
 
-      @if (currentType !== 'Item Change') {
-        <section class="field">
-          <fieldset>
-            <legend>Item Received?</legend>
-            <div class="radio-group">
-              <label><input type="radio" formControlName="itemReceived" value="Yes" /> Yes</label>
-              <label><input type="radio" formControlName="itemReceived" value="No" /> No</label>
-            </div>
-          </fieldset>
-        </section>
-      }
+
 
       <section class="field">
         <p class="field-label">
@@ -150,7 +140,7 @@
         (click)="submitRequest()"
         label="{{ submitting ? 'Submitting...' : 'Submit Request' }}"
       />
-      <p class="disclaimer">By submitting, you agree to our return and exchange policy.</p>
+      <p class="disclaimer">By submitting, you agree to our return policy.</p>
     </aside>
     </div>
   }

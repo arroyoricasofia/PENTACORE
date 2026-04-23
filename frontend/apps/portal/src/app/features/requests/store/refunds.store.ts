@@ -15,10 +15,14 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import { RefundsApiService } from '../services/refunds-api.service';
+import {
+  RefundsApiService,
+  ConfirmReturnPayload,
+  ConfirmPayoutPayload,
+} from '../services/refunds-api.service';
 import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
 
-type LastAction = 'approve' | 'reject' | 'complete' | 'confirmReturn' | null;
+type LastAction = 'approve' | 'reject' | 'confirmReturn' | 'confirmPayout' | null;
 
 interface RefundsState {
   refunds: RefundRequest[];
@@ -170,37 +174,11 @@ export const RefundsStore = signalStore(
       )
     ),
 
-    complete: rxMethod<number>(
+    confirmReturn: rxMethod<{ id: number; payload: ConfirmReturnPayload }>(
       pipe(
         tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
-        switchMap((id) =>
-          api.complete(id).pipe(
-            tapResponse({
-              next: (response) => {
-                patchState(store, {
-                  selectedRefund: response.data,
-                  loading: false,
-                  lastAction: 'complete',
-                });
-              },
-              error: (err: { message?: string }) => {
-                patchState(store, {
-                  loading: false,
-                  error: err.message || 'Failed to complete refund request',
-                  lastAction: null,
-                });
-              },
-            })
-          )
-        )
-      )
-    ),
-
-    confirmReturn: rxMethod<number>(
-      pipe(
-        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
-        switchMap((id) =>
-          api.confirmReturn(id).pipe(
+        switchMap(({ id, payload }) =>
+          api.confirmReturn(id, payload).pipe(
             tapResponse({
               next: (response) => {
                 patchState(store, {
@@ -222,10 +200,34 @@ export const RefundsStore = signalStore(
       )
     ),
 
+    confirmPayout: rxMethod<{ id: number; payload: ConfirmPayoutPayload }>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
+        switchMap(({ id, payload }) =>
+          api.confirmPayout(id, payload).pipe(
+            tapResponse({
+              next: (response) => {
+                patchState(store, {
+                  selectedRefund: response.data,
+                  loading: false,
+                  lastAction: 'confirmPayout',
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to confirm payout for refund request',
+                  lastAction: null,
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
+
     markAsUnderReview: rxMethod<number>(
       pipe(
-        // We don't necessarily need a full loading indicator for this background update, 
-        // but we'll include basic error handling.
         switchMap((id) =>
           api.markAsUnderReview(id).pipe(
             tapResponse({

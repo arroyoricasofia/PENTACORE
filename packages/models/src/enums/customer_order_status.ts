@@ -5,6 +5,7 @@ export enum CustomerOrderStatus {
     FOR_PICKUP = 'for pickup',
     DELIVERED = 'delivered',
     RETURNED = 'returned',
+    PARTIALLY_RETURNED = 'partially returned',
     FOR_RETURN = 'for return',
     FOR_DELIVERY = 'for delivery',
     CANCEL_REQUESTED = 'cancel requested',

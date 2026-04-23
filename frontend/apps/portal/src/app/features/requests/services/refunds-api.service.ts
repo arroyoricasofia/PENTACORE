@@ -1,8 +1,22 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { RefundRequest, Meta } from '@pentacore/models';
+import { RefundRequest, Meta, SupplyType } from '@pentacore/models';
 import { createParams } from '../../../shared/utils/create-params';
+
+export interface ConfirmReturnItem {
+  orderItemId: number;
+  condition: SupplyType;
+}
+
+export interface ConfirmReturnPayload {
+  items: ConfirmReturnItem[];
+}
+
+export interface ConfirmPayoutPayload {
+  payoutMethod: 'wallet' | 'xendit';
+  payoutNote?: string;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -50,14 +64,14 @@ export class RefundsApiService {
     );
   }
 
-  complete(id: number): Observable<{ data: RefundRequest }> {
-    return this.http.patch<RefundRequest>(`${this.base}/${id}/complete`, {}).pipe(
+  confirmReturn(id: number, payload: ConfirmReturnPayload): Observable<{ data: RefundRequest }> {
+    return this.http.patch<RefundRequest>(`${this.base}/${id}/confirm-return`, payload).pipe(
       map((res) => ({ data: res }))
     );
   }
 
-  confirmReturn(id: number): Observable<{ data: RefundRequest }> {
-    return this.http.patch<RefundRequest>(`${this.base}/${id}/confirm-return`, {}).pipe(
+  confirmPayout(id: number, payload: ConfirmPayoutPayload): Observable<{ data: RefundRequest }> {
+    return this.http.patch<RefundRequest>(`${this.base}/${id}/confirm-payout`, payload).pipe(
       map((res) => ({ data: res }))
     );
   }

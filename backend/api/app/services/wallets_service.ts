@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
 import CustomerProfile from '#models/customer_profile'
 import WalletTransaction from '#models/wallet_transaction'
@@ -125,5 +126,42 @@ export default class WalletsService {
       await trx.rollback()
       throw error
     }
+  }
+
+  async credit(
+    userId: string,
+    amount: number,
+    description: string,
+    referenceId: string,
+    trx?: TransactionClientContract
+  ) {
+    logger.info('WalletsService credit called', { userId, amount, referenceId })
+
+    const query = trx ? CustomerProfile.query({ client: trx }) : CustomerProfile.query()
+    const profile = await query.where('userId', userId).forUpdate().firstOrFail()
+
+    profile.walletBalance = Number(profile.walletBalance) + amount
+    await (trx ? profile.useTransaction(trx).save() : profile.save())
+
+    const txQuery = trx ? { client: trx } : {}
+    await WalletTransaction.create(
+      {
+        userId,
+        type: WalletTransactionType.REFUND,
+        amount,
+        balanceAfter: profile.walletBalance,
+        description,
+        referenceId,
+      },
+      txQuery
+    )
+
+    logger.info('WalletsService credit successful', {
+      userId,
+      amount,
+      newBalance: profile.walletBalance,
+    })
+
+    return { balance: profile.walletBalance }
   }
 }

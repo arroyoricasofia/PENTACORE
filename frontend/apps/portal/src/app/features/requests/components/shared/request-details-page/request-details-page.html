@@ -66,6 +66,16 @@
                 <div class="item-meta">
                   <p class="quantity">Qty: {{ item.quantity }}</p>
                   <p class="amount">₱ {{ item.refundAmount | number: '1.2-2' }}</p>
+                  @if (item.condition) {
+                    <span class="condition-badge" [ngClass]="getConditionClass(item.condition)">
+                      {{ getConditionLabel(item.condition) }}
+                    </span>
+                  }
+                  @if (item.isRestocked) {
+                    <span class="restocked-badge">
+                      <i class="pi pi-check-circle"></i> Restocked
+                    </span>
+                  }
                 </div>
               </div>
             }
@@ -84,12 +94,29 @@
             </div>
           </div>
         </div>
+
+        <!-- Return Tracking (shown when available) -->
+        @if (request.returnTrackingNumber || request.returnCourier) {
+          <div class="card">
+            <div class="headerContainer">
+              <h2 class="header">Return Shipment</h2>
+            </div>
+            <div class="infoContainer">
+              @if (request.returnCourier) {
+                <p><span class="label">Courier: </span>{{ request.returnCourier }}</p>
+              }
+              @if (request.returnTrackingNumber) {
+                <p><span class="label">Tracking #: </span>{{ request.returnTrackingNumber }}</p>
+              }
+            </div>
+          </div>
+        }
       </div>
 
       <!-- RIGHT COLUMN -->
       <div class="right-column">
         <!-- Actions -->
-        @if (canAct || canConfirmReturn) {
+        @if (canAct || canConfirmReturn || canConfirmPayout) {
           <div class="card">
             <div class="headerContainer">
               <h2 class="header">Actions</h2>
@@ -130,7 +157,25 @@
                 <div class="dialog-info-box info-yellow" style="margin-top: 1rem;">
                   <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
                   <span style="margin-left: 0.5rem; font-size: 0.9rem;">
-                    This refund is awaiting physical return of the items. Please verify the items are returned to the warehouse before confirming.
+                    Verify items have been received. You'll select the condition of each item before confirming.
+                  </span>
+                </div>
+              }
+
+              @if (canConfirmPayout) {
+                <p-button
+                  label="Confirm Payout"
+                  icon="pi pi-wallet"
+                  severity="success"
+                  (click)="onConfirmPayout()"
+                  [disabled]="store.loading()"
+                  [loading]="store.loading()"
+                  [style]="{ width: '100%' }"
+                />
+                <div class="dialog-info-box info-green" style="margin-top: 1rem;">
+                  <i class="pi pi-info-circle" style="color: var(--green-600)"></i>
+                  <span style="margin-left: 0.5rem; font-size: 0.9rem;">
+                    The return has been processed. Choose a payout method to complete this refund.
                   </span>
                 </div>
               }
@@ -172,6 +217,25 @@
             </div>
           }
         </div>
+
+        <!-- Audit Trail -->
+        @if (request.receivedBy || request.payoutConfirmedBy) {
+          <div class="card">
+            <div class="headerContainer">
+              <h2 class="header">Audit Trail</h2>
+            </div>
+            <div class="infoContainer">
+              @if (request.receivedBy) {
+                <p><span class="label">Items Received By: </span>{{ request.receivedBy }}</p>
+                <p><span class="label">Received At: </span>{{ request.receivedAt | date: 'medium' }}</p>
+              }
+              @if (request.payoutConfirmedBy) {
+                <p><span class="label">Payout By: </span>{{ request.payoutConfirmedBy }}</p>
+                <p><span class="label">Payout At: </span>{{ request.payoutConfirmedAt | date: 'medium' }}</p>
+              }
+            </div>
+          </div>
+        }
       </div>
     </div>
   </div>
@@ -227,8 +291,8 @@
       <p><strong>This action will:</strong></p>
       <ul>
         <li>Mark this request as Approved</li>
-        <li>Restock the returned items in the warehouse</li>
-        <li>Process the refund amount entered</li>
+        <li>Unreserve any unreleased stock</li>
+        <li>Move to Awaiting Payout (or Awaiting Return if items were shipped)</li>
       </ul>
     </div>
   </div>
@@ -291,6 +355,171 @@
         label="Confirm Rejection"
         severity="danger"
         (click)="confirmReject()"
+        [disabled]="store.loading()"
+        [loading]="store.loading()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Confirm Item Return Dialog -->
+<p-dialog
+  [(visible)]="showConfirmReturnDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '520px' }"
+  [draggable]="false"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-icon icon-approve">
+        <i class="pi pi-box"></i>
+      </span>
+      <span class="dialog-title">Confirm Item Return</span>
+    </div>
+  </ng-template>
+
+  <div class="dialog-body">
+    <p class="field-label mb">Select the condition of each returned item:</p>
+
+    @for (item of request?.items ?? []; track item.id) {
+      <div class="return-item-condition">
+        <p class="product-name" style="margin-bottom: 0.4rem;">
+          {{ item.orderItem?.variation?.product?.name || 'Unknown Product' }}
+          <span class="variation-name"> — {{ item.orderItem?.variation?.name || 'Default' }}</span>
+          <span class="sku"> (Qty: {{ item.quantity }})</span>
+        </p>
+        <div class="condition-options">
+          @for (opt of conditionOptions; track opt.value) {
+            <label class="condition-radio-label" [attr.for]="'cond-' + item.id + '-' + opt.value">
+              <p-radioButton
+                [inputId]="'cond-' + item.id + '-' + opt.value"
+                [name]="'condition-' + item.id"
+                [value]="opt.value"
+                [(ngModel)]="itemConditions[+item.orderItemId]"
+              />
+              <span>{{ opt.label }}</span>
+            </label>
+          }
+        </div>
+      </div>
+    }
+
+
+
+    <div class="dialog-info-box info-yellow mt">
+      <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
+      <span style="margin-left: 0.5rem; font-size: 0.9rem;">
+        Only items marked as <strong>Good</strong> will be restocked. Damaged/Semi-Damaged items will be recorded but not added to sellable inventory.
+      </span>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Cancel" [text]="true" (click)="showConfirmReturnDialog = false" />
+      <p-button
+        label="Confirm Return"
+        severity="success"
+        icon="pi pi-check"
+        (click)="submitConfirmReturn()"
+        [disabled]="store.loading()"
+        [loading]="store.loading()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Confirm Payout Dialog -->
+<p-dialog
+  [(visible)]="showConfirmPayoutDialog"
+  [modal]="true"
+  [closable]="true"
+  [style]="{ width: '460px' }"
+  [draggable]="false"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-header">
+      <span class="dialog-icon icon-approve">
+        <i class="pi pi-wallet"></i>
+      </span>
+      <span class="dialog-title">Confirm Payout</span>
+    </div>
+  </ng-template>
+
+  <div class="dialog-body">
+    <p class="field-label mb">
+      Refund Amount: <strong>₱ {{ request?.totalRefund | number: '1.2-2' }}</strong>
+    </p>
+
+    <p class="field-label mb">Select payout method:</p>
+    <div class="payout-options">
+      <label class="condition-radio-label" for="payout-wallet">
+        <p-radioButton
+          inputId="payout-wallet"
+          name="payoutMethod"
+          value="wallet"
+          [(ngModel)]="payoutMethod"
+        />
+        <div>
+          <strong>E-Wallet</strong>
+          <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
+            Credit immediately to customer's in-app wallet.
+          </p>
+        </div>
+      </label>
+      <label class="condition-radio-label" for="payout-xendit">
+        <p-radioButton
+          inputId="payout-xendit"
+          name="payoutMethod"
+          value="xendit"
+          [(ngModel)]="payoutMethod"
+        />
+        <div>
+          <strong>Xendit Disbursement</strong>
+          <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
+            Create a payout record for accounting to process via Xendit.
+          </p>
+        </div>
+      </label>
+    </div>
+
+    <div class="dialog-field mt">
+      <label for="payoutNote" class="field-label">Note (optional)</label>
+      <input
+        pInputText
+        id="payoutNote"
+        [(ngModel)]="payoutNote"
+        class="w-full"
+        placeholder="Internal note for the payout"
+      />
+    </div>
+
+    @if (payoutMethod === 'wallet') {
+      <div class="dialog-info-box info-green mt">
+        <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
+        <span style="margin-left: 0.5rem; font-size: 0.9rem;">
+          The refund amount will be <strong>credited immediately</strong> to the customer's E-Wallet.
+        </span>
+      </div>
+    } @else {
+      <div class="dialog-info-box info-yellow mt">
+        <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
+        <span style="margin-left: 0.5rem; font-size: 0.9rem;">
+          A payout approval record will be created and sent to the accounting team for processing.
+        </span>
+      </div>
+    }
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <p-button label="Cancel" [text]="true" (click)="showConfirmPayoutDialog = false" />
+      <p-button
+        label="Process Payout"
+        severity="success"
+        icon="pi pi-send"
+        (click)="submitConfirmPayout()"
         [disabled]="store.loading()"
         [loading]="store.loading()"
       />

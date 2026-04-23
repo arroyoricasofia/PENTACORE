@@ -16,11 +16,13 @@ export const REQUESTS_ROUTES: Routes = [
             loadComponent: () =>
               import('./components/refunds/refunds-page/refunds-page').then((m) => m.RefundsPage),
           },
+          /*
           {
             path: 'exchange',
             loadComponent: () =>
               import('./components/exchange/exchange-page/exchange-page').then((m) => m.ExchangePage),
           },
+          */
           {
             path: 'feedback',
             loadComponent: () =>
@@ -41,6 +43,7 @@ export const REQUESTS_ROUTES: Routes = [
           ),
         data: { type: 'refunds' },
       },
+      /*
       {
         path: 'exchange/:exchange_id',
         loadComponent: () =>
@@ -48,6 +51,7 @@ export const REQUESTS_ROUTES: Routes = [
             (m) => m.ExchangeDetailsPage
           ),
       },
+      */
       {
         path: 'feedback/:feedback_id',
         loadComponent: () =>

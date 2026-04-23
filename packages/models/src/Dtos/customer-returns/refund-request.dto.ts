@@ -14,6 +14,12 @@ export interface RefundRequest {
   totalRefund: string | null
   refundMethod: string | null
   reviewedBy: string | null
+  receivedBy: string | null
+  receivedAt: string | null
+  payoutConfirmedBy: string | null
+  payoutConfirmedAt: string | null
+  returnTrackingNumber: string | null
+  returnCourier: string | null
   createdAt: string
   updatedAt: string
   order: CustomerOrder | null
@@ -22,3 +28,4 @@ export interface RefundRequest {
   items: RefundRequestItem[] | null
   notes: string | null
 }
+
