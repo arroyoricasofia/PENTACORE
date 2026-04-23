@@ -17,133 +17,149 @@
       <div class="error-box">
         <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: #ef4444"></i>
         <h2>Order Not Found</h2>
-        <p>We couldn't retrieve the details for this order. It may have been removed or the ID is invalid.</p>
-        <button class="back-btn" (click)="router.navigate(['/account/orders'])">Go Back to Orders</button>
+        <p>
+          We couldn't retrieve the details for this order. It may have been removed or the ID is
+          invalid.
+        </p>
+        <button class="back-btn" (click)="router.navigate(['/account/orders'])">
+          Go Back to Orders
+        </button>
       </div>
     </div>
   }
 
   @if (!loading && order) {
     <div class="layout-grid">
-    <main class="form-card">
-      <h2>Return Request Form</h2>
+      <main class="form-card">
+        <h2>Return Request Form</h2>
 
-      <section class="field">
-        <fieldset>
-          <legend>Request Type</legend>
-          <div class="radio-group">
-            <label
-              ><input type="radio" formControlName="requestType" value="Full Refund" /> Full
-              Refund</label
-            >
-            @if (false) {
-              <label><input type="radio" formControlName="requestType" value="Partial Refund" /> Partial Refund</label>
-            }
-            @if (false) {
-              <label><input type="radio" formControlName="requestType" value="Item Change" /> Item Change</label>
-            }
-          </div>
-        </fieldset>
-      </section>
+        <section class="field">
+          <fieldset>
+            <legend>Request Type</legend>
+            <div class="radio-group">
+              <label
+                ><input type="radio" formControlName="requestType" value="Full Refund" /> Full
+                Refund</label
+              >
+              @if (false) {
+                <label
+                  ><input type="radio" formControlName="requestType" value="Partial Refund" />
+                  Partial Refund</label
+                >
+              }
+              @if (false) {
+                <label
+                  ><input type="radio" formControlName="requestType" value="Item Change" /> Item
+                  Change</label
+                >
+              }
+            </div>
+          </fieldset>
+        </section>
 
-
-
-      <section class="field">
-        <p class="field-label">
-          {{ currentType === 'Item Change' ? 'Products to be Changed' : 'Products to be Refunded' }}
-        </p>
-        <div class="product-list-container">
-          @for (item of order.items; track item.id) {
-            <div class="product-box">
-              <img [src]="item.variation?.image?.imageUrl || item.variation?.product?.thumbnail?.imageUrl || item.variation?.product?.images?.[0]?.imageUrl || 'https://placehold.co/80x80?text=IMG'" 
-                   alt="product" 
-                   onerror="this.src = 'https://placehold.co/80x80?text=IMG'" />
-              <div class="details">
-                <p class="p-name">{{ item.variation?.product?.name }}</p>
-                <p class="p-meta">{{ item.variation?.name }}</p>
-                <div class="qty-info">
-                  <span>Quantity: {{ item.quantity }}</span>
-                </div>
-                <div class="price-info">
-                  Php {{ item.unitPrice | number: '1.2-2' }}
+        <section class="field">
+          <p class="field-label">
+            {{
+              currentType === 'Item Change' ? 'Products to be Changed' : 'Products to be Refunded'
+            }}
+          </p>
+          <div class="product-list-container">
+            @for (item of order.items; track item.id) {
+              <div class="product-box">
+                <img
+                  [src]="
+                    item.variation?.image?.imageUrl ||
+                    item.variation?.product?.thumbnail?.imageUrl ||
+                    item.variation?.product?.images?.[0]?.imageUrl ||
+                    'https://placehold.co/80x80?text=IMG'
+                  "
+                  alt="product"
+                  onerror="this.src = 'https://placehold.co/80x80?text=IMG'"
+                />
+                <div class="details">
+                  <p class="p-name">{{ item.variation?.product?.name }}</p>
+                  <p class="p-meta">{{ item.variation?.name }}</p>
+                  <div class="qty-info">
+                    <span>Quantity: {{ item.quantity }}</span>
+                  </div>
+                  <div class="price-info">Php {{ item.unitPrice | number: '1.2-2' }}</div>
                 </div>
               </div>
+            }
+          </div>
+        </section>
+
+        <section class="field">
+          <label for="reason">Reason for Request <span class="required">*</span></label>
+          <select id="reason" formControlName="reason" class="themed-input">
+            <option [ngValue]="null" disabled>Select a reason</option>
+            @for (r of reasons; track r.value) {
+              <option [value]="r.value">{{ r.label }}</option>
+            }
+          </select>
+        </section>
+
+        <section class="field">
+          <label for="description">Description</label>
+          <textarea
+            id="description"
+            formControlName="description"
+            class="themed-input"
+            rows="4"
+          ></textarea>
+        </section>
+
+        @if (false) {
+          <section class="field">
+            <label for="imageFile">Images</label>
+            <div
+              class="upload-zone"
+              (click)="fileInp.click()"
+              (keydown.enter)="fileInp.click()"
+              (keydown.space)="fileInp.click()"
+              role="button"
+              tabindex="0"
+              aria-label="Upload image"
+            >
+              <input type="file" id="imageFile" #fileInp (change)="onFileSelected($event)" hidden />
+              <span class="icon">↑</span>
+              <span>{{ returnForm.get('imageFile')?.value?.name || 'Upload' }}</span>
+            </div>
+          </section>
+        }
+      </main>
+
+      <aside class="summary-card">
+        <h3>Summary</h3>
+        <div class="summary-items">
+          @for (item of order.items; track item.id) {
+            <div class="summary-item">
+              <span class="sum-name">{{ item.variation?.product?.name }}</span>
+              <span class="sum-count">x {{ item.quantity }}</span>
             </div>
           }
         </div>
-      </section>
 
-      <section class="field">
-        <label for="reason">Reason for Request <span class="required">*</span></label>
-        <select id="reason" formControlName="reason" class="themed-input">
-          <option [ngValue]="null" disabled>Select a reason</option>
-          @for (r of reasons; track r.value) {
-            <option [value]="r.value">{{ r.label }}</option>
-          }
-        </select>
-      </section>
+        <p-divider></p-divider>
 
-      <section class="field">
-        <label for="description">Description</label>
-        <textarea
-          id="description"
-          formControlName="description"
-          class="themed-input"
-          rows="4"
-        ></textarea>
-      </section>
-
-      @if (false) {
-        <section class="field"> 
-          <label for="imageFile">Images</label>
-          <div
-            class="upload-zone"
-            (click)="fileInp.click()"
-            (keydown.enter)="fileInp.click()"
-            (keydown.space)="fileInp.click()"
-            role="button"
-            tabindex="0"
-            aria-label="Upload image"
-          >
-            <input type="file" id="imageFile" #fileInp (change)="onFileSelected($event)" hidden />
-            <span class="icon">↑</span>
-            <span>{{ returnForm.get('imageFile')?.value?.name || 'Upload' }}</span>
+        <div>
+          <div class="total-row">
+            <span>Total Refund:</span>
+            <span class="price">Php {{ refundAmount | number: '1.2-2' }}</span>
           </div>
-        </section>
-      }
-    </main>
-
-    <aside class="summary-card">
-      <h3>Summary</h3>
-      <div class="summary-items">
-        @for (item of order.items; track item.id) {
-          <div class="summary-item">
-            <span class="sum-name">{{ item.variation?.product?.name }}</span>
-            <span class="sum-count">x {{ item.quantity }}</span>
+          <div class="alert-box">
+            Refund will be processed to your original payment method within 5-7 business days.
           </div>
-        }
-      </div>
-
-      <p-divider></p-divider>
-
-      <div>
-        <div class="total-row">
-          <span>Total Refund:</span>
-          <span class="price">Php {{ refundAmount | number: '1.2-2' }}</span>
         </div>
-        <div class="alert-box">
-          Refund will be processed to your original payment method within 5-7 business days.
-        </div>
-      </div>
 
-      <p-button
-        severity="primary"
-        [disabled]="returnForm.invalid || submitting"
-        (click)="submitRequest()"
-        label="{{ submitting ? 'Submitting...' : 'Submit Request' }}"
-      />
-      <p class="disclaimer">By submitting, you agree to our return policy.</p>
-    </aside>
+        <p-button
+          severity="primary"
+          [disabled]="returnForm.invalid || submitting"
+          (click)="submitRequest()"
+          label="{{ submitting ? 'Submitting...' : 'Submit Request' }}"
+        />
+        <p class="disclaimer">By submitting, you agree to our return policy.</p>
+      </aside>
     </div>
   }
 </div>
