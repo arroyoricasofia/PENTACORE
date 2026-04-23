@@ -41,13 +41,13 @@
               [class.ng-invalid]="emailControl.invalid && emailControl.touched"
             />
             @if (emailControl.touched && emailControl.hasError('required')) {
-              <p-message severity="error" size="small" variant="simple" text="Email is required" />
+              <p-message severity="error" size="small" variant="simple" content="Email is required" />
             } @else if (emailControl.touched && emailControl.hasError('email')) {
               <p-message
                 severity="error"
                 size="small"
                 variant="simple"
-                text="Enter a valid email address"
+                content="Enter a valid email address"
               />
             }
           </div>
@@ -59,7 +59,7 @@
               formControlName="password"
               [feedback]="false"
               [toggleMask]="true"
-              styleClass="w-full"
+              class="w-full"
               inputStyleClass="w-full"
               [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
             />
@@ -73,7 +73,7 @@
               <label for="remember-me">Remember me</label>
             </div>
             @if (serverError()) {
-              <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
+              <p-message severity="error" size="small" variant="simple" content="serverError()!" />
             }
           </div>
 

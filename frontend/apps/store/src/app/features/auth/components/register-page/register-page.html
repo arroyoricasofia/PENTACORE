@@ -31,11 +31,11 @@
                   [class.ng-invalid]="firstNameControl.invalid && firstNameControl.touched"
                 />
                 @if (firstNameControl.touched && firstNameControl.hasError('required')) {
-                  <p-message severity="error" size="small" variant="simple" text="First Name is required" />
+                  <p-message severity="error" size="small" variant="simple" content="First Name is required" />
                 } @else if (firstNameControl.touched && firstNameControl.hasError('minlength')) {
-                  <p-message severity="error" size="small" variant="simple" text="First Name must be at least 2 characters" />
+                  <p-message severity="error" size="small" variant="simple" content="First Name must be at least 2 characters" />
                 } @else if (firstNameControl.touched && firstNameControl.hasError('pattern')) {
-                  <p-message severity="error" size="small" variant="simple" text="First Name can only contain letters" />
+                  <p-message severity="error" size="small" variant="simple" content="First Name can only contain letters" />
                 }
               </div>
 
@@ -50,11 +50,11 @@
                   [class.ng-invalid]="lastNameControl.invalid && lastNameControl.touched"
                 />
                 @if (lastNameControl.touched && lastNameControl.hasError('required')) {
-                  <p-message severity="error" size="small" variant="simple" text="Last Name is required" />
+                  <p-message severity="error" size="small" variant="simple" content="Last Name is required" />
                 } @else if (lastNameControl.touched && lastNameControl.hasError('minlength')) {
-                  <p-message severity="error" size="small" variant="simple" text="Last Name must be at least 2 characters" />
+                  <p-message severity="error" size="small" variant="simple" content="Last Name must be at least 2 characters" />
                 } @else if (lastNameControl.touched && lastNameControl.hasError('pattern')) {
-                  <p-message severity="error" size="small" variant="simple" text="Last Name can only contain letters" />
+                  <p-message severity="error" size="small" variant="simple" content="Last Name can only contain letters" />
                 }
               </div>
             </div>
@@ -70,7 +70,7 @@
                 [class.ng-invalid]="emailControl.invalid && emailControl.touched"
               />
               @if (emailControl.touched && emailControl.hasError('required')) {
-                <p-message severity="error" size="small" variant="simple" text="Email is required" />
+                <p-message severity="error" size="small" variant="simple" content="Email is required" />
               } @else if (emailControl.touched && emailControl.hasError('email')) {
                 <p-message
                   severity="error"

@@ -92,13 +92,18 @@ export class CustomerOrdersService {
       .preload('customerCoupon')
       .preload('items', (q) => {
         q.preload('variation', (vq) => {
+          vq.preload('image', (iq) => iq.select('id', 'imageUrl'))
           vq.preload('product', (pq) => {
-            pq.preload('images')
+            pq.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
           })
         })
       })
       .preload('customer')
       .orderBy('created_at', 'desc')
+
+    if (request.userId) {
+      query.where('user_id', request.userId)
+    }
 
     if (request.from) {
       query.where('created_at', '>=', request.from)
@@ -563,7 +568,11 @@ export class CustomerOrdersService {
         .preload('customer')
         .preload('items', (itemsQuery) => {
           itemsQuery.preload('variation', (variationQuery) => {
-            variationQuery.preload('product')
+            variationQuery.preload('image')
+            variationQuery.preload('product', (productQuery) => {
+              productQuery.preload('images')
+              productQuery.preload('thumbnail')
+            })
           })
         })
 
@@ -730,6 +739,7 @@ export class CustomerOrdersService {
         await trxOrder.useTransaction(trx).save()
       }
 
+      await trxOrder.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       return trxOrder
     })
 

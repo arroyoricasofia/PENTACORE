@@ -180,6 +180,15 @@ export class OrdersPage implements OnInit {
     const items = order.items || [];
     if (items.length > 0) {
       const firstItem = items[0];
+      // Try variation image first
+      if (firstItem.variation?.image?.imageUrl) {
+        return firstItem.variation.image.imageUrl;
+      }
+      // Try product thumbnail second
+      if (firstItem.variation?.product?.thumbnail?.imageUrl) {
+        return firstItem.variation.product.thumbnail.imageUrl;
+      }
+      // Fallback to first product image
       const image = firstItem.variation?.product?.images?.[0]?.imageUrl;
       if (image) return image;
     }

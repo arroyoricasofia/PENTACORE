@@ -55,7 +55,9 @@
         <div class="product-list-container">
           @for (item of order.items; track item.id) {
             <div class="product-box">
-              <img [src]="item.variation?.product?.thumbnail?.imageUrl" alt="product" />
+              <img [src]="item.variation?.image?.imageUrl || item.variation?.product?.thumbnail?.imageUrl || item.variation?.product?.images?.[0]?.imageUrl || 'https://placehold.co/80x80?text=IMG'" 
+                   alt="product" 
+                   onerror="this.src = 'https://placehold.co/80x80?text=IMG'" />
               <div class="details">
                 <p class="p-name">{{ item.variation?.product?.name }}</p>
                 <p class="p-meta">{{ item.variation?.name }}</p>
