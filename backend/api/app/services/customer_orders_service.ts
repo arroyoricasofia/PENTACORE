@@ -92,13 +92,18 @@ export class CustomerOrdersService {
       .preload('customerCoupon')
       .preload('items', (q) => {
         q.preload('variation', (vq) => {
+          vq.preload('image', (iq) => iq.select('id', 'imageUrl'))
           vq.preload('product', (pq) => {
-            pq.preload('images')
+            pq.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
           })
         })
       })
       .preload('customer')
       .orderBy('created_at', 'desc')
+
+    if (request.userId) {
+      query.where('user_id', request.userId)
+    }
 
     if (request.from) {
       query.where('created_at', '>=', request.from)
