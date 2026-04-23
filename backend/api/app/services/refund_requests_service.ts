@@ -99,16 +99,18 @@ export class RefundRequestsService {
     const rescued = await query
       .whereIn('id', missingIds)
       .preload('variation', (v) =>
-        v.preload('image', (iq) => iq.select('id', 'imageUrl')).preload('product', (p) =>
-          p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
-        )
+        v
+          .preload('image', (iq) => iq.select('id', 'imageUrl'))
+          .preload('product', (p) => p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl')))
       )
 
     const rescuedMap = new Map(rescued.map((oi) => [Number(oi.id), oi]))
     for (const item of items) {
       if (!item.orderItem) {
-        const oi = rescuedMap.get(Number(item.orderItemId))
-        if (oi) item.orderItem = oi as any
+        const found = rescuedMap.get(Number(item.orderItemId))
+        if (found) {
+          item.orderItem = found as any
+        }
       }
     }
   }
@@ -183,9 +185,11 @@ export class RefundRequestsService {
       .preload('items', (q) =>
         q.preload('orderItem', (oi) =>
           oi.preload('variation', (v) =>
-            v.preload('image', (iq) => iq.select('id', 'imageUrl')).preload('product', (p) =>
-              p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
-            )
+            v
+              .preload('image', (iq) => iq.select('id', 'imageUrl'))
+              .preload('product', (p) =>
+                p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
+              )
           )
         )
       )
@@ -290,7 +294,11 @@ export class RefundRequestsService {
       logger.info('Refund request created', { id: refundRequest.id })
 
       await refundRequest.load('items', (q) =>
-        q.preload('orderItem', (oi) => oi.preload('variation', (v) => v.preload('product')))
+        q.preload('orderItem', (oi) =>
+          oi.preload('variation', (v) =>
+            v.preload('image').preload('product', (p) => p.preload('thumbnail'))
+          )
+        )
       )
       await refundRequest.load('order', (q) => q.preload('statusHistory'))
       await refundRequest.load('customer')

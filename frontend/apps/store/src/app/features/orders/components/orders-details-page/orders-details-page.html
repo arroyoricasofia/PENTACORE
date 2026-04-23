@@ -52,9 +52,10 @@
       <div class="info-card product-card">
         <div class="product-content">
           <img 
-            [src]="item.variation?.image?.imageUrl || 'assets/images/placeholder.png'" 
+            [src]="item.variation?.image?.imageUrl || item.variation?.product?.thumbnail?.imageUrl || item.variation?.product?.images?.[0]?.imageUrl || 'assets/images/placeholder.png'" 
             alt="Product Image" 
             class="product-img" 
+            onerror="this.src = 'assets/images/placeholder.png'"
           />
 
           <div class="product-details">
@@ -121,7 +122,7 @@
         <div class="summary-row">
           <span>Subtotal</span>
           <!-- Assuming subtotal logic is needed if not in DTO, or use order props -->
-          <span>{{ (order.items && order.items.length > 0 ? (order.items[0].variation?.price || 0) * order.items[0].quantity : 0) | currency: 'PHP' : 'symbol-narrow' }}</span>
+          <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
         </div>
 
         <hr class="divider" />
@@ -140,7 +141,7 @@
 
         <div class="summary-row total-row">
           <span>Total (Vat Included)</span>
-          <span>{{ (order.items && order.items.length > 0 ? (order.items[0].variation?.price || 0) * order.items[0].quantity : 0) | currency: 'PHP' : 'symbol-narrow' }}</span>
+          <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
         </div>
 
         <p class="paid-by">{{ order.shippingMethod }}</p>

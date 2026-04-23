@@ -157,4 +157,12 @@ export class OrdersDetailsPage implements OnInit {
   get showRefundReturn(): boolean {
     return this.order?.status === CustomerOrderStatus.COMPLETED;
   }
+
+  get totalAmount(): number {
+    if (!this.order?.items) return 0;
+    return this.order.items.reduce((acc, item) => {
+      const price = item.variation?.price || 0;
+      return acc + (price * item.quantity);
+    }, 0);
+  }
 }
