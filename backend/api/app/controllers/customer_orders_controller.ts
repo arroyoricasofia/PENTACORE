@@ -7,13 +7,12 @@ import {
   CustomerOrderUpdateRequestSchema,
 } from '@pentacore/validators'
 import { UserType } from '@pentacore/models'
-import logger from '@adonisjs/core/services/logger'
 
 @inject()
 export default class CustomerOrdersController {
   constructor(protected customerOrders: CustomerOrdersService) {}
 
-  async index({ request, response, auth }: HttpContext) {
+  async index({ logger, request, response, auth }: HttpContext) {
     logger.info({ qs: request.qs() }, 'Received request to list customer orders')
     const validateRequest = CustomerOrderIndexRequestSchema.safeParse(request.qs())
 
@@ -39,7 +38,7 @@ export default class CustomerOrdersController {
     return response.ok({ data: orders })
   }
 
-  async store({ request, response, auth }: HttpContext) {
+  async store({ logger, request, response, auth }: HttpContext) {
     logger.info('>>> CUSTOMER_ORDERS_STORE_CALLED')
     logger.info('Received request to create customer order')
     const validateRequest = CustomerOrderCreateRequestSchema.safeParse(request.body())
@@ -60,7 +59,7 @@ export default class CustomerOrdersController {
     }
   }
 
-  async show({ request, response, auth }: HttpContext) {
+  async show({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
     logger.info('>>> CUSTOMER_ORDERS_SHOW_CALLED')
     logger.info({ orderId }, 'Received request to show customer order details')
@@ -85,7 +84,7 @@ export default class CustomerOrdersController {
     }
   }
 
-  async update({ request, response, auth }: HttpContext) {
+  async update({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
     const user = auth.user!
     const role = user.userType === 'employee' ? 'employee' : 'customer'
@@ -115,7 +114,7 @@ export default class CustomerOrdersController {
     }
   }
 
-  async cancelRequest({ request, response, auth }: HttpContext) {
+  async cancelRequest({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
     const userId = auth.user!.id
     logger.info('Customer requesting order cancellation:', { orderId, userId })
@@ -132,7 +131,7 @@ export default class CustomerOrdersController {
     }
   }
 
-  async approveCancelRequest({ request, response, auth }: HttpContext) {
+  async approveCancelRequest({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
     const user = auth.user!
 
@@ -154,7 +153,7 @@ export default class CustomerOrdersController {
     }
   }
 
-  async confirmCancelRequest({ request, response, auth }: HttpContext) {
+  async confirmCancelRequest({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
     const user = auth.user!
 

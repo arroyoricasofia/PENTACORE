@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import { NotificationsService } from '#services/notifications_service'
 import { NotificationsIndexRequestSchema } from '@pentacore/validators'
 
@@ -8,7 +7,7 @@ import { NotificationsIndexRequestSchema } from '@pentacore/validators'
 export default class NotificationsController {
   constructor(protected notifications: NotificationsService) {}
 
-  async index({ request, response, auth }: HttpContext) {
+  async index({ logger, request, response, auth }: HttpContext) {
     const user = auth.user!
     logger.info({ userId: user.id, qs: request.qs() }, 'Received request to list notifications')
 
@@ -28,7 +27,7 @@ export default class NotificationsController {
     return response.ok({ data: result })
   }
 
-  async unreadCount({ response, auth }: HttpContext) {
+  async unreadCount({ logger, response, auth }: HttpContext) {
     const user = auth.user!
     logger.info({ userId: user.id }, 'Received request to get unread notifications count')
 
@@ -38,7 +37,7 @@ export default class NotificationsController {
     return response.ok({ data: { count } })
   }
 
-  async markAsRead({ params, response, auth }: HttpContext) {
+  async markAsRead({ logger, params, response, auth }: HttpContext) {
     const user = auth.user!
     const notificationId = Number(params.id)
     logger.info(
@@ -54,14 +53,14 @@ export default class NotificationsController {
     return response.ok({ data: notification })
   }
 
-  async markAllAsRead({ response, auth }: HttpContext) {
+  async markAllAsRead({ logger, response, auth }: HttpContext) {
     const user = auth.user!
     logger.info({ userId: user.id }, 'Received request to mark all notifications as read')
     const affected = await this.notifications.markAllAsRead(user.id)
     return response.ok({ data: { affected } })
   }
 
-  async destroy({ params, response, auth }: HttpContext) {
+  async destroy({ logger, params, response, auth }: HttpContext) {
     const user = auth.user!
     const notificationId = Number(params.id)
     logger.info({ notificationId, userId: user.id }, 'Received request to soft-delete notification')

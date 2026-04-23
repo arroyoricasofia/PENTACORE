@@ -8,7 +8,6 @@ import {
   WarehouseStaffRequestSchema,
   WarehouseUpdateRequestSchema,
 } from '@pentacore/validators'
-import logger from '@adonisjs/core/services/logger'
 import { AddressService } from '#services/address_service'
 import Country from '#models/country'
 import { type AddressDto } from '@pentacore/validators'
@@ -37,7 +36,7 @@ export default class WarehousesController {
     return philippines.id
   }
 
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.info('WarehousesController index called', { request })
     const validateParams = WarehouseIndexParamsSchema.safeParse(request.qs())
 
@@ -50,13 +49,13 @@ export default class WarehousesController {
     return response.ok({ data: warehouses })
   }
 
-  async forFulfillment({ response }: HttpContext) {
+  async forFulfillment({ logger, response }: HttpContext) {
     logger.info('WarehousesController forFulfillment called')
     const warehouses = await this.warehouses.getWarehousesForFulfillment()
     return response.ok({ data: warehouses })
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('WarehousesController store called', { request })
     const validateRequest = WarehouseCreateRequestSchema.safeParse(request.body())
 
@@ -79,7 +78,7 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('WarehousesController show called', { params })
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
@@ -91,7 +90,7 @@ export default class WarehousesController {
     return response.ok({ data: warehouse })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('WarehousesController update called', { params, request })
     const validateId = UuidSchema.safeParse(params)
 
@@ -128,7 +127,7 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('WarehousesController destroy called', { params })
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
@@ -142,7 +141,7 @@ export default class WarehousesController {
     return response.noContent()
   }
 
-  async restore({ params, response }: HttpContext) {
+  async restore({ logger, params, response }: HttpContext) {
     logger.info('WarehousesController restore called', { params })
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
@@ -156,7 +155,7 @@ export default class WarehousesController {
     return response.noContent()
   }
 
-  async toggleStatus({ params, response }: HttpContext) {
+  async toggleStatus({ logger, params, response }: HttpContext) {
     logger.info('WarehousesController toggleStatus called', { params })
     const validateId = UuidSchema.safeParse(params)
 
@@ -171,7 +170,7 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async assignStaff({ params, request, response }: HttpContext) {
+  async assignStaff({ logger, params, request, response }: HttpContext) {
     logger.info('WarehousesController toggleStatus called', { params })
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {

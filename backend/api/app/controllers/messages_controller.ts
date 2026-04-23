@@ -2,14 +2,13 @@ import { inject } from '@adonisjs/core'
 import { type HttpContext } from '@adonisjs/core/http'
 import MessagesService from '#services/messages_service'
 import { CreateMessageRequestSchema } from '@pentacore/validators'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 
 @inject()
 export default class MessageController {
   constructor(protected messages: MessagesService) {}
 
-  async index({ params, request, response }: HttpContext) {
+  async index({ logger, params, request, response }: HttpContext) {
     logger.info('Retrieving messages index', { params, request })
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
     const validatePage = z.coerce.number().int().positive().safeParse(request.input('page', 1))
@@ -34,7 +33,7 @@ export default class MessageController {
     }
   }
 
-  async store({ params, request, auth, response }: HttpContext) {
+  async store({ logger, params, request, auth, response }: HttpContext) {
     logger.info('Creating new message', { params, request })
     const user = auth.getUserOrFail()
 
@@ -80,7 +79,7 @@ export default class MessageController {
     }
   }
 
-  async markAsRead({ params, response }: HttpContext) {
+  async markAsRead({ logger, params, response }: HttpContext) {
     logger.info('Marking messages as read', { params })
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
 

@@ -27,6 +27,7 @@ import {
   RefundRequestConfirmReturnRequest,
   RefundRequestConfirmPayoutRequest,
 } from '@pentacore/validators'
+const paymentLogger = logger.use('payments')
 
 @inject()
 export class RefundRequestsService {
@@ -116,7 +117,7 @@ export class RefundRequestsService {
   }
 
   async index(request: RefundRequestIndexRequest) {
-    logger.info('RefundRequestsService index called', { request })
+    paymentLogger.info({ request }, 'RefundRequestsService index called')
     const query = RefundRequest.query()
       .preload('order', (q) => q.preload('statusHistory'))
       .preload('customer')
@@ -176,7 +177,7 @@ export class RefundRequestsService {
   }
 
   async show(id: number, customerId?: string) {
-    logger.info('RefundRequestsService show called', { id, customerId })
+    paymentLogger.info({ id, customerId }, 'RefundRequestsService show called')
     const query = RefundRequest.query()
       .where('id', id)
       .preload('order', (q) => q.preload('statusHistory'))
@@ -205,7 +206,10 @@ export class RefundRequestsService {
   }
 
   async store(request: RefundRequestCreateRequest, customerId: string) {
-    logger.info('RefundRequestsService store called', { orderId: request.orderId, customerId })
+    paymentLogger.info(
+      { orderId: request.orderId, customerId },
+      'RefundRequestsService store called'
+    )
     const trx = await db.transaction()
 
     const order = await CustomerOrder.query({ client: trx })
@@ -291,7 +295,7 @@ export class RefundRequestsService {
       )
 
       await trx.commit()
-      logger.info('Refund request created', { id: refundRequest.id })
+      paymentLogger.info({ id: refundRequest.id }, 'Refund request created')
 
       await refundRequest.load('items', (q) =>
         q.preload('orderItem', (oi) =>
@@ -307,13 +311,13 @@ export class RefundRequestsService {
       return this.formatPayload(refundRequest) as RefundRequest
     } catch (error) {
       await trx.rollback()
-      logger.error('Failed to create refund request', error)
+      paymentLogger.error(error, 'Failed to create refund request')
       throw error
     }
   }
 
   async update(id: number, request: RefundRequestUpdateRequest) {
-    logger.info('RefundRequestsService update called', { id })
+    paymentLogger.info({ id }, 'RefundRequestsService update called')
     const refundRequest = await RefundRequest.findOrFail(id)
 
     if (refundRequest.status !== RefundRequestStatus.PENDING) {
@@ -328,7 +332,7 @@ export class RefundRequestsService {
   }
 
   async destroy(id: number) {
-    logger.info('RefundRequestsService destroy called', { id })
+    paymentLogger.info({ id }, 'RefundRequestsService destroy called')
     const refundRequest = await RefundRequest.findOrFail(id)
 
     if (refundRequest.status !== RefundRequestStatus.PENDING) {
@@ -365,7 +369,7 @@ export class RefundRequestsService {
       await trx.commit()
     } catch (error) {
       await trx.rollback()
-      logger.error('Failed to cancel refund request and reconcile order status', error)
+      paymentLogger.error(error, 'Failed to cancel refund request and reconcile order status')
       throw error
     }
   }
@@ -375,7 +379,7 @@ export class RefundRequestsService {
     employeeId: string,
     data: { refundMethod?: string; totalRefund?: string }
   ) {
-    logger.info('RefundRequestsService approve called', { id, employeeId })
+    paymentLogger.info({ id, employeeId }, 'RefundRequestsService approve called')
     const trx = await db.transaction()
 
     const refundRequest = await RefundRequest.query({ client: trx })
@@ -419,10 +423,9 @@ export class RefundRequestsService {
         const unreleasedQty = qtyToRefund - releasedQty
 
         if (unreleasedQty > 0) {
-          logger.info(
-            'Refund approval: unreserving %d unreleased items for variation %d',
-            unreleasedQty,
-            orderItem.variationId
+          paymentLogger.info(
+            { variationId: orderItem.variationId, quantity: unreleasedQty },
+            'Refund approval: unreserving unreleased items'
           )
           await this.stocks.unreserveStock(
             refundRequest.order.warehouseId!,
@@ -471,7 +474,9 @@ export class RefundRequestsService {
             actionUrl: `/orders`,
             notificationType: 'REFUND_APPROVED',
           })
-          .catch((err) => logger.error({ err }, 'Failed to send refund-approved notification'))
+          .catch((err) =>
+            paymentLogger.error({ err }, 'Failed to send refund-approved notification')
+          )
       }
 
       return result
@@ -482,7 +487,7 @@ export class RefundRequestsService {
   }
 
   async confirmReturn(id: number, employeeId: string, data: RefundRequestConfirmReturnRequest) {
-    logger.info('RefundRequestsService confirmReturn called', { id, employeeId })
+    paymentLogger.info({ id, employeeId }, 'RefundRequestsService confirmReturn called')
     const trx = await db.transaction()
 
     const refundRequest = await RefundRequest.query({ client: trx })
@@ -521,11 +526,9 @@ export class RefundRequestsService {
         await item.useTransaction(trx).save()
 
         if (releasedQty > 0) {
-          logger.info(
-            'Refund return confirmation: restocking %d released items for variation %d as %s',
-            releasedQty,
-            orderItem.variationId,
-            condition
+          paymentLogger.info(
+            { variationId: orderItem.variationId, quantity: releasedQty, condition },
+            'Refund return confirmation: restocking released items'
           )
           await this.stocks.updateStock(
             refundRequest.order.warehouseId!,
@@ -570,7 +573,9 @@ export class RefundRequestsService {
             actionUrl: `/orders`,
             notificationType: 'REFUND_RETURN_RECEIVED',
           })
-          .catch((err) => logger.error({ err }, 'Failed to send return-received notification'))
+          .catch((err) =>
+            paymentLogger.error({ err }, 'Failed to send return-received notification')
+          )
       }
 
       return this.formatPayload(refundRequest) as RefundRequest
@@ -581,7 +586,7 @@ export class RefundRequestsService {
   }
 
   async confirmPayout(id: number, employeeId: string, data: RefundRequestConfirmPayoutRequest) {
-    logger.info('RefundRequestsService confirmPayout called', { id, employeeId, data })
+    paymentLogger.info({ id, employeeId, data }, 'RefundRequestsService confirmPayout called')
     const trx = await db.transaction()
 
     const refundRequest = await RefundRequest.query({ client: trx })
@@ -600,10 +605,13 @@ export class RefundRequestsService {
 
       if (data.payoutMethod === 'wallet') {
         // Immediate wallet credit
-        logger.info('Refund payout: crediting wallet', {
-          userId: refundRequest.customerId,
-          amount: totalRefund,
-        })
+        paymentLogger.info(
+          {
+            userId: refundRequest.customerId,
+            amount: totalRefund,
+          },
+          'Refund payout: crediting wallet'
+        )
         await this.wallets.credit(
           refundRequest.customerId,
           totalRefund,
@@ -613,10 +621,13 @@ export class RefundRequestsService {
         )
       } else if (data.payoutMethod === 'xendit') {
         // Create a payment approval record for accounting / Xendit disbursement
-        logger.info('Refund payout: creating Xendit payout approval record', {
-          refundRequestId: id,
-          amount: totalRefund,
-        })
+        paymentLogger.info(
+          {
+            refundRequestId: id,
+            amount: totalRefund,
+          },
+          'Refund payout: creating Xendit payout approval record'
+        )
         await PaymentApproval.create(
           {
             targetType: PaymentApprovalType.REFUND,
@@ -660,7 +671,9 @@ export class RefundRequestsService {
             actionUrl: `/orders`,
             notificationType: 'REFUND_COMPLETED',
           })
-          .catch((err) => logger.error({ err }, 'Failed to send refund-completed notification'))
+          .catch((err) =>
+            paymentLogger.error({ err }, 'Failed to send refund-completed notification')
+          )
       }
 
       return this.formatPayload(refundRequest) as RefundRequest
@@ -671,7 +684,7 @@ export class RefundRequestsService {
   }
 
   async reject(id: number, employeeId: string, data?: { reason?: string }) {
-    logger.info('RefundRequestsService reject called', { id, employeeId })
+    paymentLogger.info({ id, employeeId }, 'RefundRequestsService reject called')
     const refundRequest = await RefundRequest.findOrFail(id)
 
     if (
@@ -707,14 +720,14 @@ export class RefundRequestsService {
           actionUrl: `/orders`,
           notificationType: 'REFUND_REJECTED',
         })
-        .catch((err) => logger.error({ err }, 'Failed to send refund-rejected notification'))
+        .catch((err) => paymentLogger.error({ err }, 'Failed to send refund-rejected notification'))
     }
 
     return this.formatPayload(refundRequest) as RefundRequest
   }
 
   async markAsUnderReview(id: number) {
-    logger.info('RefundRequestsService markAsUnderReview called', { id })
+    paymentLogger.info({ id }, 'RefundRequestsService markAsUnderReview called')
     const refundRequest = await RefundRequest.findOrFail(id)
 
     if (refundRequest.status !== RefundRequestStatus.PENDING) {

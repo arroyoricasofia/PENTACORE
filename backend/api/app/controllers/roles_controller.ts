@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 import RolesService from '#services/roles_service'
 import { inject } from '@adonisjs/core'
 import { z } from 'zod'
@@ -9,7 +8,7 @@ import { RoleCreateRequestSchema, RoleUpdateRequestSchema } from '@pentacore/val
 export default class RolesController {
   constructor(protected roles: RolesService) {}
 
-  async index({ response }: HttpContext) {
+  async index({ logger, response }: HttpContext) {
     logger.info('Retrieving roles list')
     try {
       const roles = await this.roles.index()
@@ -20,7 +19,7 @@ export default class RolesController {
     }
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('Creating a new role', { body: request.body() })
 
     const validateBody = RoleCreateRequestSchema.safeParse(request.body())
@@ -38,7 +37,7 @@ export default class RolesController {
     }
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info(`Retrieving role id=${params.id}`)
 
     const validateId = z.coerce.number().safeParse(params.id)
@@ -56,7 +55,7 @@ export default class RolesController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info(`Updating role id=${params.id}`, { body: request.body() })
 
     const validateId = z.coerce.number().safeParse(params.id)
@@ -80,7 +79,7 @@ export default class RolesController {
     }
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info(`Deleting role id=${params.id}`)
 
     const validateId = z.coerce.number().safeParse(params.id)

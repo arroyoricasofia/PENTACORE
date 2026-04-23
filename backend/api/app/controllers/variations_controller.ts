@@ -8,14 +8,13 @@ import {
   VariationUpdateRequestSchema,
   WarehouseAvailabilityRequestSchema,
 } from '@pentacore/validators'
-import logger from '@adonisjs/core/services/logger'
 import { parseError } from '#helpers/error_narrowing'
 
 @inject()
 export default class VariationsController {
   constructor(protected variations: VariationsService) {}
 
-  async index({ params, response }: HttpContext) {
+  async index({ logger, params, response }: HttpContext) {
     logger.info('Fetching variations for product with ID: %d', params.product_id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
 
@@ -36,7 +35,7 @@ export default class VariationsController {
     }
   }
 
-  async show({ params, request, response }: HttpContext) {
+  async show({ logger, params, request, response }: HttpContext) {
     logger.info('Grabbing variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -76,7 +75,7 @@ export default class VariationsController {
     }
   }
 
-  async store({ params, request, response }: HttpContext) {
+  async store({ logger, params, request, response }: HttpContext) {
     logger.info('Grabbing variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateRequest = VariationCreateRequestSchema.safeParse(request.body())
@@ -111,7 +110,7 @@ export default class VariationsController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -152,7 +151,7 @@ export default class VariationsController {
     }
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('Deleting variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -179,7 +178,7 @@ export default class VariationsController {
     }
   }
 
-  async restore({ params, response }: HttpContext) {
+  async restore({ logger, params, response }: HttpContext) {
     logger.info('Restoring variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -206,7 +205,7 @@ export default class VariationsController {
     }
   }
 
-  async setImage({ params, response }: HttpContext) {
+  async setImage({ logger, params, response }: HttpContext) {
     logger.info('Setting image for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateVariationId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -243,7 +242,7 @@ export default class VariationsController {
     }
   }
 
-  async removeImage({ params, response }: HttpContext) {
+  async removeImage({ logger, params, response }: HttpContext) {
     logger.info('Removing image for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateVariationId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -270,7 +269,7 @@ export default class VariationsController {
     }
   }
 
-  async setPrice({ params, request, response }: HttpContext) {
+  async setPrice({ logger, params, request, response }: HttpContext) {
     logger.info('Setting price for variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -307,7 +306,7 @@ export default class VariationsController {
     }
   }
 
-  async toggleAvailability({ params, response }: HttpContext) {
+  async toggleAvailability({ logger, params, response }: HttpContext) {
     logger.info('Toggling availability for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -337,7 +336,7 @@ export default class VariationsController {
     }
   }
 
-  async getStocks({ request, response }: HttpContext) {
+  async getStocks({ logger, request, response }: HttpContext) {
     logger.info('Fetching stocks for variations via query params')
     const validateRequest = z
       .object({
@@ -365,7 +364,7 @@ export default class VariationsController {
     return response.ok({ data: variations })
   }
 
-  async pickupAvailability({ request, response }: HttpContext) {
+  async pickupAvailability({ logger, request, response }: HttpContext) {
     logger.info('Checking pickup availability')
     const validateRequest = WarehouseAvailabilityRequestSchema.safeParse(request.body())
 

@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 import { inject } from '@adonisjs/core'
 import AdjustmentsService from '#services/adjustments_service'
 import {
@@ -13,12 +12,12 @@ import { z } from 'zod'
 export default class AdjustmentsController {
   constructor(protected adjustments: AdjustmentsService) {}
 
-  async index({ request, response, auth }: HttpContext) {
-    logger.info('Retrieving adjustments index', { request, response })
+  async index({ logger, request, response, auth }: HttpContext) {
+    logger.trace('Retrieving adjustments index', { request, response })
     const validateRequest = AdjustmentIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('Invalid adjustment index request', { request, response })
+      logger.warn('Invalid adjustment index request', { request, response })
       return response.badRequest(validateRequest.error)
     }
 
@@ -36,12 +35,12 @@ export default class AdjustmentsController {
     }
   }
 
-  async store({ auth, request, response }: HttpContext) {
-    logger.info('Creating new adjustment request', { request, response })
+  async store({ logger, auth, request, response }: HttpContext) {
+    logger.trace('Creating new adjustment request', { request, response })
     const validateRequest = AdjustmentCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid adjustment create request', { request, response })
+      logger.warn('Invalid adjustment create request', { request, response })
       return response.badRequest(validateRequest.error)
     }
 
@@ -61,14 +60,14 @@ export default class AdjustmentsController {
     }
   }
 
-  async show({ params, response }: HttpContext) {
-    logger.info('Retrieving adjustments show', { params })
+  async show({ logger, params, response }: HttpContext) {
+    logger.trace('Retrieving adjustments show', { params })
     const { id } = params
 
     const validateId = z.uuid().safeParse(id)
 
     if (!validateId.success) {
-      logger.error('Invalid adjustment ID', { params })
+      logger.warn('Invalid adjustment ID', { params })
       return response.badRequest(validateId)
     }
 
@@ -83,18 +82,18 @@ export default class AdjustmentsController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
-    logger.info('Updating adjustment information', { params })
+  async update({ logger, params, request, response }: HttpContext) {
+    logger.trace('Updating adjustment information', { params })
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = AdjustmentUpdateInfoRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Invalid adjustment ID', { params })
+      logger.warn('Invalid adjustment ID', { params })
       return response.badRequest(validateId)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid adjustment update request', { params, request })
+      logger.warn('Invalid adjustment update request', { params, request })
       return response.badRequest(validateRequest)
     }
 
@@ -114,12 +113,12 @@ export default class AdjustmentsController {
     }
   }
 
-  async destroy({ params, response }: HttpContext) {
-    logger.info('Deleting adjustment request', { params })
+  async destroy({ logger, params, response }: HttpContext) {
+    logger.trace('Deleting adjustment request', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid adjustment ID', { params })
+      logger.warn('Invalid adjustment ID', { params })
       return response.badRequest(validateId)
     }
 
@@ -136,12 +135,12 @@ export default class AdjustmentsController {
     }
   }
 
-  async approve({ auth, params, response }: HttpContext) {
-    logger.info('Approving adjustment request', { params })
+  async approve({ logger, auth, params, response }: HttpContext) {
+    logger.trace('Approving adjustment request', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid adjustment ID', { params })
+      logger.warn('Invalid adjustment ID', { params })
       return response.badRequest(validateId)
     }
 
@@ -161,12 +160,12 @@ export default class AdjustmentsController {
     }
   }
 
-  async reject({ auth, params, response }: HttpContext) {
-    logger.info('Rejecting adjustment request', { params })
+  async reject({ logger, auth, params, response }: HttpContext) {
+    logger.trace('Rejecting adjustment request', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid adjustment ID', { params })
+      logger.warn('Invalid adjustment ID', { params })
       return response.badRequest(validateId)
     }
 

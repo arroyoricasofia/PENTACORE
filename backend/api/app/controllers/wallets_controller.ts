@@ -5,6 +5,7 @@ import CustomerPolicy from '#policies/customer_policy'
 import logger from '@adonisjs/core/services/logger'
 import { parseError } from '#helpers/error_narrowing'
 import { TopUpWalletRequestSchema, WithdrawWalletRequestSchema } from '@pentacore/validators'
+const paymentLogger = logger.use('payments')
 
 @inject()
 export default class WalletsController {
@@ -12,7 +13,7 @@ export default class WalletsController {
 
   async index({ auth, bouncer, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    logger.info('Wallet index requested', { userId: user.id })
+    paymentLogger.info({ userId: user.id }, 'Wallet index requested')
     await bouncer.with(CustomerPolicy).authorize('access')
 
     const page = request.input('page', 1)
@@ -23,23 +24,26 @@ export default class WalletsController {
       return response.ok(result)
     } catch (error) {
       const parsedError = parseError(error)
-      logger.error('Failed to fetch wallet index', {
-        userId: user.id,
-        message: parsedError.message,
-        code: parsedError.code,
-      })
+      paymentLogger.error(
+        {
+          userId: user.id,
+          message: parsedError.message,
+          code: parsedError.code,
+        },
+        'Failed to fetch wallet index'
+      )
       return response.internalServerError({ message: 'Unable to process wallet index request' })
     }
   }
 
   async topUp({ auth, bouncer, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    logger.info('Wallet top-up requested via controller', { userId: user.id })
+    paymentLogger.info({ userId: user.id }, 'Wallet top-up requested via controller')
     await bouncer.with(CustomerPolicy).authorize('access')
 
     const validateRequest = TopUpWalletRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
-      logger.warn(`Wallet top-up validation failed ${validateRequest.error.message}`)
+      paymentLogger.warn(`Wallet top-up validation failed ${validateRequest.error.message}`)
       return response.badRequest({
         message: 'Invalid top-up request',
         errors: validateRequest.error.issues,
@@ -49,35 +53,44 @@ export default class WalletsController {
     try {
       const customerName = `${user.firstName} ${user.lastName}`.trim()
       const result = await this.wallets.topUp(user.id, customerName, validateRequest.data)
-      logger.info('Wallet top-up initiated successfully', {
-        userId: user.id,
-        xenditId: result.id,
-        paymentMethodType: validateRequest.data.paymentMethodType,
-        channelCode: validateRequest.data.channelCode,
-      })
+      paymentLogger.info(
+        {
+          userId: user.id,
+          xenditId: result.id,
+          paymentMethodType: validateRequest.data.paymentMethodType,
+          channelCode: validateRequest.data.channelCode,
+        },
+        'Wallet top-up initiated successfully'
+      )
       return response.ok({
         message: 'Successfully initiated wallet top-up',
         ...result,
       })
     } catch (error) {
       const parsedError = parseError(error)
-      logger.error('Top-up operation failed', {
-        userId: user.id,
-        message: parsedError.message,
-        code: parsedError.code,
-      })
+      paymentLogger.error(
+        {
+          userId: user.id,
+          message: parsedError.message,
+          code: parsedError.code,
+        },
+        'Top-up operation failed'
+      )
       return response.internalServerError({ message: 'Internal error processing deposit' })
     }
   }
 
   async withdraw({ auth, bouncer, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
-    logger.info('Wallet withdrawal requested via controller', { userId: user.id })
+    paymentLogger.info({ userId: user.id }, 'Wallet withdrawal requested via controller')
     await bouncer.with(CustomerPolicy).authorize('access')
 
     const validateRequest = WithdrawWalletRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
-      logger.warn('Wallet withdrawal validation failed', { errors: validateRequest.error.issues })
+      paymentLogger.warn(
+        { errors: validateRequest.error.issues },
+        'Wallet withdrawal validation failed'
+      )
       return response.badRequest({
         message: 'Invalid withdrawal request',
         errors: validateRequest.error.issues,
@@ -86,10 +99,13 @@ export default class WalletsController {
 
     try {
       const result = await this.wallets.withdraw(user.id, validateRequest.data.amount)
-      logger.info('Wallet withdrawal completed successfully', {
-        userId: user.id,
-        newBalance: result.balance,
-      })
+      paymentLogger.info(
+        {
+          userId: user.id,
+          newBalance: result.balance,
+        },
+        'Wallet withdrawal completed successfully'
+      )
       return response.ok({
         message: 'Successfully withdrew from wallet',
         ...result,
@@ -97,11 +113,14 @@ export default class WalletsController {
     } catch (error: any) {
       const parsedError = parseError(error)
 
-      logger.error('Withdrawal operation failed', {
-        userId: user.id,
-        message: parsedError.message,
-        code: parsedError.code,
-      })
+      paymentLogger.error(
+        {
+          userId: user.id,
+          message: parsedError.message,
+          code: parsedError.code,
+        },
+        'Withdrawal operation failed'
+      )
 
       if (error.status === 400 || parsedError.message.includes('Insufficient')) {
         return response.badRequest({ message: parsedError.message })

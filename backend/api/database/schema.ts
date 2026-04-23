@@ -175,6 +175,48 @@ export class AttributeSchema extends BaseModel {
   declare deletedAt: DateTime | null
 }
 
+export class AuditLogSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'event',
+    'auditableType',
+    'auditableId',
+    'actorId',
+    'actorType',
+    'oldValues',
+    'newValues',
+    'ipAddress',
+    'userAgent',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = AuditLogSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare event: string
+  @column()
+  declare auditableType: string
+  @column()
+  declare auditableId: bigint | number | null
+  @column()
+  declare actorId: string | null
+  @column()
+  declare actorType: string | null
+  @column()
+  declare oldValues: any | null
+  @column()
+  declare newValues: any | null
+  @column()
+  declare ipAddress: string | null
+  @column()
+  declare userAgent: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class BudgetingSchema extends BaseModel {
   static $columns = [
     'id',

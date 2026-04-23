@@ -2,15 +2,14 @@ import { type HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import AttachmentsService from '#services/attachments_service'
 import Message from '#models/message'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 
 @inject()
 export default class AttachmentController {
   constructor(protected attachments: AttachmentsService) {}
 
-  async store({ params, request, response }: HttpContext) {
-    logger.info('Uploading attachment', { params })
+  async store({ logger, params, request, response }: HttpContext) {
+    logger.trace('Uploading attachment', { params })
     const validateMessageId = z.uuid().safeParse(params.message_id)
 
     if (!validateMessageId.success) {

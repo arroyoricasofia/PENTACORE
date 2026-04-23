@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import { RefundRequestItemsService } from '#services/refund_request_items_service'
 import {
   RefundRequestItemCreateSchema,
@@ -12,7 +11,7 @@ import {
 export default class RefundRequestItemsController {
   constructor(protected service: RefundRequestItemsService) {}
 
-  async store({ params, request, response }: HttpContext) {
+  async store({ logger, params, request, response }: HttpContext) {
     logger.info('RefundRequestItemsController store called', { params, body: request.body() })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
     const validateRequest = RefundRequestItemCreateSchema.safeParse(request.body())
@@ -31,7 +30,7 @@ export default class RefundRequestItemsController {
     return response.created({ data: item })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('RefundRequestItemsController update called', { params, body: request.body() })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
     const validateRequest = RefundRequestItemUpdateSchema.safeParse(request.body())
@@ -51,7 +50,7 @@ export default class RefundRequestItemsController {
     return response.ok({ data: item })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('RefundRequestItemsController destroy called', { params })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
 

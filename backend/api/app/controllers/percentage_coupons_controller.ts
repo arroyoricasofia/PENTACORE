@@ -1,13 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { PercentageCouponsService } from '#services/percentage_coupons_service'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 
 @inject()
 export default class PercentageCouponsController {
   constructor(protected percentageCoupons: PercentageCouponsService) {}
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('Retrieve percentage coupon request with ID: %d', params.id)
     const validateId = z.uuid().safeParse(params.id)
 

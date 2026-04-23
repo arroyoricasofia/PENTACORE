@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import { CustomerSocialsService } from '#services/customer_socials_service'
 import {
   CustomerSocialCreateRequestSchema,
@@ -13,7 +12,8 @@ const IdSchema = z.object({ id: z.coerce.number().positive() })
 @inject()
 export default class CustomerSocialsController {
   constructor(protected customerSocials: CustomerSocialsService) {}
-  async store({ request, response, auth }: HttpContext) {
+
+  async store({ logger, request, response, auth }: HttpContext) {
     logger.info('CustomerSocialsController store called', { body: request.body() })
     const validateRequest = CustomerSocialCreateRequestSchema.safeParse(request.body())
 
@@ -31,7 +31,7 @@ export default class CustomerSocialsController {
     return response.created(social)
   }
 
-  async storeForCustomer({ request, response, params }: HttpContext) {
+  async storeForCustomer({ logger, request, response, params }: HttpContext) {
     logger.info('CustomerSocialsController storeForCustomer called', { body: request.body() })
     const validateId = z.uuid().safeParse(params.customer_id)
     const validateRequest = CustomerSocialCreateRequestSchema.safeParse(request.body())
@@ -56,7 +56,7 @@ export default class CustomerSocialsController {
     return response.created(social)
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('CustomerSocialsController update called', { params, body: request.body() })
     const validateId = IdSchema.safeParse(params)
     const validateRequest = CustomerSocialUpdateRequestSchema.safeParse(request.body())
@@ -73,7 +73,7 @@ export default class CustomerSocialsController {
     return response.ok({ data: social })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('CustomerSocialsController destroy called', { params })
     const validateId = IdSchema.safeParse(params)
 

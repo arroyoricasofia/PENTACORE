@@ -1,7 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import BudgetingService from '#services/budgeting_service'
-import logger from '@adonisjs/core/services/logger'
 import { BudgetingIndexRequestSchema, BudgetingRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
 
@@ -9,7 +8,7 @@ import { z } from 'zod'
 export default class BudgetingsController {
   constructor(protected Budgeting: BudgetingService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.info('retrieving budgetings', request.body())
     const validateRequest = BudgetingIndexRequestSchema.safeParse(request.qs())
 
@@ -22,7 +21,7 @@ export default class BudgetingsController {
     return response.ok({ data: budgetings })
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('Creating new budgeting with request data', request.body())
     const validateRequest = BudgetingRequestSchema.safeParse(request.body())
 
@@ -41,7 +40,7 @@ export default class BudgetingsController {
     }
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('Retrieving budgeting details with parameters', params)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
@@ -60,7 +59,7 @@ export default class BudgetingsController {
     return response.ok({ data: budgetingDetails })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating budgeting with parameters and request data', {
       params,
       requestData: request.body(),
@@ -91,7 +90,7 @@ export default class BudgetingsController {
     }
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('Deleting budgeting with parameters', params)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 

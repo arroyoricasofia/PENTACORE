@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 import { SalesService } from '#services/sales_service'
 import { inject } from '@adonisjs/core'
 import { SalesIndexRequestSchema } from '@pentacore/validators'
@@ -8,7 +7,7 @@ import { SalesIndexRequestSchema } from '@pentacore/validators'
 export default class SalesController {
   constructor(protected sales: SalesService) {}
 
-  async index({ request, response, auth }: HttpContext) {
+  async index({ logger, request, response, auth }: HttpContext) {
     logger.info('Fetching sales dashboard data', request.qs())
 
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())

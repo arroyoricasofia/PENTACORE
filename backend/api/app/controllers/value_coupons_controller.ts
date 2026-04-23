@@ -1,14 +1,13 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { ValueCouponsService } from '#services/value_coupons_service'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import { UpdateValueCouponSchema } from '@pentacore/validators'
 
 @inject()
 export default class ValueCouponsController {
   constructor(protected valueCoupons: ValueCouponsService) {}
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('Retrieve value coupon request with ID: %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
 
@@ -21,7 +20,7 @@ export default class ValueCouponsController {
     return response.ok(coupon)
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Update value coupon request with ID: %d', request.id)
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = UpdateValueCouponSchema.safeParse(request.body())

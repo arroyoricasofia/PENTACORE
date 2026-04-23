@@ -2,13 +2,12 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { CouponsService } from '#services/coupons_service'
 import { CreateCouponRequestSchema, PageRequestSchema } from '@pentacore/validators'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 
 @inject()
 export default class CouponsController {
   constructor(protected coupons: CouponsService) {}
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.info('Coupon index', { request, response })
     const validateRequest = PageRequestSchema.safeParse(request.qs())
 
@@ -26,7 +25,7 @@ export default class CouponsController {
     return response.ok(coupon)
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('Create coupon requested', { request, response })
     const validateRequest = CreateCouponRequestSchema.safeParse(request.body())
 
@@ -39,7 +38,7 @@ export default class CouponsController {
     return response.created(coupon)
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('Destroy coupon request', { params, response })
     const validateId = z.uuid().safeParse(params.id)
 

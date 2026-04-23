@@ -48,7 +48,7 @@ tasks:
 
 
   lint:
-    command: 'pnpm exec eslint . --fix'
+    command: 'pnpm exec eslint'
 
   dev:
     command: 'node ace serve --hmr'

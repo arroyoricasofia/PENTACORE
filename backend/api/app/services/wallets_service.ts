@@ -3,6 +3,7 @@ import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
+const paymentLogger = logger.use('payments')
 import CustomerProfile from '#models/customer_profile'
 import WalletTransaction from '#models/wallet_transaction'
 import {
@@ -25,7 +26,7 @@ export default class WalletsService {
   ) {}
 
   async index(userId: string, page: number = 1, pageSize: number = 20) {
-    logger.info({ userId }, 'WalletsService index called')
+    paymentLogger.info({ userId }, 'WalletsService index called')
 
     const profile = await CustomerProfile.query().where('userId', userId).firstOrFail()
 
@@ -55,12 +56,15 @@ export default class WalletsService {
   }
 
   async topUp(userId: string, customerName: string, request: TopUpWalletRequest) {
-    logger.info('Initiating Xendit wallet top-up', {
-      userId,
-      amount: request.amount,
-      paymentMethodType: request.paymentMethodType,
-      channelCode: request.channelCode,
-    })
+    paymentLogger.info(
+      {
+        userId,
+        amount: request.amount,
+        paymentMethodType: request.paymentMethodType,
+        channelCode: request.channelCode,
+      },
+      'Initiating Xendit wallet top-up'
+    )
 
     const profile = await CustomerProfile.query().where('userId', userId).firstOrFail()
     const referenceId = `topup-${randomUUID()}`
@@ -83,7 +87,7 @@ export default class WalletsService {
 
   async withdraw(userId: string, amount: number) {
     const startedAt = Date.now()
-    logger.info('Wallet withdrawal requested', { userId, amount })
+    paymentLogger.info({ userId, amount }, 'Wallet withdrawal requested')
 
     const trx = await db.transaction()
 
@@ -113,16 +117,19 @@ export default class WalletsService {
 
       await trx.commit()
 
-      logger.info('Wallet withdrawal successful', {
-        userId,
-        amount,
-        newBalance: profile.walletBalance,
-        durationMs: Date.now() - startedAt,
-      })
+      paymentLogger.info(
+        {
+          userId,
+          amount,
+          newBalance: profile.walletBalance,
+          durationMs: Date.now() - startedAt,
+        },
+        'Wallet withdrawal successful'
+      )
 
       return { balance: profile.walletBalance, transaction }
     } catch (error) {
-      logger.error('Wallet withdrawal failed, rolling back transaction', { userId, error })
+      paymentLogger.error({ userId, error }, 'Wallet withdrawal failed, rolling back transaction')
       await trx.rollback()
       throw error
     }
@@ -135,7 +142,7 @@ export default class WalletsService {
     referenceId: string,
     trx?: TransactionClientContract
   ) {
-    logger.info('WalletsService credit called', { userId, amount, referenceId })
+    paymentLogger.info({ userId, amount, referenceId }, 'WalletsService credit called')
 
     const query = trx ? CustomerProfile.query({ client: trx }) : CustomerProfile.query()
     const profile = await query.where('userId', userId).forUpdate().firstOrFail()
@@ -156,11 +163,14 @@ export default class WalletsService {
       txQuery
     )
 
-    logger.info('WalletsService credit successful', {
-      userId,
-      amount,
-      newBalance: profile.walletBalance,
-    })
+    paymentLogger.info(
+      {
+        userId,
+        amount,
+        newBalance: profile.walletBalance,
+      },
+      'WalletsService credit successful'
+    )
 
     return { balance: profile.walletBalance }
   }

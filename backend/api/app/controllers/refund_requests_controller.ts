@@ -11,13 +11,14 @@ import {
 } from '@pentacore/validators'
 import { z } from 'zod'
 import { UserType } from '@pentacore/models'
+const paymentLogger = logger.use('payments')
 
 @inject()
 export default class RefundRequestsController {
   constructor(protected service: RefundRequestsService) {}
 
   async index({ auth, request, response }: HttpContext) {
-    logger.info('RefundRequestsController index called')
+    paymentLogger.info({}, 'RefundRequestsController index called')
     const validateRequest = RefundRequestIndexSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
@@ -36,7 +37,7 @@ export default class RefundRequestsController {
   }
 
   async show({ auth, params, response }: HttpContext) {
-    logger.info('RefundRequestsController show called', { params })
+    paymentLogger.info({ params }, 'RefundRequestsController show called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -57,7 +58,7 @@ export default class RefundRequestsController {
   }
 
   async store({ auth, request, response }: HttpContext) {
-    logger.info('RefundRequestsController store called', { body: request.body() })
+    paymentLogger.info({ body: request.body() }, 'RefundRequestsController store called')
     const validateRequest = RefundRequestCreateSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -69,7 +70,7 @@ export default class RefundRequestsController {
   }
 
   async update({ params, request, response }: HttpContext) {
-    logger.info('RefundRequestsController update called', { params, body: request.body() })
+    paymentLogger.info({ params, body: request.body() }, 'RefundRequestsController update called')
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestUpdateSchema.safeParse(request.body())
 
@@ -85,7 +86,7 @@ export default class RefundRequestsController {
   }
 
   async destroy({ params, response }: HttpContext) {
-    logger.info('RefundRequestsController destroy called', { params })
+    paymentLogger.info({ params }, 'RefundRequestsController destroy called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -97,7 +98,7 @@ export default class RefundRequestsController {
   }
 
   async approve({ auth, params, request, response }: HttpContext) {
-    logger.info('RefundRequestsController approve called', { params })
+    paymentLogger.info({ params }, 'RefundRequestsController approve called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -109,7 +110,7 @@ export default class RefundRequestsController {
   }
 
   async confirmReturn({ auth, params, request, response }: HttpContext) {
-    logger.info('RefundRequestsController confirmReturn called', { params })
+    paymentLogger.info({ params }, 'RefundRequestsController confirmReturn called')
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestConfirmReturnSchema.safeParse(request.body())
 
@@ -125,7 +126,7 @@ export default class RefundRequestsController {
   }
 
   async confirmPayout({ auth, params, request, response }: HttpContext) {
-    logger.info('RefundRequestsController confirmPayout called', { params })
+    paymentLogger.info({ params }, 'RefundRequestsController confirmPayout called')
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestConfirmPayoutSchema.safeParse(request.body())
 
@@ -141,7 +142,7 @@ export default class RefundRequestsController {
   }
 
   async reject({ auth, params, request, response }: HttpContext) {
-    logger.info('RefundRequestsController reject called', { params })
+    paymentLogger.info({ params }, 'RefundRequestsController reject called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -153,7 +154,7 @@ export default class RefundRequestsController {
   }
 
   async underReview({ params, response }: HttpContext) {
-    logger.info('RefundRequestsController underReview called', { params })
+    paymentLogger.info({ params }, 'RefundRequestsController underReview called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {

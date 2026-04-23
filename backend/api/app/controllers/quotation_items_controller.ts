@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import { QuotationItemsService } from '#services/quotation_items_service'
 import {
   QuotationItemCreateRequestSchema,
@@ -12,7 +11,7 @@ import {
 export default class QuotationItemsController {
   constructor(protected quotationItems: QuotationItemsService) {}
 
-  async store({ params, request, response }: HttpContext) {
+  async store({ logger, params, request, response }: HttpContext) {
     logger.info('QuotationItemsController store called', { params, body: request.body() })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
     const validateRequest = QuotationItemCreateRequestSchema.safeParse(request.body())
@@ -32,7 +31,7 @@ export default class QuotationItemsController {
     return response.created({ data: item })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('QuotationItemsController update called', { params, body: request.body() })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
     const validateRequest = QuotationItemUpdateRequestSchema.safeParse(request.body())
@@ -53,7 +52,7 @@ export default class QuotationItemsController {
     return response.ok({ data: item })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('QuotationItemsController destroy called', { params })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
 

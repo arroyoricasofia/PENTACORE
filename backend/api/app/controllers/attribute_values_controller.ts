@@ -2,13 +2,12 @@ import type { HttpContext } from '@adonisjs/core/http'
 import AttributeValuesService from '#services/attribute_values_service'
 import { inject } from '@adonisjs/core'
 import { z } from 'zod'
-import logger from '@adonisjs/core/services/logger'
 
 @inject()
 export default class AttributeValuesController {
   constructor(protected attributeValue: AttributeValuesService) {}
-  async index({ params, response }: HttpContext) {
-    logger.info('Fetching attribute values for attribute_id: %s', params.attribute_id)
+  async index({ logger, params, response }: HttpContext) {
+    logger.trace('Fetching attribute values for attribute_id: %s', params.attribute_id)
     const validateAttributeId = z.coerce.number().safeParse(params.attribute_id)
 
     if (!validateAttributeId.success) {
@@ -22,8 +21,8 @@ export default class AttributeValuesController {
     return response.ok({ attributeValues })
   }
 
-  async store({ params, request, response }: HttpContext) {
-    logger.info('Fetching attribute values for attribute_id: %s', params.attribute_id)
+  async store({ logger, params, request, response }: HttpContext) {
+    logger.trace('Fetching attribute values for attribute_id: %s', params.attribute_id)
     const validateAttributeId = z.coerce.number().safeParse(params.attribute_id)
     const validateRequest = z.string().array().safeParse(request.body())
 
@@ -44,8 +43,8 @@ export default class AttributeValuesController {
     return response.created({ attributeValues: createdAttributeValues })
   }
 
-  async update({ params, request, response }: HttpContext) {
-    logger.info('Fetching attribute values for attribute_id: %s', params.attribute_id)
+  async update({ logger, params, request, response }: HttpContext) {
+    logger.trace('Fetching attribute values for attribute_id: %s', params.attribute_id)
     const validateId = z.coerce.number().safeParse(params.id)
     const validateRequest = z.string().safeParse(request.body())
 
@@ -66,8 +65,8 @@ export default class AttributeValuesController {
     return response.ok({ attributeValue: updatedAttributeValue })
   }
 
-  async destroy({ params, response }: HttpContext) {
-    logger.info('Fetching attribute values for attribute_id: %s', params.attribute_id)
+  async destroy({ logger, params, response }: HttpContext) {
+    logger.trace('Fetching attribute values for attribute_id: %s', params.attribute_id)
     const validateId = z.coerce.number().safeParse(params.id)
 
     if (!validateId.success) {

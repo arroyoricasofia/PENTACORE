@@ -202,3 +202,5 @@ export * from './payments/create_refund_request.validator.js'
 export * from './payment_approvals/payment_approvals_index_request.validator.js'
 export * from './payment_approvals/payment_approvals_decision_request.validator.js'
 
+// System Admin
+export * from './system_admin/create_system_admin.validator.js'

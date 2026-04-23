@@ -1,7 +1,6 @@
 import { inject } from '@adonisjs/core'
 import TransferOrdersService from '#services/transfer_orders_service'
 import type { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 import {
   ConfirmTransferOrderRequestSchema,
   TransferOrderCreateRequestSchema,
@@ -14,7 +13,7 @@ import { z } from 'zod'
 export default class TransferOrdersController {
   constructor(protected transferOrders: TransferOrdersService) {}
 
-  async store({ auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response }: HttpContext) {
     logger.info('Creating new transfer order with request data', request.body())
     const validateRequest = TransferOrderCreateRequestSchema.safeParse(request.body())
 
@@ -36,7 +35,7 @@ export default class TransferOrdersController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating transfer order details with parameters and request data', {
       params,
       body: request.body(),
@@ -72,7 +71,7 @@ export default class TransferOrdersController {
     }
   }
 
-  async updateItems({ params, request, response }: HttpContext) {
+  async updateItems({ logger, params, request, response }: HttpContext) {
     logger.info('Updating transfer order items with parameters and request data', {
       params,
       body: request.body(),
@@ -108,7 +107,7 @@ export default class TransferOrdersController {
     }
   }
 
-  async confirm({ params, auth, request, response }: HttpContext) {
+  async confirm({ logger, params, auth, request, response }: HttpContext) {
     logger.info('Confirming transfer order with request data', request.body())
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = ConfirmTransferOrderRequestSchema.safeParse(request.body())

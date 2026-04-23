@@ -1,7 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { Exception } from '@adonisjs/core/exceptions'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import {
   PurchaseRequisitionIndexRequestSchema,
@@ -55,7 +54,7 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     const startedAt = Date.now()
     const queryParams = request.qs()
     logger.info('Purchase requisitions index request received', queryParams)
@@ -95,7 +94,7 @@ export default class PurchaseRequisitionsController {
     })
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     const startedAt = Date.now()
     logger.info('Purchase requisition show request received', { id: params.id })
 
@@ -131,7 +130,7 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async store({ auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response }: HttpContext) {
     const startedAt = Date.now()
     const requestBody = request.body()
     logger.info('Purchase requisition store request received', {
@@ -184,7 +183,7 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     const startedAt = Date.now()
     const requestBody = request.body()
     logger.info('Purchase requisition update request received', {
@@ -244,7 +243,7 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     const startedAt = Date.now()
     logger.info('Purchase requisition cancel request received', { id: params.id })
 
@@ -282,7 +281,7 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async download({ params, response }: HttpContext) {
+  async download({ logger, params, response }: HttpContext) {
     const startedAt = Date.now()
     logger.info('Purchase requisition PDF download request received', { id: params.id })
 

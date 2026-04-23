@@ -2,7 +2,6 @@
 import { inject } from '@adonisjs/core'
 import PhysicalCountReportItemService from '#services/physical_count_report_item_service'
 import type { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import { UpdatePhysicalCountReportItemRequestSchema } from '@pentacore/validators'
 
@@ -10,7 +9,7 @@ import { UpdatePhysicalCountReportItemRequestSchema } from '@pentacore/validator
 export default class PhysicalCountReportItemsController {
   constructor(protected PhysicalCountReportItems: PhysicalCountReportItemService) {}
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating physical count report item with parameters', params)
     const validateReportId = z.uuid().safeParse(params.report_id)
     const validateVariationId = z.coerce.number().int().positive().safeParse(params.variation_id)

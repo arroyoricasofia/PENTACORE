@@ -24,6 +24,20 @@ const loggerConfig = defineConfig({
         paths: ['password', '*.password'],
       },
     },
+    payments: {
+      enabled: true,
+      name: 'payments',
+      level: 'info',
+      targets: targets()
+        .pushIf(!app.inProduction, targets.pretty())
+        .pushIf(
+          app.inProduction,
+          targets.file({
+            destination: '/var/log/apps/payments.log',
+          })
+        )
+        .toArray(),
+    },
   },
 })
 

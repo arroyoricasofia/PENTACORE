@@ -3,7 +3,6 @@ import { inject } from '@adonisjs/core'
 import PurchaseOrdersService from '#services/purchase_orders_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { Exception } from '@adonisjs/core/exceptions'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import {
   PurchaseOrderCreateRequestSchema,
@@ -16,7 +15,7 @@ import {
 export default class PurchaseOrdersController {
   constructor(protected purchaseOrders: PurchaseOrdersService) {}
 
-  async store({ auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response }: HttpContext) {
     logger.info('Creating new purchase order with request data', request.body())
     const validateRequest = PurchaseOrderCreateRequestSchema.safeParse(request.body())
 
@@ -48,7 +47,7 @@ export default class PurchaseOrdersController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating purchase order with request data', {
       inventoryOrderId: params.id,
       body: request.body(),
@@ -87,7 +86,7 @@ export default class PurchaseOrdersController {
     }
   }
 
-  async updatePurchaseOrderItems({ params, request, response }: HttpContext) {
+  async updatePurchaseOrderItems({ logger, params, request, response }: HttpContext) {
     logger.info('Updating purchase order items with request data', {
       inventoryOrderId: params.id,
       body: request.body(),
@@ -130,7 +129,7 @@ export default class PurchaseOrdersController {
     return this.updatePurchaseOrderItems(ctx)
   }
 
-  async confirm({ auth, params, request, response }: HttpContext) {
+  async confirm({ logger, auth, params, request, response }: HttpContext) {
     logger.info('Confirming purchase order with request data', {
       transferId: params.id,
       body: request.body(),

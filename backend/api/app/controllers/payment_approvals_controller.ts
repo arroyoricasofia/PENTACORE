@@ -6,6 +6,7 @@ import {
   PaymentApprovalsIndexRequestSchema,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
+const paymentLogger = logger.use('payments')
 
 @inject()
 export default class PaymentApprovalsController {
@@ -13,14 +14,14 @@ export default class PaymentApprovalsController {
 
   async index({ auth, request, response }: HttpContext) {
     const user = auth.user!
-    logger.info(
+    paymentLogger.info(
       { userId: user.id, userType: user.userType, qs: request.qs() },
       'Payment approvals index requested'
     )
 
     const validateRequest = PaymentApprovalsIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) {
-      logger.warn(
+      paymentLogger.warn(
         { userId: user.id, issues: validateRequest.error.issues },
         'Payment approvals index validation failed'
       )
@@ -29,7 +30,7 @@ export default class PaymentApprovalsController {
 
     try {
       const approvals = await this.paymentApprovals.index(validateRequest.data)
-      logger.info(
+      paymentLogger.info(
         {
           userId: user.id,
           filters: validateRequest.data,
@@ -40,7 +41,7 @@ export default class PaymentApprovalsController {
       )
       return response.ok(approvals)
     } catch (error) {
-      logger.error(
+      paymentLogger.error(
         { userId: user.id, filters: validateRequest.data, error },
         'Payment approvals index failed'
       )
@@ -51,14 +52,14 @@ export default class PaymentApprovalsController {
   async decide({ auth, request, response }: HttpContext) {
     const user = auth.user!
     const id = request.param('id')
-    logger.info(
+    paymentLogger.info(
       { userId: user.id, userType: user.userType, approvalId: id },
       'Payment approval decision requested'
     )
 
     const validateRequest = PaymentApprovalsDecisionRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
-      logger.warn(
+      paymentLogger.warn(
         { userId: user.id, approvalId: id, issues: validateRequest.error.issues },
         'Payment approval decision validation failed'
       )
@@ -67,7 +68,7 @@ export default class PaymentApprovalsController {
 
     try {
       const approval = await this.paymentApprovals.decide(id, user.id, validateRequest.data)
-      logger.info(
+      paymentLogger.info(
         {
           userId: user.id,
           approvalId: id,
@@ -83,7 +84,7 @@ export default class PaymentApprovalsController {
         data: approval,
       })
     } catch (error) {
-      logger.error(
+      paymentLogger.error(
         {
           userId: user.id,
           approvalId: id,

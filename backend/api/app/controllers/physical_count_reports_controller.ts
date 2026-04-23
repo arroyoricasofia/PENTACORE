@@ -1,7 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import PhysicalCountReportsService from '#services/physical_count_reports_service'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import {
   CreatePhysicalCountReportRequestSchema,
@@ -12,7 +11,7 @@ import { WarehouseScope } from '@pentacore/models'
 @inject()
 export default class PhysicalCountReportsController {
   constructor(protected physicalCountReports: PhysicalCountReportsService) {}
-  async index({ auth, params, request, response }: HttpContext) {
+  async index({ logger, auth, params, request, response }: HttpContext) {
     logger.info('Retrieving physical count reports index', { request, response })
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validatePage = z
@@ -57,7 +56,7 @@ export default class PhysicalCountReportsController {
     }
   }
 
-  async store({ auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response }: HttpContext) {
     logger.info('Creating new physical count report', { request, response })
     const validateRequest = CreatePhysicalCountReportRequestSchema.safeParse(request.body())
 
@@ -89,7 +88,7 @@ export default class PhysicalCountReportsController {
     }
   }
 
-  async show({ auth, request, params, response }: HttpContext) {
+  async show({ logger, auth, request, params, response }: HttpContext) {
     logger.info('Retrieving physical count report show', { params })
     const validateWarehouseId = z.uuid().safeParse(params.id)
     const validateRequest = PhysicalCountReportIndexRequestSchema.safeParse(request.qs())

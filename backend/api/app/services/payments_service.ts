@@ -9,10 +9,11 @@ import type {
 } from 'xendit-node/payment_request/models/index.js'
 import type { CreateRefundReasonEnum } from 'xendit-node/refund/models/index.js'
 import { type CreatePaymentRequestOptions, type CreateRefundRequest } from '@pentacore/validators'
+const paymentLogger = logger.use('payments')
 
 export class PaymentsService {
   async createCustomer(customer: User) {
-    logger.info('Creating new xendit customer profile', { userId: customer.id })
+    paymentLogger.info({ userId: customer.id }, 'Creating new xendit customer profile')
     const { Customer } = xenditClient
 
     const customerData = {
@@ -25,7 +26,7 @@ export class PaymentsService {
       },
     }
 
-    logger.info({ request: customerData }, 'Xendit Create Customer Payload')
+    paymentLogger.info({ request: customerData }, 'Xendit Create Customer Payload')
 
     try {
       const result = await Customer.createCustomer({
@@ -33,16 +34,16 @@ export class PaymentsService {
         data: customerData,
       })
 
-      logger.info({ response: result }, 'Xendit Create Customer Success Response')
+      paymentLogger.info({ response: result }, 'Xendit Create Customer Success Response')
       return result
     } catch (error) {
-      logger.error('Xendit Customer Profile creation failed', error)
+      paymentLogger.error(error, 'Xendit Customer Profile creation failed')
       throw error
     }
   }
 
   async updateCustomer(id: string, request: PatchCustomer) {
-    logger.info('Updating xendit customer profile', { xenditCustomerId: id })
+    paymentLogger.info({ xenditCustomerId: id }, 'Updating xendit customer profile')
     const { Customer } = xenditClient
 
     await Customer.updateCustomer({
@@ -65,16 +66,19 @@ export class PaymentsService {
       currency = 'PHP',
     } = options
 
-    logger.info('Creating Xendit payment request', {
-      referenceId,
-      amount,
-      currency,
-      paymentMethodType: paymentMethod.type,
-      paymentMethod,
-      metadata,
-      hasCustomerId: Boolean(customerId),
-      hasItems: Boolean(items?.length),
-    })
+    paymentLogger.info(
+      {
+        referenceId,
+        amount,
+        currency,
+        paymentMethodType: paymentMethod.type,
+        paymentMethod,
+        metadata,
+        hasCustomerId: Boolean(customerId),
+        hasItems: Boolean(items?.length),
+      },
+      'Creating Xendit payment request'
+    )
 
     const { PaymentRequest } = xenditClient
 
@@ -89,14 +93,14 @@ export class PaymentsService {
       paymentMethod: paymentMethod as PaymentMethodParameters,
     }
 
-    logger.info({ request: paymentRequestData }, 'Xendit Payment Request Payload')
+    paymentLogger.info({ request: paymentRequestData }, 'Xendit Payment Request Payload')
 
     try {
       const result = await PaymentRequest.createPaymentRequest({
         data: paymentRequestData,
       })
 
-      logger.info({ response: result }, 'Xendit Payment Request Success Response')
+      paymentLogger.info({ response: result }, 'Xendit Payment Request Success Response')
 
       return result
     } catch (error: any) {
@@ -105,7 +109,7 @@ export class PaymentsService {
         xenditError.message || xenditError.errorMessage || error.message || 'Unknown error'
       const code = xenditError.error_code || xenditError.errorCode || 'UNKNOWN_CODE'
 
-      logger.error(
+      paymentLogger.error(
         {
           referenceId,
           xenditError,
@@ -130,14 +134,14 @@ export class PaymentsService {
       metadata: request.metadata,
     }
 
-    logger.info({ request: refundData }, 'Xendit Create Refund Payload')
+    paymentLogger.info({ request: refundData }, 'Xendit Create Refund Payload')
 
     const result = await Refund.createRefund({
       idempotencyKey: request.referenceId,
       data: refundData,
     })
 
-    logger.info({ response: result }, 'Xendit Create Refund Success Response')
+    paymentLogger.info({ response: result }, 'Xendit Create Refund Success Response')
     return result
   }
 }

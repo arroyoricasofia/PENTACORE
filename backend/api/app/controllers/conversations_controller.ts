@@ -1,7 +1,6 @@
 import { type HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import ConversationsService from '#services/conversations_service'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import {
   ConversationsIndexRequestSchema,
@@ -12,7 +11,7 @@ import {
 export default class ConversationController {
   constructor(protected conversations: ConversationsService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.info('Retrieving conversations index', { request, response })
     const validateRequest = ConversationsIndexRequestSchema.safeParse(request.qs())
 
@@ -31,7 +30,7 @@ export default class ConversationController {
     }
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('Retrieving conversation show', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -50,7 +49,7 @@ export default class ConversationController {
     }
   }
 
-  async store({ request, auth, response }: HttpContext) {
+  async store({ logger, request, auth, response }: HttpContext) {
     logger.info('Creating new conversation', { request, response })
     const user = auth.getUserOrFail()
     const validateRequest = CreateConversationRequestSchema.safeParse(request.body())
@@ -70,7 +69,7 @@ export default class ConversationController {
     }
   }
 
-  async close({ params, response }: HttpContext) {
+  async close({ logger, params, response }: HttpContext) {
     logger.info('Closing conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -89,7 +88,7 @@ export default class ConversationController {
     }
   }
 
-  async block({ params, response }: HttpContext) {
+  async block({ logger, params, response }: HttpContext) {
     logger.info('Blocking conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -108,7 +107,7 @@ export default class ConversationController {
     }
   }
 
-  async unblock({ params, response }: HttpContext) {
+  async unblock({ logger, params, response }: HttpContext) {
     logger.info('Unblocking conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -127,7 +126,7 @@ export default class ConversationController {
     }
   }
 
-  async stream({ params, response }: HttpContext) {
+  async stream({ logger, params, response }: HttpContext) {
     logger.info('Retrieving conversation stream', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -148,7 +147,7 @@ export default class ConversationController {
     }
   }
 
-  async myActive({ auth, response }: HttpContext) {
+  async myActive({ logger, auth, response }: HttpContext) {
     logger.info('Retrieving active conversation for authenticated customer')
     const user = auth.getUserOrFail()
 

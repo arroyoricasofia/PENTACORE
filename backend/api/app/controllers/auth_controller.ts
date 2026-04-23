@@ -1,7 +1,6 @@
 import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
-import logger from '@adonisjs/core/services/logger'
 import {
   ChangePasswordRequestSchema,
   LoginRequestSchema,
@@ -18,8 +17,8 @@ import { parseError } from '#helpers/error_narrowing'
 @inject()
 export default class AuthController {
   constructor(protected users: AuthService) {}
-  async register({ request, response, auth }: HttpContext) {
-    logger.info('Registering a new user', { request: request.body() })
+  async register({ logger, request, response, auth }: HttpContext) {
+    logger.trace('Registering a new user', { request: request.body() })
     const validateRequest = RegisterRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -47,7 +46,7 @@ export default class AuthController {
       profile.preload('billingAddress')
     })
 
-    logger.info(`User ${user.normalizedUsername} registered successfully`)
+    logger.trace(`User ${user.normalizedUsername} registered successfully`)
     response.created({
       message: 'User registered successfully',
       user: user.serialize({
@@ -64,7 +63,7 @@ export default class AuthController {
     })
   }
 
-  async customerLogin({ request, response, auth }: HttpContext) {
+  async customerLogin({ logger, request, response, auth }: HttpContext) {
     logger.info('logging in customer', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -122,7 +121,7 @@ export default class AuthController {
     }
   }
 
-  async rootLogin({ request, response, auth }: HttpContext) {
+  async rootLogin({ logger, request, response, auth }: HttpContext) {
     logger.info('logging in root administrator', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -172,7 +171,7 @@ export default class AuthController {
     }
   }
 
-  async employeeLogin({ request, response, auth }: HttpContext) {
+  async employeeLogin({ logger, request, response, auth }: HttpContext) {
     logger.info('logging in employee', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -238,7 +237,7 @@ export default class AuthController {
     }
   }
 
-  async redirect({ ally, params, response }: HttpContext) {
+  async redirect({ logger, ally, params, response }: HttpContext) {
     logger.info('logging in redirect to the user', { provider: params.provider })
     const validateParams = z.enum(PROVIDER).safeParse(params.provider)
 
@@ -253,7 +252,7 @@ export default class AuthController {
     return ally.use(validateParams.data).redirect()
   }
 
-  async callback({ ally, auth, params, response }: HttpContext) {
+  async callback({ logger, ally, auth, params, response }: HttpContext) {
     logger.info('logging in redirect to the user', { provider: params.provider })
     const validateParams = z.enum(PROVIDER).safeParse(params.provider)
 
@@ -325,7 +324,7 @@ export default class AuthController {
     return response.redirect(env.get('FRONTEND_URL') + '/')
   }
 
-  async me({ auth }: HttpContext) {
+  async me({ logger, auth }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
     await user.load('customerProfile', (profile) => {
       profile.preload('shippingAddress')
@@ -358,7 +357,7 @@ export default class AuthController {
     }
   }
 
-  async logout({ response, auth }: HttpContext) {
+  async logout({ logger, response, auth }: HttpContext) {
     logger.info('logout requested')
 
     await auth.use('web').logout()
@@ -367,7 +366,7 @@ export default class AuthController {
     response.ok({ message: 'User logged out successfully' })
   }
 
-  async changePassword({ request, response, auth }: HttpContext) {
+  async changePassword({ logger, request, response, auth }: HttpContext) {
     logger.info('Changing password for user:', auth.user!.normalizedUsername)
     const validateRequest = ChangePasswordRequestSchema.safeParse(request.body())
 
@@ -389,7 +388,7 @@ export default class AuthController {
     }
   }
 
-  async sendResetPasswordEmail({ params, response }: HttpContext) {
+  async sendResetPasswordEmail({ logger, params, response }: HttpContext) {
     logger.info('Sending change password email to user', params.email)
     const validateEmail = z.email().safeParse(params.email)
 
@@ -443,7 +442,7 @@ export default class AuthController {
     return response.ok({ message: 'Token is valid' })
   }
 
-  async restore({ params, response }: HttpContext) {
+  async restore({ logger, params, response }: HttpContext) {
     logger.info('restoring user', params.id)
     const validateId = z.uuid().safeParse(params.id)
 

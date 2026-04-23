@@ -2,14 +2,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import ProductImagesService from '#services/product_images_service'
 import { z } from 'zod'
-import logger from '@adonisjs/core/services/logger'
 import { randomUUID } from 'node:crypto'
 import drive from '@adonisjs/drive/services/main'
 
 @inject()
 export default class ProductImagesController {
   constructor(protected products: ProductImagesService) {}
-  async store({ params, request, response }: HttpContext) {
+  async store({ logger, params, request, response }: HttpContext) {
     logger.info('Received request to upload product image', { productId: params.product_id })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.product_id)
 
@@ -36,7 +35,7 @@ export default class ProductImagesController {
     return response.created({ data: productImage })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('Received request to upload product image', { productId: params.product_id })
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateImageId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -55,7 +54,7 @@ export default class ProductImagesController {
     return response.noContent()
   }
 
-  async setDefaultImage({ params, response }: HttpContext) {
+  async setDefaultImage({ logger, params, response }: HttpContext) {
     logger.info('Received request to set default product image', {
       productId: params.product_id,
       imageId: params.id,

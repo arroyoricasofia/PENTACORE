@@ -1,7 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import InventoriesService from '#services/inventories_service'
-import logger from '@adonisjs/core/services/logger'
 import {
   InventoryIndexRequestSchema,
   InventoryWarehouseScopeSchema,
@@ -14,7 +13,7 @@ import { z } from 'zod'
 export default class InventoriesController {
   constructor(protected inventories: InventoriesService) {}
 
-  async index({ request, params, response, auth }: HttpContext) {
+  async index({ logger, request, params, response, auth }: HttpContext) {
     logger.info('Retrieving inventory list with query parameters', request.qs())
     const requestedWarehouseScope = params.warehouse_id ?? request.input('warehouse_id')
     const validateWarehouseScope = InventoryWarehouseScopeSchema.safeParse(requestedWarehouseScope)
@@ -41,7 +40,7 @@ export default class InventoriesController {
     return response.ok({ data: inventoryData })
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('Retrieving inventory details with parameters', params)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().positive().safeParse(params.id)
@@ -63,7 +62,7 @@ export default class InventoriesController {
     return response.ok({ data: inventoryDetails })
   }
 
-  async showGlobal({ params, response }: HttpContext) {
+  async showGlobal({ logger, params, response }: HttpContext) {
     logger.info('Retrieving global inventory details for variation', params)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
@@ -76,7 +75,7 @@ export default class InventoriesController {
     return response.ok({ data: inventoryDetails })
   }
 
-  async getStockMovements({ params, request, response }: HttpContext) {
+  async getStockMovements({ logger, params, request, response }: HttpContext) {
     logger.info('Retrieving stock movements for variation with ID: %d', params.id)
     const validateParams = StockMovementIndexRequestSchema.safeParse(request.qs())
 
@@ -89,7 +88,7 @@ export default class InventoriesController {
     return response.ok({ data: stockMovements })
   }
 
-  async updateThreshold({ params, request, response }: HttpContext) {
+  async updateThreshold({ logger, params, request, response }: HttpContext) {
     logger.info('Retrieving inventory details with parameters', params)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -118,7 +117,7 @@ export default class InventoriesController {
     return response.ok({ data: variation })
   }
 
-  async toggleAvailability({ params, response }: HttpContext) {
+  async toggleAvailability({ logger, params, response }: HttpContext) {
     logger.info('Toggling availability for variation with ID: %d', params.id)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)

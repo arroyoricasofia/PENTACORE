@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import { CustomersService } from '#services/customers_service'
 import {
   CustomerIndexRequestSchema,
@@ -15,7 +14,7 @@ import {
 export default class CustomersController {
   constructor(protected customers: CustomersService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.info('CustomersController index called', { query: request.qs() })
     const validateParams = CustomerIndexRequestSchema.safeParse(request.qs())
 
@@ -29,7 +28,7 @@ export default class CustomersController {
     return response.ok({ data: result })
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('CustomersController show called', { params })
     const validateId = UuidSchema.safeParse(params)
 
@@ -43,7 +42,7 @@ export default class CustomersController {
     return response.ok({ data: customer })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('CustomersController update called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = UpdateCustomerRequestSchema.safeParse(request.body())
@@ -60,7 +59,7 @@ export default class CustomersController {
     return response.ok({ data: updatedProfile })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('CustomersController destroy called', { params })
     const validateId = UuidSchema.safeParse(params)
 
@@ -73,7 +72,7 @@ export default class CustomersController {
     return response.noContent()
   }
 
-  async showAddresses({ params, response }: HttpContext) {
+  async showAddresses({ logger, params, response }: HttpContext) {
     logger.info('CustomersController showAddresses called', { params })
     const validateId = UuidSchema.safeParse(params)
 
@@ -86,7 +85,7 @@ export default class CustomersController {
     return response.ok({ data: addresses })
   }
 
-  async storeAddress({ params, request, response }: HttpContext) {
+  async storeAddress({ logger, params, request, response }: HttpContext) {
     logger.info('CustomersController storeAddress called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
 
@@ -112,7 +111,7 @@ export default class CustomersController {
     return response.created({ data: address })
   }
 
-  async updateAddress({ params, request, response }: HttpContext) {
+  async updateAddress({ logger, params, request, response }: HttpContext) {
     logger.info('CustomersController updateAddress called', { params, body: request.body() })
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
     const validateRequest = AddressUpdateRequestSchema.safeParse(request.body())
@@ -133,7 +132,7 @@ export default class CustomersController {
     return response.ok({ data: address })
   }
 
-  async setShippingAddress({ params, response }: HttpContext) {
+  async setShippingAddress({ logger, params, response }: HttpContext) {
     logger.info('CustomersController setShippingAddress called', { params })
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
 
@@ -149,7 +148,7 @@ export default class CustomersController {
     return response.ok({ data: profile })
   }
 
-  async setBillingAddress({ params, response }: HttpContext) {
+  async setBillingAddress({ logger, params, response }: HttpContext) {
     logger.info('CustomersController setBillingAddress called', { params })
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
 

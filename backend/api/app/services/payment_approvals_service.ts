@@ -22,6 +22,7 @@ import type {
   PaymentApprovalsIndexRequest,
 } from '@pentacore/validators'
 import type { WalletCashInMetadata } from '../../types/payment_approvals.js'
+const paymentLogger = logger.use('payments')
 
 @inject()
 export default class PaymentApprovalsService {
@@ -30,7 +31,7 @@ export default class PaymentApprovalsService {
     protected notifications: NotificationsService
   ) {}
   async index(filters: PaymentApprovalsIndexRequest) {
-    logger.info({ filters }, 'PaymentApprovalsService index called')
+    paymentLogger.info({ filters }, 'PaymentApprovalsService index called')
 
     const query = PaymentApproval.query()
       .preload('requestedBy')
@@ -48,7 +49,7 @@ export default class PaymentApprovalsService {
 
     const approvals = await query.paginate(filters.page, filters.pageSize)
 
-    logger.info(
+    paymentLogger.info(
       { count: approvals.length, meta: approvals.getMeta() },
       'PaymentApprovalsService index completed'
     )
@@ -56,7 +57,7 @@ export default class PaymentApprovalsService {
   }
 
   async createForWalletCashIn(metadata: WalletCashInMetadata) {
-    logger.info(
+    paymentLogger.info(
       { referenceId: metadata.referenceId, userId: metadata.userId },
       'Creating payment approval for wallet cash-in'
     )
@@ -66,7 +67,7 @@ export default class PaymentApprovalsService {
       .first()
 
     if (existing) {
-      logger.info(
+      paymentLogger.info(
         { approvalId: existing.id, referenceId: metadata.referenceId },
         'Existing wallet cash-in approval found'
       )
@@ -80,7 +81,7 @@ export default class PaymentApprovalsService {
       requestedByUserId: metadata.userId,
       metadata,
     })
-    logger.info(
+    paymentLogger.info(
       { approvalId: approval.id, referenceId: metadata.referenceId },
       'Created wallet cash-in payment approval'
     )
@@ -92,7 +93,7 @@ export default class PaymentApprovalsService {
     decidedByUserId: string,
     input: PaymentApprovalsDecisionRequest
   ): Promise<PaymentApproval> {
-    logger.info(
+    paymentLogger.info(
       { approvalId, decidedByUserId, decision: input.decision },
       'Payment approval decision started'
     )
@@ -105,7 +106,7 @@ export default class PaymentApprovalsService {
       .forUpdate()
       .firstOrFail()
 
-    logger.info(
+    paymentLogger.info(
       {
         approvalId,
         targetType: approval.targetType,
@@ -116,18 +117,27 @@ export default class PaymentApprovalsService {
     )
 
     if (approval.status !== PaymentApprovalStatus.PENDING) {
-      logger.warn({ approvalId, status: approval.status }, 'Payment approval already decided')
+      paymentLogger.warn(
+        { approvalId, status: approval.status },
+        'Payment approval already decided'
+      )
       throw new Exception('This request has already been decided', { status: 409 })
     }
 
     try {
       if (input.decision === PaymentApprovalStatus.APPROVED) {
-        logger.info({ approvalId, targetType: approval.targetType }, 'Applying payment approval')
+        paymentLogger.info(
+          { approvalId, targetType: approval.targetType },
+          'Applying payment approval'
+        )
         await this.applyApproval(trx, approval)
       }
 
       if (input.decision === PaymentApprovalStatus.REJECTED) {
-        logger.info({ approvalId, targetType: approval.targetType }, 'Applying payment rejection')
+        paymentLogger.info(
+          { approvalId, targetType: approval.targetType },
+          'Applying payment rejection'
+        )
         await this.applyRejection(trx, approval)
       }
 
@@ -143,14 +153,14 @@ export default class PaymentApprovalsService {
       await approval.load('decidedBy')
       await approval.load('requestedBy')
 
-      logger.info(
+      paymentLogger.info(
         { approvalId, finalStatus: approval.status },
         'Payment approval decision committed'
       )
       return approval
     } catch (error) {
       await trx.rollback()
-      logger.error(
+      paymentLogger.error(
         { approvalId, decidedByUserId, decision: input.decision, error },
         'Payment approval decision failed'
       )
@@ -163,7 +173,7 @@ export default class PaymentApprovalsService {
       approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
       approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
     ) {
-      logger.info(
+      paymentLogger.info(
         { approvalId: approval.id, targetType: approval.targetType, targetId: approval.targetId },
         'Applying order payment approval'
       )
@@ -174,7 +184,7 @@ export default class PaymentApprovalsService {
 
       order.isPaymentApproved = true
       await order.save()
-      logger.info({ orderId: order.id }, 'Order payment marked as approved')
+      paymentLogger.info({ orderId: order.id }, 'Order payment marked as approved')
 
       const latestStatus = await OrderStatusHistory.query({ client: trx })
         .where('order_id', order.id)
@@ -191,7 +201,7 @@ export default class PaymentApprovalsService {
           },
           { client: trx }
         )
-        logger.info(
+        paymentLogger.info(
           { orderId: order.id, status: CustomerOrderStatus.AWAITING_STOCK },
           'Order status set to AWAITING_STOCK after payment approval'
         )
@@ -215,14 +225,16 @@ export default class PaymentApprovalsService {
             actionUrl: `/checkout/status/${order.trackingId}`,
             notificationType: 'ORDER_PAYMENT_APPROVED',
           })
-          .catch((err) => logger.error({ err }, 'Failed to send payment approval notification'))
+          .catch((err) =>
+            paymentLogger.error({ err }, 'Failed to send payment approval notification')
+          )
       }
 
       return
     }
 
     if (approval.targetType === PaymentApprovalType.WALLET_CASH_IN) {
-      logger.info(
+      paymentLogger.info(
         { approvalId: approval.id, targetId: approval.targetId },
         'Applying wallet cash-in approval'
       )
@@ -233,7 +245,7 @@ export default class PaymentApprovalsService {
         .first()
 
       if (existingTx) {
-        logger.info(
+        paymentLogger.info(
           { referenceId: metadata.referenceId },
           'Wallet top-up already applied, skipping duplicate'
         )
@@ -247,7 +259,7 @@ export default class PaymentApprovalsService {
 
       profile.walletBalance = Number(profile.walletBalance) + metadata.amount
       await profile.save()
-      logger.info(
+      paymentLogger.info(
         { userId: metadata.userId, balance: Number(profile.walletBalance) },
         'Wallet balance updated'
       )
@@ -263,7 +275,7 @@ export default class PaymentApprovalsService {
         },
         { client: trx }
       )
-      logger.info(
+      paymentLogger.info(
         { userId: metadata.userId, referenceId: metadata.referenceId },
         'Wallet top-up transaction created'
       )
@@ -276,12 +288,12 @@ export default class PaymentApprovalsService {
           actionUrl: '/wallet',
           notificationType: 'WALLET_TOPUP_APPROVED',
         })
-        .catch((err) => logger.error({ err }, 'Failed to send wallet top-up notification'))
+        .catch((err) => paymentLogger.error({ err }, 'Failed to send wallet top-up notification'))
 
       return
     }
 
-    logger.error(
+    paymentLogger.error(
       { approvalId: approval.id, targetType: approval.targetType },
       'Unsupported payment approval target type'
     )
@@ -290,7 +302,7 @@ export default class PaymentApprovalsService {
 
   private async applyRejection(trx: TransactionClientContract, approval: PaymentApproval) {
     if (approval.targetType === PaymentApprovalType.WALLET_CASH_IN) {
-      logger.info(
+      paymentLogger.info(
         { approvalId: approval.id, targetType: approval.targetType },
         'No database side effects for wallet cash-in rejection'
       )
@@ -307,10 +319,10 @@ export default class PaymentApprovalsService {
             notificationType: 'WALLET_TOPUP_REJECTED',
           })
           .catch((err) =>
-            logger.error({ err }, 'Failed to send wallet top-up rejection notification')
+            paymentLogger.error({ err }, 'Failed to send wallet top-up rejection notification')
           )
       } catch (err) {
-        logger.error(
+        paymentLogger.error(
           { err, approvalId: approval.id },
           'Could not parse metadata for wallet rejection notification'
         )
@@ -323,14 +335,14 @@ export default class PaymentApprovalsService {
       approval.targetType !== PaymentApprovalType.CUSTOMER_ORDER_PAYMENT &&
       approval.targetType !== PaymentApprovalType.QUOTATION_PAYMENT
     ) {
-      logger.info(
+      paymentLogger.info(
         { approvalId: approval.id, targetType: approval.targetType },
         'No rejection side effects for target type'
       )
       return
     }
 
-    logger.info(
+    paymentLogger.info(
       { approvalId: approval.id, targetType: approval.targetType },
       'Applying order payment rejection'
     )
@@ -342,7 +354,7 @@ export default class PaymentApprovalsService {
 
     order.isPaymentApproved = false
     await order.save()
-    logger.info({ orderId: order.id }, 'Order payment marked as not approved')
+    paymentLogger.info({ orderId: order.id }, 'Order payment marked as not approved')
 
     const latestStatus = await OrderStatusHistory.query({ client: trx })
       .where('order_id', order.id)
@@ -357,7 +369,7 @@ export default class PaymentApprovalsService {
         },
         { client: trx }
       )
-      logger.info(
+      paymentLogger.info(
         { orderId: order.id, status: CustomerOrderStatus.PENDING_PAYMENT },
         'Order status reverted after rejection'
       )
@@ -381,7 +393,7 @@ export default class PaymentApprovalsService {
     const metadata = approval.metadata
 
     if (!metadata || typeof metadata !== 'object') {
-      logger.error({ approvalId: approval.id }, 'Wallet cash-in metadata missing')
+      paymentLogger.error({ approvalId: approval.id }, 'Wallet cash-in metadata missing')
       throw new Exception('Missing wallet cash-in metadata', { status: 500 })
     }
 
@@ -391,7 +403,7 @@ export default class PaymentApprovalsService {
     const amount = typeof record.amount === 'number' ? record.amount : undefined
 
     if (!userId || !referenceId || typeof amount !== 'number' || Number.isNaN(amount)) {
-      logger.error({ approvalId: approval.id, metadata }, 'Wallet cash-in metadata invalid')
+      paymentLogger.error({ approvalId: approval.id, metadata }, 'Wallet cash-in metadata invalid')
       throw new Exception('Invalid wallet cash-in metadata', { status: 500 })
     }
 

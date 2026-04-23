@@ -1,5 +1,5 @@
 ﻿import { z } from 'zod'
-import {WarehouseScope} from "@pentacore/models";
+import {UserType, WarehouseScope} from "@pentacore/models";
 
 export const CreateEmployeeRequestSchema = z.discriminatedUnion('scope', [
     z.object({

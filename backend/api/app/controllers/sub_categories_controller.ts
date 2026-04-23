@@ -2,14 +2,13 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { z } from 'zod'
 import SubCategoriesService from '#services/sub_categories_service'
-import logger from '@adonisjs/core/services/logger'
 import { toError } from '#helpers/to_error'
 
 @inject()
 export default class SubCategoriesController {
   constructor(protected subCategories: SubCategoriesService) {}
 
-  async index({ params, response }: HttpContext) {
+  async index({ logger, params, response }: HttpContext) {
     logger.info('Grabbing sub categories for category ID: %d', params.category_id)
     const validateCategoryId = z.coerce.number().int().positive().safeParse(params.category_id)
 
@@ -22,7 +21,7 @@ export default class SubCategoriesController {
     return response.ok({ data: subCategories })
   }
 
-  async store({ params, request, response }: HttpContext) {
+  async store({ logger, params, request, response }: HttpContext) {
     logger.info('Creating sub category for category ID: %d', params.category_id, request.body())
     const validateCategoryId = z.coerce.number().int().positive().safeParse(params.category_id)
     const validateRequest = z
@@ -61,7 +60,7 @@ export default class SubCategoriesController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating sub category ID: %d with data: %o', params.id, request.body())
     const validateSubCategoryId = z.coerce.number().int().positive().safeParse(params.id)
     const validateRequest = z
@@ -100,7 +99,7 @@ export default class SubCategoriesController {
     }
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('Deleting sub category ID: %d', params.id)
     const validateSubCategoryId = z.coerce.number().int().positive().safeParse(params.id)
 

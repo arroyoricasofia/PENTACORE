@@ -1,7 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import InventoryOrderItemsService from '#services/inventory_order_items_service'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import {
   InventoryOrderItemRequestSchema,
@@ -12,7 +11,7 @@ import {
 export default class InventoryOrderItemsController {
   constructor(protected inventoryOrderItems: InventoryOrderItemsService) {}
 
-  async store({ params, request, response }: HttpContext) {
+  async store({ logger, params, request, response }: HttpContext) {
     logger.info('Adding new item to inventory order with parameters and request data', {
       params,
       body: request.body(),
@@ -44,7 +43,7 @@ export default class InventoryOrderItemsController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating inventory order item with parameters and request data', {
       params,
       body: request.body(),
@@ -76,7 +75,7 @@ export default class InventoryOrderItemsController {
     }
   }
 
-  async destroy({ params, request, response }: HttpContext) {
+  async destroy({ logger, params, request, response }: HttpContext) {
     logger.info('Deleting inventory order item with parameters', params)
     const inventoryOrderId = request.param('inventory_order_id')
     const itemId = request.param('id')

@@ -1,6 +1,5 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 import {
   CreateSupplierRequestSchema,
   SuppliersIndexRequestSchema,
@@ -13,7 +12,7 @@ import SupplerService from '#services/supplier_service'
 export default class SuppliersController {
   constructor(protected suppliers: SupplerService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.info('SuppliersController index called', { query: request.qs() })
     const validateParams = SuppliersIndexRequestSchema.safeParse(request.qs())
 
@@ -28,7 +27,7 @@ export default class SuppliersController {
     return response.ok({ data: suppliers })
   }
 
-  async indexNames({ response }: HttpContext) {
+  async indexNames({ logger, response }: HttpContext) {
     logger.info('SuppliersController index names called')
 
     const suppliers = await this.suppliers.getSuppliersNames()
@@ -36,7 +35,7 @@ export default class SuppliersController {
     return response.ok({ data: suppliers })
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('SuppliersController store called', { body: request.body() })
     const validateRequest = CreateSupplierRequestSchema.safeParse(request.body())
 
@@ -50,7 +49,7 @@ export default class SuppliersController {
     return response.created({ data: supplier })
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('SuppliersController show called', { params })
     const validateId = UuidSchema.safeParse(params)
 
@@ -64,7 +63,7 @@ export default class SuppliersController {
     return response.ok({ data: supplier })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('SuppliersController update called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = UpdateSupplierRequestSchema.safeParse(request.body())
@@ -88,7 +87,7 @@ export default class SuppliersController {
     return response.ok({ data: supplier })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('SuppliersController destroy called', { params })
     const validateId = UuidSchema.safeParse(params)
 

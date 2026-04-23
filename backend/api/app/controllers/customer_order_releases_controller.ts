@@ -1,7 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { CustomerOrderReleasesService } from '#services/customer_order_releases_service'
-import logger from '@adonisjs/core/services/logger'
 import {
   CustomerOrderReleaseIndexSchema,
   CreateCustomerOrderReleaseRequestSchema,
@@ -14,7 +13,7 @@ import drive from '@adonisjs/drive/services/main'
 @inject()
 export default class CustomerOrderReleasesController {
   constructor(protected customerOrderReleases: CustomerOrderReleasesService) {}
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.info('Getting release forms', request.qs())
 
     const validateRequest = CustomerOrderReleaseIndexSchema.safeParse(request.qs())
@@ -33,7 +32,7 @@ export default class CustomerOrderReleasesController {
     return response.ok({ data: releases })
   }
 
-  async stream({ auth, params, response }: HttpContext) {
+  async stream({ logger, auth, params, response }: HttpContext) {
     logger.info('Getting release forms queue for %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
@@ -87,7 +86,7 @@ export default class CustomerOrderReleasesController {
     })
   }
 
-  async getQueue({ auth, params, response }: HttpContext) {
+  async getQueue({ logger, auth, params, response }: HttpContext) {
     logger.info('Fetching warehouse queue for %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
@@ -105,7 +104,7 @@ export default class CustomerOrderReleasesController {
     return response.ok(queue)
   }
 
-  async store({ request, response, auth }: HttpContext) {
+  async store({ logger, request, response, auth }: HttpContext) {
     logger.info('Creating new customer order release form')
     const user = auth.user
     if (!user) {
@@ -154,7 +153,7 @@ export default class CustomerOrderReleasesController {
     return response.created(releaseForm)
   }
 
-  async addToQueue({ auth, params, response }: HttpContext) {
+  async addToQueue({ logger, auth, params, response }: HttpContext) {
     logger.info('adding order to queue %s', params.id)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateOrderNumber = z
@@ -193,7 +192,7 @@ export default class CustomerOrderReleasesController {
     return response.noContent()
   }
 
-  async getReleaseForm({ params, response }: HttpContext) {
+  async getReleaseForm({ logger, params, response }: HttpContext) {
     logger.info('Request to download release form %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
 
@@ -214,7 +213,7 @@ export default class CustomerOrderReleasesController {
     return response.send(pdfBuffer)
   }
 
-  async getOrderReleases({ params, response }: HttpContext) {
+  async getOrderReleases({ logger, params, response }: HttpContext) {
     logger.info('Fetching order releases for %s', params.id)
     const validateId = z.string().min(1).safeParse(params.id)
 
@@ -227,7 +226,7 @@ export default class CustomerOrderReleasesController {
     return response.ok(data)
   }
 
-  async beginProcessing({ params, response }: HttpContext) {
+  async beginProcessing({ logger, params, response }: HttpContext) {
     logger.info('Request to begin processing for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {
@@ -239,7 +238,7 @@ export default class CustomerOrderReleasesController {
     return response.noContent()
   }
 
-  async cancelProcessing({ params, response }: HttpContext) {
+  async cancelProcessing({ logger, params, response }: HttpContext) {
     logger.info('Request to cancel processing for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {
@@ -251,7 +250,7 @@ export default class CustomerOrderReleasesController {
     return response.noContent()
   }
 
-  async cancelQueue({ params, response }: HttpContext) {
+  async cancelQueue({ logger, params, response }: HttpContext) {
     logger.info('Request to cancel queue for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {

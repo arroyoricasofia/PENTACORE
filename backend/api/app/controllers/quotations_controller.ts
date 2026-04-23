@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import { QuotationsService } from '#services/quotations_service'
 import {
   QuotationCreateRequestSchema,
@@ -12,7 +11,7 @@ import {
 export default class QuotationsController {
   constructor(protected quotations: QuotationsService) {}
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('QuotationsController store called', { body: request.body() })
     const validateRequest = QuotationCreateRequestSchema.safeParse(request.body())
 
@@ -26,7 +25,7 @@ export default class QuotationsController {
     return response.created({ data: order })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('QuotationsController update called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = QuotationUpdateRequestSchema.safeParse(request.body())
@@ -43,7 +42,7 @@ export default class QuotationsController {
     return response.ok({ data: order })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('QuotationsController destroy called', { params })
     const validateId = UuidSchema.safeParse(params)
 
@@ -56,7 +55,7 @@ export default class QuotationsController {
     return response.noContent()
   }
 
-  async confirm({ params, response }: HttpContext) {
+  async confirm({ logger, params, response }: HttpContext) {
     logger.info('QuotationsController confirm called', { params })
     const validateId = UuidSchema.safeParse(params)
 

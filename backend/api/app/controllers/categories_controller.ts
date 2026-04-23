@@ -3,7 +3,6 @@ import { inject } from '@adonisjs/core'
 import CategoriesService from '#services/categories_service'
 import { CategoryCreateRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
-import logger from '@adonisjs/core/services/logger'
 import { ProductUnit } from '@pentacore/models'
 import { toError } from '#helpers/to_error'
 
@@ -11,13 +10,13 @@ import { toError } from '#helpers/to_error'
 export default class CategoriesController {
   constructor(protected categories: CategoriesService) {}
 
-  async index({ response }: HttpContext) {
+  async index({ logger, response }: HttpContext) {
     logger.info('Fetching all categories')
     const categories = await this.categories.fetchAllCategories()
     return response.ok(categories)
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('Creating new category', request.body())
     const validateRequest = CategoryCreateRequestSchema.safeParse(request.body())
 
@@ -49,7 +48,7 @@ export default class CategoriesController {
     }
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('Fetching category by ID', { id: params.id })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
@@ -62,7 +61,7 @@ export default class CategoriesController {
     return response.ok(category)
   }
 
-  async updateName({ params, request, response }: HttpContext) {
+  async updateName({ logger, params, request, response }: HttpContext) {
     logger.info('Fetching update name', request.body())
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = z.string().min(1).safeParse(request.body().name)
@@ -81,7 +80,7 @@ export default class CategoriesController {
     return response.ok(category)
   }
 
-  async updateUnit({ params, request, response }: HttpContext) {
+  async updateUnit({ logger, params, request, response }: HttpContext) {
     logger.info('Updating category unit', request.body())
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = z
@@ -107,7 +106,7 @@ export default class CategoriesController {
     return response.ok(category)
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('Fetching delete category', { id: params.id })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
@@ -120,7 +119,7 @@ export default class CategoriesController {
     return response.noContent()
   }
 
-  async restore({ params, response }: HttpContext) {
+  async restore({ logger, params, response }: HttpContext) {
     logger.info('Fetching restore category', { id: params.id })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
@@ -133,7 +132,7 @@ export default class CategoriesController {
     return response.noContent()
   }
 
-  async showBySlug({ params, response }: HttpContext) {
+  async showBySlug({ logger, params, response }: HttpContext) {
     logger.info('Fetching category by ID', { id: params.id })
     const validateSlug = z.string().safeParse(params.slug)
 

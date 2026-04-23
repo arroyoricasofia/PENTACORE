@@ -2,7 +2,6 @@ import { type HttpContext } from '@adonisjs/core/http'
 import FacebookService from '#services/facebook_service'
 import IncomingFacebookMessageJob from '#jobs/incoming_facebook_message_job'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 
 @inject()
 export default class FacebookWebhookController {
@@ -11,7 +10,7 @@ export default class FacebookWebhookController {
     protected job: IncomingFacebookMessageJob
   ) {}
 
-  async verify({ request, response }: HttpContext): Promise<void> {
+  async verify({ logger, request, response }: HttpContext): Promise<void> {
     logger.info('Facebook webhook verify ENTRY', { qs: request.qs() })
     const mode = request.input('hub.mode')
     const token = request.input('hub.verify_token')
@@ -29,7 +28,7 @@ export default class FacebookWebhookController {
     return response.forbidden('Invalid mode')
   }
 
-  async receive({ request, response }: HttpContext): Promise<void> {
+  async receive({ logger, request, response }: HttpContext): Promise<void> {
     logger.info('Facebook webhook receive ENTRY', {
       body: request.body(),
       headers: request.headers(),

@@ -6,17 +6,16 @@ import {
   ReturnPolicyUpdateRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
-import logger from '@adonisjs/core/services/logger'
 
 @inject()
 export default class ReturnPoliciesController {
   constructor(protected returnPolicies: ReturnPoliciesService) {}
-  async index({}: HttpContext) {
+  async index({ logger }: HttpContext) {
     logger.info('Fetching return policies')
     return this.returnPolicies.getPolicies()
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('Creating a new return policy with data: %o', request.body())
     const validateRequest = ReturnPolicyCreateRequestSchema.safeParse(request.body())
 
@@ -29,7 +28,7 @@ export default class ReturnPoliciesController {
     return response.created(policy)
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('Fetching return policy with ID: %d', params.id)
     const validateId = z.coerce.number().parse(params.id)
 
@@ -42,7 +41,7 @@ export default class ReturnPoliciesController {
     return response.ok(content)
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating return policy with data: %o', request.body())
     const validateId = z.coerce.number().parse(params.id)
 
@@ -60,7 +59,7 @@ export default class ReturnPoliciesController {
     return response.ok(policy)
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('Deleting return policy with ID: %d', params.id)
     const validateId = z.coerce.number().parse(params.id)
 

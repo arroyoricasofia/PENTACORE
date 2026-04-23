@@ -6,25 +6,24 @@ import {
   VariationAttributeUpdateRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
-import logger from '@adonisjs/core/services/logger'
 
 @inject()
 export default class AttributesController {
   constructor(protected attributes: AttributesService) {}
-  async store({ params, request, response }: HttpContext) {
+  async store({ logger, params, request, response }: HttpContext) {
     const validateRequest = AttributeCreateRequestSchema.safeParse(request.body())
     const validateId = z.coerce.number().positive().safeParse(params.category_id)
 
     if (!validateRequest.success) {
-      logger.error(validateRequest.error)
+      logger.warn(validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
     if (!validateId.success) {
-      logger.error(validateId.error)
+      logger.warn(validateId.error)
       return response.badRequest(validateId.error)
     }
-    logger.info(validateRequest.data)
+    logger.trace(validateRequest.data)
 
     const attribute = await this.attributes.createAttributes(validateId.data, validateRequest.data)
     return response.created({ attribute })

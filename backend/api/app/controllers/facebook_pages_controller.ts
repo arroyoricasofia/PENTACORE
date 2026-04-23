@@ -1,7 +1,6 @@
 import { type HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import FacebookPagesService from '#services/facebook_pages_service'
-import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 import {
   CreateFacebookPageRequestSchema,
@@ -12,7 +11,7 @@ import {
 export default class FacebookPagesController {
   constructor(protected facebookPages: FacebookPagesService) {}
 
-  async index({ response }: HttpContext) {
+  async index({ logger, response }: HttpContext) {
     logger.info('Retrieving Facebook pages index')
 
     try {
@@ -25,7 +24,7 @@ export default class FacebookPagesController {
     }
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('Retrieving Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -44,7 +43,7 @@ export default class FacebookPagesController {
     }
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('Creating new Facebook page')
     const validateRequest = CreateFacebookPageRequestSchema.safeParse(request.body())
 
@@ -63,7 +62,7 @@ export default class FacebookPagesController {
     }
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('Updating Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -89,7 +88,7 @@ export default class FacebookPagesController {
     }
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('Deleting Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 

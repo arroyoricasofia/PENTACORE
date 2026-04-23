@@ -1,6 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 import { GuestCustomersService } from '#services/guest_customers_service'
 import {
   GuestCustomerCreateRequestSchema,
@@ -14,7 +13,7 @@ import { toError } from '#helpers/to_error'
 export default class GuestCustomersController {
   constructor(protected guestCustomers: GuestCustomersService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.info('GuestCustomersController index called', { query: request.qs() })
     const validateRequest = GuestCustomerIndexRequestSchema.safeParse(request.qs())
 
@@ -28,7 +27,7 @@ export default class GuestCustomersController {
     return response.ok({ data: result })
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ logger, request, response }: HttpContext) {
     logger.info('GuestCustomersController store called', { body: request.body() })
     const validateRequest = GuestCustomerCreateRequestSchema.safeParse(request.body())
 
@@ -68,7 +67,7 @@ export default class GuestCustomersController {
     }
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ logger, params, response }: HttpContext) {
     logger.info('GuestCustomersController show called', { params })
     const validateId = UuidSchema.safeParse(params)
 
@@ -81,7 +80,7 @@ export default class GuestCustomersController {
     return response.ok({ data: guestCustomer })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ logger, params, request, response }: HttpContext) {
     logger.info('GuestCustomersController update called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = GuestCustomerUpdateRequestSchema.safeParse(request.body())
@@ -98,7 +97,7 @@ export default class GuestCustomersController {
     return response.ok({ data: guestCustomer })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ logger, params, response }: HttpContext) {
     logger.info('GuestCustomersController destroy called', { params })
     const validateId = UuidSchema.safeParse(params)
 
