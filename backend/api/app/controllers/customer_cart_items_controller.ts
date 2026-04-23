@@ -26,8 +26,8 @@ export default class CustomerCartItemsController {
       })
     }
 
-    const cartItem = await this.customerCartItems.addItem(auth.user!.id, validateRequest.data)
-    return response.created(cartItem)
+    await this.customerCartItems.addItem(auth.user!.id, validateRequest.data)
+    return response.noContent()
   }
 
   async increment({ auth, params, response }: HttpContext) {

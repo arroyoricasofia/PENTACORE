@@ -2,8 +2,6 @@ import { type HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import AttachmentsService from '#services/attachments_service'
 import Message from '#models/message'
-import transmit from '@adonisjs/transmit/services/main'
-import Attachment from '#models/attachment'
 import logger from '@adonisjs/core/services/logger'
 import { z } from 'zod'
 
@@ -23,7 +21,6 @@ export default class AttachmentController {
     const messageId = validateMessageId.data
 
     try {
-      // Just check if message exists first
       const exists = await Message.query().where('id', messageId).first()
       if (!exists) {
         logger.warn('Message not found for attachment upload', { messageId })
@@ -41,17 +38,6 @@ export default class AttachmentController {
       }
 
       const attachmentDto = await this.attachments.upload(messageId, file)
-
-      // Broadcast the updated message with all attachments
-      const updatedMessage = await Message.query()
-        .where('id', messageId)
-        .preload('attachments')
-        .firstOrFail()
-
-      transmit.broadcast(`conversations/${updatedMessage.conversationId}/messages`, {
-        ...updatedMessage.toJSON(),
-        attachments: (updatedMessage.attachments as Attachment[]).map((a) => a.toJSON()),
-      })
 
       logger.info('Successfully uploaded attachment', { attachmentId: attachmentDto.id })
       return response.ok(attachmentDto)

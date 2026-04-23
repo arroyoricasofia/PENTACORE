@@ -36,7 +36,7 @@ export default class MessageController {
 
   async store({ params, request, auth, response }: HttpContext) {
     logger.info('Creating new message', { params, request })
-    const user = await auth.getUserOrFail()
+    const user = auth.getUserOrFail()
 
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
     const validateBody = CreateMessageRequestSchema.safeParse({ body: request.input('body') })

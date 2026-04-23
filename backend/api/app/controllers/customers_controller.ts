@@ -8,13 +8,8 @@ import {
   UuidSchema,
   AddressDtoSchema,
   AddressUpdateRequestSchema,
+  CustomerAddressRequestParamsSchema,
 } from '@pentacore/validators'
-import { z } from 'zod'
-
-const CustomerAddressParamsSchema = z.object({
-  id: z.string().uuid(),
-  address_id: z.string().uuid(),
-})
 
 @inject()
 export default class CustomersController {
@@ -119,7 +114,7 @@ export default class CustomersController {
 
   async updateAddress({ params, request, response }: HttpContext) {
     logger.info('CustomersController updateAddress called', { params, body: request.body() })
-    const validateParams = CustomerAddressParamsSchema.safeParse(params)
+    const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
     const validateRequest = AddressUpdateRequestSchema.safeParse(request.body())
 
     if (!validateParams.success || !validateRequest.success) {
@@ -140,7 +135,7 @@ export default class CustomersController {
 
   async setShippingAddress({ params, response }: HttpContext) {
     logger.info('CustomersController setShippingAddress called', { params })
-    const validateParams = CustomerAddressParamsSchema.safeParse(params)
+    const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
 
     if (!validateParams.success) {
       return response.badRequest(validateParams.error)
@@ -156,7 +151,7 @@ export default class CustomersController {
 
   async setBillingAddress({ params, response }: HttpContext) {
     logger.info('CustomersController setBillingAddress called', { params })
-    const validateParams = CustomerAddressParamsSchema.safeParse(params)
+    const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
 
     if (!validateParams.success) {
       return response.badRequest(validateParams.error)

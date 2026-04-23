@@ -435,7 +435,7 @@ export default class ProductsService {
     returnPolicy: number | ReturnPolicyCreateRequest
   ) {
     logger.info('changing return policy for product', { productId, returnPolicy })
-    let policy: ReturnPolicy | null = null
+    let policy: ReturnPolicy | null
     const product = await Product.findOrFail(productId)
 
     if (typeof returnPolicy === 'number') {

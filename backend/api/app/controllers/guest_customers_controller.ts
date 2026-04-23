@@ -34,7 +34,7 @@ export default class GuestCustomersController {
 
     if (!validateRequest.success) {
       logger.error('Invalid parameters for GuestCustomersController store', {
-        errors: validateRequest.error.format(),
+        errors: validateRequest.error.message,
       })
       return response.badRequest(validateRequest.error)
     }

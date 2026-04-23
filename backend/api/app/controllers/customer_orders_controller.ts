@@ -14,7 +14,6 @@ export default class CustomerOrdersController {
   constructor(protected customerOrders: CustomerOrdersService) {}
 
   async index({ request, response, auth }: HttpContext) {
-    logger.info('>>> CUSTOMER_ORDERS_INDEX_CALLED')
     logger.info({ qs: request.qs() }, 'Received request to list customer orders')
     const validateRequest = CustomerOrderIndexRequestSchema.safeParse(request.qs())
 
@@ -32,8 +31,6 @@ export default class CustomerOrdersController {
       'Processing order list request for user'
     )
 
-    // Security: Only Customers are restricted to their own orders.
-    // Admins and Employees can see all orders (subject to warehouse scoping).
     if (user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER) {
       filters.userId = user.id
     }

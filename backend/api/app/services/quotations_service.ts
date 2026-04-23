@@ -217,7 +217,7 @@ export class QuotationsService {
 
         // Sync guest-customer socials
         if (request.socials && request.socials.length > 0) {
-          await user.related('customerSocials').query().useTransaction(trx).delete()
+          await user.useTransaction(trx).related('customerSocials').query().delete()
           await user.related('customerSocials').createMany(request.socials)
         }
       }

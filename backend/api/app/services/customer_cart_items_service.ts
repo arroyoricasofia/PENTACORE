@@ -66,20 +66,7 @@ export class CustomerCartItemsService {
     logger.info('Successfully saved cart item for user %s, cartItemId: %d', userId, cartItem.id)
 
     // Re-fetch with preloads so the frontend receives full variation/product data
-    const fullCartItem = await CartItem.query()
-      .where('id', cartItem.id)
-      .preload('variation', (variationQuery) => {
-        variationQuery.preload('product', (productQuery) => {
-          productQuery.preload('thumbnail')
-        })
-        variationQuery.preload('image')
-        variationQuery.preload('attributeValues', (avQuery) => {
-          avQuery.preload('attribute')
-        })
-      })
-      .firstOrFail()
-
-    return fullCartItem
+    return
   }
 
   async increment(userId: string, cartItemId: number) {

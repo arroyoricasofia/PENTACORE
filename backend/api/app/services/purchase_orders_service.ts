@@ -41,6 +41,13 @@ export default class PurchaseOrdersService {
       hasNote: Boolean(request.note),
     })
 
+    const requisition = await PurchaseRequisition.findOrFail(request.purchaseRequisitionId)
+    if (requisition.status !== PurchaseRequisitionStatus.PENDING) {
+      throw new Exception('This purchase requisition has already been processed or cancelled.', {
+        status: 400,
+      })
+    }
+
     const trx = await db.transaction()
     logger.info('Purchase order create transaction opened', { userId })
 
@@ -75,16 +82,6 @@ export default class PurchaseOrdersService {
         },
         { client: trx }
       )
-
-      const requisition = await PurchaseRequisition.findOrFail(request.purchaseRequisitionId, {
-        client: trx,
-      })
-
-      if (requisition.status !== PurchaseRequisitionStatus.PENDING) {
-        throw new Exception('This purchase requisition has already been processed or cancelled.', {
-          status: 400,
-        })
-      }
 
       requisition.status = PurchaseRequisitionStatus.COMPLETED
       requisition.useTransaction(trx)
@@ -181,6 +178,18 @@ export default class PurchaseOrdersService {
       newItemCount: request.items.length,
     })
 
+    const uniquePairs = new Set<string>()
+    for (const item of request.items) {
+      const pair = `${item.variationId}-${item.supply}`
+      if (uniquePairs.has(pair)) {
+        throw new Exception(
+          `Duplicate items detected: multiple entries for identical product and supply types are not allowed.`,
+          { status: 400 }
+        )
+      }
+      uniquePairs.add(pair)
+    }
+
     const trx = await db.transaction()
 
     const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId, { client: trx })
@@ -192,20 +201,6 @@ export default class PurchaseOrdersService {
     }
 
     try {
-      // Validate unique variationId + supply pairs
-      const uniquePairs = new Set<string>()
-      for (const item of request.items) {
-        const pair = `${item.variationId}-${item.supply}`
-        if (uniquePairs.has(pair)) {
-          throw new Exception(
-            `Duplicate items detected: multiple entries for identical product and supply types are not allowed.`,
-            { status: 400 }
-          )
-        }
-        uniquePairs.add(pair)
-      }
-
-      // Replace the item set atomically so failures cannot leave partial updates.
       await inventoryOrder.useTransaction(trx).related('items').query().delete()
 
       for (const item of request.items) {

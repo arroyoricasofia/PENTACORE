@@ -88,23 +88,23 @@ export class RefundRequestsService {
     }
   }
 
-  /** Rescue helper: preload orderItem via explicit query to work around BigInt mismatch. */
-  private async rescueOrderItems(
-    items: RefundRequestItem[],
-    trx?: typeof db extends { transaction: (...args: any[]) => infer T } ? Awaited<T> : never
-  ) {
+  private async rescueOrderItems(items: RefundRequestItem[], trx?: any) {
+    const missingIds = items
+      .filter((item) => !item.orderItem)
+      .map((item) => Number(item.orderItemId))
+
+    if (missingIds.length === 0) return
+
+    const query = trx ? CustomerOrderItem.query({ client: trx }) : CustomerOrderItem.query()
+    const rescued = await query
+      .whereIn('id', missingIds)
+      .preload('variation', (v) => v.preload('product'))
+
+    const rescuedMap = new Map(rescued.map((oi) => [Number(oi.id), oi]))
     for (const item of items) {
       if (!item.orderItem) {
-        const query = trx
-          ? CustomerOrderItem.query({ client: trx as any })
-          : CustomerOrderItem.query()
-        const rescued = await query
-          .where('id', Number(item.orderItemId))
-          .preload('variation', (v) => v.preload('product'))
-          .first()
-        if (rescued) {
-          item.orderItem = rescued as any
-        }
+        const oi = rescuedMap.get(Number(item.orderItemId))
+        if (oi) item.orderItem = oi as any
       }
     }
   }
@@ -194,18 +194,18 @@ export class RefundRequestsService {
     logger.info('RefundRequestsService store called', { orderId: request.orderId, customerId })
     const trx = await db.transaction()
 
+    const order = await CustomerOrder.query({ client: trx })
+      .where('id', request.orderId)
+      .preload('statusHistory')
+      .preload('items')
+      .firstOrFail()
+
+    const allowedStatuses = [CustomerOrderStatus.DELIVERED, CustomerOrderStatus.COMPLETED]
+    if (!allowedStatuses.includes(order.status as CustomerOrderStatus)) {
+      throw new Error(`Order ${request.orderId} cannot be refunded: status is ${order.status}`)
+    }
+
     try {
-      const order = await CustomerOrder.query({ client: trx })
-        .where('id', request.orderId)
-        .preload('statusHistory')
-        .preload('items')
-        .firstOrFail()
-
-      const allowedStatuses = [CustomerOrderStatus.DELIVERED, CustomerOrderStatus.COMPLETED]
-      if (!allowedStatuses.includes(order.status as CustomerOrderStatus)) {
-        throw new Error(`Order ${request.orderId} cannot be refunded: status is ${order.status}`)
-      }
-
       const refundRequest = await RefundRequest.create(
         {
           orderId: order.id,
@@ -360,29 +360,22 @@ export class RefundRequestsService {
     logger.info('RefundRequestsService approve called', { id, employeeId })
     const trx = await db.transaction()
 
+    const refundRequest = await RefundRequest.query({ client: trx })
+      .where('id', id)
+      .preload('items', (q) => q.preload('orderItem'))
+      .preload('order', (q) => q.preload('statusHistory'))
+      .firstOrFail()
+
+    await this.rescueOrderItems(refundRequest.items, trx)
+
+    if (
+      refundRequest.status !== RefundRequestStatus.PENDING &&
+      refundRequest.status !== RefundRequestStatus.UNDER_REVIEW
+    ) {
+      throw new Error(`Cannot approve refund request ${id}: status is ${refundRequest.status}`)
+    }
+
     try {
-      const refundRequest = await RefundRequest.query({ client: trx })
-        .where('id', id)
-        .preload('items', (q) => q.preload('orderItem'))
-        .preload('order', (q) => q.preload('statusHistory'))
-        .firstOrFail()
-
-      for (const item of refundRequest.items) {
-        if (!item.orderItem) {
-          const rescued = await CustomerOrderItem.query({ client: trx })
-            .where('id', Number(item.orderItemId))
-            .first()
-          if (rescued) item.orderItem = rescued as any
-        }
-      }
-
-      if (
-        refundRequest.status !== RefundRequestStatus.PENDING &&
-        refundRequest.status !== RefundRequestStatus.UNDER_REVIEW
-      ) {
-        throw new Error(`Cannot approve refund request ${id}: status is ${refundRequest.status}`)
-      }
-
       let requiresPhysicalReturn = false
       for (const item of refundRequest.items) {
         const releasedQty = Math.min(item.orderItem.releasedQuantity, item.quantity)
@@ -474,28 +467,21 @@ export class RefundRequestsService {
     logger.info('RefundRequestsService confirmReturn called', { id, employeeId })
     const trx = await db.transaction()
 
+    const refundRequest = await RefundRequest.query({ client: trx })
+      .where('id', id)
+      .preload('items', (q) => q.preload('orderItem'))
+      .preload('order', (q) => q.preload('statusHistory'))
+      .firstOrFail()
+
+    await this.rescueOrderItems(refundRequest.items, trx)
+
+    if (refundRequest.status !== RefundRequestStatus.AWAITING_RETURN) {
+      throw new Error(
+        `Cannot confirm return for refund request ${id}: status is ${refundRequest.status}, expected AWAITING_RETURN`
+      )
+    }
+
     try {
-      const refundRequest = await RefundRequest.query({ client: trx })
-        .where('id', id)
-        .preload('items', (q) => q.preload('orderItem'))
-        .preload('order', (q) => q.preload('statusHistory'))
-        .firstOrFail()
-
-      for (const item of refundRequest.items) {
-        if (!item.orderItem) {
-          const rescued = await CustomerOrderItem.query({ client: trx })
-            .where('id', Number(item.orderItemId))
-            .first()
-          if (rescued) item.orderItem = rescued as any
-        }
-      }
-
-      if (refundRequest.status !== RefundRequestStatus.AWAITING_RETURN) {
-        throw new Error(
-          `Cannot confirm return for refund request ${id}: status is ${refundRequest.status}, expected AWAITING_RETURN`
-        )
-      }
-
       refundRequest.status = RefundRequestStatus.AWAITING_PAYOUT
       refundRequest.receivedBy = employeeId
       refundRequest.receivedAt = DateTime.now()
@@ -580,18 +566,18 @@ export class RefundRequestsService {
     logger.info('RefundRequestsService confirmPayout called', { id, employeeId, data })
     const trx = await db.transaction()
 
+    const refundRequest = await RefundRequest.query({ client: trx })
+      .where('id', id)
+      .preload('order', (q) => q.preload('statusHistory'))
+      .firstOrFail()
+
+    if (refundRequest.status !== RefundRequestStatus.AWAITING_PAYOUT) {
+      throw new Error(
+        `Cannot confirm payout for refund request ${id}: status is ${refundRequest.status}, expected AWAITING_PAYOUT`
+      )
+    }
+
     try {
-      const refundRequest = await RefundRequest.query({ client: trx })
-        .where('id', id)
-        .preload('order', (q) => q.preload('statusHistory'))
-        .firstOrFail()
-
-      if (refundRequest.status !== RefundRequestStatus.AWAITING_PAYOUT) {
-        throw new Error(
-          `Cannot confirm payout for refund request ${id}: status is ${refundRequest.status}, expected AWAITING_PAYOUT`
-        )
-      }
-
       const totalRefund = Number(refundRequest.totalRefund ?? 0)
 
       if (data.payoutMethod === 'wallet') {

@@ -5,6 +5,8 @@ import drive from '@adonisjs/drive/services/main'
 import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
+import Message from '#models/message'
+import transmit from '@adonisjs/transmit/services/main'
 
 export default class AttachmentsService {
   async upload(messageId: string, file: MultipartFile): Promise<AttachmentDto> {
@@ -19,6 +21,16 @@ export default class AttachmentsService {
       messageId,
       url: fileUrl,
       uploadedAt: DateTime.now(),
+    })
+
+    const updatedMessage = await Message.query()
+      .where('id', messageId)
+      .preload('attachments')
+      .firstOrFail()
+
+    transmit.broadcast(`conversations/${updatedMessage.conversationId}/messages`, {
+      ...updatedMessage.toJSON(),
+      attachments: (updatedMessage.attachments as Attachment[]).map((a) => a.toJSON()),
     })
 
     logger.info('Attachment %s uploaded successfully for message %s', attachment.id, messageId)

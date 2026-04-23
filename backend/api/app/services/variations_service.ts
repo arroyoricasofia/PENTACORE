@@ -337,7 +337,7 @@ export default class VariationsService {
 
   async getStocks(ids: number[], includeInactive: boolean = false) {
     logger.info(`Fetching stocks for variations: ${ids.join(', ')}`)
-    const variations = await Variation.query()
+    return Variation.query()
       .whereIn('id', ids)
       .preload('stocks', (stocksQuery) => {
         stocksQuery.preload('warehouse', (warehouseQuery) => {
@@ -347,8 +347,6 @@ export default class VariationsService {
           warehouseQuery.preload('address')
         })
       })
-
-    return variations
   }
 
   async getPickupAvailability(requirements: { variationId: number; quantity: number }[]) {
@@ -368,7 +366,7 @@ export default class VariationsService {
         )
       })
 
-    const results = warehouses.map((warehouse) => {
+    return warehouses.map((warehouse) => {
       let isFullyStocked = true
       let hasAnyStock = false
 
@@ -390,7 +388,5 @@ export default class VariationsService {
         status: !hasAnyStock ? 'NONE' : isFullyStocked ? 'FULL' : 'PARTIAL',
       }
     })
-
-    return results
   }
 }

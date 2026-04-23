@@ -6,7 +6,7 @@ import {
 import logger from '@adonisjs/core/services/logger'
 import Warehouse from '#models/warehouse'
 import User from '#models/user'
-import { UserType, WarehouseScope } from '@pentacore/models'
+import { UserType } from '@pentacore/models'
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import StocksService from '#services/stocks_service'
@@ -215,23 +215,17 @@ export default class WarehousesService {
       for (const member of staff) {
         const user = userMap.get(member.id)!
 
-        if (user.userType !== UserType.EMPLOYEE) {
-          throw Error(`User with ID ${member.id} is not a staff member`)
-        }
-
-        // Users with ALL scope already have access to all warehouses
-        if (user.warehouseScope === WarehouseScope.ALL) {
-          throw Error('User already has access to all warehouses')
+        if (user.userType !== UserType.EMPLOYEE && user.userType !== UserType.ROOT) {
+          logger.warn(
+            `Skipping warehouse assignment: User with ID ${member.id} is not a staff member`,
+            {
+              userType: user.userType,
+            }
+          )
+          continue
         }
 
         if (member.action === 'add') {
-          // Set warehouseScope to SPECIFIC if not already set
-          if (user.warehouseScope !== WarehouseScope.SPECIFIC) {
-            user.useTransaction(trx).warehouseScope = WarehouseScope.SPECIFIC
-            await user.useTransaction(trx).save()
-            logger.info('Updated user warehouseScope to SPECIFIC', { userId: member.id })
-          }
-
           // Check if already attached to avoid unique constraint violations
           const exists = await warehouse
             .useTransaction(trx)

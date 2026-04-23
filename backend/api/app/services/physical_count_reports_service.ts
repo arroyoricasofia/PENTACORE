@@ -4,7 +4,6 @@
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import { inject } from '@adonisjs/core'
-import InventoriesService from '#services/inventories_service'
 import PhysicalCountReport from '#models/physical_count_report'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
@@ -14,7 +13,7 @@ import emitter from '@adonisjs/core/services/emitter'
 
 @inject()
 export default class PhysicalCountReportsService {
-  constructor(protected inventories: InventoriesService) {}
+  constructor() {}
 
   async physicalCountReportsIndex(warehouseId: string, page: number = 1) {
     logger.info(`Fetching existing physical count reports for warehouse ID: ${warehouseId}`)

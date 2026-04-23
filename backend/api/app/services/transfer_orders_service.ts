@@ -78,13 +78,15 @@ export default class TransferOrdersService {
     userId: string
   ) {
     logger.info('Confirming transfer order', request)
-    const trx = await db.transaction()
+
     const inventoryOrder = await InventoryOrder.findOrFail(orderId)
     const transferOrder = await inventoryOrder
       .related('transferOrder')
       .query()
       .select('id', 'fromWarehouseId')
       .firstOrFail()
+
+    const trx = await db.transaction()
 
     try {
       await this.inventoryOrders.confirmInventoryOrder(
@@ -254,15 +256,15 @@ export default class TransferOrdersService {
       newExpectedDeliveryDate: request.expectedDeliveryDate,
     })
 
+    const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId)
+
+    if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
+      throw new Exception('Only pending transfer orders can be updated.', { status: 400 })
+    }
+
     const trx = await db.transaction()
 
     try {
-      const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId, { client: trx })
-
-      if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
-        throw new Exception('Only pending transfer orders can be updated.', { status: 400 })
-      }
-
       const transferOrder = await inventoryOrder
         .related('transferOrder')
         .query()
@@ -341,30 +343,29 @@ export default class TransferOrdersService {
       newItemCount: request.items.length,
     })
 
+    const uniquePairs = new Set<string>()
+    for (const item of request.items) {
+      const pair = `${item.variationId}-${item.supply}`
+      if (uniquePairs.has(pair)) {
+        throw new Exception(
+          `Duplicate items detected: multiple entries for identical product and supply types are not allowed.`,
+          { status: 400 }
+        )
+      }
+      uniquePairs.add(pair)
+    }
+
+    const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId)
+
+    if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
+      throw new Exception('Only pending transfer orders can have their items updated.', {
+        status: 400,
+      })
+    }
+
     const trx = await db.transaction()
 
     try {
-      // Validate unique variationId + supply pairs
-      const uniquePairs = new Set<string>()
-      for (const item of request.items) {
-        const pair = `${item.variationId}-${item.supply}`
-        if (uniquePairs.has(pair)) {
-          throw new Exception(
-            `Duplicate items detected: multiple entries for identical product and supply types are not allowed.`,
-            { status: 400 }
-          )
-        }
-        uniquePairs.add(pair)
-      }
-
-      const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId, { client: trx })
-
-      if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
-        throw new Exception('Only pending transfer orders can have their items updated.', {
-          status: 400,
-        })
-      }
-
       const transferOrder = await inventoryOrder
         .related('transferOrder')
         .query()
@@ -385,7 +386,7 @@ export default class TransferOrdersService {
       }
 
       // 2. Delete all existing items
-      await inventoryOrder.related('items').query().useTransaction(trx).delete()
+      await inventoryOrder.useTransaction(trx).related('items').query().delete()
 
       // 3. Insert new items and reserve stock
       for (const item of request.items) {

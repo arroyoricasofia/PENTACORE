@@ -13,6 +13,7 @@ import {
   AdjustmentStatus,
   StockMovementReference,
   StockMovementTransaction,
+  SupplyType,
   WarehouseScope,
 } from '@pentacore/models'
 import User from '#models/user'
@@ -115,17 +116,21 @@ export default class AdjustmentsService {
     logger.info('Creating adjustment for warehouse', { request })
     const { warehouseId, reason, items } = request
 
-    // Check for duplicate items (same variationId and supply type)
-    const itemSet = new Set<string>()
+    // Merge duplicate items (same variationId and supply type) to handle them gracefully
+    const mergedItemsMap = new Map<
+      string,
+      { variationId: number; amount: number; supply: SupplyType }
+    >()
     for (const item of items) {
       const key = `${item.variationId}-${item.supply}`
-      if (itemSet.has(key)) {
-        throw new Error(
-          `Duplicate item found: Variation ${item.variationId} with supply type ${item.supply}`
-        )
+      const existing = mergedItemsMap.get(key)
+      if (existing) {
+        existing.amount += item.amount
+      } else {
+        mergedItemsMap.set(key, { ...item })
       }
-      itemSet.add(key)
     }
+    const processedItems = Array.from(mergedItemsMap.values())
 
     const trx = await db.transaction()
 
@@ -142,19 +147,8 @@ export default class AdjustmentsService {
         { client: trx }
       )
 
-      // Validate unique variationId-supply combinations
-      const seenItems = new Set<string>()
-      for (const item of request.items) {
-        const key = `${item.variationId}-${item.supply}`
-        if (seenItems.has(key)) {
-          logger.warn('Duplicate item detected in adjustment request', { item })
-          throw new Error(
-            `Duplicate entry for variation ${item.variationId} with supply ${item.supply}`
-          )
-        }
-        seenItems.add(key)
-
-        // Attach each item individually to avoid overwriting same variationId with different supply
+      for (const item of processedItems) {
+        // Attach each item individually to handle multiple supply types for the same variationId
         await adjustment.related('items').attach(
           {
             [item.variationId]: {

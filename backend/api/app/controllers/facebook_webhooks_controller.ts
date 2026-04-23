@@ -37,8 +37,6 @@ export default class FacebookWebhookController {
     const signature = request.header('X-Hub-Signature-256')
     const rawBody = request.raw() ?? ''
 
-    // NOTE: Adonis BodyParser consumes the raw body before the controller runs,
-    // so request.raw() is often empty. Log a warning instead of hard-rejecting.
     if (rawBody && !this.facebook.verifySignature(rawBody, signature)) {
       logger.warn(
         'Facebook webhook signature mismatch — processing anyway (raw body may be unreliable)'

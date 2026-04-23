@@ -1,14 +1,14 @@
 import {
-  type FacebookInboundMessage,
   type ConversationsIndexRequest,
   type CreateConversationRequest,
+  type FacebookInboundMessage,
 } from '@pentacore/validators'
 import {
   ConversationChannel,
+  type ConversationDto,
   ConversationPriority,
   ConversationStatus,
   MessageDirection,
-  type ConversationDto,
 } from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import Conversation from '#models/conversation'
@@ -60,7 +60,7 @@ export default class ConversationsService {
 
     // Fetch latest message per conversation safely to bypass N+1 limit bug across the relation
     const conversations = paginated.all()
-    const mappedData = await Promise.all(
+    json.data = await Promise.all(
       conversations.map(async (conv) => {
         const cJson = conv.toJSON()
 
@@ -83,8 +83,6 @@ export default class ConversationsService {
         }
       })
     )
-
-    json.data = mappedData
 
     return json
   }

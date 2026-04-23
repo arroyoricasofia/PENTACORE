@@ -52,7 +52,7 @@ export default class ConversationController {
 
   async store({ request, auth, response }: HttpContext) {
     logger.info('Creating new conversation', { request, response })
-    const user = await auth.getUserOrFail()
+    const user = auth.getUserOrFail()
     const validateRequest = CreateConversationRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -150,7 +150,7 @@ export default class ConversationController {
 
   async myActive({ auth, response }: HttpContext) {
     logger.info('Retrieving active conversation for authenticated customer')
-    const user = await auth.getUserOrFail()
+    const user = auth.getUserOrFail()
 
     try {
       const result = await this.conversations.getMyActive(user.id)

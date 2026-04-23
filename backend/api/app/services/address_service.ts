@@ -89,7 +89,7 @@ export class AddressService {
 
   async getProvinces() {
     logger.info('Fetching provinces from local PSGC cache')
-    return await PsgcProvince.query().orderBy('name', 'asc')
+    return PsgcProvince.query().orderBy('name', 'asc')
   }
 
   async getCitiesMunicipalities(provinceCode?: string) {
@@ -98,6 +98,6 @@ export class AddressService {
     if (provinceCode) {
       query.where('province_code', provinceCode)
     }
-    return await query
+    return query
   }
 }

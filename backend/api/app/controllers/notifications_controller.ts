@@ -10,7 +10,6 @@ export default class NotificationsController {
 
   async index({ request, response, auth }: HttpContext) {
     const user = auth.user!
-    logger.info('>>> NOTIFICATIONS_INDEX_CALLED')
     logger.info({ userId: user.id, qs: request.qs() }, 'Received request to list notifications')
 
     const validateRequest = NotificationsIndexRequestSchema.safeParse(request.qs())
@@ -42,7 +41,6 @@ export default class NotificationsController {
   async markAsRead({ params, response, auth }: HttpContext) {
     const user = auth.user!
     const notificationId = Number(params.id)
-    logger.info('>>> NOTIFICATIONS_MARK_AS_READ_CALLED')
     logger.info(
       { notificationId, userId: user.id },
       'Received request to mark notification as read'
@@ -58,7 +56,6 @@ export default class NotificationsController {
 
   async markAllAsRead({ response, auth }: HttpContext) {
     const user = auth.user!
-    logger.info('>>> NOTIFICATIONS_MARK_ALL_AS_READ_CALLED')
     logger.info({ userId: user.id }, 'Received request to mark all notifications as read')
     const affected = await this.notifications.markAllAsRead(user.id)
     return response.ok({ data: { affected } })
@@ -67,7 +64,6 @@ export default class NotificationsController {
   async destroy({ params, response, auth }: HttpContext) {
     const user = auth.user!
     const notificationId = Number(params.id)
-    logger.info('>>> NOTIFICATIONS_DESTROY_CALLED')
     logger.info({ notificationId, userId: user.id }, 'Received request to soft-delete notification')
 
     if (!notificationId || Number.isNaN(notificationId)) {
