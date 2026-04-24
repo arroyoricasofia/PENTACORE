@@ -30,11 +30,11 @@ export default class CustomerCartItemsController {
   }
 
   async increment({ logger, auth, params, response }: HttpContext) {
-    logger.info('Customer cart items increment request created', { params })
+    logger.trace('Customer cart items increment request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateParams.success) {
-      logger.error('Invalid incrementing the cart item', validateParams.error)
+      logger.warn('Invalid incrementing the cart item', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 

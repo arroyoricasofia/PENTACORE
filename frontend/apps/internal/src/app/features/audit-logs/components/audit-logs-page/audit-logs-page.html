@@ -1,3 +1,5 @@
+<p-toast />
+
 <div class="auditLogsContainer">
   <div class="auditLogsHeader">
     <div class="header">
@@ -15,7 +17,6 @@
           [(ngModel)]="searchQuery"
           [suggestions]="searchSuggestions"
           (completeMethod)="onSearch($event)"
-          (onSelect)="applySearch()"
           (onClear)="onSearchClear()"
           [showClear]="true"
           placeholder="Search audit logs..."
@@ -25,52 +26,61 @@
     </div>
     <div class="auditLogsFilters">
       <p-button icon="pi pi-filter" label="Filter" severity="secondary" (click)="showFilter()" />
-      <p-button icon="pi pi-download" label="Export to CSV" severity="primary" />
     </div>
   </div>
 
   <div class="auditLogsTableContainer">
     <p-table
-      [value]="filteredAuditLogs"
+      [value]="store.logs()"
+      [lazy]="true"
       [paginator]="true"
-      [rows]="10"
-      [rowsPerPageOptions]="[10, 20]"
+      [rows]="20"
+      [rowsPerPageOptions]="[20, 50]"
+      [totalRecords]="store.totalRecords()"
+      [loading]="store.loading()"
+      (onLazyLoad)="onPageChange($event)"
       [rowHover]="true"
       styleClass="p-datatable-sm"
       [tableStyle]="{ 'min-width': '75rem' }"
     >
       <ng-template #header>
         <tr>
-          <th style="width: 15%">Timestamp</th>
-          <th style="width: 15%">User</th>
-          <th style="width: 18%">Role</th>
-          <th style="width: 20%">Action</th>
-          <th style="width: 12%; text-align: center">Status</th>
+          <th style="width: 18%">Timestamp</th>
+          <th style="width: 18%">Event</th>
+          <th style="width: 15%">Auditable Type</th>
+          <th style="width: 10%">Auditable ID</th>
+          <th style="width: 12%">Actor Type</th>
           <th style="width: 15%">IP Address</th>
-          <th style="width: 5%; text-align: center">
+          <th style="width: 6%; text-align: center">
             <i class="pi pi-cog"></i>
           </th>
         </tr>
       </ng-template>
       <ng-template #body let-log>
-        <tr>
-          <td>{{ log.timestamp }}</td>
-          <td>{{ log.user }}</td>
-          <td>{{ log.role }}</td>
-          <td>{{ log.action }}</td>
-          <td style="text-align: center">
-            <p-tag [value]="log.status" [style]="getStatusStyle(log.status)"></p-tag>
-          </td>
-          <td>{{ log.ipAddress }}</td>
+        <tr (click)="openDetails(log.id)" style="cursor: pointer;">
+          <td>{{ log.createdAt | date: 'short' }}</td>
+          <td>{{ log.event }}</td>
+          <td>{{ log.auditableType }}</td>
+          <td>{{ log.auditableId ?? '—' }}</td>
+          <td>{{ log.actorType ?? '—' }}</td>
+          <td>{{ log.ipAddress ?? '—' }}</td>
           <td style="text-align: center">
             <p-button
-              icon="pi pi-trash"
+              icon="pi pi-eye"
               [text]="true"
               [rounded]="true"
               size="small"
-              severity="danger"
-              (click)="deleteLog(log)"
-            ></p-button>
+              severity="secondary"
+              (click)="openDetails(log.id); $event.stopPropagation()"
+              aria-label="View details"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 2rem; color: var(--p-black-50)">
+            No audit logs found.
           </td>
         </tr>
       </ng-template>
@@ -78,6 +88,7 @@
   </div>
 </div>
 
+<!-- Filter Dialog -->
 <p-dialog
   [(visible)]="isFilterVisible"
   [modal]="true"
@@ -96,62 +107,6 @@
           optionLabel="label"
           optionValue="value"
           placeholder="Select Sort Order"
-          [style]="{ width: '100%' }"
-        />
-      </div>
-    </div>
-
-    <div class="formGroup">
-      <label for="role-owner">Role:</label>
-      <div class="checkboxGrid">
-        <div class="checkboxItem">
-          <p-checkbox name="role" value="Owner" [(ngModel)]="selectedRoles" inputId="role-owner" />
-          <label for="role-owner">Owner</label>
-        </div>
-        <div class="checkboxItem">
-          <p-checkbox name="role" value="Admin" [(ngModel)]="selectedRoles" inputId="role-admin" />
-          <label for="role-admin">Admin</label>
-        </div>
-        <div class="checkboxItem">
-          <p-checkbox
-            name="role"
-            value="Assistant Admin"
-            [(ngModel)]="selectedRoles"
-            inputId="role-ast-admin"
-          />
-          <label for="role-ast-admin">Assistant Admin</label>
-        </div>
-        <div class="checkboxItem">
-          <p-checkbox
-            name="role"
-            value="Warehouse Operator"
-            [(ngModel)]="selectedRoles"
-            inputId="role-warehouse"
-          />
-          <label for="role-warehouse">Warehouse Operator</label>
-        </div>
-        <div class="checkboxItem">
-          <p-checkbox
-            name="role"
-            value="Sales Manager"
-            [(ngModel)]="selectedRoles"
-            inputId="role-sales"
-          />
-          <label for="role-sales">Sales Manager</label>
-        </div>
-      </div>
-    </div>
-
-    <div class="formRow">
-      <label for="status-select">Status:</label>
-      <div class="inputContainer">
-        <p-select
-          id="status-select"
-          [(ngModel)]="selectedStatus"
-          [options]="statusOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Select Status"
           [style]="{ width: '100%' }"
         />
       </div>
@@ -197,20 +152,6 @@
         />
       </div>
     </div>
-
-    <div class="formRow">
-      <label for="specific-time">Specific Time:</label>
-      <div class="inputContainer">
-        <input
-          id="specific-time"
-          type="text"
-          pInputText
-          [(ngModel)]="specificTime"
-          placeholder="HH:MM"
-          [style]="{ width: '100%' }"
-        />
-      </div>
-    </div>
   </div>
 
   <ng-template #footer>
@@ -225,3 +166,12 @@
     </div>
   </ng-template>
 </p-dialog>
+
+<!-- Details Modal -->
+<app-audit-log-details-modal
+  [log]="store.selectedLog()"
+  [visible]="store.detailsVisible()"
+  [loading]="store.loading()"
+  (visibleChange)="onDetailsClose($event)"
+  (deleteLog)="onDeleteLog($event)"
+/>

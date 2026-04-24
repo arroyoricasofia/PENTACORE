@@ -326,6 +326,9 @@ router
       .apiOnly()
       .except(['index', 'show'])
 
+    // Audit Logs
+    router.resource('audit-logs', controllers.AuditLogs).apiOnly().except(['store', 'update'])
+
     // Notifications
     router.get('notifications', [controllers.Notifications, 'index'])
     router.get('notifications/unread-count', [controllers.Notifications, 'unreadCount'])
@@ -344,6 +347,13 @@ router
 
     // Supplier
     router.resource('suppliers', controllers.Suppliers).apiOnly()
+
+    // System Administrators
+    router.resource('system-administrators', controllers.SystemAdmins).apiOnly().except(['update'])
+    router.patch('system-administrators/:id/reset-password', [
+      controllers.SystemAdmins,
+      'resetPassword',
+    ])
 
     // Coupons
     router.resource('coupons', controllers.Coupons).apiOnly().except(['update'])

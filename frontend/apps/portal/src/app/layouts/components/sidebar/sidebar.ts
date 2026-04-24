@@ -2,7 +2,7 @@ import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {AuthService} from '../../../core/services/auth-service';
-import { PermissionAction } from '@pentacore/models';
+import { PermissionAction, UserType } from '@pentacore/models';
 
 interface MenuItem {
   icon: string;
@@ -14,6 +14,7 @@ interface MenuItem {
   isOpen?: boolean;
   isActive?: boolean;
   permission?: PermissionAction;
+  roles?: UserType[];
 }
 
 @Component({
@@ -108,10 +109,17 @@ export class Sidebar {
           permission: PermissionAction.CUSTOMER_READ,
         },
         {
-          label: 'Promotions',
-          icon: 'pi pi-fw pi-gift',
-          routerLink: '/promotions',
-          permission: PermissionAction.COUPON_READ,
+          label: 'Create Quotation',
+          icon: 'pi pi-fw pi-plus-circle',
+          routerLink: '/orders/create',
+          queryParams: { openSearch: 'true' },
+          permission: PermissionAction.QUOTATION_CREATE,
+        },
+        {
+          label: 'Payment Approvals',
+          icon: 'pi pi-fw pi-verified',
+          routerLink: '/payment-approvals',
+          permission: PermissionAction.PAYMENT_APPROVAL_MANAGE,
         },
         {
           label: 'Orders',
@@ -121,16 +129,16 @@ export class Sidebar {
           permission: PermissionAction.ORDER_READ,
         },
         {
-          label: 'Payment Approvals',
-          icon: 'pi pi-fw pi-verified',
-          routerLink: '/payment-approvals',
-          permission: PermissionAction.PAYMENT_APPROVAL_MANAGE,
-        },
-        {
           label: 'Customers',
           icon: 'pi pi-fw pi-users',
           routerLink: '/customers',
           permission: PermissionAction.CUSTOMER_READ,
+        },
+        {
+          label: 'Promotions',
+          icon: 'pi pi-fw pi-gift',
+          routerLink: '/promotions',
+          permission: PermissionAction.COUPON_READ,
         },
       ],
     },
@@ -145,11 +153,9 @@ export class Sidebar {
           permission: PermissionAction.CHAT_READ,
         },
         {
-          label: 'Create Quotation',
-          icon: 'pi pi-fw pi-plus-circle',
-          routerLink: '/orders/create',
-          queryParams: { openSearch: 'true' },
-          permission: PermissionAction.QUOTATION_CREATE,
+          label: 'Facebook Pages',
+          icon: 'pi pi-fw pi-facebook',
+          routerLink: '/facebook-pages',
         },
       ],
     },
@@ -157,6 +163,12 @@ export class Sidebar {
       label: 'Administration',
       icon: 'pi pi-fw pi-user',
       children: [
+        {
+          label: 'Audit Logs',
+          icon: 'pi pi-fw pi-clock',
+          routerLink: '/audit-logs',
+          roles: [UserType.ROOT, UserType.SYSTEM_ADMIN],
+        },
         {
           label: 'Accounts Management',
           icon: 'pi pi-fw pi-user',
@@ -177,6 +189,11 @@ export class Sidebar {
       .filter((item) => {
         if (item.permission && !this.auth.hasPermission(item.permission)) {
           return false;
+        }
+        if (item.roles && item.roles.length > 0) {
+          if (!this.auth.hasRole(...item.roles)()) {
+            return false;
+          }
         }
         return true;
       })

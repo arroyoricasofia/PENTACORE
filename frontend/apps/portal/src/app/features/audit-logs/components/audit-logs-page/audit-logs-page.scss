@@ -1,0 +1,176 @@
+.auditLogsContainer {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.header {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: var(--p-margin-md);
+}
+
+.auditLogsToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm);
+  padding-right: var(--p-padding-md);
+  margin-bottom: var(--p-margin-md);
+
+  .searchContainer {
+    min-width: 800px;
+
+    p-inputtext {
+      width: 100%;
+    }
+  }
+
+  .auditLogsFilters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.auditLogsTableContainer {
+  ::ng-deep {
+    .p-datatable {
+      font-size: 0.875rem;
+    }
+
+    .p-datatable .p-datatable-thead > tr > th {
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--p-grey-100);
+    }
+
+    .p-datatable-tbody > tr > td {
+      padding: 0.75rem 1rem;
+    }
+
+    .p-tag {
+      font-size: 0.75rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 1rem;
+      font-weight: 500;
+    }
+
+    .p-tag.p-tag-success {
+      background-color: #cbffde;
+      color: #15845d;
+      border: none;
+    }
+
+    .p-tag.p-tag-danger {
+      background-color: #ffc4c4;
+      color: #b91c1c;
+      border: none;
+    }
+
+    .p-tag.p-tag-warning {
+      background-color: #fffc9e;
+      color: #a16207;
+      border: none;
+    }
+
+    .p-tag.p-tag-secondary {
+      background-color: #d8d9dc;
+      color: #374151;
+      border: none;
+    }
+  }
+}
+
+::ng-deep .filter-dialog {
+  .p-dialog-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--p-grey-100);
+
+    .p-dialog-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--p-black-50);
+      text-transform: uppercase;
+    }
+  }
+
+  .p-dialog-content {
+    padding: 1.25rem;
+  }
+}
+
+.filterForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  label {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--p-black-50);
+    margin-bottom: 0.25rem;
+  }
+
+  .formRow {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    .inputContainer {
+      width: 100%;
+    }
+  }
+
+  .formGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    .checkboxGrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      padding-left: 0.5rem;
+
+      .checkboxItem {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        label {
+          font-weight: 400;
+          font-size: 0.875rem;
+          margin: 0;
+        }
+      }
+    }
+
+    .dateContainer {
+      display: flex;
+      gap: 1rem;
+
+      .dateItem {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+
+        label {
+          font-size: 0.875rem;
+          font-weight: 500;
+        }
+      }
+    }
+  }
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--p-grey-100);
+}

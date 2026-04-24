@@ -1,0 +1,75 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  [modal]="true"
+  [style]="{ width: '460px' }"
+  header="Add System Administrator"
+  styleClass="add-admin-dialog"
+>
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="adminForm">
+    <div class="formField">
+      <label for="firstName">First Name</label>
+      <input
+        id="firstName"
+        pInputText
+        formControlName="firstName"
+        placeholder="Enter first name"
+        [class.ng-invalid]="hasError('firstName', 'required') || hasError('firstName', 'minlength')"
+        aria-required="true"
+      />
+      @if (hasError('firstName', 'required')) {
+        <small class="errorMsg">First name is required.</small>
+      } @else if (hasError('firstName', 'minlength')) {
+        <small class="errorMsg">Must be at least 2 characters.</small>
+      }
+    </div>
+
+    <div class="formField">
+      <label for="lastName">Last Name</label>
+      <input
+        id="lastName"
+        pInputText
+        formControlName="lastName"
+        placeholder="Enter last name"
+        [class.ng-invalid]="hasError('lastName', 'required') || hasError('lastName', 'minlength')"
+        aria-required="true"
+      />
+      @if (hasError('lastName', 'required')) {
+        <small class="errorMsg">Last name is required.</small>
+      } @else if (hasError('lastName', 'minlength')) {
+        <small class="errorMsg">Must be at least 2 characters.</small>
+      }
+    </div>
+
+    <div class="formField">
+      <label for="email">Email Address</label>
+      <input
+        id="email"
+        pInputText
+        formControlName="email"
+        type="email"
+        placeholder="Enter email address"
+        [class.ng-invalid]="hasError('email', 'required') || hasError('email', 'email')"
+        aria-required="true"
+      />
+      @if (hasError('email', 'required')) {
+        <small class="errorMsg">Email is required.</small>
+      } @else if (hasError('email', 'email')) {
+        <small class="errorMsg">Must be a valid email address.</small>
+      }
+    </div>
+  </form>
+
+  <ng-template #footer>
+    <div class="dialogFooter">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="close()" />
+      <p-button
+        label="Create Administrator"
+        severity="primary"
+        icon="pi pi-check"
+        [loading]="store.loading()"
+        (click)="onSubmit()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

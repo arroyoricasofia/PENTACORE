@@ -1,4 +1,4 @@
-﻿import { type CreateSystemAdminRequest } from '@pentacore/validators'
+import { type CreateSystemAdminRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import { UserType } from '@pentacore/models'
 import { normalize } from '@pentacore/utils'
@@ -12,8 +12,16 @@ export class SystemAdminsService {
   async index(page: number = 1, pageSize: number = 10) {
     return User.query()
       .where('userType', UserType.SYSTEM_ADMIN)
+      .select(['firstName', 'lastName', 'email', 'id', 'createdAt'])
       .orderBy('created_at', 'desc')
       .paginate(page, pageSize)
+  }
+
+  async show(userId: string) {
+    return await User.query()
+      .where('id', userId)
+      .andWhere('userType', UserType.SYSTEM_ADMIN)
+      .firstOrFail()
   }
 
   async store(request: CreateSystemAdminRequest) {

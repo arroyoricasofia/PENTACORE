@@ -9,7 +9,7 @@ export default class extends BaseSchema {
       table.increments('id')
       table.string('event').notNullable() // e.g. 'order.created'
       table.string('auditable_type').notNullable() // e.g. 'Order'
-      table.bigInteger('auditable_id').unsigned()
+      table.string('auditable_id').unsigned()
       table.uuid('actor_id').unsigned().nullable() // null = system
       table.enum('actor_type', Object.values(UserType)).nullable()
       table.jsonb('old_values').nullable()

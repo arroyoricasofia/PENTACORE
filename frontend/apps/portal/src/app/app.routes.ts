@@ -7,7 +7,8 @@ import {AuthService} from './core/services/auth-service';
 import {authPagesGuard} from './core/guards/auth-pages-guard';
 import { PublicQueuePage } from './features/releasing/components/public-queue-page/public-queue-page';
 import { permissionGuard } from './core/guards/permission-guard';
-import { PermissionAction } from '@pentacore/models';
+import { PermissionAction, UserType } from '@pentacore/models';
+import { roleGuard } from './core/guards/role-guard';
 
 export const routes: Routes = [
   {
@@ -36,6 +37,7 @@ export const routes: Routes = [
         ['/requests', PermissionAction.CUSTOMER_READ],
         ['/customers', PermissionAction.CUSTOMER_READ],
         ['/payment-approvals', PermissionAction.PAYMENT_APPROVAL_MANAGE],
+        ['/facebook-pages', PermissionAction.FACEBOOK_PAGES_MANAGE],
         ['/chat', PermissionAction.CHAT_READ],
       ]
 
@@ -164,6 +166,11 @@ export const routes: Routes = [
           import('./features/customers/customers.routes').then(m => m.CUSTOMERS_ROUTES),
       },
       {
+        path: 'facebook-pages',
+        loadChildren: () =>
+          import('./features/facebook-pages/facebook-pages.routes').then(m => m.FACEBOOK_PAGES_ROUTES),
+      },
+      {
         path: 'payment-approvals',
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.PAYMENT_APPROVAL_MANAGE },
@@ -186,6 +193,13 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.CHAT_READ },
         loadChildren: () => import('./features/chat/chat.routes').then(m => m.CHAT_ROUTES),
+      },
+      {
+        path: 'audit-logs',
+        canActivate: [roleGuard],
+        data: { roles: [UserType.ROOT, UserType.SYSTEM_ADMIN] },
+        loadChildren: () =>
+          import('./features/audit-logs/audit-logs.routes').then(m => m.AUDIT_LOGS_ROUTES),
       },
       {
         path: 'settings',

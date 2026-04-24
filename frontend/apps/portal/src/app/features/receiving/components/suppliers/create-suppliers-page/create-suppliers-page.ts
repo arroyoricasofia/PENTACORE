@@ -54,7 +54,7 @@ export class CreateSuppliersPage implements OnInit {
   countries: Country[] = [];
   provinces: Psgc[] = [];
   cities: PsgcCityMunicipality[] = [];
-  barangays: Psgc[] = [];
+  isLoadingCities = false;
 
   supplierForm!: FormGroup;
 
@@ -70,9 +70,8 @@ export class CreateSuppliersPage implements OnInit {
       address: this.fb.group({
         addressLine: [''],
         country: [null],
-        province: [null],
-        city: [null],
-        barangay: [null],
+        province: [null as Psgc | null],
+        city: [null as PsgcCityMunicipality | null],
       }),
     });
 
@@ -89,32 +88,66 @@ export class CreateSuppliersPage implements OnInit {
     this.supplierApi.get(this.supplierId!)
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
-      next: (supplier: Supplier) => {
-        this.supplierForm.patchValue({
-          name: supplier.name,
-          phone_number: supplier.phoneNumber,
-          email: supplier.email,
-          ...(supplier.address ? {
-            address: {
-              addressLine: supplier.address.street ?? '',
-              country: supplier.address.countryId ?? null,
-              province: supplier.address.province 
-                ? { name: supplier.address.province } 
-                : null,
-              city: supplier.address.cityMunicipality 
-                ? { name: supplier.address.cityMunicipality } 
-                : null,
-              barangay: (supplier.address as unknown as { barangay?: string }).barangay
-                ? { name: (supplier.address as unknown as { barangay?: string }).barangay }
-                : null,
-            },
-          } : {}),
-        });
-      },
-      error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load supplier details.' });
-      }
-    });
+        next: (supplier: Supplier) => {
+          this.supplierForm.patchValue({
+            name: supplier.name,
+            phone_number: supplier.phoneNumber,
+            email: supplier.email,
+          });
+
+          if (supplier.address) {
+            const addr = supplier.address;
+            // Patch addressLine
+            this.supplierForm.get('address.addressLine')?.setValue(addr.addressLine ?? addr.street ?? '');
+
+            // Patch country
+            if (addr.countryId) {
+              this.supplierForm.get('address.country')?.setValue(addr.countryId);
+            }
+
+            // Match province object from loaded list
+            const provinceName = addr.province ?? '';
+            const matchedProvince = this.provinces.find(
+              (p) => p.name.toLowerCase() === provinceName.toLowerCase()
+            );
+            if (matchedProvince) {
+              this.supplierForm.get('address.province')?.setValue(matchedProvince);
+              // Load cities for matched province, then match city
+              this.isLoadingCities = true;
+              this.addressApi.getCitiesMunicipalities(matchedProvince.code).subscribe({
+                next: (cities) => {
+                  this.cities = cities;
+                  this.isLoadingCities = false;
+                  const cityName = addr.cityMunicipality ?? '';
+                  const matchedCity = cities.find(
+                    (c) => c.name.toLowerCase() === cityName.toLowerCase()
+                  );
+                  if (matchedCity) {
+                    this.supplierForm.get('address.city')?.setValue(matchedCity);
+                  }
+                },
+                error: () => (this.isLoadingCities = false),
+              });
+            } else if (addr.cityMunicipality) {
+              // No province matched — pre-load all cities and try to match
+              this.addressApi.getCitiesMunicipalities().subscribe({
+                next: (cities) => {
+                  this.cities = cities;
+                  const matchedCity = cities.find(
+                    (c) => c.name.toLowerCase() === (addr.cityMunicipality ?? '').toLowerCase()
+                  );
+                  if (matchedCity) {
+                    this.supplierForm.get('address.city')?.setValue(matchedCity);
+                  }
+                },
+              });
+            }
+          }
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load supplier details.' });
+        },
+      });
   }
 
   loadCountries(): void {
@@ -135,22 +168,18 @@ export class CreateSuppliersPage implements OnInit {
   }
 
   onProvinceChange(): void {
-    const province = this.supplierForm.get('address.province')?.value;
+    const province = this.supplierForm.get('address.province')?.value as Psgc | null;
     this.supplierForm.get('address.city')?.reset();
-    this.supplierForm.get('address.barangay')?.reset();
     this.cities = [];
-    this.barangays = [];
     if (province?.code) {
-      this.addressApi.getCitiesMunicipalities(province.code).subscribe((c) => (this.cities = c));
-    }
-  }
-
-  onCityChange(): void {
-    const city = this.supplierForm.get('address.city')?.value;
-    this.supplierForm.get('address.barangay')?.reset();
-    this.barangays = [];
-    if (city?.code) {
-      this.addressApi.getBarangays(city.code).subscribe((b) => (this.barangays = b));
+      this.isLoadingCities = true;
+      this.addressApi.getCitiesMunicipalities(province.code).subscribe({
+        next: (c) => {
+          this.cities = c;
+          this.isLoadingCities = false;
+        },
+        error: () => (this.isLoadingCities = false),
+      });
     }
   }
 
@@ -166,19 +195,22 @@ export class CreateSuppliersPage implements OnInit {
     const addr = formValue.address;
     const currentUser = this.authService.currentUser();
     
-    // Address Validation: All-or-nothing logic for required address fields
+    // Address Validation: city is the minimum required if any address field is filled
     const hasAddressInput = !!(addr?.addressLine || addr?.country || addr?.province || addr?.city);
-    const isAddressComplete = !!(addr?.addressLine && addr?.country && addr?.province && addr?.city && currentUser?.id);
+    const isAddressComplete = !!(addr?.city && addr?.addressLine && currentUser?.id);
 
     if (hasAddressInput && !isAddressComplete) {
       this.isSubmitting = false;
       this.messageService.add({
         severity: 'warn',
         summary: 'Incomplete Address',
-        detail: 'Please complete all required address fields (Country, Province, City, and Address Line) or leave them all empty.',
+        detail: 'Please provide at least a City/Municipality and an Address Line, or leave all address fields empty.',
       });
       return;
     }
+
+    const selectedProvince = addr.province as Psgc | null;
+    const selectedCity = addr.city as PsgcCityMunicipality | null;
 
     const commonPayload: CreateSupplierRequestRaw = {
       name: formValue.name,
@@ -187,13 +219,11 @@ export class CreateSuppliersPage implements OnInit {
       address: isAddressComplete ? {
         userId: currentUser!.id,
         addressLine: addr.addressLine as string,
-        countryId: typeof addr.country === 'object' ? Number(addr.country.id) : Number(addr.country),
-        province: typeof addr.province === 'object' ? (addr.province.name as string) : (addr.province as string),
-        provinceCode: typeof addr.province === 'object' ? (addr.province.code as string) : undefined,
-        cityMunicipality: typeof addr.city === 'object' ? (addr.city.name as string) : (addr.city as string),
-        cityMunicipalityCode: typeof addr.city === 'object' ? (addr.city.code as string) : undefined,
-        barangay: typeof addr.barangay === 'object' ? (addr.barangay.name as string) : (addr.barangay || undefined),
-        barangayCode: typeof addr.barangay === 'object' ? (addr.barangay.code as string) : undefined,
+        countryId: addr.country ? (typeof addr.country === 'object' ? Number((addr.country as { id: number }).id) : Number(addr.country)) : undefined,
+        province: selectedProvince?.name,
+        provinceCode: selectedProvince?.code,
+        cityMunicipality: selectedCity!.name,
+        cityMunicipalityCode: selectedCity?.code,
       } : undefined,
     };
 

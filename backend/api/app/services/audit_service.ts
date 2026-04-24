@@ -7,6 +7,10 @@ export default class AuditService {
     return AuditLog.query().orderBy('created_at', 'desc').paginate(page, pageSize)
   }
 
+  async show(id: number) {
+    return AuditLog.findOrFail(id)
+  }
+
   async delete(id: number) {
     const auditLog = await AuditLog.findOrFail(id)
     await auditLog.delete()

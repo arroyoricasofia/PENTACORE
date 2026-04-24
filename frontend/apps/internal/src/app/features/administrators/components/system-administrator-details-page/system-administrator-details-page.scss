@@ -1,0 +1,140 @@
+.detailsWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1rem 0;
+}
+
+.detailsNav {
+  display: flex;
+  align-items: center;
+}
+
+.detailsCard {
+  background: white;
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-lg, 8px);
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.detailsSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.detailsCardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--p-grey-100);
+
+  .adminIdentity {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+
+    .adminAvatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--p-blue-50, #eff6ff);
+      color: var(--p-blue-600, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+    }
+
+    .adminMeta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+
+      .adminName {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--p-black-800, #1f2937);
+      }
+
+      .adminEmail {
+        font-size: 1rem;
+        color: var(--p-black-50, #6b7280);
+      }
+    }
+  }
+
+  .detailsActions {
+    display: flex;
+    gap: 0.75rem;
+  }
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 2rem;
+}
+
+.detailItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  .detailLabel {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--p-black-50, #6b7280);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .detailValue {
+    font-size: 1.1rem;
+    color: var(--p-black-800, #1f2937);
+    word-break: break-all;
+
+    &.mono {
+      font-family: monospace;
+      font-size: 1rem;
+      background: var(--p-grey-50, #f9fafb);
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      color: var(--p-black-600, #4b5563);
+    }
+  }
+}
+
+.passwordReveal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5rem 0;
+
+  .passwordNote {
+    font-size: 0.875rem;
+    color: var(--p-black-50, #6b7280);
+    line-height: 1.5;
+  }
+
+  .passwordBox {
+    background: var(--p-grey-50, #f5f5f5);
+    border: 1px solid var(--p-grey-100);
+    border-radius: var(--p-border-radius-sm, 4px);
+    padding: 1rem 1.25rem;
+    text-align: center;
+
+    .passwordValue {
+      font-family: monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--p-primary-color, #2563eb);
+      user-select: all;
+    }
+  }
+}

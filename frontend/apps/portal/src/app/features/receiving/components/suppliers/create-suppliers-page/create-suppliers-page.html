@@ -63,6 +63,7 @@
             pInputText
             formControlName="addressLine"
             class="fieldInput"
+            placeholder="e.g. 123 Rizal Street, Barangay San Antonio"
           />
         </div>
         <div class="formField">
@@ -100,19 +101,7 @@
             placeholder="Select a City/Municipality"
             styleClass="fieldInput"
             [filter]="true"
-            (onChange)="onCityChange()"
-          />
-        </div>
-        <div class="formField">
-          <label class="fieldLabel" for="supplier-barangay">Barangay</label>
-          <p-select
-            id="supplier-barangay"
-            formControlName="barangay"
-            [options]="barangays"
-            optionLabel="name"
-            placeholder="Select a Barangay"
-            styleClass="fieldInput"
-            [filter]="true"
+            [loading]="isLoadingCities"
           />
         </div>
       </div>

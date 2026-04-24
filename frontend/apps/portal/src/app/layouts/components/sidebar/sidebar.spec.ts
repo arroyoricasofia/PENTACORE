@@ -14,6 +14,7 @@ describe('Sidebar', () => {
       user: signal(null),
       logout: () => of(void 0),
       hasPermission: () => true,
+      hasRole: () => signal(true),
     };
 
     await TestBed.configureTestingModule({

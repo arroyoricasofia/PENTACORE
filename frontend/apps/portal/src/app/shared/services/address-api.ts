@@ -1,48 +1,58 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
-import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { Observable, shareReplay } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AddressApiService {
   private http = inject(HttpClient);
-  private base = 'https://psgc.cloud/api/v2';
+
+  private countriesCache$?: Observable<Country[]>;
+  private provincesCache$?: Observable<Psgc[]>;
+  private allCitiesCache$?: Observable<PsgcCityMunicipality[]>;
+  private cityByProvinceCache = new Map<string, Observable<PsgcCityMunicipality[]>>();
 
   getCountries(): Observable<Country[]> {
-    return this.http.get<Country[]>(`${environment.apiUrl}/address/countries`);
+    if (!this.countriesCache$) {
+      this.countriesCache$ = this.http
+        .get<Country[]>('address/countries')
+        .pipe(shareReplay(1));
+    }
+    return this.countriesCache$;
   }
 
   getProvinces(): Observable<Psgc[]> {
-    return this.http.get<Psgc[]>(`${this.base}/provinces`);
+    if (!this.provincesCache$) {
+      this.provincesCache$ = this.http
+        .get<Psgc[]>('address/provinces')
+        .pipe(
+          shareReplay(1)
+        );
+    }
+    return this.provincesCache$;
   }
 
-  getCitiesMunicipalities(provinceCode?: string): Observable<PsgcCityMunicipality[]> {
-    const url = provinceCode
-      ? `${this.base}/provinces/${provinceCode}/cities-municipalities`
-      : `${this.base}/cities-municipalities`;
-    return this.http.get<PsgcCityMunicipality[]>(url);
-  }
+  getCitiesMunicipalities(
+    provinceCode?: string
+  ): Observable<PsgcCityMunicipality[]> {
+    if (!provinceCode) {
+      if (!this.allCitiesCache$) {
+        this.allCitiesCache$ = this.http
+          .get<PsgcCityMunicipality[]>('address/cities-municipalities')
+          .pipe(shareReplay(1));
+      }
+      return this.allCitiesCache$;
+    }
 
-  getBarangays(cityMunicipalityCode: string): Observable<Psgc[]> {
-    return this.http.get<Psgc[]>(
-      `${this.base}/cities-municipalities/${cityMunicipalityCode}/barangays`
-    );
-  }
+    if (!this.cityByProvinceCache.has(provinceCode)) {
+      const cache$ = this.http
+        .get<PsgcCityMunicipality[]>(`address/cities-municipalities?provinceCode=${provinceCode}`)
+        .pipe(shareReplay(1));
+      this.cityByProvinceCache.set(provinceCode, cache$);
+    }
 
-  getRegions(): Observable<Psgc[]> {
-    return this.http.get<Psgc[]>(`${this.base}/regions`);
-  }
-
-  getRegionProvinces(regionCode: string): Observable<Psgc[]> {
-    return this.http.get<Psgc[]>(`${this.base}/regions/${regionCode}/provinces`);
-  }
-
-  getRegionCitiesMunicipalities(regionCode: string): Observable<PsgcCityMunicipality[]> {
-    return this.http.get<PsgcCityMunicipality[]>(
-      `${this.base}/regions/${regionCode}/cities-municipalities`
-    );
+    return this.cityByProvinceCache.get(provinceCode)!;
   }
 }

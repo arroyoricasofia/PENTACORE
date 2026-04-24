@@ -138,18 +138,15 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
               detail: msg,
               life: 4000,
             });
-            return of({ data: [] as Adjustment[], meta: null as Meta | null });
+            return of({ adjustments: [] as Adjustment[], meta: null as Meta | null });
           })
         );
       }),
       takeUntil(this.destroy$)
     ).subscribe((response) => {
-      if (response && !Array.isArray(response) && response.data) {
-        this.adjustments.set(response.data);
+      if (response && response.adjustments) {
+        this.adjustments.set(response.adjustments);
         this.meta.set(response.meta);
-      } else if (Array.isArray(response)) {
-        this.adjustments.set(response);
-        this.meta.set(null);
       } else {
         this.adjustments.set([]);
         this.meta.set(null);

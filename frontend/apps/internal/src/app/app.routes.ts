@@ -38,11 +38,6 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.routes').then(m => m.DASHBOARD_ROUTES),
       },
       {
-        path: 'facebook-pages',
-        loadChildren: () =>
-          import('./features/facebook-pages/facebook-pages.routes').then(m => m.FACEBOOK_PAGES_ROUTES),
-      },
-      {
         path: 'roles',
         loadChildren: () => import('./features/roles/roles.routes').then(m => m.ROLES_ROUTES),
       },
@@ -69,6 +64,11 @@ export const routes: Routes = [
         path: 'accounts',
         loadChildren: () =>
           import('./features/accounts/accounts.routes').then(m => m.ACCOUNTS_ROUTES),
+      },
+      {
+        path: 'administrators',
+        loadChildren: () =>
+          import('./features/administrators/admins.routes').then(m => m.SYSTEM_ADMINS_ROUTES),
       },
       {
         path: '404',

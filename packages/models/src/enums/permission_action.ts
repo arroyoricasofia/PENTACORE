@@ -62,4 +62,5 @@ export enum PermissionAction {
     DASHBOARD_MANAGE = 'dashboard:manage',
     RECEIVING_MANAGE = 'receiving:manage',
     PAYMENT_APPROVAL_MANAGE = 'payment_approvals:manage',
+    FACEBOOK_PAGES_MANAGE = 'facebook_pages:manage',
 }

@@ -1,0 +1,177 @@
+<p-toast />
+
+<div class="auditLogsContainer">
+  <div class="auditLogsHeader">
+    <div class="header">
+      <p>Audit Logs</p>
+    </div>
+  </div>
+
+  <div class="auditLogsToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search audit logs..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+    <div class="auditLogsFilters">
+      <p-button icon="pi pi-filter" label="Filter" severity="secondary" (click)="showFilter()" />
+    </div>
+  </div>
+
+  <div class="auditLogsTableContainer">
+    <p-table
+      [value]="store.logs()"
+      [lazy]="true"
+      [paginator]="true"
+      [rows]="20"
+      [rowsPerPageOptions]="[20, 50]"
+      [totalRecords]="store.totalRecords()"
+      [loading]="store.loading()"
+      (onLazyLoad)="onPageChange($event)"
+      [rowHover]="true"
+      styleClass="p-datatable-sm"
+      [tableStyle]="{ 'min-width': '75rem' }"
+    >
+      <ng-template #header>
+        <tr>
+          <th style="width: 18%">Timestamp</th>
+          <th style="width: 18%">Event</th>
+          <th style="width: 15%">Auditable Type</th>
+          <th style="width: 10%">Auditable ID</th>
+          <th style="width: 12%">Actor Type</th>
+          <th style="width: 15%">IP Address</th>
+          <th style="width: 6%; text-align: center">
+            <i class="pi pi-cog"></i>
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-log>
+        <tr (click)="openDetails(log.id)" style="cursor: pointer;">
+          <td>{{ log.createdAt | date: 'short' }}</td>
+          <td>{{ log.event }}</td>
+          <td>{{ log.auditableType }}</td>
+          <td>{{ log.auditableId ?? '—' }}</td>
+          <td>{{ log.actorType ?? '—' }}</td>
+          <td>{{ log.ipAddress ?? '—' }}</td>
+          <td style="text-align: center">
+            <p-button
+              icon="pi pi-eye"
+              [text]="true"
+              [rounded]="true"
+              size="small"
+              severity="secondary"
+              (click)="openDetails(log.id); $event.stopPropagation()"
+              aria-label="View details"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 2rem; color: var(--p-black-50)">
+            No audit logs found.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
+
+<!-- Filter Dialog -->
+<p-dialog
+  [(visible)]="isFilterVisible"
+  [modal]="true"
+  [style]="{ width: '420px' }"
+  header="SORT AND FILTER"
+  styleClass="filter-dialog"
+>
+  <div class="filterForm">
+    <div class="formRow">
+      <label for="sort-select">Sort:</label>
+      <div class="inputContainer">
+        <p-select
+          id="sort-select"
+          [(ngModel)]="selectedSort"
+          [options]="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Sort Order"
+          [style]="{ width: '100%' }"
+        />
+      </div>
+    </div>
+
+    <fieldset class="formGroup">
+      <legend>Date Range:</legend>
+      <div class="dateContainer">
+        <div class="dateItem">
+          <label for="start-date">Start Date:</label>
+          <p-datepicker
+            id="start-date"
+            [(ngModel)]="startDate"
+            [iconDisplay]="'input'"
+            [showIcon]="true"
+            [style]="{ width: '100%' }"
+          />
+        </div>
+        <div class="dateItem">
+          <label for="end-date">End Date:</label>
+          <p-datepicker
+            id="end-date"
+            [(ngModel)]="endDate"
+            [iconDisplay]="'input'"
+            [showIcon]="true"
+            [style]="{ width: '100%' }"
+          />
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="formRow">
+      <label for="preset-select">Quick Select:</label>
+      <div class="inputContainer">
+        <p-select
+          id="preset-select"
+          [(ngModel)]="selectedPreset"
+          [options]="presetOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Preset"
+          [style]="{ width: '100%' }"
+        />
+      </div>
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <div class="modalFooter">
+      <p-button
+        label="Reset Filter"
+        severity="secondary"
+        (click)="resetFilter()"
+        [outlined]="true"
+      />
+      <p-button label="Apply Filter" severity="primary" (click)="applyFilter()" />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Details Modal -->
+<app-audit-log-details-modal
+  [log]="store.selectedLog()"
+  [visible]="store.detailsVisible()"
+  [loading]="store.loading()"
+  (visibleChange)="onDetailsClose($event)"
+  (deleteLog)="onDeleteLog($event)"
+/>

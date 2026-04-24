@@ -71,7 +71,6 @@ interface QuotationItem {
 })
 export class CreateQuotationPage implements OnInit {
   private titleService = inject(Title);
-  private guestApi = inject(WarehouseApiService); // just for naming conventions, using warehouseApi next
   private warehouseApi = inject(WarehouseApiService);
   private quotationsApi = inject(QuotationsApiService);
   private addressApi = inject(AddressApiService);
@@ -80,10 +79,10 @@ export class CreateQuotationPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   warehouses = signal<Warehouse[]>([]);
-  regions = signal<Psgc[]>([]);
   provinces = signal<Psgc[]>([]);
   cities = signal<PsgcCityMunicipality[]>([]);
-  regionHasProvinces = signal<boolean>(true);
+  isLoadingProvinces = signal(false);
+  isLoadingCities = signal(false);
 
   ngOnInit(): void {
     this.titleService.setTitle('Create Quotation | Pentacore');
@@ -95,25 +94,30 @@ export class CreateQuotationPage implements OnInit {
         this.warehouses.set(res);
       });
 
-    // Load PSGC regions on init
-    this.addressApi.getRegions()
+    // Load all provinces on init (same pattern as store checkout)
+    this.isLoadingProvinces.set(true);
+    this.addressApi.getProvinces()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          this.regions.set(data);
-          // Disable all dependent fields until region is chosen
-          this.form.get('province')?.disable({ emitEvent: false });
-          this.form.get('city')?.disable({ emitEvent: false });
-          this.form.get('barangay')?.disable({ emitEvent: false });
-          this.form.get('address')?.disable({ emitEvent: false });
+          this.provinces.set(data);
+          this.isLoadingProvinces.set(false);
         },
-        error: () => this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load regions. Please refresh the page.',
-          life: 5000,
-        }),
+        error: () => {
+          this.isLoadingProvinces.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load provinces. Please refresh the page.',
+            life: 5000,
+          });
+        },
       });
+
+    // Pre-load all cities into cache
+    this.addressApi.getCitiesMunicipalities()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
 
     // Check for auto-open query param
     const openSearch = this.route.snapshot.queryParamMap.get('openSearch');
@@ -140,11 +144,9 @@ export class CreateQuotationPage implements OnInit {
     companyName: [''],
     contactNo: ['', [Validators.required, Validators.pattern(/^[0-9]{10,11}$/)]],
     customerEmail: ['', [Validators.email]],
-    address: ['', Validators.required],
-    barangay: ['', Validators.required],
-    city: [null, Validators.required],
-    province: [null, Validators.required],
-    region: [null, Validators.required],
+    addressLine: ['', Validators.required],
+    cityMunicipality: [null as PsgcCityMunicipality | null, Validators.required],
+    province: [null as Psgc | null],
     deliveryCharge: [null, [Validators.required, Validators.min(0)]],
     shippingMethod: [DeliveryMethod.DELIVERY],
     socials: this.fb.array([]),
@@ -163,6 +165,60 @@ export class CreateQuotationPage implements OnInit {
 
   removeSocial(index: number) {
     this.socials.removeAt(index);
+  }
+
+  onProvinceChange(province: Psgc | null): void {
+    // Reset city when province changes
+    this.form.patchValue({ cityMunicipality: null });
+    this.cities.set([]);
+
+    if (!province) {
+      // Load all cities if province is cleared
+      this.isLoadingCities.set(true);
+      this.addressApi.getCitiesMunicipalities()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (data) => {
+            this.cities.set(data);
+            this.isLoadingCities.set(false);
+            this.cdr.detectChanges();
+          },
+          error: () => this.isLoadingCities.set(false),
+        });
+      return;
+    }
+
+    this.isLoadingCities.set(true);
+    this.addressApi.getCitiesMunicipalities(province.code)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.cities.set(data);
+          this.isLoadingCities.set(false);
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.isLoadingCities.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load cities. Please try again.',
+            life: 4000,
+          });
+        },
+      });
+  }
+
+  onCityChange(city: PsgcCityMunicipality | null): void {
+    // Auto-select province when a city is chosen and it carries province info
+    if (city && !this.form.get('province')?.value && city.province) {
+      const matchedProvince = this.provinces().find(
+        (p) => p.name === city.province
+      );
+      if (matchedProvince) {
+        this.form.patchValue({ province: matchedProvince }, { emitEvent: false });
+      }
+    }
   }
 
   onCustomerSelected(customer: GuestCustomerIndexResponse) {
@@ -185,121 +241,61 @@ export class CreateQuotationPage implements OnInit {
       });
     }
 
+    // Populate address fields from the customer's shipping address
     if (customer.customerProfile?.shippingAddress) {
       const addr = customer.customerProfile.shippingAddress;
+      this.form.patchValue({ addressLine: addr.addressLine || '' });
+
       const provinceName = addr.province || '';
       const cityName = addr.cityMunicipality || '';
-      const barangayName = addr.barangay || '';
-      const cleanAddressLine = addr.addressLine || '';
 
-      // Try to match a region then cascade
-      // First, check if the province name matches a known region (NCR case)
-      const matchedRegionByProvince = this.regions().find(
-        (r) => r.name.toLowerCase() === provinceName.toLowerCase()
+      // Match province
+      const matchedProvince = this.provinces().find(
+        (p) => p.name.toLowerCase() === provinceName.toLowerCase()
       );
 
-      if (matchedRegionByProvince) {
-        // NCR-type: province field stored region name as fallback
-        this.form.patchValue({ region: matchedRegionByProvince.code });
-        this._loadRegionCitiesAndMatch(matchedRegionByProvince, cityName, barangayName, cleanAddressLine);
-      } else {
-        // Normal: try to match a region whose provinces include the stored province name
-        // We load all regions and find one that has a province matching provinceName
-        this._restoreNormalAddress(provinceName, cityName, barangayName, cleanAddressLine);
+      if (matchedProvince) {
+        this.form.patchValue({ province: matchedProvince });
+
+        // Load cities for matched province, then match the city
+        this.isLoadingCities.set(true);
+        this.addressApi.getCitiesMunicipalities(matchedProvince.code)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (cities) => {
+              this.cities.set(cities);
+              this.isLoadingCities.set(false);
+              const matchedCity = cities.find(
+                (c) => c.name.toLowerCase() === cityName.toLowerCase()
+              );
+              if (matchedCity) {
+                this.form.patchValue({ cityMunicipality: matchedCity });
+              }
+              this.cdr.detectChanges();
+            },
+            error: () => this.isLoadingCities.set(false),
+          });
+      } else if (cityName) {
+        // Province not matched — try to find the city in all cities
+        this.addressApi.getCitiesMunicipalities()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (cities) => {
+              this.cities.set(cities);
+              const matchedCity = cities.find(
+                (c) => c.name.toLowerCase() === cityName.toLowerCase()
+              );
+              if (matchedCity) {
+                this.form.patchValue({ cityMunicipality: matchedCity });
+                this.onCityChange(matchedCity);
+              }
+              this.cdr.detectChanges();
+            },
+          });
       }
     }
 
     this.onSearchModalHide();
-  }
-
-  /** Restore province → city cascade for non-NCR addresses. */
-  private _restoreNormalAddress(
-    provinceName: string,
-    cityName: string,
-    barangayName: string,
-    addressLine: string
-  ): void {
-    // Attempt to match province across all provinces from any region
-    // by scanning regions one-by-one until we find the province
-    const tryNextRegion = (regionIndex: number): void => {
-      if (regionIndex >= this.regions().length) {
-        // Fallback: patch raw strings
-        this.form.patchValue({ barangay: barangayName, address: addressLine });
-        this.form.get('barangay')?.enable({ emitEvent: false });
-        this.form.get('address')?.enable({ emitEvent: false });
-        return;
-      }
-
-      const region = this.regions()[regionIndex];
-      this.addressApi.getRegionProvinces(region.code).subscribe({
-        next: (provinces) => {
-          const matchedProvince = provinces.find(
-            (p) => p.name.toLowerCase() === provinceName.toLowerCase()
-          );
-
-          if (matchedProvince) {
-            this.form.patchValue({ region: region.code });
-            this.regionHasProvinces.set(true);
-            this.provinces.set(provinces);
-            this.form.get('province')?.enable({ emitEvent: false });
-            this.form.patchValue({ province: matchedProvince.code });
-
-            this.addressApi.getCitiesMunicipalities(matchedProvince.code).subscribe({
-              next: (cities) => {
-                this.cities.set(cities);
-                this.form.get('city')?.enable({ emitEvent: false });
-                const matchedCity = cities.find(
-                  (c) => c.name.toLowerCase() === cityName.toLowerCase()
-                );
-                if (matchedCity) {
-                  this.form.patchValue({ city: matchedCity.code });
-                }
-                this.form.patchValue({ barangay: barangayName, address: addressLine });
-                this.form.get('barangay')?.enable({ emitEvent: false });
-                this.form.get('address')?.enable({ emitEvent: false });
-                this.cdr.detectChanges();
-              },
-            });
-          } else {
-            tryNextRegion(regionIndex + 1);
-          }
-        },
-      });
-    };
-
-    tryNextRegion(0);
-  }
-
-  /** Load cities directly from a region (NCR-type) and match city/barangay. */
-  private _loadRegionCitiesAndMatch(
-    region: Psgc,
-    cityName: string,
-    barangayName: string,
-    addressLine: string
-  ): void {
-    this.regionHasProvinces.set(false);
-    this.provinces.set([]);
-    this.form.get('province')?.disable({ emitEvent: false });
-    this.form.patchValue({ province: null });
-    this.form.get('province')?.clearValidators();
-    this.form.get('province')?.updateValueAndValidity({ emitEvent: false });
-
-    this.addressApi.getRegionCitiesMunicipalities(region.code).subscribe({
-      next: (cities) => {
-        this.cities.set(cities);
-        this.form.get('city')?.enable({ emitEvent: false });
-        const matchedCity = cities.find(
-          (c) => c.name.toLowerCase() === cityName.toLowerCase()
-        );
-        if (matchedCity) {
-          this.form.patchValue({ city: matchedCity.code });
-        }
-        this.form.patchValue({ barangay: barangayName, address: addressLine });
-        this.form.get('barangay')?.enable({ emitEvent: false });
-        this.form.get('address')?.enable({ emitEvent: false });
-        this.cdr.detectChanges();
-      },
-    });
   }
 
   onSearchModalHide() {
@@ -307,117 +303,6 @@ export class CreateQuotationPage implements OnInit {
   }
 
   items = signal<QuotationItem[]>([]);
-
-  onRegionChange(regionCode: string | null): void {
-    // Reset all dependent fields
-    this.form.patchValue({ province: null, city: null, barangay: '', address: '' });
-    this.provinces.set([]);
-    this.cities.set([]);
-
-    const provinceCtrl = this.form.get('province');
-    const cityCtrl = this.form.get('city');
-    const barangayCtrl = this.form.get('barangay');
-    const addressCtrl = this.form.get('address');
-
-    cityCtrl?.disable({ emitEvent: false });
-    barangayCtrl?.disable({ emitEvent: false });
-    addressCtrl?.disable({ emitEvent: false });
-
-    if (!regionCode) {
-      provinceCtrl?.disable({ emitEvent: false });
-      this.regionHasProvinces.set(true);
-      return;
-    }
-
-    this.addressApi.getRegionProvinces(regionCode)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (provinces) => {
-          if (provinces.length > 0) {
-            // Normal region: has provinces
-            this.regionHasProvinces.set(true);
-            this.provinces.set(provinces);
-            provinceCtrl?.setValidators(Validators.required);
-            provinceCtrl?.enable({ emitEvent: false });
-          } else {
-            // NCR-type: no provinces — load cities directly from region
-            this.regionHasProvinces.set(false);
-            this.provinces.set([]);
-            provinceCtrl?.clearValidators();
-            provinceCtrl?.disable({ emitEvent: false });
-            provinceCtrl?.updateValueAndValidity({ emitEvent: false });
-
-            this.addressApi.getRegionCitiesMunicipalities(regionCode)
-              .pipe(takeUntilDestroyed(this.destroyRef))
-              .subscribe({
-                next: (cities) => {
-                  this.cities.set(cities);
-                  cityCtrl?.enable({ emitEvent: false });
-                  this.cdr.detectChanges();
-                },
-                error: () => this.messageService.add({
-                  severity: 'error', summary: 'Error',
-                  detail: 'Failed to load cities. Please try again.', life: 4000,
-                }),
-              });
-          }
-          this.cdr.detectChanges();
-        },
-        error: () => this.messageService.add({
-          severity: 'error', summary: 'Error',
-          detail: 'Failed to load region data. Please try again.', life: 4000,
-        }),
-      });
-  }
-
-  onProvinceChange(provinceCode: string | null): void {
-    this.form.patchValue({ city: null, barangay: '', address: '' });
-    this.cities.set([]);
-
-    const cityCtrl = this.form.get('city');
-    const barangayCtrl = this.form.get('barangay');
-    const addressCtrl = this.form.get('address');
-
-    cityCtrl?.disable({ emitEvent: false });
-    barangayCtrl?.disable({ emitEvent: false });
-    addressCtrl?.disable({ emitEvent: false });
-
-    if (!provinceCode) return;
-
-    this.addressApi.getCitiesMunicipalities(provinceCode)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => {
-          this.cities.set(data);
-          cityCtrl?.enable({ emitEvent: false });
-          this.cdr.detectChanges();
-        },
-        error: () => this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load cities. Please try again.',
-          life: 4000,
-        }),
-      });
-  }
-
-  onCityChange(cityCode: string | null): void {
-    this.form.patchValue({ barangay: '', address: '' });
-
-    const barangayCtrl = this.form.get('barangay');
-    const addressCtrl = this.form.get('address');
-
-    if (!cityCode) {
-      barangayCtrl?.disable({ emitEvent: false });
-      addressCtrl?.disable({ emitEvent: false });
-      return;
-    }
-
-    // Barangay and address are free-text — just unlock them
-    barangayCtrl?.enable({ emitEvent: false });
-    addressCtrl?.enable({ emitEvent: false });
-    this.cdr.detectChanges();
-  }
 
   onFulfillmentSelected(selection: FulfillmentSelection) {
     if (selection.method === 'pickup') {
@@ -429,9 +314,6 @@ export class CreateQuotationPage implements OnInit {
       this.form.get('deliveryCharge')?.setValue(0);
       this.form.get('deliveryCharge')?.updateValueAndValidity();
     } else {
-      // Only update the shipping method — do NOT overwrite the structured
-      // address fields (address, barangay, city, province) with the
-      // concatenated label string from the modal.
       this.form.patchValue({
         shippingMethod: DeliveryMethod.DELIVERY,
       });
@@ -449,18 +331,16 @@ export class CreateQuotationPage implements OnInit {
   }
 
   customerSuggestions: string[] = [];
-  salesManagerOptions = ['John Smith', 'Maria Santos', 'Carlos Reyes', 'Anna Cruz', 'Robert Lim'];
 
   get currentFormAddress(): { addressLine: string; cityMunicipality: string; province: string } | null {
     const rawVal = this.form.getRawValue();
-    if (!rawVal.address && !rawVal.city && !rawVal.province && !rawVal.region) return null;
-    const selectedCity = this.cities().find((c) => c.code === rawVal.city);
-    const selectedProvince = this.provinces().find((p) => p.code === rawVal.province);
-    const selectedRegion = this.regions().find((r) => r.code === rawVal.region);
+    const city = rawVal.cityMunicipality as PsgcCityMunicipality | null;
+    const province = rawVal.province as Psgc | null;
+    if (!rawVal.addressLine && !city && !province) return null;
     return {
-      addressLine: rawVal.address || '',
-      cityMunicipality: selectedCity?.name ?? rawVal.city ?? '',
-      province: selectedProvince?.name ?? selectedRegion?.name ?? rawVal.province ?? '',
+      addressLine: rawVal.addressLine || '',
+      cityMunicipality: city?.name ?? '',
+      province: province?.name ?? '',
     };
   }
 
@@ -491,6 +371,7 @@ export class CreateQuotationPage implements OnInit {
       c.toLowerCase().includes(event.query.toLowerCase())
     );
   }
+
   onItemAdded(item: SelectedItem) {
     this.items.update(prev => [
       ...prev,
@@ -545,7 +426,6 @@ export class CreateQuotationPage implements OnInit {
     this.showCreateCustomerDialog = true;
     this.showSearchModal.set(false);
   }
-
 
   onBack() {
     if (!this.form.dirty && this.items().length === 0) {
@@ -606,18 +486,12 @@ export class CreateQuotationPage implements OnInit {
     }
 
     const rawVal = this.form.getRawValue();
+    const selectedCity = rawVal.cityMunicipality as PsgcCityMunicipality | null;
+    const selectedProvince = rawVal.province as Psgc | null;
 
-    // Province: use selected province name, or fall back to region name for NCR-type regions
-    const selectedProvince = this.provinces().find((p) => p.code === rawVal.province);
-    const selectedRegion = this.regions().find((r) => r.code === rawVal.region);
-    const provinceName = selectedProvince?.name ?? selectedRegion?.name ?? rawVal.province ?? '';
-
-    // Resolve city code → name
-    const selectedCity = this.cities().find((c) => c.code === rawVal.city);
-    const cityName = selectedCity?.name ?? rawVal.city ?? '';
-
-    const barangayName = rawVal.barangay ?? '';
-    const addressLine = rawVal.address ?? '';
+    const cityName = selectedCity?.name ?? '';
+    const provinceName = selectedProvince?.name ?? '';
+    const addressLine = rawVal.addressLine ?? '';
 
     rawVal.socials.forEach((s: SocialFormValue, index: number) => {
        if (s.platform) {
@@ -631,10 +505,9 @@ export class CreateQuotationPage implements OnInit {
     const req: QuotationCreateRequest = {
       customerId: normalizedVal.customerProfile,
       warehouseId: normalizedVal.warehouseId,
-      shippingAddress: `${addressLine}, ${barangayName}, ${cityName}, ${provinceName}`,
-      billingAddress: `${addressLine}, ${barangayName}, ${cityName}, ${provinceName}`,
+      shippingAddress: [addressLine, cityName, provinceName].filter(Boolean).join(', '),
+      billingAddress: [addressLine, cityName, provinceName].filter(Boolean).join(', '),
       addressLine: addressLine,
-      barangay: barangayName,
       cityMunicipality: cityName,
       province: provinceName,
       customerEmail: normalizedVal.customerEmail || undefined,

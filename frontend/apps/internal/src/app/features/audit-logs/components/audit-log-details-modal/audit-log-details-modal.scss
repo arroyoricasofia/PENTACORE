@@ -1,0 +1,105 @@
+::ng-deep .audit-details-dialog {
+  .p-dialog-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--p-grey-100);
+
+    .p-dialog-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--p-black-50);
+    }
+  }
+
+  .p-dialog-content {
+    padding: 1.25rem;
+  }
+}
+
+.detailsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.detailItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  &.full {
+    grid-column: 1 / -1;
+  }
+}
+
+.detailLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--p-black-50);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.detailValue {
+  font-size: 0.875rem;
+  color: var(--p-text-color, #1a1a1a);
+  word-break: break-all;
+
+  &.small {
+    font-size: 0.8rem;
+    color: var(--p-black-50);
+  }
+
+  &.actorId {
+    font-family: monospace;
+    font-size: 0.8rem;
+  }
+}
+
+.jsonSection {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.jsonBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.jsonLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--p-black-50);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.jsonPre {
+  background: var(--p-grey-50, #f5f5f5);
+  border: 1px solid var(--p-grey-100);
+  border-radius: var(--p-border-radius-sm, 4px);
+  padding: 0.75rem 1rem;
+  font-size: 0.8rem;
+  font-family: monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin: 0;
+  max-height: 150px;
+  overflow-y: auto;
+  color: var(--p-black-50);
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--p-grey-100);
+}

@@ -11,7 +11,7 @@ export default class CategoriesController {
   constructor(protected categories: CategoriesService) {}
 
   async index({ logger, response }: HttpContext) {
-    logger.info('Fetching all categories')
+    logger.trace('Fetching all categories')
     const categories = await this.categories.fetchAllCategories()
     return response.ok(categories)
   }

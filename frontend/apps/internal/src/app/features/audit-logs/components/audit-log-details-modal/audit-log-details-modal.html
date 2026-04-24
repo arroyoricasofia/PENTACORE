@@ -1,0 +1,71 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  [modal]="true"
+  [style]="{ width: '600px' }"
+  header="Audit Log Details"
+  styleClass="audit-details-dialog"
+>
+  @if (log) {
+    <div class="detailsBody">
+      <div class="detailsGrid">
+        <div class="detailItem">
+          <span class="detailLabel">Event</span>
+          <span class="detailValue">{{ log.event }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Auditable Type</span>
+          <span class="detailValue">{{ log.auditableType }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Auditable ID</span>
+          <span class="detailValue">{{ log.auditableId ?? '—' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Actor Type</span>
+          <span class="detailValue">{{ log.actorType ?? '—' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Actor ID</span>
+          <span class="detailValue actorId">{{ log.actorId ?? '—' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">IP Address</span>
+          <span class="detailValue">{{ log.ipAddress ?? '—' }}</span>
+        </div>
+        <div class="detailItem full">
+          <span class="detailLabel">User Agent</span>
+          <span class="detailValue small">{{ log.userAgent ?? '—' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Timestamp</span>
+          <span class="detailValue">{{ log.createdAt | date: 'medium' }}</span>
+        </div>
+      </div>
+
+      <div class="jsonSection">
+        <div class="jsonBlock">
+          <span class="jsonLabel">Old Values</span>
+          <pre class="jsonPre">{{ formatJson(log.oldValues) }}</pre>
+        </div>
+        <div class="jsonBlock">
+          <span class="jsonLabel">New Values</span>
+          <pre class="jsonPre">{{ formatJson(log.newValues) }}</pre>
+        </div>
+      </div>
+    </div>
+  }
+
+  <ng-template #footer>
+    <div class="modalFooter">
+      <p-button label="Close" severity="secondary" [outlined]="true" (click)="close()" />
+      <p-button
+        label="Delete Log"
+        severity="danger"
+        icon="pi pi-trash"
+        [loading]="loading"
+        (click)="onDelete()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

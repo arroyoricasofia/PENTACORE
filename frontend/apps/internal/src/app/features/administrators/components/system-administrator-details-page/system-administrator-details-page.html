@@ -1,0 +1,112 @@
+<p-toast />
+<p-confirmDialog />
+
+<div class="detailsWrapper">
+  <!-- Back Navigation -->
+  <div class="detailsNav">
+    <p-button
+      icon="pi pi-arrow-left"
+      label="Back to Administrators"
+      variant="text"
+      severity="secondary"
+      (click)="goBack()"
+    />
+  </div>
+
+  @if (store.detailsLoading()) {
+    <div class="detailsCard">
+      <div class="detailsSkeleton">
+        <p-skeleton height="1.5rem" width="40%" styleClass="mb-3" />
+        <p-skeleton height="1rem" width="60%" styleClass="mb-2" />
+        <p-skeleton height="1rem" width="50%" styleClass="mb-2" />
+        <p-skeleton height="1rem" width="45%" />
+      </div>
+    </div>
+  } @else if (store.error()) {
+    <p-message severity="error" [text]="store.error()!" />
+  } @else if (store.selectedAdmin()) {
+    <div class="detailsCard">
+      <div class="detailsCardHeader">
+        <div class="adminIdentity">
+          <div class="adminAvatar">
+            <i class="pi pi-user"></i>
+          </div>
+          <div class="adminMeta">
+            <h1 class="adminName">
+              {{ store.selectedAdmin()!.firstName }} {{ store.selectedAdmin()!.lastName }}
+            </h1>
+            <span class="adminEmail">{{ store.selectedAdmin()!.email }}</span>
+          </div>
+        </div>
+        <div class="detailsActions">
+          <p-button
+            icon="pi pi-key"
+            label="Reset Password"
+            severity="secondary"
+            [outlined]="true"
+            (click)="onResetPassword()"
+            [loading]="store.detailsLoading()"
+          />
+          <p-button
+            icon="pi pi-trash"
+            label="Delete Administrator"
+            severity="danger"
+            (click)="onDelete()"
+          />
+        </div>
+      </div>
+
+      <div class="detailsGrid">
+        <div class="detailItem">
+          <span class="detailLabel">First Name</span>
+          <span class="detailValue">{{ store.selectedAdmin()!.firstName ?? '—' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Last Name</span>
+          <span class="detailValue">{{ store.selectedAdmin()!.lastName ?? '—' }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Email Address</span>
+          <span class="detailValue">{{ store.selectedAdmin()!.email }}</span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Date Added</span>
+          <span class="detailValue">
+            {{ (store.selectedAdmin()!.createdAt | date:'MMMM d, y, h:mm a') || '—' }}
+          </span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Last Login</span>
+          <span class="detailValue">
+            {{ (store.selectedAdmin()!.lastLoginAt | date:'MMMM d, y, h:mm a') || 'Never' }}
+          </span>
+        </div>
+        <div class="detailItem">
+          <span class="detailLabel">Administrator ID</span>
+          <span class="detailValue mono">{{ store.selectedAdmin()!.id }}</span>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Reset Password Reveal Dialog -->
+<p-dialog
+  [(visible)]="showPasswordDialog"
+  [modal]="true"
+  [style]="{ width: '420px' }"
+  header="New Temporary Password"
+  (onHide)="closePasswordDialog()"
+>
+  <div class="passwordReveal">
+    <p class="passwordNote">
+      A new temporary password has been generated. Share this securely — it will not be shown again.
+    </p>
+    <div class="passwordBox">
+      <code class="passwordValue">{{ store.generatedPassword() }}</code>
+    </div>
+  </div>
+  <ng-template #footer>
+    <p-button label="Done" severity="primary" (click)="closePasswordDialog()" />
+  </ng-template>
+</p-dialog>

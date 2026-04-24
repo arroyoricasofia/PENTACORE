@@ -175,9 +175,9 @@
 
     @if (meta()) {
       <p-paginator
-        [rows]="meta()!.perPage"
+        [rows]="pageSize"
         [totalRecords]="meta()!.total"
-        [first]="(meta()!.currentPage - 1) * meta()!.perPage"
+        [first]="(currentPage - 1) * pageSize"
         (onPageChange)="onPageChange($event)"
         styleClass="adjustmentsPaginator"
       />

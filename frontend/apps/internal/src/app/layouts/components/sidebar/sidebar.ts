@@ -73,11 +73,6 @@ export class Sidebar {
           icon: 'pi pi-fw pi-cog',
           routerLink: '/system-settings',
         },
-        {
-          label: 'Facebook Pages',
-          icon: 'pi pi-fw pi-facebook',
-          routerLink: '/facebook-pages',
-        },
       ],
     },
   ];
