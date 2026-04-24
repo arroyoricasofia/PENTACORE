@@ -414,7 +414,6 @@ export class ProductListingPage implements OnInit {
 
   onUploadImage(): void {
     // TODO: wire up file upload / image API
-    console.log('Upload image');
   }
 
   formatPrice(price: number | null | undefined): string {

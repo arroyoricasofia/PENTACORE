@@ -213,7 +213,6 @@ export class ProductsPage implements OnInit {
   }
 
   onCreateProduct(): void {
-    console.log('Create Product clicked');
     this.router.navigate(['/product/create']);
   }
 
@@ -224,7 +223,6 @@ export class ProductsPage implements OnInit {
   }
 
   onViewDetails(product: Product): void {
-    console.log('View details:', product.id);
     this.router.navigate([`/product/${product.slug}/details`], { queryParams: { id: product.id } });
   }
 

@@ -188,7 +188,6 @@ export class EventDetailsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        console.log('Deleting event with ID:', currentEvent.id);
         this.eventApi.delete(currentEvent.id).subscribe({
           next: () => {
             this.messageService.add({

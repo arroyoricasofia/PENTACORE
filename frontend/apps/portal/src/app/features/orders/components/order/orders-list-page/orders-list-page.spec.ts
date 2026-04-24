@@ -25,19 +25,14 @@ describe('OrdersListPage', () => {
       currentPage: signal(1),
       lastPage: signal(1),
       load: () => {
-        console.log('load called');
       },
       setSearch: () => {
-        console.log('setSearch called');
       },
       setStatus: () => {
-        console.log('setStatus called');
       },
       setPage: () => {
-        console.log('setPage called');
       },
       resetFilters: () => {
-        console.log('resetFilters called');
       },
     };
 

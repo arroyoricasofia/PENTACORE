@@ -356,7 +356,6 @@ export class CreateProduct implements OnInit {
       variations: this.variations.map(v => Object.values(v.attrValues) as number[])
     };
 
-    console.log('Sending Product Create Payload:', payload);
 
     this.isSubmitting = true;
     this.creationErrorMessage = null;

@@ -130,10 +130,8 @@ export const OrdersDashboardStore = signalStore(
           tap(() => patchState(store, { isLoadingConversations: true })),
           switchMap(() => {
             // Initial Load
-            console.log('[Dashboard] Triggering getConversations API call...');
             return api.getConversations({ page: 1, unreadOnly: true, withLatestMessage: true }).pipe(
               tap((res) => {
-                console.log('[Dashboard] API Response Received:', res);
                 patchState(store, { 
                   conversations: res?.data || [], 
                   isLoadingConversations: false 
@@ -185,10 +183,8 @@ export const OrdersDashboardStore = signalStore(
                     } else {
                       // It's a brand new conversation, or an old one that is now newly unread
                       if (message.direction === MessageDirection.INBOUND) {
-                        console.log('[Dashboard] Brand new inbound SSE message received. Refetching list...');
                         // Refetch fully to secure customer/facebookPage data perfectly
                         api.getConversations({ page: 1, unreadOnly: true, withLatestMessage: true }).subscribe(res => {
-                          console.log('[Dashboard] Refetch response:', res);
                           patchState(store, { conversations: res?.data || [] });
                         });
                       }

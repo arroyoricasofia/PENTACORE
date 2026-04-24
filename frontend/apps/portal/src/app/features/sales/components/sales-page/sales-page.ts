@@ -90,7 +90,6 @@ export class SalesPage implements OnInit {
     })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe((data) => {
-        console.log('Sales Dashboard API Response:', data);
         this.updateKpiCards(data.summary);
         this.products.set([]);
         this.totalRecords = 0;

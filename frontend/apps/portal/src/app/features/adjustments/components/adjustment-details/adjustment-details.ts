@@ -138,7 +138,6 @@ export class AdjustmentDetails implements OnInit {
     
     this.adjustmentApi.get(id).subscribe({
       next: (adjustment) => {
-        console.log('Fetched Adjustment Details:', adjustment);
         this.adjustment.set(adjustment as AdjustmentWithItems);
         this.isLoading.set(false);
         this.cdr.detectChanges();

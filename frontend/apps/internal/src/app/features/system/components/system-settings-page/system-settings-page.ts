@@ -35,13 +35,11 @@ export class SystemSettingsPage implements OnInit {
 
   saveShopConfig() {
     if (this.shopConfigForm.valid) {
-      console.log('Saving Shop Config:', this.shopConfigForm.value);
     }
   }
 
   saveErpConfig() {
     if (this.erpConfigForm.valid) {
-      console.log('Saving ERP Config:', this.erpConfigForm.value);
     }
   }
 
@@ -50,7 +48,6 @@ export class SystemSettingsPage implements OnInit {
       'Are you sure you want to reset the system? This action cannot be undone.',
     );
     if (confirmReset) {
-      console.log('System reset triggered');
       this.shopConfigForm.reset();
       this.erpConfigForm.reset();
     }

@@ -220,7 +220,6 @@ export class AddEmployeeDialog implements OnChanges {
     this.accountsApi.create(dto).subscribe({
       next: (response: User & { password?: string }) => {
         this.submitting.set(false);
-        console.log('Employee API response:', response);
         const pwd = response.password || 'No password found in response';
         this.generatedPassword.set(pwd);
         this.isCreated.set(true);
@@ -242,7 +241,6 @@ export class AddEmployeeDialog implements OnChanges {
     this.accountsApi.resetPassword(data.id).subscribe({
       next: (res: { password: string }) => {
         this.submitting.set(false);
-        console.log('Reset Password API response:', res);
         this.generatedPassword.set(res.password);
       },
       error: (err: { error?: { message?: string } }) => {

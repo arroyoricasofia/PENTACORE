@@ -83,8 +83,6 @@ export class WarehouseDetailsPage implements OnInit {
     this.apiError = null;
     this.warehouseApi.getById(id).subscribe({
       next: (response: { warehouse: Warehouse; staff: UserWithPivot[] }) => {
-        console.log('Warehouse details response:', response);
-
         const w = response.warehouse;
         const staff = (response.staff || []) as UserWithPivot[];
 

@@ -63,7 +63,6 @@ export class DatabasePage implements OnInit {
 
   onRestore(file: string) {
     if (confirm(`Do you want to restore the database using ${file}?`)) {
-      console.log(`Restoring ${file}...`);
       alert(`Restoring from ${file}. The system will restart shortly.`);
     }
   }

@@ -421,7 +421,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   onDownloadReceipt(releaseId: string): void {
     const history = this.releaseHistory.find((h) => h.id === releaseId);
     const fileName = history?.releaseName || `Release-${releaseId}`;
-    console.log('[ReleasingDetailsPage] Downloading receipt', { releaseId, fileName });
 
     this.apiService.downloadPdf(releaseId).subscribe((blob) => {
       if (!blob.size) {
@@ -446,8 +445,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   onPrintReceipt(releaseId: string): void {
-    console.log('[ReleasingDetailsPage] Initiating print for release ID:', releaseId);
-
     this.apiService.downloadPdf(releaseId).subscribe((blob) => {
       if (!blob.size) {
         this.messageService.add({

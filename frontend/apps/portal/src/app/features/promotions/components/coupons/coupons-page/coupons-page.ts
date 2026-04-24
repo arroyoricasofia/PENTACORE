@@ -70,7 +70,6 @@ export class CouponsPage implements OnInit {
     this.apiError = null;
     this.couponApi.getAll({ query, page: 1, pageSize: 50 }).subscribe({
       next: (res) => {
-        console.log('Raw coupons response:', res);
         this.coupons = res.coupons ?? [];
         this.totalRecords = res.meta?.total || 0;
         this.filteredCoupons = [...this.coupons];
