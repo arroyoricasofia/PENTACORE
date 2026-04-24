@@ -10,6 +10,10 @@ const limiterConfig = defineConfig({
      */
     database: stores.database({
       tableName: 'rate_limits',
+      connectionName: 'postgres',
+      dbName: 'Pentacore',
+      schemaName: 'public',
+      clearExpiredByTimeout: false,
     }),
 
     /**

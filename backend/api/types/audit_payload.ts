@@ -3,7 +3,7 @@
 export interface AuditPayload {
   event: string
   auditableType: string
-  auditableId?: number
+  auditableId?: string
   oldValues?: Record<string, unknown>
   newValues?: Record<string, unknown>
   ctx?: HttpContext

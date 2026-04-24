@@ -11,6 +11,7 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import transmit from '@adonisjs/transmit/services/main'
+import { authThrottle, paymentThrottle, rootThrottle, throttle } from '#start/limiter'
 
 // Register SSE endpoints: /__transmit/events, /__transmit/subscribe, /__transmit/unsubscribe
 transmit.registerRoutes()
@@ -20,15 +21,17 @@ router.get('releasing/queue/stream/:id', [controllers.CustomerOrderReleases, 'st
 router.get('releasing/queue/:id', [controllers.CustomerOrderReleases, 'getQueue'])
 
 // Auth (public)
-router.post('/register', [controllers.Auth, 'register'])
-router.post('/employee/login', [controllers.Auth, 'employeeLogin'])
-router.post('/customer/login', [controllers.Auth, 'customerLogin'])
-router.post('/root/login', [controllers.Auth, 'rootLogin'])
-router.post('/restore/:id', [controllers.Auth, 'restore'])
-router.get('/auth/status', [controllers.Auth, 'status'])
-router.get('/csrf-token', async ({ response }) => {
-  return response.noContent()
-})
+router.post('/register', [controllers.Auth, 'register']).use(authThrottle)
+router.post('/employee/login', [controllers.Auth, 'employeeLogin']).use(authThrottle)
+router.post('/customer/login', [controllers.Auth, 'customerLogin']).use(authThrottle)
+router.post('/root/login', [controllers.Auth, 'rootLogin']).use(rootThrottle)
+router.post('/restore/:id', [controllers.Auth, 'restore']).use(throttle)
+router.get('/auth/status', [controllers.Auth, 'status']).use(throttle)
+router
+  .get('/csrf-token', async ({ response }) => {
+    return response.noContent()
+  })
+  .use(throttle)
 
 // Webhooks (public)
 router.post('/webhooks/xendit', [controllers.XenditWebhooks, 'receive'])
@@ -36,21 +39,37 @@ router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
 
 // Categories (public)
-router.get('categories', [controllers.Categories, 'index'])
-router.get('categories/:id', [controllers.Categories, 'show']).where('id', /^[0-9]+$/)
-router.get('categories/:slug', [controllers.Categories, 'showBySlug']).where('slug', /^[a-z0-9-]+$/)
-router.get('categories/:category_id/sub-categories', [controllers.SubCategories, 'index'])
+router.get('categories', [controllers.Categories, 'index']).use(throttle)
+router
+  .get('categories/:id', [controllers.Categories, 'show'])
+  .where('id', /^[0-9]+$/)
+  .use(throttle)
+router
+  .get('categories/:slug', [controllers.Categories, 'showBySlug'])
+  .where('slug', /^[a-z0-9-]+$/)
+  .use(throttle)
+router
+  .get('categories/:category_id/sub-categories', [controllers.SubCategories, 'index'])
+  .use(throttle)
 
 // Products (public)
-router.get('products', [controllers.Products, 'index'])
-router.get('products/:id', [controllers.Products, 'show']).where('id', /^[0-9]+$/)
-router.get('products/:slug', [controllers.Products, 'showBySlug']).where('slug', /^[a-z0-9-]+$/)
-router.get('products/:product_id/variations', [controllers.Variations, 'index'])
-router.get('products/:product_id/variations/:id', [controllers.Variations, 'show'])
+router.get('products', [controllers.Products, 'index']).use(throttle)
+router
+  .get('products/:id', [controllers.Products, 'show'])
+  .where('id', /^[0-9]+$/)
+  .use(throttle)
+router
+  .get('products/:slug', [controllers.Products, 'showBySlug'])
+  .where('slug', /^[a-z0-9-]+$/)
+  .use(throttle)
+router.get('products/:product_id/variations', [controllers.Variations, 'index']).use(throttle)
+router.get('products/:product_id/variations/:id', [controllers.Variations, 'show']).use(throttle)
 
 // Variations Stock (public)
-router.get('variations/stock', [controllers.Variations, 'getStocks'])
-router.post('variations/pickup-availability', [controllers.Variations, 'pickupAvailability'])
+router.get('variations/stock', [controllers.Variations, 'getStocks']).use(throttle)
+router
+  .post('variations/pickup-availability', [controllers.Variations, 'pickupAvailability'])
+  .use(throttle)
 
 // Auth (requires session)
 router
@@ -255,7 +274,8 @@ router
     router
       .resource('customer-orders', controllers.CustomerOrders)
       .apiOnly()
-      .only(['index', 'store', 'show', 'update'])
+      .only(['index', 'show', 'update'])
+    router.post('customer-orders', [controllers.CustomerOrders, 'store']).use(paymentThrottle)
     router.patch('customer-orders/:id/cancel-request', [
       controllers.CustomerOrders,
       'cancelRequest',
@@ -409,3 +429,4 @@ router
     router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
   })
   .use(middleware.auth())
+  .use(throttle)

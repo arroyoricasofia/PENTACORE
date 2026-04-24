@@ -198,7 +198,7 @@ export class AuditLogSchema extends BaseModel {
   @column()
   declare auditableType: string
   @column()
-  declare auditableId: bigint | number | null
+  declare auditableId: string | null
   @column()
   declare actorId: string | null
   @column()

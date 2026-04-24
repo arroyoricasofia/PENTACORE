@@ -191,6 +191,9 @@ export type ScannedRoutes = {
     'refund_requests.items.store': { paramsTuple: [ParamValue]; params: {'refund_request_id': ParamValue} }
     'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
     'refund_requests.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
+    'audit_logs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'audit_logs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
     'notifications.mark_as_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -206,6 +209,11 @@ export type ScannedRoutes = {
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'system_administrators.index': { paramsTuple?: []; params?: {} }
+    'system_administrators.store': { paramsTuple?: []; params?: {} }
+    'system_administrators.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'system_administrators.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'system_admins.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }
     'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -313,12 +321,16 @@ export type ScannedRoutes = {
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.index': { paramsTuple?: []; params?: {} }
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
+    'audit_logs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
     'wallets.index': { paramsTuple?: []; params?: {} }
     'payment_approvals.index': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'system_administrators.index': { paramsTuple?: []; params?: {} }
+    'system_administrators.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
     'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -401,12 +413,16 @@ export type ScannedRoutes = {
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.index': { paramsTuple?: []; params?: {} }
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'audit_logs.index': { paramsTuple?: []; params?: {} }
+    'audit_logs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
     'wallets.index': { paramsTuple?: []; params?: {} }
     'payment_approvals.index': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'system_administrators.index': { paramsTuple?: []; params?: {} }
+    'system_administrators.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
     'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -477,6 +493,7 @@ export type ScannedRoutes = {
     'wallets.top_up': { paramsTuple?: []; params?: {} }
     'wallets.withdraw': { paramsTuple?: []; params?: {} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
+    'system_administrators.store': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }
     'events.store': { paramsTuple?: []; params?: {} }
     'point_settings.store': { paramsTuple?: []; params?: {} }
@@ -559,6 +576,7 @@ export type ScannedRoutes = {
     'notifications.mark_all_as_read': { paramsTuple?: []; params?: {} }
     'payment_approvals.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'system_admins.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'events.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -624,8 +642,10 @@ export type ScannedRoutes = {
     'cart.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
+    'audit_logs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'system_administrators.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'events.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'point_settings.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
