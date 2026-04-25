@@ -47,7 +47,7 @@
                 [src]="'assets/icons/card-' + transaction.paymentNetwork + '.png'"
                 [alt]="transaction.paymentNetwork"
                 class="payment-logo"
-                onerror="this.style.display = 'none'"
+                (error)="$any($event.target).style.display = 'none'"
               />
             }
           </span>

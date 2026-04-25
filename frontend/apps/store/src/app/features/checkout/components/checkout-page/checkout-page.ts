@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, linkedSignal, OnInit, signal, untracked } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { CommonModule, Location, NgOptimizedImage } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -92,7 +92,8 @@ export interface PaymentMethodProp {
     ProgressSpinnerModule,
     TooltipModule,
     InputTextModule,
-    SelectModule
+    SelectModule,
+    NgOptimizedImage
   ],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -104,6 +105,7 @@ export class CheckoutPage implements OnInit {
 
   protected cartStore = inject(CartStore);
   protected checkoutStore = inject(CheckoutStore);
+  selectedAddress = this.checkoutStore.shippingAddress;
   private authService = inject(AuthService);
 
   readonly DeliveryMethod = DeliveryMethod;

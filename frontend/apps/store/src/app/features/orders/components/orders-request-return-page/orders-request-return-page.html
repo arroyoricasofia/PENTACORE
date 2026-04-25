@@ -74,7 +74,7 @@
                     'https://placehold.co/80x80?text=IMG'
                   "
                   alt="product"
-                  onerror="this.src = 'https://placehold.co/80x80?text=IMG'"
+                  (error)="$any($event.target).src = 'https://placehold.co/80x80?text=IMG'"
                 />
                 <div class="details">
                   <p class="p-name">{{ item.variation?.product?.name }}</p>

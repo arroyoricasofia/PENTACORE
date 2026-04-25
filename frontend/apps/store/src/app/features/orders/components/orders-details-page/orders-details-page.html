@@ -55,7 +55,7 @@
             [src]="item.variation?.image?.imageUrl || item.variation?.product?.thumbnail?.imageUrl || item.variation?.product?.images?.[0]?.imageUrl || 'assets/images/placeholder.png'" 
             alt="Product Image" 
             class="product-img" 
-            onerror="this.src = 'assets/images/placeholder.png'"
+            (error)="$any($event.target).src = 'assets/images/placeholder.png'"
           />
 
           <div class="product-details">
@@ -111,8 +111,8 @@
         <p>{{ order.customerEmail }}</p>
         <p>{{ order.customerPhone }}</p>
         <div class="shipping-info" style="margin-top: 1rem;">
-          <h4 style="margin: 0; font-size: 0.9rem; color: #666;">Shipping Address</h4>
-          <p style="margin: 0.2rem 0;">{{ order.shippingAddress }}</p>
+          <h4 style="margin: 0; font-size: 0.9rem; color: var(--p-grey-600);">Shipping Address</h4>
+          <p style="margin: 0.2rem 0; font-size: 0.875rem;">{{ order.shippingAddress }}</p>
         </div>
       </div>
 
@@ -134,7 +134,7 @@
               [link]="true" 
               severity="danger" 
               (onClick)="onRequestRefund()"
-              styleClass="p-0"
+              class="p-0"
             />
           </div>
         }

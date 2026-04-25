@@ -52,7 +52,7 @@
                 <p-skeleton width="100px" height="100px"></p-skeleton>
               </div>
               <div class="col-content">
-                <p-skeleton width="60%" height="1.2rem" styleClass="mb-2"></p-skeleton>
+                <p-skeleton width="60%" height="1.2rem" class="mb-2"></p-skeleton>
                 <div class="specs-grid">
                   <p-skeleton width="30%" height="1rem"></p-skeleton>
                   <p-skeleton width="30%" height="1rem"></p-skeleton>
@@ -72,19 +72,19 @@
                 <span class="checkmark"></span>
               </label>
             </div>
-  
+
               <div class="col-image">
                 <div class="image-frame">
                   <img [src]="item.imageUrl" [alt]="item.name" />
                 </div>
               </div>
-  
+
               <div class="col-content">
                 <div class="info-header">
                   <h3>{{ item.name }}</h3>
                   <span class="price-ea">Php {{ item.price | number: '1.2-2' }}</span>
                 </div>
-  
+
                 <div class="specs-grid">
                   @for (spec of item.specs; track spec.label) {
                     <div class="spec-unit">
@@ -93,7 +93,7 @@
                     </div>
                   }
                 </div>
-  
+
                 <div class="qty-bar">
                   <button (click)="store.decrement(item.id)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">-</button>
                   <input
@@ -122,14 +122,14 @@
             <span>Subtotal ({{ store.selectedCount() }} items)</span>
             <span class="total-val">₱ {{ store.subtotal() | number: '1.2-2' }}</span>
           }
-        </div>        
-        <p-button 
-          class="checkout-button" 
-          label="Proceed to Checkout" 
-          (click)="navigateToCheckout()" 
-          [disabled]="store.selectedCount() === 0 || store.isAnythingUpdating()" 
-          [loading]="store.isAnythingUpdating()" 
-          severity="primary" 
+        </div>
+        <p-button
+          class="checkout-button"
+          label="Proceed to Checkout"
+          (click)="navigateToCheckout()"
+          [disabled]="store.selectedCount() === 0 || store.isAnythingUpdating()"
+          [loading]="store.isAnythingUpdating()"
+          severity="primary"
           [rounded]="true"
         />
       </div>

@@ -23,14 +23,14 @@
       </div>
 
       <div class="info-section">
-        <p-skeleton width="40%" height="1rem" styleClass="mb-3" />
-        <p-skeleton width="80%" height="2.5rem" styleClass="mb-2" />
-        <p-skeleton width="20%" height="1.2rem" styleClass="mb-4" />
-        <p-skeleton width="30%" height="2rem" styleClass="mb-4" />
-        
+        <p-skeleton width="40%" height="1rem" class="mb-3" />
+        <p-skeleton width="80%" height="2.5rem" class="mb-2" />
+        <p-skeleton width="20%" height="1.2rem" class="mb-4" />
+        <p-skeleton width="30%" height="2rem" class="mb-4" />
+
         <div class="selection-area">
           <div class="field">
-            <p-skeleton width="20%" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="20%" height="1rem" class="mb-2" />
             <div class="flex gap-2">
               <p-skeleton width="4rem" height="2rem" borderRadius="4px" />
               <p-skeleton width="4rem" height="2rem" borderRadius="4px" />
@@ -38,11 +38,10 @@
             </div>
           </div>
           <div class="field">
-            <p-skeleton width="20%" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="20%" height="1rem" class="mb-2" />
             <p-skeleton width="12rem" height="2.5rem" borderRadius="4px" />
           </div>
         </div>
-
 
         <div class="button-actions">
           <p-skeleton width="12rem" height="3rem" borderRadius="24px" />
@@ -56,29 +55,29 @@
       <p class="error-message">{{ store.error() }}</p>
       <p-button label="Go Back" (click)="navigateToPreviousPage()" />
     </div>
-  } @else if (store.product(); as product) {
+  } @else if (store.product(); as p) {
     <div class="product-main-grid">
       <div class="image-section">
         <div class="thumbnail-column">
-          @for (img of product.images; track $index) {
+          @for (img of p.images; track $index) {
             <div
               class="thumb-box"
-              [class.active-thumb]="(selectedImage || product.images[0]) === img"
+              [class.active-thumb]="(selectedImage || p.images[0]) === img"
               (click)="setMainImage(img)"
               (keydown.enter)="setMainImage(img)"
               (keydown.space)="setMainImage(img)"
               tabindex="0"
               role="button"
               [attr.aria-label]="'View image ' + ($index + 1)"
-              [attr.aria-pressed]="(selectedImage || product.images[0]) === img"
+              [attr.aria-pressed]="(selectedImage || p.images[0]) === img"
             >
               <img [src]="img" alt="thumbnail" />
             </div>
           }
         </div>
         <div class="main-image-container">
-          @if (selectedImage || product.images[0]) {
-            <img [src]="selectedImage || product.images[0]" alt="Main Product" class="fit-image" />
+          @if (selectedImage || p.images[0]) {
+            <img [src]="selectedImage || p.images[0]" alt="Main Product" class="fit-image" />
           } @else {
             <div class="no-image-placeholder">
               <i class="pi pi-image"></i>
@@ -89,8 +88,8 @@
       </div>
 
       <div class="info-section">
-        <h1 class="product-title">{{ product.name }}</h1>
-        @if (store.product()?.type === 'slow moving') {
+        <h1 class="product-title">{{ p.name }}</h1>
+        @if (p.type === 'slow moving') {
           <p class="stock-status mto-availability">
             <i class="pi pi-inbox"></i> Available for order
           </p>
@@ -101,15 +100,15 @@
           </p>
         }
         <h2 class="price-tag">Php {{ store.unitPrice() | number: '1.2-2' }}</h2>
-        
+
         <div class="selection-area">
-          @for (attr of product.attributes; track attr.name) {
+          @for (attr of p.attributes; track attr.name) {
             <div class="field">
-              <label for="attr.name">{{ attr.name }}</label>
+              <label [for]="attr.name">{{ attr.name }}</label>
               <div class="attribute-options">
                 @for (val of attr.values; track val) {
-                  <p-button 
-                    [label]="val" 
+                  <p-button
+                    [label]="val"
                     [outlined]="store.selectedAttributes()[attr.name] !== val"
                     (click)="store.setAttribute(attr.name, val)"
                     size="small"
@@ -132,7 +131,7 @@
               incrementButtonIcon="pi pi-plus"
               [min]="1"
             />
-            @if (store.product()?.type !== 'slow moving' && store.quantity() > store.currentStock()) {
+            @if (p.type !== 'slow moving' && store.quantity() > store.currentStock()) {
               <div class="backorder-warning">
                 <i class="pi pi-info-circle"></i>
                 <span>Note: Some items are on backorder. Expect a longer delivery time.</span>
@@ -163,7 +162,7 @@
 
         <p-tabpanels>
           <p-tabpanel value="0">
-            <div class="tab-body" [innerHTML]="product.description"></div>
+            <div class="tab-body" [innerHTML]="p.description"></div>
           </p-tabpanel>
           <p-tabpanel value="1">
             <div class="tab-body">Standard return policies apply.</div>
@@ -173,7 +172,7 @@
     </div>
   } @else {
     <div class="empty-state">
-      <i class="pi pi-search" style="font-size: 3rem; color: #ccc; margin-bottom: 1rem;"></i>
+      <i class="pi pi-search" style="font-size: 3rem; color: #ccc; margin-bottom: 1rem"></i>
       <p>Product information could not be loaded.</p>
       <p-button label="Return to Shop" (click)="navigateToPreviousPage()" [text]="true" />
     </div>

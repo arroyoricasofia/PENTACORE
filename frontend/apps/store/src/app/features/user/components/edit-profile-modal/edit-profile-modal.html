@@ -60,7 +60,7 @@
             formControlName="mobileNumber"
             inputId="mobileNumber"
             [useGrouping]="false"
-            styleClass="w-full"
+            class="w-full"
             inputStyleClass="text-input text-input--half"
             [class.input-error]="isInvalid('mobileNumber')"
           />
@@ -93,7 +93,7 @@
               placeholder="Select City"
               appendTo="body"
               [class.input-error]="isInvalid('city')"
-              styleClass="w-full"
+              class="w-full"
             />
             @if (isInvalid('city')) {
               <span class="error-msg">{{ getError('city') }}</span>
@@ -109,7 +109,7 @@
               placeholder="Select Province"
               appendTo="body"
               [class.input-error]="isInvalid('province')"
-              styleClass="w-full"
+              class="w-full"
             />
             @if (isInvalid('province')) {
               <span class="error-msg">{{ getError('province') }}</span>
