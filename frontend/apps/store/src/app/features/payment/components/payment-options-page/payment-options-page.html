@@ -29,7 +29,7 @@
           <div class="right-actions">
             <!-- ✅ Fix 2 & 3: Replaced *ngIf/ng-template with @if/@else -->
             @if (card.isDefault) {
-              <p-badge value="Default" styleClass="badge-blue"></p-badge>
+              <p-badge value="Default" class="badge-blue"></p-badge>
             } @else {
               <button class="outline-btn" (click)="makeDefault(card.id)">Set as Default</button>
             }

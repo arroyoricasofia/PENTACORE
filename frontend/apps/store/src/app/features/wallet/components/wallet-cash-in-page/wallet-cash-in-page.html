@@ -1,4 +1,4 @@
-<p-toast />
+<p-toast></p-toast>
 
 <p-dialog
   [(visible)]="visible"
@@ -38,16 +38,16 @@
 
         <div class="amount-input-row">
           <span class="peso-sign">₱</span>
-          <p-inputnumber
+          <p-inputNumber
             formControlName="amount"
             [useGrouping]="true"
             [minFractionDigits]="0"
             [maxFractionDigits]="2"
             [min]="0"
-            styleClass="amount-inputnumber"
+            class="amount-inputnumber"
             inputStyleClass="amount-input-field"
             placeholder="0"
-          />
+          ></p-inputNumber>
           @if (amount > 0) {
             <p-button
               icon="pi pi-times-circle"
@@ -127,15 +127,15 @@
   <ng-template pTemplate="footer">
     <div class="dialog-footer">
       @if (step === 1) {
-        <p-button label="Proceed" styleClass="btn-proceed" (onClick)="onProceed()" />
+        <p-button label="Proceed" class="btn-proceed" (onClick)="onProceed()"></p-button>
       } @else if (step === 2) {
         <p-button
           label="Cash In"
-          styleClass="btn-proceed"
+          class="btn-proceed"
           [loading]="submitting"
           [disabled]="submitting"
           (onClick)="onCashIn()"
-        />
+        ></p-button>
       }
     </div>
   </ng-template>

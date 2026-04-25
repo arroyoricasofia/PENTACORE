@@ -45,7 +45,7 @@
               <p-select
                 id="saved-address"
                 [options]="addressOptions()"
-                [ngModel]="checkoutStore.shippingAddress()"
+                [(ngModel)]="selectedAddress"
                 (ngModelChange)="selectAddress($event)"
                 optionLabel="label"
                 optionValue="value"
@@ -53,19 +53,19 @@
                 placeholder="Select a saved address"
                 [filter]="true"
                 filterBy="label"
-                styleClass="w-full"
+                class="w-full"
                 appendTo="body"
                 scrollHeight="220px"
               />
-              @if (checkoutStore.shippingAddress() && !isDefaultAddress(checkoutStore.shippingAddress()!)) {
+              @if (selectedAddress() && !isDefaultAddress(selectedAddress()!)) {
                 <p-button
                   [text]="true"
                   size="small"
-                  styleClass="p-0 mt-2"
+                  class="p-0 mt-2"
                   label="Set selected as default"
                   [loading]="checkoutStore.isSettingDefaultAddress()"
                   [disabled]="checkoutStore.isSettingDefaultAddress()"
-                  (click)="setAddressAsDefault(checkoutStore.shippingAddress()!)"
+                  (click)="setAddressAsDefault(selectedAddress()!)"
                 />
               }
             </div>
@@ -75,7 +75,7 @@
                 [outlined]="true"
                 severity="secondary"
                 (click)="openNewAddressForm()"
-                styleClass="w-full mb-4"
+                class="w-full mb-4"
                 label="Add New Address"
               />
             }
@@ -115,7 +115,7 @@
                     filterBy="name"
                     [showClear]="true"
                     [loading]="isLoadingProvinces()"
-                    styleClass="w-full"
+                    class="w-full"
                     appendTo="body"
                     scrollHeight="220px"
                   />
@@ -133,7 +133,7 @@
                     [filter]="true"
                     filterBy="name"
                     [loading]="isLoadingCities()"
-                    styleClass="w-full"
+                    class="w-full"
                     [showClear]="true"
                     [invalid]="isCityMunicipalityInvalid()"
                     appendTo="body"
@@ -161,14 +161,14 @@
                     [outlined]="true"
                     severity="secondary"
                     (click)="closeNewAddressForm()"
-                    styleClass="flex-1"
+                    class="flex-1"
                     label="Cancel"
                   />
                   <p-button
                     [disabled]="!canSaveAddress || checkoutStore.isSavingAddress()"
                     [loading]="checkoutStore.isSavingAddress()"
                     (click)="saveNewAddress()"
-                    styleClass="flex-1"
+                    class="flex-1"
                     label="Save Address"
                   />
                 </div>
@@ -299,9 +299,11 @@
             <div class="product-layout">
               <div class="product-img">
                 <img
-                  [src]="item.image"
+                  [ngSrc]="item.image"
                   [alt]="item.name"
-                  onerror="this.src = 'https://placehold.co/100x100/png'"
+                  width="110"
+                  height="90"
+                  (error)="$any($event.target).src = 'https://placehold.co/100x100/png'"
                 />
               </div>
               <div class="product-details">
@@ -444,7 +446,7 @@
       <div class="warehouse-selection-container relative" style="min-height: 200px;">
         @if (checkoutStore.isLoading()) {
           <div class="loading-overlay flex justify-content-center align-items-center py-5">
-            <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" fill="var(--surface-ground)" animationDuration=".5s" />
+            <p-progressSpinner class="w-3rem h-3rem" strokeWidth="4" fill="var(--surface-ground)" animationDuration=".5s" />
           </div>
         }
 
@@ -471,7 +473,7 @@
           }
         </div>
         @if (checkoutStore.warehousesWithStockStatus().length === 0 && !checkoutStore.isLoading()) {
-          <div class="text-center p-5 text-500 border-2 border-dashed border-200 border-round">
+          <div class="text-center p-5 text-500 border-2 border-dashed surface-border border-round">
              <i class="pi pi-inbox text-4xl mb-3 block opacity-50"></i>
              <div class="font-bold text-900 mb-1">No Fulfillment Locations Found</div>
              <p class="text-sm line-height-3">We couldn't find any warehouses that can fulfill these items. Try adjusting your cart or quantities.</p>

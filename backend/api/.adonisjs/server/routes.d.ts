@@ -155,9 +155,9 @@ export type ScannedRoutes = {
     'adjustments.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
-    'customer_orders.store': { paramsTuple?: []; params?: {} }
     'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_orders.store': { paramsTuple?: []; params?: {} }
     'customer_orders.cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.approve_cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.confirm_cancel_request': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

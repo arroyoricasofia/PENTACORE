@@ -2,8 +2,10 @@
   <div class="header-section">
     <h2>Return Requests ({{ meta?.total || 0 }})</h2>
     <div class="header-actions">
-      <button pButton icon="pi pi-filter" class="p-button-text" (click)="toggleFilters()" 
-              [class.active-filter]="showFilters()" aria-label="Toggle Filters"></button>
+      <button pButton class="p-button-text" (click)="toggleFilters()" 
+              [class.active-filter]="showFilters()" aria-label="Toggle Filters">
+        <i pButtonIcon class="pi pi-filter"></i>
+      </button>
     </div>
   </div>
 
@@ -26,8 +28,13 @@
         </div>
 
         <div class="flex gap-2">
-          <button pButton label="Filter" aria-label="Filter" icon="pi pi-filter" class="p-button-primary p-button-sm" (click)="onFilter()"></button>
-          <button pButton label="Clear" aria-label="Clear" icon="pi pi-secondary p-button-sm p-button-outlined" (click)="clearFilters()"></button>
+          <button pButton aria-label="Filter" class="p-button-primary p-button-sm" (click)="onFilter()">
+            <i pButtonIcon class="pi pi-filter"></i>
+            <span pButtonLabel>Filter</span>
+          </button>
+          <button pButton aria-label="Clear" class="p-button-secondary p-button-sm p-button-outlined" (click)="clearFilters()">
+            <span pButtonLabel>Clear</span>
+          </button>
         </div>
       </div>
       @if (filterForm.get('query')?.errors?.['maxlength']) {
@@ -87,14 +94,16 @@
 
     @if ((meta?.lastPage || 1) > 1) {
        <div class="pagination-footer">
-          <button pButton icon="pi pi-chevron-left" class="p-button-text" 
+          <button pButton class="p-button-text" 
                   [disabled]="meta?.currentPage === 1" 
                   (click)="fetchReturns((meta?.currentPage || 1) - 1)">
+            <i pButtonIcon class="pi pi-chevron-left"></i>
           </button>
           <span>Page {{ meta?.currentPage }} of {{ meta?.lastPage }}</span>
-          <button pButton icon="pi pi-chevron-right" class="p-button-text" 
+          <button pButton class="p-button-text" 
                   [disabled]="meta?.currentPage === meta?.lastPage" 
                   (click)="fetchReturns((meta?.currentPage || 1) + 1)">
+            <i pButtonIcon class="pi pi-chevron-right"></i>
           </button>
        </div>
     }

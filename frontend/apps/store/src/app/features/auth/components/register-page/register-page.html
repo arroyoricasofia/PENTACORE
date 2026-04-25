@@ -76,7 +76,7 @@
                   severity="error"
                   size="small"
                   variant="simple"
-                  text="Enter a valid email address"
+                  content="Enter a valid email address"
                 />
               }
             </div>
@@ -88,16 +88,16 @@
                 formControlName="password"
                 [feedback]="true"
                 [toggleMask]="true"
-                styleClass="w-full"
+                class="w-full"
                 inputStyleClass="w-full"
                 [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
               />
               @if (passwordControl.touched && passwordControl.hasError('required')) {
-                <p-message severity="error" size="small" variant="simple" text="Password is required" />
+                <p-message severity="error" size="small" variant="simple" content="Password is required" />
               } @else if (passwordControl.touched && passwordControl.hasError('minlength')) {
-                <p-message severity="error" size="small" variant="simple" text="Password must be at least 8 characters" />
+                <p-message severity="error" size="small" variant="simple" content="Password must be at least 8 characters" />
               } @else if (passwordControl.touched && passwordControl.hasError('pattern')) {
-                <p-message severity="error" size="small" variant="simple" text="Password must include uppercase, lowercase, number, and special character" />
+                <p-message severity="error" size="small" variant="simple" content="Password must include uppercase, lowercase, number, and special character" />
               }
               <div class="rememberMeRow" style="margin-top: 1rem;">
                 <p-checkbox
@@ -110,7 +110,7 @@
                 </label>
               </div>
               @if (agreeToTermsControl.touched && agreeToTermsControl.invalid) {
-                <p-message severity="error" size="small" variant="simple" text="You must agree to the terms and conditions" />
+                <p-message severity="error" size="small" variant="simple" content="You must agree to the terms and conditions" />
               }
             </div>
               @if (serverError()) {
