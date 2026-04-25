@@ -25,19 +25,19 @@ describe('OrdersListPage', () => {
       currentPage: signal(1),
       lastPage: signal(1),
       load: () => {
-        console.log('load called');
+        // Intentionally empty
       },
       setSearch: () => {
-        console.log('setSearch called');
+        // Intentionally empty
       },
       setStatus: () => {
-        console.log('setStatus called');
+        // Intentionally empty
       },
       setPage: () => {
-        console.log('setPage called');
+        // Intentionally empty
       },
       resetFilters: () => {
-        console.log('resetFilters called');
+        // Intentionally empty
       },
     };
 

@@ -31,17 +31,16 @@ export class OrdersDashboardPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle('Dashboard | Pentacore');
-    console.log('[OrdersDashboardPage] ngOnInit executing...');
     this.store.startPolling();
     this.store.startConversationStream();
   }
 
-  onView(type: string): void {
-    console.log(`Navigating to view details for: ${type}`);
+  onView(_type: string): void {
+    // Intentionally empty
   }
 
-  onAction(action: string, customerName: string): void {
-    console.log(`${action} action triggered for customer: ${customerName}`);
+  onAction(_action: string, _customerName: string): void {
+    // Intentionally empty
   }
 
   onViewConversation(conversationId: string): void {

@@ -48,7 +48,6 @@ export class ProductPage implements OnInit {
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('slug-and-id');
-    console.log('[ProductPage] Slug and ID from route:', id);
     if (id) {
       this.store.loadProduct(id);
     } else {
@@ -57,7 +56,6 @@ export class ProductPage implements OnInit {
   }
 
   setMainImage(img: string) {
-    console.log('[ProductPage] Setting main image:', img);
     this.selectedImage = img;
   }
 

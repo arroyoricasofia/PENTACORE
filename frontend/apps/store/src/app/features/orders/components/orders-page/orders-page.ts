@@ -236,6 +236,6 @@ export class OrdersPage implements OnInit {
   }
 
   onFilter(): void {
-    console.log('Filter clicked');
+    // Intentionally empty
   }
 }

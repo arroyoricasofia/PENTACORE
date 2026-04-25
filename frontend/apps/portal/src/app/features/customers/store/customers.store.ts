@@ -64,7 +64,6 @@ export const CustomersStore = signalStore(
           api.getAll(store.apiParams()).pipe(
             tapResponse({
               next: (response) => {
-                console.log('Customers loaded:', response);
                 patchState(store, {
                   customers: response.customers,
                   meta: response.meta,

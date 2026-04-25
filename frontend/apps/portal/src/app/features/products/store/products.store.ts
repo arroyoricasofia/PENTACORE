@@ -85,18 +85,15 @@ export const ProductsStore = signalStore(
 
     load: rxMethod<ProductIndexParamsRaw>(
       pipe(
-        tap((params) => console.log('[ProductsStore] load received:', params)),
         debounceTime(250),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
-        tap((params) => {
-          console.log('[ProductsStore] calling API with:', params);
+        tap((_params) => {
           patchState(store, { loading: true });
         }),
         switchMap((params) =>
           api.getAll(params).pipe(
             tapResponse({
               next: (response) => {
-                console.log('[ProductsStore] API response:', response);
                 patchState(store, { products: response.products, meta: response.meta, loading: false });
               },
               error: (err) => {

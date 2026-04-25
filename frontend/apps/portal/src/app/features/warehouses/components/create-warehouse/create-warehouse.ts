@@ -157,8 +157,6 @@ export class CreateWarehouse implements OnInit {
         const w = response.warehouse;
         const staff = response.staff || [];
 
-        console.log('Warehouse data:', w);
-
         // Patch basic fields using field names requested by user
         this.form.patchValue({
           name: w.name,
@@ -395,7 +393,6 @@ export class CreateWarehouse implements OnInit {
     const staffChanges = [...staffToAdd, ...staffToRemove];
 
     if (staffChanges.length > 0) {
-      console.log('Sending staff changes:', staffChanges);
       this.warehouseApi.assignStaff(warehouseId, staffChanges).subscribe({
         next: () => this.finalizeSave(),
         error: (err: HttpErrorResponse) => {
@@ -405,7 +402,6 @@ export class CreateWarehouse implements OnInit {
         }
       });
     } else {
-      console.log('No staff changes detected, skipping assign call.');
       this.finalizeSave();
     }
   }

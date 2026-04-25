@@ -151,15 +151,13 @@ export const ProductStore = signalStore(
 
     loadProduct: rxMethod<string | number>(
       pipe(
-        tap((id) => {
-          console.log('[ProductStore] Loading product:', id);
+        tap((_id) => {
           patchState(store, { loading: true, error: null });
         }),
         switchMap((id) =>
           api.getProduct(id).pipe(
             tapResponse({
               next: (response) => {
-                console.log('[ProductStore] Product loaded successfully:', response.name);
                 const initialAttributes: Record<string, string> = {};
                 response.attributes?.forEach((attr) => {
                   if (attr.values.length > 0) {

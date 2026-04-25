@@ -230,7 +230,6 @@ export class CreateCouponsPage implements OnInit {
   }
 
   private loadInitialData(): void {
-    console.log('[CreateCouponsPage] Starting loadInitialData...');
     this.formLoading = true;
     this.apiError = null;
 
@@ -244,7 +243,6 @@ export class CreateCouponsPage implements OnInit {
     };
 
     if (this.couponId && this.mode === 'edit') {
-      console.log('[CreateCouponsPage] Adding coupon fetch for ID:', this.couponId);
       requests['coupon'] = this.couponApi.get(this.couponId);
     }
 
@@ -252,14 +250,12 @@ export class CreateCouponsPage implements OnInit {
       .pipe(
         timeout(10000),
         finalize(() => {
-          console.log('[CreateCouponsPage] Loading finalized. Setting formLoading = false.');
           this.formLoading = false;
           this.cdr.markForCheck();
         })
       )
       .subscribe({
         next: (data) => {
-          console.log('[CreateCouponsPage] Data received:', data);
           this.productOptions = (data.products?.products || []).map((p: Product) => ({
             label: p.name,
             value: p.name,

@@ -68,20 +68,17 @@ export class CouponsDetailsPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Coupon Details | Pentacore');
     this.couponId = this.route.snapshot.paramMap.get('coupon-id') ?? '';
-    console.log('Coupon Details Page initialized with ID:', this.couponId);
     if (this.couponId) {
       this.loadCoupon(this.couponId);
     }
   }
 
   loadCoupon(id: string): void {
-    console.log('Fetching coupon details for:', id);
     this.loading = true;
     this.cdr.detectChanges();
 
     this.couponApi.get(id).subscribe({
       next: (res) => {
-        console.log('Successfully loaded coupon:', res);
         const data = res as unknown as ExtendedCoupon;
         this.coupon = {
           ...res,

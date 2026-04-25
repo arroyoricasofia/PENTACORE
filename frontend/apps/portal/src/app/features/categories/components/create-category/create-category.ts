@@ -231,7 +231,6 @@ export class CreateCategory implements OnInit {
       };
 
       if (this.isEditMode) {
-        console.log('Updating category:', this.categoryId);
         this.router.navigate(['/category'], { queryParams: { toast: 'updated' } });
       } else {
         this.isLoading = true;

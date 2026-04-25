@@ -18,14 +18,12 @@ export class FeedbackPage implements OnInit {
 
   onFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const files = input.files ? Array.from(input.files) : [];
-    console.log('Selected files:', files);
+    const _files = input.files ? Array.from(input.files) : [];
     // handle files as needed
   }
 
   submitFeedback(): void {
     // handle submission
-    console.log('Feedback submitted');
   }
 
   ngOnInit() {

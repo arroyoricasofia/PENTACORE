@@ -119,7 +119,6 @@ export const AccountsStore = signalStore(
           api.getAccounts(params).pipe(
             tapResponse({
               next: (response) => {
-                console.log('[AccountsStore] getAccounts response:', response);
                 patchState(store, {
                   accounts: response.data,
                   meta: response.meta,
