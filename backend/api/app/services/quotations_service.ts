@@ -165,7 +165,7 @@ export class QuotationsService {
           targetId: order.id,
           status: PaymentApprovalStatus.PENDING,
           requestedByUserId: request.customerId,
-          metadata: { source: 'quotation' },
+          metadata: { source: 'quotation', amount: Number(totalAmount.toFixed(2)) },
         },
         { client: trx }
       )

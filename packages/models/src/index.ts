@@ -55,6 +55,8 @@ export * from './enums/payment_request_currency.js'
 export * from './enums/purchase_requisition_status.js'
 export * from './enums/payment_approval_type.js'
 export * from './enums/payment_approval_status.js'
+export * from './enums/warehouse_availability_status.js'
+export * from './enums/warehouse_item_status.js'
 
 // dtos
 export type * from './Dtos/product/product.dto.js'

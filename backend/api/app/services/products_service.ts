@@ -161,8 +161,15 @@ export default class ProductsService {
         availableVariationsCount
           .as('activeVariations')
           .withScopes((s) => s.ignoreDeleted())
-          .where('isAvailable', true)
-          .andWhere('forReview', false)
+          .where('forReview', false)
+          .where((sub) => {
+            sub.where('isAvailable', true).orWhereExists((exists) => {
+              exists
+                .from('warehouse_stocks')
+                .whereColumn('warehouse_stocks.variation_id', 'variations.id')
+                .where('warehouse_stocks.good', '>', 0)
+            })
+          })
       })
 
     if (request.category) {
@@ -190,12 +197,26 @@ export default class ProductsService {
         [ProductStatus.AVAILABLE]: (q) =>
           q.whereHas('variations', (vQuery) => {
             vQuery.withScopes((s) => s.ignoreDeleted())
-            vQuery.where('isAvailable', true).where('forReview', false)
+            vQuery.where('forReview', false).where((sub) => {
+              sub.where('isAvailable', true).orWhereExists((exists) => {
+                exists
+                  .from('warehouse_stocks')
+                  .whereColumn('warehouse_stocks.variation_id', 'variations.id')
+                  .where('warehouse_stocks.good', '>', 0)
+              })
+            })
           }),
         [ProductStatus.UNAVAILABLE]: (q) =>
           q.whereDoesntHave('variations', (vQuery) => {
             vQuery.withScopes((s) => s.ignoreDeleted())
-            vQuery.where('isAvailable', true).where('forReview', false)
+            vQuery.where('forReview', false).where((sub) => {
+              sub.where('isAvailable', true).orWhereExists((exists) => {
+                exists
+                  .from('warehouse_stocks')
+                  .whereColumn('warehouse_stocks.variation_id', 'variations.id')
+                  .where('warehouse_stocks.good', '>', 0)
+              })
+            })
           }),
         [ProductStatus.FOR_REVIEW]: (q) =>
           q.whereHas('variations', (vQuery) => {
@@ -303,8 +324,15 @@ export default class ProductsService {
       .withCount('variations', (q) => {
         q.as('activeVariations')
           .withScopes((s) => s.ignoreDeleted())
-          .where('isAvailable', true)
           .where('forReview', false)
+          .where((sub) => {
+            sub.where('isAvailable', true).orWhereExists((exists) => {
+              exists
+                .from('warehouse_stocks')
+                .whereColumn('warehouse_stocks.variation_id', 'variations.id')
+                .where('warehouse_stocks.good', '>', 0)
+            })
+          })
       })
       .firstOrFail()
 

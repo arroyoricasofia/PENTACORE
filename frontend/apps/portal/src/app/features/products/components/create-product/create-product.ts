@@ -328,12 +328,15 @@ export class CreateProduct implements OnInit {
       this.categoryAttributes.every(attr => v.attrValues[attr.id] !== undefined)
     );
 
+    const requiresVariations = this.categoryAttributes.length > 0;
+    const hasNoVariations = this.variations.length === 0;
+
     return (
       !this.productName.trim() ||
       this.productExists ||
       this.isCheckingName ||
       !this.selectedCategory ||
-      this.variations.length === 0 ||
+      (requiresVariations && hasNoVariations) ||
       !allVariationsComplete ||
       this.isAddingVariation ||
       this.editingVariationId !== null
@@ -353,7 +356,9 @@ export class CreateProduct implements OnInit {
       categoryId: this.selectedCategory!.id,
       type: this.selectedType,
       subCategoryId: this.selectedSubcategory?.id,
-      variations: this.variations.map(v => Object.values(v.attrValues) as number[])
+      variations: this.categoryAttributes.length === 0 
+        ? [ [] ] 
+        : this.variations.map(v => Object.values(v.attrValues) as number[])
     };
 
 

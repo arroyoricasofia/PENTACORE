@@ -9,7 +9,7 @@ import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { GuestCustomersApiService } from '../../services/guest-customers-api';
-import { GuestCustomerIndexResponse, SocialPlatform, User } from '@pentacore/models';
+import { GuestCustomerIndexResponse, User } from '@pentacore/models';
 
 @Component({
   selector: 'app-create-customer',
@@ -45,12 +45,9 @@ export class CreateCustomer {
     companyName: [''],
     emailAddress: ['', [Validators.email]],
     contactNo: ['', [Validators.pattern(/^[0-9]{10,11}$/)]],
-    socialUrlInput: ['', [Validators.pattern(/^(https?:\/\/)?([\w-]+\.)+[\w]{2,}(\/.*)?$/)]],
   });
   
   errorMessage = signal<string | null>(null);
-
-  addedSocials = signal<{ platform: SocialPlatform; url: string }[]>([]);
 
   get f() {
     return this.form.controls;
@@ -71,54 +68,11 @@ export class CreateCustomer {
       return `Minimum ${control.errors['minlength'].requiredLength} characters required.`;
     if (control.errors['pattern']) {
       if (field === 'contactNo') return 'Enter a valid 10-11 digit phone number.';
-      if (field === 'socialUrlInput') return 'Enter a valid URL (e.g. https://example.com).';
     }
     return 'Invalid value.';
   }
 
-  addSocial() {
-    const url = this.form.get('socialUrlInput')?.value;
-    if (!url || this.isInvalid('socialUrlInput')) return;
 
-    const platform = this.detectPlatform(url);
-    this.addedSocials.update(prev => [...prev, { platform, url }]);
-    this.form.get('socialUrlInput')?.reset();
-  }
-
-  removeSocial(index: number) {
-    this.addedSocials.update(prev => prev.filter((_, i) => i !== index));
-  }
-
-  private detectPlatform(url: string): SocialPlatform {
-    const lowerUrl = url.toLowerCase();
-    if (lowerUrl.includes('facebook') || lowerUrl.includes('fb.com')) return SocialPlatform.FACEBOOK;
-    if (lowerUrl.includes('instagram')) return SocialPlatform.INSTAGRAM;
-    if (lowerUrl.includes('linkedin')) return SocialPlatform.LINKEDIN;
-    if (lowerUrl.includes('twitter') || lowerUrl.includes('x.com')) return SocialPlatform.TWITTER;
-    if (lowerUrl.includes('tiktok')) return SocialPlatform.TIKTOK;
-    if (lowerUrl.includes('youtube') || lowerUrl.includes('youtu.be')) return SocialPlatform.YOUTUBE;
-    if (lowerUrl.includes('shopee')) return SocialPlatform.SHOPEE;
-    if (lowerUrl.includes('lazada')) return SocialPlatform.LAZADA;
-    if (lowerUrl.includes('whatsapp')) return SocialPlatform.WHATSAPP;
-    if (lowerUrl.includes('telegram')) return SocialPlatform.TELEGRAM;
-    if (lowerUrl.includes('viber')) return SocialPlatform.VIBER;
-    return SocialPlatform.WEBSITE;
-  }
-
-  getSocialIcon(platform: SocialPlatform): string {
-    switch (platform) {
-      case SocialPlatform.FACEBOOK: return 'pi-facebook';
-      case SocialPlatform.INSTAGRAM: return 'pi-instagram';
-      case SocialPlatform.LINKEDIN: return 'pi-linkedin';
-      case SocialPlatform.TWITTER: return 'pi-twitter';
-      case SocialPlatform.TIKTOK: return 'pi-tiktok';
-      case SocialPlatform.YOUTUBE: return 'pi-youtube';
-      case SocialPlatform.WHATSAPP: return 'pi-whatsapp';
-      case SocialPlatform.TELEGRAM: return 'pi-telegram';
-      case SocialPlatform.WEBSITE: return 'pi-globe';
-      default: return 'pi-link';
-    }
-  }
 
   cancel() {
     this.confirmationService.confirm({
@@ -153,7 +107,6 @@ export class CreateCustomer {
       email: email,
       contactNo: val.contactNo || undefined,
       companyName: val.companyName || undefined,
-      socials: this.addedSocials(),
     }).subscribe({
       next: (user: User) => {
         // response is already unwrapped by apiResponseInterceptor
@@ -198,6 +151,5 @@ export class CreateCustomer {
 
   resetForm() {
     this.form.reset();
-    this.addedSocials.set([]);
   }
 }

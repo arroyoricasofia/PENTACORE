@@ -47,7 +47,7 @@
       </div>
 
       <div class="fieldGroup provinceField">
-        <p class="fieldLabel" id="provinceLabel">Province <span class="required">*</span></p>
+        <p class="fieldLabel" id="provinceLabel">Province</p>
         <p-select
           inputId="province"
           [options]="provinces"
@@ -60,12 +60,9 @@
           (onChange)="onProvinceChange($event.value)"
           ariaLabelledBy="provinceLabel"
         />
-        @if (isProvinceInvalid) {
-          <span class="errorMsg">Province is required</span>
-        }
       </div>
 
-      <div class="fieldGroup cityField" [class.field-disabled]="!isProvinceSelected">
+      <div class="fieldGroup cityField">
         <p class="fieldLabel" id="cityLabel">City <span class="required">*</span></p>
         <p-select
           inputId="city"
@@ -76,7 +73,6 @@
           placeholder="Select a city"
           class="formSelect"
           [filter]="true"
-          [disabled]="!isProvinceSelected"
           ariaLabelledBy="cityLabel"
         />
         @if (isCityInvalid) {
@@ -84,7 +80,7 @@
         }
       </div>
 
-      <div class="fieldGroup streetField" [class.field-disabled]="!isProvinceSelected">
+      <div class="fieldGroup streetField">
         <label class="fieldLabel" for="streetAddress"
           >Street Address <span class="required">*</span></label
         >
@@ -95,7 +91,6 @@
           placeholder="Enter street address"
           class="formTextarea"
           [class.textarea-invalid]="isStreetAddressInvalid"
-          [attr.aria-disabled]="!isProvinceSelected"
           rows="3"
         ></textarea>
         @if (isStreetAddressInvalid) {
@@ -119,7 +114,7 @@
             <label class="fieldLabel" [for]="'staffName-' + i">Name</label>
             <p-select
               [inputId]="'staffName-' + i"
-              [options]="staffNameOptions"
+              [options]="getAvailableStaffOptions(i)"
               formControlName="name"
               optionLabel="label"
               optionValue="value"

@@ -285,7 +285,12 @@ export class WarehouseConfigurationPage implements OnInit {
   // ── Status Display Helpers ─────────────────────────────────────────────
   computeStatus(item: Inventory): InventoryStatus {
     if (!item.isActive) return InventoryStatus.UNAVAILABLE;
+    
+    const isSlowMoving = item.variation?.product?.type === 'slow moving';
+    if (isSlowMoving) return InventoryStatus.SLOW_MOVING;
+
     const available = item.good + item.semiDamaged + item.damaged - item.reserved;
+
     if (available <= 0) return InventoryStatus.OUT_OF_STOCK;
     if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
     if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
@@ -301,6 +306,7 @@ export class WarehouseConfigurationPage implements OnInit {
       case InventoryStatus.LOW_STOCK: return 'warn';
       case InventoryStatus.CRITICAL: return 'warn';
       case InventoryStatus.UNAVAILABLE: return 'secondary';
+      case InventoryStatus.SLOW_MOVING: return 'info';
       default: return 'info';
     }
   }
@@ -324,6 +330,8 @@ export class WarehouseConfigurationPage implements OnInit {
         return { ...base, backgroundColor: '#fed7aa', color: '#9a3412', border: 'none' };
       case InventoryStatus.UNAVAILABLE:
         return { ...base, backgroundColor: '#d8d9dc', color: '#374151', border: 'none' };
+      case InventoryStatus.SLOW_MOVING:
+        return { ...base, backgroundColor: '#e0e7ff', color: '#4338ca', border: 'none' };
       default:
         return base;
     }

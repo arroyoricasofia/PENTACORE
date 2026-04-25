@@ -319,7 +319,7 @@ export class ProductDetailsPage implements OnInit {
     }).format(price);
   }
 
-  getStatusStyle(available: boolean | null | undefined): Record<string, string> {
+  getStatusStyle(status: string | null | undefined): Record<string, string> {
     const base = {
       fontSize: '0.75rem',
       padding: '0.25rem 0.75rem',
@@ -327,7 +327,7 @@ export class ProductDetailsPage implements OnInit {
       fontWeight: '500',
       border: 'none',
     };
-    return available
+    return status === 'Active'
       ? { ...base, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-900)' }
       : { ...base, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-900)' };
   }

@@ -74,13 +74,10 @@ export class CreateWarehouse implements OnInit {
       name: ['', Validators.required],
       addressLine: ['', Validators.required],
       status: [true, Validators.required],
-      province: [null, Validators.required],
+      province: [null],
       cityMunicipality: [null, Validators.required],
       staff: this.fb.array([]),
     });
-
-    this.form.get('cityMunicipality')?.disable({ emitEvent: false });
-    this.form.get('addressLine')?.disable({ emitEvent: false });
   }
 
   get staffControls() {
@@ -130,6 +127,13 @@ export class CreateWarehouse implements OnInit {
       error: (err: HttpErrorResponse) => console.error('Failed to load employees', err)
     });
 
+    this.addressApi.getCitiesMunicipalities().subscribe({
+      next: (cities) => {
+        this.cities = cities;
+      },
+      error: (err) => console.error('Failed to load all cities', err)
+    });
+
     this.addressApi.getProvinces().subscribe({
       next: (provinces: Psgc[]) => {
         this.provinces = provinces;
@@ -137,8 +141,6 @@ export class CreateWarehouse implements OnInit {
           this.loadWarehouse(this.warehouseId);
           return;
         }
-
-        this.setAddressFieldsState(null);
       },
       error: (err: HttpErrorResponse) => {
         console.error('Failed to load provinces', err);
@@ -169,19 +171,24 @@ export class CreateWarehouse implements OnInit {
           const matchedProvince = this.provinces.find((p) => p.name === warehouseAddress.province);
           if (matchedProvince) {
             this.form.patchValue({ province: matchedProvince.code });
-            this.setAddressFieldsState(matchedProvince.code);
-
+            
             this.addressApi.getCitiesMunicipalities(matchedProvince.code).subscribe({
               next: (cities: PsgcCityMunicipality[]) => {
                 this.cities = cities;
                 const matchedCity = cities.find((c) => c.name === warehouseAddress.cityMunicipality);
                 this.form.patchValue({
-                  cityMunicipality: matchedCity?.name ?? null,
+                  cityMunicipality: matchedCity?.name ?? warehouseAddress.cityMunicipality,
                   addressLine: warehouseAddress.addressLine || '',
                 });
                 this.cdr.detectChanges();
               },
               error: (err: unknown) => console.error('Failed to load cities', err)
+            });
+          } else {
+            // No matching province, but set city and street anyway
+            this.form.patchValue({
+              cityMunicipality: warehouseAddress.cityMunicipality,
+              addressLine: warehouseAddress.addressLine || '',
             });
           }
         }
@@ -204,41 +211,32 @@ export class CreateWarehouse implements OnInit {
   }
 
   onProvinceChange(provinceCode: string | null): void {
-    this.form.patchValue({ cityMunicipality: null, addressLine: '' });
-    this.cities = [];
-    this.setAddressFieldsState(provinceCode);
-
-    if (provinceCode) {
-      this.addressApi.getCitiesMunicipalities(provinceCode).subscribe({
-        next: (data: PsgcCityMunicipality[]) => {
-          this.cities = data;
-          this.cdr.detectChanges();
-        },
-        error: (err: unknown) => console.error('Failed to load cities', err),
-      });
-    }
+    this.form.patchValue({ cityMunicipality: null });
+    
+    // Always fetch cities based on province code, or all cities if null
+    this.addressApi.getCitiesMunicipalities(provinceCode || undefined).subscribe({
+      next: (data: PsgcCityMunicipality[]) => {
+        this.cities = data;
+        this.cdr.detectChanges();
+      },
+      error: (err: unknown) => console.error('Failed to load cities', err),
+    });
   }
 
-  private setAddressFieldsState(provinceCode: string | null): void {
-    const cityControl = this.form.get('cityMunicipality');
-    const streetControl = this.form.get('addressLine');
-
-    if (!provinceCode) {
-      cityControl?.disable({ emitEvent: false });
-      streetControl?.disable({ emitEvent: false });
-      return;
-    }
-
-    cityControl?.enable({ emitEvent: false });
-    streetControl?.enable({ emitEvent: false });
-  }
-
-  get staffNameOptions() {
+  getAvailableStaffOptions(index: number) {
     if (!Array.isArray(this.employees)) return [];
-    return this.employees.map((e) => ({
-      label: `${e.firstName} ${e.lastName}`,
-      value: e.id,
-    }));
+
+    // Get IDs selected in other rows
+    const otherSelectedIds = this.staffControls.value
+      .map((s: { name: string }, i: number) => (i !== index ? s.name : null))
+      .filter((id: string | null) => !!id);
+
+    return this.employees
+      .filter((e) => !otherSelectedIds.includes(e.id))
+      .map((e) => ({
+        label: `${e.firstName} ${e.lastName}`,
+        value: e.id,
+      }));
   }
 
   addStaff(): void {

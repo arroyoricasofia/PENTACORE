@@ -1,0 +1,6 @@
+export enum WarehouseAvailabilityStatus {
+  FULL = 'FULL',
+  PARTIAL_BACKORDER = 'PARTIAL_BACKORDER',
+  PARTIAL_NOT_CARRIED = 'PARTIAL_NOT_CARRIED',
+  NONE = 'NONE',
+}

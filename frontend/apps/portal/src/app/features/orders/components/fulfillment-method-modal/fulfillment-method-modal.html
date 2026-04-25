@@ -119,7 +119,17 @@
                       @for (item of stockItems; track item.name) {
                         <div class="stock-item">
                           <span class="item-name">{{ item.name }}</span>
-                          <span class="item-qty">{{ item.qty }} available</span>
+                          @if (item.itemStatus === 'NOT_CARRIED') {
+                            <span class="item-status not-carried">
+                              <i class="pi pi-ban"></i> Not available here
+                            </span>
+                          } @else if (item.itemStatus === 'OUT_OF_STOCK') {
+                            <span class="item-status out-of-stock">
+                              <i class="pi pi-clock"></i> {{ item.qty }} / {{ item.requestedQty }} (backorder)
+                            </span>
+                          } @else {
+                            <span class="item-qty">{{ item.qty }} available</span>
+                          }
                         </div>
                       }
                     </div>

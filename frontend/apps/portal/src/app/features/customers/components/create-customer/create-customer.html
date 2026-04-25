@@ -83,51 +83,7 @@
       </div>
     </div>
 
-    <div class="form-group socials-group">
-      <label for="socialUrlInput">Social Media Links:</label>
-      <div class="social-input-wrapper">
-        <div class="input-group">
-          <input
-            id="socialUrlInput"
-            pInputText
-            formControlName="socialUrlInput"
-            placeholder="Paste social media URL here..."
-            [class.ng-invalid]="isInvalid('socialUrlInput')"
-            (keydown.enter)="$event.preventDefault(); addSocial()"
-          />
-          <p-button
-            icon="pi pi-plus"
-            [text]="true"
-            severity="primary"
-            (click)="addSocial()"
-            [disabled]="!form.get('socialUrlInput')?.value || isInvalid('socialUrlInput')"
-          />
-        </div>
-        @if (isInvalid('socialUrlInput')) {
-          <small class="error-msg">{{ getError('socialUrlInput') }}</small>
-        }
 
-        @if (addedSocials().length > 0) {
-          <div class="added-socials-list">
-            @for (social of addedSocials(); track $index) {
-              <div class="social-item">
-                <div class="social-info">
-                  <i class="pi" [ngClass]="getSocialIcon(social.platform)"></i>
-                  <span class="social-url">{{ social.url }}</span>
-                </div>
-                <p-button
-                  icon="pi pi-times"
-                  [text]="true"
-                  severity="danger"
-                  size="small"
-                  (click)="removeSocial($index)"
-                />
-              </div>
-            }
-          </div>
-        }
-      </div>
-    </div>
   </form>
 
   <ng-template pTemplate="footer">

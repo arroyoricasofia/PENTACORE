@@ -174,18 +174,42 @@
         <div formArrayName="socials" class="socials-list">
           @for (social of socials.controls; track $index) {
             <div [formGroupName]="$index" class="social-item">
-              <input
-                pInputText
-                formControlName="platform"
-                placeholder="Platform (e.g. Facebook)"
-                class="name-input"
-              />
-              <input
-                pInputText
-                formControlName="url"
-                placeholder="Profile link or URL"
-                class="url-input"
-              />
+              <div class="field-wrapper name-input">
+                <p-select
+                  formControlName="platform"
+                  [options]="socialPlatformOptions"
+                  placeholder="Select Platform"
+                  styleClass="w-full"
+                  [class.ng-invalid]="social.get('platform')?.invalid && social.get('platform')?.touched"
+                >
+                  <ng-template pTemplate="selectedItem" let-selectedOption>
+                    <div class="flex align-items-center gap-2">
+                      <i class="pi" [ngClass]="selectedOption.icon"></i>
+                      <span>{{ selectedOption.label }}</span>
+                    </div>
+                  </ng-template>
+                  <ng-template pTemplate="item" let-option>
+                    <div class="flex align-items-center gap-2">
+                      <i class="pi" [ngClass]="option.icon"></i>
+                      <span>{{ option.label }}</span>
+                    </div>
+                  </ng-template>
+                </p-select>
+              </div>
+              <div class="field-wrapper url-input">
+                <input
+                  pInputText
+                  formControlName="url"
+                  placeholder="Profile link or URL"
+                  class="w-full"
+                  [class.ng-invalid]="social.get('url')?.invalid && social.get('url')?.touched"
+                />
+                @if (social.get('url')?.invalid && social.get('url')?.touched) {
+                  <small class="error-msg">
+                    {{ social.get('url')?.errors?.['required'] ? 'URL is required.' : 'Enter a valid URL.' }}
+                  </small>
+                }
+              </div>
               <p-button
                 icon="pi pi-trash"
                 severity="danger"
@@ -331,7 +355,15 @@
               <span class="required">*</span>
             }
           </label>
-          <input id="deliveryCharge" pInputText formControlName="deliveryCharge" type="number" [class.ng-invalid]="isInvalid('deliveryCharge')" />
+          <input
+            id="deliveryCharge"
+            pInputText
+            formControlName="deliveryCharge"
+            type="number"
+            class="no-spinners"
+            [class.ng-invalid]="isInvalid('deliveryCharge')"
+            (input)="enforceNonNegativeDeliveryCharge($event)"
+          />
           @if (isInvalid('deliveryCharge')) {
             <small class="error-msg" style="display: block; margin-top: 0.25rem;">{{ getError('deliveryCharge') }}</small>
           }

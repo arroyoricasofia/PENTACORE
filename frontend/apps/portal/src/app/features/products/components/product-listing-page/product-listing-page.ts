@@ -168,16 +168,9 @@ export class ProductListingPage implements OnInit {
     const srp = this.editDraft.srp;
     const price = this.editDraft.price;
 
-    // Both must be positive numbers if present (PrimeNG inputnumber handles [min]="0")
-    // but we check comparison only if both are set.
+    // SRP must be at least the Sale Price
     if (srp !== null && price !== null) {
-      return srp <= price;
-    }
-
-    // If sale price is set but SRP is not, it should probably be invalid
-    // since sale price implies a discount from an SRP.
-    if (price !== null && srp === null) {
-      return true;
+      return srp < price;
     }
 
     return false;
@@ -425,7 +418,7 @@ export class ProductListingPage implements OnInit {
     }).format(price);
   }
 
-  getStatusStyle(available: boolean | null | undefined): Record<string, string> {
+  getStatusStyle(status: string | null | undefined): Record<string, string> {
     const base = {
       fontSize: '0.75rem',
       padding: '0.25rem 0.75rem',
@@ -433,7 +426,7 @@ export class ProductListingPage implements OnInit {
       fontWeight: '500',
       border: 'none',
     };
-    return available
+    return status === 'Active'
       ? { ...base, backgroundColor: 'var(--p-green-50)', color: 'var(--p-green-100)' }
       : { ...base, backgroundColor: 'var(--p-grey-50)', color: 'var(--p-grey-700)' };
   }

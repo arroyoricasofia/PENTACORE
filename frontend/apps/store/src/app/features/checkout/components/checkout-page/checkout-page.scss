@@ -137,7 +137,10 @@
 .status-pill {
   @include badge-rounded(green-50, green-700);
   border-color: var(--p-green-200);
-  &.partial { @include badge-rounded(yellow-50, yellow-800); border-color: var(--p-yellow-200); }
+  &.partial     { @include badge-rounded(yellow-50, yellow-800); border-color: var(--p-yellow-200); }
+  &.backorder   { @include badge-rounded(yellow-50, yellow-800); border-color: var(--p-yellow-200); }
+  &.restricted  { @include badge-rounded(orange-50, orange-800); border-color: var(--p-orange-200); }
+  &.ready       { @include badge-rounded(green-50, green-700);  border-color: var(--p-green-200); }
 }
 
 .insufficient-badge {
@@ -186,11 +189,69 @@
 
 .warehouse-card {
   @include interactive-card;
-  position: relative; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-height: 85px;
+  position: relative; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-height: 95px;
   &.active { padding: 11px; }
-  &.insufficient { border-color: var(--p-red-300); background: var(--p-red-50); .warehouse-name { color: var(--p-red-300); } }
+  // Backorder: warehouse carries the item but is out of stock — yellow warning
+  &.insufficient {
+    border-color: var(--p-yellow-400);
+    background: var(--p-yellow-50);
+    .warehouse-name { color: var(--p-yellow-800); }
+  }
+  // Restricted: warehouse simply does not carry the item — red/muted
+  &.restricted {
+    border-color: var(--p-orange-300);
+    background: var(--p-orange-50);
+    .warehouse-name { color: var(--p-orange-700); }
+    opacity: 0.9;
+  }
+  // Completely unavailable
+  &.unavailable {
+    border-color: var(--p-grey-300);
+    background: var(--p-grey-50);
+    .warehouse-name { color: var(--p-grey-500); }
+    opacity: 0.65;
+  }
   .warehouse-name { font-weight: 600; font-size: 14px; }
   .warehouse-sub { font-size: 11px; color: var(--p-grey-500); display: flex; align-items: center; gap: 4px; margin-top: auto; }
+}
+
+.warehouse-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  margin-top: 4px;
+  width: fit-content;
+
+  &.status-ok {
+    background: var(--p-green-50);
+    color: var(--p-green-700);
+    border: 1px solid var(--p-green-200);
+  }
+  &.status-backorder {
+    background: var(--p-yellow-50);
+    color: var(--p-yellow-800);
+    border: 1px solid var(--p-yellow-200);
+  }
+  &.status-restricted {
+    background: var(--p-orange-50);
+    color: var(--p-orange-700);
+    border: 1px solid var(--p-orange-200);
+  }
+  &.status-partial {
+    background: var(--p-yellow-50);
+    color: var(--p-yellow-800);
+    border: 1px solid var(--p-yellow-200);
+  }
+  &.status-none {
+    background: var(--p-grey-100);
+    color: var(--p-grey-600);
+    border: 1px solid var(--p-grey-200);
+  }
 }
 
 // --- Payment Specifics ---
