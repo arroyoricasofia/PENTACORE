@@ -12,7 +12,7 @@ export default class QuotationItemsController {
   constructor(protected quotationItems: QuotationItemsService) {}
 
   async store({ logger, params, request, response }: HttpContext) {
-    logger.info('QuotationItemsController store called', { params, body: request.body() })
+    logger.trace('QuotationItemsController store called', { params, body: request.body() })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
     const validateRequest = QuotationItemCreateRequestSchema.safeParse(request.body())
 
@@ -27,12 +27,12 @@ export default class QuotationItemsController {
       validateParams.data.quotation_id,
       validateRequest.data
     )
-    logger.info('QuotationItemsController store succeeded', { itemId: item.id })
+    logger.trace('QuotationItemsController store succeeded', { itemId: item.id })
     return response.created({ data: item })
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('QuotationItemsController update called', { params, body: request.body() })
+    logger.trace('QuotationItemsController update called', { params, body: request.body() })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
     const validateRequest = QuotationItemUpdateRequestSchema.safeParse(request.body())
 
@@ -48,12 +48,12 @@ export default class QuotationItemsController {
       validateParams.data.id,
       validateRequest.data
     )
-    logger.info('QuotationItemsController update succeeded', { itemId: item.id })
+    logger.trace('QuotationItemsController update succeeded', { itemId: item.id })
     return response.ok({ data: item })
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('QuotationItemsController destroy called', { params })
+    logger.trace('QuotationItemsController destroy called', { params })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
 
     if (!validateParams.success || !validateParams.data.id) {
@@ -61,7 +61,7 @@ export default class QuotationItemsController {
     }
 
     await this.quotationItems.destroy(validateParams.data.quotation_id, validateParams.data.id)
-    logger.info('QuotationItemsController destroy succeeded', { itemId: validateParams.data.id })
+    logger.trace('QuotationItemsController destroy succeeded', { itemId: validateParams.data.id })
     return response.noContent()
   }
 }

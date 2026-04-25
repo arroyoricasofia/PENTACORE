@@ -12,10 +12,15 @@ import { Exception } from '@adonisjs/core/exceptions'
 import StocksService from '#services/stocks_service'
 import Variation from '#models/variation'
 import db from '@adonisjs/lucid/services/db'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class WarehousesService {
-  constructor(protected stocks: StocksService) {}
+  constructor(
+    protected stocks: StocksService,
+    protected audit: AuditService
+  ) {}
 
   async getWarehouses(params?: WarehouseIndexParams) {
     logger.info('WarehousesService getWarehouses called')
@@ -42,7 +47,12 @@ export default class WarehousesService {
     return records.map((warehouse) => warehouse.serialize())
   }
 
-  async createWarehouse(request: WarehouseCreateRequest, address: string) {
+  async createWarehouse(
+    request: WarehouseCreateRequest,
+    address: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('creating warehouse', { request })
 
     const existingWarehouse = await Warehouse.query().where('name', request.name).first()
@@ -88,6 +98,17 @@ export default class WarehousesService {
 
       await trx.commit()
       logger.info('warehouse created successfully', { warehouseId: warehouse.id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'warehouse.created',
+          auditableType: 'Warehouse',
+          auditableId: warehouse.id,
+          newValues: warehouse.toJSON(),
+          ctx,
+        })
+      }
+
       return warehouse.serialize()
     } catch (error) {
       logger.error('failed to create warehouse', {
@@ -137,9 +158,16 @@ export default class WarehousesService {
     return warehouses.map((w) => w.serialize())
   }
 
-  async updateWarehouse(id: string, data: Partial<WarehouseCreateRequest>, address?: string) {
+  async updateWarehouse(
+    id: string,
+    data: Partial<WarehouseCreateRequest>,
+    address?: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('WarehousesService updateWarehouse called', { id, data })
     const warehouse = await Warehouse.findOrFail(id)
+    const oldValues = warehouse.toJSON()
     try {
       warehouse.merge({
         name: data.name ?? warehouse.name,
@@ -148,6 +176,18 @@ export default class WarehousesService {
       })
       await warehouse.save()
       logger.info('warehouse updated', { warehouse })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'warehouse.updated',
+          auditableType: 'Warehouse',
+          auditableId: warehouse.id,
+          oldValues,
+          newValues: warehouse.toJSON(),
+          ctx,
+        })
+      }
+
       return warehouse.serialize()
     } catch (error) {
       logger.error('failed to update warehouse', {
@@ -158,7 +198,7 @@ export default class WarehousesService {
     }
   }
 
-  async deleteWarehouse(id: string) {
+  async deleteWarehouse(id: string, actor?: User, ctx?: HttpContext) {
     logger.info('WarehousesService deleteWarehouse called', { id })
     const warehouse = await Warehouse.findOrFail(id)
     if (warehouse.deletedAt) {
@@ -166,12 +206,24 @@ export default class WarehousesService {
       return warehouse.serialize()
     }
 
+    const oldValues = warehouse.toJSON()
     await warehouse.softDelete()
     logger.info('warehouse soft deleted', { warehouse })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'warehouse.deleted',
+        auditableType: 'Warehouse',
+        auditableId: warehouse.id,
+        oldValues,
+        ctx,
+      })
+    }
+
     return warehouse.serialize()
   }
 
-  async restoreWarehouse(id: string) {
+  async restoreWarehouse(id: string, actor?: User, ctx?: HttpContext) {
     logger.info('WarehousesService restoreWarehouse called', { id })
     const warehouse = await Warehouse.findOrFail(id)
     if (!warehouse.deletedAt) {
@@ -179,22 +231,53 @@ export default class WarehousesService {
       throw new Error('warehouse is not deleted, cannot restore')
     }
 
+    const oldValues = warehouse.toJSON()
     await warehouse.restore()
     logger.info('warehouse restored', { warehouse })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'warehouse.restored',
+        auditableType: 'Warehouse',
+        auditableId: warehouse.id,
+        oldValues,
+        newValues: warehouse.toJSON(),
+        ctx,
+      })
+    }
+
     return warehouse.serialize()
   }
 
-  async toggleWarehouseStatus(warehouseId: string) {
+  async toggleWarehouseStatus(warehouseId: string, actor?: User, ctx?: HttpContext) {
     logger.info('WarehousesService toggleWarehouseStatus called', { warehouseId })
     const warehouse = await Warehouse.findOrFail(warehouseId)
+    const oldValues = warehouse.toJSON()
     logger.info('toggling warehouse status', { currentStatus: warehouse.isActive })
     warehouse.isActive = !warehouse.isActive
     await warehouse.save()
     logger.info('warehouse status toggled', { newStatus: warehouse.isActive })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'warehouse.status_toggled',
+        auditableType: 'Warehouse',
+        auditableId: warehouse.id,
+        oldValues,
+        newValues: warehouse.toJSON(),
+        ctx,
+      })
+    }
+
     return warehouse.serialize()
   }
 
-  async assignStaffToWarehouse(warehouseId: string, staff: WarehouseStaffRequest) {
+  async assignStaffToWarehouse(
+    warehouseId: string,
+    staff: WarehouseStaffRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     console.log('Assign staff payload:', JSON.stringify(staff, null, 2))
     logger.info('WarehousesService assignStaffToWarehouse called', { warehouseId, staff })
     const warehouse = await Warehouse.findOrFail(warehouseId)
@@ -252,6 +335,17 @@ export default class WarehousesService {
       }
 
       await trx.commit()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'warehouse.staff_updated',
+          auditableType: 'Warehouse',
+          auditableId: warehouse.id,
+          newValues: { staff },
+          ctx,
+        })
+      }
+
       return warehouse.serialize()
     } catch (error) {
       await trx.rollback()

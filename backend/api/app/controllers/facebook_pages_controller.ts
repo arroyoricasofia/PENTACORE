@@ -12,7 +12,7 @@ export default class FacebookPagesController {
   constructor(protected facebookPages: FacebookPagesService) {}
 
   async index({ logger, response }: HttpContext) {
-    logger.info('Retrieving Facebook pages index')
+    logger.trace('Retrieving Facebook pages index')
 
     try {
       const result = await this.facebookPages.list()
@@ -25,11 +25,11 @@ export default class FacebookPagesController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('Retrieving Facebook page', { params })
+    logger.trace('Retrieving Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid Facebook page ID', { params, error: validateId.error })
+      logger.warn('Invalid Facebook page ID', { params, error: validateId.error })
       return response.badRequest(validateId.error)
     }
 
@@ -44,11 +44,11 @@ export default class FacebookPagesController {
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('Creating new Facebook page')
+    logger.trace('Creating new Facebook page')
     const validateRequest = CreateFacebookPageRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid Facebook page create request', { error: validateRequest.error })
+      logger.warn('Invalid Facebook page create request', { error: validateRequest.error })
       return response.badRequest(validateRequest.error)
     }
 
@@ -63,18 +63,18 @@ export default class FacebookPagesController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('Updating Facebook page', { params })
+    logger.trace('Updating Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid Facebook page ID', { params, error: validateId.error })
+      logger.warn('Invalid Facebook page ID', { params, error: validateId.error })
       return response.badRequest(validateId.error)
     }
 
     const validateRequest = UpdateFacebookPageRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid Facebook page update request', { error: validateRequest.error })
+      logger.warn('Invalid Facebook page update request', { error: validateRequest.error })
       return response.badRequest(validateRequest.error)
     }
 
@@ -89,11 +89,11 @@ export default class FacebookPagesController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Deleting Facebook page', { params })
+    logger.trace('Deleting Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid Facebook page ID', { params, error: validateId.error })
+      logger.warn('Invalid Facebook page ID', { params, error: validateId.error })
       return response.badRequest(validateId.error)
     }
 

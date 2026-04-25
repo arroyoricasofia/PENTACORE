@@ -13,7 +13,7 @@ export default class AttachmentController {
     const validateMessageId = z.uuid().safeParse(params.message_id)
 
     if (!validateMessageId.success) {
-      logger.error('Invalid message ID', { params, error: validateMessageId.error })
+      logger.warn('Invalid message ID', { params, error: validateMessageId.error })
       return response.badRequest(validateMessageId.error)
     }
 

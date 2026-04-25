@@ -23,12 +23,17 @@ import {
 } from '@pentacore/models'
 import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators'
 import { DateTime } from 'luxon'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export class QuotationsService {
-  constructor(protected stocks: StocksService) {}
+  constructor(
+    protected stocks: StocksService,
+    protected audit: AuditService
+  ) {}
 
-  async store(request: QuotationCreateRequest) {
+  async store(request: QuotationCreateRequest, actor?: User, ctx?: HttpContext) {
     let trx
     try {
       logger.info('QuotationsService store called', {
@@ -228,6 +233,17 @@ export class QuotationsService {
       await order.refresh()
       await order.load('statusHistory')
       await order.load('items')
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'quotation.created',
+          auditableType: 'CustomerOrder',
+          auditableId: order.id,
+          newValues: order.toJSON(),
+          ctx,
+        })
+      }
+
       return order
     } catch (error: unknown) {
       const parsedError = toError(error)
@@ -242,13 +258,15 @@ export class QuotationsService {
     }
   }
 
-  async update(id: string, request: QuotationUpdateRequest) {
+  async update(id: string, request: QuotationUpdateRequest, actor?: User, ctx?: HttpContext) {
     logger.info('QuotationsService update called', { id })
 
     const order = await CustomerOrder.query()
       .where('id', id)
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .firstOrFail()
+
+    const oldValues = order.toJSON()
 
     const currentStatus = order.status
     if (currentStatus !== CustomerOrderStatus.PENDING_PAYMENT) {
@@ -266,16 +284,29 @@ export class QuotationsService {
     await order.save()
     logger.info('Quotation updated successfully', { orderId: order.id })
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'quotation.updated',
+        auditableType: 'CustomerOrder',
+        auditableId: order.id,
+        oldValues,
+        newValues: order.toJSON(),
+        ctx,
+      })
+    }
+
     return order
   }
 
-  async destroy(id: string) {
+  async destroy(id: string, actor?: User, ctx?: HttpContext) {
     logger.info('QuotationsService destroy called', { id })
 
     const order = await CustomerOrder.query()
       .where('id', id)
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .firstOrFail()
+
+    const oldValues = order.toJSON()
 
     const currentStatus = order.status
     if (currentStatus !== CustomerOrderStatus.PENDING_PAYMENT) {
@@ -294,9 +325,19 @@ export class QuotationsService {
     await order.delete()
 
     logger.info('Quotation deleted successfully', { orderId: id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'quotation.deleted',
+        auditableType: 'CustomerOrder',
+        auditableId: order.id,
+        oldValues,
+        ctx,
+      })
+    }
   }
 
-  async confirm(id: string) {
+  async confirm(id: string, actor?: User, ctx?: HttpContext) {
     logger.info('QuotationsService confirm called', { id })
     const trx = await db.transaction()
 
@@ -305,6 +346,8 @@ export class QuotationsService {
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .preload('items')
       .firstOrFail()
+
+    const oldValues = order.toJSON()
 
     const currentStatus = order.status
     const canConfirmFromPendingState =
@@ -348,6 +391,18 @@ export class QuotationsService {
     logger.info('Quotation confirmed successfully', { orderId: order.id, status: confirmStatus })
 
     await order.load('statusHistory')
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'quotation.confirmed',
+        auditableType: 'CustomerOrder',
+        auditableId: order.id,
+        oldValues,
+        newValues: order.toJSON(),
+        ctx,
+      })
+    }
+
     return order
   }
 }

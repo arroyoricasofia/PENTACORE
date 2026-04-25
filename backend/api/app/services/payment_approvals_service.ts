@@ -11,6 +11,9 @@ import OrderStatusHistory from '#models/order_status_history'
 import WalletTransaction from '#models/wallet_transaction'
 import FulfillmentService from '#services/fulfillment_service'
 import { NotificationsService } from '#services/notifications_service'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 import {
   CustomerOrderStatus,
   PaymentApprovalStatus,
@@ -28,7 +31,8 @@ const paymentLogger = logger.use('payments')
 export default class PaymentApprovalsService {
   constructor(
     protected fulfillment: FulfillmentService,
-    protected notifications: NotificationsService
+    protected notifications: NotificationsService,
+    protected audit: AuditService
   ) {}
   async index(filters: PaymentApprovalsIndexRequest) {
     paymentLogger.info({ filters }, 'PaymentApprovalsService index called')
@@ -56,7 +60,7 @@ export default class PaymentApprovalsService {
     return approvals
   }
 
-  async createForWalletCashIn(metadata: WalletCashInMetadata) {
+  async createForWalletCashIn(metadata: WalletCashInMetadata, actor?: User, ctx?: HttpContext) {
     paymentLogger.info(
       { referenceId: metadata.referenceId, userId: metadata.userId },
       'Creating payment approval for wallet cash-in'
@@ -85,13 +89,26 @@ export default class PaymentApprovalsService {
       { approvalId: approval.id, referenceId: metadata.referenceId },
       'Created wallet cash-in payment approval'
     )
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'payment_approval.created',
+        auditableType: 'PaymentApproval',
+        auditableId: approval.id,
+        newValues: approval.toJSON(),
+        ctx,
+      })
+    }
+
     return approval
   }
 
   async decide(
     approvalId: string,
     decidedByUserId: string,
-    input: PaymentApprovalsDecisionRequest
+    input: PaymentApprovalsDecisionRequest,
+    actor?: User,
+    ctx?: HttpContext
   ): Promise<PaymentApproval> {
     paymentLogger.info(
       { approvalId, decidedByUserId, decision: input.decision },
@@ -105,6 +122,8 @@ export default class PaymentApprovalsService {
       .preload('decidedBy')
       .forUpdate()
       .firstOrFail()
+
+    const oldValues = approval.toJSON()
 
     paymentLogger.info(
       {
@@ -157,6 +176,18 @@ export default class PaymentApprovalsService {
         { approvalId, finalStatus: approval.status },
         'Payment approval decision committed'
       )
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'payment_approval.decided',
+          auditableType: 'PaymentApproval',
+          auditableId: approval.id,
+          oldValues,
+          newValues: approval.toJSON(),
+          ctx,
+        })
+      }
+
       return approval
     } catch (error) {
       await trx.rollback()

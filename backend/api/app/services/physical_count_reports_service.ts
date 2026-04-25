@@ -1,4 +1,4 @@
-﻿import {
+import {
   CreatePhysicalCountReportRequest,
   PhysicalCountReportIndexRequest,
 } from '@pentacore/validators'
@@ -10,10 +10,13 @@ import db from '@adonisjs/lucid/services/db'
 import { InventoryReportTime, PhysicalCountVarianceStatus } from '@pentacore/models'
 import PhysicalCountVariance from '#models/physical_count_variance'
 import emitter from '@adonisjs/core/services/emitter'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class PhysicalCountReportsService {
-  constructor() {}
+  constructor(protected audit: AuditService) {}
 
   async physicalCountReportsIndex(warehouseId: string, page: number = 1) {
     logger.info(`Fetching existing physical count reports for warehouse ID: ${warehouseId}`)
@@ -31,7 +34,12 @@ export default class PhysicalCountReportsService {
     return reports
   }
 
-  async createPhysicalCountReport(userId: string, request: CreatePhysicalCountReportRequest) {
+  async createPhysicalCountReport(
+    userId: string,
+    request: CreatePhysicalCountReportRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info(
       `Creating physical count report for warehouse ID: ${request.warehouseId} by user ID: ${request.countedBy}`
     )
@@ -102,6 +110,17 @@ export default class PhysicalCountReportsService {
       } else {
         await emitter.emit('inventory:closing_physical_count_report_created', report)
       }
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'inventory.physical_count_created',
+          auditableType: 'PhysicalCountReport',
+          auditableId: report.id,
+          newValues: report.toJSON(),
+          ctx,
+        })
+      }
+
       return report
     } catch (error) {
       await trx.rollback()

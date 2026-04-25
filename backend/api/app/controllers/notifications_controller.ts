@@ -9,18 +9,18 @@ export default class NotificationsController {
 
   async index({ logger, request, response, auth }: HttpContext) {
     const user = auth.user!
-    logger.info({ userId: user.id, qs: request.qs() }, 'Received request to list notifications')
+    logger.trace({ userId: user.id, qs: request.qs() }, 'Received request to list notifications')
 
     const validateRequest = NotificationsIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('Invalid parameters for NotificationsController index', validateRequest.error)
+      logger.warn('Invalid parameters for NotificationsController index', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
     const result = await this.notifications.index(user.id, validateRequest.data)
 
-    logger.info(
+    logger.trace(
       { userId: user.id, count: result.all().length },
       'Notifications listed successfully'
     )
@@ -29,18 +29,18 @@ export default class NotificationsController {
 
   async unreadCount({ logger, response, auth }: HttpContext) {
     const user = auth.user!
-    logger.info({ userId: user.id }, 'Received request to get unread notifications count')
+    logger.trace({ userId: user.id }, 'Received request to get unread notifications count')
 
     const count = await this.notifications.getUnreadCount(user.id)
 
-    logger.info({ userId: user.id, count }, 'Unread count retrieved successfully')
+    logger.trace({ userId: user.id, count }, 'Unread count retrieved successfully')
     return response.ok({ data: { count } })
   }
 
   async markAsRead({ logger, params, response, auth }: HttpContext) {
     const user = auth.user!
     const notificationId = Number(params.id)
-    logger.info(
+    logger.trace(
       { notificationId, userId: user.id },
       'Received request to mark notification as read'
     )
@@ -55,7 +55,7 @@ export default class NotificationsController {
 
   async markAllAsRead({ logger, response, auth }: HttpContext) {
     const user = auth.user!
-    logger.info({ userId: user.id }, 'Received request to mark all notifications as read')
+    logger.trace({ userId: user.id }, 'Received request to mark all notifications as read')
     const affected = await this.notifications.markAllAsRead(user.id)
     return response.ok({ data: { affected } })
   }
@@ -63,7 +63,10 @@ export default class NotificationsController {
   async destroy({ logger, params, response, auth }: HttpContext) {
     const user = auth.user!
     const notificationId = Number(params.id)
-    logger.info({ notificationId, userId: user.id }, 'Received request to soft-delete notification')
+    logger.trace(
+      { notificationId, userId: user.id },
+      'Received request to soft-delete notification'
+    )
 
     if (!notificationId || Number.isNaN(notificationId)) {
       return response.badRequest({ message: 'Invalid notification ID' })

@@ -1,11 +1,17 @@
-﻿import { type BudgetingIndexRequest, type BudgetingRequest } from '@pentacore/validators'
+import { type BudgetingIndexRequest, type BudgetingRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import { BudgetingValueType } from '@pentacore/models'
 import Budgeting from '#models/budgeting'
 import { type TransactionClientContract } from '@adonisjs/lucid/types/database'
 import db from '@adonisjs/lucid/services/db'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export default class BudgetingService {
+  constructor(protected audit: AuditService) {}
   async budgetingIndex(request: BudgetingIndexRequest) {
     logger.info('Fetching all budgetings')
 
@@ -45,7 +51,12 @@ export default class BudgetingService {
     return budgetings
   }
 
-  async createBudgetingAudit(request: BudgetingRequest, ctx?: TransactionClientContract) {
+  async createBudgetingAudit(
+    request: BudgetingRequest,
+    ctx?: TransactionClientContract,
+    actor?: User,
+    httpCtx?: HttpContext
+  ) {
     logger.info('Creating budgeting audit', request)
     const trx = ctx || (await db.transaction())
 
@@ -84,6 +95,17 @@ export default class BudgetingService {
         await trx.commit()
       }
       logger.info(`Budgeting created successfully with id ${budgeting.id}`)
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'budgeting.created',
+          auditableType: 'Budgeting',
+          auditableId: budgeting.id.toString(),
+          newValues: budgeting.toJSON(),
+          ctx: httpCtx,
+        })
+      }
+
       return budgeting
     } catch (error) {
       logger.error('Error creating budgeting audit', error)
@@ -106,10 +128,16 @@ export default class BudgetingService {
     return budgeting
   }
 
-  async updateBudgetingAudit(budgetingId: number, request: BudgetingRequest) {
+  async updateBudgetingAudit(
+    budgetingId: number,
+    request: BudgetingRequest,
+    actor?: User,
+    httpCtx?: HttpContext
+  ) {
     logger.info(`Updating budgeting with id ${budgetingId}`, request)
     const trx = await db.transaction()
     const budgeting = await Budgeting.findOrFail(budgetingId, { client: trx })
+    const oldValues = budgeting.toJSON()
 
     try {
       if (request.valueType === BudgetingValueType.RANGE) {
@@ -140,6 +168,18 @@ export default class BudgetingService {
 
       await trx.commit()
       logger.info(`Budgeting with id ${budgetingId} updated successfully`)
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'budgeting.updated',
+          auditableType: 'Budgeting',
+          auditableId: budgeting.id.toString(),
+          oldValues,
+          newValues: budgeting.toJSON(),
+          ctx: httpCtx,
+        })
+      }
+
       return budgeting
     } catch (error) {
       logger.error(`Error updating budgeting with id ${budgetingId}`, error)
@@ -148,14 +188,30 @@ export default class BudgetingService {
     }
   }
 
-  async deleteBudgeting(budgetingId: string, ctx?: TransactionClientContract) {
+  async deleteBudgeting(
+    budgetingId: string,
+    ctx?: TransactionClientContract,
+    actor?: User,
+    httpCtx?: HttpContext
+  ) {
     logger.info(`Deleting budgeting with id ${budgetingId}`)
     const budgeting = await Budgeting.find(budgetingId, { client: ctx })
     if (!budgeting) {
       logger.warn(`Budgeting with id ${budgetingId} not found`)
       throw new Error('Budgeting not found')
     }
+    const oldValues = budgeting.toJSON()
     await budgeting.delete()
     logger.info(`Budgeting with id ${budgetingId} deleted successfully`)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'budgeting.deleted',
+        auditableType: 'Budgeting',
+        auditableId: budgeting.id.toString(),
+        oldValues,
+        ctx: httpCtx,
+      })
+    }
   }
 }

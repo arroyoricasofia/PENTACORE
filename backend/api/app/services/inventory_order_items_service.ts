@@ -1,16 +1,27 @@
-﻿import { inject } from '@adonisjs/core'
+import { inject } from '@adonisjs/core'
 import StocksService from '#services/stocks_service'
 import { InventoryOrderItemRequest, UpdateInventoryOrderItemRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrderItem from '#models/inventory_order_item'
 import { InventoryOrderStatus } from '@pentacore/models'
 import InventoryOrder from '#models/inventory_order'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class InventoryOrderItemsService {
-  constructor(protected stocks: StocksService) {}
+  constructor(
+    protected stocks: StocksService,
+    protected audit: AuditService
+  ) {}
 
-  async addItem(inventoryOrderId: string, request: InventoryOrderItemRequest) {
+  async addItem(
+    inventoryOrderId: string,
+    request: InventoryOrderItemRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info(`Creating new Inventory Order Item`, request)
     const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId)
 
@@ -21,12 +32,29 @@ export default class InventoryOrderItemsService {
     })
 
     logger.info(`Creating new Inventory Order Item`, orderItem)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'inventory_order.item_added',
+        auditableType: 'InventoryOrderItem',
+        auditableId: orderItem.id.toString(),
+        newValues: orderItem.toJSON(),
+        ctx,
+      })
+    }
+
     return orderItem
   }
 
-  async updateItem(inventoryOrderId: string, request: UpdateInventoryOrderItemRequest) {
+  async updateItem(
+    inventoryOrderId: string,
+    request: UpdateInventoryOrderItemRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info(`Updating inventory order item with ID`, request)
     const item = await InventoryOrderItem.findOrFail(request.itemId)
+    const oldValues = item.toJSON()
     const inventoryOrder = await item
       .related('inventoryOrder')
       .query()
@@ -80,9 +108,20 @@ export default class InventoryOrderItemsService {
 
     await item.save()
     logger.info('Inventory order item updated successfully')
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'inventory_order.item_updated',
+        auditableType: 'InventoryOrderItem',
+        auditableId: item.id.toString(),
+        oldValues,
+        newValues: item.toJSON(),
+        ctx,
+      })
+    }
   }
 
-  async deleteItem(inventoryOrderId: string, itemId: number) {
+  async deleteItem(inventoryOrderId: string, itemId: number, actor?: User, ctx?: HttpContext) {
     logger.info(
       `Deleting inventory order item with ID ${itemId} from inventory order ${inventoryOrderId}`
     )
@@ -98,7 +137,18 @@ export default class InventoryOrderItemsService {
       throw new Error('Cannot delete item from a completed inventory order')
     }
 
+    const oldValues = item.toJSON()
     await item.delete()
     logger.info('Inventory order item deleted successfully')
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'inventory_order.item_deleted',
+        auditableType: 'InventoryOrderItem',
+        auditableId: itemId.toString(),
+        oldValues,
+        ctx,
+      })
+    }
   }
 }

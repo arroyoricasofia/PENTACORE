@@ -11,7 +11,7 @@ export default class AttributeValuesController {
     const validateAttributeId = z.coerce.number().safeParse(params.attribute_id)
 
     if (!validateAttributeId.success) {
-      logger.error('Invalid attribute_id: %o', validateAttributeId.error)
+      logger.warn('Invalid attribute_id: %o', validateAttributeId.error)
       return response.badRequest(validateAttributeId.error)
     }
 
@@ -27,12 +27,12 @@ export default class AttributeValuesController {
     const validateRequest = z.string().array().safeParse(request.body())
 
     if (!validateAttributeId.success) {
-      logger.error('Invalid attribute_id: %o', validateAttributeId.error)
+      logger.warn('Invalid attribute_id: %o', validateAttributeId.error)
       return response.badRequest(validateAttributeId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid request body: %o', validateRequest.error)
+      logger.warn('Invalid request body: %o', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -49,12 +49,12 @@ export default class AttributeValuesController {
     const validateRequest = z.string().safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Invalid id: %o', validateId.error)
+      logger.warn('Invalid id: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid request body: %o', validateRequest.error)
+      logger.warn('Invalid request body: %o', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -70,7 +70,7 @@ export default class AttributeValuesController {
     const validateId = z.coerce.number().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid id: %o', validateId.error)
+      logger.warn('Invalid id: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 

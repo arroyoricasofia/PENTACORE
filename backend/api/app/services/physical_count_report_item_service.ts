@@ -3,12 +3,20 @@ import logger from '@adonisjs/core/services/logger'
 import PhysicalCountReportItem from '#models/physical_count_report_item'
 import { InventoryReportTime } from '@pentacore/models'
 import db from '@adonisjs/lucid/services/db'
+import AuditService from '#services/audit_service'
+import { inject } from '@adonisjs/core'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
+@inject()
 export default class PhysicalCountReportItemService {
+  constructor(protected audit: AuditService) {}
   async updatePhysicalCountReportItem(
     physicalCountReportId: string,
     variationId: number,
-    request: UpdatePhysicalCountReportItemRequest
+    request: UpdatePhysicalCountReportItemRequest,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     logger.info(
       `Updating physical count report with ID: ${physicalCountReportId} for report item ID: ${variationId}`
@@ -23,12 +31,26 @@ export default class PhysicalCountReportItemService {
     const trx = await db.transaction()
     try {
       if (request.openingItems) {
+        const oldValues = openingItem.toJSON()
         openingItem.useTransaction(trx).merge({
           good: request.openingItems.good ?? openingItem.good,
           semiDamaged: request.openingItems.semiDamaged ?? openingItem.semiDamaged,
           damaged: request.openingItems.damaged ?? openingItem.damaged,
         })
+        await openingItem.save()
+
+        if (actor) {
+          await this.audit.log(actor, {
+            event: 'inventory.physical_count_item_updated',
+            auditableType: 'PhysicalCountReportItem',
+            auditableId: openingItem.id.toString(),
+            oldValues,
+            newValues: openingItem.toJSON(),
+            ctx,
+          })
+        }
       }
+
       if (request.closingItems) {
         const item = await PhysicalCountReportItem.query()
           .where('reportId', physicalCountReportId)
@@ -36,11 +58,24 @@ export default class PhysicalCountReportItemService {
           .where('time', InventoryReportTime.CLOSING)
           .firstOrFail()
 
+        const oldValues = item.toJSON()
         item.useTransaction(trx).merge({
           good: request.closingItems.good ?? item.good,
           semiDamaged: request.closingItems.semiDamaged ?? item.semiDamaged,
           damaged: request.closingItems.damaged ?? item.damaged,
         })
+        await item.save()
+
+        if (actor) {
+          await this.audit.log(actor, {
+            event: 'inventory.physical_count_item_updated',
+            auditableType: 'PhysicalCountReportItem',
+            auditableId: item.id.toString(),
+            oldValues,
+            newValues: item.toJSON(),
+            ctx,
+          })
+        }
       }
 
       logger.info(

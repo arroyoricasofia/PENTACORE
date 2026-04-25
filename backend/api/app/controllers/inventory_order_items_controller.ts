@@ -12,7 +12,7 @@ export default class InventoryOrderItemsController {
   constructor(protected inventoryOrderItems: InventoryOrderItemsService) {}
 
   async store({ logger, params, request, response }: HttpContext) {
-    logger.info('Adding new item to inventory order with parameters and request data', {
+    logger.trace('Adding new item to inventory order with parameters and request data', {
       params,
       body: request.body(),
     })
@@ -21,7 +21,7 @@ export default class InventoryOrderItemsController {
     const validateRequest = InventoryOrderItemRequestSchema.safeParse(request.body())
 
     if (!validateInventoryOrderId.success) {
-      logger.error(
+      logger.warn(
         'Invalid inventory order ID provided for adding item',
         validateInventoryOrderId.error
       )
@@ -29,7 +29,7 @@ export default class InventoryOrderItemsController {
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid request data for adding item to inventory order', validateRequest.error)
+      logger.warn('Invalid request data for adding item to inventory order', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -44,7 +44,7 @@ export default class InventoryOrderItemsController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('Updating inventory order item with parameters and request data', {
+    logger.trace('Updating inventory order item with parameters and request data', {
       params,
       body: request.body(),
     })
@@ -53,7 +53,7 @@ export default class InventoryOrderItemsController {
     const validateRequest = UpdateInventoryOrderItemRequestSchema.safeParse(request.body())
 
     if (!validateInventoryOrderId.success) {
-      logger.error(
+      logger.warn(
         'Invalid inventory order ID provided for updating item',
         validateInventoryOrderId.error
       )
@@ -61,7 +61,7 @@ export default class InventoryOrderItemsController {
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid request data for updating inventory order item', validateRequest.error)
+      logger.warn('Invalid request data for updating inventory order item', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -76,14 +76,14 @@ export default class InventoryOrderItemsController {
   }
 
   async destroy({ logger, params, request, response }: HttpContext) {
-    logger.info('Deleting inventory order item with parameters', params)
+    logger.trace('Deleting inventory order item with parameters', params)
     const inventoryOrderId = request.param('inventory_order_id')
     const itemId = request.param('id')
     const validateInventoryOrderId = z.uuid().safeParse(inventoryOrderId)
     const validateItemId = z.uuid().safeParse(itemId)
 
     if (!validateInventoryOrderId.success) {
-      logger.error(
+      logger.warn(
         'Invalid inventory order ID provided for deleting item',
         validateInventoryOrderId.error
       )
@@ -91,7 +91,7 @@ export default class InventoryOrderItemsController {
     }
 
     if (!validateItemId.success) {
-      logger.error(
+      logger.warn(
         'Invalid item ID provided for deleting inventory order item',
         validateItemId.error
       )

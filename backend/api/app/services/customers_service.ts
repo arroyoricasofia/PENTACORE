@@ -3,6 +3,8 @@ import Address from '#models/address'
 import logger from '@adonisjs/core/services/logger'
 import { inject } from '@adonisjs/core'
 import { UserType } from '@pentacore/models'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
 import type {
   CustomerIndexRequest,
   UpdateCustomerRequest,
@@ -17,7 +19,8 @@ import { PaymentsService } from '#services/payments_service'
 export class CustomersService {
   constructor(
     protected addressService: AddressService,
-    protected payments: PaymentsService
+    protected payments: PaymentsService,
+    protected audit: AuditService
   ) {}
 
   async customersIndex(request: CustomerIndexRequest) {
@@ -76,13 +79,15 @@ export class CustomersService {
     return customer
   }
 
-  async updateInfo(id: string, data: UpdateCustomerRequest) {
+  async updateInfo(id: string, data: UpdateCustomerRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Updating customer profile', { id, data })
     const customer = await User.query()
       .where('id', id)
       .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .preload('customerProfile')
       .firstOrFail()
+
+    const oldValues = customer.toJSON()
 
     if (data.firstName !== undefined) {
       customer.firstName = data.firstName
@@ -150,17 +155,41 @@ export class CustomersService {
     }
 
     await customer.load('customerProfile', (p) => p.preload('shippingAddress'))
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer.updated',
+        auditableType: 'User',
+        auditableId: customer.id,
+        oldValues,
+        newValues: customer.toJSON(),
+        ctx,
+      })
+    }
+
     return customer
   }
 
-  async deleteCustomer(id: string) {
+  async deleteCustomer(id: string, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting customer with id', { id })
     const customer = await User.query()
       .where('id', id)
       .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .firstOrFail()
 
+    const oldValues = customer.toJSON()
+
     await customer.softDelete()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer.deleted',
+        auditableType: 'User',
+        auditableId: customer.id,
+        oldValues,
+        ctx,
+      })
+    }
   }
 
   async getCustomerAddresses(userId: string) {
@@ -175,9 +204,9 @@ export class CustomersService {
     return addresses
   }
 
-  async createCustomerAddress(userId: string, data: AddressDto) {
+  async createCustomerAddress(userId: string, data: AddressDto, actor?: User, ctx?: HttpContext) {
     logger.info('Creating address for customer', { userId, data })
-    await User.query()
+    const customer = await User.query()
       .where('id', userId)
       .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .firstOrFail()
@@ -191,6 +220,17 @@ export class CustomersService {
       await trx.commit()
 
       logger.info('customer address created', { addressId: address.id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'customer.address_added',
+          auditableType: 'User',
+          auditableId: customer.id,
+          newValues: { address: address.toJSON() },
+          ctx,
+        })
+      }
+
       return address
     } catch (error) {
       logger.error('Error creating customer address', { error })
@@ -199,14 +239,42 @@ export class CustomersService {
     }
   }
 
-  async updateCustomerAddress(userId: string, addressId: string, data: AddressUpdateRequest) {
+  async updateCustomerAddress(
+    userId: string,
+    addressId: string,
+    data: AddressUpdateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Updating customer address', { userId, addressId, data })
-    await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
+    const oldAddress = await Address.query()
+      .where('id', addressId)
+      .where('userId', userId)
+      .firstOrFail()
+    const oldValues = oldAddress.toJSON()
 
-    return await this.addressService.updateAddress(addressId, data)
+    const updatedAddress = await this.addressService.updateAddress(addressId, data)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer.address_updated',
+        auditableType: 'User',
+        auditableId: userId,
+        oldValues: { address: oldValues },
+        newValues: { address: updatedAddress.toJSON() },
+        ctx,
+      })
+    }
+
+    return updatedAddress
   }
 
-  async setDefaultShippingAddress(userId: string, addressId: string) {
+  async setDefaultShippingAddress(
+    userId: string,
+    addressId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Setting default shipping address', { userId, addressId })
     const customer = await User.query()
       .where('id', userId)
@@ -217,15 +285,32 @@ export class CustomersService {
     await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
 
     if (customer.customerProfile) {
+      const oldValues = customer.customerProfile.toJSON()
       customer.customerProfile.defaultShippingAddressId = addressId
       await customer.customerProfile.save()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'customer.default_shipping_address_set',
+          auditableType: 'User',
+          auditableId: userId,
+          oldValues: { customerProfile: oldValues },
+          newValues: { customerProfile: customer.customerProfile.toJSON() },
+          ctx,
+        })
+      }
     }
 
     logger.info('default shipping address set', { userId, addressId })
     return customer.customerProfile
   }
 
-  async setDefaultBillingAddress(userId: string, addressId: string) {
+  async setDefaultBillingAddress(
+    userId: string,
+    addressId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Setting default billing address', { userId, addressId })
     const customer = await User.query()
       .where('id', userId)
@@ -237,8 +322,20 @@ export class CustomersService {
     await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
 
     if (customer.customerProfile) {
+      const oldValues = customer.customerProfile.toJSON()
       customer.customerProfile.defaultBillingAddressId = addressId
       await customer.customerProfile.save()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'customer.default_billing_address_set',
+          auditableType: 'User',
+          auditableId: userId,
+          oldValues: { customerProfile: oldValues },
+          newValues: { customerProfile: customer.customerProfile.toJSON() },
+          ctx,
+        })
+      }
     }
 
     logger.info('default billing address set', { userId, addressId })

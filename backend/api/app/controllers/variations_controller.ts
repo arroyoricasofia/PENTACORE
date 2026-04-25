@@ -15,11 +15,11 @@ export default class VariationsController {
   constructor(protected variations: VariationsService) {}
 
   async index({ logger, params, response }: HttpContext) {
-    logger.info('Fetching variations for product with ID: %d', params.product_id)
+    logger.trace('Fetching variations for product with ID: %d', params.product_id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
@@ -36,7 +36,7 @@ export default class VariationsController {
   }
 
   async show({ logger, params, request, response }: HttpContext) {
-    logger.info('Grabbing variation with ID: %d', params.id, request.body())
+    logger.trace('Grabbing variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
     const validateIncludeDeleted = z.coerce
@@ -44,17 +44,17 @@ export default class VariationsController {
       .safeParse(request.input('include_deleted', false))
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID: %o', validateId.error)
+      logger.warn('Invalid variation ID: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateIncludeDeleted.success) {
-      logger.error('Invalid include_deleted value: %o', validateIncludeDeleted.error)
+      logger.warn('Invalid include_deleted value: %o', validateIncludeDeleted.error)
       return response.badRequest(validateIncludeDeleted.error)
     }
 
@@ -76,17 +76,17 @@ export default class VariationsController {
   }
 
   async store({ logger, params, request, response }: HttpContext) {
-    logger.info('Grabbing variation with ID: %d', params.id, request.body())
+    logger.trace('Grabbing variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateRequest = VariationCreateRequestSchema.safeParse(request.body())
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid request body: %o', validateRequest.error)
+      logger.warn('Invalid request body: %o', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -111,18 +111,18 @@ export default class VariationsController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('Updating variation with ID: %d', params.id, request.body())
+    logger.trace('Updating variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
     const validateRequest = VariationUpdateRequestSchema.safeParse(request.body())
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID: %o', validateId.error)
+      logger.warn('Invalid variation ID: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -152,17 +152,17 @@ export default class VariationsController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Deleting variation with ID: %d', params.id)
+    logger.trace('Deleting variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID: %o', validateId.error)
+      logger.warn('Invalid variation ID: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -179,17 +179,17 @@ export default class VariationsController {
   }
 
   async restore({ logger, params, response }: HttpContext) {
-    logger.info('Restoring variation with ID: %d', params.id)
+    logger.trace('Restoring variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID: %o', validateId.error)
+      logger.warn('Invalid variation ID: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -206,23 +206,23 @@ export default class VariationsController {
   }
 
   async setImage({ logger, params, response }: HttpContext) {
-    logger.info('Setting image for variation with ID: %d', params.id)
+    logger.trace('Setting image for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateVariationId = z.coerce.number().int().min(1).safeParse(params.id)
     const validateImageId = z.coerce.number().int().min(1).safeParse(params.image_id)
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateVariationId.success) {
-      logger.error('Invalid variation ID: %o', validateVariationId.error)
+      logger.warn('Invalid variation ID: %o', validateVariationId.error)
       return response.badRequest(validateVariationId.error)
     }
 
     if (!validateImageId.success) {
-      logger.error('Invalid image ID: %o', validateImageId.error)
+      logger.warn('Invalid image ID: %o', validateImageId.error)
       return response.badRequest(validateImageId.error)
     }
 
@@ -243,17 +243,17 @@ export default class VariationsController {
   }
 
   async removeImage({ logger, params, response }: HttpContext) {
-    logger.info('Removing image for variation with ID: %d', params.id)
+    logger.trace('Removing image for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateVariationId = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateVariationId.success) {
-      logger.error('Invalid variation ID: %o', validateVariationId.error)
+      logger.warn('Invalid variation ID: %o', validateVariationId.error)
       return response.badRequest(validateVariationId.error)
     }
 
@@ -270,23 +270,23 @@ export default class VariationsController {
   }
 
   async setPrice({ logger, params, request, response }: HttpContext) {
-    logger.info('Setting price for variation with ID: %d', params.id, request.body())
+    logger.trace('Setting price for variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
     const validateRequest = VariationSetPriceRequestSchema.safeParse(request.body())
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID: %o', validateId.error)
+      logger.warn('Invalid variation ID: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid request body: %o', validateRequest.error)
+      logger.warn('Invalid request body: %o', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -307,17 +307,17 @@ export default class VariationsController {
   }
 
   async toggleAvailability({ logger, params, response }: HttpContext) {
-    logger.info('Toggling availability for variation with ID: %d', params.id)
+    logger.trace('Toggling availability for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID: %o', validateProductId.error)
+      logger.warn('Invalid product ID: %o', validateProductId.error)
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID: %o', validateId.error)
+      logger.warn('Invalid variation ID: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -337,7 +337,7 @@ export default class VariationsController {
   }
 
   async getStocks({ logger, request, response }: HttpContext) {
-    logger.info('Fetching stocks for variations via query params')
+    logger.trace('Fetching stocks for variations via query params')
     const validateRequest = z
       .object({
         ids: z
@@ -353,7 +353,7 @@ export default class VariationsController {
       .safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('Invalid variation IDs provided', validateRequest.error)
+      logger.warn('Invalid variation IDs provided', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -365,11 +365,11 @@ export default class VariationsController {
   }
 
   async pickupAvailability({ logger, request, response }: HttpContext) {
-    logger.info('Checking pickup availability')
+    logger.trace('Checking pickup availability')
     const validateRequest = WarehouseAvailabilityRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid request body for pickupAvailability', validateRequest.error)
+      logger.warn('Invalid request body for pickupAvailability', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 

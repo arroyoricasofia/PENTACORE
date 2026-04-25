@@ -9,7 +9,7 @@ export default class RolesController {
   constructor(protected roles: RolesService) {}
 
   async index({ logger, response }: HttpContext) {
-    logger.info('Retrieving roles list')
+    logger.trace('Retrieving roles list')
     try {
       const roles = await this.roles.index()
       return response.ok({ data: roles })
@@ -20,7 +20,7 @@ export default class RolesController {
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('Creating a new role', { body: request.body() })
+    logger.trace('Creating a new role', { body: request.body() })
 
     const validateBody = RoleCreateRequestSchema.safeParse(request.body())
     if (!validateBody.success) {
@@ -38,7 +38,7 @@ export default class RolesController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info(`Retrieving role id=${params.id}`)
+    logger.trace(`Retrieving role id=${params.id}`)
 
     const validateId = z.coerce.number().safeParse(params.id)
     if (!validateId.success) {
@@ -56,7 +56,7 @@ export default class RolesController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info(`Updating role id=${params.id}`, { body: request.body() })
+    logger.trace(`Updating role id=${params.id}`, { body: request.body() })
 
     const validateId = z.coerce.number().safeParse(params.id)
     if (!validateId.success) {
@@ -80,7 +80,7 @@ export default class RolesController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info(`Deleting role id=${params.id}`)
+    logger.trace(`Deleting role id=${params.id}`)
 
     const validateId = z.coerce.number().safeParse(params.id)
     if (!validateId.success) {

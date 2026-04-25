@@ -8,10 +8,19 @@ import {
   RefundRequestItemCreateRequest,
   RefundRequestItemUpdateRequest,
 } from '@pentacore/validators'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export class RefundRequestItemsService {
-  async store(refundRequestId: number, request: RefundRequestItemCreateRequest) {
+  constructor(protected audit: AuditService) {}
+  async store(
+    refundRequestId: number,
+    request: RefundRequestItemCreateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('RefundRequestItemsService store called', {
       refundRequestId,
       variationId: request.variationId,
@@ -48,13 +57,31 @@ export class RefundRequestItemsService {
     await this.recalculateRefundTotal(refundRequest)
 
     logger.info('Refund request item added', { itemId: item.id, refundRequestId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'refund_request.item_added',
+        auditableType: 'RefundRequestItem',
+        auditableId: item.id.toString(),
+        newValues: item.toJSON(),
+        ctx,
+      })
+    }
+
     return item
   }
 
-  async update(refundRequestId: number, id: number, request: RefundRequestItemUpdateRequest) {
+  async update(
+    refundRequestId: number,
+    id: number,
+    request: RefundRequestItemUpdateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('RefundRequestItemsService update called', { id, refundRequestId })
 
     const item = await RefundRequestItem.findOrFail(id)
+    const oldValues = item.toJSON()
     if (item.refundRequestId !== refundRequestId) {
       throw new Error(`Item ${id} does not belong to refund request ${refundRequestId}`)
     }
@@ -81,10 +108,22 @@ export class RefundRequestItemsService {
     }
 
     logger.info('Refund request item updated', { itemId: item.id, refundRequestId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'refund_request.item_updated',
+        auditableType: 'RefundRequestItem',
+        auditableId: item.id.toString(),
+        oldValues,
+        newValues: item.toJSON(),
+        ctx,
+      })
+    }
+
     return item
   }
 
-  async destroy(refundRequestId: number, id: number) {
+  async destroy(refundRequestId: number, id: number, actor?: User, ctx?: HttpContext) {
     logger.info('RefundRequestItemsService destroy called', { id, refundRequestId })
 
     const item = await RefundRequestItem.findOrFail(id)
@@ -99,10 +138,21 @@ export class RefundRequestItemsService {
       )
     }
 
+    const oldValues = item.toJSON()
     await item.delete()
     await this.recalculateRefundTotal(refundRequest)
 
     logger.info('Refund request item removed', { itemId: id, refundRequestId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'refund_request.item_removed',
+        auditableType: 'RefundRequestItem',
+        auditableId: id.toString(),
+        oldValues,
+        ctx,
+      })
+    }
   }
 
   private async recalculateRefundTotal(refundRequest: RefundRequest) {

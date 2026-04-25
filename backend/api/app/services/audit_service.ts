@@ -1,4 +1,4 @@
-﻿import { type AuditPayload } from '../../types/audit_payload.js'
+import { type AuditPayload } from '../../types/audit_payload.js'
 import AuditLog from '#models/audit_log'
 import type User from '#models/user'
 
@@ -22,7 +22,7 @@ export default class AuditService {
     await AuditLog.create({
       event: payload.event,
       auditableType: payload.auditableType,
-      auditableId: payload.auditableId ?? null,
+      auditableId: payload.auditableId?.toString() ?? null,
       actorId: actor?.id ?? null,
       actorType: actor ? actor.userType : null,
       oldValues: payload.oldValues ?? null,

@@ -1,4 +1,7 @@
 import logger from '@adonisjs/core/services/logger'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 import {
   ProductIndexParams,
   ProductUpdateBasicInfoRequest,
@@ -25,10 +28,11 @@ export default class ProductsService {
   constructor(
     protected variationsService: VariationsService,
     protected stocks: StocksService,
-    protected returnPolicies: ReturnPoliciesService
+    protected returnPolicies: ReturnPoliciesService,
+    protected audit: AuditService
   ) {}
 
-  async createProduct(request: ProductCreateRequest) {
+  async createProduct(request: ProductCreateRequest, actor?: User, ctx?: HttpContext) {
     logger.info('creating product', request.name)
 
     const existing = await Product.query().where('slug', createSlug(request.name)).first()
@@ -113,6 +117,17 @@ export default class ProductsService {
 
       await trx.commit()
       logger.info('Product creation transaction committed successfully', { productId: product.id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'product.created',
+          auditableType: 'Product',
+          auditableId: product.id.toString(),
+          newValues: product.toJSON(),
+          ctx,
+        })
+      }
+
       return product
     } catch (error) {
       logger.error('Error creating product', {
@@ -340,13 +355,20 @@ export default class ProductsService {
     return product.serialize()
   }
 
-  async updateBasicInfo(productId: number, request: ProductUpdateBasicInfoRequest) {
+  async updateBasicInfo(
+    productId: number,
+    request: ProductUpdateBasicInfoRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('updating product basic info', { productId: productId })
 
     const product = await Product.query()
       .withScopes((scopes) => scopes.ignoreDeleted())
       .where('id', productId)
       .firstOrFail()
+
+    const oldValues = product.toJSON()
 
     if (request.subCategoryId === null) {
       product.subCategoryId = null
@@ -383,10 +405,22 @@ export default class ProductsService {
     await product.save()
 
     logger.info('Product basic info updated successfully', { productId: product.id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'product.updated',
+        auditableType: 'Product',
+        auditableId: product.id.toString(),
+        oldValues,
+        newValues: product.toJSON(),
+        ctx,
+      })
+    }
+
     return product.serialize()
   }
 
-  async deleteProduct(productId: number) {
+  async deleteProduct(productId: number, actor?: User, ctx?: HttpContext) {
     logger.info('deleting product', { productId })
 
     const product = await Product.query()
@@ -397,10 +431,21 @@ export default class ProductsService {
     await product.softDelete()
 
     logger.info('Product deleted successfully', { productId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'product.deleted',
+        auditableType: 'Product',
+        auditableId: product.id.toString(),
+        oldValues: product.toJSON(),
+        ctx,
+      })
+    }
+
     return { message: 'Product deleted successfully' }
   }
 
-  async restoreProduct(productId: number) {
+  async restoreProduct(productId: number, actor?: User, ctx?: HttpContext) {
     logger.info('restoring product', { productId })
 
     const product = await Product.query()
@@ -411,13 +456,30 @@ export default class ProductsService {
     await product.restore()
 
     logger.info('Product restored successfully', { productId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'product.restored',
+        auditableType: 'Product',
+        auditableId: product.id.toString(),
+        newValues: product.toJSON(),
+        ctx,
+      })
+    }
+
     return { message: 'Product restored successfully' }
   }
 
-  async updateAssociatedVariation(productId: number, variationId: number | null) {
+  async updateAssociatedVariation(
+    productId: number,
+    variationId: number | null,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('updating associated variation for product', { productId, variationId })
 
     const product = await Product.query().where('id', productId).firstOrFail()
+    const oldValues = product.toJSON()
 
     if (variationId) {
       const variation = await Variation.query().where('id', variationId).firstOrFail()
@@ -433,12 +495,29 @@ export default class ProductsService {
       product.associatedVariationId = null
       await product.save()
     }
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'product.associated_variation_updated',
+        auditableType: 'Product',
+        auditableId: product.id.toString(),
+        oldValues,
+        newValues: product.toJSON(),
+        ctx,
+      })
+    }
   }
 
-  async updateDefaultVariation(productId: number, variationId: number) {
+  async updateDefaultVariation(
+    productId: number,
+    variationId: number,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('updating default variation for product', { productId, variationId })
 
     const product = await Product.query().where('id', productId).firstOrFail()
+    const oldValues = product.toJSON()
     const variation = await Variation.query().where('id', variationId).firstOrFail()
 
     if (variation.productId !== product.id) {
@@ -446,25 +525,56 @@ export default class ProductsService {
     }
 
     await product.related('defaultVariation').associate(variation)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'product.default_variation_updated',
+        auditableType: 'Product',
+        auditableId: product.id.toString(),
+        oldValues,
+        newValues: product.toJSON(),
+        ctx,
+      })
+    }
   }
 
-  async updateProductDescription(productId: number, description: string) {
+  async updateProductDescription(
+    productId: number,
+    description: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('updating product description', { productId })
 
     const product = await Product.query().where('id', productId).firstOrFail()
+    const oldValues = product.toJSON()
     product.description = DOMPurify.sanitize(description)
     await product.save()
 
     logger.info('Product description updated successfully', { productId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'product.description_updated',
+        auditableType: 'Product',
+        auditableId: product.id.toString(),
+        oldValues,
+        newValues: product.toJSON(),
+        ctx,
+      })
+    }
   }
 
   async updateProductReturnPolicy(
     productId: number,
-    returnPolicy: number | ReturnPolicyCreateRequest
+    returnPolicy: number | ReturnPolicyCreateRequest,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     logger.info('changing return policy for product', { productId, returnPolicy })
     let policy: ReturnPolicy | null
     const product = await Product.findOrFail(productId)
+    const oldValues = product.toJSON()
 
     if (typeof returnPolicy === 'number') {
       policy = await ReturnPolicy.find(returnPolicy)
@@ -481,6 +591,18 @@ export default class ProductsService {
     })
     await product.save()
     logger.info('Product return policy updated successfully', { productId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'product.return_policy_updated',
+        auditableType: 'Product',
+        auditableId: product.id.toString(),
+        oldValues,
+        newValues: product.toJSON(),
+        ctx,
+      })
+    }
+
     return product
   }
 }

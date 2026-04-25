@@ -16,12 +16,11 @@ export default class PurchaseOrdersController {
   constructor(protected purchaseOrders: PurchaseOrdersService) {}
 
   async store({ logger, auth, request, response }: HttpContext) {
-    logger.info('Creating new purchase order with request data', request.body())
+    logger.trace('Creating new purchase order with request data', request.body())
     const validateRequest = PurchaseOrderCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.info(validateRequest.error)
-      logger.error('Invalid purchase order creation request', validateRequest.error)
+      logger.warn('Invalid purchase order creation request', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -30,7 +29,7 @@ export default class PurchaseOrdersController {
         validateRequest.data,
         auth.user!.id
       )
-      logger.info('Purchase order created successfully', purchaseOrder)
+      logger.trace('Purchase order created successfully', purchaseOrder)
       return response.ok({ data: purchaseOrder })
     } catch (error: unknown) {
       logger.error('Error creating purchase order', error)
@@ -48,7 +47,7 @@ export default class PurchaseOrdersController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('Updating purchase order with request data', {
+    logger.trace('Updating purchase order with request data', {
       inventoryOrderId: params.id,
       body: request.body(),
     })
@@ -56,12 +55,12 @@ export default class PurchaseOrdersController {
     const validateRequest = UpdatePurchaseOrderRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Invalid inventory order ID provided for update', validateId.error)
+      logger.warn('Invalid inventory order ID provided for update', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid purchase order update request', validateRequest.error)
+      logger.warn('Invalid purchase order update request', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -70,7 +69,7 @@ export default class PurchaseOrdersController {
         validateId.data,
         validateRequest.data
       )
-      logger.info('Purchase order updated successfully')
+      logger.trace('Purchase order updated successfully')
       return response.ok({ data: result })
     } catch (error: unknown) {
       logger.error('Error updating purchase order', error)
@@ -87,7 +86,7 @@ export default class PurchaseOrdersController {
   }
 
   async updatePurchaseOrderItems({ logger, params, request, response }: HttpContext) {
-    logger.info('Updating purchase order items with request data', {
+    logger.trace('Updating purchase order items with request data', {
       inventoryOrderId: params.id,
       body: request.body(),
     })
@@ -95,12 +94,12 @@ export default class PurchaseOrdersController {
     const validateRequest = UpdatePurchaseOrderItemsRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Invalid inventory order ID provided for items update', validateId.error)
+      logger.warn('Invalid inventory order ID provided for items update', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid purchase order items update request', validateRequest.error)
+      logger.warn('Invalid purchase order items update request', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -109,7 +108,7 @@ export default class PurchaseOrdersController {
         validateId.data,
         validateRequest.data
       )
-      logger.info('Purchase order items updated successfully')
+      logger.trace('Purchase order items updated successfully')
       return response.ok({ data: result })
     } catch (error: unknown) {
       logger.error('Error updating purchase order items', error)
@@ -130,7 +129,7 @@ export default class PurchaseOrdersController {
   }
 
   async confirm({ logger, auth, params, request, response }: HttpContext) {
-    logger.info('Confirming purchase order with request data', {
+    logger.trace('Confirming purchase order with request data', {
       transferId: params.id,
       body: request.body(),
     })
@@ -138,12 +137,12 @@ export default class PurchaseOrdersController {
     const validateRequest = ConfirmPurchaseOrderRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Invalid purchase order ID provided for confirmation', validateId.error)
+      logger.warn('Invalid purchase order ID provided for confirmation', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid purchase order confirmation request', validateRequest.error)
+      logger.warn('Invalid purchase order confirmation request', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -153,7 +152,7 @@ export default class PurchaseOrdersController {
         validateRequest.data,
         auth.user!.id
       )
-      logger.info('Purchase order confirmed successfully')
+      logger.trace('Purchase order confirmed successfully')
       return response.ok({ message: 'Purchase order confirmed successfully' })
     } catch (error) {
       logger.error('Error confirming purchase order', error)

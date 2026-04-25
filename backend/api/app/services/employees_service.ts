@@ -13,8 +13,14 @@ import crypto from 'node:crypto'
 import { UserType, WarehouseScope } from '@pentacore/models'
 import Role from '#models/role'
 import db from '@adonisjs/lucid/services/db'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export class EmployeesService {
+  constructor(protected audit: AuditService) {}
+
   async employeesIndex(request: EmployeeIndexRequest & { search?: string; status?: string }) {
     logger.info('retrieving employees index', request)
     const employees = User.query()
@@ -105,7 +111,7 @@ export class EmployeesService {
     )
   }
 
-  async createEmployee(request: CreateEmployeeRequest) {
+  async createEmployee(request: CreateEmployeeRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating new employee', request)
 
     const existingUser = await User.query().where('email', request.email).select('email').first()
@@ -144,6 +150,17 @@ export class EmployeesService {
       await trx.commit()
 
       logger.info('User created successfully', user)
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'employee.created',
+          auditableType: 'User',
+          auditableId: user.id,
+          newValues: user.toJSON(),
+          ctx,
+        })
+      }
+
       return {
         ...user.serialize(),
         password: password,
@@ -155,12 +172,19 @@ export class EmployeesService {
     }
   }
 
-  async updateEmployee(userId: string, request: UpdateEmployeeRequest) {
+  async updateEmployee(
+    userId: string,
+    request: UpdateEmployeeRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Updating employee basic info', { userId, request })
     const employee = await User.query()
       .where('id', userId)
       .where('userType', UserType.EMPLOYEE)
       .firstOrFail()
+
+    const oldValues = employee.toJSON()
 
     if (request.firstName) employee.firstName = request.firstName
     if (request.lastName) employee.lastName = request.lastName
@@ -172,10 +196,22 @@ export class EmployeesService {
 
     await employee.save()
     logger.info('Successfully updated employee basic info', userId)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'employee.updated',
+        auditableType: 'User',
+        auditableId: employee.id,
+        oldValues,
+        newValues: employee.toJSON(),
+        ctx,
+      })
+    }
+
     return employee
   }
 
-  async updateRole(userId: string, roleId: number) {
+  async updateRole(userId: string, roleId: number, actor?: User, ctx?: HttpContext) {
     logger.info('Retrieving employee')
 
     const employee = await User.query()
@@ -198,10 +234,26 @@ export class EmployeesService {
     await employee.load('roles')
 
     logger.info('successfully updated user role', { userId, roleId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'employee.role_updated',
+        auditableType: 'User',
+        auditableId: employee.id,
+        newValues: { roleId },
+        ctx,
+      })
+    }
+
     return employee
   }
 
-  async updateWarehousePermission(userId: string, request: EmployeeUpdateWarehouseScopeRequest) {
+  async updateWarehousePermission(
+    userId: string,
+    request: EmployeeUpdateWarehouseScopeRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Retrieving employee')
 
     const employee = await User.query()
@@ -226,6 +278,16 @@ export class EmployeesService {
 
         await employee.load('warehouses')
         logger.info('successfully updated warehouse scope', { userId, scope: WarehouseScope.ALL })
+
+        if (actor) {
+          await this.audit.log(actor, {
+            event: 'employee.warehouse_scope_updated',
+            auditableType: 'User',
+            auditableId: employee.id,
+            newValues: { scope: WarehouseScope.ALL },
+            ctx,
+          })
+        }
 
         return employee
       } catch (error) {
@@ -255,6 +317,16 @@ export class EmployeesService {
         warehouses: request.warehouses,
       })
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'employee.warehouse_scope_updated',
+          auditableType: 'User',
+          auditableId: employee.id,
+          newValues: { scope: WarehouseScope.SPECIFIC, warehouses: request.warehouses },
+          ctx,
+        })
+      }
+
       return employee
     } catch (error) {
       logger.error(error)
@@ -263,7 +335,7 @@ export class EmployeesService {
     }
   }
 
-  async resetPassword(userId: string) {
+  async resetPassword(userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Retrieving employee')
     const employee = await User.query()
       .where('id', userId)
@@ -275,6 +347,16 @@ export class EmployeesService {
     employee.password = password
     await employee.save()
     logger.info(`Employee password successfully reset for ${employee.email}`)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'employee.password_reset',
+        auditableType: 'User',
+        auditableId: employee.id,
+        ctx,
+      })
+    }
+
     return password
   }
 
@@ -298,7 +380,7 @@ export class EmployeesService {
     return employee
   }
 
-  async deleteEmployee(userId: string) {
+  async deleteEmployee(userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting employee', userId)
 
     const employee = await User.findOrFail(userId)
@@ -308,10 +390,21 @@ export class EmployeesService {
       throw new Exception('User does not exist', { status: 400 })
     }
 
+    const oldValues = employee.toJSON()
     await employee.softDelete()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'employee.deleted',
+        auditableType: 'User',
+        auditableId: employee.id,
+        oldValues,
+        ctx,
+      })
+    }
   }
 
-  async setActive(userId: string) {
+  async setActive(userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Setting employee as active', userId)
 
     const employee = await User.query()
@@ -319,13 +412,25 @@ export class EmployeesService {
       .andWhere('userType', UserType.EMPLOYEE)
       .firstOrFail()
 
+    const oldValues = employee.toJSON()
     employee.isActive = true
     await employee.save()
 
     logger.info('successfully set user %s  as active', userId)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'employee.activated',
+        auditableType: 'User',
+        auditableId: employee.id,
+        oldValues,
+        newValues: employee.toJSON(),
+        ctx,
+      })
+    }
   }
 
-  async setInactive(userId: string) {
+  async setInactive(userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Setting employee as inactive', userId)
 
     const employee = await User.query()
@@ -333,9 +438,21 @@ export class EmployeesService {
       .andWhere('userType', UserType.EMPLOYEE)
       .firstOrFail()
 
+    const oldValues = employee.toJSON()
     employee.isActive = false
     await employee.save()
 
     logger.info('successfully set user %s  as inactive', userId)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'employee.deactivated',
+        auditableType: 'User',
+        auditableId: employee.id,
+        oldValues,
+        newValues: employee.toJSON(),
+        ctx,
+      })
+    }
   }
 }

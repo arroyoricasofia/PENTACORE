@@ -7,8 +7,13 @@ import User from '#models/user'
 import crypto from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
 import { Exception } from '@adonisjs/core/exceptions'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export class SystemAdminsService {
+  constructor(protected audit: AuditService) {}
   async index(page: number = 1, pageSize: number = 10) {
     return User.query()
       .where('userType', UserType.SYSTEM_ADMIN)
@@ -24,7 +29,7 @@ export class SystemAdminsService {
       .firstOrFail()
   }
 
-  async store(request: CreateSystemAdminRequest) {
+  async store(request: CreateSystemAdminRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating new system administrator', request)
 
     const existingUser = await User.query().where('email', request.email).select('email').first()
@@ -55,6 +60,17 @@ export class SystemAdminsService {
       await trx.commit()
 
       logger.info('User created successfully', user)
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'system_admin.created',
+          auditableType: 'User',
+          auditableId: user.id,
+          newValues: user.toJSON(),
+          ctx,
+        })
+      }
+
       return {
         ...user.serialize(),
         password: password,
@@ -66,27 +82,51 @@ export class SystemAdminsService {
     }
   }
 
-  async resetPassword(userId: string) {
+  async resetPassword(userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Retrieving system administrator')
     const admin = await User.query()
       .where('id', userId)
       .andWhere('userType', UserType.SYSTEM_ADMIN)
       .firstOrFail()
+    const oldValues = admin.toJSON()
 
     const password = crypto.randomBytes(8).toString('base64url')
 
     admin.password = password
     await admin.save()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'system_admin.password_reset',
+        auditableType: 'User',
+        auditableId: admin.id,
+        oldValues,
+        newValues: admin.toJSON(),
+        ctx,
+      })
+    }
+
     return password
   }
 
-  async delete(userId: string) {
+  async delete(userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting system administrator', { userId })
     const admin = await User.query()
       .where('id', userId)
       .andWhere('userType', UserType.SYSTEM_ADMIN)
       .firstOrFail()
+    const oldValues = admin.toJSON()
 
     await admin.delete()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'system_admin.deleted',
+        auditableType: 'User',
+        auditableId: admin.id,
+        oldValues,
+        ctx,
+      })
+    }
   }
 }

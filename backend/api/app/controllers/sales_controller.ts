@@ -8,7 +8,7 @@ export default class SalesController {
   constructor(protected sales: SalesService) {}
 
   async index({ logger, request, response, auth }: HttpContext) {
-    logger.info('Fetching sales dashboard data', request.qs())
+    logger.trace('Fetching sales dashboard data', request.qs())
 
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
 

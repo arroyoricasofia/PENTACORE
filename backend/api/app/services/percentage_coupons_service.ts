@@ -5,8 +5,14 @@ import { type UpdatePercentageCouponRequest } from '@pentacore/validators'
 import { DateTime } from 'luxon'
 import { type ModelAttributes } from '@adonisjs/lucid/types/model'
 import db from '@adonisjs/lucid/services/db'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export class PercentageCouponsService {
+  constructor(protected audit: AuditService) {}
   async getCoupon(couponId: string) {
     logger.info('Retrieving percentage coupon with ID: %s', couponId)
 
@@ -20,10 +26,16 @@ export class PercentageCouponsService {
     return coupon
   }
 
-  async updateCoupon(couponId: string, request: UpdatePercentageCouponRequest) {
+  async updateCoupon(
+    couponId: string,
+    request: UpdatePercentageCouponRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Updating percentage coupon with ID: %s', couponId)
 
     const coupon = await this.getCoupon(couponId)
+    const oldValues = coupon.toJSON()
 
     await db.transaction(async (trx) => {
       const baseUpdates: Partial<ModelAttributes<Coupon>> = {}
@@ -55,6 +67,17 @@ export class PercentageCouponsService {
 
     await coupon.load('percentageCoupon')
     logger.info('Successfully updated percentage coupon with ID: %s', couponId)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.coupon_updated',
+        auditableType: 'Coupon',
+        auditableId: coupon.id,
+        oldValues,
+        newValues: coupon.toJSON(),
+        ctx,
+      })
+    }
 
     return coupon
   }

@@ -11,16 +11,16 @@ import { z } from 'zod'
 export default class ReturnPoliciesController {
   constructor(protected returnPolicies: ReturnPoliciesService) {}
   async index({ logger }: HttpContext) {
-    logger.info('Fetching return policies')
+    logger.trace('Fetching return policies')
     return this.returnPolicies.getPolicies()
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('Creating a new return policy with data: %o', request.body())
+    logger.trace('Creating a new return policy with data: %o', request.body())
     const validateRequest = ReturnPolicyCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Validation failed for return policy creation: %o', validateRequest.error)
+      logger.warn('Validation failed for return policy creation: %o', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -29,11 +29,11 @@ export default class ReturnPoliciesController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('Fetching return policy with ID: %d', params.id)
+    logger.trace('Fetching return policy with ID: %d', params.id)
     const validateId = z.coerce.number().parse(params.id)
 
     if (!validateId) {
-      logger.error('Invalid ID provided for fetching return policy: %o', params.id)
+      logger.warn('Invalid ID provided for fetching return policy: %o', params.id)
       return response.badRequest({ error: 'Invalid ID' })
     }
 
@@ -42,11 +42,11 @@ export default class ReturnPoliciesController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('Updating return policy with data: %o', request.body())
+    logger.trace('Updating return policy with data: %o', request.body())
     const validateId = z.coerce.number().parse(params.id)
 
     if (!validateId) {
-      logger.error('Invalid ID provided for updating return policy: %o', params.id)
+      logger.warn('Invalid ID provided for updating return policy: %o', params.id)
       return response.badRequest({ error: 'Invalid ID' })
     }
 
@@ -60,11 +60,11 @@ export default class ReturnPoliciesController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Deleting return policy with ID: %d', params.id)
+    logger.trace('Deleting return policy with ID: %d', params.id)
     const validateId = z.coerce.number().parse(params.id)
 
     if (!validateId) {
-      logger.error('Invalid ID provided for deleting return policy: %o', params.id)
+      logger.warn('Invalid ID provided for deleting return policy: %o', params.id)
       return response.badRequest({ error: 'Invalid ID' })
     }
 

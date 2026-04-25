@@ -40,6 +40,8 @@ import {
 import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
 import env from '#start/env'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export class CustomerOrdersService {
@@ -47,7 +49,8 @@ export class CustomerOrdersService {
     protected stocks: StocksService,
     protected fulfillment: FulfillmentService,
     protected payments: PaymentsService,
-    protected cartItems: CustomerCartItemsService
+    protected cartItems: CustomerCartItemsService,
+    protected audit: AuditService
   ) {}
 
   private readonly paymentApprovalRequiredStatuses: ReadonlySet<CustomerOrderStatus> = new Set([
@@ -153,7 +156,7 @@ export class CustomerOrdersService {
     }
   }
 
-  async store(data: CustomerOrderCreateRequest, userId?: string) {
+  async store(data: CustomerOrderCreateRequest, userId?: string, actor?: User, ctx?: HttpContext) {
     logger.info({ data, userId }, 'Creating customer order')
     const order = await db.transaction(async (trx) => {
       // 1. Fetch variations to calculate prices reliably
@@ -554,6 +557,17 @@ export class CustomerOrdersService {
 
     logger.info('Customer order created and committed successfully', { orderId: order.id })
     await order.load('statusHistory')
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer_order.created',
+        auditableType: 'CustomerOrder',
+        auditableId: order.id,
+        newValues: order.toJSON(),
+        ctx,
+      })
+    }
+
     return order
   }
 
@@ -590,7 +604,13 @@ export class CustomerOrdersService {
     }
   }
 
-  async update(orderId: string, data: CustomerOrderUpdateRequest, role: 'customer' | 'employee') {
+  async update(
+    orderId: string,
+    data: CustomerOrderUpdateRequest,
+    role: 'customer' | 'employee',
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Updating customer order %s as %s', orderId, role)
     const unauthorizedFields = [
       'warehouseId',
@@ -613,12 +633,15 @@ export class CustomerOrdersService {
       }
     }
 
+    let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
       const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('items')
         .preload('statusHistory')
         .firstOrFail()
+
+      oldValues = trxOrder.toJSON()
 
       if (role === 'employee') {
         if (data.status) {
@@ -744,16 +767,31 @@ export class CustomerOrdersService {
     })
 
     logger.info('Customer order %s updated successfully', orderId)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer_order.updated',
+        auditableType: 'CustomerOrder',
+        auditableId: order.id,
+        oldValues,
+        newValues: order.toJSON(),
+        ctx,
+      })
+    }
+
     return order
   }
 
-  async cancelRequest(orderId: string, userId: string) {
+  async cancelRequest(orderId: string, userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Customer requesting cancellation for order %s', orderId)
+    let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
       const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .firstOrFail()
+
+      oldValues = trxOrder.toJSON()
 
       if (trxOrder.userId !== userId) {
         throw new Error('You are not authorized to cancel this order.')
@@ -776,17 +814,32 @@ export class CustomerOrdersService {
 
     logger.info('Cancel request submitted for order %s', orderId)
     await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer_order.cancel_requested',
+        auditableType: 'CustomerOrder',
+        auditableId: order.id,
+        oldValues,
+        newValues: order.toJSON(),
+        ctx,
+      })
+    }
+
     return order
   }
 
-  async approveCancelRequest(orderId: string) {
+  async approveCancelRequest(orderId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Employee approving cancel request for order %s', orderId)
+    let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
       const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('items')
         .firstOrFail()
+
+      oldValues = trxOrder.toJSON()
 
       if (trxOrder.status !== CustomerOrderStatus.CANCEL_REQUESTED) {
         throw new Error(
@@ -817,16 +870,31 @@ export class CustomerOrdersService {
 
     logger.info('Cancel request approved for order %s', orderId)
     await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer_order.cancel_approved',
+        auditableType: 'CustomerOrder',
+        auditableId: order.id,
+        oldValues,
+        newValues: order.toJSON(),
+        ctx,
+      })
+    }
+
     return order
   }
 
-  async confirmCancelRequest(orderId: string) {
+  async confirmCancelRequest(orderId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Employee rejecting cancel request for order %s', orderId)
+    let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
       const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .firstOrFail()
+
+      oldValues = trxOrder.toJSON()
 
       if (trxOrder.status !== CustomerOrderStatus.CANCEL_REQUESTED) {
         throw new Error('Only orders with CANCEL_REQUESTED status can be rejected.')
@@ -842,6 +910,18 @@ export class CustomerOrdersService {
 
     logger.info('Cancel request rejected, order %s restored to PENDING', orderId)
     await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer_order.cancel_rejected',
+        auditableType: 'CustomerOrder',
+        auditableId: order.id,
+        oldValues,
+        newValues: order.toJSON(),
+        ctx,
+      })
+    }
+
     return order
   }
 

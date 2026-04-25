@@ -9,8 +9,13 @@ import {
   type GuestCustomerIndexRequest,
 } from '@pentacore/validators'
 import { toError } from '#helpers/to_error'
+import AuditService from '#services/audit_service'
+import { inject } from '@adonisjs/core'
+import type { HttpContext } from '@adonisjs/core/http'
 
+@inject()
 export class GuestCustomersService {
+  constructor(protected audit: AuditService) {}
   async index(payload: GuestCustomerIndexRequest) {
     logger.info('Retrieving guest customers list')
 
@@ -36,7 +41,7 @@ export class GuestCustomersService {
     return await query.paginate(payload.page, payload.pageSize)
   }
 
-  async store(payload: GuestCustomerCreateRequest) {
+  async store(payload: GuestCustomerCreateRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating new guest customer', { payload })
 
     // If email is an empty string from frontend, treat it as undefined to trigger fallback
@@ -95,6 +100,17 @@ export class GuestCustomersService {
         await user.load('customerProfile')
 
         logger.info('Successfully created guest customer', { userId: user.id })
+
+        if (actor) {
+          await this.audit.log(actor, {
+            event: 'customer.guest_created',
+            auditableType: 'User',
+            auditableId: user.id.toString(),
+            newValues: user.toJSON(),
+            ctx,
+          })
+        }
+
         return user
       })
     } catch (error: unknown) {
@@ -110,11 +126,12 @@ export class GuestCustomersService {
     }
   }
 
-  async update(id: string, payload: GuestCustomerUpdateRequest) {
+  async update(id: string, payload: GuestCustomerUpdateRequest, actor?: User, ctx?: HttpContext) {
     logger.info(`Updating guest customer id: ${id}`)
 
     return await db.transaction(async (trx) => {
       const user = await User.findOrFail(id, { client: trx })
+      const oldValues = user.toJSON()
 
       if (payload.firstName !== undefined) user.firstName = payload.firstName
       if (payload.lastName !== undefined) user.lastName = payload.lastName
@@ -127,6 +144,18 @@ export class GuestCustomersService {
       await user.load('customerProfile')
 
       logger.info('Successfully updated guest customer', { userId: user.id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'customer.guest_updated',
+          auditableType: 'User',
+          auditableId: user.id.toString(),
+          oldValues,
+          newValues: user.toJSON(),
+          ctx,
+        })
+      }
+
       return user
     })
   }
@@ -145,7 +174,7 @@ export class GuestCustomersService {
     return user
   }
 
-  async destroy(id: string) {
+  async destroy(id: string, actor?: User, ctx?: HttpContext) {
     logger.info(`Deleting guest customer id: ${id}`)
 
     const user = await User.query()
@@ -153,7 +182,18 @@ export class GuestCustomersService {
       .where('userType', UserType.GUEST_CUSTOMER)
       .firstOrFail()
 
+    const oldValues = user.toJSON()
     await user.softDelete()
     logger.info(`Successfully deleted guest customer id: ${id}`)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'customer.guest_deleted',
+        auditableType: 'User',
+        auditableId: user.id.toString(),
+        oldValues,
+        ctx,
+      })
+    }
   }
 }

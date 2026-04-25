@@ -17,10 +17,15 @@ import {
   WarehouseScope,
 } from '@pentacore/models'
 import User from '#models/user'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class AdjustmentsService {
-  constructor(protected stocks: StocksService) {}
+  constructor(
+    protected stocks: StocksService,
+    protected audit: AuditService
+  ) {}
 
   async adjustmentsIndex(request: AdjustmentIndexRequest, user: User) {
     logger.info('Fetching adjustments with filters', { filters: request, userId: user.id })
@@ -112,7 +117,12 @@ export default class AdjustmentsService {
     }
   }
 
-  async createAdjustment(userId: string, request: AdjustmentCreateRequest) {
+  async createAdjustment(
+    userId: string,
+    request: AdjustmentCreateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Creating adjustment for warehouse', { request })
     const { warehouseId, reason, items } = request
 
@@ -162,6 +172,17 @@ export default class AdjustmentsService {
 
       await trx.commit()
       logger.info('Adjustment created successfully', { adjustmentId: adjustment.id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'adjustment.created',
+          auditableType: 'Adjustment',
+          auditableId: adjustment.id,
+          newValues: adjustment.toJSON(),
+          ctx,
+        })
+      }
+
       return adjustment
     } catch (error) {
       await trx.rollback()
@@ -170,10 +191,16 @@ export default class AdjustmentsService {
     }
   }
 
-  async updateAdjustment(adjustmentId: string, request: AdjustmentUpdateInfoRequest) {
+  async updateAdjustment(
+    adjustmentId: string,
+    request: AdjustmentUpdateInfoRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Updating adjustment info', { adjustmentId, request })
 
     const adjustment = await Adjustment.findOrFail(adjustmentId)
+    const oldValues = adjustment.toJSON()
 
     if (adjustment.status !== AdjustmentStatus.PENDING) {
       logger.warn('Cannot update adjustment that is not pending', {
@@ -194,6 +221,18 @@ export default class AdjustmentsService {
       await trx.commit()
 
       logger.info('Adjustment updated successfully', { adjustmentId })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'adjustment.updated',
+          auditableType: 'Adjustment',
+          auditableId: adjustment.id,
+          oldValues,
+          newValues: adjustment.toJSON(),
+          ctx,
+        })
+      }
+
       return adjustment
     } catch (error) {
       logger.error('Failed to update adjustment', { adjustmentId, error })
@@ -201,10 +240,11 @@ export default class AdjustmentsService {
     }
   }
 
-  async approveAdjustment(adjustmentId: string, userId: string) {
+  async approveAdjustment(adjustmentId: string, userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Approving adjustment', { adjustmentId, userId })
 
     const adjustment = await Adjustment.findOrFail(adjustmentId)
+    const oldValues = adjustment.toJSON()
 
     if (adjustment.status !== AdjustmentStatus.PENDING) {
       logger.warn('Cannot approve adjustment that is not pending', {
@@ -246,6 +286,18 @@ export default class AdjustmentsService {
       await trx.commit()
 
       logger.info('Adjustment approved successfully', { adjustmentId })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'adjustment.approved',
+          auditableType: 'Adjustment',
+          auditableId: adjustment.id,
+          oldValues,
+          newValues: adjustment.toJSON(),
+          ctx,
+        })
+      }
+
       return adjustment
     } catch (error) {
       await trx.rollback()
@@ -254,10 +306,11 @@ export default class AdjustmentsService {
     }
   }
 
-  async rejectAdjustment(adjustmentId: string, userId: string) {
+  async rejectAdjustment(adjustmentId: string, userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Rejecting adjustment', { adjustmentId, userId })
 
     const adjustment = await Adjustment.findOrFail(adjustmentId)
+    const oldValues = adjustment.toJSON()
 
     if (adjustment.status !== AdjustmentStatus.PENDING) {
       logger.warn('Cannot reject adjustment that is not pending', {
@@ -272,13 +325,26 @@ export default class AdjustmentsService {
     await adjustment.save()
 
     logger.info('Adjustment rejected successfully', { adjustmentId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'adjustment.rejected',
+        auditableType: 'Adjustment',
+        auditableId: adjustment.id,
+        oldValues,
+        newValues: adjustment.toJSON(),
+        ctx,
+      })
+    }
+
     return adjustment
   }
 
-  async deleteAdjustment(adjustmentId: string) {
+  async deleteAdjustment(adjustmentId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting adjustment', { adjustmentId })
 
     const adjustment = await Adjustment.findOrFail(adjustmentId)
+    const oldValues = adjustment.toJSON()
 
     if (adjustment.status !== AdjustmentStatus.PENDING) {
       logger.warn('Cannot delete adjustment that is not pending', {
@@ -290,6 +356,17 @@ export default class AdjustmentsService {
 
     logger.info('Deleting adjustment', { adjustmentId, status: adjustment.status })
     await adjustment.delete()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'adjustment.deleted',
+        auditableType: 'Adjustment',
+        auditableId: adjustment.id,
+        oldValues,
+        ctx,
+      })
+    }
+
     return true
   }
 }

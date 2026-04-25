@@ -1,14 +1,23 @@
-import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
-import CustomerOrder from '#models/customer_order'
-import CustomerOrderItem from '#models/customer_order_item'
 import Variation from '#models/variation'
 import { CustomerOrderStatus } from '@pentacore/models'
 import { QuotationItemCreateRequest, QuotationItemUpdateRequest } from '@pentacore/validators'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
+import CustomerOrderItem from '#models/customer_order_item'
+import logger from '@adonisjs/core/services/logger'
+import CustomerOrder from '#models/customer_order'
+import { inject } from '@adonisjs/core'
 
 @inject()
 export class QuotationItemsService {
-  async store(quotationId: string, request: QuotationItemCreateRequest) {
+  constructor(protected audit: AuditService) {}
+  async store(
+    quotationId: string,
+    request: QuotationItemCreateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('QuotationItemsService store called', {
       quotationId,
       variationId: request.variationId,
@@ -42,13 +51,31 @@ export class QuotationItemsService {
     await this.recalculateOrderTotals(order)
 
     logger.info('Quotation item added', { itemId: item.id, orderId: order.id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'quotation.item_added',
+        auditableType: 'CustomerOrderItem',
+        auditableId: item.id.toString(),
+        newValues: item.toJSON(),
+        ctx,
+      })
+    }
+
     return item
   }
 
-  async update(quotationId: string, id: number, request: QuotationItemUpdateRequest) {
+  async update(
+    quotationId: string,
+    id: number,
+    request: QuotationItemUpdateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('QuotationItemsService update called', { id, quotationId })
 
     const item = await CustomerOrderItem.findOrFail(id)
+    const oldValues = item.toJSON()
     if (item.orderId !== quotationId) {
       throw new Error(`Item ${id} does not belong to quotation ${quotationId}`)
     }
@@ -88,10 +115,22 @@ export class QuotationItemsService {
     await this.recalculateOrderTotals(order)
 
     logger.info('Quotation item updated', { itemId: item.id, orderId: order.id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'quotation.item_updated',
+        auditableType: 'CustomerOrderItem',
+        auditableId: item.id.toString(),
+        oldValues,
+        newValues: item.toJSON(),
+        ctx,
+      })
+    }
+
     return item
   }
 
-  async destroy(quotationId: string, id: number) {
+  async destroy(quotationId: string, id: number, actor?: User, ctx?: HttpContext) {
     logger.info('QuotationItemsService destroy called', { id, quotationId })
 
     const item = await CustomerOrderItem.findOrFail(id)
@@ -110,10 +149,21 @@ export class QuotationItemsService {
       )
     }
 
+    const oldValues = item.toJSON()
     await item.delete()
     await this.recalculateOrderTotals(order)
 
     logger.info('Quotation item removed', { itemId: id, orderId: order.id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'quotation.item_removed',
+        auditableType: 'CustomerOrderItem',
+        auditableId: id.toString(),
+        oldValues,
+        ctx,
+      })
+    }
   }
 
   private async recalculateOrderTotals(order: CustomerOrder) {

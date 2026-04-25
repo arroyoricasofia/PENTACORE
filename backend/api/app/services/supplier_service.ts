@@ -1,4 +1,4 @@
-﻿import Supplier from '#models/supplier'
+import Supplier from '#models/supplier'
 import logger from '@adonisjs/core/services/logger'
 import type {
   CreateSupplierRequest,
@@ -8,10 +8,16 @@ import type {
 import { AddressService } from '#services/address_service'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class SupplerService {
-  constructor(protected address: AddressService) {}
+  constructor(
+    protected address: AddressService,
+    protected audit: AuditService
+  ) {}
   public async getSuppliers(request: SuppliersIndexRequest) {
     logger.info(`Fetching suppliers`, request)
 
@@ -51,7 +57,7 @@ export default class SupplerService {
     return supplier
   }
 
-  public async createSupplier(request: CreateSupplierRequest) {
+  public async createSupplier(request: CreateSupplierRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating supplier with data', request)
     const trx = await db.transaction()
     try {
@@ -73,6 +79,17 @@ export default class SupplerService {
 
       await supplier.save()
       await trx.commit()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'supplier.created',
+          auditableType: 'Supplier',
+          auditableId: supplier.id,
+          newValues: supplier.toJSON(),
+          ctx,
+        })
+      }
+
       return supplier
     } catch (error) {
       logger.error('Error creating supplier', { error })
@@ -81,9 +98,15 @@ export default class SupplerService {
     }
   }
 
-  public async updateSupplier(id: string, request: UpdateSupplierRequest) {
+  public async updateSupplier(
+    id: string,
+    request: UpdateSupplierRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Updating supplier with data', { id, request })
     const supplier = await Supplier.findOrFail(id)
+    const oldValues = supplier.toJSON()
     const trx = await db.transaction()
 
     try {
@@ -105,6 +128,18 @@ export default class SupplerService {
       }
       await supplier.save()
       await trx.commit()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'supplier.updated',
+          auditableType: 'Supplier',
+          auditableId: supplier.id,
+          oldValues,
+          newValues: supplier.toJSON(),
+          ctx,
+        })
+      }
+
       return supplier
     } catch (error) {
       logger.error('Error updating supplier', { error })
@@ -113,10 +148,21 @@ export default class SupplerService {
     }
   }
 
-  public async deleteSupplier(id: number) {
+  public async deleteSupplier(id: number, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting supplier with id', { id })
 
     const supplier = await Supplier.findOrFail(id)
+    const oldValues = supplier.toJSON()
     await supplier.softDelete()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'supplier.deleted',
+        auditableType: 'Supplier',
+        auditableId: supplier.id,
+        oldValues,
+        ctx,
+      })
+    }
   }
 }

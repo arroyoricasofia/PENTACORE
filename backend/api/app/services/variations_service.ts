@@ -13,9 +13,14 @@ import Warehouse from '#models/warehouse'
 import WarehouseStock from '#models/warehouse_stock'
 import ProductImage from '#models/product_image'
 import BusinessException from '#exceptions/business_exception'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class VariationsService {
+  constructor(protected audit: AuditService) {}
+
   async getVariations(productId: number) {
     logger.info(`Fetching variations for product ${productId}`)
     const product = await Product.findOrFail(productId)
@@ -202,11 +207,18 @@ export default class VariationsService {
     return { message: 'Image removed from variation successfully' }
   }
 
-  async setPrice(productId: number, variationId: number, request: VariationSetPriceRequest) {
+  async setPrice(
+    productId: number,
+    variationId: number,
+    request: VariationSetPriceRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info(`Setting price for variation ${variationId} with data: ${JSON.stringify(request)}`)
     const variation = await Variation.findOrFail(variationId)
 
     await this.verifyProduct(productId, variation)
+    const oldValues = variation.toJSON()
 
     variation.merge({
       price: request.price !== undefined ? request.price : variation.price,
@@ -216,6 +228,18 @@ export default class VariationsService {
     await variation.save()
 
     logger.info(`Variation price updated successfully`, { variationId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'variation.price_updated',
+        auditableType: 'Variation',
+        auditableId: variation.id.toString(),
+        oldValues,
+        newValues: variation.toJSON(),
+        ctx,
+      })
+    }
+
     return { message: 'Variation price updated successfully' }
   }
 

@@ -3,8 +3,14 @@ import Event from '#models/event'
 import { DateTime } from 'luxon'
 import type { CreateEventRequest, UpdateEventRequest, PageRequest } from '@pentacore/validators'
 import { PromotionStatus } from '@pentacore/models'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import { inject } from '@adonisjs/core'
+import type { HttpContext } from '@adonisjs/core/http'
 
+@inject()
 export class EventsService {
+  constructor(protected audit: AuditService) {}
   async getEvents(request: PageRequest, status?: PromotionStatus) {
     logger.info('Fetching events', { request, status })
 
@@ -29,7 +35,7 @@ export class EventsService {
     return event
   }
 
-  async createEvent(request: CreateEventRequest) {
+  async createEvent(request: CreateEventRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating event', { name: request.name })
 
     const event = await Event.create({
@@ -48,12 +54,24 @@ export class EventsService {
 
     await event.load('coupons')
     logger.info('Event created successfully', { id: event.id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.event_created',
+        auditableType: 'Event',
+        auditableId: event.id.toString(),
+        newValues: event.toJSON(),
+        ctx,
+      })
+    }
+
     return event
   }
 
-  async updateEvent(id: string, request: UpdateEventRequest) {
+  async updateEvent(id: string, request: UpdateEventRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Updating event', { id })
     const event = await Event.findOrFail(id)
+    const oldValues = event.toJSON()
 
     const data: any = {}
     if (request.name) data.name = request.name
@@ -73,22 +91,58 @@ export class EventsService {
 
     await event.load('coupons')
     logger.info('Event updated successfully', { id: event.id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.event_updated',
+        auditableType: 'Event',
+        auditableId: event.id.toString(),
+        oldValues,
+        newValues: event.toJSON(),
+        ctx,
+      })
+    }
+
     return event
   }
 
-  async deleteEvent(id: string) {
+  async deleteEvent(id: string, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting event', { id })
     const event = await Event.findOrFail(id)
+    const oldValues = event.toJSON()
     await event.delete()
     logger.info('Event deleted successfully', { id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.event_deleted',
+        auditableType: 'Event',
+        auditableId: id.toString(),
+        oldValues,
+        ctx,
+      })
+    }
   }
 
-  async toggleStatus(id: string) {
+  async toggleStatus(id: string, actor?: User, ctx?: HttpContext) {
     const event = await Event.findOrFail(id)
+    const oldValues = event.toJSON()
     event.status =
       event.status === PromotionStatus.ACTIVE ? PromotionStatus.INACTIVE : PromotionStatus.ACTIVE
     await event.save()
     logger.info('Event status toggled', { id, newStatus: event.status })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.event_status_toggled',
+        auditableType: 'Event',
+        auditableId: event.id.toString(),
+        oldValues,
+        newValues: event.toJSON(),
+        ctx,
+      })
+    }
+
     return event
   }
 }

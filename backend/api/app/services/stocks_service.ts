@@ -6,10 +6,16 @@ import WarehouseStockBatchService, { BatchSource } from '#services/warehouse_sto
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class StocksService {
-  constructor(protected batches: WarehouseStockBatchService) {}
+  constructor(
+    protected batches: WarehouseStockBatchService,
+    protected audit: AuditService
+  ) {}
 
   async updateStock(
     warehouseId: string,
@@ -20,11 +26,14 @@ export default class StocksService {
     referenceType: StockMovementReference,
     referenceId: string,
     transaction?: TransactionClientContract,
-    source?: BatchSource
+    source?: BatchSource,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     const trx = transaction ?? (await db.transaction())
 
     const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
+    const oldValues = stock.toJSON()
 
     const previousQuantity = stock.getQuantity(supply)
     const newQuantity = previousQuantity + quantity
@@ -66,6 +75,17 @@ export default class StocksService {
       if (!transaction) {
         await trx.commit()
       }
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'inventory.stock_updated',
+          auditableType: 'WarehouseStock',
+          auditableId: stock.id.toString(),
+          oldValues,
+          newValues: stock.toJSON(),
+          ctx,
+        })
+      }
     } catch (error) {
       logger.error('Error updating stock', {
         warehouseId,
@@ -88,12 +108,15 @@ export default class StocksService {
     quantity: number,
     transaction?: TransactionClientContract,
     supply?: SupplyType,
-    allowBackorder: boolean = false
+    allowBackorder: boolean = false,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     logger.info('Reserving stock', { warehouseId, variationId, quantity, supply, allowBackorder })
     const trx = transaction ?? (await db.transaction())
 
     const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
+    const oldValues = stock.toJSON()
     const totalAvailable = stock.good + stock.semiDamaged + stock.damaged - stock.reserved
     const batchAvailable =
       supply !== undefined
@@ -120,6 +143,17 @@ export default class StocksService {
       if (!transaction) {
         await trx.commit()
       }
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'inventory.stock_reserved',
+          auditableType: 'WarehouseStock',
+          auditableId: stock.id.toString(),
+          oldValues,
+          newValues: stock.toJSON(),
+          ctx,
+        })
+      }
     } catch (error) {
       logger.error('Error reserving stock', { warehouseId, variationId, quantity, error })
       if (!transaction) {
@@ -134,12 +168,15 @@ export default class StocksService {
     variationId: number,
     quantity: number,
     transaction?: TransactionClientContract,
-    options?: { allowPartial?: boolean }
+    options?: { allowPartial?: boolean },
+    actor?: User,
+    ctx?: HttpContext
   ): Promise<number> {
     logger.info('Unreserving stock', { warehouseId, variationId, quantity })
     const trx = transaction ?? (await db.transaction())
 
     const stock = await this.findOrCreateWarehouseStock(warehouseId, variationId, trx)
+    const oldValues = stock.toJSON()
     const reservedBefore = stock.reserved
 
     let quantityToUnreserve = quantity
@@ -190,6 +227,18 @@ export default class StocksService {
       if (!transaction) {
         await trx.commit()
       }
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'inventory.stock_unreserved',
+          auditableType: 'WarehouseStock',
+          auditableId: stock.id.toString(),
+          oldValues,
+          newValues: stock.toJSON(),
+          ctx,
+        })
+      }
+
       return quantityToUnreserve
     } catch (error) {
       logger.error('Error unreserving stock', { warehouseId, variationId, quantity, error })

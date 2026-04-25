@@ -13,8 +13,14 @@ import puppeteer from 'puppeteer'
 import { generatePurchaseRequisitionHtml } from '#services/purchase_requisition_template'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export default class PurchaseRequisitionsService {
+  constructor(protected audit: AuditService) {}
   async index(request: PurchaseRequisitionIndexRequest) {
     const startedAt = Date.now()
     logger.info('Purchase requisitions index requested', {
@@ -116,7 +122,12 @@ export default class PurchaseRequisitionsService {
     return requisition
   }
 
-  async createRequisition(data: PurchaseRequisitionCreateRequest, userId: string) {
+  async createRequisition(
+    data: PurchaseRequisitionCreateRequest,
+    userId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     const startedAt = Date.now()
     const generatedName = `PO-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`
 
@@ -179,6 +190,16 @@ export default class PurchaseRequisitionsService {
         logger.error('Failed to pre-generate PDF for requisition %s', requisition.id, err)
       })
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'purchase_requisition.created',
+          auditableType: 'PurchaseRequisition',
+          auditableId: requisition.id.toString(),
+          newValues: requisition.toJSON(),
+          ctx,
+        })
+      }
+
       return requisition
     } catch (error) {
       logger.error('Failed to create purchase requisition, rolling back', {
@@ -196,11 +217,17 @@ export default class PurchaseRequisitionsService {
     }
   }
 
-  async updateRequisition(id: string, data: PurchaseRequisitionUpdateRequest) {
+  async updateRequisition(
+    id: string,
+    data: PurchaseRequisitionUpdateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     const startedAt = Date.now()
     logger.info('Updating purchase requisition', { id, itemCount: data.items.length })
 
     const requisition = await PurchaseRequisition.findOrFail(id)
+    const oldValues = requisition.toJSON()
     logger.info('Loaded purchase requisition for update', {
       id,
       status: requisition.status,
@@ -274,6 +301,17 @@ export default class PurchaseRequisitionsService {
         logger.error('Failed to regenerate PDF for requisition %s', id, err)
       })
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'purchase_requisition.updated',
+          auditableType: 'PurchaseRequisition',
+          auditableId: requisition.id.toString(),
+          oldValues,
+          newValues: requisition.toJSON(),
+          ctx,
+        })
+      }
+
       return requisition
     } catch (error) {
       logger.error('Failed to update purchase requisition, rolling back', {
@@ -290,7 +328,7 @@ export default class PurchaseRequisitionsService {
     }
   }
 
-  async deleteRequisition(id: string) {
+  async deleteRequisition(id: string, actor?: User, ctx?: HttpContext) {
     const startedAt = Date.now()
     logger.info('Deleting purchase requisition', { id })
 
@@ -309,12 +347,24 @@ export default class PurchaseRequisitionsService {
     }
 
     // Items cascade via FK ON DELETE CASCADE
+    const oldValues = requisition.toJSON()
     await requisition.delete()
 
     logger.info('Purchase requisition deleted', {
       id,
       durationMs: Date.now() - startedAt,
     })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'purchase_requisition.deleted',
+        auditableType: 'PurchaseRequisition',
+        auditableId: requisition.id.toString(),
+        oldValues,
+        ctx,
+      })
+    }
+
     return true
   }
 

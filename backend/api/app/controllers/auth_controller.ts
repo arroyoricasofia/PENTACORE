@@ -126,7 +126,7 @@ export default class AuthController {
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid login request', validateRequest.error)
+      logger.warn('Invalid login request', validateRequest.error)
       return response.badRequest({
         message: 'Invalid login request',
         errors: validateRequest.error.issues,
@@ -176,7 +176,7 @@ export default class AuthController {
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid login request', validateRequest.error)
+      logger.warn('Invalid login request', validateRequest.error)
       return response.badRequest({
         message: 'Invalid login request',
         errors: validateRequest.error.issues,
@@ -383,7 +383,7 @@ export default class AuthController {
       logger.info('Successfully changed password', auth.user!.normalizedUsername)
       return response.noContent()
     } else {
-      logger.error('Unsuccessfully changed password')
+      logger.warn('Unsuccessfully changed password')
       return response.internalServerError('Unsuccessfully changed password')
     }
   }
@@ -393,7 +393,7 @@ export default class AuthController {
     const validateEmail = z.email().safeParse(params.email)
 
     if (!validateEmail.success) {
-      logger.error('Invalid email format for password reset', validateEmail.error)
+      logger.warn('Invalid email format for password reset', validateEmail.error)
       return response.badRequest({
         message: 'Invalid email format for password reset',
         errors: validateEmail.error.issues,
@@ -447,7 +447,7 @@ export default class AuthController {
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid user ID format for restore', validateId.error)
+      logger.warn('Invalid user ID format for restore', validateId.error)
       return response.badRequest({
         message: 'Invalid user ID format for restore',
         errors: validateId.error.issues,

@@ -9,11 +9,11 @@ export default class BudgetingsController {
   constructor(protected Budgeting: BudgetingService) {}
 
   async index({ logger, request, response }: HttpContext) {
-    logger.info('retrieving budgetings', request.body())
+    logger.trace('retrieving budgetings', request.body())
     const validateRequest = BudgetingIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('Invalid budgeting index request parameters', validateRequest.error)
+      logger.warn('Invalid budgeting index request parameters', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -22,11 +22,11 @@ export default class BudgetingsController {
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('Creating new budgeting with request data', request.body())
+    logger.trace('Creating new budgeting with request data', request.body())
     const validateRequest = BudgetingRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid budgeting creation request parameters', validateRequest.error)
+      logger.warn('Invalid budgeting creation request parameters', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -41,11 +41,11 @@ export default class BudgetingsController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('Retrieving budgeting details with parameters', params)
+    logger.trace('Retrieving budgeting details with parameters', params)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid budgeting ID provided', validateId.error)
+      logger.warn('Invalid budgeting ID provided', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -60,7 +60,7 @@ export default class BudgetingsController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('Updating budgeting with parameters and request data', {
+    logger.trace('Updating budgeting with parameters and request data', {
       params,
       requestData: request.body(),
     })
@@ -68,12 +68,12 @@ export default class BudgetingsController {
     const validateRequest = BudgetingRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Invalid budgeting ID provided', validateId.error)
+      logger.warn('Invalid budgeting ID provided', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid budgeting update request parameters', validateRequest.error)
+      logger.warn('Invalid budgeting update request parameters', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -91,11 +91,11 @@ export default class BudgetingsController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Deleting budgeting with parameters', params)
+    logger.trace('Deleting budgeting with parameters', params)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid budgeting ID provided', validateId.error)
+      logger.warn('Invalid budgeting ID provided', validateId.error)
       return response.badRequest(validateId.error)
     }
 

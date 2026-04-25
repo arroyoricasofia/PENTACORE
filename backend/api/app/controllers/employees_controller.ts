@@ -13,11 +13,11 @@ import { z } from 'zod'
 export default class EmployeesController {
   constructor(protected employees: EmployeesService) {}
   async index({ logger, request, response }: HttpContext) {
-    logger.info('retrieving employees index', request.qs())
+    logger.trace('retrieving employees index', request.qs())
     const validateRequest = EmployeeIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('invalid employee index request', validateRequest.error)
+      logger.warn('invalid employee index request', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -27,7 +27,7 @@ export default class EmployeesController {
   }
 
   async indexNames({ logger, request, response }: HttpContext) {
-    logger.info('retrieving employees index names')
+    logger.trace('retrieving employees index names')
     const scope = request.qs().scope as string | undefined
 
     const employees = await this.employees.indexNames(scope)
@@ -36,7 +36,7 @@ export default class EmployeesController {
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('creating new employee', request.body())
+    logger.trace('creating new employee', request.body())
 
     const validateRequest = CreateEmployeeRequestSchema.safeParse(request.body())
 
@@ -49,7 +49,7 @@ export default class EmployeesController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('updating employee basic info', { params, body: request.body() })
+    logger.trace('updating employee basic info', { params, body: request.body() })
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = UpdateEmployeeRequestSchema.safeParse(request.body())
 
@@ -68,7 +68,7 @@ export default class EmployeesController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('retrieving employee', params)
+    logger.trace('retrieving employee', params)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
@@ -81,17 +81,17 @@ export default class EmployeesController {
   }
 
   async updateRole({ logger, params, response }: HttpContext) {
-    logger.info('updating employee role', { params })
+    logger.trace('updating employee role', { params })
     const validateId = z.uuid().safeParse(params.id)
     const validateRoleId = z.coerce.number().positive().safeParse(params.role_id)
 
     if (!validateId.success) {
-      logger.error('invalid user Id', validateId.error)
+      logger.warn('invalid user Id', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRoleId.success) {
-      logger.error('invalid update role ID', validateRoleId.error)
+      logger.warn('invalid update role ID', validateRoleId.error)
       return response.badRequest(validateRoleId.error)
     }
 
@@ -100,17 +100,17 @@ export default class EmployeesController {
   }
 
   async updateWarehousePermission({ logger, params, request, response }: HttpContext) {
-    logger.info('updating employee role', { params, request: request.body() })
+    logger.trace('updating employee role', { params, request: request.body() })
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = EmployeeUpdateWarehouseScopeRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('invalid user Id', validateId.error)
+      logger.warn('invalid user Id', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('invalid update warehouse scope request', validateRequest.error)
+      logger.warn('invalid update warehouse scope request', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -122,11 +122,11 @@ export default class EmployeesController {
   }
 
   async resetPassword({ logger, params, response }: HttpContext) {
-    logger.info('resetting employee password', { params })
+    logger.trace('resetting employee password', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('invalid user Id', validateId.error)
+      logger.warn('invalid user Id', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -135,11 +135,11 @@ export default class EmployeesController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('retrieving employee', params)
+    logger.trace('retrieving employee', params)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('invalid retrieve request', validateId.error)
+      logger.warn('invalid retrieve request', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -148,11 +148,11 @@ export default class EmployeesController {
   }
 
   async setActive({ logger, params, response }: HttpContext) {
-    logger.info('received request to set user as active', params.is)
+    logger.trace('received request to set user as active', params.is)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('invalid retrieve request', validateId.error)
+      logger.warn('invalid retrieve request', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -161,11 +161,11 @@ export default class EmployeesController {
   }
 
   async setInactive({ logger, params, response }: HttpContext) {
-    logger.info('received request to set user as inactive', params.id)
+    logger.trace('received request to set user as inactive', params.id)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('invalid retrieve request', validateId.error)
+      logger.warn('invalid retrieve request', validateId.error)
       return response.badRequest(validateId.error)
     }
 

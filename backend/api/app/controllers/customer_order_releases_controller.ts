@@ -14,7 +14,7 @@ import drive from '@adonisjs/drive/services/main'
 export default class CustomerOrderReleasesController {
   constructor(protected customerOrderReleases: CustomerOrderReleasesService) {}
   async index({ logger, request, response }: HttpContext) {
-    logger.info('Getting release forms', request.qs())
+    logger.trace('Getting release forms', request.qs())
 
     const validateRequest = CustomerOrderReleaseIndexSchema.safeParse(request.qs())
 
@@ -87,7 +87,7 @@ export default class CustomerOrderReleasesController {
   }
 
   async getQueue({ logger, auth, params, response }: HttpContext) {
-    logger.info('Fetching warehouse queue for %s', params.id)
+    logger.trace('Fetching warehouse queue for %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
       logger.warn('Invalid Warehouse ID to get queue', validateId)
@@ -154,7 +154,7 @@ export default class CustomerOrderReleasesController {
   }
 
   async addToQueue({ logger, auth, params, response }: HttpContext) {
-    logger.info('adding order to queue %s', params.id)
+    logger.trace('adding order to queue %s', params.id)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateOrderNumber = z
       .union([
@@ -214,7 +214,7 @@ export default class CustomerOrderReleasesController {
   }
 
   async getOrderReleases({ logger, params, response }: HttpContext) {
-    logger.info('Fetching order releases for %s', params.id)
+    logger.trace('Fetching order releases for %s', params.id)
     const validateId = z.string().min(1).safeParse(params.id)
 
     if (!validateId.success) {
@@ -227,7 +227,7 @@ export default class CustomerOrderReleasesController {
   }
 
   async beginProcessing({ logger, params, response }: HttpContext) {
-    logger.info('Request to begin processing for queue ID: %s', params.id)
+    logger.trace('Request to begin processing for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {
       logger.warn('Invalid queue ID parameter for beginProcessing: %s', params.id)
@@ -239,7 +239,7 @@ export default class CustomerOrderReleasesController {
   }
 
   async cancelProcessing({ logger, params, response }: HttpContext) {
-    logger.info('Request to cancel processing for queue ID: %s', params.id)
+    logger.trace('Request to cancel processing for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {
       logger.warn('Invalid queue ID parameter for cancelProcessing: %s', params.id)
@@ -251,7 +251,7 @@ export default class CustomerOrderReleasesController {
   }
 
   async cancelQueue({ logger, params, response }: HttpContext) {
-    logger.info('Request to cancel queue for queue ID: %s', params.id)
+    logger.trace('Request to cancel queue for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {
       logger.warn('Invalid queue ID parameter for cancelQueue: %s', params.id)

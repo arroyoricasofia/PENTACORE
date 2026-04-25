@@ -21,16 +21,25 @@ import PurchaseOrder from '#models/purchase_order'
 import PurchaseRequisition from '#models/purchase_requisition'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class PurchaseOrdersService {
   constructor(
     protected stocks: StocksService,
     protected budgeting: BudgetingService,
-    protected inventoryOrders: InventoryOrdersService
+    protected inventoryOrders: InventoryOrdersService,
+    protected audit: AuditService
   ) {}
 
-  async createPurchaseOrder(request: PurchaseOrderCreateRequest, userId: string) {
+  async createPurchaseOrder(
+    request: PurchaseOrderCreateRequest,
+    userId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     const startedAt = Date.now()
     logger.info('Purchase order create requested', {
       userId,
@@ -104,6 +113,16 @@ export default class PurchaseOrdersService {
         durationMs: Date.now() - startedAt,
       })
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'purchase_order.created',
+          auditableType: 'PurchaseOrder',
+          auditableId: purchaseOrder.id.toString(),
+          newValues: purchaseOrder.toJSON(),
+          ctx,
+        })
+      }
+
       return purchaseOrder
     } catch (error) {
       logger.error('Purchase order create failed, rolling back transaction', {
@@ -121,7 +140,12 @@ export default class PurchaseOrdersService {
     }
   }
 
-  async updatePurchaseOrder(inventoryOrderId: string, request: UpdatePurchaseOrderRequest) {
+  async updatePurchaseOrder(
+    inventoryOrderId: string,
+    request: UpdatePurchaseOrderRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     const startedAt = Date.now()
     logger.info('Purchase order update requested', {
       inventoryOrderId,
@@ -130,6 +154,7 @@ export default class PurchaseOrdersService {
     })
 
     const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId)
+    const oldValues = inventoryOrder.toJSON()
 
     if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
       throw new Exception('Only pending purchase orders can be updated.', { status: 400 })
@@ -165,12 +190,25 @@ export default class PurchaseOrdersService {
       durationMs: Date.now() - startedAt,
     })
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'purchase_order.updated',
+        auditableType: 'InventoryOrder',
+        auditableId: inventoryOrder.id,
+        oldValues,
+        newValues: inventoryOrder.toJSON(),
+        ctx,
+      })
+    }
+
     return inventoryOrder
   }
 
   async updatePurchaseOrderItems(
     inventoryOrderId: string,
-    request: UpdatePurchaseOrderItemsRequest
+    request: UpdatePurchaseOrderItemsRequest,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     const startedAt = Date.now()
     logger.info('Purchase order items update requested', {
@@ -193,6 +231,7 @@ export default class PurchaseOrdersService {
     const trx = await db.transaction()
 
     const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId, { client: trx })
+    const oldValues = inventoryOrder.toJSON()
 
     if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
       throw new Exception('Only pending purchase orders can have their items updated.', {
@@ -220,6 +259,17 @@ export default class PurchaseOrdersService {
         durationMs: Date.now() - startedAt,
       })
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'purchase_order.items_updated',
+          auditableType: 'InventoryOrder',
+          auditableId: inventoryOrder.id,
+          oldValues,
+          newValues: inventoryOrder.toJSON(),
+          ctx,
+        })
+      }
+
       return inventoryOrder
     } catch (error) {
       logger.error('Purchase order items update failed, rolling back', {
@@ -234,7 +284,9 @@ export default class PurchaseOrdersService {
   async confirmPurchaseOrder(
     orderId: string,
     request: ConfirmPurchaseOrderRequest,
-    userId: string
+    userId: string,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     const startedAt = Date.now()
     logger.info('Purchase order confirm requested', {
@@ -249,6 +301,7 @@ export default class PurchaseOrdersService {
     logger.info('Purchase order confirm transaction opened', { orderId, userId })
 
     const inventoryOrder = await InventoryOrder.findOrFail(orderId)
+    const oldValues = inventoryOrder.toJSON()
     const purchaseOrder = await inventoryOrder
       .related('purchaseOrder')
       .query()
@@ -284,6 +337,17 @@ export default class PurchaseOrdersService {
         purchaseOrderId: purchaseOrder.id,
         durationMs: Date.now() - startedAt,
       })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'purchase_order.confirmed',
+          auditableType: 'PurchaseOrder',
+          auditableId: purchaseOrder.id.toString(),
+          oldValues,
+          newValues: purchaseOrder.toJSON(),
+          ctx,
+        })
+      }
 
       return true
     } catch (error) {
