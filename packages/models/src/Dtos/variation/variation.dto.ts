@@ -15,6 +15,8 @@ export interface Variation {
     srp: number | null
     imageId: number | null
     forReview: boolean | null
+    totalStock?: number
+    status?: 'Active' | 'Inactive'
     createdAt: string | null
     updatedAt: string | null
     product: Product | null

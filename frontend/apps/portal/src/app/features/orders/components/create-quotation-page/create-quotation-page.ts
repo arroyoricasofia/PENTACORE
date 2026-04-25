@@ -83,6 +83,25 @@ export class CreateQuotationPage implements OnInit {
   cities = signal<PsgcCityMunicipality[]>([]);
   isLoadingProvinces = signal(false);
   isLoadingCities = signal(false);
+  
+  socialPlatformOptions = Object.values(SocialPlatform).map(val => ({
+    label: val.charAt(0).toUpperCase() + val.slice(1),
+    value: val,
+    icon: this.getSocialIcon(val as SocialPlatform)
+  }));
+
+  getSocialIcon(platform: SocialPlatform): string {
+    switch (platform) {
+      case SocialPlatform.FACEBOOK: return 'pi-facebook';
+      case SocialPlatform.INSTAGRAM: return 'pi-instagram';
+      case SocialPlatform.LINKEDIN: return 'pi-linkedin';
+      case SocialPlatform.TWITTER: return 'pi-twitter-x';
+      case SocialPlatform.WHATSAPP: return 'pi-whatsapp';
+      case SocialPlatform.TELEGRAM: return 'pi-telegram';
+      case SocialPlatform.WEBSITE: return 'pi-globe';
+      default: return 'pi-link';
+    }
+  }
 
   ngOnInit(): void {
     this.titleService.setTitle('Create Quotation | Pentacore');
@@ -114,10 +133,16 @@ export class CreateQuotationPage implements OnInit {
         },
       });
 
-    // Pre-load all cities into cache
+    this.isLoadingCities.set(true);
     this.addressApi.getCitiesMunicipalities()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe();
+      .subscribe({
+        next: (data) => {
+          this.cities.set(data);
+          this.isLoadingCities.set(false);
+        },
+        error: () => this.isLoadingCities.set(false)
+      });
 
     // Check for auto-open query param
     const openSearch = this.route.snapshot.queryParamMap.get('openSearch');
@@ -158,8 +183,8 @@ export class CreateQuotationPage implements OnInit {
 
   addSocial() {
     this.socials.push(this.fb.group({
-      platform: [''],
-      url: ['']
+      platform: ['', Validators.required],
+      url: ['', [Validators.required, Validators.pattern(/^(https?:\/\/)?([\w-]+\.)+[\w]{2,}(\/.*)?$/)]]
     }));
   }
 
@@ -235,8 +260,8 @@ export class CreateQuotationPage implements OnInit {
     if (customer.customerSocials && customer.customerSocials.length > 0) {
       customer.customerSocials.forEach(s => {
         this.socials.push(this.fb.group({
-          platform: [s.platform],
-          url: [s.url]
+          platform: [s.platform, Validators.required],
+          url: [s.url, [Validators.required, Validators.pattern(/^(https?:\/\/)?([\w-]+\.)+[\w]{2,}(\/.*)?$/)]]
         }));
       });
     }
@@ -324,6 +349,13 @@ export class CreateQuotationPage implements OnInit {
       this.form.get('deliveryCharge')?.updateValueAndValidity();
     }
     this.showFulfillmentModal.set(false);
+  }
+
+  enforceNonNegativeDeliveryCharge(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.value !== '' && Number(input.value) < 0) {
+      this.form.get('deliveryCharge')?.setValue(0);
+    }
   }
 
   onChangeFulfillment() {

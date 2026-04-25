@@ -15,24 +15,25 @@ export default class ProductsController {
   constructor(protected products: ProductsService) {}
 
   async index({ logger, request, response }: HttpContext) {
-    logger.info('Product index request created', { request })
+    logger.trace('Product index request created', { request })
     const validateParams = ProductIndexParamsSchema.safeParse(request.qs())
 
     if (!validateParams.success) {
-      logger.error('Invalid listing the products', validateParams.error)
+      logger.warn('Invalid listing the products', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
     const products = await this.products.productsIndex(validateParams.data)
+    logger.trace('Successfully retrieved products', products)
     return response.ok({ data: products })
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('Product create request created', { request })
+    logger.trace('Product create request created', { request })
     const validateParams = ProductCreateRequestSchema.safeParse(request.body())
 
     if (!validateParams.success) {
-      logger.error('Invalid creating the product', validateParams.error)
+      logger.warn('Invalid creating the product', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
@@ -59,19 +60,19 @@ export default class ProductsController {
   }
 
   async show({ logger, params, request, response }: HttpContext) {
-    logger.info('Product show request created', { request })
+    logger.trace('Product show request created', { request })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateIncludeParams = z
       .boolean()
       .safeParse(request.input('includeInactiveParams', false))
 
     if (!validateId.success) {
-      logger.error('Invalid showing the product', validateId.error)
+      logger.warn('Invalid showing the product', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateIncludeParams.success) {
-      logger.error('Invalid showing the product', validateIncludeParams.error)
+      logger.warn('Invalid showing the product', validateIncludeParams.error)
       return response.badRequest(validateIncludeParams.error)
     }
 
@@ -80,19 +81,19 @@ export default class ProductsController {
   }
 
   async showBySlug({ logger, params, request, response }: HttpContext) {
-    logger.info('Product show request created', { request })
+    logger.trace('Product show request created', { request })
     const validateSlug = z.string().safeParse(params.slug)
     const validateIncludeParams = z
       .boolean()
       .safeParse(request.input('includeInactiveParams', false))
 
     if (!validateSlug.success) {
-      logger.error('Invalid showing the product', validateSlug.error)
+      logger.warn('Invalid showing the product', validateSlug.error)
       return response.badRequest(validateSlug.error)
     }
 
     if (!validateIncludeParams.success) {
-      logger.error('Invalid showing the product', validateIncludeParams.error)
+      logger.warn('Invalid showing the product', validateIncludeParams.error)
       return response.badRequest(validateIncludeParams.error)
     }
 
@@ -101,17 +102,17 @@ export default class ProductsController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('Product update request created', { request })
+    logger.trace('Product update request created', { request })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateBody = ProductUpdateBasicInfoRequestSchema.safeParse(request.body())
 
     if (!validateParams.success) {
-      logger.error('Invalid updating the product', validateParams.error)
+      logger.warn('Invalid updating the product', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
     if (!validateBody.success) {
-      logger.error('Invalid updating the product', validateBody.error)
+      logger.warn('Invalid updating the product', validateBody.error)
       return response.badRequest(validateBody.error)
     }
 
@@ -120,11 +121,11 @@ export default class ProductsController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Product delete request created', { params })
+    logger.trace('Product delete request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateParams.success) {
-      logger.error('Invalid deleting the product', validateParams.error)
+      logger.warn('Invalid deleting the product', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
@@ -133,11 +134,11 @@ export default class ProductsController {
   }
 
   async restore({ logger, params, response }: HttpContext) {
-    logger.info('Product restore request created', { params })
+    logger.trace('Product restore request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateParams.success) {
-      logger.error('Invalid restoring the product', validateParams.error)
+      logger.warn('Invalid restoring the product', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
@@ -146,7 +147,7 @@ export default class ProductsController {
   }
 
   async updateAssociatedVariation({ logger, params, response }: HttpContext) {
-    logger.info('Product update associated variation request created', { params })
+    logger.trace('Product update associated variation request created', { params })
     const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateVariationParams = z.coerce
       .number()
@@ -156,7 +157,7 @@ export default class ProductsController {
       .safeParse(params.variation_id)
 
     if (!validateIdParams.success) {
-      logger.error(
+      logger.warn(
         'Invalid updating the associated variation of the product',
         validateIdParams.error
       )
@@ -164,7 +165,7 @@ export default class ProductsController {
     }
 
     if (!validateVariationParams.success) {
-      logger.error(
+      logger.warn(
         'Invalid updating the associated variation of the product',
         validateVariationParams.error
       )
@@ -179,17 +180,17 @@ export default class ProductsController {
   }
 
   async updateDefaultVariation({ logger, params, response }: HttpContext) {
-    logger.info('Product update default variation request created', { params })
+    logger.trace('Product update default variation request created', { params })
     const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateVariationParams = z.coerce.number().int().min(1).safeParse(params.variation_id)
 
     if (!validateIdParams.success) {
-      logger.error('Invalid updating the default variation of the product', validateIdParams.error)
+      logger.warn('Invalid updating the default variation of the product', validateIdParams.error)
       return response.badRequest(validateIdParams.error)
     }
 
     if (!validateVariationParams.success) {
-      logger.error(
+      logger.warn(
         'Invalid updating the default variation of the product',
         validateVariationParams.error
       )
@@ -201,17 +202,17 @@ export default class ProductsController {
   }
 
   async updateDescription({ logger, params, request, response }: HttpContext) {
-    logger.info('Product update description request created', { params, request })
+    logger.trace('Product update description request created', { params, request })
     const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateDescriptionBody = z.string().safeParse(request.body().description)
 
     if (!validateIdParams.success) {
-      logger.error('Invalid updating the product description', validateIdParams.error)
+      logger.warn('Invalid updating the product description', validateIdParams.error)
       return response.badRequest(validateIdParams.error)
     }
 
     if (!validateDescriptionBody.success) {
-      logger.error('Invalid updating the product description', validateDescriptionBody.error)
+      logger.warn('Invalid updating the product description', validateDescriptionBody.error)
       return response.badRequest(validateDescriptionBody.error)
     }
 
@@ -223,17 +224,17 @@ export default class ProductsController {
   }
 
   async updateReturnPolicy({ logger, params, request, response }: HttpContext) {
-    logger.info('Product update return policy request created', { params, request })
+    logger.trace('Product update return policy request created', { params, request })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = ProductUpdateReturnPolicyRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Failed to validate update return policy', validateId.error)
+      logger.warn('Failed to validate update return policy', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Failed to validate update return policy', validateRequest.error)
+      logger.warn('Failed to validate update return policy', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 

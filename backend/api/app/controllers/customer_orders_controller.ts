@@ -13,11 +13,11 @@ export default class CustomerOrdersController {
   constructor(protected customerOrders: CustomerOrdersService) {}
 
   async index({ logger, request, response, auth }: HttpContext) {
-    logger.info({ qs: request.qs() }, 'Received request to list customer orders')
+    logger.trace({ qs: request.qs() }, 'Received request to list customer orders')
     const validateRequest = CustomerOrderIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('Invalid customer order index request params:', validateRequest.error)
+      logger.warn('Invalid customer order index request params:', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -39,12 +39,11 @@ export default class CustomerOrdersController {
   }
 
   async store({ logger, request, response, auth }: HttpContext) {
-    logger.info('>>> CUSTOMER_ORDERS_STORE_CALLED')
-    logger.info('Received request to create customer order')
+    logger.trace('Received request to create customer order')
     const validateRequest = CustomerOrderCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error(`Invalid customer order create payload ${validateRequest.error}`)
+      logger.warn(`Invalid customer order create payload ${validateRequest.error}`)
       return response.badRequest(validateRequest.error)
     }
 
@@ -61,8 +60,7 @@ export default class CustomerOrdersController {
 
   async show({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
-    logger.info('>>> CUSTOMER_ORDERS_SHOW_CALLED')
-    logger.info({ orderId }, 'Received request to show customer order details')
+    logger.trace({ orderId }, 'Received request to show customer order details')
 
     const user = auth.user!
     const isCustomer =
@@ -89,8 +87,7 @@ export default class CustomerOrdersController {
     const user = auth.user!
     const role = user.userType === 'employee' ? 'employee' : 'customer'
 
-    logger.info('>>> CUSTOMER_ORDERS_UPDATE_CALLED')
-    logger.info({ orderId, role }, 'Received request to update customer order')
+    logger.trace({ orderId, role }, 'Received request to update customer order')
 
     const validateRequest = CustomerOrderUpdateRequestSchema.safeParse(request.body())
 
@@ -117,7 +114,7 @@ export default class CustomerOrdersController {
   async cancelRequest({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
     const userId = auth.user!.id
-    logger.info('Customer requesting order cancellation:', { orderId, userId })
+    logger.trace('Customer requesting order cancellation:', { orderId, userId })
 
     try {
       const order = await this.customerOrders.cancelRequest(orderId, userId)
@@ -139,7 +136,7 @@ export default class CustomerOrdersController {
       return response.forbidden({ message: 'Only employees can approve cancel requests.' })
     }
 
-    logger.info('Employee approving cancel request:', { orderId })
+    logger.trace('Employee approving cancel request:', { orderId })
 
     try {
       const order = await this.customerOrders.approveCancelRequest(orderId)
@@ -161,7 +158,7 @@ export default class CustomerOrdersController {
       return response.forbidden({ message: 'Only employees can reject cancel requests.' })
     }
 
-    logger.info('Employee rejecting cancel request:', { orderId })
+    logger.trace('Employee rejecting cancel request:', { orderId })
 
     try {
       const order = await this.customerOrders.confirmCancelRequest(orderId)

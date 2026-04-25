@@ -12,6 +12,9 @@ import {
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 import {
   InventoryOrderStatus,
@@ -25,10 +28,16 @@ import {
 export default class TransferOrdersService {
   constructor(
     protected stocks: StocksService,
-    protected inventoryOrders: InventoryOrdersService
+    protected inventoryOrders: InventoryOrdersService,
+    protected audit: AuditService
   ) {}
 
-  async createTransferOrder(request: TransferOrderCreateRequest, userId: string) {
+  async createTransferOrder(
+    request: TransferOrderCreateRequest,
+    userId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Creating transfer order', request)
     const trx = await db.transaction()
 
@@ -65,6 +74,17 @@ export default class TransferOrdersService {
 
       await trx.commit()
       logger.info('Transfer order created successfully', transferOrder)
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'transfer_order.created',
+          auditableType: 'TransferOrder',
+          auditableId: transferOrder.id.toString(),
+          newValues: transferOrder.toJSON(),
+          ctx,
+        })
+      }
+
       return transferOrder
     } catch (error) {
       await trx.rollback()
@@ -75,11 +95,14 @@ export default class TransferOrdersService {
   async confirmTransferOrder(
     orderId: string,
     request: ConfirmTransferOrderRequest,
-    userId: string
+    userId: string,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     logger.info('Confirming transfer order', request)
 
     const inventoryOrder = await InventoryOrder.findOrFail(orderId)
+    const oldValues = inventoryOrder.toJSON()
     const transferOrder = await inventoryOrder
       .related('transferOrder')
       .query()
@@ -237,6 +260,18 @@ export default class TransferOrdersService {
 
       await trx.commit()
       logger.info('Transfer order confirmed successfully')
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'transfer_order.confirmed',
+          auditableType: 'TransferOrder',
+          auditableId: transferOrder.id.toString(),
+          oldValues,
+          newValues: transferOrder.toJSON(),
+          ctx,
+        })
+      }
+
       return true
     } catch (error) {
       logger.error('Error confirming transfer order:', error)
@@ -247,7 +282,9 @@ export default class TransferOrdersService {
 
   async updateTransferOrderDetails(
     inventoryOrderId: string,
-    request: UpdateTransferOrderDetailsRequest
+    request: UpdateTransferOrderDetailsRequest,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     const startedAt = Date.now()
     logger.info('Transfer order details update requested', {
@@ -257,6 +294,7 @@ export default class TransferOrdersService {
     })
 
     const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId)
+    const oldValues = inventoryOrder.toJSON()
 
     if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
       throw new Exception('Only pending transfer orders can be updated.', { status: 400 })
@@ -322,6 +360,17 @@ export default class TransferOrdersService {
         durationMs: Date.now() - startedAt,
       })
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'transfer_order.updated',
+          auditableType: 'InventoryOrder',
+          auditableId: inventoryOrder.id,
+          oldValues,
+          newValues: inventoryOrder.toJSON(),
+          ctx,
+        })
+      }
+
       return inventoryOrder
     } catch (error) {
       logger.error('Transfer order details update failed, rolling back', {
@@ -335,7 +384,9 @@ export default class TransferOrdersService {
 
   async updateTransferOrderItems(
     inventoryOrderId: string,
-    request: UpdateTransferOrderItemsRequest
+    request: UpdateTransferOrderItemsRequest,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     const startedAt = Date.now()
     logger.info('Transfer order items update requested', {
@@ -356,6 +407,7 @@ export default class TransferOrdersService {
     }
 
     const inventoryOrder = await InventoryOrder.findOrFail(inventoryOrderId)
+    const oldValues = inventoryOrder.toJSON()
 
     if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
       throw new Exception('Only pending transfer orders can have their items updated.', {
@@ -413,6 +465,17 @@ export default class TransferOrdersService {
         inventoryOrderId,
         durationMs: Date.now() - startedAt,
       })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'transfer_order.items_updated',
+          auditableType: 'InventoryOrder',
+          auditableId: inventoryOrder.id,
+          oldValues,
+          newValues: inventoryOrder.toJSON(),
+          ctx,
+        })
+      }
 
       return inventoryOrder
     } catch (error) {

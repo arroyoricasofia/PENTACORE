@@ -11,6 +11,9 @@ import PaymentApproval from '#models/payment_approval'
 import StocksService from '#services/stocks_service'
 import WalletsService from '#services/wallets_service'
 import { NotificationsService } from '#services/notifications_service'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 import {
   RefundRequestStatus,
   CustomerOrderStatus,
@@ -34,7 +37,8 @@ export class RefundRequestsService {
   constructor(
     protected stocks: StocksService,
     protected notifications: NotificationsService,
-    protected wallets: WalletsService
+    protected wallets: WalletsService,
+    protected audit: AuditService
   ) {}
 
   private formatPayload(model: any) {
@@ -205,7 +209,12 @@ export class RefundRequestsService {
     return this.formatPayload(refundRequest) as RefundRequest
   }
 
-  async store(request: RefundRequestCreateRequest, customerId: string) {
+  async store(
+    request: RefundRequestCreateRequest,
+    customerId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     paymentLogger.info(
       { orderId: request.orderId, customerId },
       'RefundRequestsService store called'
@@ -308,6 +317,16 @@ export class RefundRequestsService {
       await refundRequest.load('customer')
       await this.rescueOrderItems(refundRequest.items)
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'refund_request.created',
+          auditableType: 'RefundRequest',
+          auditableId: refundRequest.id.toString(),
+          newValues: refundRequest.toJSON(),
+          ctx,
+        })
+      }
+
       return this.formatPayload(refundRequest) as RefundRequest
     } catch (error) {
       await trx.rollback()
@@ -316,9 +335,10 @@ export class RefundRequestsService {
     }
   }
 
-  async update(id: number, request: RefundRequestUpdateRequest) {
+  async update(id: number, request: RefundRequestUpdateRequest, actor?: User, ctx?: HttpContext) {
     paymentLogger.info({ id }, 'RefundRequestsService update called')
     const refundRequest = await RefundRequest.findOrFail(id)
+    const oldValues = refundRequest.toJSON()
 
     if (refundRequest.status !== RefundRequestStatus.PENDING) {
       throw new Error(`Cannot update refund request ${id}: status is ${refundRequest.status}`)
@@ -328,12 +348,25 @@ export class RefundRequestsService {
     if (request.refundType !== undefined) refundRequest.refundType = request.refundType
 
     await refundRequest.save()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'refund_request.updated',
+        auditableType: 'RefundRequest',
+        auditableId: refundRequest.id.toString(),
+        oldValues,
+        newValues: refundRequest.toJSON(),
+        ctx,
+      })
+    }
+
     return this.formatPayload(refundRequest) as RefundRequest
   }
 
-  async destroy(id: number) {
+  async destroy(id: number, actor?: User, ctx?: HttpContext) {
     paymentLogger.info({ id }, 'RefundRequestsService destroy called')
     const refundRequest = await RefundRequest.findOrFail(id)
+    const oldValues = refundRequest.toJSON()
 
     if (refundRequest.status !== RefundRequestStatus.PENDING) {
       throw new Error(`Cannot delete refund request ${id}: status is ${refundRequest.status}`)
@@ -367,6 +400,16 @@ export class RefundRequestsService {
       await refundRequest.useTransaction(trx).delete()
 
       await trx.commit()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'refund_request.deleted',
+          auditableType: 'RefundRequest',
+          auditableId: refundRequest.id.toString(),
+          oldValues,
+          ctx,
+        })
+      }
     } catch (error) {
       await trx.rollback()
       paymentLogger.error(error, 'Failed to cancel refund request and reconcile order status')
@@ -377,7 +420,9 @@ export class RefundRequestsService {
   async approve(
     id: number,
     employeeId: string,
-    data: { refundMethod?: string; totalRefund?: string }
+    data: { refundMethod?: string; totalRefund?: string },
+    actor?: User,
+    ctx?: HttpContext
   ) {
     paymentLogger.info({ id, employeeId }, 'RefundRequestsService approve called')
     const trx = await db.transaction()
@@ -387,6 +432,8 @@ export class RefundRequestsService {
       .preload('items', (q) => q.preload('orderItem'))
       .preload('order', (q) => q.preload('statusHistory'))
       .firstOrFail()
+
+    const oldValues = refundRequest.toJSON()
 
     await this.rescueOrderItems(refundRequest.items, trx)
 
@@ -479,6 +526,17 @@ export class RefundRequestsService {
           )
       }
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'refund_request.approved',
+          auditableType: 'RefundRequest',
+          auditableId: refundRequest.id.toString(),
+          oldValues,
+          newValues: refundRequest.toJSON(),
+          ctx,
+        })
+      }
+
       return result
     } catch (error) {
       await trx.rollback()
@@ -486,7 +544,13 @@ export class RefundRequestsService {
     }
   }
 
-  async confirmReturn(id: number, employeeId: string, data: RefundRequestConfirmReturnRequest) {
+  async confirmReturn(
+    id: number,
+    employeeId: string,
+    data: RefundRequestConfirmReturnRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     paymentLogger.info({ id, employeeId }, 'RefundRequestsService confirmReturn called')
     const trx = await db.transaction()
 
@@ -495,6 +559,8 @@ export class RefundRequestsService {
       .preload('items', (q) => q.preload('orderItem'))
       .preload('order', (q) => q.preload('statusHistory'))
       .firstOrFail()
+
+    const oldValues = refundRequest.toJSON()
 
     await this.rescueOrderItems(refundRequest.items, trx)
 
@@ -578,6 +644,17 @@ export class RefundRequestsService {
           )
       }
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'refund_request.return_confirmed',
+          auditableType: 'RefundRequest',
+          auditableId: refundRequest.id.toString(),
+          oldValues,
+          newValues: refundRequest.toJSON(),
+          ctx,
+        })
+      }
+
       return this.formatPayload(refundRequest) as RefundRequest
     } catch (error) {
       await trx.rollback()
@@ -585,7 +662,13 @@ export class RefundRequestsService {
     }
   }
 
-  async confirmPayout(id: number, employeeId: string, data: RefundRequestConfirmPayoutRequest) {
+  async confirmPayout(
+    id: number,
+    employeeId: string,
+    data: RefundRequestConfirmPayoutRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     paymentLogger.info({ id, employeeId, data }, 'RefundRequestsService confirmPayout called')
     const trx = await db.transaction()
 
@@ -593,6 +676,8 @@ export class RefundRequestsService {
       .where('id', id)
       .preload('order', (q) => q.preload('statusHistory'))
       .firstOrFail()
+
+    const oldValues = refundRequest.toJSON()
 
     if (refundRequest.status !== RefundRequestStatus.AWAITING_PAYOUT) {
       throw new Error(
@@ -676,6 +761,17 @@ export class RefundRequestsService {
           )
       }
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'refund_request.payout_confirmed',
+          auditableType: 'RefundRequest',
+          auditableId: refundRequest.id.toString(),
+          oldValues,
+          newValues: refundRequest.toJSON(),
+          ctx,
+        })
+      }
+
       return this.formatPayload(refundRequest) as RefundRequest
     } catch (error) {
       await trx.rollback()
@@ -683,9 +779,16 @@ export class RefundRequestsService {
     }
   }
 
-  async reject(id: number, employeeId: string, data?: { reason?: string }) {
+  async reject(
+    id: number,
+    employeeId: string,
+    data?: { reason?: string },
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     paymentLogger.info({ id, employeeId }, 'RefundRequestsService reject called')
     const refundRequest = await RefundRequest.findOrFail(id)
+    const oldValues = refundRequest.toJSON()
 
     if (
       refundRequest.status !== RefundRequestStatus.PENDING &&
@@ -723,12 +826,24 @@ export class RefundRequestsService {
         .catch((err) => paymentLogger.error({ err }, 'Failed to send refund-rejected notification'))
     }
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'refund_request.rejected',
+        auditableType: 'RefundRequest',
+        auditableId: refundRequest.id.toString(),
+        oldValues,
+        newValues: refundRequest.toJSON(),
+        ctx,
+      })
+    }
+
     return this.formatPayload(refundRequest) as RefundRequest
   }
 
-  async markAsUnderReview(id: number) {
+  async markAsUnderReview(id: number, actor?: User, ctx?: HttpContext) {
     paymentLogger.info({ id }, 'RefundRequestsService markAsUnderReview called')
     const refundRequest = await RefundRequest.findOrFail(id)
+    const oldValues = refundRequest.toJSON()
 
     if (refundRequest.status !== RefundRequestStatus.PENDING) {
       if (refundRequest.status === RefundRequestStatus.UNDER_REVIEW) {
@@ -741,6 +856,17 @@ export class RefundRequestsService {
 
     refundRequest.status = RefundRequestStatus.UNDER_REVIEW
     await refundRequest.save()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'refund_request.marked_under_review',
+        auditableType: 'RefundRequest',
+        auditableId: refundRequest.id.toString(),
+        oldValues,
+        newValues: refundRequest.toJSON(),
+        ctx,
+      })
+    }
 
     return this.formatPayload(refundRequest) as RefundRequest
   }

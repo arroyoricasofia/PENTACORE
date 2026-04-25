@@ -9,10 +9,15 @@ import type {
 } from 'xendit-node/payment_request/models/index.js'
 import type { CreateRefundReasonEnum } from 'xendit-node/refund/models/index.js'
 import { type CreatePaymentRequestOptions, type CreateRefundRequest } from '@pentacore/validators'
+import AuditService from '#services/audit_service'
+import { inject } from '@adonisjs/core'
+import type { HttpContext } from '@adonisjs/core/http'
 const paymentLogger = logger.use('payments')
 
+@inject()
 export class PaymentsService {
-  async createCustomer(customer: User) {
+  constructor(protected audit: AuditService) {}
+  async createCustomer(customer: User, actor?: User, ctx?: HttpContext) {
     paymentLogger.info({ userId: customer.id }, 'Creating new xendit customer profile')
     const { Customer } = xenditClient
 
@@ -35,6 +40,17 @@ export class PaymentsService {
       })
 
       paymentLogger.info({ response: result }, 'Xendit Create Customer Success Response')
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'payment.customer_created',
+          auditableType: 'XenditCustomer',
+          auditableId: result.id,
+          newValues: result as unknown as Record<string, unknown>,
+          ctx,
+        })
+      }
+
       return result
     } catch (error) {
       paymentLogger.error(error, 'Xendit Customer Profile creation failed')
@@ -54,7 +70,11 @@ export class PaymentsService {
     })
   }
 
-  async createPaymentRequest(options: CreatePaymentRequestOptions) {
+  async createPaymentRequest(
+    options: CreatePaymentRequestOptions,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     const {
       referenceId,
       amount,
@@ -102,6 +122,16 @@ export class PaymentsService {
 
       paymentLogger.info({ response: result }, 'Xendit Payment Request Success Response')
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'payment.request_created',
+          auditableType: 'XenditPaymentRequest',
+          auditableId: result.id,
+          newValues: result as unknown as Record<string, unknown>,
+          ctx,
+        })
+      }
+
       return result
     } catch (error: any) {
       const xenditError = error.response?.data || error.rawResponse || error
@@ -122,7 +152,7 @@ export class PaymentsService {
     }
   }
 
-  async createRefund(request: CreateRefundRequest) {
+  async createRefund(request: CreateRefundRequest, actor?: User, ctx?: HttpContext) {
     const { Refund } = xenditClient
 
     const refundData = {
@@ -142,6 +172,17 @@ export class PaymentsService {
     })
 
     paymentLogger.info({ response: result }, 'Xendit Create Refund Success Response')
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'payment.refund_created',
+        auditableType: 'XenditRefund',
+        auditableId: result.id,
+        newValues: result as unknown as Record<string, unknown>,
+        ctx,
+      })
+    }
+
     return result
   }
 }

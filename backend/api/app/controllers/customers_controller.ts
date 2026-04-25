@@ -15,11 +15,11 @@ export default class CustomersController {
   constructor(protected customers: CustomersService) {}
 
   async index({ logger, request, response }: HttpContext) {
-    logger.info('CustomersController index called', { query: request.qs() })
+    logger.trace('CustomersController index called', { query: request.qs() })
     const validateParams = CustomerIndexRequestSchema.safeParse(request.qs())
 
     if (!validateParams.success) {
-      logger.error('Invalid parameters for CustomersController index', validateParams.error)
+      logger.warn('Invalid parameters for CustomersController index', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
@@ -29,11 +29,11 @@ export default class CustomersController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('CustomersController show called', { params })
+    logger.trace('CustomersController show called', { params })
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
-      logger.error('Invalid parameters for CustomersController show', validateId.error)
+      logger.warn('Invalid parameters for CustomersController show', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -43,7 +43,7 @@ export default class CustomersController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('CustomersController update called', { params, body: request.body() })
+    logger.trace('CustomersController update called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = UpdateCustomerRequestSchema.safeParse(request.body())
 
@@ -60,7 +60,7 @@ export default class CustomersController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('CustomersController destroy called', { params })
+    logger.trace('CustomersController destroy called', { params })
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -73,7 +73,7 @@ export default class CustomersController {
   }
 
   async showAddresses({ logger, params, response }: HttpContext) {
-    logger.info('CustomersController showAddresses called', { params })
+    logger.trace('CustomersController showAddresses called', { params })
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -86,7 +86,7 @@ export default class CustomersController {
   }
 
   async storeAddress({ logger, params, request, response }: HttpContext) {
-    logger.info('CustomersController storeAddress called', { params, body: request.body() })
+    logger.trace('CustomersController storeAddress called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
 
     // Inject userId into body for validation
@@ -112,7 +112,7 @@ export default class CustomersController {
   }
 
   async updateAddress({ logger, params, request, response }: HttpContext) {
-    logger.info('CustomersController updateAddress called', { params, body: request.body() })
+    logger.trace('CustomersController updateAddress called', { params, body: request.body() })
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
     const validateRequest = AddressUpdateRequestSchema.safeParse(request.body())
 
@@ -133,7 +133,7 @@ export default class CustomersController {
   }
 
   async setShippingAddress({ logger, params, response }: HttpContext) {
-    logger.info('CustomersController setShippingAddress called', { params })
+    logger.trace('CustomersController setShippingAddress called', { params })
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
 
     if (!validateParams.success) {
@@ -149,7 +149,7 @@ export default class CustomersController {
   }
 
   async setBillingAddress({ logger, params, response }: HttpContext) {
-    logger.info('CustomersController setBillingAddress called', { params })
+    logger.trace('CustomersController setBillingAddress called', { params })
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
 
     if (!validateParams.success) {

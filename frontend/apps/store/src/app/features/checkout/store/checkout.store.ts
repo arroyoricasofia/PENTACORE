@@ -10,9 +10,9 @@ import {
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { map, of, pipe, switchMap, tap } from 'rxjs';
-import { CheckoutApi, type CustomerOrderResponse } from '../services/checkout-api';
+import { CheckoutApi, type CustomerOrderResponse, type PickupAvailabilityResult } from '../services/checkout-api';
 import { UserApi } from '../../user/services/user-api/user-api';
-import { Address, CustomerProfile, DeliveryMethod, PaymentMethod, Variation, Warehouse } from '@pentacore/models';
+import { Address, CustomerProfile, DeliveryMethod, PaymentMethod, Variation, Warehouse, WarehouseAvailabilityStatus } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Router } from '@angular/router';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
@@ -25,7 +25,7 @@ export interface CheckoutState {
   selectedWarehouse: Warehouse | null;
   addresses: Address[];
   variationStocks: Variation[];
-  pickupAvailability: { warehouse: Warehouse; status: 'FULL' | 'PARTIAL' | 'NONE' }[];
+  pickupAvailability: PickupAvailabilityResult[];
   customerProfile: CustomerProfile | null;
   cartItems: { variationId: number; quantity: number }[];
   isLoadingAddresses: boolean;
@@ -140,8 +140,13 @@ export const CheckoutStore = signalStore(
 
         return pickupAvailability.map(p => ({
             warehouse: p.warehouse,
-            isFullyStocked: p.status === 'FULL',
-            hasAnyStock: p.status !== 'NONE'
+            status: p.status,
+            itemDetails: p.itemDetails,
+            // Derived booleans for template convenience
+            isFullyStocked: p.status === WarehouseAvailabilityStatus.FULL,
+            requiresBackorder: p.status === WarehouseAvailabilityStatus.PARTIAL_BACKORDER,
+            hasRestrictedItems: p.status === WarehouseAvailabilityStatus.PARTIAL_NOT_CARRIED,
+            isUnavailable: p.status === WarehouseAvailabilityStatus.NONE,
         }));
     })
   })),

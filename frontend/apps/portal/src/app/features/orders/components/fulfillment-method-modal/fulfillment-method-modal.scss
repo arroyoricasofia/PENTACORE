@@ -225,6 +225,23 @@
           color: #0f172a;
           font-weight: 600;
         }
+
+        .item-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 0.8rem;
+          font-weight: 600;
+          i { font-size: 0.75rem; }
+
+          &.not-carried {
+            color: #c2410c;
+          }
+
+          &.out-of-stock {
+            color: #854d0e;
+          }
+        }
       }
     }
 
@@ -283,6 +300,13 @@
         color: #475569;
         border: 1px solid #e2e8f0;
         .badge-dot { background-color: #94a3b8; }
+      }
+
+      &.restricted {
+        background-color: #fff7ed;
+        color: #c2410c;
+        border: 1px solid #ffedd5;
+        .badge-dot { background-color: #f97316; }
       }
     }
 

@@ -64,35 +64,43 @@
         <td>{{ cfg.variation?.sku ?? '—' }}</td>
         <td>{{ cfg.good }}</td>
         <td style="text-align: center">
-          <div style="background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.25rem 0.5rem; display: inline-block; min-width: 80px;">
-            @if (editingConfigId === cfg.id) {
-              <p-inputNumber
-                [(ngModel)]="cfg.lowStockLevel"
-                [min]="cfg.criticalLevel"
-                [showButtons]="true"
-                size="small"
-                [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
-              ></p-inputNumber>
-            } @else {
-              <span style="font-weight: 500;">{{ cfg.lowStockLevel ?? 0 }}</span>
-            }
-          </div>
+          @if (cfg.variation?.product?.type !== 'slow moving') {
+            <div style="background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.25rem 0.5rem; display: inline-block; min-width: 80px;">
+              @if (editingConfigId === cfg.id) {
+                <p-inputNumber
+                  [(ngModel)]="cfg.lowStockLevel"
+                  [min]="cfg.criticalLevel"
+                  [showButtons]="true"
+                  size="small"
+                  [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
+                ></p-inputNumber>
+              } @else {
+                <span style="font-weight: 500;">{{ cfg.lowStockLevel ?? 0 }}</span>
+              }
+            </div>
+          } @else {
+            <span style="color: #94a3b8; font-size: 0.85rem;">—</span>
+          }
         </td>
         <td style="text-align: center">
-          <div style="background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.25rem 0.5rem; display: inline-block; min-width: 80px;">
-            @if (editingConfigId === cfg.id) {
-              <p-inputNumber
-                [(ngModel)]="cfg.criticalLevel"
-                [min]="0"
-                [max]="cfg.lowStockLevel"
-                [showButtons]="true"
-                size="small"
-                [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
-              ></p-inputNumber>
-            } @else {
-              <span style="font-weight: 500; color: #dc2626;">{{ cfg.criticalLevel ?? 0 }}</span>
-            }
-          </div>
+          @if (cfg.variation?.product?.type !== 'slow moving') {
+            <div style="background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.25rem 0.5rem; display: inline-block; min-width: 80px;">
+              @if (editingConfigId === cfg.id) {
+                <p-inputNumber
+                  [(ngModel)]="cfg.criticalLevel"
+                  [min]="0"
+                  [max]="cfg.lowStockLevel"
+                  [showButtons]="true"
+                  size="small"
+                  [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
+                ></p-inputNumber>
+              } @else {
+                <span style="font-weight: 500; color: #dc2626;">{{ cfg.criticalLevel ?? 0 }}</span>
+              }
+            </div>
+          } @else {
+            <span style="color: #94a3b8; font-size: 0.85rem;">—</span>
+          }
         </td>
         <td style="white-space: nowrap">
           <p-tag
@@ -170,6 +178,7 @@
         size="small"
         variant="text"
         label="Edit stock levels"
+        [disabled]="activeConfig?.variation?.product?.type === 'slow moving'"
         (click)="activeConfig && enableEdit(activeConfig); configOp.hide()"
       />
     </div>

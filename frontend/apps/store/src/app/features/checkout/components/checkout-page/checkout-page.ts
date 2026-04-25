@@ -17,7 +17,7 @@ import { SelectModule } from 'primeng/select';
 import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { Address, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse } from '@pentacore/models';
+import { Address, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 
@@ -118,8 +118,59 @@ export class CheckoutPage implements OnInit {
   });
 
   hasFulfillmentIssues = computed(() => {
-    return this.selectedWarehouseStatus()?.isFullyStocked === false;
+    const status = this.selectedWarehouseStatus();
+    if (!status) return false;
+    return !status.isFullyStocked;
   });
+
+  fulfillmentStatusLabel = computed(() => {
+    const status = this.selectedWarehouseStatus();
+    if (!status || status.isFullyStocked) return 'Ready for Pickup';
+    if (status.requiresBackorder) return 'Includes Backorder';
+    if (status.hasRestrictedItems) return 'Some Items Unavailable Here';
+    return 'Incomplete';
+  });
+
+  fulfillmentStatusClass = computed(() => {
+    const status = this.selectedWarehouseStatus();
+    if (!status || status.isFullyStocked) return 'ready';
+    if (status.requiresBackorder) return 'backorder';
+    if (status.hasRestrictedItems) return 'restricted';
+    return 'partial';
+  });
+
+  getWarehouseStatusLabel(item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]): string {
+    if (item.isFullyStocked) return 'In Stock';
+    if (item.requiresBackorder && !item.hasRestrictedItems) return 'Backorder Required';
+    if (item.hasRestrictedItems && !item.requiresBackorder) return 'Items Not Available Here';
+    if (item.hasRestrictedItems) return 'Partial – Items Restricted';
+    if (item.isUnavailable) return 'Not Available';
+    return 'Partial';
+  }
+
+  getWarehouseStatusClass(item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]): string {
+    if (item.isFullyStocked) return 'status-ok';
+    if (item.requiresBackorder && !item.hasRestrictedItems) return 'status-backorder';
+    if (item.hasRestrictedItems) return 'status-restricted';
+    if (item.isUnavailable) return 'status-none';
+    return 'status-partial';
+  }
+
+  getWarehouseTooltip(item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]): string {
+    if (item.isFullyStocked) return 'All items in your cart are available at this location.';
+
+    const notCarried = item.itemDetails?.filter(d => d.itemStatus === WarehouseItemStatus.NOT_CARRIED) ?? [];
+    const outOfStock = item.itemDetails?.filter(d => d.itemStatus === WarehouseItemStatus.OUT_OF_STOCK) ?? [];
+
+    const parts: string[] = [];
+    if (outOfStock.length > 0) {
+      parts.push(`${outOfStock.length} item(s) need backorder (out of stock).`);
+    }
+    if (notCarried.length > 0) {
+      parts.push(`${notCarried.length} item(s) are not carried at this location.`);
+    }
+    return parts.join(' ') || 'Some items cannot be fulfilled here.';
+  }
 
   validationMessage = computed(() => {
     if (this.checkoutStore.isSavingAddress()) return 'Please wait while your address is being saved.';

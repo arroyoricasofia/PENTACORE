@@ -9,11 +9,11 @@ import drive from '@adonisjs/drive/services/main'
 export default class ProductImagesController {
   constructor(protected products: ProductImagesService) {}
   async store({ logger, params, request, response }: HttpContext) {
-    logger.info('Received request to upload product image', { productId: params.product_id })
+    logger.trace('Received request to upload product image', { productId: params.product_id })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.product_id)
 
     if (!validateParams.success) {
-      logger.error('Invalid product ID', { errors: validateParams.error })
+      logger.warn('Invalid product ID', { errors: validateParams.error })
       return response.badRequest(validateParams.error)
     }
 
@@ -36,17 +36,17 @@ export default class ProductImagesController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Received request to upload product image', { productId: params.product_id })
+    logger.trace('Received request to upload product image', { productId: params.product_id })
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateImageId = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID', { errors: validateProductId.error })
+      logger.warn('Invalid product ID', { errors: validateProductId.error })
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateImageId.success) {
-      logger.error('Invalid image ID', { errors: validateImageId.error })
+      logger.warn('Invalid image ID', { errors: validateImageId.error })
       return response.badRequest(validateImageId.error)
     }
 
@@ -55,7 +55,7 @@ export default class ProductImagesController {
   }
 
   async setDefaultImage({ logger, params, response }: HttpContext) {
-    logger.info('Received request to set default product image', {
+    logger.trace('Received request to set default product image', {
       productId: params.product_id,
       imageId: params.id,
     })
@@ -63,12 +63,12 @@ export default class ProductImagesController {
     const validateImageId = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateProductId.success) {
-      logger.error('Invalid product ID', { errors: validateProductId.error })
+      logger.warn('Invalid product ID', { errors: validateProductId.error })
       return response.badRequest(validateProductId.error)
     }
 
     if (!validateImageId.success) {
-      logger.error('Invalid image ID', { errors: validateImageId.error })
+      logger.warn('Invalid image ID', { errors: validateImageId.error })
       return response.badRequest(validateImageId.error)
     }
 

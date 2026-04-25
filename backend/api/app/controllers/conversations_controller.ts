@@ -12,11 +12,11 @@ export default class ConversationController {
   constructor(protected conversations: ConversationsService) {}
 
   async index({ logger, request, response }: HttpContext) {
-    logger.info('Retrieving conversations index', { request, response })
+    logger.trace('Retrieving conversations index', { request, response })
     const validateRequest = ConversationsIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('Invalid conversation index request', { request, response })
+      logger.warn('Invalid conversation index request', { request, response })
       return response.badRequest(validateRequest.error)
     }
 
@@ -31,11 +31,11 @@ export default class ConversationController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('Retrieving conversation show', { params })
+    logger.trace('Retrieving conversation show', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      logger.warn('Invalid conversation ID', { params, error: validateId.error })
       return response.badRequest(validateId.error)
     }
 
@@ -50,12 +50,12 @@ export default class ConversationController {
   }
 
   async store({ logger, request, auth, response }: HttpContext) {
-    logger.info('Creating new conversation', { request, response })
+    logger.trace('Creating new conversation', { request, response })
     const user = auth.getUserOrFail()
     const validateRequest = CreateConversationRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid conversation create request', { request, response })
+      logger.warn('Invalid conversation create request', { request, response })
       return response.badRequest(validateRequest.error)
     }
 
@@ -70,11 +70,11 @@ export default class ConversationController {
   }
 
   async close({ logger, params, response }: HttpContext) {
-    logger.info('Closing conversation', { params })
+    logger.trace('Closing conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      logger.warn('Invalid conversation ID', { params, error: validateId.error })
       return response.badRequest(validateId.error)
     }
 
@@ -89,11 +89,11 @@ export default class ConversationController {
   }
 
   async block({ logger, params, response }: HttpContext) {
-    logger.info('Blocking conversation', { params })
+    logger.trace('Blocking conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      logger.warn('Invalid conversation ID', { params, error: validateId.error })
       return response.badRequest(validateId.error)
     }
 
@@ -108,11 +108,11 @@ export default class ConversationController {
   }
 
   async unblock({ logger, params, response }: HttpContext) {
-    logger.info('Unblocking conversation', { params })
+    logger.trace('Unblocking conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      logger.warn('Invalid conversation ID', { params, error: validateId.error })
       return response.badRequest(validateId.error)
     }
 
@@ -127,11 +127,11 @@ export default class ConversationController {
   }
 
   async stream({ logger, params, response }: HttpContext) {
-    logger.info('Retrieving conversation stream', { params })
+    logger.trace('Retrieving conversation stream', { params })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid conversation ID', { params, error: validateId.error })
+      logger.warn('Invalid conversation ID', { params, error: validateId.error })
       return response.badRequest(validateId.error)
     }
 
@@ -148,7 +148,7 @@ export default class ConversationController {
   }
 
   async myActive({ logger, auth, response }: HttpContext) {
-    logger.info('Retrieving active conversation for authenticated customer')
+    logger.trace('Retrieving active conversation for authenticated customer')
     const user = auth.getUserOrFail()
 
     try {

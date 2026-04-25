@@ -14,11 +14,11 @@ export default class GuestCustomersController {
   constructor(protected guestCustomers: GuestCustomersService) {}
 
   async index({ logger, request, response }: HttpContext) {
-    logger.info('GuestCustomersController index called', { query: request.qs() })
+    logger.trace('GuestCustomersController index called', { query: request.qs() })
     const validateRequest = GuestCustomerIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('Invalid parameters for GuestCustomersController index', validateRequest.error)
+      logger.warn('Invalid parameters for GuestCustomersController index', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -28,11 +28,11 @@ export default class GuestCustomersController {
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('GuestCustomersController store called', { body: request.body() })
+    logger.trace('GuestCustomersController store called', { body: request.body() })
     const validateRequest = GuestCustomerCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid parameters for GuestCustomersController store', {
+      logger.warn('Invalid parameters for GuestCustomersController store', {
         errors: validateRequest.error.message,
       })
       return response.badRequest(validateRequest.error)
@@ -68,7 +68,7 @@ export default class GuestCustomersController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('GuestCustomersController show called', { params })
+    logger.trace('GuestCustomersController show called', { params })
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -76,12 +76,12 @@ export default class GuestCustomersController {
     }
 
     const guestCustomer = await this.guestCustomers.show(validateId.data.id)
-    logger.info('GuestCustomersController show succeeded', { guestCustomerId: guestCustomer.id })
+    logger.trace('GuestCustomersController show succeeded', { guestCustomerId: guestCustomer.id })
     return response.ok({ data: guestCustomer })
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('GuestCustomersController update called', { params, body: request.body() })
+    logger.trace('GuestCustomersController update called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = GuestCustomerUpdateRequestSchema.safeParse(request.body())
 
@@ -93,12 +93,12 @@ export default class GuestCustomersController {
     }
 
     const guestCustomer = await this.guestCustomers.update(validateId.data.id, validateRequest.data)
-    logger.info('GuestCustomersController update succeeded', { guestCustomerId: guestCustomer.id })
+    logger.trace('GuestCustomersController update succeeded', { guestCustomerId: guestCustomer.id })
     return response.ok({ data: guestCustomer })
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('GuestCustomersController destroy called', { params })
+    logger.trace('GuestCustomersController destroy called', { params })
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -106,7 +106,7 @@ export default class GuestCustomersController {
     }
 
     await this.guestCustomers.destroy(validateId.data.id)
-    logger.info('GuestCustomersController destroy succeeded', {
+    logger.trace('GuestCustomersController destroy succeeded', {
       guestCustomerId: validateId.data.id,
     })
     return response.noContent()

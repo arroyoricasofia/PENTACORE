@@ -14,11 +14,11 @@ export default class CustomerSocialsController {
   constructor(protected customerSocials: CustomerSocialsService) {}
 
   async store({ logger, request, response, auth }: HttpContext) {
-    logger.info('CustomerSocialsController store called', { body: request.body() })
+    logger.trace('CustomerSocialsController store called', { body: request.body() })
     const validateRequest = CustomerSocialCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid parameters for CustomerSocialsController store', validateRequest.error)
+      logger.warn('Invalid parameters for CustomerSocialsController store', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -32,12 +32,12 @@ export default class CustomerSocialsController {
   }
 
   async storeForCustomer({ logger, request, response, params }: HttpContext) {
-    logger.info('CustomerSocialsController storeForCustomer called', { body: request.body() })
+    logger.trace('CustomerSocialsController storeForCustomer called', { body: request.body() })
     const validateId = z.uuid().safeParse(params.customer_id)
     const validateRequest = CustomerSocialCreateRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error(
+      logger.warn(
         'Invalid customer ID for CustomerSocialsController storeForCustomer',
         validateId.error.message
       )
@@ -45,7 +45,7 @@ export default class CustomerSocialsController {
     }
 
     if (!validateRequest.success) {
-      logger.error(
+      logger.warn(
         'Invalid parameters for CustomerSocialsController storeForCustomer',
         validateRequest.error.message
       )
@@ -57,7 +57,7 @@ export default class CustomerSocialsController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('CustomerSocialsController update called', { params, body: request.body() })
+    logger.trace('CustomerSocialsController update called', { params, body: request.body() })
     const validateId = IdSchema.safeParse(params)
     const validateRequest = CustomerSocialUpdateRequestSchema.safeParse(request.body())
 
@@ -74,7 +74,7 @@ export default class CustomerSocialsController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('CustomerSocialsController destroy called', { params })
+    logger.trace('CustomerSocialsController destroy called', { params })
     const validateId = IdSchema.safeParse(params)
 
     if (!validateId.success) {

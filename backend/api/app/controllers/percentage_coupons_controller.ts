@@ -7,7 +7,7 @@ import { z } from 'zod'
 export default class PercentageCouponsController {
   constructor(protected percentageCoupons: PercentageCouponsService) {}
   async show({ logger, params, response }: HttpContext) {
-    logger.info('Retrieve percentage coupon request with ID: %d', params.id)
+    logger.trace('Retrieve percentage coupon request with ID: %d', params.id)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {

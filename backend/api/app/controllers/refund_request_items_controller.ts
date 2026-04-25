@@ -12,7 +12,7 @@ export default class RefundRequestItemsController {
   constructor(protected service: RefundRequestItemsService) {}
 
   async store({ logger, params, request, response }: HttpContext) {
-    logger.info('RefundRequestItemsController store called', { params, body: request.body() })
+    logger.trace('RefundRequestItemsController store called', { params, body: request.body() })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
     const validateRequest = RefundRequestItemCreateSchema.safeParse(request.body())
 
@@ -31,7 +31,7 @@ export default class RefundRequestItemsController {
   }
 
   async update({ logger, params, request, response }: HttpContext) {
-    logger.info('RefundRequestItemsController update called', { params, body: request.body() })
+    logger.trace('RefundRequestItemsController update called', { params, body: request.body() })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
     const validateRequest = RefundRequestItemUpdateSchema.safeParse(request.body())
 
@@ -51,7 +51,7 @@ export default class RefundRequestItemsController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('RefundRequestItemsController destroy called', { params })
+    logger.trace('RefundRequestItemsController destroy called', { params })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
 
     if (!validateParams.success || !validateParams.data.id) {

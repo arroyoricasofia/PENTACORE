@@ -17,12 +17,16 @@ import XenditPaymentMethodBuilder from '#services/xendit_payment_method_builder'
 import { randomUUID } from 'node:crypto'
 import type { TopUpWalletRequest } from '@pentacore/validators'
 import PaymentApproval from '#models/payment_approval'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class WalletsService {
   constructor(
     protected payments: PaymentsService,
-    protected paymentMethodBuilder: XenditPaymentMethodBuilder
+    protected paymentMethodBuilder: XenditPaymentMethodBuilder,
+    protected audit: AuditService
   ) {}
 
   async index(userId: string, page: number = 1, pageSize: number = 20) {
@@ -85,7 +89,7 @@ export default class WalletsService {
     })
   }
 
-  async withdraw(userId: string, amount: number) {
+  async withdraw(userId: string, amount: number, actor?: User, ctx?: HttpContext) {
     const startedAt = Date.now()
     paymentLogger.info({ userId, amount }, 'Wallet withdrawal requested')
 
@@ -95,6 +99,8 @@ export default class WalletsService {
       .where('userId', userId)
       .forUpdate()
       .firstOrFail()
+
+    const oldValues = profile.toJSON()
 
     if (Number(profile.walletBalance) < amount) {
       throw new Exception('Insufficient wallet balance for withdrawal', { status: 400 })
@@ -127,6 +133,17 @@ export default class WalletsService {
         'Wallet withdrawal successful'
       )
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'wallet.withdrawn',
+          auditableType: 'CustomerProfile',
+          auditableId: profile.id.toString(),
+          oldValues,
+          newValues: profile.toJSON(),
+          ctx,
+        })
+      }
+
       return { balance: profile.walletBalance, transaction }
     } catch (error) {
       paymentLogger.error({ userId, error }, 'Wallet withdrawal failed, rolling back transaction')
@@ -140,12 +157,15 @@ export default class WalletsService {
     amount: number,
     description: string,
     referenceId: string,
-    trx?: TransactionClientContract
+    trx?: TransactionClientContract,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     paymentLogger.info({ userId, amount, referenceId }, 'WalletsService credit called')
 
     const query = trx ? CustomerProfile.query({ client: trx }) : CustomerProfile.query()
     const profile = await query.where('userId', userId).forUpdate().firstOrFail()
+    const oldValues = profile.toJSON()
 
     profile.walletBalance = Number(profile.walletBalance) + amount
     await (trx ? profile.useTransaction(trx).save() : profile.save())
@@ -171,6 +191,17 @@ export default class WalletsService {
       },
       'WalletsService credit successful'
     )
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'wallet.credited',
+        auditableType: 'CustomerProfile',
+        auditableId: profile.id.toString(),
+        oldValues,
+        newValues: profile.toJSON(),
+        ctx,
+      })
+    }
 
     return { balance: profile.walletBalance }
   }

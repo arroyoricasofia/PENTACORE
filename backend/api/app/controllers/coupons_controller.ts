@@ -8,7 +8,7 @@ import { z } from 'zod'
 export default class CouponsController {
   constructor(protected coupons: CouponsService) {}
   async index({ logger, request, response }: HttpContext) {
-    logger.info('Coupon index', { request, response })
+    logger.trace('Coupon index', { request, response })
     const validateRequest = PageRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
@@ -26,7 +26,7 @@ export default class CouponsController {
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('Create coupon requested', { request, response })
+    logger.trace('Create coupon requested', { request, response })
     const validateRequest = CreateCouponRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -39,7 +39,7 @@ export default class CouponsController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Destroy coupon request', { params, response })
+    logger.trace('Destroy coupon request', { params, response })
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {

@@ -1,4 +1,5 @@
 import { VariationCreateRequest, VariationSetPriceRequest } from '@pentacore/validators'
+import { WarehouseAvailabilityStatus, WarehouseItemStatus } from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import Product from '#models/product'
 import { inject } from '@adonisjs/core'
@@ -9,11 +10,17 @@ import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Variation from '#models/variation'
 import { VariationUpdateRequest } from '@pentacore/validators/variation/variation_update_request.validator.js'
 import Warehouse from '#models/warehouse'
+import WarehouseStock from '#models/warehouse_stock'
 import ProductImage from '#models/product_image'
 import BusinessException from '#exceptions/business_exception'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class VariationsService {
+  constructor(protected audit: AuditService) {}
+
   async getVariations(productId: number) {
     logger.info(`Fetching variations for product ${productId}`)
     const product = await Product.findOrFail(productId)
@@ -27,6 +34,7 @@ export default class VariationsService {
       .preload('image', (imgQuery) => {
         imgQuery.select('id', 'imageUrl')
       })
+      .preload('stocks')
 
     logger.info(`Fetched ${variations.length} variations for product ${productId}`)
     return variations
@@ -199,11 +207,18 @@ export default class VariationsService {
     return { message: 'Image removed from variation successfully' }
   }
 
-  async setPrice(productId: number, variationId: number, request: VariationSetPriceRequest) {
+  async setPrice(
+    productId: number,
+    variationId: number,
+    request: VariationSetPriceRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info(`Setting price for variation ${variationId} with data: ${JSON.stringify(request)}`)
     const variation = await Variation.findOrFail(variationId)
 
     await this.verifyProduct(productId, variation)
+    const oldValues = variation.toJSON()
 
     variation.merge({
       price: request.price !== undefined ? request.price : variation.price,
@@ -213,6 +228,18 @@ export default class VariationsService {
     await variation.save()
 
     logger.info(`Variation price updated successfully`, { variationId })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'variation.price_updated',
+        auditableType: 'Variation',
+        auditableId: variation.id.toString(),
+        oldValues,
+        newValues: variation.toJSON(),
+        ctx,
+      })
+    }
+
     return { message: 'Variation price updated successfully' }
   }
 
@@ -237,7 +264,24 @@ export default class VariationsService {
     categoryId: number,
     trx?: TransactionClientContract
   ): Promise<AttributeValue[]> {
-    if (attributeValueIds.length === 0) return []
+    const attrQuery = trx ? Attribute.query({ client: trx }) : Attribute.query()
+    const requiredCount = await attrQuery
+      .where('categoryId', categoryId)
+      .count('* as total')
+      .first()
+      .then((row) => Number(row?.$extras.total ?? 0))
+
+    if (attributeValueIds.length === 0) {
+      if (requiredCount > 0) {
+        logger.error('Not all category attributes are covered', {
+          provided: 0,
+          required: requiredCount,
+          categoryId,
+        })
+        throw new BusinessException('Not all category attributes are covered', { status: 400 })
+      }
+      return []
+    }
 
     // Deduplicate incoming IDs
     const uniqueIds = [...new Set(attributeValueIds)]
@@ -283,13 +327,6 @@ export default class VariationsService {
     }
 
     // All category attributes are covered
-    const attrQuery = trx ? Attribute.query({ client: trx }) : Attribute.query()
-    const requiredCount = await attrQuery
-      .where('categoryId', categoryId)
-      .count('* as total')
-      .first()
-      .then((row) => Number(row?.$extras.total ?? 0))
-
     if (values.length !== requiredCount) {
       logger.error('Not all category attributes are covered', {
         provided: values.length,
@@ -356,36 +393,91 @@ export default class VariationsService {
     // Fetch all active warehouses
     const warehouses = await Warehouse.query().where('isActive', true).preload('address')
 
-    // Fetch relevant stocks
-    const variations = await Variation.query()
-      .whereIn('id', variationIds)
-      .preload('stocks', (stocksQuery) => {
-        stocksQuery.whereIn(
-          'warehouse_id',
-          warehouses.map((w) => w.id)
-        )
-      })
+    // Fetch ALL stock records for these variations across all active warehouses
+    // We need even isActive=false rows to detect "not carried" vs "out of stock"
+    const allStocks = await WarehouseStock.query()
+      .whereIn(
+        'warehouse_id',
+        warehouses.map((w) => w.id)
+      )
+      .whereIn('variation_id', variationIds)
 
     return warehouses.map((warehouse) => {
-      let isFullyStocked = true
-      let hasAnyStock = false
+      const itemDetails: {
+        variationId: number
+        quantity: number
+        available: number
+        itemStatus: WarehouseItemStatus
+      }[] = []
+
+      let warehouseStatus: WarehouseAvailabilityStatus
+
+      let fullyStocked = true
+      let hasAnyAvailable = false
+      let hasNotCarried = false
+      let hasOutOfStock = false
 
       requirements.forEach((req) => {
-        const variation = variations.find((v) => v.id === req.variationId)
-        const stock = variation?.stocks?.find((s) => s.warehouseId === warehouse.id)
-        const available = (stock?.good || 0) - (stock?.reserved || 0)
+        const stock = allStocks.find(
+          (s) => s.warehouseId === warehouse.id && s.variationId === req.variationId
+        )
 
-        if (available < req.quantity) {
-          isFullyStocked = false
+        // No stock record at all → item was never assigned to this warehouse
+        if (!stock || !stock.isActive) {
+          itemDetails.push({
+            variationId: req.variationId,
+            quantity: req.quantity,
+            available: 0,
+            itemStatus: WarehouseItemStatus.NOT_CARRIED,
+          })
+          fullyStocked = false
+          hasNotCarried = true
+          return
         }
-        if (available > 0) {
-          hasAnyStock = true
+
+        const available = Math.max(0, (stock.good || 0) - (stock.reserved || 0))
+
+        if (available >= req.quantity) {
+          itemDetails.push({
+            variationId: req.variationId,
+            quantity: req.quantity,
+            available,
+            itemStatus: WarehouseItemStatus.AVAILABLE,
+          })
+          hasAnyAvailable = true
+        } else {
+          itemDetails.push({
+            variationId: req.variationId,
+            quantity: req.quantity,
+            available,
+            itemStatus: WarehouseItemStatus.OUT_OF_STOCK,
+          })
+          fullyStocked = false
+          if (available > 0) hasAnyAvailable = true
+          hasOutOfStock = true
         }
       })
+
+      if (fullyStocked) {
+        warehouseStatus = WarehouseAvailabilityStatus.FULL
+      } else if (!hasAnyAvailable && !hasNotCarried && hasOutOfStock) {
+        // Everything is assigned but all out of stock → pure backorder case
+        warehouseStatus = WarehouseAvailabilityStatus.PARTIAL_BACKORDER
+      } else if (hasNotCarried && !hasOutOfStock && !hasAnyAvailable) {
+        // Nothing is stocked AND items are not carried at all → not available
+        warehouseStatus = WarehouseAvailabilityStatus.NONE
+      } else if (hasNotCarried) {
+        // Mix of available + not-carried items
+        warehouseStatus = WarehouseAvailabilityStatus.PARTIAL_NOT_CARRIED
+      } else {
+        // Mix of available + out-of-stock but all items are assigned
+        warehouseStatus = WarehouseAvailabilityStatus.PARTIAL_BACKORDER
+      }
 
       return {
         warehouse,
-        status: !hasAnyStock ? 'NONE' : isFullyStocked ? 'FULL' : 'PARTIAL',
+        status: warehouseStatus,
+        itemDetails,
       }
     })
   }

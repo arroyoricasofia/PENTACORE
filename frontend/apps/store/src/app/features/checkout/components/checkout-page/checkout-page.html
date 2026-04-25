@@ -198,11 +198,11 @@
                 <div class="box-content">
                   <div class="box-detail flex align-items-center gap-2">
                     {{ fulfillment.method }}
-                    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
-                        <span class="status-pill" [class.partial]="hasFulfillmentIssues()" [class.ready]="!hasFulfillmentIssues()">
-                            {{ hasFulfillmentIssues() ? 'Includes Backorder' : 'Ready for Pickup' }}
-                        </span>
-                    }
+                  @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
+                      <span class="status-pill" [class]="fulfillmentStatusClass()">
+                          {{ fulfillmentStatusLabel() }}
+                      </span>
+                  }
                   </div>
                   @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
                     <div class="box-detail font-bold mt-2">
@@ -454,14 +454,30 @@
           @for (item of checkoutStore.warehousesWithStockStatus(); track item.warehouse.id) {
             <div class="warehouse-card"
                  [class.active]="checkoutStore.selectedWarehouse()?.id === item.warehouse.id"
-                 [class.insufficient]="!item.isFullyStocked"
+                 [class.insufficient]="item.requiresBackorder"
+                 [class.restricted]="item.hasRestrictedItems"
+                 [class.unavailable]="item.isUnavailable"
                  tabindex="0"
                  (click)="selectWarehouse(item.warehouse)"
                  (keydown.enter)="selectWarehouse(item.warehouse)"
-                 (keydown.space)="selectWarehouse(item.warehouse)">
+                 (keydown.space)="selectWarehouse(item.warehouse)"
+                 [pTooltip]="getWarehouseTooltip(item)"
+                 tooltipPosition="top">
 
               <div class="card-info">
                 <div class="warehouse-name text-truncate" [title]="item.warehouse.name">{{ item.warehouse.name }}</div>
+                <span class="warehouse-status-badge" [class]="getWarehouseStatusClass(item)">
+                  @if (item.isFullyStocked) {
+                    <i class="pi pi-check-circle"></i>
+                  } @else if (item.requiresBackorder && !item.hasRestrictedItems) {
+                    <i class="pi pi-clock"></i>
+                  } @else if (item.hasRestrictedItems) {
+                    <i class="pi pi-ban"></i>
+                  } @else {
+                    <i class="pi pi-times-circle"></i>
+                  }
+                  {{ getWarehouseStatusLabel(item) }}
+                </span>
               </div>
               <div class="warehouse-sub text-truncate">
                 <i class="pi pi-map-marker"></i>

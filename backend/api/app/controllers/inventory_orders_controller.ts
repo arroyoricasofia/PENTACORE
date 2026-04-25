@@ -9,11 +9,11 @@ export default class InventoryOrdersController {
   constructor(protected inventoryOrders: InventoryOrdersService) {}
 
   async index({ logger, request, response, auth }: HttpContext) {
-    logger.info('Fetching inventory orders with query parameters', request.qs())
+    logger.trace('Fetching inventory orders with query parameters', request.qs())
     const validateRequest = InventoryOrderIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.error('Invalid inventory order index request parameters', validateRequest.error)
+      logger.warn('Invalid inventory order index request parameters', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -34,11 +34,11 @@ export default class InventoryOrdersController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('Retrieving inventory order details with parameters', params)
+    logger.trace('Retrieving inventory order details with parameters', params)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid inventory order ID provided', validateId.error)
+      logger.warn('Invalid inventory order ID provided', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -53,11 +53,11 @@ export default class InventoryOrdersController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Cancelling inventory order with parameters,', params)
+    logger.trace('Cancelling inventory order with parameters,', params)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid inventory order ID provided for cancellation', validateId.error)
+      logger.warn('Invalid inventory order ID provided for cancellation', validateId.error)
       return response.badRequest(validateId.error)
     }
 

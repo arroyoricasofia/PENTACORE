@@ -11,10 +11,15 @@ import StockMovement from '#models/stock_movement'
 import { InventoryStatus, ProductType, WarehouseScope } from '@pentacore/models'
 import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class InventoriesService {
-  constructor(protected inventorySnapshots: InventorySnapshotService) {}
+  constructor(
+    protected inventorySnapshots: InventorySnapshotService,
+    protected audit: AuditService
+  ) {}
 
   async inventoryIndex(warehouseId: string | null, request: InventoryIndexRequest, user: User) {
     const requestedWarehouseId = warehouseId ?? request.warehouseId ?? null
@@ -400,11 +405,17 @@ export default class InventoriesService {
     return aggregated
   }
 
-  async toggleAvailability(warehouseId: string, variationId: number) {
+  async toggleAvailability(
+    warehouseId: string,
+    variationId: number,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     const stock = await WarehouseStock.query()
       .where('warehouse_id', warehouseId)
       .where('variation_id', variationId)
       .firstOrFail()
+    const oldValues = stock.toJSON()
 
     logger.info(
       `Toggling availability for warehouse stock (warehouse: ${warehouseId}, variation: ${variationId}) to ${!stock.isActive}`
@@ -418,6 +429,18 @@ export default class InventoriesService {
       variationId,
       isActive: stock.isActive,
     })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'inventory.availability_toggled',
+        auditableType: 'WarehouseStock',
+        auditableId: stock.id.toString(),
+        oldValues,
+        newValues: stock.toJSON(),
+        ctx,
+      })
+    }
+
     return {
       message: 'Warehouse stock availability updated successfully',
       isActive: stock.isActive,
@@ -463,7 +486,9 @@ export default class InventoriesService {
   async updateThreshold(
     warehouseId: string,
     variationId: number,
-    request: InventoryUpdateThresholdRequest
+    request: InventoryUpdateThresholdRequest,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     logger.info(
       `Updating threshold for warehouse stock (warehouse: ${warehouseId}, variation: ${variationId})`,
@@ -474,6 +499,7 @@ export default class InventoriesService {
       .where('warehouse_id', warehouseId)
       .where('variation_id', variationId)
       .firstOrFail()
+    const oldValues = stock.toJSON()
 
     stock.criticalLevel = request.criticalLevel
     stock.lowStockLevel = request.lowStockLevel
@@ -485,6 +511,17 @@ export default class InventoriesService {
       criticalLevel: stock.criticalLevel,
       lowStockLevel: stock.lowStockLevel,
     })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'inventory.threshold_updated',
+        auditableType: 'WarehouseStock',
+        auditableId: stock.id.toString(),
+        oldValues,
+        newValues: stock.toJSON(),
+        ctx,
+      })
+    }
 
     return {
       message: 'Warehouse stock thresholds updated successfully',

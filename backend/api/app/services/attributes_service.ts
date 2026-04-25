@@ -9,9 +9,20 @@ import db from '@adonisjs/lucid/services/db'
 import { MeasurementAbbreviations } from '@pentacore/models'
 import Category from '#models/category'
 import cache from '@adonisjs/cache/services/main'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export default class AttributesService {
-  async createAttributes(categoryId: number, request: AttributeCreateRequest) {
+  constructor(protected audit: AuditService) {}
+  async createAttributes(
+    categoryId: number,
+    request: AttributeCreateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     const attributeName = Object.keys(request.attributes)[0]
 
     logger.info('creating attribute', { names: attributeName })
@@ -39,16 +50,32 @@ export default class AttributesService {
 
     await cache.delete({ key: 'categories_tree' })
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'catalog.attribute_created',
+        auditableType: 'Attribute',
+        auditableId: attribute.id.toString(),
+        newValues: attribute.toJSON(),
+        ctx,
+      })
+    }
+
     return Attribute.query().where('id', attribute.id).preload('values').preload('values')
   }
 
-  async updateAttribute(attributeId: number, request: VariationAttributeUpdateRequest) {
+  async updateAttribute(
+    attributeId: number,
+    request: VariationAttributeUpdateRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('updating attribute', attributeId)
 
     const attribute = await Attribute.query().where('id', attributeId).first()
     if (!attribute) {
       throw new Error('Attribute not found')
     }
+    const oldValues = attribute.toJSON()
 
     if (!request.attributeValues?.length) {
       if (request.name) {
@@ -58,6 +85,17 @@ export default class AttributesService {
           attribute.measurement = request.measurement
         }
         await attribute.save()
+
+        if (actor) {
+          await this.audit.log(actor, {
+            event: 'catalog.attribute_updated',
+            auditableType: 'Attribute',
+            auditableId: attribute.id.toString(),
+            oldValues,
+            newValues: attribute.toJSON(),
+            ctx,
+          })
+        }
       }
       return attribute
     }
@@ -135,6 +173,17 @@ export default class AttributesService {
 
       await cache.delete({ key: 'categories_tree' })
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'catalog.attribute_updated',
+          auditableType: 'Attribute',
+          auditableId: attribute.id.toString(),
+          oldValues,
+          newValues: attribute.toJSON(),
+          ctx,
+        })
+      }
+
       return attribute
     } catch (error) {
       await trx.rollback()
@@ -142,13 +191,14 @@ export default class AttributesService {
     }
   }
 
-  async deleteAttribute(attributeId: number) {
+  async deleteAttribute(attributeId: number, actor?: User, ctx?: HttpContext) {
     logger.info('deleting attribute', attributeId)
 
     const attribute = await Attribute.query()
       .where('id', attributeId)
       .preload('values')
       .firstOrFail()
+    const oldValues = attribute.toJSON()
 
     await attribute.delete()
     logger.info('attribute deleted', { attributeId })
@@ -157,6 +207,16 @@ export default class AttributesService {
     logger.info('attribute values deleted for attribute', { attributeId })
 
     await cache.delete({ key: 'categories_tree' })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'catalog.attribute_deleted',
+        auditableType: 'Attribute',
+        auditableId: attribute.id.toString(),
+        oldValues,
+        ctx,
+      })
+    }
 
     return true
   }

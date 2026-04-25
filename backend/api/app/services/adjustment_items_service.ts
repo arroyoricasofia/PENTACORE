@@ -1,13 +1,25 @@
-﻿import {
+import {
   type AdjustmentUpdateItemRequest,
   type InventoryOrderItemRequest,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import Adjustment from '#models/adjustment'
 import { AdjustmentStatus } from '@pentacore/models'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export default class AdjustmentItemsService {
-  async createAdjustmentItem(adjustmentId: string, request: InventoryOrderItemRequest) {
+  constructor(protected audit: AuditService) {}
+
+  async createAdjustmentItem(
+    adjustmentId: string,
+    request: InventoryOrderItemRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Creating adjustment item for warehouse', { adjustmentId, request })
     const adjustment = await Adjustment.findOrFail(adjustmentId)
     await this.confirmAdjustmentStatus(adjustment)
@@ -38,6 +50,17 @@ export default class AdjustmentItemsService {
           supply: request.supply,
         },
       })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'adjustment.item_created',
+          auditableType: 'Adjustment',
+          auditableId: adjustment.id,
+          newValues: adjustment.toJSON(),
+          ctx,
+        })
+      }
+
       return true
     } catch (error) {
       logger.error('Failed to create adjustment item', { adjustmentId, error })
@@ -48,10 +71,13 @@ export default class AdjustmentItemsService {
   async updateAdjustmentItem(
     adjustmentId: string,
     itemId: number,
-    request: AdjustmentUpdateItemRequest
+    request: AdjustmentUpdateItemRequest,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     logger.info('Updating adjustment item', { itemId, request })
     const adjustment = await Adjustment.findOrFail(adjustmentId)
+    const oldValues = adjustment.toJSON()
     const item = await this.getAdjustmentItem(adjustment, itemId)
 
     if (request.variationId || request.supply) {
@@ -103,6 +129,18 @@ export default class AdjustmentItemsService {
       }
 
       await item.save()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'adjustment.item_updated',
+          auditableType: 'Adjustment',
+          auditableId: adjustment.id,
+          oldValues,
+          newValues: adjustment.toJSON(),
+          ctx,
+        })
+      }
+
       return true
     } catch (error) {
       logger.error('Failed to update adjustment item', { adjustmentId, itemId, error })
@@ -110,14 +148,31 @@ export default class AdjustmentItemsService {
     }
   }
 
-  async deleteAdjustmentItem(adjustmentId: string, itemId: number) {
+  async deleteAdjustmentItem(
+    adjustmentId: string,
+    itemId: number,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Deleting adjustment item', { adjustmentId, itemId })
     const adjustment = await Adjustment.findOrFail(adjustmentId)
+    const oldValues = adjustment.toJSON()
     const item = await this.getAdjustmentItem(adjustment, itemId)
 
     try {
       logger.info('Deleting adjustment item', { adjustmentId, itemId })
       await adjustment.related('items').detach([item.id])
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'adjustment.item_deleted',
+          auditableType: 'Adjustment',
+          auditableId: adjustment.id,
+          oldValues,
+          ctx,
+        })
+      }
+
       return true
     } catch (error) {
       logger.error('Failed to delete adjustment item', { adjustmentId, itemId, error })

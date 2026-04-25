@@ -9,7 +9,7 @@ export default class CustomerCartItemsController {
   constructor(protected customerCartItems: CustomerCartItemsService) {}
 
   async index({ logger, auth, response }: HttpContext) {
-    logger.info('Customer cart items index request created')
+    logger.trace('Customer cart items index request created')
     const cartItems = await this.customerCartItems.getCartItems(auth.user!.id)
     return response.ok({ data: cartItems })
   }
@@ -44,11 +44,11 @@ export default class CustomerCartItemsController {
   }
 
   async decrement({ logger, auth, params, response }: HttpContext) {
-    logger.info('Customer cart items decrement request created', { params })
+    logger.trace('Customer cart items decrement request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateParams.success) {
-      logger.error('Invalid decrementing the cart item', validateParams.error)
+      logger.warn('Invalid decrementing the cart item', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
@@ -58,11 +58,11 @@ export default class CustomerCartItemsController {
   }
 
   async check({ logger, auth, params, response }: HttpContext) {
-    logger.info('Customer cart items check request created', { params })
+    logger.trace('Customer cart items check request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateParams.success) {
-      logger.error('Invalid checking the cart item', validateParams.error)
+      logger.warn('Invalid checking the cart item', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 
@@ -72,11 +72,11 @@ export default class CustomerCartItemsController {
   }
 
   async destroy({ logger, auth, params, response }: HttpContext) {
-    logger.info('Customer cart items delete request created', { params })
+    logger.trace('Customer cart items delete request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateParams.success) {
-      logger.error('Invalid deleting the cart item', validateParams.error)
+      logger.warn('Invalid deleting the cart item', validateParams.error)
       return response.badRequest(validateParams.error)
     }
 

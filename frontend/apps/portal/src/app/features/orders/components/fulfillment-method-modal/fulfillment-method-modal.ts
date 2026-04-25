@@ -24,7 +24,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { TagModule } from 'primeng/tag';
 import { OrdersFulfillmentApiService, WarehouseWithStock, PortalAddress } from '../../services/orders-fulfillment-api';
-import { WarehouseStock } from '@pentacore/models';
+import { WarehouseStock, WarehouseItemStatus } from '@pentacore/models';
 import { DividerModule } from 'primeng/divider';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { MessageModule } from 'primeng/message';
@@ -257,31 +257,62 @@ export class FulfillmentMethodModal implements OnChanges {
       };
     }
 
+    let fullyStocked = true;
+    let hasAnyAvailable = false;
+    let hasNotCarried = false;
+    let hasOutOfStock = false;
+
     // Determine state for each item
-    const itemStates = this.items.map(item => {
+    this.items.forEach(item => {
       const stock = warehouse.stockItems.find(s => Number(s.variationId) === Number(item.variationId));
-      const available = this.getAvailableStock(stock, item);
       const requested = item.qty || 0;
       
-      return {
-        isFull: available >= requested,
-        isAny: available > 0
-      };
+      // No stock record at all → item was never assigned to this warehouse
+      if (!stock || !stock.isActive) {
+        fullyStocked = false;
+        hasNotCarried = true;
+        return;
+      }
+
+      const available = this.getAvailableStock(stock, item);
+      if (available >= requested) {
+        hasAnyAvailable = true;
+      } else {
+        fullyStocked = false;
+        if (available > 0) hasAnyAvailable = true;
+        hasOutOfStock = true;
+      }
     });
 
-    const allFull = itemStates.every(s => s.isFull);
-    const anyAvailable = itemStates.some(s => s.isAny);
-
-    if (allFull) {
+    if (fullyStocked) {
       return { 
         label: 'Ready for Pickup', 
         severity: 'success' as const, 
         color: '#22c55e',
         bg: '#f0fdf4'
       };
-    }
-    
-    if (anyAvailable) {
+    } else if (!hasAnyAvailable && !hasNotCarried && hasOutOfStock) {
+      return { 
+        label: 'Backorder Required', 
+        severity: 'warn' as const, 
+        color: '#eab308',
+        bg: '#fefce8'
+      };
+    } else if (hasNotCarried && !hasOutOfStock && !hasAnyAvailable) {
+      return { 
+        label: 'Unavailable', 
+        severity: 'danger' as const, 
+        color: '#ef4444',
+        bg: '#fef2f2'
+      };
+    } else if (hasNotCarried) {
+      return { 
+        label: 'Items Not Available Here', 
+        severity: 'restricted' as const, 
+        color: '#c2410c',
+        bg: '#fff7ed'
+      };
+    } else {
       return { 
         label: 'Partial Stock', 
         severity: 'warn' as const, 
@@ -289,37 +320,47 @@ export class FulfillmentMethodModal implements OnChanges {
         bg: '#fefce8'
       };
     }
-    
-    return { 
-      label: 'Unavailable', 
-      severity: 'danger' as const, 
-      color: '#ef4444',
-      bg: '#fef2f2'
-    };
   }
 
   getStockItems(warehouse: WarehouseWithStock) {
     return this.items.map(item => {
       const stock = warehouse.stockItems.find(s => Number(s.variationId) === Number(item.variationId));
+      const requestedQty = item.qty || 0;
+
+      // No stock record or deactivated → not carried at this warehouse at all
+      if (!stock || !stock.isActive) {
+        return {
+          name: item.description || `Item ${item.variationId}`,
+          qty: 0,
+          requestedQty,
+          itemStatus: WarehouseItemStatus.NOT_CARRIED,
+        };
+      }
+
       const available = this.getAvailableStock(stock, item);
+      const itemStatus = available >= requestedQty
+        ? WarehouseItemStatus.AVAILABLE
+        : WarehouseItemStatus.OUT_OF_STOCK;
 
       return {
         name: item.description || `Item ${item.variationId}`,
         qty: available,
-        requestedQty: item.qty || 0
+        requestedQty,
+        itemStatus,
       };
     });
   }
 
   private getAvailableStock(stock: WarehouseStock | undefined, item: { variationId: number; qty: number | null; supply?: string }): number {
     if (!stock) return 0;
-    
+
     if (item.supply === 'damaged') {
       return stock.damaged || 0;
     } else if (item.supply === 'semi damaged' || item.supply === 'semiDamaged') {
       return stock.semiDamaged || 0;
     }
-    
-    return stock.good || 0;
+
+    // good - reserved for accurate available quantity (consistent with backend)
+    return Math.max(0, (stock.good || 0) - (stock.reserved || 0));
   }
 }

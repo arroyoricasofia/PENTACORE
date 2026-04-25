@@ -11,10 +11,15 @@ import env from '#start/env'
 import string from '@adonisjs/core/helpers/string'
 import { PaymentsService } from '#services/payments_service'
 import { inject } from '@adonisjs/core'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export class AuthService {
-  constructor(protected payments: PaymentsService) {}
+  constructor(
+    protected payments: PaymentsService,
+    protected audit: AuditService
+  ) {}
 
   async ensureCustomerProfileWithXendit(user: User) {
     const profile = await CustomerProfile.firstOrCreate(
@@ -40,7 +45,7 @@ export class AuthService {
     return profile
   }
 
-  async registerCustomer(request: RegisterRequest) {
+  async registerCustomer(request: RegisterRequest, actor?: User, ctx?: HttpContext) {
     const user = await User.findBy('email', request.email)
 
     if (user) {
@@ -62,10 +67,26 @@ export class AuthService {
     await this.ensureCustomerProfileWithXendit(registerUser)
 
     logger.info('user successfully created')
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'auth.customer_registered',
+        auditableType: 'User',
+        auditableId: registerUser.id,
+        newValues: registerUser.toJSON(),
+        ctx,
+      })
+    }
+
     return registerUser
   }
 
-  async changePassword(email: string, request: ChangePasswordRequest) {
+  async changePassword(
+    email: string,
+    request: ChangePasswordRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Change password request', request)
     const user = await User.findBy('email', email)
 
@@ -73,6 +94,7 @@ export class AuthService {
       logger.error('Invalid credentials')
       throw new Exception('Invalid credentials', { status: 400 })
     }
+    const oldValues = user.toJSON()
 
     if (!user.password) {
       logger.error(`User ${user.id} is logged in with OAuth`)
@@ -89,10 +111,21 @@ export class AuthService {
     user.password = request.newPassword
     await user.save()
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'auth.password_changed',
+        auditableType: 'User',
+        auditableId: user.id,
+        oldValues,
+        newValues: user.toJSON(),
+        ctx,
+      })
+    }
+
     return true
   }
 
-  async restore(userId: string) {
+  async restore(userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Restoring user', userId)
 
     const user = await User.findOrFail(userId)
@@ -101,11 +134,23 @@ export class AuthService {
       logger.error(`User ${userId} is not deleted`)
       throw new Exception('User is not deleted', { status: 400 })
     }
+    const oldValues = user.toJSON()
 
     user.deletedAt = null
     await user.save()
 
     logger.info('Successfully restored user', userId)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'auth.user_restored',
+        auditableType: 'User',
+        auditableId: user.id,
+        oldValues,
+        newValues: user.toJSON(),
+        ctx,
+      })
+    }
   }
 
   async sendResetPasswordEmail(email: string) {

@@ -25,10 +25,16 @@ import { NotificationsService } from '#services/notifications_service'
 import transmit from '@adonisjs/transmit/services/main'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export class CustomerOrderReleasesService {
-  constructor(protected notifications: NotificationsService) {}
+  constructor(
+    protected notifications: NotificationsService,
+    protected audit: AuditService
+  ) {}
 
   private isPdfBuffer(value: Buffer): boolean {
     if (!value.length) return false
@@ -160,7 +166,12 @@ export class CustomerOrderReleasesService {
     return paginated.toJSON()
   }
 
-  async createReleaseForm(request: CreateCustomerOrderReleaseRequest, userId: string) {
+  async createReleaseForm(
+    request: CreateCustomerOrderReleaseRequest,
+    userId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Requesting to CustomerOrderReleasesService', request)
 
     const order = await CustomerOrder.query()
@@ -392,6 +403,17 @@ export class CustomerOrderReleasesService {
       }
 
       logger.info('Release form creation workflow completed successfully for order %s', order.id)
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'customer_order.release_form_created',
+          auditableType: 'ReleaseForm',
+          auditableId: releaseForm.id,
+          newValues: releaseForm.toJSON(),
+          ctx,
+        })
+      }
+
       return releaseForm
     })
 
@@ -551,7 +573,7 @@ export class CustomerOrderReleasesService {
     }
   }
 
-  async addToQueue(orderNumber: number, warehouseId: string) {
+  async addToQueue(orderNumber: number, warehouseId: string, actor?: User, ctx?: HttpContext) {
     logger.info('adding order %d to %s queue', orderNumber, warehouseId)
 
     const order = await CustomerOrder.query()
@@ -589,48 +611,94 @@ export class CustomerOrderReleasesService {
       throw new Exception(`Order is already in the queue line.`)
     }
 
-    await WarehouseReleaseQueue.create({
+    const newQueue = await WarehouseReleaseQueue.create({
       warehouseId: warehouseId,
       customerOrderTrackingId: orderNumber,
       status: WarehouseReleaseQueueStatus.WAITING,
     })
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'release_queue.added',
+        auditableType: 'WarehouseReleaseQueue',
+        auditableId: newQueue.id.toString(),
+        newValues: newQueue.toJSON(),
+        ctx,
+      })
+    }
+
     await this.broadcastQueueUpdate(warehouseId)
   }
 
-  async beginProcessing(queueId: number) {
+  async beginProcessing(queueId: number, actor?: User, ctx?: HttpContext) {
     logger.info('beginning processing for queue %d', queueId)
 
     const queue = await WarehouseReleaseQueue.findOrFail(queueId)
+    const oldValues = queue.toJSON()
 
     queue.status = WarehouseReleaseQueueStatus.PROCESSING
     queue.startedAt = DateTime.now()
     await queue.save()
     logger.info('successfully started processing for queue %d', queueId)
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'release_queue.processing_started',
+        auditableType: 'WarehouseReleaseQueue',
+        auditableId: queue.id.toString(),
+        oldValues,
+        newValues: queue.toJSON(),
+        ctx,
+      })
+    }
+
     await this.broadcastQueueUpdate(queue.warehouseId)
   }
 
-  async cancelProcessing(queueId: number) {
+  async cancelProcessing(queueId: number, actor?: User, ctx?: HttpContext) {
     logger.info('cancelling queue for %d', queueId)
 
     const queue = await WarehouseReleaseQueue.findOrFail(queueId)
+    const oldValues = queue.toJSON()
 
     queue.status = WarehouseReleaseQueueStatus.WAITING
     await queue.save()
     logger.info('successfully cancelled processing for %d', queueId)
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'release_queue.processing_cancelled',
+        auditableType: 'WarehouseReleaseQueue',
+        auditableId: queue.id.toString(),
+        oldValues,
+        newValues: queue.toJSON(),
+        ctx,
+      })
+    }
+
     await this.broadcastQueueUpdate(queue.warehouseId)
   }
 
-  async cancelQueue(queueId: number) {
+  async cancelQueue(queueId: number, actor?: User, ctx?: HttpContext) {
     logger.info('cancelling queue for %d', queueId)
 
     const queue = await WarehouseReleaseQueue.findOrFail(queueId)
+    const oldValues = queue.toJSON()
 
     queue.status = WarehouseReleaseQueueStatus.SKIPPED
     await queue.save()
     logger.info('successfully cancelled queue for %d', queueId)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'release_queue.cancelled',
+        auditableType: 'WarehouseReleaseQueue',
+        auditableId: queue.id.toString(),
+        oldValues,
+        newValues: queue.toJSON(),
+        ctx,
+      })
+    }
 
     await this.broadcastQueueUpdate(queue.warehouseId)
   }

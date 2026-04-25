@@ -14,18 +14,18 @@ export default class InventoriesController {
   constructor(protected inventories: InventoriesService) {}
 
   async index({ logger, request, params, response, auth }: HttpContext) {
-    logger.info('Retrieving inventory list with query parameters', request.qs())
+    logger.trace('Retrieving inventory list with query parameters', request.qs())
     const requestedWarehouseScope = params.warehouse_id ?? request.input('warehouse_id')
     const validateWarehouseScope = InventoryWarehouseScopeSchema.safeParse(requestedWarehouseScope)
     const validateRequest = InventoryIndexRequestSchema.safeParse(request.qs())
 
     if (!validateWarehouseScope.success) {
-      logger.error('Invalid warehouse scope provided', validateWarehouseScope.error)
+      logger.warn('Invalid warehouse scope provided', validateWarehouseScope.error)
       return response.badRequest(validateWarehouseScope.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid inventory index request parameters', validateRequest.error)
+      logger.warn('Invalid inventory index request parameters', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -41,17 +41,17 @@ export default class InventoriesController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('Retrieving inventory details with parameters', params)
+    logger.trace('Retrieving inventory details with parameters', params)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateWarehouseId.success) {
-      logger.error('Invalid warehouse ID provided', validateId.error)
+      logger.warn('Invalid warehouse ID provided', validateId.error)
       return response.badRequest(validateWarehouseId.error.message)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID provided', validateId.error)
+      logger.warn('Invalid variation ID provided', validateId.error)
       return response.badRequest(validateId.error.message)
     }
 
@@ -63,11 +63,11 @@ export default class InventoriesController {
   }
 
   async showGlobal({ logger, params, response }: HttpContext) {
-    logger.info('Retrieving global inventory details for variation', params)
+    logger.trace('Retrieving global inventory details for variation', params)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID provided', validateId.error)
+      logger.warn('Invalid variation ID provided', validateId.error)
       return response.badRequest(validateId.error.message)
     }
 
@@ -76,11 +76,11 @@ export default class InventoriesController {
   }
 
   async getStockMovements({ logger, params, request, response }: HttpContext) {
-    logger.info('Retrieving stock movements for variation with ID: %d', params.id)
+    logger.trace('Retrieving stock movements for variation with ID: %d', params.id)
     const validateParams = StockMovementIndexRequestSchema.safeParse(request.qs())
 
     if (!validateParams.success) {
-      logger.error('Invalid warehouse params provided', validateParams)
+      logger.warn('Invalid warehouse params provided', validateParams)
       return response.badRequest(validateParams.error)
     }
 
@@ -89,23 +89,23 @@ export default class InventoriesController {
   }
 
   async updateThreshold({ logger, params, request, response }: HttpContext) {
-    logger.info('Retrieving inventory details with parameters', params)
+    logger.trace('Retrieving inventory details with parameters', params)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
     const validateRequest = InventoryUpdateThresholdRequestSchema.safeParse(request.body())
 
     if (!validateWarehouseId.success) {
-      logger.error('Invalid warehouse ID', validateWarehouseId.error)
+      logger.warn('Invalid warehouse ID', validateWarehouseId.error)
       return response.badRequest(validateWarehouseId.error)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID: %o', validateId.error)
+      logger.warn('Invalid variation ID: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.info('Invalid request body for updating inventory threshold', validateRequest.error)
+      logger.warn('Invalid request body for updating inventory threshold', validateRequest.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -118,17 +118,17 @@ export default class InventoriesController {
   }
 
   async toggleAvailability({ logger, params, response }: HttpContext) {
-    logger.info('Toggling availability for variation with ID: %d', params.id)
+    logger.trace('Toggling availability for variation with ID: %d', params.id)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateWarehouseId.success) {
-      logger.error('Invalid product ID: %o', validateWarehouseId.error)
+      logger.warn('Invalid product ID: %o', validateWarehouseId.error)
       return response.badRequest(validateWarehouseId.error)
     }
 
     if (!validateId.success) {
-      logger.error('Invalid variation ID: %o', validateId.error)
+      logger.warn('Invalid variation ID: %o', validateId.error)
       return response.badRequest(validateId.error)
     }
 

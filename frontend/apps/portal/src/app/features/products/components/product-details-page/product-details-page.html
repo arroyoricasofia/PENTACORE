@@ -109,7 +109,7 @@
       <span class="infoValue">
         <p-tag
           [value]="product.isActive ? 'Active' : 'Inactive'"
-          [style]="getStatusStyle(product.isActive)"
+          [style]="getStatusStyle(product.isActive ? 'Active' : 'Inactive')"
         />
       </span>
 
@@ -230,8 +230,8 @@
           <!-- Status: always static -->
           <td>
             <p-tag
-              [value]="variant.isAvailable ? 'Active' : 'Inactive'"
-              [style]="getStatusStyle(variant.isAvailable)"
+              [value]="(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))"
+              [style]="getStatusStyle(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))"
             />
           </td>
 

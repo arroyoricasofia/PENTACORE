@@ -4,8 +4,14 @@ import Coupon from '#models/coupon'
 import db from '@adonisjs/lucid/services/db'
 import { CouponType } from '@pentacore/models'
 import { DateTime } from 'luxon'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export class CouponsService {
+  constructor(protected audit: AuditService) {}
   async getCoupons(request: PageRequest) {
     logger.info('fetching coupons', { request })
 
@@ -24,7 +30,7 @@ export class CouponsService {
     return coupons
   }
 
-  async createCoupon(request: CreateCouponRequest) {
+  async createCoupon(request: CreateCouponRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating coupon', { couponType: request.couponType, code: request.code })
 
     if (
@@ -87,6 +93,17 @@ export class CouponsService {
 
       await trx.commit()
       logger.info('Coupon created successfully', { couponId: coupon.id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'marketing.coupon_created',
+          auditableType: 'Coupon',
+          auditableId: coupon.id,
+          newValues: coupon.toJSON(),
+          ctx,
+        })
+      }
+
       return coupon
     } catch (error) {
       await trx.rollback()
@@ -95,9 +112,10 @@ export class CouponsService {
     }
   }
 
-  async deleteCoupon(id: string) {
+  async deleteCoupon(id: string, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting coupon', { id })
     const coupon = await Coupon.findOrFail(id)
+    const oldValues = coupon.toJSON()
 
     const trx = await db.transaction()
 
@@ -116,6 +134,16 @@ export class CouponsService {
 
       await trx.commit()
       logger.info('Coupon and related records deleted successfully', { id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'marketing.coupon_deleted',
+          auditableType: 'Coupon',
+          auditableId: coupon.id,
+          oldValues,
+          ctx,
+        })
+      }
     } catch (error: unknown) {
       await trx.rollback()
       logger.error('Failed to delete coupon', { id, error })

@@ -25,12 +25,15 @@ import db from '@adonisjs/lucid/services/db'
 import InventoryOrder from '#models/inventory_order'
 import InventoryOrderItem from '#models/inventory_order_item'
 import { BatchSource } from '#services/warehouse_stock_batch_service'
+import AuditService from '#services/audit_service'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class InventoryOrdersService {
   constructor(
     protected stocks: StocksService,
-    protected fulfillment: FulfillmentService
+    protected fulfillment: FulfillmentService,
+    protected audit: AuditService
   ) {}
   async inventoryOrdersIndex(request: InventoryOrderIndexRequest, user: User) {
     logger.info('Fetching inventory orders with filters:', { ...request, userId: user.id })
@@ -125,7 +128,9 @@ export default class InventoryOrdersService {
     name: string | undefined = undefined,
     note?: string,
     warehouseId?: string,
-    transaction?: TransactionClientContract
+    transaction?: TransactionClientContract,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     const startedAt = Date.now()
     const ownsTransaction = !transaction
@@ -268,6 +273,17 @@ export default class InventoryOrdersService {
       inventoryOrderId: order.id,
       durationMs: Date.now() - startedAt,
     })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'inventory_order.created',
+        auditableType: 'InventoryOrder',
+        auditableId: order.id,
+        newValues: order.toJSON(),
+        ctx,
+      })
+    }
+
     return order
   }
 
@@ -280,7 +296,9 @@ export default class InventoryOrdersService {
     referenceId: string,
     staff?: string[],
     note?: string,
-    transaction?: TransactionClientContract
+    transaction?: TransactionClientContract,
+    actor?: User,
+    ctx?: HttpContext
   ) {
     const startedAt = Date.now()
     const ownsTransaction = !transaction
@@ -304,6 +322,7 @@ export default class InventoryOrdersService {
     })
 
     const order = await InventoryOrder.findOrFail(inventoryOrderId)
+    const oldValues = order.toJSON()
     try {
       if (order.type === InventoryOrderType.PURCHASE) {
         await order.load('purchaseOrder')
@@ -493,6 +512,17 @@ export default class InventoryOrdersService {
           durationMs: Date.now() - startedAt,
         })
       }
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'inventory_order.confirmed',
+          auditableType: 'InventoryOrder',
+          auditableId: order.id,
+          oldValues,
+          newValues: order.toJSON(),
+          ctx,
+        })
+      }
     } catch (error) {
       logger.error('Inventory order confirm failed', {
         inventoryOrderId,
@@ -560,7 +590,7 @@ export default class InventoryOrdersService {
     }
   }
 
-  async deleteInventoryOrder(inventoryOrderId: string) {
+  async deleteInventoryOrder(inventoryOrderId: string, actor?: User, ctx?: HttpContext) {
     logger.info(`Deleting inventory order with ID: ${inventoryOrderId}`)
     const order = await InventoryOrder.findOrFail(inventoryOrderId)
 
@@ -604,6 +634,16 @@ export default class InventoryOrdersService {
       await order.useTransaction(trx).delete()
       await trx.commit()
       logger.info(`Inventory order with ID ${inventoryOrderId} deleted successfully`)
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'inventory_order.deleted',
+          auditableType: 'InventoryOrder',
+          auditableId: inventoryOrderId,
+          oldValues: order.toJSON(),
+          ctx,
+        })
+      }
     } catch (error) {
       await trx.rollback()
       logger.error(`Error deleting inventory order with ID ${inventoryOrderId}:`, error)

@@ -7,10 +7,13 @@ import { inject } from '@adonisjs/core'
 import { ProductUnit } from '@pentacore/models/enums/product_unit.js'
 import { MeasurementAbbreviations } from '@pentacore/models'
 import { createSlug } from '@pentacore/utils'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class CategoriesService {
-  constructor() {}
+  constructor(protected audit: AuditService) {}
 
   private normalizeSubCategoryNames(subCategories: Array<string | undefined>): string[] {
     const normalizedNames = subCategories
@@ -76,7 +79,7 @@ export default class CategoriesService {
     return category
   }
 
-  async createCategory(request: CategoryCreateRequest) {
+  async createCategory(request: CategoryCreateRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating category', request)
     const trx = await db.transaction()
 
@@ -136,6 +139,16 @@ export default class CategoriesService {
       await trx.commit()
       await cache.delete({ key: 'categories_tree' })
 
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'catalog.category_created',
+          auditableType: 'Category',
+          auditableId: category.id.toString(),
+          newValues: category.toJSON(),
+          ctx,
+        })
+      }
+
       return category
     } catch (error) {
       await trx.rollback()
@@ -143,7 +156,7 @@ export default class CategoriesService {
     }
   }
 
-  async updateCategoryName(id: number, name: string) {
+  async updateCategoryName(id: number, name: string, actor?: User, ctx?: HttpContext) {
     logger.info('Updating category name', { categoryId: id, newName: name })
     const category = await Category.query()
       .where('id', id)
@@ -153,26 +166,51 @@ export default class CategoriesService {
       logger.error('Category not found for name update', id)
       return Error('Category not found')
     }
+    const oldValues = category.toJSON()
     category.name = name
     await category.save()
     await cache.delete({ key: 'categories_tree' })
     logger.info('Category name updated successfully', { categoryId: id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'catalog.category_updated',
+        auditableType: 'Category',
+        auditableId: category.id.toString(),
+        oldValues,
+        newValues: category.toJSON(),
+        ctx,
+      })
+    }
+
     return category
   }
 
-  async updateCategoryUnit(id: number, measurement: ProductUnit) {
+  async updateCategoryUnit(id: number, measurement: ProductUnit, actor?: User, ctx?: HttpContext) {
     logger.info('Updating category unit', id, measurement)
     const category = await Category.findOrFail(id)
+    const oldValues = category.toJSON()
 
     category.measurement = measurement
     await category.save()
     await cache.delete({ key: 'categories_tree' })
     logger.info('Updated Category unit', category)
 
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'catalog.category_updated',
+        auditableType: 'Category',
+        auditableId: category.id.toString(),
+        oldValues,
+        newValues: category.toJSON(),
+        ctx,
+      })
+    }
+
     return { measurement }
   }
 
-  async deleteCategory(id: number) {
+  async deleteCategory(id: number, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting category', id)
     const category = await Category.query()
       .where('id', id)
@@ -182,22 +220,47 @@ export default class CategoriesService {
       logger.error('Category not found for deletion', id)
       return Error('Category not found')
     }
+    const oldValues = category.toJSON()
     await category.softDelete()
     await cache.delete({ key: 'categories_tree' })
     logger.info('Category deleted successfully', id)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'catalog.category_deleted',
+        auditableType: 'Category',
+        auditableId: category.id.toString(),
+        oldValues,
+        ctx,
+      })
+    }
+
     return true
   }
 
-  async restoreCategory(id: number) {
+  async restoreCategory(id: number, actor?: User, ctx?: HttpContext) {
     logger.info('Restoring category', id)
     const category = await Category.query().where('id', id).first()
     if (!category) {
       logger.error('Category not found for restoration', id)
       return Error('Category not found')
     }
+    const oldValues = category.toJSON()
     await category.restore()
     await cache.delete({ key: 'categories_tree' })
     logger.info('Category restored successfully', id)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'catalog.category_restored',
+        auditableType: 'Category',
+        auditableId: category.id.toString(),
+        oldValues,
+        newValues: category.toJSON(),
+        ctx,
+      })
+    }
+
     return true
   }
 }

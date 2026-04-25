@@ -12,7 +12,7 @@ import { WarehouseScope } from '@pentacore/models'
 export default class PhysicalCountReportsController {
   constructor(protected physicalCountReports: PhysicalCountReportsService) {}
   async index({ logger, auth, params, request, response }: HttpContext) {
-    logger.info('Retrieving physical count reports index', { request, response })
+    logger.trace('Retrieving physical count reports index', { request, response })
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validatePage = z
       .number()
@@ -23,7 +23,7 @@ export default class PhysicalCountReportsController {
       .safeParse(request.input('page'))
 
     if (!validateWarehouseId.success) {
-      logger.error('Invalid warehouse ID for physical count reports index', { request, response })
+      logger.warn('Invalid warehouse ID for physical count reports index', { request, response })
       return response.badRequest(validateWarehouseId.error)
     }
 
@@ -37,7 +37,7 @@ export default class PhysicalCountReportsController {
     }
 
     if (!validatePage.success) {
-      logger.error('Invalid page parameter for physical count reports index', { request, response })
+      logger.warn('Invalid page parameter for physical count reports index', { request, response })
       return response.badRequest(validatePage.error)
     }
 
@@ -48,7 +48,7 @@ export default class PhysicalCountReportsController {
         validatePage.data
       )
 
-      logger.info('successfully retrieved physical count reports index', reports)
+      logger.trace('successfully retrieved physical count reports index', reports)
       return response.ok(reports)
     } catch (error) {
       logger.error(error)
@@ -57,11 +57,11 @@ export default class PhysicalCountReportsController {
   }
 
   async store({ logger, auth, request, response }: HttpContext) {
-    logger.info('Creating new physical count report', { request, response })
+    logger.trace('Creating new physical count report', { request, response })
     const validateRequest = CreatePhysicalCountReportRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid physical count report create request', { request, response })
+      logger.warn('Invalid physical count report create request', { request, response })
       return response.badRequest(validateRequest.error)
     }
 
@@ -80,7 +80,7 @@ export default class PhysicalCountReportsController {
         validateRequest.data
       )
 
-      logger.info('successfully created new physical count report', report)
+      logger.trace('successfully created new physical count report', report)
       return response.ok(report)
     } catch (error) {
       logger.error(error)
@@ -89,12 +89,12 @@ export default class PhysicalCountReportsController {
   }
 
   async show({ logger, auth, request, params, response }: HttpContext) {
-    logger.info('Retrieving physical count report show', { params })
+    logger.trace('Retrieving physical count report show', { params })
     const validateWarehouseId = z.uuid().safeParse(params.id)
     const validateRequest = PhysicalCountReportIndexRequestSchema.safeParse(request.qs())
 
     if (!validateWarehouseId.success) {
-      logger.error('Invalid warehouse ID for physical count report show', { params })
+      logger.warn('Invalid warehouse ID for physical count report show', { params })
       return response.badRequest(validateWarehouseId.error)
     }
 
@@ -113,7 +113,7 @@ export default class PhysicalCountReportsController {
     }
 
     if (!validateRequest.success) {
-      logger.error('Invalid query parameters for physical count report show', { params })
+      logger.warn('Invalid query parameters for physical count report show', { params })
       return response.badRequest(validateRequest.error)
     }
 
@@ -124,7 +124,7 @@ export default class PhysicalCountReportsController {
         validateRequest.data
       )
 
-      logger.info('successfully retrieved physical count report show', report)
+      logger.trace('successfully retrieved physical count report show', report)
       return response.ok(report)
     } catch (error) {
       logger.error(error)

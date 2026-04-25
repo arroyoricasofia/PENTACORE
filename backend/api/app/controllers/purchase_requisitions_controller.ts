@@ -57,7 +57,7 @@ export default class PurchaseRequisitionsController {
   async index({ logger, request, response }: HttpContext) {
     const startedAt = Date.now()
     const queryParams = request.qs()
-    logger.info('Purchase requisitions index request received', queryParams)
+    logger.trace('Purchase requisitions index request received', queryParams)
 
     const validateRequest = PurchaseRequisitionIndexRequestSchema.safeParse(queryParams)
 
@@ -68,7 +68,7 @@ export default class PurchaseRequisitionsController {
       return response.badRequest(validateRequest.error)
     }
 
-    logger.info('Purchase requisitions index request validated', {
+    logger.trace('Purchase requisitions index request validated', {
       page: validateRequest.data.page,
       pageSize: validateRequest.data.pageSize,
       hasWarehouseFilter: Boolean(validateRequest.data.warehouseId),
@@ -78,7 +78,7 @@ export default class PurchaseRequisitionsController {
 
     const { paginated, pendingCount } = await this.requisitions.index(validateRequest.data)
     const serialized = paginated.toJSON()
-    logger.info('Purchase requisitions index response ready', {
+    logger.trace('Purchase requisitions index response ready', {
       total: serialized.meta.total,
       perPage: serialized.meta.perPage,
       currentPage: serialized.meta.currentPage,
@@ -96,7 +96,7 @@ export default class PurchaseRequisitionsController {
 
   async show({ logger, params, response }: HttpContext) {
     const startedAt = Date.now()
-    logger.info('Purchase requisition show request received', { id: params.id })
+    logger.trace('Purchase requisition show request received', { id: params.id })
 
     const validateId = z.uuid().safeParse(params.id)
 
@@ -110,7 +110,7 @@ export default class PurchaseRequisitionsController {
 
     try {
       const requisition = await this.requisitions.show(validateId.data)
-      logger.info('Purchase requisition show response ready', {
+      logger.trace('Purchase requisition show response ready', {
         id: validateId.data,
         status: requisition.status,
         itemCount: requisition.items?.length ?? 0,
@@ -133,7 +133,7 @@ export default class PurchaseRequisitionsController {
   async store({ logger, auth, request, response }: HttpContext) {
     const startedAt = Date.now()
     const requestBody = request.body()
-    logger.info('Purchase requisition store request received', {
+    logger.trace('Purchase requisition store request received', {
       userId: auth.user?.id,
       ...this.summarizeBody(requestBody),
     })
@@ -148,7 +148,7 @@ export default class PurchaseRequisitionsController {
       return response.badRequest(validateRequest.error)
     }
 
-    logger.info('Purchase requisition store request validated', {
+    logger.trace('Purchase requisition store request validated', {
       userId: auth.user?.id,
       warehouseId: validateRequest.data.warehouseId,
       itemCount: validateRequest.data.items.length,
@@ -160,7 +160,7 @@ export default class PurchaseRequisitionsController {
         validateRequest.data,
         auth.user!.id
       )
-      logger.info('Purchase requisition store completed', {
+      logger.trace('Purchase requisition store completed', {
         id: requisition.id,
         userId: auth.user?.id,
         durationMs: Date.now() - startedAt,
@@ -186,7 +186,7 @@ export default class PurchaseRequisitionsController {
   async update({ logger, params, request, response }: HttpContext) {
     const startedAt = Date.now()
     const requestBody = request.body()
-    logger.info('Purchase requisition update request received', {
+    logger.trace('Purchase requisition update request received', {
       id: params.id,
       ...this.summarizeBody(requestBody),
     })
@@ -210,7 +210,7 @@ export default class PurchaseRequisitionsController {
       return response.badRequest(validateRequest.error)
     }
 
-    logger.info('Purchase requisition update request validated', {
+    logger.trace('Purchase requisition update request validated', {
       id: validateId.data,
       itemCount: validateRequest.data.items.length,
       hasNote: validateRequest.data.note !== undefined,
@@ -221,7 +221,7 @@ export default class PurchaseRequisitionsController {
         validateId.data,
         validateRequest.data
       )
-      logger.info('Purchase requisition update completed', {
+      logger.trace('Purchase requisition update completed', {
         id: requisition.id,
         durationMs: Date.now() - startedAt,
       })
@@ -245,7 +245,7 @@ export default class PurchaseRequisitionsController {
 
   async destroy({ logger, params, response }: HttpContext) {
     const startedAt = Date.now()
-    logger.info('Purchase requisition cancel request received', { id: params.id })
+    logger.trace('Purchase requisition cancel request received', { id: params.id })
 
     const validateId = z.uuid().safeParse(params.id)
 
@@ -259,7 +259,7 @@ export default class PurchaseRequisitionsController {
 
     try {
       await this.requisitions.deleteRequisition(validateId.data)
-      logger.info('Purchase requisition cancel completed', {
+      logger.trace('Purchase requisition cancel completed', {
         id: validateId.data,
         durationMs: Date.now() - startedAt,
       })
@@ -283,7 +283,7 @@ export default class PurchaseRequisitionsController {
 
   async download({ logger, params, response }: HttpContext) {
     const startedAt = Date.now()
-    logger.info('Purchase requisition PDF download request received', { id: params.id })
+    logger.trace('Purchase requisition PDF download request received', { id: params.id })
 
     const validateId = z.uuid().safeParse(params.id)
 
@@ -305,7 +305,7 @@ export default class PurchaseRequisitionsController {
       response.header('Content-Length', String(pdfBuffer.length))
       response.header('Cache-Control', 'no-store')
 
-      logger.info('Purchase requisition PDF download completed', {
+      logger.trace('Purchase requisition PDF download completed', {
         id: validateId.data,
         durationMs: Date.now() - startedAt,
       })

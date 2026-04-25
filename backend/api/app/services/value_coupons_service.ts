@@ -6,8 +6,14 @@ import { DateTime } from 'luxon'
 import { type ModelAttributes } from '@adonisjs/lucid/types/model'
 import db from '@adonisjs/lucid/services/db'
 import type ValueCoupon from '#models/value_coupon'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export class ValueCouponsService {
+  constructor(protected audit: AuditService) {}
   async getCoupon(couponId: string) {
     logger.info('Retrieving value coupon with ID: %s', couponId)
 
@@ -21,10 +27,16 @@ export class ValueCouponsService {
     return coupon
   }
 
-  async updateCoupon(couponId: string, request: UpdateValueCouponRequest) {
+  async updateCoupon(
+    couponId: string,
+    request: UpdateValueCouponRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Updating value coupon with ID: %s', couponId)
 
     const coupon = await this.getCoupon(couponId)
+    const oldValues = coupon.toJSON()
 
     if (request.incrementRequired !== undefined || request.incrementValue !== undefined) {
       const reqIncrementReq =
@@ -84,6 +96,17 @@ export class ValueCouponsService {
 
     await coupon.load('valueCoupon')
     logger.info('Successfully updated value coupon with ID: %s', couponId)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.coupon_updated',
+        auditableType: 'Coupon',
+        auditableId: coupon.id,
+        oldValues,
+        newValues: coupon.toJSON(),
+        ctx,
+      })
+    }
 
     return coupon
   }

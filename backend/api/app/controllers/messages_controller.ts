@@ -9,17 +9,17 @@ export default class MessageController {
   constructor(protected messages: MessagesService) {}
 
   async index({ logger, params, request, response }: HttpContext) {
-    logger.info('Retrieving messages index', { params, request })
+    logger.trace('Retrieving messages index', { params, request })
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
     const validatePage = z.coerce.number().int().positive().safeParse(request.input('page', 1))
 
     if (!validateConversationId.success) {
-      logger.error('Invalid conversation ID', { params, error: validateConversationId.error })
+      logger.warn('Invalid conversation ID', { params, error: validateConversationId.error })
       return response.badRequest(validateConversationId.error)
     }
 
     if (!validatePage.success) {
-      logger.error('Invalid page number', { request, error: validatePage.error })
+      logger.warn('Invalid page number', { request, error: validatePage.error })
       return response.badRequest(validatePage.error)
     }
 
@@ -34,7 +34,7 @@ export default class MessageController {
   }
 
   async store({ logger, params, request, auth, response }: HttpContext) {
-    logger.info('Creating new message', { params, request })
+    logger.trace('Creating new message', { params, request })
     const user = auth.getUserOrFail()
 
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
@@ -45,18 +45,18 @@ export default class MessageController {
     })
 
     if (!validateConversationId.success) {
-      logger.error('Invalid conversation ID', { params, error: validateConversationId.error })
+      logger.warn('Invalid conversation ID', { params, error: validateConversationId.error })
       return response.badRequest(validateConversationId.error)
     }
 
     if (!validateBody.success) {
-      logger.error('Invalid message create request', { request, error: validateBody.error })
+      logger.warn('Invalid message create request', { request, error: validateBody.error })
       return response.badRequest(validateBody.error)
     }
 
     if (!validateBody.data.body && (!files || files.length === 0)) {
       const message = 'Message body or at least one attachment is required'
-      logger.error('Validation failed: %s', message)
+      logger.warn('Validation failed: %s', message)
       return response.badRequest({ message })
     }
 
@@ -80,11 +80,11 @@ export default class MessageController {
   }
 
   async markAsRead({ logger, params, response }: HttpContext) {
-    logger.info('Marking messages as read', { params })
+    logger.trace('Marking messages as read', { params })
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
 
     if (!validateConversationId.success) {
-      logger.error('Invalid conversation ID', { params, error: validateConversationId.error })
+      logger.warn('Invalid conversation ID', { params, error: validateConversationId.error })
       return response.badRequest(validateConversationId.error)
     }
 

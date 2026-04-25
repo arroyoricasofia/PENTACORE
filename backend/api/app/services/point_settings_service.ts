@@ -6,8 +6,14 @@ import type {
   PageRequest,
 } from '@pentacore/validators'
 import { PromotionStatus } from '@pentacore/models'
+import AuditService from '#services/audit_service'
+import type User from '#models/user'
+import type { HttpContext } from '@adonisjs/core/http'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export class PointSettingsService {
+  constructor(protected audit: AuditService) {}
   async getPointSettings(request: PageRequest) {
     logger.info('Fetching point settings', { request })
 
@@ -27,7 +33,7 @@ export class PointSettingsService {
     return await PointSetting.findOrFail(id)
   }
 
-  async createPointSetting(request: CreatePointSettingRequest) {
+  async createPointSetting(request: CreatePointSettingRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating point setting', { category: request.category })
 
     const setting = await PointSetting.create({
@@ -40,12 +46,29 @@ export class PointSettingsService {
     })
 
     logger.info('Point setting created successfully', { id: setting.id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.point_setting_created',
+        auditableType: 'PointSetting',
+        auditableId: setting.id.toString(),
+        newValues: setting.toJSON(),
+        ctx,
+      })
+    }
+
     return setting
   }
 
-  async updatePointSetting(id: number, request: UpdatePointSettingRequest) {
+  async updatePointSetting(
+    id: number,
+    request: UpdatePointSettingRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
     logger.info('Updating point setting', { id })
     const setting = await PointSetting.findOrFail(id)
+    const oldValues = setting.toJSON()
 
     const data: any = {}
     if (request.category) data.category = request.category
@@ -62,22 +85,58 @@ export class PointSettingsService {
     await setting.save()
 
     logger.info('Point setting updated successfully', { id: setting.id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.point_setting_updated',
+        auditableType: 'PointSetting',
+        auditableId: setting.id.toString(),
+        oldValues,
+        newValues: setting.toJSON(),
+        ctx,
+      })
+    }
+
     return setting
   }
 
-  async deletePointSetting(id: number) {
+  async deletePointSetting(id: number, actor?: User, ctx?: HttpContext) {
     logger.info('Deleting point setting', { id })
     const setting = await PointSetting.findOrFail(id)
+    const oldValues = setting.toJSON()
     await setting.delete()
     logger.info('Point setting deleted successfully', { id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.point_setting_deleted',
+        auditableType: 'PointSetting',
+        auditableId: setting.id.toString(),
+        oldValues,
+        ctx,
+      })
+    }
   }
 
-  async toggleStatus(id: number) {
+  async toggleStatus(id: number, actor?: User, ctx?: HttpContext) {
     const setting = await PointSetting.findOrFail(id)
+    const oldValues = setting.toJSON()
     setting.status =
       setting.status === PromotionStatus.ACTIVE ? PromotionStatus.INACTIVE : PromotionStatus.ACTIVE
     await setting.save()
     logger.info('Point setting status toggled', { id, newStatus: setting.status })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.point_setting_status_toggled',
+        auditableType: 'PointSetting',
+        auditableId: setting.id.toString(),
+        oldValues,
+        newValues: setting.toJSON(),
+        ctx,
+      })
+    }
+
     return setting
   }
 }

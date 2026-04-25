@@ -18,7 +18,7 @@ export default class RefundRequestsController {
   constructor(protected service: RefundRequestsService) {}
 
   async index({ auth, request, response }: HttpContext) {
-    paymentLogger.info({}, 'RefundRequestsController index called')
+    paymentLogger.trace({}, 'RefundRequestsController index called')
     const validateRequest = RefundRequestIndexSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
@@ -37,7 +37,7 @@ export default class RefundRequestsController {
   }
 
   async show({ auth, params, response }: HttpContext) {
-    paymentLogger.info({ params }, 'RefundRequestsController show called')
+    paymentLogger.trace({ params }, 'RefundRequestsController show called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -58,7 +58,7 @@ export default class RefundRequestsController {
   }
 
   async store({ auth, request, response }: HttpContext) {
-    paymentLogger.info({ body: request.body() }, 'RefundRequestsController store called')
+    paymentLogger.trace({ body: request.body() }, 'RefundRequestsController store called')
     const validateRequest = RefundRequestCreateSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -70,7 +70,7 @@ export default class RefundRequestsController {
   }
 
   async update({ params, request, response }: HttpContext) {
-    paymentLogger.info({ params, body: request.body() }, 'RefundRequestsController update called')
+    paymentLogger.trace({ params, body: request.body() }, 'RefundRequestsController update called')
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestUpdateSchema.safeParse(request.body())
 
@@ -86,7 +86,7 @@ export default class RefundRequestsController {
   }
 
   async destroy({ params, response }: HttpContext) {
-    paymentLogger.info({ params }, 'RefundRequestsController destroy called')
+    paymentLogger.trace({ params }, 'RefundRequestsController destroy called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -98,7 +98,7 @@ export default class RefundRequestsController {
   }
 
   async approve({ auth, params, request, response }: HttpContext) {
-    paymentLogger.info({ params }, 'RefundRequestsController approve called')
+    paymentLogger.trace({ params }, 'RefundRequestsController approve called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -110,7 +110,7 @@ export default class RefundRequestsController {
   }
 
   async confirmReturn({ auth, params, request, response }: HttpContext) {
-    paymentLogger.info({ params }, 'RefundRequestsController confirmReturn called')
+    paymentLogger.trace({ params }, 'RefundRequestsController confirmReturn called')
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestConfirmReturnSchema.safeParse(request.body())
 
@@ -126,7 +126,7 @@ export default class RefundRequestsController {
   }
 
   async confirmPayout({ auth, params, request, response }: HttpContext) {
-    paymentLogger.info({ params }, 'RefundRequestsController confirmPayout called')
+    paymentLogger.trace({ params }, 'RefundRequestsController confirmPayout called')
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestConfirmPayoutSchema.safeParse(request.body())
 
@@ -142,7 +142,7 @@ export default class RefundRequestsController {
   }
 
   async reject({ auth, params, request, response }: HttpContext) {
-    paymentLogger.info({ params }, 'RefundRequestsController reject called')
+    paymentLogger.trace({ params }, 'RefundRequestsController reject called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -154,7 +154,7 @@ export default class RefundRequestsController {
   }
 
   async underReview({ params, response }: HttpContext) {
-    paymentLogger.info({ params }, 'RefundRequestsController underReview called')
+    paymentLogger.trace({ params }, 'RefundRequestsController underReview called')
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {

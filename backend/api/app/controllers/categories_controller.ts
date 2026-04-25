@@ -17,13 +17,13 @@ export default class CategoriesController {
   }
 
   async store({ logger, request, response }: HttpContext) {
-    logger.info('Creating new category', request.body())
+    logger.trace('Creating new category', request.body())
     const validateRequest = CategoryCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Failed to validate category creation request', validateRequest.error)
-      logger.info(validateRequest.error)
-      logger.info(request.body())
+      logger.warn('Failed to validate category creation request', validateRequest.error)
+      logger.warn(validateRequest.error)
+      logger.warn(request.body())
       return response.badRequest(validateRequest.error)
     }
 
@@ -49,11 +49,11 @@ export default class CategoriesController {
   }
 
   async show({ logger, params, response }: HttpContext) {
-    logger.info('Fetching category by ID', { id: params.id })
+    logger.trace('Fetching category by ID', { id: params.id })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Failed to validate category ID', validateId.error)
+      logger.warn('Failed to validate category ID', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -62,17 +62,17 @@ export default class CategoriesController {
   }
 
   async updateName({ logger, params, request, response }: HttpContext) {
-    logger.info('Fetching update name', request.body())
+    logger.trace('Fetching update name', request.body())
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = z.string().min(1).safeParse(request.body().name)
 
     if (!validateId.success) {
-      logger.error('Failed to validate update name', validateId.error)
+      logger.warn('Failed to validate update name', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Failed to validate update name', validateId.error)
+      logger.warn('Failed to validate update name', validateId.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -81,7 +81,7 @@ export default class CategoriesController {
   }
 
   async updateUnit({ logger, params, request, response }: HttpContext) {
-    logger.info('Updating category unit', request.body())
+    logger.trace('Updating category unit', request.body())
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = z
       .object({
@@ -90,12 +90,12 @@ export default class CategoriesController {
       .safeParse(request.body())
 
     if (!validateId.success) {
-      logger.error('Failed to validate category update measurement: category ID', validateId.error)
+      logger.warn('Failed to validate category update measurement: category ID', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     if (!validateRequest.success) {
-      logger.error('Failed to validate category update measurement: measurement', validateId.error)
+      logger.warn('Failed to validate category update measurement: measurement', validateId.error)
       return response.badRequest(validateRequest.error)
     }
 
@@ -107,11 +107,11 @@ export default class CategoriesController {
   }
 
   async destroy({ logger, params, response }: HttpContext) {
-    logger.info('Fetching delete category', { id: params.id })
+    logger.trace('Fetching delete category', { id: params.id })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Failed to validate delete category ID', validateId.error)
+      logger.warn('Failed to validate delete category ID', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -120,11 +120,11 @@ export default class CategoriesController {
   }
 
   async restore({ logger, params, response }: HttpContext) {
-    logger.info('Fetching restore category', { id: params.id })
+    logger.trace('Fetching restore category', { id: params.id })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {
-      logger.error('Failed to validate restore category ID', validateId.error)
+      logger.warn('Failed to validate restore category ID', validateId.error)
       return response.badRequest(validateId.error)
     }
 
@@ -133,11 +133,11 @@ export default class CategoriesController {
   }
 
   async showBySlug({ logger, params, response }: HttpContext) {
-    logger.info('Fetching category by ID', { id: params.id })
+    logger.trace('Fetching category by ID', { id: params.id })
     const validateSlug = z.string().safeParse(params.slug)
 
     if (!validateSlug.success) {
-      logger.error('Failed to validate category ID', validateSlug.error)
+      logger.warn('Failed to validate category ID', validateSlug.error)
       return response.badRequest(validateSlug.error)
     }
 

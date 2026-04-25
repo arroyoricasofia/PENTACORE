@@ -81,6 +81,17 @@ export default class Variation extends BaseModel {
     return Math.max(...this.stocks.map((s) => Number(s.good) || 0))
   }
 
+  @computed()
+  get status(): 'Active' | 'Inactive' {
+    if (this.forReview) return 'Inactive'
+    if (this.isAvailable) return 'Active'
+    // Even if manually toggled off, treat as Active if there is physical stock
+    const totalGood = this.stocks
+      ? this.stocks.reduce((sum, s) => sum + (Number(s.good) || 0), 0)
+      : 0
+    return totalGood > 0 ? 'Active' : 'Inactive'
+  }
+
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')
   })

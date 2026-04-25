@@ -14,7 +14,7 @@ export default class PaymentApprovalsController {
 
   async index({ auth, request, response }: HttpContext) {
     const user = auth.user!
-    paymentLogger.info(
+    paymentLogger.trace(
       { userId: user.id, userType: user.userType, qs: request.qs() },
       'Payment approvals index requested'
     )
