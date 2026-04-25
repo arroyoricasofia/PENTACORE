@@ -35,11 +35,13 @@ export class SystemSettingsPage implements OnInit {
 
   saveShopConfig() {
     if (this.shopConfigForm.valid) {
+      // Intentionally empty: placeholder for save logic
     }
   }
 
   saveErpConfig() {
     if (this.erpConfigForm.valid) {
+      // Intentionally empty: placeholder for save logic
     }
   }
 

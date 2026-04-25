@@ -151,7 +151,7 @@ export const ProductStore = signalStore(
 
     loadProduct: rxMethod<string | number>(
       pipe(
-        tap((id) => {
+        tap((_id) => {
           patchState(store, { loading: true, error: null });
         }),
         switchMap((id) =>

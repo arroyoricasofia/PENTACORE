@@ -35,10 +35,12 @@ export class OrdersDashboardPage implements OnInit {
     this.store.startConversationStream();
   }
 
-  onView(type: string): void {
+  onView(_type: string): void {
+    // Intentionally empty
   }
 
-  onAction(action: string, customerName: string): void {
+  onAction(_action: string, _customerName: string): void {
+    // Intentionally empty
   }
 
   onViewConversation(conversationId: string): void {

@@ -87,7 +87,7 @@ export const ProductsStore = signalStore(
       pipe(
         debounceTime(250),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
-        tap((params) => {
+        tap((_params) => {
           patchState(store, { loading: true });
         }),
         switchMap((params) =>

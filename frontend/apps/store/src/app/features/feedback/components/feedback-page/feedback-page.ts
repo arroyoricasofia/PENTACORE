@@ -18,7 +18,7 @@ export class FeedbackPage implements OnInit {
 
   onFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const files = input.files ? Array.from(input.files) : [];
+    const _files = input.files ? Array.from(input.files) : [];
     // handle files as needed
   }
 

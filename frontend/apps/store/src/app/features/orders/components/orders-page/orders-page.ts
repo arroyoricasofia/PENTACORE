@@ -236,5 +236,6 @@ export class OrdersPage implements OnInit {
   }
 
   onFilter(): void {
+    // Intentionally empty
   }
 }

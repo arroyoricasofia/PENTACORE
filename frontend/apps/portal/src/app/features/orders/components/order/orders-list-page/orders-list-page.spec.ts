@@ -25,14 +25,19 @@ describe('OrdersListPage', () => {
       currentPage: signal(1),
       lastPage: signal(1),
       load: () => {
+        // Intentionally empty
       },
       setSearch: () => {
+        // Intentionally empty
       },
       setStatus: () => {
+        // Intentionally empty
       },
       setPage: () => {
+        // Intentionally empty
       },
       resetFilters: () => {
+        // Intentionally empty
       },
     };
 
