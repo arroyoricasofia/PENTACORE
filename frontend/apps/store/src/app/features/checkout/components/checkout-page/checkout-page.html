@@ -1,405 +1,510 @@
 <div class="checkout-page-container">
-  <div class="content-wrapper">
-    <div class="page-header">
-      <p-button icon="pi pi-angle-left" (click)="navigateToPreviousPage()" (keydown.enter)="navigateToPreviousPage()"
-  (keydown.space)="navigateToPreviousPage()" variant="text" [rounded]="true" aria-label="Go back to cart"/>
-      <h1>Checkout</h1>
-    </div>
+  <!-- Main Checkout Content -->
+  @if (cartStore.items().length > 0 || checkoutStatus()) {
+    <div class="content-wrapper" [class.blur-content]="checkoutStatus()">
+      <div class="page-header">
+        <p-button icon="pi pi-angle-left" (click)="navigateToPreviousPage()" (keydown.enter)="navigateToPreviousPage()"
+          (keydown.space)="navigateToPreviousPage()" variant="text" [rounded]="true" aria-label="Go back to cart"/>
+        <h1>Checkout</h1>
+      </div>
 
-    <div class="main-layout">
-      <div class="left-section">
-        <div class="card shipping-card">
-          <div class="card-header-row mb-3">
-            <span class="card-title">Shipping Information</span>
-          </div>
-          <div class="card-content">
-            <div class="user-name mb-3">{{ userName() }}</div>
-
-            <div class="input-group mb-3">
-              <label for="company">Company Name</label>
-              <input
-                id="company"
-                pInputText
-                type="text"
-                [ngModel]="userCompany()"
-                (ngModelChange)="userCompanyOverride.set($event)"
-                placeholder="Enter company name"
-              />
+      <div class="main-layout">
+        <!-- ... existing layout content ... -->
+        <div class="left-section">
+          <div class="card shipping-card">
+            <div class="card-header-row mb-3">
+              <span class="card-title">Shipping Information</span>
             </div>
+            <div class="card-content">
+              <div class="user-name mb-3">{{ userName() }}</div>
 
-            <div class="input-group mb-4">
-              <label for="address">Address</label>
-              <input
-                id="address"
-                pInputText
-                type="text"
-                [ngModel]="userAddress()"
-                placeholder="Select or add a shipping address"
-                readonly
-              />
-              <small class="text-500">Auto-filled from your default shipping address when available.</small>
-            </div>
-
-            <div class="input-group mb-3">
-              <label for="saved-address">Saved Addresses</label>
-              <p-select
-                id="saved-address"
-                [options]="addressOptions()"
-                [(ngModel)]="selectedAddress"
-                (ngModelChange)="selectAddress($event)"
-                optionLabel="label"
-                optionValue="value"
-                dataKey="id"
-                placeholder="Select a saved address"
-                [filter]="true"
-                filterBy="label"
-                class="w-full"
-                appendTo="body"
-                scrollHeight="220px"
-              />
-              @if (selectedAddress() && !isDefaultAddress(selectedAddress()!)) {
-                <p-button
-                  [text]="true"
-                  size="small"
-                  class="p-0 mt-2"
-                  label="Set selected as default"
-                  [loading]="checkoutStore.isSettingDefaultAddress()"
-                  [disabled]="checkoutStore.isSettingDefaultAddress()"
-                  (click)="setAddressAsDefault(selectedAddress()!)"
+              <div class="input-group mb-3">
+                <label for="company">Company Name</label>
+                <input
+                  id="company"
+                  pInputText
+                  type="text"
+                  [ngModel]="userCompany()"
+                  (ngModelChange)="userCompanyOverride.set($event)"
+                  placeholder="Enter company name"
                 />
-              }
-            </div>
+              </div>
 
-            @if (!showNewAddressForm()) {
-              <p-button
-                [outlined]="true"
-                severity="secondary"
-                (click)="openNewAddressForm()"
-                class="w-full mb-4"
-                label="Add New Address"
-              />
-            }
+              <div class="input-group mb-4">
+                <label for="address">Address</label>
+                <input
+                  id="address"
+                  pInputText
+                  type="text"
+                  [ngModel]="userAddress()"
+                  placeholder="Select or add a shipping address"
+                  readonly
+                />
+                <small class="text-500">Auto-filled from your default shipping address when available.</small>
+              </div>
 
-            @if (showNewAddressForm()) {
-              <div class="inline-address-form mb-4" role="group" aria-labelledby="new-address-heading">
-                <div id="new-address-heading" class="inline-address-form__heading">New Shipping Address</div>
-                <div class="input-group">
-                  <label for="new-address-line">Address Line <span class="text-red-500">*</span></label>
-                  <input
-                    id="new-address-line"
-                    pInputText
-                    type="text"
-                    [ngModel]="newAddress().addressLine"
-                    (ngModelChange)="updateNewAddressField('addressLine', $event)"
-                    placeholder="e.g. Block 5, Lot 12, Sunrise Village"
-                    class="w-full"
-                    [attr.aria-invalid]="isAddressLineInvalid()"
-                    aria-describedby="new-address-line-hint new-address-line-error"
-                  />
-                  <small id="new-address-line-hint" class="field-hint">Required. Include house/building and street details.</small>
-                  @if (isAddressLineInvalid()) {
-                    <small id="new-address-line-error" class="field-error" role="alert">Address line is required.</small>
-                  }
-                </div>
-
-                <div class="input-group">
-                  <label for="new-province">Province <span class="text-400">(Optional)</span></label>
-                  <p-select
-                    id="new-province"
-                    [options]="provinces()"
-                    [ngModel]="newAddress().province"
-                    (ngModelChange)="onProvinceChange($event)"
-                    optionLabel="name"
-                    placeholder="Select Province (optional)"
-                    [filter]="true"
-                    filterBy="name"
-                    [showClear]="true"
-                    [loading]="isLoadingProvinces()"
-                    class="w-full"
-                    appendTo="body"
-                    scrollHeight="220px"
-                  />
-                </div>
-
-                <div class="input-group">
-                  <label for="new-city">City / Municipality <span class="text-red-500">*</span></label>
-                  <p-select
-                    id="new-city"
-                    [options]="citiesMunicipalities()"
-                    [ngModel]="newAddress().cityMunicipality"
-                    (ngModelChange)="onCityChange($event)"
-                    optionLabel="name"
-                    placeholder="Select City/Municipality"
-                    [filter]="true"
-                    filterBy="name"
-                    [loading]="isLoadingCities()"
-                    class="w-full"
-                    [showClear]="true"
-                    [invalid]="isCityMunicipalityInvalid()"
-                    appendTo="body"
-                    scrollHeight="220px"
-                    aria-describedby="new-city-hint new-city-error"
-                  />
-                  <small id="new-city-hint" class="field-hint">Required. Choose city or municipality to continue.</small>
-                  @if (isCityMunicipalityInvalid()) {
-                    <small id="new-city-error" class="field-error" role="alert">City or municipality is required.</small>
-                  }
-                </div>
-
-                <div class="set-default-row">
-                  <input
-                    id="new-address-default"
-                    type="checkbox"
-                    [ngModel]="setNewAddressAsDefault()"
-                    (ngModelChange)="setNewAddressAsDefault.set(!!$event)"
-                  />
-                  <label for="new-address-default">Set this as my default shipping address</label>
-                </div>
-
-                <div class="form-actions">
+              <div class="input-group mb-3">
+                <label for="saved-address">Saved Addresses</label>
+                <p-select
+                  id="saved-address"
+                  [options]="addressOptions()"
+                  [(ngModel)]="selectedAddress"
+                  (ngModelChange)="selectAddress($event)"
+                  optionLabel="label"
+                  optionValue="value"
+                  dataKey="id"
+                  placeholder="Select a saved address"
+                  [filter]="true"
+                  filterBy="label"
+                  class="w-full"
+                  appendTo="body"
+                  scrollHeight="220px"
+                />
+                @if (selectedAddress() && !isDefaultAddress(selectedAddress()!)) {
                   <p-button
-                    [outlined]="true"
-                    severity="secondary"
-                    (click)="closeNewAddressForm()"
-                    class="flex-1"
-                    label="Cancel"
+                    [text]="true"
+                    size="small"
+                    class="p-0 mt-2"
+                    label="Set selected as default"
+                    [loading]="checkoutStore.isSettingDefaultAddress()"
+                    [disabled]="checkoutStore.isSettingDefaultAddress()"
+                    (click)="setAddressAsDefault(selectedAddress()!)"
                   />
-                  <p-button
-                    [disabled]="!canSaveAddress || checkoutStore.isSavingAddress()"
-                    [loading]="checkoutStore.isSavingAddress()"
-                    (click)="saveNewAddress()"
-                    class="flex-1"
-                    label="Save Address"
-                  />
-                </div>
-                @if (checkoutStore.error()) {
-                  <small class="field-error" role="alert">{{ checkoutStore.error() }}</small>
                 }
               </div>
-            }
 
-            <div class="contact-info flex gap-4 mb-4">
-              <div class="input-group flex-1">
-                <label for="email">Email</label>
-                <input id="email" pInputText type="email" [ngModel]="userEmail()" (ngModelChange)="userEmail.set($event)" placeholder="Email"/>
-              </div>
-              <div class="input-group flex-1">
-                <label for="phone">Phone</label>
-                <input id="phone" pInputText type="tel" [ngModel]="userPhone()" (ngModelChange)="userPhone.set($event)" placeholder="Phone"/>
-              </div>
-            </div>
+              @if (!showNewAddressForm()) {
+                <p-button
+                  [outlined]="true"
+                  severity="secondary"
+                  (click)="openNewAddressForm()"
+                  class="w-full mb-4"
+                  label="Add New Address"
+                />
+              }
 
-            <div class="nested-sections">
-              <div class="nested-box mb-3">
-                <div class="box-header">
-                  <span class="box-label">Delivery Method</span>
-                  <p-button [outlined]="true" severity="secondary" (click)="onChangeFulfillment()" label="Change"/>
-                </div>
-                <div class="box-content">
-                  <div class="box-detail flex align-items-center gap-2">
-                    {{ fulfillment.method }}
-                  @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
-                      <span class="status-pill" [class]="fulfillmentStatusClass()">
-                          {{ fulfillmentStatusLabel() }}
-                      </span>
-                  }
-                  </div>
-                  @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
-                    <div class="box-detail font-bold mt-2">
-                        <i class="pi pi-building mr-1"></i>
-                        {{ checkoutStore.selectedWarehouse()?.name }}
-                    </div>
-                    <div class="box-subtext">
-                        {{ checkoutStore.selectedWarehouse()?.address?.cityMunicipality }}, {{ checkoutStore.selectedWarehouse()?.address?.province }}
-                    </div>
-                  } @else {
-                    <div class="box-subtext">Charge: ₱ {{ fulfillment.charge | number: '1.2-2' }}</div>
-                  }
-                </div>
-
-              </div>
-
-              <div class="nested-box">
-                <div class="box-header">
-                  <span class="box-label">Payment Method</span>
-                </div>
-                <div class="payment-selector">
-                  <!-- Category tabs -->
-                  <div class="payment-type-tabs" role="tablist" aria-label="Payment method categories">
-                    @for (group of paymentGroups; track group.type) {
-                      <button
-                        class="payment-type-tab"
-                        [class.active]="selectedPaymentType() === group.type"
-                        (click)="selectPaymentType(group.type)"
-                        [attr.aria-selected]="selectedPaymentType() === group.type"
-                        role="tab"
-                        [id]="'tab-' + group.type"
-                      >
-                        <i [class]="group.icon" class="mr-1"></i>
-                        {{ group.label }}
-                      </button>
+              @if (showNewAddressForm()) {
+                <div class="inline-address-form mb-4" role="group" aria-labelledby="new-address-heading">
+                  <div id="new-address-heading" class="inline-address-form__heading">New Shipping Address</div>
+                  <div class="input-group">
+                    <label for="new-address-line">Address Line <span class="text-red-500">*</span></label>
+                    <input
+                      id="new-address-line"
+                      pInputText
+                      type="text"
+                      [ngModel]="newAddress().addressLine"
+                      (ngModelChange)="updateNewAddressField('addressLine', $event)"
+                      placeholder="e.g. Block 5, Lot 12, Sunrise Village"
+                      class="w-full"
+                      [attr.aria-invalid]="isAddressLineInvalid()"
+                      aria-describedby="new-address-line-hint new-address-line-error"
+                    />
+                    <small id="new-address-line-hint" class="field-hint">Required. Include house/building and street details.</small>
+                    @if (isAddressLineInvalid()) {
+                      <small id="new-address-line-error" class="field-error" role="alert">Address line is required.</small>
                     }
                   </div>
 
-                  <!-- Payment information -->
-                  @if (selectedPaymentType() === 'PENTACORE_WALLET') {
-                    <div class="payment-cash-info wallet-info">
-                      <i class="pi pi-wallet text-primary mr-2"></i>
-                      <span>
-                        Available Balance: <strong>₱ {{ walletBalance() | number: '1.2-2' }}</strong>.
-                        @if (walletBalance() < total) {
-                          <span class="text-red-500 ml-1">Insufficient balance. Please top up first.</span>
-                        } @else {
-                          Your balance will be deducted instantly upon checkout.
-                        }
-                      </span>
-                    </div>
-                  } @else {
-                    <div class="payment-cash-info">
-                      <i class="pi pi-info-circle text-primary mr-2"></i>
-                      <span>Select a payment channel below. Your payment will be processed via Xendit and queued for staff confirmation.</span>
-                    </div>
-                  }
+                  <div class="input-group">
+                    <label for="new-province">Province <span class="text-400">(Optional)</span></label>
+                    <p-select
+                      id="new-province"
+                      [options]="provinces()"
+                      [ngModel]="newAddress().province"
+                      (ngModelChange)="onProvinceChange($event)"
+                      optionLabel="name"
+                      placeholder="Select Province (optional)"
+                      [filter]="true"
+                      filterBy="name"
+                      [showClear]="true"
+                      [loading]="isLoadingProvinces()"
+                      class="w-full"
+                      appendTo="body"
+                      scrollHeight="220px"
+                    />
+                  </div>
 
-                  <!-- Channel grid for digital payments -->
-                  @if (activePaymentGroup && activePaymentGroup.channels.length > 0 && selectedPaymentType() !== 'PENTACORE_WALLET') {
-                    <div class="payment-channel-grid" role="group" [attr.aria-label]="activePaymentGroup.label + ' options'">
-                      @for (ch of activePaymentGroup.channels; track ch.code) {
+                  <div class="input-group">
+                    <label for="new-city">City / Municipality <span class="text-red-500">*</span></label>
+                    <p-select
+                      id="new-city"
+                      [options]="citiesMunicipalities()"
+                      [ngModel]="newAddress().cityMunicipality"
+                      (ngModelChange)="onCityChange($event)"
+                      optionLabel="name"
+                      placeholder="Select City/Municipality"
+                      [filter]="true"
+                      filterBy="name"
+                      [loading]="isLoadingCities()"
+                      class="w-full"
+                      [showClear]="true"
+                      [invalid]="isCityMunicipalityInvalid()"
+                      appendTo="body"
+                      scrollHeight="220px"
+                      aria-describedby="new-city-hint new-city-error"
+                    />
+                    <small id="new-city-hint" class="field-hint">Required. Choose city or municipality to continue.</small>
+                    @if (isCityMunicipalityInvalid()) {
+                      <small id="new-city-error" class="field-error" role="alert">City or municipality is required.</small>
+                    }
+                  </div>
+
+                  <div class="set-default-row">
+                    <input
+                      id="new-address-default"
+                      type="checkbox"
+                      [ngModel]="setNewAddressAsDefault()"
+                      (ngModelChange)="setNewAddressAsDefault.set(!!$event)"
+                    />
+                    <label for="new-address-default">Set this as my default shipping address</label>
+                  </div>
+
+                  <div class="form-actions">
+                    <p-button
+                      [outlined]="true"
+                      severity="secondary"
+                      (click)="closeNewAddressForm()"
+                      class="flex-1"
+                      label="Cancel"
+                    />
+                    <p-button
+                      [disabled]="!canSaveAddress || checkoutStore.isSavingAddress()"
+                      [loading]="checkoutStore.isSavingAddress()"
+                      (click)="saveNewAddress()"
+                      class="flex-1"
+                      label="Save Address"
+                    />
+                  </div>
+                  @if (checkoutStore.error()) {
+                    <small class="field-error" role="alert">{{ checkoutStore.error() }}</small>
+                  }
+                </div>
+              }
+
+              <div class="contact-info flex gap-4 mb-4">
+                <div class="input-group flex-1">
+                  <label for="email">Email</label>
+                  <input id="email" pInputText type="email" [ngModel]="userEmail()" (ngModelChange)="userEmail.set($event)" placeholder="Email"/>
+                </div>
+                <div class="input-group flex-1">
+                  <label for="phone">Phone</label>
+                  <input id="phone" pInputText type="tel" [ngModel]="userPhone()" (ngModelChange)="userPhone.set($event)" placeholder="Phone"/>
+                </div>
+              </div>
+
+              <div class="nested-sections">
+                <div class="nested-box mb-3">
+                  <div class="box-header">
+                    <span class="box-label">Delivery Method</span>
+                    <p-button [outlined]="true" severity="secondary" (click)="onChangeFulfillment()" label="Change"/>
+                  </div>
+                  <div class="box-content">
+                    <div class="box-detail flex align-items-center gap-2">
+                      {{ fulfillment().method }}
+                    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
+                        <span class="status-pill" [class]="fulfillmentStatusClass()">
+                            {{ fulfillmentStatusLabel() }}
+                        </span>
+                    }
+                    </div>
+                    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
+                      <div class="box-detail font-bold mt-2">
+                          <i class="pi pi-building mr-1"></i>
+                          {{ checkoutStore.selectedWarehouse()?.name }}
+                      </div>
+                      <div class="box-subtext">
+                          {{ checkoutStore.selectedWarehouse()?.address?.cityMunicipality }}, {{ checkoutStore.selectedWarehouse()?.address?.province }}
+                      </div>
+                    } @else {
+                      <div class="box-subtext">Charge: ₱ {{ fulfillment().charge | number: '1.2-2' }}</div>
+                    }
+                  </div>
+
+                </div>
+
+                <div class="nested-box">
+                  <div class="box-header">
+                    <span class="box-label">Payment Method</span>
+                  </div>
+                  <div class="payment-selector">
+                    <!-- Category tabs -->
+                    <div class="payment-type-tabs" role="tablist" aria-label="Payment method categories">
+                      @for (group of paymentGroups; track group.type) {
                         <button
-                          class="payment-channel-btn"
-                          [class.active]="selectedChannel()?.code === ch.code"
-                          [class.disabled]="isChannelDisabled(ch)"
-                          (click)="selectChannel(ch)"
-                          [attr.aria-pressed]="selectedChannel()?.code === ch.code"
-                          [attr.aria-label]="'Pay with ' + ch.label"
-                          [id]="'channel-' + ch.code"
-                          [pTooltip]="getChannelTooltip(ch)"
-                          tooltipPosition="top"
-                          [disabled]="isChannelDisabled(ch)"
+                          class="payment-type-tab"
+                          [class.active]="selectedPaymentType() === group.type"
+                          (click)="selectPaymentType(group.type)"
+                          [attr.aria-selected]="selectedPaymentType() === group.type"
+                          role="tab"
+                          [id]="'tab-' + group.type"
                         >
-                          <span class="channel-name" [class.text-gray-400]="isChannelDisabled(ch)">{{ ch.label }}</span>
-                          @if (selectedChannel()?.code === ch.code) {
-                            <i class="pi pi-check-circle channel-checked"></i>
-                          }
+                          <i [class]="group.icon" class="mr-1"></i>
+                          {{ group.label }}
                         </button>
                       }
                     </div>
-                    @if (activePaymentGroup && !selectedChannel()) {
-                      <small class="text-red-400 mt-1 block">Please select a specific {{ activePaymentGroup.label }} channel to proceed.</small>
+
+                    <!-- Payment information -->
+                    @if (selectedPaymentType() === 'PENTACORE_WALLET') {
+                      <div class="payment-cash-info wallet-info">
+                        <i class="pi pi-wallet text-primary mr-2"></i>
+                        <span>
+                          Available Balance: <strong>₱ {{ walletBalance() | number: '1.2-2' }}</strong>.
+                          @if (walletBalance() < total) {
+                            <span class="text-red-500 ml-1">Insufficient balance. Please top up first.</span>
+                          } @else {
+                            Your balance will be deducted instantly upon checkout.
+                          }
+                        </span>
+                      </div>
+                    } @else {
+                      <div class="payment-cash-info">
+                        <i class="pi pi-info-circle text-primary mr-2"></i>
+                        <span>Select a payment channel below. Your payment will be processed via Xendit and queued for staff confirmation.</span>
+                      </div>
                     }
-                  }
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        @for (item of items(); track item.id) {
-          <div class="card product-card">
-            <div class="product-layout">
-              <div class="product-img">
-                <img
-                  [ngSrc]="item.image"
-                  [alt]="item.name"
-                  width="110"
-                  height="90"
-                  (error)="$any($event.target).src = 'https://placehold.co/100x100/png'"
-                />
-              </div>
-              <div class="product-details">
-                <div class="details-header">
-                  <span class="product-name">{{ item.name }}</span>
-                  <span class="product-price">Php {{ item.price | number: '1.2-2' }}</span>
-                </div>
-
-                <div class="specs-container">
-                  @for (spec of item.specs; track spec.label) {
-                    <div class="spec-item">
-                      <span class="spec-label">{{ spec.label }}</span>
-                      <span class="spec-value">{{ spec.val }}</span>
-                    </div>
-                  }
-                </div>
-
-                <div class="actions-row">
-                  <div class="stepper-control">
-                    <button (click)="updateQty(item, -1)">-</button>
-                    <span>{{ item.qty }}</span>
-                    <button (click)="updateQty(item, 1)">+</button>
+                    <!-- Channel grid for digital payments -->
+                    @if (activePaymentGroup && activePaymentGroup.channels.length > 0 && selectedPaymentType() !== 'PENTACORE_WALLET') {
+                      <div class="payment-channel-grid" role="group" [attr.aria-label]="activePaymentGroup.label + ' options'">
+                        @for (ch of activePaymentGroup.channels; track ch.code) {
+                          <button
+                            class="payment-channel-btn"
+                            [class.active]="selectedChannel()?.code === ch.code"
+                            [class.disabled]="isChannelDisabled(ch)"
+                            (click)="selectChannel(ch)"
+                            [attr.aria-pressed]="selectedChannel()?.code === ch.code"
+                            [attr.aria-label]="'Pay with ' + ch.label"
+                            [id]="'channel-' + ch.code"
+                            [pTooltip]="getChannelTooltip(ch)"
+                            tooltipPosition="top"
+                            [disabled]="isChannelDisabled(ch)"
+                          >
+                            <span class="channel-name" [class.text-gray-400]="isChannelDisabled(ch)">{{ ch.label }}</span>
+                            @if (selectedChannel()?.code === ch.code) {
+                              <i class="pi pi-check-circle channel-checked"></i>
+                            }
+                          </button>
+                        }
+                      </div>
+                      @if (activePaymentGroup && !selectedChannel()) {
+                        <small class="text-red-400 mt-1 block">Please select a specific {{ activePaymentGroup.label }} channel to proceed.</small>
+                      }
+                    }
                   </div>
                 </div>
-
-                @if (item.warning) {
-                  <div class="alert-box"><i class="pi pi-info-circle"></i> {{ item.warning }}</div>
-                }
               </div>
             </div>
           </div>
-        }
-      </div>
 
-      <div class="right-section">
-        @if (activePromo) {
-          <div class="coupon-item active-style mb-3">
-            <div class="coupon-body">
-              <div class="row-header">
-                <span class="coupon-code">{{ activePromo.code }}</span>
-                <span class="discount-text">{{ activePromo.label }}</span>
+          @for (item of items(); track item.id) {
+            <div class="card product-card">
+              <div class="product-layout">
+                <div class="product-img">
+                  <img
+                    [ngSrc]="item.image"
+                    [alt]="item.name"
+                    width="110"
+                    height="90"
+                    (error)="$any($event.target).src = 'https://placehold.co/100x100/png'"
+                  />
+                </div>
+                <div class="product-details">
+                  <div class="details-header">
+                    <span class="product-name">{{ item.name }}</span>
+                    <span class="product-price">Php {{ item.price | number: '1.2-2' }}</span>
+                  </div>
+
+                  <div class="specs-container">
+                    @for (spec of item.specs; track spec.label) {
+                      <div class="spec-item">
+                        <span class="spec-label">{{ spec.label }}</span>
+                        <span class="spec-value">{{ spec.val }}</span>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="actions-row">
+                    <div class="stepper-control">
+                      <button (click)="updateQty(item, -1)">-</button>
+                      <span>{{ item.qty }}</span>
+                      <button (click)="updateQty(item, 1)">+</button>
+                    </div>
+                  </div>
+
+                  @if (item.warning) {
+                    <div class="alert-box"><i class="pi pi-info-circle"></i> {{ item.warning }}</div>
+                  }
+                </div>
               </div>
-              <p class="sub-detail">Min. Purchase: ₱ {{ activePromo.minimumPurchaseAmount | number:'1.2-2' }}</p>
-              <p class="sub-detail">Valid Until: {{ activePromo.validUntil }}</p>
             </div>
-            <button class="side-btn" (click)="onChangePromo()">CHANGE</button>
-          </div>
-        }
+          }
+        </div>
 
-        <div class="card summary-card">
-          <div class="summary-header">
-            <h3 class="summary-title">Order Summary</h3>
-          </div>
-          <div class="summary-content">
-            <div class="summary-row">
-              <span>Subtotal ({{ items().length }} items)</span>
-              <span class="val">₱ {{ subtotal | number: '1.2-2' }}</span>
-            </div>
-            <div class="summary-row">
-              <span>Discount</span>
-              <span class="val">-</span>
-            </div>
-            <div class="summary-row">
-              <span>Delivery Charge</span>
-              <span class="val">₱ {{ fulfillment.charge | number: '1.2-2' }}</span>
-            </div>
-
-            <p-divider type="solid"/>
-
-
-            <div class="total-row">
-              <span class="total">Total</span>
-              <span class="total-val">₱ {{ total | number: '1.2-2' }}</span>
-            </div>
-
-            <p-button
-              severity="primary"
-              [rounded]="true"
-              (click)="onProceed()"
-              [loading]="checkoutStore.isSubmitting()"
-              [disabled]="isCheckoutIncomplete() || checkoutStore.isSubmitting()"
-              [label]="checkoutStore.isSubmitting() ? 'Processing...' : 'Proceed with Purchase'"
-            />
-
-            @if (isCheckoutIncomplete()) {
-              <div class="validation-error text-red-500 mt-2 text-center text-xs">
-                  <i class="pi pi-exclamation-circle mr-1"></i>
-                  {{ validationMessage() }}
+        <div class="right-section">
+          @if (activePromo) {
+            <div class="coupon-item active-style mb-3">
+              <div class="coupon-body">
+                <div class="row-header">
+                  <span class="coupon-code">{{ activePromo.code }}</span>
+                  <span class="discount-text">{{ activePromo.label }}</span>
+                </div>
+                <p class="sub-detail">Min. Purchase: ₱ {{ activePromo.minimumPurchaseAmount | number:'1.2-2' }}</p>
+                <p class="sub-detail">Valid Until: {{ activePromo.validUntil }}</p>
               </div>
-            }
+              <button class="side-btn" (click)="onChangePromo()">CHANGE</button>
+            </div>
+          }
+
+          <div class="card summary-card">
+            <div class="summary-header">
+              <h3 class="summary-title">Order Summary</h3>
+            </div>
+            <div class="summary-content">
+              <div class="summary-row">
+                <span>Subtotal ({{ items().length }} items)</span>
+                <span class="val">₱ {{ subtotal | number: '1.2-2' }}</span>
+              </div>
+              <div class="summary-row">
+                <span>Discount</span>
+                <span class="val">-</span>
+              </div>
+              <div class="summary-row">
+                <span>Delivery Charge</span>
+                <span class="val">₱ {{ fulfillment().charge | number: '1.2-2' }}</span>
+              </div>
+
+              <p-divider type="solid"/>
+
+
+              <div class="total-row">
+                <span class="total">Total</span>
+                <span class="total-val">₱ {{ total | number: '1.2-2' }}</span>
+              </div>
+
+              <p-button
+                severity="primary"
+                [rounded]="true"
+                (click)="onProceed()"
+                [loading]="checkoutStore.isSubmitting()"
+                [disabled]="isCheckoutIncomplete() || checkoutStore.isSubmitting()"
+                [label]="checkoutStore.isSubmitting() ? 'Processing...' : 'Proceed with Purchase'"
+              />
+
+              @if (isCheckoutIncomplete()) {
+                <div class="validation-error text-red-500 mt-2 text-center text-xs">
+                    <i class="pi pi-exclamation-circle mr-1"></i>
+                    {{ validationMessage() }}
+                </div>
+              }
+            </div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  } @else {
+    <div class="empty-cart-view">
+      <div class="empty-content">
+        <i class="pi pi-shopping-cart text-6xl text-300 mb-4"></i>
+        <h2>Your cart is empty</h2>
+        <p>Looks like you haven't added anything to your cart yet.</p>
+        <p-button label="Start Shopping" routerLink="/" [rounded]="true" icon="pi pi-shopping-bag" />
+      </div>
+    </div>
+  }
 </div>
-</div>
+
+<!-- Status Modal -->
+<p-dialog 
+  [visible]="statusVisible()" 
+  [modal]="true" 
+  [closable]="checkoutStatus() !== 'success'" 
+  [dismissableMask]="checkoutStatus() !== 'success'"
+  [showHeader]="false"
+  [style]="{width: '100%', maxWidth: '500px'}"
+  (onHide)="resetCheckoutStatus()"
+  styleClass="status-dialog"
+>
+  @if (checkoutStatus() === 'success') {
+    <div class="status-view success-view">
+      <div class="status-card">
+        <div class="status-icon-wrapper">
+          <i class="pi pi-check-circle success-icon"></i>
+        </div>
+        <h1 class="status-title">Order Successful!</h1>
+        <p class="status-message">
+          Thank you for shopping with us. Your order has been placed and is now being processed.
+          A confirmation email will be sent to <strong>{{ userEmail() }}</strong> shortly.
+        </p>
+
+        <div class="order-summary-box">
+          <div class="summary-item">
+            <span>Order Reference:</span>
+            <span class="font-bold">#{{ orderId() || 'N/A' }}</span>
+          </div>
+          <div class="summary-item">
+            <span>Amount Paid:</span>
+            <span class="font-bold">₱ {{ (lastOrder()?.totalAmount || total) | number: '1.2-2' }}</span>
+          </div>
+        </div>
+
+        <div class="status-actions">
+          <p-button
+            label="View Order Details"
+            [routerLink]="['/account/orders', orderId(), 'details']"
+            severity="primary"
+            [rounded]="true"
+            icon="pi pi-list"
+          />
+          <p-button
+            label="Continue Shopping"
+            routerLink="/"
+            [outlined]="true"
+            severity="secondary"
+            [rounded]="true"
+            icon="pi pi-shopping-bag"
+          />
+        </div>
+      </div>
+    </div>
+  } @else if (checkoutStatus()) {
+    <div class="status-view failure-view">
+      <div class="status-card">
+        <div class="status-icon-wrapper">
+          <i class="pi pi-exclamation-triangle failure-icon"></i>
+        </div>
+        <h1 class="status-title">
+          {{ checkoutStatus() === 'cancel' ? 'Payment Cancelled' : 'Payment Failed' }}
+        </h1>
+        <p class="status-message">
+          @if (checkoutStatus() === 'cancel') {
+            You have cancelled the payment process. If you encountered an issue, please try a different payment method.
+          } @else {
+            We were unable to process your payment. Please verify your details or try again with a different payment method.
+          }
+        </p>
+
+        <div class="status-actions">
+          <p-button
+            label="Try Again"
+            (click)="resetCheckoutStatus()"
+            severity="primary"
+            [rounded]="true"
+            icon="pi pi-refresh"
+          />
+          <p-button
+            label="Back to Cart"
+            routerLink="/cart"
+            [outlined]="true"
+            severity="secondary"
+            [rounded]="true"
+            icon="pi pi-shopping-cart"
+          />
+        </div>
+      </div>
+    </div>
+  }
+</p-dialog>
 
 <p-dialog header="Delivery & Warehouse" [(visible)]="showFulfillmentDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '580px'}">
   <div class="dialog-inner">

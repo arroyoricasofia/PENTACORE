@@ -370,9 +370,9 @@ export class CustomerOrdersService {
             ewallet: {
               channelCode: data.channelCode as EWalletChannelCode,
               channelProperties: {
-                successReturnUrl: `${frontendUrl}/account/orders`,
-                failureReturnUrl: `${frontendUrl}/checkout`,
-                cancelReturnUrl: `${frontendUrl}/checkout`,
+                successReturnUrl: `${frontendUrl}/checkout?status=success&orderId=${createdOrder.id}`,
+                failureReturnUrl: `${frontendUrl}/checkout?status=failure&orderId=${createdOrder.id}`,
+                cancelReturnUrl: `${frontendUrl}/checkout?status=cancel&orderId=${createdOrder.id}`,
               },
             },
           }
@@ -405,8 +405,8 @@ export class CustomerOrdersService {
             directDebit: {
               channelCode: data.channelCode as DirectDebitChannelCode,
               channelProperties: {
-                successReturnUrl: `${frontendUrl}/orders`,
-                failureReturnUrl: `${frontendUrl}/checkout`,
+                successReturnUrl: `${frontendUrl}/checkout?status=success&orderId=${createdOrder.id}`,
+                failureReturnUrl: `${frontendUrl}/checkout?status=failure&orderId=${createdOrder.id}`,
               },
             },
           }
@@ -424,8 +424,8 @@ export class CustomerOrdersService {
             reusability: PaymentMethodReusability.ONE_TIME_USE,
             card: {
               channelProperties: {
-                successReturnUrl: `${frontendUrl}/orders`,
-                failureReturnUrl: `${frontendUrl}/checkout`,
+                successReturnUrl: `${frontendUrl}/checkout?status=success&orderId=${createdOrder.id}`,
+                failureReturnUrl: `${frontendUrl}/checkout?status=failure&orderId=${createdOrder.id}`,
               },
             },
           }

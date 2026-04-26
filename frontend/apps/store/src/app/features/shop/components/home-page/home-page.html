@@ -182,10 +182,19 @@
                   }
                 </div>
 
-                <div class="variant-btn">
+                <div class="card-actions">
                   <p-button
-                    label="Choose Variant"
+                    label="Add to Cart"
                     [outlined]="true"
+                    size="small"
+                    icon="pi pi-shopping-cart"
+                    (onClick)="openVariantModal(product); $event.stopPropagation()"
+                  />
+                  <p-button
+                    label="Buy Now"
+                    severity="primary"
+                    size="small"
+                    icon="pi pi-bolt"
                     (onClick)="openVariantModal(product); $event.stopPropagation()"
                   />
                 </div>
@@ -251,10 +260,19 @@
                     <span>Available for order</span>
                   </div>
 
-                  <div class="variant-btn">
+                  <div class="card-actions">
                     <p-button
-                      label="Choose Variant"
+                      label="Add to Cart"
                       [outlined]="true"
+                      size="small"
+                      icon="pi pi-shopping-cart"
+                      (onClick)="openVariantModal(product); $event.stopPropagation()"
+                    />
+                    <p-button
+                      label="Buy Now"
+                      severity="primary"
+                      size="small"
+                      icon="pi pi-bolt"
                       (onClick)="openVariantModal(product); $event.stopPropagation()"
                     />
                   </div>

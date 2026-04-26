@@ -1,8 +1,8 @@
-import { Component, computed, effect, inject, linkedSignal, OnInit, signal, untracked } from '@angular/core';
-import { CommonModule, Location, NgOptimizedImage } from '@angular/common';
+import { Component, computed, effect, inject, linkedSignal, OnInit, PLATFORM_ID, signal, untracked } from '@angular/core';
+import { CommonModule, isPlatformBrowser, Location, NgOptimizedImage } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
@@ -17,9 +17,10 @@ import { SelectModule } from 'primeng/select';
 import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { Address, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
+import { Address, CustomerOrder, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
+import { OrdersApiService } from '../../../orders/services/orders-api.service';
 
 export interface XenditPaymentChannel {
   label: string;
@@ -93,7 +94,8 @@ export interface PaymentMethodProp {
     TooltipModule,
     InputTextModule,
     SelectModule,
-    NgOptimizedImage
+    NgOptimizedImage,
+    RouterModule
   ],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -102,9 +104,42 @@ export class CheckoutPage implements OnInit {
   private titleService = inject(Title);
   private location = inject(Location);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private platformId = inject(PLATFORM_ID);
+
+  checkoutStatus = signal<'success' | 'failure' | 'cancel' | null>(null);
+  orderId = signal<string | null>(null);
+  statusVisible = computed(() => this.checkoutStatus() !== null);
+
+  ngOnInit(): void {
+    this.titleService.setTitle('Checkout');
+    this.captureDirectCheckoutItem();
+
+    if (isPlatformBrowser(this.platformId)) {
+      this.cleanupStaleDialogState();
+      setTimeout(() => this.cleanupStaleDialogState(), 0);
+      setTimeout(() => this.cleanupStaleDialogState(), 200);
+    }
+
+    this.route.queryParams.subscribe((params) => {
+      const status = params['status'];
+      if (status === 'success' || status === 'failure' || status === 'cancel') {
+        this.checkoutStatus.set(status);
+        if (status === 'success') {
+          this.cartStore.loadItems();
+        }
+      }
+      const orderId = params['orderId'];
+      if (orderId) {
+        this.orderId.set(orderId);
+      }
+    });
+  }
 
   protected cartStore = inject(CartStore);
   protected checkoutStore = inject(CheckoutStore);
+  private ordersApi = inject(OrdersApiService);
+  lastOrder = signal<CustomerOrder | null>(null);
   selectedAddress = this.checkoutStore.shippingAddress;
   private authService = inject(AuthService);
 
@@ -302,7 +337,6 @@ export class CheckoutPage implements OnInit {
     }))
   );
 
-  items = signal<CartItem[]>([]);
   private directCheckoutItem = signal<DirectCheckoutItem | null>(null);
   private readonly sourceItems = computed(() => {
     const directItem = this.directCheckoutItem();
@@ -330,11 +364,11 @@ export class CheckoutPage implements OnInit {
     return [];
   });
 
-  fulfillment: FulfillmentMethod = {
-    id: 'delivery',
-    method: 'Company Delivery',
-    charge: 150.0,
-  };
+  fulfillment = computed(() => ({
+    id: this.checkoutStore.fulfillmentMethod(),
+    method: this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP ? 'Store Pickup' : 'Company Delivery',
+    charge: this.checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY ? 150 : 0
+  }));
 
   activePromo = {
     code: 'MARINE10',
@@ -345,49 +379,6 @@ export class CheckoutPage implements OnInit {
   };
 
   constructor() {
-    effect(() => {
-      const checkoutItems = this.sourceItems();
-      const warehouse = this.checkoutStore.selectedWarehouse();
-
-      const updatedItems = checkoutItems.map(i => {
-        let warning = '';
-        if (warehouse) {
-            const variationStock = this.checkoutStore.variationStocks().find(v => v.id === i.variationId);
-            const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
-            const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
-
-            if (availableGood < i.qty) {
-                warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
-            }
-        }
-
-        return {
-          id: i.id,
-          productId: i.productId,
-          variationId: i.variationId,
-          name: i.name,
-          image: i.image || '',
-          price: i.price,
-          qty: i.qty,
-          specs: i.specs.map((s) => ({ label: s.label, val: s.val })),
-          warning: warning,
-          stock: 0
-        };
-      });
-
-      this.items.set(updatedItems);
-    });
-
-    effect(() => {
-        this.fulfillment = {
-            id: this.checkoutStore.fulfillmentMethod(),
-            method: this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP ? 'Store Pickup' : 'Company Delivery',
-            charge: this.checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY ? 150 : 0
-        };
-    });
-
-
-
     effect(() => {
         const user = this.authService.currentUser();
         if (user) {
@@ -430,18 +421,53 @@ export class CheckoutPage implements OnInit {
             );
         }
     });
+
+    effect(() => {
+        const id = this.orderId();
+        const loggedIn = this.authService.isLoggedIn();
+
+        if (id && loggedIn && isPlatformBrowser(this.platformId)) {
+            untracked(() => {
+                this.ordersApi.getOrder(id).subscribe({
+                    next: (order: CustomerOrder) => this.lastOrder.set(order),
+                    error: (err: unknown) => console.error('Failed to fetch order details:', err)
+                });
+            });
+        }
+    });
   }
 
-  ngOnInit() {
-    this.titleService.setTitle('Checkout');
-    this.captureDirectCheckoutItem();
-    this.cleanupStaleDialogState();
-    setTimeout(() => this.cleanupStaleDialogState(), 0);
-    setTimeout(() => this.cleanupStaleDialogState(), 200);
-    // Pre-fetch PSGC addresses quietly into the cache
-    this.loadProvinces();
-    this.loadAllCities();
-  }
+
+  items = computed(() => {
+    const checkoutItems = this.sourceItems();
+    const warehouse = this.checkoutStore.selectedWarehouse();
+
+    return checkoutItems.map(i => {
+      let warning = '';
+      if (warehouse) {
+          const variationStock = this.checkoutStore.variationStocks().find(v => v.id === i.variationId);
+          const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
+          const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
+
+          if (availableGood < i.qty) {
+              warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
+          }
+      }
+
+      return {
+        id: i.id,
+        productId: i.productId,
+        variationId: i.variationId,
+        name: i.name,
+        image: i.image || '',
+        price: i.price,
+        qty: i.qty,
+        specs: i.specs.map((s) => ({ label: s.label, val: s.val })),
+        warning: warning,
+        stock: 0
+      };
+    });
+  });
 
   navigateToPreviousPage() {
     this.location.back();
@@ -456,7 +482,7 @@ export class CheckoutPage implements OnInit {
   }
 
   get total(): number {
-    return this.subtotal - this.discountAmount + this.fulfillment.charge;
+    return this.subtotal - this.discountAmount + this.fulfillment().charge;
   }
 
   updateQty(item: { id: number }, delta: number) {
@@ -483,7 +509,9 @@ export class CheckoutPage implements OnInit {
   }
 
   onChangePromo() {
-    alert('Promo code management will be implemented soon.');
+    if (isPlatformBrowser(this.platformId)) {
+        alert('Promo code management will be implemented soon.');
+    }
   }
 
   selectAddress(address: Address) {
@@ -515,14 +543,18 @@ export class CheckoutPage implements OnInit {
   onProceed() {
     const selectedWarehouse = this.checkoutStore.selectedWarehouse();
     if (!selectedWarehouse) {
-        alert('Please select a fulfillment method and warehouse.');
+        if (isPlatformBrowser(this.platformId)) {
+            alert('Please select a fulfillment method and warehouse.');
+        }
         return;
     }
 
     const channel = this.selectedChannel();
 
     if (!channel) {
-        alert('Please select a specific payment channel to proceed.');
+        if (isPlatformBrowser(this.platformId)) {
+            alert('Please select a specific payment channel to proceed.');
+        }
         return;
     }
 
@@ -536,8 +568,8 @@ export class CheckoutPage implements OnInit {
         variationId: i.variationId,
         quantity: i.qty
       })),
-      customerEmail: this.userEmail(),
-      customerPhone: this.userPhone(),
+      customerEmail: this.userEmail() || undefined,
+      customerPhone: this.userPhone() || undefined,
       paymentMethodType: channel.type,
       ...(isWallet ? {} : { channelCode: channel.code }),
     };
@@ -579,6 +611,12 @@ export class CheckoutPage implements OnInit {
         return `This method supports up to ₱${(ch.maxLimit || 0).toLocaleString()}. Your total is ₱${this.total.toLocaleString()}.`;
     }
     return '';
+  }
+
+  resetCheckoutStatus() {
+    this.checkoutStatus.set(null);
+    this.orderId.set(null);
+    this.router.navigate(['/checkout'], { queryParams: {} });
   }
 
   get activePaymentGroup() {
@@ -716,6 +754,8 @@ export class CheckoutPage implements OnInit {
   }
 
   private captureDirectCheckoutItem(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
     const navigation = this.router.getCurrentNavigation();
     const fromNavigation = navigation?.extras.state?.['directCheckoutItem'] as DirectCheckoutItem | undefined;
     const fromHistory = history.state?.['directCheckoutItem'] as DirectCheckoutItem | undefined;
@@ -723,6 +763,10 @@ export class CheckoutPage implements OnInit {
   }
 
   private cleanupStaleDialogState(): void {
+    // If we are currently showing a status modal (success/failure/cancel),
+    // do NOT cleanup the dialog masks as it will remove the active modal's backdrop.
+    if (this.statusVisible()) return;
+
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
     document.documentElement.classList.remove('p-overflow-hidden');

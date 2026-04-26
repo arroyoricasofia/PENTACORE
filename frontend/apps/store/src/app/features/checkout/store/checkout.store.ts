@@ -1,4 +1,4 @@
-import { computed, inject } from '@angular/core';
+import { computed, inject, PLATFORM_ID } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -16,6 +16,7 @@ import { Address, CustomerProfile, DeliveryMethod, PaymentMethod, Variation, War
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Router } from '@angular/router';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
+import { isPlatformBrowser } from '@angular/common';
 
 export interface CheckoutState {
   shippingAddress: Address | null;
@@ -161,10 +162,9 @@ export const CheckoutStore = signalStore(
     setBillingAddress: (address: Address | null) => patchState(store, { billingAddress: address }),
     setPaymentMethod: (method: PaymentMethod | null) => patchState(store, { paymentMethod: method }),
     setSelectedWarehouse: (warehouse: Warehouse | null) => patchState(store, { selectedWarehouse: warehouse }),
-    setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items }),
-    reset: () => patchState(store, initialState)
+    setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items })
   })),
-  withMethods((store, checkoutApi = inject(CheckoutApi), userApi = inject(UserApi), router = inject(Router)) => ({
+  withMethods((store, checkoutApi = inject(CheckoutApi), userApi = inject(UserApi), router = inject(Router), platformId = inject(PLATFORM_ID)) => ({
     loadAddresses: rxMethod<string>(
       pipe(
         tap(() => patchState(store, { isLoadingAddresses: true })),
@@ -303,10 +303,10 @@ export const CheckoutStore = signalStore(
                             // If Xendit returned a payment URL, redirect the browser to the payment gateway.
                             const order = extractOrderResponse(res);
                             const paymentUrl = order?.paymentUrl;
-                            if (paymentUrl) {
+                            if (paymentUrl && isPlatformBrowser(platformId)) {
                                 window.location.href = paymentUrl;
-                            } else {
-                                router.navigate(['/account/orders']);
+                            } else if (!paymentUrl) {
+                                router.navigate(['/checkout'], { queryParams: { status: 'success', orderId: order.id } });
                             }
                         },
                         error: (err: unknown) => patchState(store, { error: (err as Error).message, isSubmitting: false })
