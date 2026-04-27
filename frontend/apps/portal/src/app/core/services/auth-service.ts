@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
 import { switchMap, tap } from 'rxjs'
-import {PermissionAction, User, UserType, WarehouseScope} from '@pentacore/models'
+import { PermissionAction, User, UserType, WarehouseScope } from '@pentacore/models'
 import { ChangePasswordRequest, LoginRequest } from '@pentacore/validators'
 import { AuthApiService } from '../../features/auth/services/auth-api'
 
@@ -58,14 +58,57 @@ export class AuthService {
 
   hasPermission(action: PermissionAction): boolean {
     const user = this._currentUser()
-    if (!user) return false
+    if (!user) {
+      return false
+    }
 
-    if (user.userType === UserType.ROOT) return true
+    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
+      return true
+    }
 
-    if (!user.roles) return false
+    if (user.accessContext?.permissions?.includes(action)) {
+      return true
+    }
+
+    if (!user.roles) {
+      return false
+    }
 
     return user.roles.some((role) =>
       role.permissions?.some((permission) => permission.name === action)
     )
+  }
+
+  hasWarehouseScope(warehouseId?: string | null): boolean {
+    const user = this._currentUser()
+    if (!user) {
+      return false
+    }
+
+    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
+      return true
+    }
+
+    if (user.warehouseScope !== WarehouseScope.SPECIFIC) {
+      return true
+    }
+
+    const allowedWarehouseIds = this.getAllowedWarehouseIds(user)
+    if (!warehouseId) {
+      return allowedWarehouseIds.length > 0
+    }
+
+    return allowedWarehouseIds.includes(warehouseId)
+  }
+
+  hasPermissionAndWarehouseScope(
+    action: PermissionAction,
+    warehouseId?: string | null
+  ): boolean {
+    return this.hasPermission(action) && this.hasWarehouseScope(warehouseId)
+  }
+
+  private getAllowedWarehouseIds(user: User): readonly string[] {
+    return user.accessContext?.warehouseIds ?? user.warehouseAccess ?? []
   }
 }
