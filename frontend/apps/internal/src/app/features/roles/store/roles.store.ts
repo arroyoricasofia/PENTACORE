@@ -27,7 +27,7 @@ export interface ModuleAccessEntry {
 }
 
 const MODULE_ACCESS_KEYS: Record<string, { label: string; icon: string; key: PermissionAction }> = {
-  dashboard: { label: 'Dashboard', icon: 'pi pi-home', key: PermissionAction.DASHBOARD_MANAGE },
+  dashboard: { label: 'Dashboard', icon: 'pi pi-home', key: PermissionAction.DASHBOARD_READ },
   inventory: { label: 'Inventory', icon: 'pi pi-warehouse', key: PermissionAction.INVENTORY_READ },
   receiving: { label: 'Receiving', icon: 'pi pi-truck', key: PermissionAction.RECEIVING_MANAGE },
   products: { label: 'Products', icon: 'pi pi-box', key: PermissionAction.PRODUCT_READ },

@@ -12,6 +12,7 @@ export * from './employees/update_employee_request.validator.js'
 // customers
 export * from './customers/customers_index_request.validator.js'
 export * from './customers/update_customer_request.validator.js'
+export * from './customers/customer_address_params.validator.js'
 
 // address
 export * from './address/address.validator.js'
@@ -173,6 +174,7 @@ export * from './roles/role_update_request.validator.js'
 // Customer Socials
 export * from './customer_socials/customer_social_create_request.validator.js'
 export * from './customer_socials/customer_social_update_request.validator.js'
+export * from './customer_socials/customer_social_id_params.validator.js'
 
 // Quotations
 export * from './quotations/quotation_create_request.validator.js'

@@ -6,12 +6,15 @@ import {
   RefundRequestItemUpdateSchema,
   RefundRequestItemParamsSchema,
 } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class RefundRequestItemsController {
   constructor(protected service: RefundRequestItemsService) {}
 
-  async store({ logger, params, request, response }: HttpContext) {
+  async store({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.REFUND_MANAGE)
     logger.trace('RefundRequestItemsController store called', { params, body: request.body() })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
     const validateRequest = RefundRequestItemCreateSchema.safeParse(request.body())
@@ -30,7 +33,8 @@ export default class RefundRequestItemsController {
     return response.created({ data: item })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.REFUND_MANAGE)
     logger.trace('RefundRequestItemsController update called', { params, body: request.body() })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
     const validateRequest = RefundRequestItemUpdateSchema.safeParse(request.body())
@@ -50,7 +54,8 @@ export default class RefundRequestItemsController {
     return response.ok({ data: item })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.REFUND_MANAGE)
     logger.trace('RefundRequestItemsController destroy called', { params })
     const validateParams = RefundRequestItemParamsSchema.safeParse(params)
 

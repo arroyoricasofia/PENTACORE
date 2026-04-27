@@ -30,6 +30,7 @@ import ReleaseForm from '#models/release_form'
 import CartItem from '#models/cart_item'
 import CustomerSocial from '#models/customer_social'
 import CustomerOrder from '#models/customer_order'
+import db from '@adonisjs/lucid/services/db'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -102,6 +103,10 @@ export default class User extends compose(BaseModel, AuthFinder) {
     query.whereNull('deletedAt')
   })
 
+  static ignoreRoot = scope((query) => {
+    query.whereNot('userType', UserType.ROOT)
+  })
+
   public async softDelete() {
     this.deletedAt = DateTime.now()
     await this.save()
@@ -123,6 +128,19 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @beforeCreate()
   static assignNormalizedName(user: User) {
     user.normalizedUsername = normalize(user.firstName, user.lastName)
+  }
+
+  public async getMaxRoleRank(): Promise<number> {
+    if (this.userType === UserType.ROOT) return 1000
+
+    const result = await db
+      .from('roles')
+      .join('user_roles', 'roles.id', 'user_roles.role_id')
+      .where('user_roles.user_id', this.id)
+      .max('roles.rank as max_rank')
+      .first()
+
+    return Number(result?.max_rank ?? 0)
   }
 
   @manyToMany(() => Role, {

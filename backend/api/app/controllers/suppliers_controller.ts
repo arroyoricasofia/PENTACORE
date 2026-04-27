@@ -7,12 +7,15 @@ import {
   UuidSchema,
 } from '@pentacore/validators'
 import SupplerService from '#services/supplier_service'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class SuppliersController {
   constructor(protected suppliers: SupplerService) {}
 
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SUPPLIER_READ)
     logger.trace('SuppliersController index called', { query: request.qs() })
     const validateParams = SuppliersIndexRequestSchema.safeParse(request.qs())
 
@@ -26,7 +29,8 @@ export default class SuppliersController {
     return response.ok({ data: suppliers })
   }
 
-  async indexNames({ logger, response }: HttpContext) {
+  async indexNames({ logger, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SUPPLIER_READ)
     logger.trace('SuppliersController index names called')
 
     const suppliers = await this.suppliers.getSuppliersNames()
@@ -34,7 +38,8 @@ export default class SuppliersController {
     return response.ok({ data: suppliers })
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SUPPLIER_MANAGE)
     logger.trace('SuppliersController store called', { body: request.body() })
     const validateRequest = CreateSupplierRequestSchema.safeParse(request.body())
 
@@ -48,7 +53,8 @@ export default class SuppliersController {
     return response.created({ data: supplier })
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SUPPLIER_READ)
     logger.trace('SuppliersController show called', { params })
     const validateId = UuidSchema.safeParse(params)
 
@@ -62,7 +68,8 @@ export default class SuppliersController {
     return response.ok({ data: supplier })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SUPPLIER_MANAGE)
     logger.trace('SuppliersController update called', { params, body: request.body() })
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = UpdateSupplierRequestSchema.safeParse(request.body())
@@ -83,7 +90,8 @@ export default class SuppliersController {
     return response.ok({ data: supplier })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SUPPLIER_MANAGE)
     logger.trace('SuppliersController destroy called', { params })
     const validateId = UuidSchema.safeParse(params)
 

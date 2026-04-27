@@ -6,16 +6,20 @@ import {
   ReturnPolicyUpdateRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class ReturnPoliciesController {
   constructor(protected returnPolicies: ReturnPoliciesService) {}
-  async index({ logger }: HttpContext) {
+  async index({ logger, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_READ)
     logger.trace('Fetching return policies')
     return this.returnPolicies.getPolicies()
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
     logger.trace('Creating a new return policy with data: %o', request.body())
     const validateRequest = ReturnPolicyCreateRequestSchema.safeParse(request.body())
 
@@ -28,7 +32,8 @@ export default class ReturnPoliciesController {
     return response.created(policy)
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_READ)
     logger.trace('Fetching return policy with ID: %d', params.id)
     const validateId = z.coerce.number().parse(params.id)
 
@@ -41,7 +46,8 @@ export default class ReturnPoliciesController {
     return response.ok(content)
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
     logger.trace('Updating return policy with data: %o', request.body())
     const validateId = z.coerce.number().parse(params.id)
 
@@ -59,7 +65,8 @@ export default class ReturnPoliciesController {
     return response.ok(policy)
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
     logger.trace('Deleting return policy with ID: %d', params.id)
     const validateId = z.coerce.number().parse(params.id)
 

@@ -2,13 +2,16 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { SalesService } from '#services/sales_service'
 import { inject } from '@adonisjs/core'
 import { SalesIndexRequestSchema } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class SalesController {
   constructor(protected sales: SalesService) {}
 
-  async index({ logger, request, response, auth }: HttpContext) {
+  async index({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('Fetching sales dashboard data', request.qs())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
 
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
 
@@ -30,7 +33,8 @@ export default class SalesController {
   }
 
   // Individual endpoints for more granular control if needed
-  async summary({ request, response, auth }: HttpContext) {
+  async summary({ request, response, auth, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
 
@@ -41,7 +45,8 @@ export default class SalesController {
     return response.ok(sales.summary)
   }
 
-  async timeSeries({ request, response, auth }: HttpContext) {
+  async timeSeries({ request, response, auth, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
 
@@ -52,7 +57,8 @@ export default class SalesController {
     return response.ok(sales.timeSeries)
   }
 
-  async performance({ request, response, auth }: HttpContext) {
+  async performance({ request, response, auth, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error)
 
@@ -63,7 +69,8 @@ export default class SalesController {
     return response.ok(sales.productPerformance)
   }
 
-  async stockoutRisk({ response, auth }: HttpContext) {
+  async stockoutRisk({ response, auth, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
     const user = auth.user!
     await user.load('warehouses')
 

@@ -33,6 +33,15 @@
           (click)="cancelOrder()"
         />
         }
+        @if (status === CustomerOrderStatus.PENDING_PAYMENT || status === CustomerOrderStatus.PENDING) {
+          <p-button
+            label="Submit Payment Proof"
+            icon="pi pi-upload"
+            severity="success"
+            size="small"
+            (click)="showSubmitPaymentProof()"
+          />
+        }
       </div>
     </div>
 
@@ -161,3 +170,17 @@
     </div>
   }
 </ng-template>
+
+<p-dialog header="Submit Payment Proof" [(visible)]="submitPaymentProofVisible" [modal]="true" [style]="{ width: '400px' }">
+  <div class="flex flex-col gap-4">
+    <p>Please upload the payment proof for this quotation.</p>
+    <div class="field">
+      <label for="proofImage">Payment Proof Image</label>
+      <input type="file" id="proofImage" (change)="onFileSelected($event)" accept="image/*" class="w-full" />
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" icon="pi pi-times" [text]="true" (click)="submitPaymentProofVisible = false" />
+    <p-button label="Submit" icon="pi pi-check" [loading]="submittingProof" [disabled]="!selectedFile" (click)="submitPaymentProof()" />
+  </ng-template>
+</p-dialog>

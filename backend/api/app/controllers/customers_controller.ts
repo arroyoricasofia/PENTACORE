@@ -9,13 +9,16 @@ import {
   AddressUpdateRequestSchema,
   CustomerAddressRequestParamsSchema,
 } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class CustomersController {
   constructor(protected customers: CustomersService) {}
 
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('CustomersController index called', { query: request.qs() })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CUSTOMER_READ)
     const validateParams = CustomerIndexRequestSchema.safeParse(request.qs())
 
     if (!validateParams.success) {
@@ -28,8 +31,11 @@ export default class CustomersController {
     return response.ok({ data: result })
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, auth, bouncer }: HttpContext) {
     logger.trace('CustomersController show called', { params })
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('resource', auth.user!.id, PermissionAction.CUSTOMER_READ)
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -42,8 +48,11 @@ export default class CustomersController {
     return response.ok({ data: customer })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, auth, bouncer }: HttpContext) {
     logger.trace('CustomersController update called', { params, body: request.body() })
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('resource', auth.user!.id, PermissionAction.CUSTOMER_MANAGE)
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = UpdateCustomerRequestSchema.safeParse(request.body())
 
@@ -59,8 +68,9 @@ export default class CustomersController {
     return response.ok({ data: updatedProfile })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('CustomersController destroy called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CUSTOMER_MANAGE)
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -72,8 +82,11 @@ export default class CustomersController {
     return response.noContent()
   }
 
-  async showAddresses({ logger, params, response }: HttpContext) {
+  async showAddresses({ logger, params, response, auth, bouncer }: HttpContext) {
     logger.trace('CustomersController showAddresses called', { params })
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('resource', auth.user!.id, PermissionAction.CUSTOMER_READ)
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -85,8 +98,11 @@ export default class CustomersController {
     return response.ok({ data: addresses })
   }
 
-  async storeAddress({ logger, params, request, response }: HttpContext) {
+  async storeAddress({ logger, params, request, response, auth, bouncer }: HttpContext) {
     logger.trace('CustomersController storeAddress called', { params, body: request.body() })
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('resource', auth.user!.id, PermissionAction.CUSTOMER_MANAGE)
     const validateId = UuidSchema.safeParse(params)
 
     // Inject userId into body for validation
@@ -111,8 +127,11 @@ export default class CustomersController {
     return response.created({ data: address })
   }
 
-  async updateAddress({ logger, params, request, response }: HttpContext) {
+  async updateAddress({ logger, params, request, response, auth, bouncer }: HttpContext) {
     logger.trace('CustomersController updateAddress called', { params, body: request.body() })
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('resource', auth.user!.id, PermissionAction.CUSTOMER_MANAGE)
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
     const validateRequest = AddressUpdateRequestSchema.safeParse(request.body())
 
@@ -132,8 +151,11 @@ export default class CustomersController {
     return response.ok({ data: address })
   }
 
-  async setShippingAddress({ logger, params, response }: HttpContext) {
+  async setShippingAddress({ logger, params, response, auth, bouncer }: HttpContext) {
     logger.trace('CustomersController setShippingAddress called', { params })
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('resource', auth.user!.id, PermissionAction.CUSTOMER_MANAGE)
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
 
     if (!validateParams.success) {
@@ -148,8 +170,11 @@ export default class CustomersController {
     return response.ok({ data: profile })
   }
 
-  async setBillingAddress({ logger, params, response }: HttpContext) {
+  async setBillingAddress({ logger, params, response, auth, bouncer }: HttpContext) {
     logger.trace('CustomersController setBillingAddress called', { params })
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('resource', auth.user!.id, PermissionAction.CUSTOMER_MANAGE)
     const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
 
     if (!validateParams.success) {

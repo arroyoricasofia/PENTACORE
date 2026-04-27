@@ -3,20 +3,15 @@ import { IndexPageRequestSchema } from '@pentacore/validators'
 import { inject } from '@adonisjs/core'
 import AuditService from '#services/audit_service'
 import { z } from 'zod'
-import { UserType } from '@pentacore/models'
+import UnifiedPolicy from '#policies/unified_policy'
 
 @inject()
 export default class AuditLogsController {
   constructor(protected auditLogs: AuditService) {}
 
-  async index({ logger, request, auth, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('Audit logs index requested')
-
-    const user = auth.user!
-
-    if (user.userType !== UserType.ROOT && user.userType !== UserType.SYSTEM_ADMIN) {
-      return response.unauthorized({ message: 'Unauthorized' })
-    }
+    await bouncer.with(UnifiedPolicy).authorize('systemAdminOnly')
 
     const validateParams = IndexPageRequestSchema.safeParse(request.qs())
 
@@ -29,14 +24,9 @@ export default class AuditLogsController {
     return response.ok(logs)
   }
 
-  async show({ logger, auth, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Audit log show requested for id: %s', params.id)
-
-    const user = auth.user!
-
-    if (user.userType !== UserType.ROOT && user.userType !== UserType.SYSTEM_ADMIN) {
-      return response.unauthorized({ message: 'Unauthorized' })
-    }
+    await bouncer.with(UnifiedPolicy).authorize('systemAdminOnly')
 
     const validateParams = z.coerce.number().safeParse(params.id)
 
@@ -49,14 +39,9 @@ export default class AuditLogsController {
     return response.ok({ data: log })
   }
 
-  async destroy({ logger, auth, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Audit log destroy requested for id: %s', params.id)
-
-    const user = auth.user!
-
-    if (user.userType !== UserType.ROOT) {
-      return response.unauthorized({ message: 'Unauthorized' })
-    }
+    await bouncer.with(UnifiedPolicy).authorize('rootOnly')
 
     const validateParams = z.coerce.number().safeParse(params.id)
 

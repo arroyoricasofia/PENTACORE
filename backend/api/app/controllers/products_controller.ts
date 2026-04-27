@@ -9,6 +9,8 @@ import {
 } from '@pentacore/validators'
 import { z } from 'zod'
 import { parseError } from '#helpers/error_narrowing'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class ProductsController {
@@ -28,8 +30,9 @@ export default class ProductsController {
     return response.ok({ data: products })
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('Product create request created', { request })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_CREATE)
     const validateParams = ProductCreateRequestSchema.safeParse(request.body())
 
     if (!validateParams.success) {
@@ -101,8 +104,9 @@ export default class ProductsController {
     return response.ok({ data: product })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Product update request created', { request })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateBody = ProductUpdateBasicInfoRequestSchema.safeParse(request.body())
 
@@ -120,8 +124,9 @@ export default class ProductsController {
     return response.ok({ data: product })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Product delete request created', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_DELETE)
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateParams.success) {
@@ -133,8 +138,9 @@ export default class ProductsController {
     return response.noContent()
   }
 
-  async restore({ logger, params, response }: HttpContext) {
+  async restore({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Product restore request created', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
     if (!validateParams.success) {
@@ -146,8 +152,9 @@ export default class ProductsController {
     return response.noContent()
   }
 
-  async updateAssociatedVariation({ logger, params, response }: HttpContext) {
+  async updateAssociatedVariation({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Product update associated variation request created', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateVariationParams = z.coerce
       .number()
@@ -179,8 +186,9 @@ export default class ProductsController {
     return response.noContent()
   }
 
-  async updateDefaultVariation({ logger, params, response }: HttpContext) {
+  async updateDefaultVariation({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Product update default variation request created', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateVariationParams = z.coerce.number().int().min(1).safeParse(params.variation_id)
 
@@ -201,8 +209,9 @@ export default class ProductsController {
     return response.noContent()
   }
 
-  async updateDescription({ logger, params, request, response }: HttpContext) {
+  async updateDescription({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Product update description request created', { params, request })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     const validateIdParams = z.coerce.number().int().min(1).safeParse(params.id)
     const validateDescriptionBody = z.string().safeParse(request.body().description)
 
@@ -223,8 +232,9 @@ export default class ProductsController {
     return response.noContent()
   }
 
-  async updateReturnPolicy({ logger, params, request, response }: HttpContext) {
+  async updateReturnPolicy({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Product update return policy request created', { params, request })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = ProductUpdateReturnPolicyRequestSchema.safeParse(request.body())
 

@@ -3,13 +3,16 @@ import RolesService from '#services/roles_service'
 import { inject } from '@adonisjs/core'
 import { z } from 'zod'
 import { RoleCreateRequestSchema, RoleUpdateRequestSchema } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class RolesController {
   constructor(protected roles: RolesService) {}
 
-  async index({ logger, response }: HttpContext) {
+  async index({ logger, response, bouncer }: HttpContext) {
     logger.trace('Retrieving roles list')
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ROLE_READ)
     try {
       const roles = await this.roles.index()
       return response.ok({ data: roles })
@@ -19,8 +22,9 @@ export default class RolesController {
     }
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('Creating a new role', { body: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ROLE_MANAGE)
 
     const validateBody = RoleCreateRequestSchema.safeParse(request.body())
     if (!validateBody.success) {
@@ -37,8 +41,9 @@ export default class RolesController {
     }
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
     logger.trace(`Retrieving role id=${params.id}`)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ROLE_READ)
 
     const validateId = z.coerce.number().safeParse(params.id)
     if (!validateId.success) {
@@ -55,8 +60,9 @@ export default class RolesController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace(`Updating role id=${params.id}`, { body: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ROLE_MANAGE)
 
     const validateId = z.coerce.number().safeParse(params.id)
     if (!validateId.success) {
@@ -79,8 +85,9 @@ export default class RolesController {
     }
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace(`Deleting role id=${params.id}`)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ROLE_MANAGE)
 
     const validateId = z.coerce.number().safeParse(params.id)
     if (!validateId.success) {

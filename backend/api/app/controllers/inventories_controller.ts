@@ -8,13 +8,16 @@ import {
   StockMovementIndexRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class InventoriesController {
   constructor(protected inventories: InventoriesService) {}
 
-  async index({ logger, request, params, response, auth }: HttpContext) {
+  async index({ logger, request, params, response, auth, bouncer }: HttpContext) {
     logger.trace('Retrieving inventory list with query parameters', request.qs())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
     const requestedWarehouseScope = params.warehouse_id ?? request.input('warehouse_id')
     const validateWarehouseScope = InventoryWarehouseScopeSchema.safeParse(requestedWarehouseScope)
     const validateRequest = InventoryIndexRequestSchema.safeParse(request.qs())
@@ -40,8 +43,11 @@ export default class InventoriesController {
     return response.ok({ data: inventoryData })
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Retrieving inventory details with parameters', params)
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', params.warehouse_id, PermissionAction.INVENTORY_READ)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
@@ -62,8 +68,9 @@ export default class InventoriesController {
     return response.ok({ data: inventoryDetails })
   }
 
-  async showGlobal({ logger, params, response }: HttpContext) {
+  async showGlobal({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Retrieving global inventory details for variation', params)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
@@ -75,8 +82,9 @@ export default class InventoriesController {
     return response.ok({ data: inventoryDetails })
   }
 
-  async getStockMovements({ logger, params, request, response }: HttpContext) {
+  async getStockMovements({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Retrieving stock movements for variation with ID: %d', params.id)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
     const validateParams = StockMovementIndexRequestSchema.safeParse(request.qs())
 
     if (!validateParams.success) {
@@ -88,8 +96,11 @@ export default class InventoriesController {
     return response.ok({ data: stockMovements })
   }
 
-  async updateThreshold({ logger, params, request, response }: HttpContext) {
+  async updateThreshold({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Retrieving inventory details with parameters', params)
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', params.warehouse_id, PermissionAction.INVENTORY_UPDATE)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
     const validateRequest = InventoryUpdateThresholdRequestSchema.safeParse(request.body())
@@ -117,8 +128,11 @@ export default class InventoriesController {
     return response.ok({ data: variation })
   }
 
-  async toggleAvailability({ logger, params, response }: HttpContext) {
+  async toggleAvailability({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Toggling availability for variation with ID: %d', params.id)
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', params.warehouse_id, PermissionAction.INVENTORY_UPDATE)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
 

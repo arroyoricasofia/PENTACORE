@@ -3,8 +3,9 @@ import { inject } from '@adonisjs/core'
 import CategoriesService from '#services/categories_service'
 import { CategoryCreateRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
-import { ProductUnit } from '@pentacore/models'
+import { ProductUnit, PermissionAction } from '@pentacore/models'
 import { toError } from '#helpers/to_error'
+import UnifiedPolicy from '#policies/unified_policy'
 
 @inject()
 export default class CategoriesController {
@@ -16,8 +17,9 @@ export default class CategoriesController {
     return response.ok(categories)
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('Creating new category', request.body())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
     const validateRequest = CategoryCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -61,8 +63,9 @@ export default class CategoriesController {
     return response.ok(category)
   }
 
-  async updateName({ logger, params, request, response }: HttpContext) {
+  async updateName({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Fetching update name', request.body())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = z.string().min(1).safeParse(request.body().name)
 
@@ -80,8 +83,9 @@ export default class CategoriesController {
     return response.ok(category)
   }
 
-  async updateUnit({ logger, params, request, response }: HttpContext) {
+  async updateUnit({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Updating category unit', request.body())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateRequest = z
       .object({
@@ -106,8 +110,9 @@ export default class CategoriesController {
     return response.ok(category)
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Fetching delete category', { id: params.id })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {
@@ -119,8 +124,9 @@ export default class CategoriesController {
     return response.noContent()
   }
 
-  async restore({ logger, params, response }: HttpContext) {
+  async restore({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Fetching restore category', { id: params.id })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {

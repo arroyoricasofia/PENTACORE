@@ -6,12 +6,15 @@ import {
   QuotationItemUpdateRequestSchema,
   QuotationItemParamsSchema,
 } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class QuotationItemsController {
   constructor(protected quotationItems: QuotationItemsService) {}
 
-  async store({ logger, params, request, response }: HttpContext) {
+  async store({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_MANAGE)
     logger.trace('QuotationItemsController store called', { params, body: request.body() })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
     const validateRequest = QuotationItemCreateRequestSchema.safeParse(request.body())
@@ -31,7 +34,8 @@ export default class QuotationItemsController {
     return response.created({ data: item })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_MANAGE)
     logger.trace('QuotationItemsController update called', { params, body: request.body() })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
     const validateRequest = QuotationItemUpdateRequestSchema.safeParse(request.body())
@@ -52,7 +56,8 @@ export default class QuotationItemsController {
     return response.ok({ data: item })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_MANAGE)
     logger.trace('QuotationItemsController destroy called', { params })
     const validateParams = QuotationItemParamsSchema.safeParse(params)
 

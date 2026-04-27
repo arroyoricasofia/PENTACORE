@@ -4,8 +4,12 @@ export enum PermissionAction {
     PRODUCT_READ = 'products:read',
     PRODUCT_UPDATE = 'products:update',
     PRODUCT_DELETE = 'products:delete',
+    CATEGORY_READ = 'categories:read',
     CATEGORY_MANAGE = 'categories:manage',
+    ATTRIBUTE_READ = 'attributes:read',
     ATTRIBUTE_MANAGE = 'attributes:manage',
+    RETURN_POLICY_READ = 'return_policies:read',
+    RETURN_POLICY_MANAGE = 'return_policies:manage',
 
     // Inventory & Warehousing
     INVENTORY_READ = 'inventory:read',
@@ -21,6 +25,7 @@ export enum PermissionAction {
     ADJUSTMENT_READ = 'adjustments:read',
     ADJUSTMENT_CREATE = 'adjustments:create',
     ADJUSTMENT_APPROVE = 'adjustments:approve',
+    PROCUREMENT_READ = 'procurement:read',
     PROCUREMENT_CONFIRM = 'procurement:confirm',
     PROCUREMENT_MANAGE = 'procurement:manage',
     RELEASING_READ = 'releasing:read',
@@ -38,9 +43,11 @@ export enum PermissionAction {
     CUSTOMER_MANAGE = 'customers:manage',
     EMPLOYEE_READ = 'employees:read',
     EMPLOYEE_MANAGE = 'employees:manage',
+    GUEST_CUSTOMER = 'employees:manage',
     ROLE_READ = 'roles:read',
     ROLE_MANAGE = 'roles:manage',
     PERMISSION_READ = 'permissions:read',
+    AUDIT_LOG_READ = 'audit_logs:read',
 
     // Marketing & Settings
     COUPON_READ = 'coupons:read',
@@ -57,10 +64,14 @@ export enum PermissionAction {
     CHAT_READ = 'chats:read',
     CHAT_SEND = 'chats:send',
     CHAT_MANAGE = 'chats:manage',
+    WALLET_READ = 'wallets:read',
+    WALLET_MANAGE = 'wallets:manage',
 
     // Module Access
-    DASHBOARD_MANAGE = 'dashboard:manage',
+    DASHBOARD_READ = 'dashboard:read',
+    RECEIVING_READ = 'receiving:read',
     RECEIVING_MANAGE = 'receiving:manage',
+    PAYMENT_APPROVAL_READ = 'payment_approvals:read',
     PAYMENT_APPROVAL_MANAGE = 'payment_approvals:manage',
     FACEBOOK_PAGES_MANAGE = 'facebook_pages:manage',
 }

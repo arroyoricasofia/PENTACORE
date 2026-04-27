@@ -4,12 +4,15 @@ import PhysicalCountReportItemService from '#services/physical_count_report_item
 import type { HttpContext } from '@adonisjs/core/http'
 import { z } from 'zod'
 import { UpdatePhysicalCountReportItemRequestSchema } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class PhysicalCountReportItemsController {
   constructor(protected PhysicalCountReportItems: PhysicalCountReportItemService) {}
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_UPDATE)
     logger.trace('Updating physical count report item with parameters', params)
     const validateReportId = z.uuid().safeParse(params.report_id)
     const validateVariationId = z.coerce.number().int().positive().safeParse(params.variation_id)

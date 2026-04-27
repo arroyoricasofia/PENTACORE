@@ -1,18 +1,20 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
+import UnifiedPolicy from '#policies/unified_policy'
 import {
   CreateEventRequestSchema,
   PageRequestSchema,
   UpdateEventRequestSchema,
 } from '@pentacore/validators'
-import { PromotionStatus } from '@pentacore/models'
+import { PermissionAction, PromotionStatus } from '@pentacore/models'
 import { EventsService } from '#services/events_service'
 
 @inject()
 export default class EventsController {
   constructor(protected events: EventsService) {}
 
-  async index({ request, response }: HttpContext) {
+  async index({ request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EVENT_READ)
     const validateRequest = PageRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
 
@@ -20,7 +22,8 @@ export default class EventsController {
     return response.ok(events)
   }
 
-  async getByStatus({ request, params, response }: HttpContext) {
+  async getByStatus({ request, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EVENT_READ)
     const validateRequest = PageRequestSchema.safeParse(request.qs())
     if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
 
@@ -29,12 +32,14 @@ export default class EventsController {
     return response.ok(events)
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EVENT_READ)
     const event = await this.events.getEvent(params.id)
     return response.ok(event)
   }
 
-  async store({ request, response }: HttpContext) {
+  async store({ request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EVENT_MANAGE)
     const validateRequest = CreateEventRequestSchema.safeParse(request.body())
     if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
 
@@ -42,7 +47,8 @@ export default class EventsController {
     return response.created(event)
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EVENT_MANAGE)
     const validateRequest = UpdateEventRequestSchema.safeParse(request.body())
     if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
 
@@ -50,12 +56,14 @@ export default class EventsController {
     return response.ok(event)
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EVENT_MANAGE)
     await this.events.deleteEvent(params.id)
     return response.noContent()
   }
 
-  async toggleStatus({ params, response }: HttpContext) {
+  async toggleStatus({ params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EVENT_MANAGE)
     const event = await this.events.toggleStatus(params.id)
     return response.ok(event)
   }

@@ -4,6 +4,13 @@ import type { CustomerProfile } from '../customer-profile/customer-profile.dto.j
 import type { CustomerSocial } from '../customer-social/customer-social.dto.js'
 import { WarehouseScope } from '../../enums/warehouse_scope.js'
 
+export interface AccessContext {
+    roles: string[]
+    highestRank: number
+    permissions: string[]
+    warehouseIds: string[]
+}
+
 export interface User {
     id: string
     email: string
@@ -24,4 +31,5 @@ export interface User {
     warehouseAccess?: string[]
     customerProfile: CustomerProfile | null
     customerSocials: CustomerSocial[] | null
+    accessContext?: AccessContext | null
 }

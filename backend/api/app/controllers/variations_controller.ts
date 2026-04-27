@@ -9,12 +9,15 @@ import {
   WarehouseAvailabilityRequestSchema,
 } from '@pentacore/validators'
 import { parseError } from '#helpers/error_narrowing'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class VariationsController {
   constructor(protected variations: VariationsService) {}
 
-  async index({ logger, params, response }: HttpContext) {
+  async index({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_READ)
     logger.trace('Fetching variations for product with ID: %d', params.product_id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
 
@@ -35,7 +38,8 @@ export default class VariationsController {
     }
   }
 
-  async show({ logger, params, request, response }: HttpContext) {
+  async show({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_READ)
     logger.trace('Grabbing variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -75,7 +79,8 @@ export default class VariationsController {
     }
   }
 
-  async store({ logger, params, request, response }: HttpContext) {
+  async store({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Grabbing variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateRequest = VariationCreateRequestSchema.safeParse(request.body())
@@ -110,7 +115,8 @@ export default class VariationsController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Updating variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -151,7 +157,8 @@ export default class VariationsController {
     }
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_DELETE)
     logger.trace('Deleting variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -178,7 +185,8 @@ export default class VariationsController {
     }
   }
 
-  async restore({ logger, params, response }: HttpContext) {
+  async restore({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Restoring variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -205,7 +213,8 @@ export default class VariationsController {
     }
   }
 
-  async setImage({ logger, params, response }: HttpContext) {
+  async setImage({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Setting image for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateVariationId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -242,7 +251,8 @@ export default class VariationsController {
     }
   }
 
-  async removeImage({ logger, params, response }: HttpContext) {
+  async removeImage({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Removing image for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateVariationId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -269,7 +279,8 @@ export default class VariationsController {
     }
   }
 
-  async setPrice({ logger, params, request, response }: HttpContext) {
+  async setPrice({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Setting price for variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -306,7 +317,8 @@ export default class VariationsController {
     }
   }
 
-  async toggleAvailability({ logger, params, response }: HttpContext) {
+  async toggleAvailability({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Toggling availability for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -336,7 +348,8 @@ export default class VariationsController {
     }
   }
 
-  async getStocks({ logger, request, response }: HttpContext) {
+  async getStocks({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
     logger.trace('Fetching stocks for variations via query params')
     const validateRequest = z
       .object({
@@ -364,7 +377,8 @@ export default class VariationsController {
     return response.ok({ data: variations })
   }
 
-  async pickupAvailability({ logger, request, response }: HttpContext) {
+  async pickupAvailability({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_READ)
     logger.trace('Checking pickup availability')
     const validateRequest = WarehouseAvailabilityRequestSchema.safeParse(request.body())
 

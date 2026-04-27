@@ -27,7 +27,9 @@ export class QuotationsApiService {
     return this.http.get<{ data: CustomerOrder }>(`${this.base}/${id}`);
   }
 
-  confirm(id: string): Observable<{ data: CustomerOrder }> {
-    return this.http.patch<{ data: CustomerOrder }>(`${this.base}/${id}/confirm`, {});
+  confirm(id: string, file: File): Observable<{ data: CustomerOrder }> {
+    const formData = new FormData();
+    formData.append('proofImage', file);
+    return this.http.patch<{ data: CustomerOrder }>(`${this.base}/${id}/confirm`, formData);
   }
 }

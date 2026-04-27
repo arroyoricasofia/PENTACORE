@@ -7,13 +7,16 @@ import {
   AdjustmentUpdateInfoRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class AdjustmentsController {
   constructor(protected adjustments: AdjustmentsService) {}
 
-  async index({ logger, request, response, auth }: HttpContext) {
+  async index({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('Retrieving adjustments index', { request, response })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_READ)
     const validateRequest = AdjustmentIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
@@ -35,8 +38,9 @@ export default class AdjustmentsController {
     }
   }
 
-  async store({ logger, auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response, bouncer }: HttpContext) {
     logger.trace('Creating new adjustment request', { request, response })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_CREATE)
     const validateRequest = AdjustmentCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -60,8 +64,9 @@ export default class AdjustmentsController {
     }
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Retrieving adjustments show', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_READ)
     const { id } = params
 
     const validateId = z.uuid().safeParse(id)
@@ -82,8 +87,9 @@ export default class AdjustmentsController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Updating adjustment information', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_CREATE)
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = AdjustmentUpdateInfoRequestSchema.safeParse(request.body())
 
@@ -113,8 +119,9 @@ export default class AdjustmentsController {
     }
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Deleting adjustment request', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_CREATE)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
@@ -135,8 +142,9 @@ export default class AdjustmentsController {
     }
   }
 
-  async approve({ logger, auth, params, response }: HttpContext) {
+  async approve({ logger, auth, params, response, bouncer }: HttpContext) {
     logger.trace('Approving adjustment request', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_APPROVE)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
@@ -160,8 +168,9 @@ export default class AdjustmentsController {
     }
   }
 
-  async reject({ logger, auth, params, response }: HttpContext) {
+  async reject({ logger, auth, params, response, bouncer }: HttpContext) {
     logger.trace('Rejecting adjustment request', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_APPROVE)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {

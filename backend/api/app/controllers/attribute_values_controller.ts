@@ -2,11 +2,15 @@ import type { HttpContext } from '@adonisjs/core/http'
 import AttributeValuesService from '#services/attribute_values_service'
 import { inject } from '@adonisjs/core'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class AttributeValuesController {
   constructor(protected attributeValue: AttributeValuesService) {}
-  async index({ logger, params, response }: HttpContext) {
+
+  async index({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ATTRIBUTE_READ)
     logger.trace('Fetching attribute values for attribute_id: %s', params.attribute_id)
     const validateAttributeId = z.coerce.number().safeParse(params.attribute_id)
 
@@ -21,7 +25,8 @@ export default class AttributeValuesController {
     return response.ok({ attributeValues })
   }
 
-  async store({ logger, params, request, response }: HttpContext) {
+  async store({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ATTRIBUTE_MANAGE)
     logger.trace('Fetching attribute values for attribute_id: %s', params.attribute_id)
     const validateAttributeId = z.coerce.number().safeParse(params.attribute_id)
     const validateRequest = z.string().array().safeParse(request.body())
@@ -43,7 +48,8 @@ export default class AttributeValuesController {
     return response.created({ attributeValues: createdAttributeValues })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ATTRIBUTE_MANAGE)
     logger.trace('Fetching attribute values for attribute_id: %s', params.attribute_id)
     const validateId = z.coerce.number().safeParse(params.id)
     const validateRequest = z.string().safeParse(request.body())
@@ -65,7 +71,8 @@ export default class AttributeValuesController {
     return response.ok({ attributeValue: updatedAttributeValue })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ATTRIBUTE_MANAGE)
     logger.trace('Fetching attribute values for attribute_id: %s', params.attribute_id)
     const validateId = z.coerce.number().safeParse(params.id)
 

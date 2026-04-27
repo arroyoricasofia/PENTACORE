@@ -6,13 +6,16 @@ import {
   PaymentApprovalsIndexRequestSchema,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 const paymentLogger = logger.use('payments')
 
 @inject()
 export default class PaymentApprovalsController {
   constructor(protected paymentApprovals: PaymentApprovalsService) {}
 
-  async index({ auth, request, response }: HttpContext) {
+  async index({ auth, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PAYMENT_APPROVAL_READ)
     const user = auth.user!
     paymentLogger.trace(
       { userId: user.id, userType: user.userType, qs: request.qs() },
@@ -49,7 +52,8 @@ export default class PaymentApprovalsController {
     }
   }
 
-  async decide({ auth, request, response }: HttpContext) {
+  async decide({ auth, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PAYMENT_APPROVAL_MANAGE)
     const user = auth.user!
     const id = request.param('id')
     paymentLogger.info(

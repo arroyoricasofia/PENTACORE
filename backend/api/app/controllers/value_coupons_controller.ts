@@ -3,11 +3,14 @@ import { inject } from '@adonisjs/core'
 import { ValueCouponsService } from '#services/value_coupons_service'
 import { z } from 'zod'
 import { UpdateValueCouponSchema } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class ValueCouponsController {
   constructor(protected valueCoupons: ValueCouponsService) {}
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
     logger.trace('Retrieve value coupon request with ID: %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
 
@@ -20,7 +23,8 @@ export default class ValueCouponsController {
     return response.ok(coupon)
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_MANAGE)
     logger.trace('Update value coupon request with ID: %d', request.id)
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = UpdateValueCouponSchema.safeParse(request.body())

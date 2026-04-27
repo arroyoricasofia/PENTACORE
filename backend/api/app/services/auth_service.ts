@@ -1,7 +1,7 @@
 import { type ChangePasswordRequest, type RegisterRequest } from '@pentacore/validators'
 import User from '#models/user'
 import CustomerProfile from '#models/customer_profile'
-import { UserType } from '@pentacore/models'
+import { UserType, PermissionAction, type AccessContext } from '@pentacore/models'
 import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import hash from '@adonisjs/core/services/hash'
@@ -11,6 +11,7 @@ import env from '#start/env'
 import string from '@adonisjs/core/helpers/string'
 import { PaymentsService } from '#services/payments_service'
 import { inject } from '@adonisjs/core'
+import cache from '@adonisjs/cache/services/main'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -43,6 +44,68 @@ export class AuthService {
     await profile.save()
 
     return profile
+  }
+
+  static async getAccessContext(userId: string, userType: UserType): Promise<AccessContext> {
+    // Customers / guests have no roles or permissions
+    if (userType === UserType.CUSTOMER || userType === UserType.GUEST_CUSTOMER) {
+      return { roles: [], highestRank: 0, permissions: [], warehouseIds: [] }
+    }
+
+    // ROOT bypasses everything; return a sentinel context with ALL permissions for UI toggling
+    if (userType === UserType.ROOT) {
+      return {
+        roles: ['root'],
+        highestRank: 1000,
+        permissions: Object.values(PermissionAction),
+        warehouseIds: [],
+      }
+    }
+
+    return cache.getOrSet({
+      key: `user:${userId}:access`,
+      ttl: '1h',
+      factory: async () => {
+        logger.info('AccessContext cache miss — hydrating from DB', { userId })
+
+        const user = await User.query()
+          .where('id', userId)
+          .preload('roles', (rolesQuery) => {
+            rolesQuery.preload('permissions')
+          })
+          .preload('warehouses')
+          .select('id')
+          .firstOrFail()
+
+        const roles: string[] = []
+        let highestRank = 0
+        const permissionSet = new Set<string>()
+
+        for (const role of user.roles) {
+          roles.push(role.roleName)
+          if (role.rank > highestRank) {
+            highestRank = role.rank
+          }
+          for (const perm of role.permissions) {
+            permissionSet.add(perm.name)
+          }
+        }
+
+        const warehouseIds = user.warehouses.map((w) => w.id)
+
+        return {
+          roles,
+          highestRank,
+          permissions: [...permissionSet],
+          warehouseIds,
+        }
+      },
+    })
+  }
+
+  static async clearAccessContext(userId: string): Promise<void> {
+    await cache.delete({ key: `user:${userId}:access` })
+    logger.info('AccessContext cache cleared', { userId })
   }
 
   async registerCustomer(request: RegisterRequest, actor?: User, ctx?: HttpContext) {

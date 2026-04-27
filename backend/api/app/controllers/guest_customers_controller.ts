@@ -8,13 +8,15 @@ import {
   UuidSchema,
 } from '@pentacore/validators'
 import { toError } from '#helpers/to_error'
+import UnifiedPolicy from '#policies/unified_policy'
 
 @inject()
 export default class GuestCustomersController {
   constructor(protected guestCustomers: GuestCustomersService) {}
 
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, bouncer, request, response }: HttpContext) {
     logger.trace('GuestCustomersController index called', { query: request.qs() })
+    await bouncer.with(UnifiedPolicy).authorize('action')
     const validateRequest = GuestCustomerIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
@@ -27,8 +29,9 @@ export default class GuestCustomersController {
     return response.ok({ data: result })
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, bouncer, request, response }: HttpContext) {
     logger.trace('GuestCustomersController store called', { body: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action')
     const validateRequest = GuestCustomerCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -67,8 +70,9 @@ export default class GuestCustomersController {
     }
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, bouncer, params, response }: HttpContext) {
     logger.trace('GuestCustomersController show called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action')
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -80,8 +84,9 @@ export default class GuestCustomersController {
     return response.ok({ data: guestCustomer })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, bouncer, params, request, response }: HttpContext) {
     logger.trace('GuestCustomersController update called', { params, body: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action')
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = GuestCustomerUpdateRequestSchema.safeParse(request.body())
 
@@ -97,8 +102,9 @@ export default class GuestCustomersController {
     return response.ok({ data: guestCustomer })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, bouncer, params, response }: HttpContext) {
     logger.trace('GuestCustomersController destroy called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action')
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {

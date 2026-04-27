@@ -3,12 +3,15 @@ import { inject } from '@adonisjs/core'
 import BudgetingService from '#services/budgeting_service'
 import { BudgetingIndexRequestSchema, BudgetingRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class BudgetingsController {
   constructor(protected Budgeting: BudgetingService) {}
 
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BUDGET_READ)
     logger.trace('retrieving budgetings', request.body())
     const validateRequest = BudgetingIndexRequestSchema.safeParse(request.qs())
 
@@ -21,7 +24,8 @@ export default class BudgetingsController {
     return response.ok({ data: budgetings })
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BUDGET_MANAGE)
     logger.trace('Creating new budgeting with request data', request.body())
     const validateRequest = BudgetingRequestSchema.safeParse(request.body())
 
@@ -40,7 +44,8 @@ export default class BudgetingsController {
     }
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BUDGET_READ)
     logger.trace('Retrieving budgeting details with parameters', params)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
@@ -59,7 +64,8 @@ export default class BudgetingsController {
     return response.ok({ data: budgetingDetails })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BUDGET_MANAGE)
     logger.trace('Updating budgeting with parameters and request data', {
       params,
       requestData: request.body(),
@@ -90,7 +96,8 @@ export default class BudgetingsController {
     }
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BUDGET_MANAGE)
     logger.trace('Deleting budgeting with parameters', params)
     const validateId = z.coerce.number().positive().safeParse(params.id)
 

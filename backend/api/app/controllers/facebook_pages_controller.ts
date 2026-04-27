@@ -6,12 +6,15 @@ import {
   CreateFacebookPageRequestSchema,
   UpdateFacebookPageRequestSchema,
 } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class FacebookPagesController {
   constructor(protected facebookPages: FacebookPagesService) {}
 
-  async index({ logger, response }: HttpContext) {
+  async index({ logger, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.FACEBOOK_PAGES_MANAGE)
     logger.trace('Retrieving Facebook pages index')
 
     try {
@@ -24,7 +27,8 @@ export default class FacebookPagesController {
     }
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.FACEBOOK_PAGES_MANAGE)
     logger.trace('Retrieving Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -43,7 +47,8 @@ export default class FacebookPagesController {
     }
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.FACEBOOK_PAGES_MANAGE)
     logger.trace('Creating new Facebook page')
     const validateRequest = CreateFacebookPageRequestSchema.safeParse(request.body())
 
@@ -62,7 +67,8 @@ export default class FacebookPagesController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.FACEBOOK_PAGES_MANAGE)
     logger.trace('Updating Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -88,7 +94,8 @@ export default class FacebookPagesController {
     }
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.FACEBOOK_PAGES_MANAGE)
     logger.trace('Deleting Facebook page', { params })
     const validateId = z.uuid().safeParse(params.id)
 

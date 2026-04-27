@@ -71,6 +71,8 @@ jobs:
       APP_ENV: staging
       FRONTEND_URL: http://localhost:4200
       DRIVE_DISK: fs
+      ROOT_EMAIL: admin@pentacore.com
+      ROOT_PASSWORD: password
 
     steps:
       - name: 'Checkout'

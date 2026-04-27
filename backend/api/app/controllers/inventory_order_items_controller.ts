@@ -6,12 +6,15 @@ import {
   InventoryOrderItemRequestSchema,
   UpdateInventoryOrderItemRequestSchema,
 } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class InventoryOrderItemsController {
   constructor(protected inventoryOrderItems: InventoryOrderItemsService) {}
 
-  async store({ logger, params, request, response }: HttpContext) {
+  async store({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_MANAGE)
     logger.trace('Adding new item to inventory order with parameters and request data', {
       params,
       body: request.body(),
@@ -43,7 +46,8 @@ export default class InventoryOrderItemsController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_MANAGE)
     logger.trace('Updating inventory order item with parameters and request data', {
       params,
       body: request.body(),
@@ -75,7 +79,8 @@ export default class InventoryOrderItemsController {
     }
   }
 
-  async destroy({ logger, params, request, response }: HttpContext) {
+  async destroy({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_MANAGE)
     logger.trace('Deleting inventory order item with parameters', params)
     const inventoryOrderId = request.param('inventory_order_id')
     const itemId = request.param('id')

@@ -21,7 +21,7 @@ export const routes: Routes = [
 
       // Ordered list of routes to try, with their required permissions
       const routePermissions: [string, PermissionAction][] = [
-        ['/dashboard', PermissionAction.DASHBOARD_MANAGE],
+        ['/dashboard', PermissionAction.DASHBOARD_READ],
         ['/orders', PermissionAction.ORDER_READ],
         ['/inventory', PermissionAction.INVENTORY_READ],
         ['/product', PermissionAction.PRODUCT_READ],
@@ -68,7 +68,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         canActivate: [permissionGuard],
-        data: { permission: PermissionAction.DASHBOARD_MANAGE },
+        data: { permission: PermissionAction.DASHBOARD_READ },
         loadComponent: () =>
           import('./features/orders/components/orders-dashboard-page/orders-dashboard-page').then(
             c => c.OrdersDashboardPage

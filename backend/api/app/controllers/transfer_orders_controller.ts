@@ -8,12 +8,16 @@ import {
   UpdateTransferOrderItemsRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
+import InventoryOrder from '#models/inventory_order'
 
 @inject()
 export default class TransferOrdersController {
   constructor(protected transferOrders: TransferOrdersService) {}
 
-  async store({ logger, auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     logger.trace('Creating new transfer order with request data', request.body())
     const validateRequest = TransferOrderCreateRequestSchema.safeParse(request.body())
 
@@ -35,7 +39,8 @@ export default class TransferOrdersController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     logger.trace('Updating transfer order details with parameters and request data', {
       params,
       body: request.body(),
@@ -71,7 +76,8 @@ export default class TransferOrdersController {
     }
   }
 
-  async updateItems({ logger, params, request, response }: HttpContext) {
+  async updateItems({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     logger.trace('Updating transfer order items with parameters and request data', {
       params,
       body: request.body(),
@@ -107,15 +113,22 @@ export default class TransferOrdersController {
     }
   }
 
-  async confirm({ logger, params, auth, request, response }: HttpContext) {
+  async confirm({ logger, params, auth, request, response, bouncer }: HttpContext) {
     logger.trace('Confirming transfer order with request data', request.body())
     const validateId = z.uuid().safeParse(params.id)
-    const validateRequest = ConfirmTransferOrderRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
       logger.warn('Invalid transfer order ID provided for confirmation', validateId.error)
       return response.badRequest(validateId.error)
     }
+
+    const inventoryOrder = await InventoryOrder.findOrFail(validateId.data)
+
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', inventoryOrder.warehouseId, PermissionAction.WAREHOUSE_MANAGE)
+
+    const validateRequest = ConfirmTransferOrderRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
       logger.warn('Invalid transfer order confirmation request', validateRequest.error)

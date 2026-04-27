@@ -28,8 +28,10 @@ export class QuotationsApiService {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
-  confirm(id: string): Observable<{ data: Quotation }> {
-    return this.http.patch<{ data: Quotation }>(`${this.base}/${id}/confirm`, {});
+  confirm(id: string, file: File): Observable<{ data: Quotation }> {
+    const formData = new FormData();
+    formData.append('proofImage', file);
+    return this.http.patch<{ data: Quotation }>(`${this.base}/${id}/confirm`, formData);
   }
 
   // Quotation Items (nested resource)

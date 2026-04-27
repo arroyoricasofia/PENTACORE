@@ -86,4 +86,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   */
   XENDIT_SECRET_KEY: Env.schema.string(),
   XENDIT_WEBHOOK_TOKEN: Env.schema.string(),
+
+  ROOT_EMAIL: Env.schema.string(),
+  ROOT_PASSWORD: Env.schema.string(),
 })

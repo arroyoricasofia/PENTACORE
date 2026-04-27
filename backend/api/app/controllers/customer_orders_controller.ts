@@ -6,14 +6,19 @@ import {
   CustomerOrderCreateRequestSchema,
   CustomerOrderUpdateRequestSchema,
 } from '@pentacore/validators'
-import { UserType } from '@pentacore/models'
+import { UserType, PermissionAction } from '@pentacore/models'
+import UnifiedPolicy from '#policies/unified_policy'
 
 @inject()
 export default class CustomerOrdersController {
   constructor(protected customerOrders: CustomerOrdersService) {}
 
-  async index({ logger, request, response, auth }: HttpContext) {
+  async index({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace({ qs: request.qs() }, 'Received request to list customer orders')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_READ)
+    }
     const validateRequest = CustomerOrderIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
@@ -21,7 +26,6 @@ export default class CustomerOrdersController {
       return response.badRequest(validateRequest.error)
     }
 
-    const user = auth.user!
     await user.load('warehouses')
     const filters = validateRequest.data
 
@@ -38,8 +42,13 @@ export default class CustomerOrdersController {
     return response.ok({ data: orders })
   }
 
-  async store({ logger, request, response, auth }: HttpContext) {
+  async store({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('Received request to create customer order')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
+    }
+
     const validateRequest = CustomerOrderCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -58,11 +67,15 @@ export default class CustomerOrdersController {
     }
   }
 
-  async show({ logger, request, response, auth }: HttpContext) {
+  async show({ logger, request, response, auth, bouncer }: HttpContext) {
     const orderId = request.param('id')
     logger.trace({ orderId }, 'Received request to show customer order details')
 
     const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_READ)
+    }
+
     const isCustomer =
       user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER
     const userId = isCustomer ? user.id : undefined
@@ -82,9 +95,12 @@ export default class CustomerOrdersController {
     }
   }
 
-  async update({ logger, request, response, auth }: HttpContext) {
+  async update({ logger, request, response, auth, bouncer }: HttpContext) {
     const orderId = request.param('id')
     const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
+    }
     const role = user.userType === 'employee' ? 'employee' : 'customer'
 
     logger.trace({ orderId, role }, 'Received request to update customer order')
@@ -128,13 +144,15 @@ export default class CustomerOrdersController {
     }
   }
 
-  async approveCancelRequest({ logger, request, response, auth }: HttpContext) {
+  async approveCancelRequest({ logger, request, response, auth, bouncer }: HttpContext) {
     const orderId = request.param('id')
     const user = auth.user!
 
     if (user.userType !== UserType.EMPLOYEE) {
       return response.forbidden({ message: 'Only employees can approve cancel requests.' })
     }
+
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
 
     logger.trace('Employee approving cancel request:', { orderId })
 
@@ -150,13 +168,15 @@ export default class CustomerOrdersController {
     }
   }
 
-  async confirmCancelRequest({ logger, request, response, auth }: HttpContext) {
+  async confirmCancelRequest({ logger, request, response, auth, bouncer }: HttpContext) {
     const orderId = request.param('id')
     const user = auth.user!
 
     if (user.userType !== UserType.EMPLOYEE) {
       return response.forbidden({ message: 'Only employees can reject cancel requests.' })
     }
+
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
 
     logger.trace('Employee rejecting cancel request:', { orderId })
 

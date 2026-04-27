@@ -6,12 +6,15 @@ import {
   ConversationsIndexRequestSchema,
   CreateConversationRequestSchema,
 } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class ConversationController {
   constructor(protected conversations: ConversationsService) {}
 
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
     logger.trace('Retrieving conversations index', { request, response })
     const validateRequest = ConversationsIndexRequestSchema.safeParse(request.qs())
 
@@ -30,7 +33,8 @@ export default class ConversationController {
     }
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
     logger.trace('Retrieving conversation show', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -69,7 +73,8 @@ export default class ConversationController {
     }
   }
 
-  async close({ logger, params, response }: HttpContext) {
+  async close({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_MANAGE)
     logger.trace('Closing conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -88,7 +93,8 @@ export default class ConversationController {
     }
   }
 
-  async block({ logger, params, response }: HttpContext) {
+  async block({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_MANAGE)
     logger.trace('Blocking conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -107,7 +113,8 @@ export default class ConversationController {
     }
   }
 
-  async unblock({ logger, params, response }: HttpContext) {
+  async unblock({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_MANAGE)
     logger.trace('Unblocking conversation', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -126,7 +133,8 @@ export default class ConversationController {
     }
   }
 
-  async stream({ logger, params, response }: HttpContext) {
+  async stream({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
     logger.trace('Retrieving conversation stream', { params })
     const validateId = z.uuid().safeParse(params.id)
 

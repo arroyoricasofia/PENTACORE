@@ -9,8 +9,10 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { CustomerOrdersApiService } from '../../../services/customer-orders-api';
+import { QuotationsApiService } from '../../../services/quotations-api';
 import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
 import { MessageModule } from 'primeng/message';
+import { DialogModule } from 'primeng/dialog';
 
 interface QuotationDetail extends CustomerOrder {
   id: string;
@@ -38,7 +40,7 @@ interface MappedOrderItem {
 @Component({
   selector: 'app-quotation-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, TableModule, ConfirmDialogModule, ToastModule, MessageModule],
+  imports: [CommonModule, ButtonModule, TableModule, ConfirmDialogModule, ToastModule, MessageModule, DialogModule],
   providers: [ConfirmationService, MessageService],
   templateUrl: './quotation-details-page.html',
   styleUrl: './quotation-details-page.scss',
@@ -46,6 +48,7 @@ interface MappedOrderItem {
 export class QuotationDetailsPage implements OnInit {
   private titleService = inject(Title);
   private customerOrdersApi = inject(CustomerOrdersApiService);
+  private quotationsApi = inject(QuotationsApiService);
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -57,6 +60,10 @@ export class QuotationDetailsPage implements OnInit {
   orderId: string | null = null;
   order: QuotationDetail | null = null;
   loading = false;
+  
+  submitPaymentProofVisible = false;
+  submittingProof = false;
+  selectedFile: File | null = null;
 
   readonly CustomerOrderStatus = CustomerOrderStatus;
   Number = Number;
@@ -182,6 +189,45 @@ export class QuotationDetailsPage implements OnInit {
             this.loading = false;
           }
         });
+      },
+    });
+  }
+
+  showSubmitPaymentProof() {
+    this.selectedFile = null;
+    this.submitPaymentProofVisible = true;
+  }
+
+  onFileSelected(event: Event) {
+    const target = event.target as HTMLInputElement;
+    if (target.files && target.files.length > 0) {
+      this.selectedFile = target.files[0];
+    }
+  }
+
+  submitPaymentProof() {
+    if (!this.orderId || !this.selectedFile) return;
+
+    this.submittingProof = true;
+    this.quotationsApi.confirm(this.orderId, this.selectedFile).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Payment proof submitted successfully. Pending approval.',
+        });
+        this.submittingProof = false;
+        this.submitPaymentProofVisible = false;
+        this.fetchQuotation();
+      },
+      error: (err) => {
+        console.error('Failed to submit payment proof', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to submit payment proof.',
+        });
+        this.submittingProof = false;
       },
     });
   }

@@ -7,10 +7,12 @@ import {
   WarehouseIndexParamsSchema,
   WarehouseStaffRequestSchema,
   WarehouseUpdateRequestSchema,
+  type AddressDto,
 } from '@pentacore/validators'
 import { AddressService } from '#services/address_service'
 import Country from '#models/country'
-import { type AddressDto } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class WarehousesController {
@@ -36,8 +38,9 @@ export default class WarehousesController {
     return philippines.id
   }
 
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController index called', { request })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
     const validateParams = WarehouseIndexParamsSchema.safeParse(request.qs())
 
     if (!validateParams.success) {
@@ -49,14 +52,16 @@ export default class WarehousesController {
     return response.ok({ data: warehouses })
   }
 
-  async forFulfillment({ logger, response }: HttpContext) {
+  async forFulfillment({ logger, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController forFulfillment called')
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
     const warehouses = await this.warehouses.getWarehousesForFulfillment()
     return response.ok({ data: warehouses })
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController store called', { request })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     const validateRequest = WarehouseCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -78,8 +83,9 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController show called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
       logger.warn('Invalid parameters for WarehousesController show', validateId.error)
@@ -90,8 +96,9 @@ export default class WarehousesController {
     return response.ok({ data: warehouse })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController update called', { params, request })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -127,8 +134,9 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController destroy called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
       logger.warn('Invalid parameters for WarehousesController destroy', validateId.error)
@@ -141,8 +149,9 @@ export default class WarehousesController {
     return response.noContent()
   }
 
-  async restore({ logger, params, response }: HttpContext) {
+  async restore({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController restore called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
       logger.warn('Invalid parameters for WarehousesController restore', validateId.error)
@@ -155,8 +164,9 @@ export default class WarehousesController {
     return response.noContent()
   }
 
-  async toggleStatus({ logger, params, response }: HttpContext) {
+  async toggleStatus({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController toggleStatus called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -170,8 +180,9 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async assignStaff({ logger, params, request, response }: HttpContext) {
+  async assignStaff({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController toggleStatus called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
       logger.warn('Invalid parameters for WarehousesController toggleStatus', validateId.error)

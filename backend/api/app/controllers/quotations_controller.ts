@@ -6,13 +6,17 @@ import {
   QuotationUpdateRequestSchema,
   UuidSchema,
 } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
+import drive from '@adonisjs/drive/services/main'
 
 @inject()
 export default class QuotationsController {
   constructor(protected quotations: QuotationsService) {}
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('QuotationsController store called', { body: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_MANAGE)
     const validateRequest = QuotationCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -25,8 +29,9 @@ export default class QuotationsController {
     return response.created({ data: order })
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('QuotationsController update called', { params, body: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_MANAGE)
     const validateId = UuidSchema.safeParse(params)
     const validateRequest = QuotationUpdateRequestSchema.safeParse(request.body())
 
@@ -42,8 +47,9 @@ export default class QuotationsController {
     return response.ok({ data: order })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('QuotationsController destroy called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_MANAGE)
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
@@ -55,15 +61,34 @@ export default class QuotationsController {
     return response.noContent()
   }
 
-  async confirm({ logger, params, response }: HttpContext) {
+  async confirm({ logger, params, request, response, auth, bouncer }: HttpContext) {
     logger.trace('QuotationsController confirm called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_MANAGE)
     const validateId = UuidSchema.safeParse(params)
 
     if (!validateId.success) {
       return response.badRequest(validateId.error)
     }
 
-    const order = await this.quotations.confirm(validateId.data.id)
+    const proofFile = request.file('proofImage', {
+      size: '5mb',
+      extnames: ['jpg', 'png', 'jpeg', 'webp'],
+    })
+
+    if (!proofFile) {
+      return response.badRequest({ message: 'Proof image is required' })
+    }
+
+    if (!proofFile.isValid) {
+      return response.badRequest({ message: proofFile.errors })
+    }
+
+    const fileName = `payment-proofs/${validateId.data.id}-${Date.now()}.${proofFile.extname}`
+    await proofFile.moveToDisk(fileName)
+
+    const proofUrl = await drive.use('fs').getUrl(fileName)
+
+    const order = await this.quotations.submitPaymentProof(validateId.data.id, proofUrl, auth.user)
     logger.trace('QuotationsController confirm succeeded', { orderId: order.id })
     return response.ok({ data: order })
   }

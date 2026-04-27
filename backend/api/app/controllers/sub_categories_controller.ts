@@ -3,6 +3,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { z } from 'zod'
 import SubCategoriesService from '#services/sub_categories_service'
 import { toError } from '#helpers/to_error'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class SubCategoriesController {
@@ -21,7 +23,8 @@ export default class SubCategoriesController {
     return response.ok({ data: subCategories })
   }
 
-  async store({ logger, params, request, response }: HttpContext) {
+  async store({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
     logger.trace('Creating sub category for category ID: %d', params.category_id, request.body())
     const validateCategoryId = z.coerce.number().int().positive().safeParse(params.category_id)
     const validateRequest = z
@@ -60,7 +63,8 @@ export default class SubCategoriesController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
     logger.trace('Updating sub category ID: %d with data: %o', params.id, request.body())
     const validateSubCategoryId = z.coerce.number().int().positive().safeParse(params.id)
     const validateRequest = z
@@ -99,7 +103,8 @@ export default class SubCategoriesController {
     }
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
     logger.trace('Deleting sub category ID: %d', params.id)
     const validateSubCategoryId = z.coerce.number().int().positive().safeParse(params.id)
 

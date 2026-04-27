@@ -25,3 +25,5 @@ export default class RootPolicy extends AppBasePolicy {
     return undefined as unknown as AuthorizerResponse
   }
 }
+
+// Retaining RootPolicy as it is specific to ROOT administrators and does not overlap with UnifiedPolicy.

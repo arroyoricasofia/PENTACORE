@@ -104,7 +104,8 @@ export default class AuthController {
       await user.save()
 
       logger.info(`User ${user.normalizedUsername} logged in`)
-      return response.ok({ message: 'User logged in successfully', user })
+      const accessContext = await AuthService.getAccessContext(user.id, user.userType)
+      return response.ok({ message: 'User logged in successfully', user, accessContext })
     } catch (error) {
       const parsedError = parseError(error)
       logger.error('Login failed with error:', {
@@ -220,7 +221,8 @@ export default class AuthController {
       await user.save()
 
       logger.info(`User ${user.normalizedUsername} logged in`)
-      return response.ok({ message: 'User logged in successfully', user })
+      const accessContext = await AuthService.getAccessContext(user.id, user.userType)
+      return response.ok({ message: 'User logged in successfully', user, accessContext })
     } catch (error) {
       const parsedError = parseError(error)
       logger.error('Login failed with error:', {
@@ -335,12 +337,15 @@ export default class AuthController {
     })
     await user.load('warehouses')
     logger.info(`Refreshing token for ${user.normalizedUsername}`)
-    return user
+    const accessContext = await AuthService.getAccessContext(user.id, user.userType)
+    return { ...user.serialize(), accessContext }
   }
 
   async status({ auth }: HttpContext) {
-    await auth.use('web').check()
-    const user = auth.use('web').user
+    const check = await auth.use('web').check() // never throws
+    const isAuthenticated = auth.use('web').isAuthenticated
+    const user = check ? auth.use('web').user : null
+
     if (user) {
       await user.load('customerProfile', (profile) => {
         profile.preload('shippingAddress')
@@ -350,11 +355,12 @@ export default class AuthController {
         role.preload('permissions')
       })
       await user.load('warehouses')
+
+      const accessContext = await AuthService.getAccessContext(user.id, user.userType)
+      return { authenticated: isAuthenticated, user, accessContext }
     }
-    return {
-      authenticated: auth.use('web').isAuthenticated,
-      user: user || null,
-    }
+
+    return { authenticated: false, user: null, accessContext: null }
   }
 
   async logout({ logger, response, auth }: HttpContext) {
@@ -442,8 +448,13 @@ export default class AuthController {
     return response.ok({ message: 'Token is valid' })
   }
 
-  async restore({ logger, params, response }: HttpContext) {
+  async restore({ logger, auth, params, response }: HttpContext) {
     logger.info('restoring user', params.id)
+    const user = auth.use('web').getUserOrFail()
+    if (user.userType !== UserType.ROOT) {
+      return response.forbidden({ message: 'Only root administrators can restore users' })
+    }
+
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {

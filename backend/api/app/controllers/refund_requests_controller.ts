@@ -10,22 +10,27 @@ import {
   RefundRequestConfirmPayoutSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
-import { UserType } from '@pentacore/models'
+import { UserType, PermissionAction } from '@pentacore/models'
+import UnifiedPolicy from '#policies/unified_policy'
 const paymentLogger = logger.use('payments')
 
 @inject()
 export default class RefundRequestsController {
   constructor(protected service: RefundRequestsService) {}
 
-  async index({ auth, request, response }: HttpContext) {
+  async index({ auth, request, response, bouncer }: HttpContext) {
     paymentLogger.trace({}, 'RefundRequestsController index called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_READ)
+    }
+
     const validateRequest = RefundRequestIndexSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
       return response.badRequest(validateRequest.error)
     }
 
-    const user = auth.user!
     const filters = validateRequest.data
 
     if (user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER) {
@@ -36,15 +41,19 @@ export default class RefundRequestsController {
     return response.ok({ data: requests })
   }
 
-  async show({ auth, params, response }: HttpContext) {
+  async show({ auth, params, response, bouncer }: HttpContext) {
     paymentLogger.trace({ params }, 'RefundRequestsController show called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_READ)
+    }
+
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
       return response.badRequest(id.error)
     }
 
-    const user = auth.user!
     const isCustomer =
       user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER
     const customerId = isCustomer ? user.id : undefined
@@ -57,8 +66,13 @@ export default class RefundRequestsController {
     }
   }
 
-  async store({ auth, request, response }: HttpContext) {
+  async store({ auth, request, response, bouncer }: HttpContext) {
     paymentLogger.trace({ body: request.body() }, 'RefundRequestsController store called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
+    }
+
     const validateRequest = RefundRequestCreateSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -69,8 +83,13 @@ export default class RefundRequestsController {
     return response.created({ data: refundRequest })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ auth, params, request, response, bouncer }: HttpContext) {
     paymentLogger.trace({ params, body: request.body() }, 'RefundRequestsController update called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
+    }
+
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestUpdateSchema.safeParse(request.body())
 
@@ -85,8 +104,13 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ auth, params, response, bouncer }: HttpContext) {
     paymentLogger.trace({ params }, 'RefundRequestsController destroy called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
+    }
+
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -97,8 +121,13 @@ export default class RefundRequestsController {
     return response.noContent()
   }
 
-  async approve({ auth, params, request, response }: HttpContext) {
+  async approve({ auth, params, request, response, bouncer }: HttpContext) {
     paymentLogger.trace({ params }, 'RefundRequestsController approve called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
+    }
+
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -109,8 +138,13 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
-  async confirmReturn({ auth, params, request, response }: HttpContext) {
+  async confirmReturn({ auth, params, request, response, bouncer }: HttpContext) {
     paymentLogger.trace({ params }, 'RefundRequestsController confirmReturn called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
+    }
+
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestConfirmReturnSchema.safeParse(request.body())
 
@@ -125,8 +159,13 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
-  async confirmPayout({ auth, params, request, response }: HttpContext) {
+  async confirmPayout({ auth, params, request, response, bouncer }: HttpContext) {
     paymentLogger.trace({ params }, 'RefundRequestsController confirmPayout called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
+    }
+
     const id = z.coerce.number().safeParse(params.id)
     const validateRequest = RefundRequestConfirmPayoutSchema.safeParse(request.body())
 
@@ -141,8 +180,13 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
-  async reject({ auth, params, request, response }: HttpContext) {
+  async reject({ auth, params, request, response, bouncer }: HttpContext) {
     paymentLogger.trace({ params }, 'RefundRequestsController reject called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
+    }
+
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {
@@ -153,8 +197,13 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
-  async underReview({ params, response }: HttpContext) {
+  async underReview({ auth, params, response, bouncer }: HttpContext) {
     paymentLogger.trace({ params }, 'RefundRequestsController underReview called')
+    const user = auth.user!
+    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RETURN_POLICY_MANAGE)
+    }
+
     const id = z.coerce.number().safeParse(params.id)
 
     if (!id.success) {

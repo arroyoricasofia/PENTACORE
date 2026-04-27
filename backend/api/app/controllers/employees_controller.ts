@@ -8,12 +8,15 @@ import {
   UpdateEmployeeRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class EmployeesController {
   constructor(protected employees: EmployeesService) {}
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('retrieving employees index', request.qs())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_READ)
     const validateRequest = EmployeeIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
@@ -26,8 +29,9 @@ export default class EmployeesController {
     return response.ok(employees)
   }
 
-  async indexNames({ logger, request, response }: HttpContext) {
+  async indexNames({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('retrieving employees index names')
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_READ)
     const scope = request.qs().scope as string | undefined
 
     const employees = await this.employees.indexNames(scope)
@@ -35,9 +39,9 @@ export default class EmployeesController {
     return response.ok({ data: employees })
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('creating new employee', request.body())
-
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateRequest = CreateEmployeeRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -48,8 +52,9 @@ export default class EmployeesController {
     return await this.employees.createEmployee(validateRequest.data)
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('updating employee basic info', { params, body: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = UpdateEmployeeRequestSchema.safeParse(request.body())
 
@@ -67,8 +72,9 @@ export default class EmployeesController {
     return response.ok(employee)
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('retrieving employee', params)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_READ)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
@@ -80,8 +86,9 @@ export default class EmployeesController {
     return response.ok(employee)
   }
 
-  async updateRole({ logger, params, response }: HttpContext) {
+  async updateRole({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('updating employee role', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
     const validateRoleId = z.coerce.number().positive().safeParse(params.role_id)
 
@@ -99,8 +106,9 @@ export default class EmployeesController {
     return response.ok(employee)
   }
 
-  async updateWarehousePermission({ logger, params, request, response }: HttpContext) {
+  async updateWarehousePermission({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('updating employee role', { params, request: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = EmployeeUpdateWarehouseScopeRequestSchema.safeParse(request.body())
 
@@ -121,8 +129,9 @@ export default class EmployeesController {
     return response.ok(employee)
   }
 
-  async resetPassword({ logger, params, response }: HttpContext) {
+  async resetPassword({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('resetting employee password', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
@@ -134,8 +143,9 @@ export default class EmployeesController {
     return response.ok({ password })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('retrieving employee', params)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
@@ -147,8 +157,9 @@ export default class EmployeesController {
     return response.noContent()
   }
 
-  async setActive({ logger, params, response }: HttpContext) {
+  async setActive({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('received request to set user as active', params.is)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
@@ -160,8 +171,9 @@ export default class EmployeesController {
     return response.noContent()
   }
 
-  async setInactive({ logger, params, response }: HttpContext) {
+  async setInactive({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('received request to set user as inactive', params.id)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {

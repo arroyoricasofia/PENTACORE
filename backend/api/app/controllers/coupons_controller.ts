@@ -3,11 +3,14 @@ import { inject } from '@adonisjs/core'
 import { CouponsService } from '#services/coupons_service'
 import { CreateCouponRequestSchema, PageRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class CouponsController {
   constructor(protected coupons: CouponsService) {}
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
     logger.trace('Coupon index', { request, response })
     const validateRequest = PageRequestSchema.safeParse(request.qs())
 
@@ -20,12 +23,14 @@ export default class CouponsController {
     return response.ok(coupons)
   }
 
-  async show({ params, response }: HttpContext) {
+  async show({ params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
     const coupon = await this.coupons.getCoupon(params.id)
     return response.ok(coupon)
   }
 
-  async store({ logger, request, response }: HttpContext) {
+  async store({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_MANAGE)
     logger.trace('Create coupon requested', { request, response })
     const validateRequest = CreateCouponRequestSchema.safeParse(request.body())
 
@@ -38,7 +43,8 @@ export default class CouponsController {
     return response.created(coupon)
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_MANAGE)
     logger.trace('Destroy coupon request', { params, response })
     const validateId = z.uuid().safeParse(params.id)
 

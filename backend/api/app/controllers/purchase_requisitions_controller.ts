@@ -8,6 +8,8 @@ import {
   PurchaseRequisitionUpdateRequestSchema,
 } from '@pentacore/validators'
 import PurchaseRequisitionsService from '#services/purchase_requisitions_service'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class PurchaseRequisitionsController {
@@ -54,7 +56,8 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_READ)
     const startedAt = Date.now()
     const queryParams = request.qs()
     logger.trace('Purchase requisitions index request received', queryParams)
@@ -94,7 +97,8 @@ export default class PurchaseRequisitionsController {
     })
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_READ)
     const startedAt = Date.now()
     logger.trace('Purchase requisition show request received', { id: params.id })
 
@@ -130,7 +134,8 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async store({ logger, auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_MANAGE)
     const startedAt = Date.now()
     const requestBody = request.body()
     logger.trace('Purchase requisition store request received', {
@@ -183,7 +188,8 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_MANAGE)
     const startedAt = Date.now()
     const requestBody = request.body()
     logger.trace('Purchase requisition update request received', {
@@ -243,7 +249,8 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_MANAGE)
     const startedAt = Date.now()
     logger.trace('Purchase requisition cancel request received', { id: params.id })
 
@@ -281,7 +288,8 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async download({ logger, params, response }: HttpContext) {
+  async download({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_READ)
     const startedAt = Date.now()
     logger.trace('Purchase requisition PDF download request received', { id: params.id })
 

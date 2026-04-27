@@ -6,12 +6,13 @@ import {
   CreatePhysicalCountReportRequestSchema,
   PhysicalCountReportIndexRequestSchema,
 } from '@pentacore/validators'
-import { WarehouseScope } from '@pentacore/models'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class PhysicalCountReportsController {
   constructor(protected physicalCountReports: PhysicalCountReportsService) {}
-  async index({ logger, auth, params, request, response }: HttpContext) {
+  async index({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Retrieving physical count reports index', { request, response })
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validatePage = z
@@ -27,14 +28,9 @@ export default class PhysicalCountReportsController {
       return response.badRequest(validateWarehouseId.error)
     }
 
-    const user = auth.user!
-    const allowedIds = user.warehouseAccess
-    if (
-      user.warehouseScope === WarehouseScope.SPECIFIC &&
-      !allowedIds.includes(validateWarehouseId.data)
-    ) {
-      return response.forbidden('Access denied to this warehouse')
-    }
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', validateWarehouseId.data, PermissionAction.INVENTORY_READ)
 
     if (!validatePage.success) {
       logger.warn('Invalid page parameter for physical count reports index', { request, response })
@@ -56,7 +52,7 @@ export default class PhysicalCountReportsController {
     }
   }
 
-  async store({ logger, auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response, bouncer }: HttpContext) {
     logger.trace('Creating new physical count report', { request, response })
     const validateRequest = CreatePhysicalCountReportRequestSchema.safeParse(request.body())
 
@@ -65,14 +61,13 @@ export default class PhysicalCountReportsController {
       return response.badRequest(validateRequest.error)
     }
 
-    const user = auth.user!
-    const allowedIds = user.warehouseAccess
-    if (
-      user.warehouseScope === WarehouseScope.SPECIFIC &&
-      !allowedIds.includes(validateRequest.data.warehouseId)
-    ) {
-      return response.forbidden('Access denied to this warehouse')
-    }
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize(
+        'warehouseAction',
+        validateRequest.data.warehouseId,
+        PermissionAction.INVENTORY_UPDATE
+      )
 
     try {
       const report = await this.physicalCountReports.createPhysicalCountReport(
@@ -88,7 +83,7 @@ export default class PhysicalCountReportsController {
     }
   }
 
-  async show({ logger, auth, request, params, response }: HttpContext) {
+  async show({ logger, request, params, response, bouncer }: HttpContext) {
     logger.trace('Retrieving physical count report show', { params })
     const validateWarehouseId = z.uuid().safeParse(params.id)
     const validateRequest = PhysicalCountReportIndexRequestSchema.safeParse(request.qs())
@@ -98,19 +93,10 @@ export default class PhysicalCountReportsController {
       return response.badRequest(validateWarehouseId.error)
     }
 
-    const user = auth.user!
-    const allowedIds = user.warehouseAccess
-    if (
-      user.warehouseScope === WarehouseScope.SPECIFIC &&
-      !allowedIds.includes(params.warehouse_id || params.id)
-    ) {
-      // Note: the route might be /warehouse/:warehouse_id/physical-counts/:id
-      // We should check both if they exist.
-      const targetWarehouseId = params.warehouse_id || validateWarehouseId.data
-      if (!allowedIds.includes(targetWarehouseId)) {
-        return response.forbidden('Access denied to this warehouse')
-      }
-    }
+    const targetWarehouseId = params.warehouse_id || validateWarehouseId.data
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', targetWarehouseId, PermissionAction.INVENTORY_READ)
 
     if (!validateRequest.success) {
       logger.warn('Invalid query parameters for physical count report show', { params })

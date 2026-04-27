@@ -4,11 +4,14 @@ import ProductImagesService from '#services/product_images_service'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import drive from '@adonisjs/drive/services/main'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class ProductImagesController {
   constructor(protected products: ProductImagesService) {}
-  async store({ logger, params, request, response }: HttpContext) {
+  async store({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Received request to upload product image', { productId: params.product_id })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.product_id)
 
@@ -35,7 +38,8 @@ export default class ProductImagesController {
     return response.created({ data: productImage })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Received request to upload product image', { productId: params.product_id })
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateImageId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -54,7 +58,8 @@ export default class ProductImagesController {
     return response.noContent()
   }
 
-  async setDefaultImage({ logger, params, response }: HttpContext) {
+  async setDefaultImage({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
     logger.trace('Received request to set default product image', {
       productId: params.product_id,
       imageId: params.id,

@@ -3,12 +3,15 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { InventoryOrderIndexRequestSchema } from '@pentacore/validators'
 import InventoryOrdersService from '#services/inventory_orders_service'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class InventoryOrdersController {
   constructor(protected inventoryOrders: InventoryOrdersService) {}
 
-  async index({ logger, request, response, auth }: HttpContext) {
+  async index({ logger, request, response, auth, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_READ)
     logger.trace('Fetching inventory orders with query parameters', request.qs())
     const validateRequest = InventoryOrderIndexRequestSchema.safeParse(request.qs())
 
@@ -33,7 +36,8 @@ export default class InventoryOrdersController {
     })
   }
 
-  async show({ logger, params, response }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_READ)
     logger.trace('Retrieving inventory order details with parameters', params)
     const validateId = z.uuid().safeParse(params.id)
 
@@ -52,7 +56,8 @@ export default class InventoryOrdersController {
     return response.ok({ data: inventoryOrderDetails })
   }
 
-  async destroy({ logger, params, response }: HttpContext) {
+  async destroy({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_MANAGE)
     logger.trace('Cancelling inventory order with parameters,', params)
     const validateId = z.uuid().safeParse(params.id)
 

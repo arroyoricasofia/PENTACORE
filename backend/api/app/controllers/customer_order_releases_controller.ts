@@ -6,14 +6,17 @@ import {
   CreateCustomerOrderReleaseRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
-import { WarehouseReleaseQueueDto, WarehouseScope } from '@pentacore/models'
+import { WarehouseReleaseQueueDto } from '@pentacore/models'
 import { randomUUID } from 'node:crypto'
 import drive from '@adonisjs/drive/services/main'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class CustomerOrderReleasesController {
   constructor(protected customerOrderReleases: CustomerOrderReleasesService) {}
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_READ)
     logger.trace('Getting release forms', request.qs())
 
     const validateRequest = CustomerOrderReleaseIndexSchema.safeParse(request.qs())
@@ -32,7 +35,7 @@ export default class CustomerOrderReleasesController {
     return response.ok({ data: releases })
   }
 
-  async stream({ logger, auth, params, response }: HttpContext) {
+  async stream({ logger, params, response, bouncer }: HttpContext) {
     logger.info('Getting release forms queue for %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
@@ -40,11 +43,9 @@ export default class CustomerOrderReleasesController {
       return response.badRequest(validateId.error.message)
     }
 
-    const user = auth.user!
-    const allowedIds = user.warehouseAccess
-    if (user.warehouseScope === WarehouseScope.SPECIFIC && !allowedIds.includes(validateId.data)) {
-      return response.forbidden('Access denied to this warehouse queue')
-    }
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', validateId.data, PermissionAction.RELEASING_READ)
 
     // Set headers for SSE
     response.response.setHeader('Content-Type', 'text/event-stream')
@@ -86,7 +87,7 @@ export default class CustomerOrderReleasesController {
     })
   }
 
-  async getQueue({ logger, auth, params, response }: HttpContext) {
+  async getQueue({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('Fetching warehouse queue for %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
@@ -94,17 +95,16 @@ export default class CustomerOrderReleasesController {
       return response.badRequest(validateId.error.message)
     }
 
-    const user = auth.user!
-    const allowedIds = user.warehouseAccess
-    if (user.warehouseScope === WarehouseScope.SPECIFIC && !allowedIds.includes(validateId.data)) {
-      return response.forbidden('Access denied to this warehouse queue')
-    }
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', validateId.data, PermissionAction.RELEASING_READ)
 
     const queue = await this.customerOrderReleases.getQueue(validateId.data)
     return response.ok(queue)
   }
 
-  async store({ logger, request, response, auth }: HttpContext) {
+  async store({ logger, request, response, auth, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
     logger.info('Creating new customer order release form')
     const user = auth.user
     if (!user) {
@@ -153,7 +153,7 @@ export default class CustomerOrderReleasesController {
     return response.created(releaseForm)
   }
 
-  async addToQueue({ logger, auth, params, response }: HttpContext) {
+  async addToQueue({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('adding order to queue %s', params.id)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateOrderNumber = z
@@ -174,14 +174,9 @@ export default class CustomerOrderReleasesController {
       return response.badRequest(validateWarehouseId.error.message)
     }
 
-    const user = auth.user!
-    const allowedIds = user.warehouseAccess
-    if (
-      user.warehouseScope === WarehouseScope.SPECIFIC &&
-      !allowedIds.includes(validateWarehouseId.data)
-    ) {
-      return response.forbidden('Access denied to this warehouse')
-    }
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', validateWarehouseId.data, PermissionAction.RELEASING_MANAGE)
 
     if (!validateOrderNumber.success) {
       logger.warn('Invalid order number', validateOrderNumber.error.message)
@@ -192,7 +187,8 @@ export default class CustomerOrderReleasesController {
     return response.noContent()
   }
 
-  async getReleaseForm({ logger, params, response }: HttpContext) {
+  async getReleaseForm({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_READ)
     logger.info('Request to download release form %s', params.id)
     const validateId = z.uuid().safeParse(params.id)
 
@@ -213,7 +209,8 @@ export default class CustomerOrderReleasesController {
     return response.send(pdfBuffer)
   }
 
-  async getOrderReleases({ logger, params, response }: HttpContext) {
+  async getOrderReleases({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_READ)
     logger.trace('Fetching order releases for %s', params.id)
     const validateId = z.string().min(1).safeParse(params.id)
 
@@ -226,7 +223,8 @@ export default class CustomerOrderReleasesController {
     return response.ok(data)
   }
 
-  async beginProcessing({ logger, params, response }: HttpContext) {
+  async beginProcessing({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
     logger.trace('Request to begin processing for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {
@@ -238,7 +236,8 @@ export default class CustomerOrderReleasesController {
     return response.noContent()
   }
 
-  async cancelProcessing({ logger, params, response }: HttpContext) {
+  async cancelProcessing({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
     logger.trace('Request to cancel processing for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {
@@ -250,7 +249,8 @@ export default class CustomerOrderReleasesController {
     return response.noContent()
   }
 
-  async cancelQueue({ logger, params, response }: HttpContext) {
+  async cancelQueue({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
     logger.trace('Request to cancel queue for queue ID: %s', params.id)
     const queueId = Number(params.id)
     if (Number.isNaN(queueId)) {

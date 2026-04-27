@@ -15,10 +15,8 @@ import { toError } from '#helpers/to_error'
 import {
   CustomerOrderStatus,
   CouponType,
-  DeliveryMethod,
   PaymentApprovalStatus,
   PaymentApprovalType,
-  SupplyType,
   UserType,
 } from '@pentacore/models'
 import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators'
@@ -160,17 +158,6 @@ export class QuotationsService {
         {
           orderId: order.id,
           status: CustomerOrderStatus.PENDING_PAYMENT,
-        },
-        { client: trx }
-      )
-
-      await PaymentApproval.create(
-        {
-          targetType: PaymentApprovalType.QUOTATION_PAYMENT,
-          targetId: order.id,
-          status: PaymentApprovalStatus.PENDING,
-          requestedByUserId: request.customerId,
-          metadata: { source: 'quotation', amount: Number(totalAmount.toFixed(2)) },
         },
         { client: trx }
       )
@@ -337,72 +324,51 @@ export class QuotationsService {
     }
   }
 
-  async confirm(id: string, actor?: User, ctx?: HttpContext) {
-    logger.info('QuotationsService confirm called', { id })
+  async submitPaymentProof(id: string, proofUrl: string, actor?: User) {
+    logger.info('QuotationsService submitPaymentProof called', { id })
     const trx = await db.transaction()
 
     const order = await CustomerOrder.query({ client: trx })
       .where('id', id)
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
-      .preload('items')
       .firstOrFail()
 
-    const oldValues = order.toJSON()
-
     const currentStatus = order.status
-    const canConfirmFromPendingState =
-      currentStatus === CustomerOrderStatus.PENDING_PAYMENT ||
-      currentStatus === CustomerOrderStatus.PENDING
+    if (
+      currentStatus !== CustomerOrderStatus.PENDING_PAYMENT &&
+      currentStatus !== CustomerOrderStatus.PENDING
+    ) {
+      throw new Error(`Cannot submit payment proof for quotation ${id}: status is ${currentStatus}`)
+    }
 
-    if (!canConfirmFromPendingState) {
-      await trx.rollback()
-      throw new Error(
-        `Cannot confirm quotation ${id}: status is ${currentStatus}, expected ${CustomerOrderStatus.PENDING_PAYMENT} or ${CustomerOrderStatus.PENDING}`
+    const existingApproval = await PaymentApproval.query({ client: trx })
+      .where('targetId', id)
+      .where('status', PaymentApprovalStatus.PENDING)
+      .first()
+
+    if (existingApproval) {
+      throw new Error(`A payment approval request is already pending for quotation ${id}`)
+    }
+
+    try {
+      await PaymentApproval.create(
+        {
+          targetType: PaymentApprovalType.QUOTATION_PAYMENT,
+          targetId: order.id,
+          status: PaymentApprovalStatus.PENDING,
+          requestedByUserId: actor?.id ?? null,
+          metadata: { source: 'quotation', amount: Number(order.totalAmount), proofUrl },
+        },
+        { client: trx }
       )
-    }
 
-    if (!order.isPaymentApproved) {
+      await trx.commit()
+      logger.info('Payment proof submitted successfully', { orderId: order.id })
+
+      return order
+    } catch (error) {
       await trx.rollback()
-      throw new Error(`Cannot confirm quotation ${id}: payment is still pending approval`)
+      throw error
     }
-
-    // Determine confirmation status based on delivery method
-    const confirmStatus =
-      order.shippingMethod === DeliveryMethod.DELIVERY
-        ? CustomerOrderStatus.FOR_DELIVERY
-        : CustomerOrderStatus.FOR_PICKUP
-
-    await OrderStatusHistory.create(
-      {
-        orderId: order.id,
-        status: confirmStatus,
-      },
-      { client: trx }
-    )
-
-    // Reserve stock for each item
-    for (const item of order.items) {
-      if (item.supply === SupplyType.GOOD) {
-        await this.stocks.reserveStock(order.warehouseId!, item.variationId!, item.quantity, trx)
-      }
-    }
-
-    await trx.commit()
-    logger.info('Quotation confirmed successfully', { orderId: order.id, status: confirmStatus })
-
-    await order.load('statusHistory')
-
-    if (actor) {
-      await this.audit.log(actor, {
-        event: 'quotation.confirmed',
-        auditableType: 'CustomerOrder',
-        auditableId: order.id,
-        oldValues,
-        newValues: order.toJSON(),
-        ctx,
-      })
-    }
-
-    return order
   }
 }

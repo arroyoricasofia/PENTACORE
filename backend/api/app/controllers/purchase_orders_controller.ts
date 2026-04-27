@@ -10,13 +10,17 @@ import {
   UpdatePurchaseOrderRequestSchema,
   UpdatePurchaseOrderItemsRequestSchema,
 } from '@pentacore/validators'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
+import InventoryOrder from '#models/inventory_order'
 
 @inject()
 export default class PurchaseOrdersController {
   constructor(protected purchaseOrders: PurchaseOrdersService) {}
 
-  async store({ logger, auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response, bouncer }: HttpContext) {
     logger.trace('Creating new purchase order with request data', request.body())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_MANAGE)
     const validateRequest = PurchaseOrderCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -46,11 +50,12 @@ export default class PurchaseOrdersController {
     }
   }
 
-  async update({ logger, params, request, response }: HttpContext) {
+  async update({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Updating purchase order with request data', {
       inventoryOrderId: params.id,
       body: request.body(),
     })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = UpdatePurchaseOrderRequestSchema.safeParse(request.body())
 
@@ -85,11 +90,12 @@ export default class PurchaseOrdersController {
     }
   }
 
-  async updatePurchaseOrderItems({ logger, params, request, response }: HttpContext) {
+  async updatePurchaseOrderItems({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Updating purchase order items with request data', {
       inventoryOrderId: params.id,
       body: request.body(),
     })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
     const validateRequest = UpdatePurchaseOrderItemsRequestSchema.safeParse(request.body())
 
@@ -128,18 +134,29 @@ export default class PurchaseOrdersController {
     return this.updatePurchaseOrderItems(ctx)
   }
 
-  async confirm({ logger, auth, params, request, response }: HttpContext) {
+  async confirm({ logger, auth, params, request, response, bouncer }: HttpContext) {
     logger.trace('Confirming purchase order with request data', {
       transferId: params.id,
       body: request.body(),
     })
     const validateId = z.uuid().safeParse(params.id)
-    const validateRequest = ConfirmPurchaseOrderRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
       logger.warn('Invalid purchase order ID provided for confirmation', validateId.error)
       return response.badRequest(validateId.error)
     }
+
+    const inventoryOrder = await InventoryOrder.findOrFail(validateId.data)
+
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize(
+        'warehouseAction',
+        inventoryOrder.warehouseId,
+        PermissionAction.PROCUREMENT_CONFIRM
+      )
+
+    const validateRequest = ConfirmPurchaseOrderRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
       logger.warn('Invalid purchase order confirmation request', validateRequest.error)

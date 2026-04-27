@@ -36,7 +36,7 @@ export class Sidebar {
       label: 'Dashboard',
       icon: 'pi pi-fw pi-home',
       routerLink: '/dashboard',
-      permission: PermissionAction.DASHBOARD_MANAGE,
+      permission: PermissionAction.DASHBOARD_READ,
     },
     {
       label: 'Inventory',

@@ -6,11 +6,15 @@ import {
   VariationAttributeUpdateRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
+import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class AttributesController {
   constructor(protected attributes: AttributesService) {}
-  async store({ logger, params, request, response }: HttpContext) {
+
+  async store({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ATTRIBUTE_MANAGE)
     const validateRequest = AttributeCreateRequestSchema.safeParse(request.body())
     const validateId = z.coerce.number().positive().safeParse(params.category_id)
 
@@ -29,7 +33,8 @@ export default class AttributesController {
     return response.created({ attribute })
   }
 
-  async update({ params, request, response }: HttpContext) {
+  async update({ params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ATTRIBUTE_MANAGE)
     const validateRequest = VariationAttributeUpdateRequestSchema.safeParse(request.body())
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
@@ -45,7 +50,8 @@ export default class AttributesController {
     return response.ok({ attribute })
   }
 
-  async destroy({ params, response }: HttpContext) {
+  async destroy({ params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ATTRIBUTE_MANAGE)
     const validateId = z.coerce.number().safeParse(params.id)
 
     if (!validateId.success) {
