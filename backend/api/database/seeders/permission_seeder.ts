@@ -4,7 +4,7 @@ import { PermissionAction } from '@pentacore/models'
 
 export default class PermissionsSeeder extends BaseSeeder {
   async run() {
-    const names = Object.values(PermissionAction)
+    const names = Array.from(new Set(Object.values(PermissionAction)))
 
     const existing = await db.from('permissions').select('name')
     const existingSet = new Set<string>(existing.map((r: { name: string }) => r.name))

@@ -168,11 +168,11 @@ export class CheckoutPage implements OnInit {
     const coupons = this.checkoutStore.activeCoupons();
     const subtotal = this.subtotal();
     const cartItems = this.items();
-    
+
     return coupons.reduce((acc, c) => {
       const minPurchase = Number(c.minimumPurchaseAmount || 0);
       const meetsMinPurchase = subtotal >= minPurchase;
-      
+
       // Applicability logic
       let isApplicable = meetsMinPurchase;
       let reason = '';
@@ -197,11 +197,11 @@ export class CheckoutPage implements OnInit {
       }
 
       const amountNeeded = meetsMinPurchase ? 0 : minPurchase - subtotal;
-      
+
       acc[c.customerCouponId] = {
         isApplicable: isApplicable && meetsMinPurchase,
         amountNeeded,
-        message: meetsMinPurchase 
+        message: meetsMinPurchase
             ? (isApplicable ? '' : reason)
             : `Add ₱${amountNeeded.toLocaleString(undefined, {minimumFractionDigits: 2})} more to use this coupon`
       };
@@ -212,13 +212,13 @@ export class CheckoutPage implements OnInit {
   discountAmount = computed(() => {
     const coupon = this.selectedCoupon();
     if (!coupon) return 0;
-    
+
     const cartItems = this.items();
     const subtotal = this.subtotal();
-    
+
     const hasProducts = coupon.products && coupon.products.length > 0;
     const hasCategories = coupon.categories && coupon.categories.length > 0;
-    
+
     let applicableSubtotal = subtotal;
 
     if (hasProducts) {
@@ -237,7 +237,7 @@ export class CheckoutPage implements OnInit {
 
     const minPurchase = Number(coupon.minimumPurchaseAmount || 0);
     if (subtotal < minPurchase) return 0;
-    
+
     let discount = 0;
     if (coupon.isPercentage) {
         discount = applicableSubtotal * (Number(coupon.rawDiscountValue) / 100);
@@ -456,6 +456,7 @@ export class CheckoutPage implements OnInit {
 
   items = signal<CartItem[]>([]);
   private directCheckoutItem = signal<DirectCheckoutItem | null>(null);
+  readonly hasCheckoutItems = computed(() => this.items().length > 0);
   private readonly sourceItems = computed(() => {
     const directItem = this.directCheckoutItem();
     if (directItem) {

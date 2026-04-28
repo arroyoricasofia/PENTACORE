@@ -84,7 +84,7 @@ export default class MainSeeder extends BaseSeeder {
     // 2. Roles & Permissions
     // -------------------------------------------------------
 
-    const permissionNames = Object.values(PermissionAction)
+    const permissionNames = Array.from(new Set(Object.values(PermissionAction)))
 
     await db.table('permissions').insert(
       permissionNames.map((name) => ({

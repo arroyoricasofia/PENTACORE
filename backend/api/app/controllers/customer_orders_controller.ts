@@ -44,10 +44,7 @@ export default class CustomerOrdersController {
 
   async store({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('Received request to create customer order')
-    const user = auth.user!
-    if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
-      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
-    }
+    await bouncer.with(UnifiedPolicy).authorize('customerOnly')
 
     const validateRequest = CustomerOrderCreateRequestSchema.safeParse(request.body())
 

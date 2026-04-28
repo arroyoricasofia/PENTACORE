@@ -11,7 +11,7 @@ export default class MessageController {
   constructor(protected messages: MessagesService) {}
 
   async index({ logger, params, request, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
+    await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
     logger.trace('Retrieving messages index', { params, request })
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
     const validatePage = z.coerce.number().int().positive().safeParse(request.input('page', 1))
@@ -37,7 +37,7 @@ export default class MessageController {
   }
 
   async store({ logger, params, request, auth, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_SEND)
+    await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_SEND)
     logger.trace('Creating new message', { params, request })
     const user = auth.getUserOrFail()
 
@@ -84,7 +84,7 @@ export default class MessageController {
   }
 
   async markAsRead({ logger, params, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
+    await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
     logger.trace('Marking messages as read', { params })
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
 

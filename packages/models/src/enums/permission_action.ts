@@ -43,7 +43,6 @@ export enum PermissionAction {
     CUSTOMER_MANAGE = 'customers:manage',
     EMPLOYEE_READ = 'employees:read',
     EMPLOYEE_MANAGE = 'employees:manage',
-    GUEST_CUSTOMER = 'employees:manage',
     ROLE_READ = 'roles:read',
     ROLE_MANAGE = 'roles:manage',
     PERMISSION_READ = 'permissions:read',

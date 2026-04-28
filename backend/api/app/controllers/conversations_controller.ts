@@ -14,7 +14,7 @@ export default class ConversationController {
   constructor(protected conversations: ConversationsService) {}
 
   async index({ logger, request, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
+    await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
     logger.trace('Retrieving conversations index', { request, response })
     const validateRequest = ConversationsIndexRequestSchema.safeParse(request.qs())
 
@@ -34,7 +34,7 @@ export default class ConversationController {
   }
 
   async show({ logger, params, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
+    await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
     logger.trace('Retrieving conversation show', { params })
     const validateId = z.uuid().safeParse(params.id)
 
@@ -134,7 +134,7 @@ export default class ConversationController {
   }
 
   async stream({ logger, params, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
+    await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
     logger.trace('Retrieving conversation stream', { params })
     const validateId = z.uuid().safeParse(params.id)
 

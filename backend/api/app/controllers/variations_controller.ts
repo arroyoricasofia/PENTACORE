@@ -348,8 +348,7 @@ export default class VariationsController {
     }
   }
 
-  async getStocks({ logger, request, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
+  async getStocks({ logger, request, response }: HttpContext) {
     logger.trace('Fetching stocks for variations via query params')
     const validateRequest = z
       .object({
@@ -377,8 +376,7 @@ export default class VariationsController {
     return response.ok({ data: variations })
   }
 
-  async pickupAvailability({ logger, request, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_READ)
+  async pickupAvailability({ logger, request, response }: HttpContext) {
     logger.trace('Checking pickup availability')
     const validateRequest = WarehouseAvailabilityRequestSchema.safeParse(request.body())
 

@@ -29,6 +29,12 @@ import { UserType, type PermissionAction } from '@pentacore/models'
  *   // Shared gate – no permission required for employees, customers still scoped
  *   await bouncer.with(UnifiedPolicy).authorize('resource', resourceOwnerId)
  *
+ *   // Shared gate – customers pass, employees must hold the required permission
+ *   await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
+ *
+ *   // Strict customer-only gate (excludes guest customers)
+ *   await bouncer.with(UnifiedPolicy).authorize('customerOnly')
+ *
  *   // Warehouse-scoped gate – checks both warehouse access AND an optional permission
  *   await bouncer.with(UnifiedPolicy).authorize('warehouseAction', warehouseId, PermissionAction.INVENTORY_READ)
  */
@@ -59,6 +65,43 @@ export default class UnifiedPolicy extends AppBasePolicy {
 
     const ctx = await AuthService.getAccessContext(user.id, user.userType)
     return ctx.permissions.includes(requiredAction)
+  }
+
+  /**
+   * Gate: customer-friendly access.
+   *
+   * • Customers / guest customers pass by default.
+   * • Employees pass only when they hold the required permission.
+   */
+  async customerOrAction(user: User, requiredAction: PermissionAction): Promise<boolean> {
+    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
+      return true
+    }
+
+    if (user.userType === UserType.CUSTOMER) {
+      return true
+    }
+
+    if (user.userType !== UserType.EMPLOYEE) {
+      return false
+    }
+
+    const ctx = await AuthService.getAccessContext(user.id, user.userType)
+    return ctx.permissions.includes(requiredAction)
+  }
+
+  /**
+   * Gate: registered customer only.
+   *
+   * • Allows only `UserType.CUSTOMER`.
+   * • Denies guests and non-customer staff accounts.
+   */
+  async customerOnly(user: User): Promise<boolean> {
+    return (
+      user.userType === UserType.CUSTOMER ||
+      user.userType === UserType.ROOT ||
+      user.userType === UserType.SYSTEM_ADMIN
+    )
   }
 
   /**

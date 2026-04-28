@@ -3,18 +3,21 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
 import { AddCartItemsRequestSchema } from '@pentacore/validators'
 import { z } from 'zod'
+import UnifiedPolicy from '#policies/unified_policy'
 
 @inject()
 export default class CustomerCartItemsController {
   constructor(protected customerCartItems: CustomerCartItemsService) {}
 
-  async index({ logger, auth, response }: HttpContext) {
+  async index({ logger, auth, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('customerOnly')
     logger.trace('Customer cart items index request created')
     const cartItems = await this.customerCartItems.getCartItems(auth.user!.id)
     return response.ok({ data: cartItems })
   }
 
-  async store({ logger, auth, request, response }: HttpContext) {
+  async store({ logger, auth, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('customerOnly')
     const validateRequest = AddCartItemsRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
@@ -29,7 +32,8 @@ export default class CustomerCartItemsController {
     return response.noContent()
   }
 
-  async increment({ logger, auth, params, response }: HttpContext) {
+  async increment({ logger, auth, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('customerOnly')
     logger.trace('Customer cart items increment request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
@@ -43,7 +47,8 @@ export default class CustomerCartItemsController {
     return response.noContent()
   }
 
-  async decrement({ logger, auth, params, response }: HttpContext) {
+  async decrement({ logger, auth, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('customerOnly')
     logger.trace('Customer cart items decrement request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
@@ -57,7 +62,8 @@ export default class CustomerCartItemsController {
     return response.noContent()
   }
 
-  async check({ logger, auth, params, response }: HttpContext) {
+  async check({ logger, auth, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('customerOnly')
     logger.trace('Customer cart items check request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 
@@ -71,7 +77,8 @@ export default class CustomerCartItemsController {
     return response.ok({ data: checked })
   }
 
-  async destroy({ logger, auth, params, response }: HttpContext) {
+  async destroy({ logger, auth, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('customerOnly')
     logger.trace('Customer cart items delete request created', { params })
     const validateParams = z.coerce.number().int().min(1).safeParse(params.id)
 

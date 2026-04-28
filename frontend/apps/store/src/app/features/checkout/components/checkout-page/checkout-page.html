@@ -1,6 +1,6 @@
 <div class="checkout-page-container">
   <!-- Main Checkout Content -->
-  @if (cartStore.items().length > 0 || checkoutStatus()) {
+  @if (hasCheckoutItems() || checkoutStatus()) {
     <div class="content-wrapper" [class.blur-content]="checkoutStatus()">
       <div class="page-header">
         <p-button icon="pi pi-angle-left" (click)="navigateToPreviousPage()" (keydown.enter)="navigateToPreviousPage()"
@@ -365,7 +365,7 @@
             [outlined]="true"
             severity="secondary"
             icon="pi pi-ticket"
-            label="Select a Promotion"
+            label="Select a Coupon"
             (click)="onChangePromo()"
             styleClass="w-full mb-3"
           />
@@ -430,10 +430,10 @@
 </div>
 
 <!-- Status Modal -->
-<p-dialog 
-  [visible]="statusVisible()" 
-  [modal]="true" 
-  [closable]="checkoutStatus() !== 'success'" 
+<p-dialog
+  [visible]="statusVisible()"
+  [modal]="true"
+  [closable]="checkoutStatus() !== 'success'"
   [dismissableMask]="checkoutStatus() !== 'success'"
   [showHeader]="false"
   [style]="{width: '100%', maxWidth: '500px'}"
@@ -654,7 +654,7 @@
   </div>
 </p-dialog>
 
-<p-dialog header="Select a Promotion" [(visible)]="showPromoDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '480px'}">
+<p-dialog header="Select a Coupon" [(visible)]="showPromoDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '480px'}">
     <div class="dialog-inner">
         @if (checkoutStore.isLoadingCoupons()) {
             <div class="flex justify-content-center py-5">
@@ -668,7 +668,7 @@
         } @else {
             <div class="coupon-list">
                 @for (couponData of checkoutStore.activeCoupons(); track couponData.customerCouponId) {
-                    <div class="coupon-item" 
+                    <div class="coupon-item"
                          [class.active]="checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId"
                          [class.disabled]="!isCouponApplicable(couponData.customerCouponId)"
                          tabindex="0"
@@ -698,14 +698,14 @@
                     </div>
                 }
             </div>
-            
+
             @if (checkoutStore.selectedCustomerCouponId()) {
-                <p-button 
-                    [outlined]="true" 
-                    severity="danger" 
-                    label="Remove Applied Coupon" 
-                    (click)="onRemoveCoupon()" 
-                    styleClass="w-full mt-4" 
+                <p-button
+                    [outlined]="true"
+                    severity="danger"
+                    label="Remove Applied Coupon"
+                    (click)="onRemoveCoupon()"
+                    styleClass="w-full mt-4"
                     icon="pi pi-times"
                 />
             }
