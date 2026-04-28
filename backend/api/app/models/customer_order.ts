@@ -11,6 +11,7 @@ import { CustomerOrderStatus } from '@pentacore/models/enums/customer_order_stat
 import { randomUUID } from 'node:crypto'
 import User from '#models/user'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
+import PaymentApproval from '#models/payment_approval'
 
 export default class CustomerOrder extends CustomerOrderSchema {
   @beforeCreate()
@@ -98,4 +99,9 @@ export default class CustomerOrder extends CustomerOrderSchema {
     foreignKey: 'userId',
   })
   declare customer: BelongsTo<typeof User>
+
+  @hasMany(() => PaymentApproval, {
+    foreignKey: 'targetId',
+  })
+  declare paymentApprovals: HasMany<typeof PaymentApproval>
 }

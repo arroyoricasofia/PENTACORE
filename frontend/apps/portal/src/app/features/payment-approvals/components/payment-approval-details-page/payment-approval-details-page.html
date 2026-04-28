@@ -96,8 +96,8 @@
         <div class="row items-start">
           <span class="label">Payment Proof</span>
           <span class="value">
-            <a [href]="$any(approval.metadata).proofUrl" target="_blank" rel="noopener noreferrer" class="block mt-2">
-              <img [src]="$any(approval.metadata).proofUrl" alt="Payment Proof" style="max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 4px; border: 1px solid var(--p-grey-200); cursor: pointer;" />
+            <a [href]="getProofUrl($any(approval.metadata).proofUrl)" target="_blank" rel="noopener noreferrer" class="block mt-2">
+              <img [src]="getProofUrl($any(approval.metadata).proofUrl)" alt="Payment Proof" style="max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 4px; border: 1px solid var(--p-grey-200); cursor: pointer;" />
             </a>
           </span>
         </div>

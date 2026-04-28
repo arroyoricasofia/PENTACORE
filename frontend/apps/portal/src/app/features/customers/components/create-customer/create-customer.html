@@ -14,36 +14,41 @@
     @if (errorMessage()) {
       <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-4" />
     }
-    <div class="form-group">
-      <label for="firstName">First Name: <span class="required">*</span></label>
-      <div class="input-wrapper">
-        <input
-          id="firstName"
-          pInputText
-          formControlName="firstName"
-          [class.ng-invalid]="isInvalid('firstName')"
-        />
-        @if (isInvalid('firstName')) {
-          <small class="error-msg">{{ getError('firstName') }}</small>
-        }
+
+    <!-- Name Row -->
+    <div class="form-row">
+      <div class="form-group">
+        <label for="firstName">First Name: <span class="required">*</span></label>
+        <div class="input-wrapper">
+          <input
+            id="firstName"
+            pInputText
+            formControlName="firstName"
+            [class.ng-invalid]="isInvalid('firstName')"
+          />
+          @if (isInvalid('firstName')) {
+            <small class="error-msg">{{ getError('firstName') }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="lastName">Last Name: <span class="required">*</span></label>
+        <div class="input-wrapper">
+          <input
+            id="lastName"
+            pInputText
+            formControlName="lastName"
+            [class.ng-invalid]="isInvalid('lastName')"
+          />
+          @if (isInvalid('lastName')) {
+            <small class="error-msg">{{ getError('lastName') }}</small>
+          }
+        </div>
       </div>
     </div>
 
-    <div class="form-group">
-      <label for="lastName">Last Name: <span class="required">*</span></label>
-      <div class="input-wrapper">
-        <input
-          id="lastName"
-          pInputText
-          formControlName="lastName"
-          [class.ng-invalid]="isInvalid('lastName')"
-        />
-        @if (isInvalid('lastName')) {
-          <small class="error-msg">{{ getError('lastName') }}</small>
-        }
-      </div>
-    </div>
-
+    <!-- Company Name -->
     <div class="form-group">
       <label for="companyName">Company Name:</label>
       <div class="input-wrapper">
@@ -51,38 +56,88 @@
       </div>
     </div>
 
-    <div class="form-group">
-      <label for="emailAddress">Email Address:</label>
-      <div class="input-wrapper">
-        <input
-          id="emailAddress"
-          pInputText
-          type="email"
-          formControlName="emailAddress"
-          [class.ng-invalid]="isInvalid('emailAddress')"
-        />
-        @if (isInvalid('emailAddress')) {
-          <small class="error-msg">{{ getError('emailAddress') }}</small>
-        }
+    <!-- Email & Contact Row -->
+    <div class="form-row">
+      <div class="form-group">
+        <label for="emailAddress">Email Address:</label>
+        <div class="input-wrapper">
+          <input
+            id="emailAddress"
+            pInputText
+            type="email"
+            formControlName="emailAddress"
+            [class.ng-invalid]="isInvalid('emailAddress')"
+          />
+          @if (isInvalid('emailAddress')) {
+            <small class="error-msg">{{ getError('emailAddress') }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="contactNo">Contact Number:</label>
+        <div class="input-wrapper">
+          <input
+            id="contactNo"
+            pInputText
+            type="tel"
+            formControlName="contactNo"
+            [class.ng-invalid]="isInvalid('contactNo')"
+          />
+          @if (isInvalid('contactNo')) {
+            <small class="error-msg">{{ getError('contactNo') }}</small>
+          }
+        </div>
       </div>
     </div>
 
+    <!-- Address Section -->
+    <div class="form-section-label">Address <span class="optional-label">(optional)</span></div>
+
     <div class="form-group">
-      <label for="contactNo">Contact Number:</label>
+      <label for="addressLine">Address Line:</label>
       <div class="input-wrapper">
-        <input
-          id="contactNo"
-          pInputText
-          type="tel"
-          formControlName="contactNo"
-          [class.ng-invalid]="isInvalid('contactNo')"
-        />
-        @if (isInvalid('contactNo')) {
-          <small class="error-msg">{{ getError('contactNo') }}</small>
-        }
+        <input id="addressLine" pInputText formControlName="addressLine" placeholder="House no., street, barangay" />
       </div>
     </div>
 
+    <div class="form-row">
+      <div class="form-group">
+        <label for="province">Province:</label>
+        <div class="input-wrapper">
+          <p-select
+            inputId="province"
+            formControlName="province"
+            [options]="provinces()"
+            optionLabel="name"
+            placeholder="Select province"
+            [loading]="isLoadingProvinces()"
+            [filter]="true"
+            filterBy="name"
+            (onChange)="onProvinceChange($event.value)"
+            styleClass="w-full"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="cityMunicipality">City / Municipality:</label>
+        <div class="input-wrapper">
+          <p-select
+            inputId="cityMunicipality"
+            formControlName="cityMunicipality"
+            [options]="cities()"
+            optionLabel="name"
+            placeholder="Select city"
+            [loading]="isLoadingCities()"
+            [filter]="true"
+            filterBy="name"
+            [disabled]="cities().length === 0"
+            styleClass="w-full"
+          />
+        </div>
+      </div>
+    </div>
 
   </form>
 

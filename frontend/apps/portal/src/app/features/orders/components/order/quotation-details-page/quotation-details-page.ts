@@ -13,12 +13,14 @@ import { QuotationsApiService } from '../../../services/quotations-api';
 import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
 import { MessageModule } from 'primeng/message';
 import { DialogModule } from 'primeng/dialog';
+import { FileUploadModule, FileSelectEvent } from 'primeng/fileupload';
 
 interface QuotationDetail extends CustomerOrder {
   id: string;
   subtotal?: string;
   discountTotal?: string;
   shippingAmount?: string;
+  paymentApprovals?: { status: string; createdAt: string; metadata?: Record<string, unknown> }[] | null;
 }
 
 interface QuotationItemDetail extends CustomerOrderItem {
@@ -40,7 +42,7 @@ interface MappedOrderItem {
 @Component({
   selector: 'app-quotation-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, TableModule, ConfirmDialogModule, ToastModule, MessageModule, DialogModule],
+  imports: [CommonModule, ButtonModule, TableModule, ConfirmDialogModule, ToastModule, MessageModule, DialogModule, FileUploadModule],
   providers: [ConfirmationService, MessageService],
   templateUrl: './quotation-details-page.html',
   styleUrl: './quotation-details-page.scss',
@@ -60,6 +62,7 @@ export class QuotationDetailsPage implements OnInit {
   orderId: string | null = null;
   order: QuotationDetail | null = null;
   loading = false;
+  isPaymentUnderReview = false;
   
   submitPaymentProofVisible = false;
   submittingProof = false;
@@ -75,6 +78,7 @@ export class QuotationDetailsPage implements OnInit {
       case CustomerOrderStatus.PENDING:
       case CustomerOrderStatus.PENDING_PAYMENT:
       case 'For Payment Review':
+      case 'Payment Under Review':
         return 'badge-warn';
       case CustomerOrderStatus.DELIVERED:
       case CustomerOrderStatus.COMPLETED:
@@ -120,7 +124,16 @@ export class QuotationDetailsPage implements OnInit {
           }
 
           this.order = orderData as unknown as QuotationDetail;
-          this.status = this.order.status || 'PENDING';
+          
+          this.isPaymentUnderReview = false;
+          if (this.order.paymentApprovals && this.order.paymentApprovals.length > 0) {
+             const latestApproval = this.order.paymentApprovals[0];
+             if (latestApproval.status === 'pending') {
+                this.isPaymentUnderReview = true;
+             }
+          }
+
+          this.status = this.isPaymentUnderReview ? 'Payment Under Review' : (this.order.status || 'PENDING');
 
           // Cast items to the local detail interface to ensure property visibility
           const orderItems = (this.order.items || []) as unknown as QuotationItemDetail[];
@@ -198,10 +211,9 @@ export class QuotationDetailsPage implements OnInit {
     this.submitPaymentProofVisible = true;
   }
 
-  onFileSelected(event: Event) {
-    const target = event.target as HTMLInputElement;
-    if (target.files && target.files.length > 0) {
-      this.selectedFile = target.files[0];
+  onFileSelected(event: FileSelectEvent) {
+    if (event.files && event.files.length > 0) {
+      this.selectedFile = event.files[0];
     }
   }
 

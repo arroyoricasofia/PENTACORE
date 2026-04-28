@@ -101,6 +101,7 @@ export class CustomerOrdersService {
           })
         })
       })
+      .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
       .preload('customer')
       .orderBy('created_at', 'desc')
 
@@ -622,6 +623,7 @@ export class CustomerOrdersService {
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('warehouse')
         .preload('customerCoupon')
+        .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
         .preload('customer')
         .preload('items', (itemsQuery) => {
           itemsQuery.preload('variation', (variationQuery) => {

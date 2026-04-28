@@ -11,7 +11,7 @@ import { MessageModule } from 'primeng/message';
 import { Router } from '@angular/router';
 import { OrderFilter, OrdersFilterModal } from '../../orders-filter-modal/orders-filter-modal';
 import { CustomerOrdersStore } from '../../../store/customer-orders.store';
-import { CustomerOrderStatus } from '@pentacore/models';
+import { CustomerOrderStatus, CustomerOrder } from '@pentacore/models';
 
 @Component({
   selector: 'app-orders-list-page',
@@ -73,7 +73,23 @@ export class OrdersListPage implements OnInit {
     this.router.navigate(['orders', 'create'], { queryParams: { openSearch: 'true' } });
   }
 
-  getStatusSeverity(status: CustomerOrderStatus | null): string {
+  getDisplayStatus(order: CustomerOrder): string {
+    if (order.paymentApprovals && order.paymentApprovals.length > 0) {
+      const latestApproval = order.paymentApprovals[0];
+      if (latestApproval.status === 'pending') {
+        return 'Payment Under Review';
+      }
+    }
+    return order.status || 'Unknown';
+  }
+
+  getStatusSeverity(order: CustomerOrder): string {
+    const displayStatus = this.getDisplayStatus(order);
+    if (displayStatus === 'Payment Under Review') {
+      return 'warn';
+    }
+
+    const status = order.status;
     if (!status) return 'secondary';
     switch (status) {
       case CustomerOrderStatus.COMPLETED:

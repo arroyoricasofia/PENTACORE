@@ -13,6 +13,7 @@ import {
   PaymentApprovalRecord,
   PaymentApprovalsApiService,
 } from '../../services/payment-approvals.api';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-payment-approval-details-page',
@@ -134,6 +135,21 @@ export class PaymentApprovalDetailsPage implements OnInit {
       .split('_')
       .map((chunk) => chunk[0].toUpperCase() + chunk.slice(1))
       .join(' ');
+  }
+
+  getProofUrl(url: unknown): string | null {
+    if (!url || typeof url !== 'string') return null;
+    if (url.startsWith('http')) return url;
+    
+    let base = environment.apiUrl;
+    if (base.endsWith('/api')) {
+      base = base.substring(0, base.length - 4);
+    } else if (base.endsWith('/api/')) {
+      base = base.substring(0, base.length - 5);
+    }
+    
+    const path = url.startsWith('/') ? url : '/' + url;
+    return base + path;
   }
 }
 

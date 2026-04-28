@@ -33,7 +33,7 @@
           (click)="cancelOrder()"
         />
         }
-        @if (status === CustomerOrderStatus.PENDING_PAYMENT || status === CustomerOrderStatus.PENDING) {
+        @if ((status === CustomerOrderStatus.PENDING_PAYMENT || status === CustomerOrderStatus.PENDING) && !isPaymentUnderReview) {
           <p-button
             label="Submit Payment Proof"
             icon="pi pi-upload"
@@ -41,6 +41,9 @@
             size="small"
             (click)="showSubmitPaymentProof()"
           />
+        }
+        @if (isPaymentUnderReview) {
+          <p-message severity="info" text="Payment proof submitted and is pending approval." styleClass="p-2 m-0" />
         }
       </div>
     </div>
@@ -175,8 +178,20 @@
   <div class="flex flex-col gap-4">
     <p>Please upload the payment proof for this quotation.</p>
     <div class="field">
-      <label for="proofImage">Payment Proof Image</label>
-      <input type="file" id="proofImage" (change)="onFileSelected($event)" accept="image/*" class="w-full" />
+      <span class="font-semibold block mb-2">Payment Proof Image</span>
+      <p-fileupload 
+        mode="basic" 
+        chooseLabel="Choose Image" 
+        chooseIcon="pi pi-image"
+        accept="image/*" 
+        [maxFileSize]="5000000" 
+        (onSelect)="onFileSelected($event)" 
+      />
+      @if (selectedFile) {
+        <div class="mt-2 text-sm text-green-600">
+          <i class="pi pi-check-circle mr-1"></i> {{ selectedFile.name }}
+        </div>
+      }
     </div>
   </div>
   <ng-template pTemplate="footer">

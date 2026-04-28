@@ -30,4 +30,5 @@ export interface CustomerOrder {
     customer: User | null
     releaseForms: ReleaseForm[] | null
     queue: WarehouseReleaseQueueDto[] | null
+    paymentApprovals?: { status: string; createdAt: string; metadata?: any }[] | null
 }

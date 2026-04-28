@@ -25,7 +25,7 @@ export class GuestCustomersService {
         q.preload('shippingAddress')
       })
       .preload('customerSocials')
-      .select('id', 'firstName', 'lastName', 'email', 'contactNo')
+      .select('id', 'first_name', 'last_name', 'email', 'contact_no')
       .where('userType', UserType.GUEST_CUSTOMER)
 
     if (payload.query) {
@@ -84,11 +84,31 @@ export class GuestCustomersService {
 
         // Create the profile with company name if provided
         // Using defaults for non-nullable methods as migrations have them notNullable
-        await user.related('customerProfile').create({
+        const profile = await user.related('customerProfile').create({
           companyName: payload.companyName || null,
           defaultDeliveryMethod: DeliveryMethod.PICKUP,
           defaultPaymentMethod: PaymentMethod.BANK_DEPOSIT,
         })
+
+        // Create default address if provided and link it to the profile
+        if (payload.addressLine || payload.cityMunicipality) {
+          logger.info('Creating address for guest customer...', { userId: user.id })
+          const address = await user
+            .useTransaction(trx)
+            .related('addresses')
+            .create({
+              addressLine: payload.addressLine || '',
+              cityMunicipality: payload.cityMunicipality || '',
+              province: payload.province || '',
+              countryId: 1,
+              barangay: '',
+              street: '',
+              postalCode: '0000',
+            })
+          profile.defaultShippingAddressId = address.id
+          profile.defaultBillingAddressId = address.id
+          await profile.useTransaction(trx).save()
+        }
 
         if (payload.socials && payload.socials.length > 0) {
           logger.info('Adding socials to customer...', { count: payload.socials.length })
@@ -97,7 +117,7 @@ export class GuestCustomersService {
 
         logger.info('Loading relations for return object...')
         await user.load('customerSocials')
-        await user.load('customerProfile')
+        await user.load('customerProfile', (p) => p.preload('shippingAddress'))
 
         logger.info('Successfully created guest customer', { userId: user.id })
 
@@ -166,7 +186,7 @@ export class GuestCustomersService {
     const user = await User.query()
       .where('id', id)
       .where('userType', UserType.GUEST_CUSTOMER)
-      .preload('customerProfile')
+      .preload('customerProfile', (p) => p.preload('shippingAddress'))
       .preload('customerSocials')
       .firstOrFail()
 

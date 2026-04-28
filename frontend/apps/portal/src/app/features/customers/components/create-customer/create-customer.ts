@@ -1,15 +1,18 @@
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, signal, DestroyRef, ChangeDetectorRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { GuestCustomersApiService } from '../../services/guest-customers-api';
-import { GuestCustomerIndexResponse, User } from '@pentacore/models';
+import { AddressApiService } from '../../../../shared/services/address-api';
+import { GuestCustomerIndexResponse, User, Psgc, PsgcCityMunicipality } from '@pentacore/models';
 
 @Component({
   selector: 'app-create-customer',
@@ -20,6 +23,7 @@ import { GuestCustomerIndexResponse, User } from '@pentacore/models';
     DialogModule,
     ButtonModule,
     InputTextModule,
+    SelectModule,
     ToastModule,
     MessageModule,
     ConfirmDialogModule,
@@ -28,7 +32,7 @@ import { GuestCustomerIndexResponse, User } from '@pentacore/models';
   templateUrl: './create-customer.html',
   styleUrl: './create-customer.scss',
 })
-export class CreateCustomer {
+export class CreateCustomer implements OnInit {
 
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
@@ -38,6 +42,14 @@ export class CreateCustomer {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private guestApi = inject(GuestCustomersApiService);
+  private addressApi = inject(AddressApiService);
+  private destroyRef = inject(DestroyRef);
+  private cdr = inject(ChangeDetectorRef);
+
+  provinces = signal<Psgc[]>([]);
+  cities = signal<PsgcCityMunicipality[]>([]);
+  isLoadingProvinces = signal(false);
+  isLoadingCities = signal(false);
 
   form: FormGroup = this.fb.group({
     firstName: ['', [Validators.required, Validators.minLength(2)]],
@@ -45,12 +57,50 @@ export class CreateCustomer {
     companyName: [''],
     emailAddress: ['', [Validators.email]],
     contactNo: ['', [Validators.pattern(/^[0-9]{10,11}$/)]],
+    addressLine: [''],
+    province: [null as Psgc | null],
+    cityMunicipality: [null as PsgcCityMunicipality | null],
   });
-  
+
   errorMessage = signal<string | null>(null);
 
   get f() {
     return this.form.controls;
+  }
+
+  ngOnInit(): void {
+    this.loadProvinces();
+  }
+
+  loadProvinces() {
+    this.isLoadingProvinces.set(true);
+    this.addressApi.getProvinces()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.provinces.set(data);
+          this.isLoadingProvinces.set(false);
+        },
+        error: () => this.isLoadingProvinces.set(false),
+      });
+  }
+
+  onProvinceChange(province: Psgc | null) {
+    this.form.patchValue({ cityMunicipality: null });
+    this.cities.set([]);
+    if (!province) return;
+
+    this.isLoadingCities.set(true);
+    this.addressApi.getCitiesMunicipalities(province.code)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.cities.set(data);
+          this.isLoadingCities.set(false);
+          this.cdr.detectChanges();
+        },
+        error: () => this.isLoadingCities.set(false),
+      });
   }
 
   isInvalid(field: string): boolean {
@@ -71,8 +121,6 @@ export class CreateCustomer {
     }
     return 'Invalid value.';
   }
-
-
 
   cancel() {
     this.confirmationService.confirm({
@@ -97,9 +145,11 @@ export class CreateCustomer {
     if (this.form.invalid) return;
 
     const val = this.form.value;
-    
+
     // Explicitly handle empty strings to avoid Zod email validation errors
     const email = val.emailAddress && val.emailAddress.trim() !== '' ? val.emailAddress : undefined;
+    const province = val.province as Psgc | null;
+    const city = val.cityMunicipality as PsgcCityMunicipality | null;
 
     this.guestApi.create({
       firstName: val.firstName,
@@ -107,10 +157,11 @@ export class CreateCustomer {
       email: email,
       contactNo: val.contactNo || undefined,
       companyName: val.companyName || undefined,
+      addressLine: val.addressLine || undefined,
+      cityMunicipality: city?.name || undefined,
+      province: province?.name || undefined,
     }).subscribe({
       next: (user: User) => {
-        // response is already unwrapped by apiResponseInterceptor
-        
         this.visible = false;
         this.visibleChange.emit(false);
         this.messageService.add({
@@ -119,26 +170,21 @@ export class CreateCustomer {
           detail: `${user.firstName || ''} ${user.lastName || ''} has been created successfully.`,
           life: 4000,
         });
-        
+
         this.customerCreated.emit({
           id: user.id,
           firstName: user.firstName || '',
           lastName: user.lastName || '',
           email: user.email,
-          contactNo: user.contactNo
+          contactNo: user.contactNo,
         });
-        
+
         this.resetForm();
       },
       error: (err) => {
-        console.error('Failed to create guest customer. Full error object:', err);
-        console.error('Error status:', err.status);
-        console.error('Error message:', err.message);
-        console.error('Error body:', err.error);
-        
         const errorMessage = err.error?.message || err.message || 'Failed to create customer.';
         this.errorMessage.set(errorMessage);
-        
+
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -151,5 +197,6 @@ export class CreateCustomer {
 
   resetForm() {
     this.form.reset();
+    this.cities.set([]);
   }
 }

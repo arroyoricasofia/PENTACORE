@@ -64,8 +64,8 @@
         <td>{{ order.customer?.firstName }} {{ order.customer?.lastName }}</td>
         <td>₱{{ (order.totalAmount || '0') | number: '1.2-2' }}</td>
         <td>
-          <span class="status-tag" [ngClass]="getStatusSeverity(order.status)">
-            {{ order.status }}
+          <span class="status-tag" [ngClass]="getStatusSeverity(order)">
+            {{ getDisplayStatus(order) | uppercase }}
           </span>
         </td>
         <td>
