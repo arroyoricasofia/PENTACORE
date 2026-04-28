@@ -12,7 +12,7 @@ import { tapResponse } from '@ngrx/operators';
 import { map, of, pipe, switchMap, tap } from 'rxjs';
 import { CheckoutApi, type CustomerOrderResponse, type PickupAvailabilityResult } from '../services/checkout-api';
 import { UserApi } from '../../user/services/user-api/user-api';
-import { Address, CustomerProfile, DeliveryMethod, PaymentMethod, Variation, Warehouse, WarehouseAvailabilityStatus } from '@pentacore/models';
+import { Address, CustomerCouponWithDetails, CustomerProfile, DeliveryMethod, PaymentMethod, Variation, Warehouse, WarehouseAvailabilityStatus } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Router } from '@angular/router';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
@@ -32,9 +32,12 @@ export interface CheckoutState {
   isLoadingAddresses: boolean;
   isLoadingStocks: boolean;
   isLoadingPickupAvailability: boolean;
+  isLoadingCoupons: boolean;
   isSavingAddress: boolean;
   isSettingDefaultAddress: boolean;
   isSubmitting: boolean;
+  activeCoupons: CustomerCouponWithDetails[];
+  selectedCustomerCouponId: number | null;
   error: string | null;
 }
 
@@ -82,9 +85,12 @@ const initialState: CheckoutState = {
   isLoadingAddresses: false,
   isLoadingStocks: false,
   isLoadingPickupAvailability: false,
+  isLoadingCoupons: false,
   isSavingAddress: false,
   isSettingDefaultAddress: false,
   isSubmitting: false,
+  activeCoupons: [],
+  selectedCustomerCouponId: null,
   error: null,
 };
 
@@ -93,7 +99,7 @@ export const CheckoutStore = signalStore(
   withState<CheckoutState>(initialState),
   withComputed((store) => ({
     isLoading: computed(() =>
-        store.isLoadingAddresses() || store.isLoadingStocks() || store.isLoadingPickupAvailability()
+        store.isLoadingAddresses() || store.isLoadingStocks() || store.isLoadingPickupAvailability() || store.isLoadingCoupons()
     ),
     allActiveWarehouses: computed(() => {
         if (store.pickupAvailability().length > 0) {
@@ -162,7 +168,8 @@ export const CheckoutStore = signalStore(
     setBillingAddress: (address: Address | null) => patchState(store, { billingAddress: address }),
     setPaymentMethod: (method: PaymentMethod | null) => patchState(store, { paymentMethod: method }),
     setSelectedWarehouse: (warehouse: Warehouse | null) => patchState(store, { selectedWarehouse: warehouse }),
-    setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items })
+    setSelectedCouponId: (id: number | null) => patchState(store, { selectedCustomerCouponId: id }),
+    setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items }),
   })),
   withMethods((store, checkoutApi = inject(CheckoutApi), userApi = inject(UserApi), router = inject(Router), platformId = inject(PLATFORM_ID)) => ({
     loadAddresses: rxMethod<string>(
@@ -258,6 +265,20 @@ export const CheckoutStore = signalStore(
       )
     ),
 
+    loadActiveCoupons: rxMethod<void>(
+      pipe(
+        tap(() => patchState(store, { isLoadingCoupons: true })),
+        switchMap(() =>
+          userApi.getActiveCoupons().pipe(
+            tapResponse({
+              next: (res) => patchState(store, { activeCoupons: res || [], isLoadingCoupons: false }),
+              error: (err: unknown) => patchState(store, { error: (err as Error).message, isLoadingCoupons: false }),
+            })
+          )
+        )
+      )
+    ),
+
     createAddress: rxMethod<{ userId: string; address: Omit<import('@pentacore/validators').AddressDto, 'userId'>; setAsDefault: boolean }>(
       pipe(
         tap(() => patchState(store, { isSavingAddress: true, error: null })),
@@ -295,8 +316,12 @@ export const CheckoutStore = signalStore(
     placeOrder: rxMethod<CustomerOrderCreateRequest>(
         pipe(
             tap(() => patchState(store, { isSubmitting: true, error: null })),
-            switchMap((payload) =>
-                checkoutApi.createOrder(payload).pipe(
+            switchMap((payload) => {
+                const finalPayload = {
+                    ...payload,
+                    customerCouponId: store.selectedCustomerCouponId() ?? undefined
+                };
+                return checkoutApi.createOrder(finalPayload).pipe(
                     tapResponse({
                         next: (res) => {
                             patchState(store, { isSubmitting: false });
@@ -311,8 +336,8 @@ export const CheckoutStore = signalStore(
                         },
                         error: (err: unknown) => patchState(store, { error: (err as Error).message, isSubmitting: false })
                     })
-                )
-            )
+                );
+            })
         )
     ),
     reset: () => patchState(store, initialState)

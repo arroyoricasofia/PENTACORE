@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
+import { MessageService } from 'primeng/api';
 import { CouponsApiService } from '../../services/coupons-api';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { ButtonModule } from 'primeng/button';
@@ -18,6 +19,7 @@ export class CouponsPage implements OnInit {
   private titleService = inject(Title);
   private couponsApi = inject(CouponsApiService);
   private clipboard = inject(Clipboard);
+  private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
 
   activeCoupons: CustomerCouponWithDetails[] = [];
@@ -71,11 +73,19 @@ export class CouponsPage implements OnInit {
   onClaim(couponId: string) {
     this.couponsApi.claimCoupon(couponId).subscribe({
       next: () => {
-        alert('Coupon claimed successfully!');
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Coupon Claimed',
+          detail: 'Coupon claimed successfully!'
+        });
         this.loadCoupons();
       },
       error: () => {
-        alert('Failed to claim coupon. It might already be claimed or expired.');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Claim Failed',
+          detail: 'Failed to claim coupon. It might already be claimed or expired.'
+        });
       }
     });
   }
@@ -90,7 +100,11 @@ export class CouponsPage implements OnInit {
       } else {
         pending.destroy();
         if (result) {
-          alert(`Coupon code ${code} copied to clipboard!`);
+          this.messageService.add({
+            severity: 'info',
+            summary: 'Copied',
+            detail: `Coupon code ${code} copied to clipboard!`
+          });
         }
       }
     };
@@ -98,6 +112,24 @@ export class CouponsPage implements OnInit {
   }
 
   onAction(msg: string) {
-    alert(msg);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Action',
+      detail: msg
+    });
+  }
+
+  getApplicabilityText(coupon: CustomerCouponWithDetails): string {
+    if (coupon.products && coupon.products.length > 0) {
+      const names = coupon.products.slice(0, 2).map(p => p.name).join(', ');
+      const more = coupon.products.length > 2 ? ` & ${coupon.products.length - 2} more` : '';
+      return `Applicable to: ${names}${more}`;
+    }
+    if (coupon.categories && coupon.categories.length > 0) {
+      const names = coupon.categories.slice(0, 2).map(c => c.name).join(', ');
+      const more = coupon.categories.length > 2 ? ` & ${coupon.categories.length - 2} more` : '';
+      return `Applicable to: ${names}${more}`;
+    }
+    return 'Applicable to all products';
   }
 }

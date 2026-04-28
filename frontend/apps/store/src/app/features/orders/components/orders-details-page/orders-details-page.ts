@@ -139,7 +139,11 @@ export class OrdersDetailsPage implements OnInit {
   }
 
   onViewHistory() {
-    alert('View Transaction History button is working!');
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Transaction History',
+      detail: 'View Transaction History button is working!'
+    });
   }
 
   navigateToPreviousPage() {

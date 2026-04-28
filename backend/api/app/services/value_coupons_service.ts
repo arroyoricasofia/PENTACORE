@@ -68,11 +68,30 @@ export class ValueCouponsService {
           request.maximumDiscount === null ? null : request.maximumDiscount.toString()
       }
       if (request.name !== undefined) baseUpdates.name = request.name
+      if (request.redemptionPerUser !== undefined)
+        baseUpdates.redemptionPerUser = request.redemptionPerUser
+      if (request.totalRedemptionsAllowed !== undefined) {
+        baseUpdates.totalRedemptionsAllowed = request.totalRedemptionsAllowed
+        // Clear the limit when the flag is turned off
+        if (!request.totalRedemptionsAllowed) {
+          baseUpdates.totalRedemptionsLimit = null
+        }
+      }
+      if (request.totalRedemptionsLimit !== undefined)
+        baseUpdates.totalRedemptionsLimit = request.totalRedemptionsLimit ?? null
 
       if (Object.keys(baseUpdates).length > 0) {
         coupon.useTransaction(trx)
         coupon.merge(baseUpdates)
         await coupon.save()
+      }
+
+      if (request.productIds !== undefined) {
+        if (request.productIds && request.productIds.length > 0) {
+          await coupon.related('products').sync(request.productIds, undefined, trx)
+        } else {
+          await coupon.related('products').detach([], trx)
+        }
       }
 
       const valueUpdates: Partial<ModelAttributes<ValueCoupon>> = {}

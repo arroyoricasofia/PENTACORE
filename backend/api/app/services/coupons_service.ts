@@ -18,6 +18,8 @@ export class CouponsService {
     const query = Coupon.query()
       .preload('percentageCoupon')
       .preload('valueCoupon')
+      .preload('products')
+      .preload('categories')
       .orderBy('createdAt', 'desc')
 
     if (request.query) {
@@ -60,9 +62,23 @@ export class CouponsService {
             request.maximumDiscount === null || request.maximumDiscount === undefined
               ? null
               : request.maximumDiscount.toString(),
+          status: request.status,
+          redemptionPerUser: request.redemptionPerUser,
+          totalRedemptionsAllowed: request.totalRedemptionsAllowed,
+          totalRedemptionsLimit: request.totalRedemptionsAllowed
+            ? (request.totalRedemptionsLimit ?? null)
+            : null,
         },
         { client: trx }
       )
+
+      if (request.productIds && request.productIds.length > 0) {
+        await coupon.related('products').attach(request.productIds, trx)
+      }
+
+      if (request.categoryIds && request.categoryIds.length > 0) {
+        await coupon.related('categories').attach(request.categoryIds, trx)
+      }
 
       if (request.couponType === CouponType.VALUE) {
         await coupon.related('valueCoupon').create(
@@ -158,6 +174,8 @@ export class CouponsService {
       .where('id', id)
       .preload('percentageCoupon')
       .preload('valueCoupon')
+      .preload('products')
+      .preload('categories')
       .firstOrFail()
   }
 }

@@ -510,3 +510,14 @@
     }
   }
 }
+// --- Coupon UI ---
+.coupon-item.disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  filter: grayscale(1);
+  
+  &:hover {
+    box-shadow: none;
+    transform: none;
+  }
+}

@@ -376,6 +376,7 @@ export default class VariationsService {
     logger.info(`Fetching stocks for variations: ${ids.join(', ')}`)
     return Variation.query()
       .whereIn('id', ids)
+      .preload('product')
       .preload('stocks', (stocksQuery) => {
         stocksQuery.preload('warehouse', (warehouseQuery) => {
           if (!includeInactive) {

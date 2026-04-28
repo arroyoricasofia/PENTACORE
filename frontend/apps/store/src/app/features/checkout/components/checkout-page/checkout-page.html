@@ -244,25 +244,25 @@
                       }
                     </div>
 
-                    <!-- Payment information -->
-                    @if (selectedPaymentType() === 'PENTACORE_WALLET') {
-                      <div class="payment-cash-info wallet-info">
-                        <i class="pi pi-wallet text-primary mr-2"></i>
-                        <span>
-                          Available Balance: <strong>₱ {{ walletBalance() | number: '1.2-2' }}</strong>.
-                          @if (walletBalance() < total) {
-                            <span class="text-red-500 ml-1">Insufficient balance. Please top up first.</span>
-                          } @else {
-                            Your balance will be deducted instantly upon checkout.
-                          }
-                        </span>
-                      </div>
-                    } @else {
-                      <div class="payment-cash-info">
-                        <i class="pi pi-info-circle text-primary mr-2"></i>
-                        <span>Select a payment channel below. Your payment will be processed via Xendit and queued for staff confirmation.</span>
-                      </div>
-                    }
+                  <!-- Payment information -->
+                  @if (selectedPaymentType() === 'PENTACORE_WALLET') {
+                    <div class="payment-cash-info wallet-info">
+                      <i class="pi pi-wallet text-primary mr-2"></i>
+                      <span>
+                        Available Balance: <strong>₱ {{ walletBalance() | number: '1.2-2' }}</strong>.
+                        @if (walletBalance() < total()) {
+                          <span class="text-red-500 ml-1">Insufficient balance. Please top up first.</span>
+                        } @else {
+                          Your balance will be deducted instantly upon checkout.
+                        }
+                      </span>
+                    </div>
+                  } @else {
+                    <div class="payment-cash-info">
+                      <i class="pi pi-info-circle text-primary mr-2"></i>
+                      <span>Select a payment channel below. Your payment will be processed via Xendit and queued for staff confirmation.</span>
+                    </div>
+                  }
 
                     <!-- Channel grid for digital payments -->
                     @if (activePaymentGroup && activePaymentGroup.channels.length > 0 && selectedPaymentType() !== 'PENTACORE_WALLET') {
@@ -341,46 +341,61 @@
           }
         </div>
 
-        <div class="right-section">
-          @if (activePromo) {
-            <div class="coupon-item active-style mb-3">
-              <div class="coupon-body">
-                <div class="row-header">
-                  <span class="coupon-code">{{ activePromo.code }}</span>
-                  <span class="discount-text">{{ activePromo.label }}</span>
-                </div>
-                <p class="sub-detail">Min. Purchase: ₱ {{ activePromo.minimumPurchaseAmount | number:'1.2-2' }}</p>
-                <p class="sub-detail">Valid Until: {{ activePromo.validUntil }}</p>
+      <div class="right-section">
+        @if (selectedCoupon(); as promo) {
+          <div class="coupon-item active-style mb-3">
+            <div class="coupon-body">
+              <div class="row-header">
+                <span class="discount-text">{{ promo.discount }}</span>
               </div>
-              <button class="side-btn" (click)="onChangePromo()">CHANGE</button>
+              <p class="sub-detail">Min. Purchase: ₱ {{ promo.minimumPurchaseAmount | number:'1.2-2' }}</p>
+              @if (promo.isPercentage && promo.maximumDiscount) {
+                <p class="sub-detail">Max Discount: ₱ {{ promo.maximumDiscount | number:'1.2-2' }}</p>
+              }
+              <p class="sub-detail">Valid Until: {{ promo.validityEnd }}</p>
+              <div class="applicability-tag">
+                <i class="pi pi-info-circle"></i>
+                <span>{{ getApplicabilityText(promo) }}</span>
+              </div>
             </div>
-          }
+            <button class="side-btn" (click)="onChangePromo()">CHANGE</button>
+          </div>
+        } @else {
+          <p-button
+            [outlined]="true"
+            severity="secondary"
+            icon="pi pi-ticket"
+            label="Select a Promotion"
+            (click)="onChangePromo()"
+            styleClass="w-full mb-3"
+          />
+        }
 
-          <div class="card summary-card">
-            <div class="summary-header">
-              <h3 class="summary-title">Order Summary</h3>
+        <div class="card summary-card">
+          <div class="summary-header">
+            <h3 class="summary-title">Order Summary</h3>
+          </div>
+          <div class="summary-content">
+            <div class="summary-row">
+              <span>Subtotal ({{ items().length }} items)</span>
+              <span class="val">₱ {{ subtotal() | number: '1.2-2' }}</span>
             </div>
-            <div class="summary-content">
-              <div class="summary-row">
-                <span>Subtotal ({{ items().length }} items)</span>
-                <span class="val">₱ {{ subtotal | number: '1.2-2' }}</span>
-              </div>
-              <div class="summary-row">
-                <span>Discount</span>
-                <span class="val">-</span>
-              </div>
-              <div class="summary-row">
-                <span>Delivery Charge</span>
-                <span class="val">₱ {{ fulfillment().charge | number: '1.2-2' }}</span>
-              </div>
+            <div class="summary-row">
+              <span>Discount</span>
+              <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
+            </div>
+            <div class="summary-row">
+              <span>Delivery Charge</span>
+              <span class="val">₱ {{ fulfillment().charge | number: '1.2-2' }}</span>
+            </div>
 
               <p-divider type="solid"/>
 
 
-              <div class="total-row">
-                <span class="total">Total</span>
-                <span class="total-val">₱ {{ total | number: '1.2-2' }}</span>
-              </div>
+            <div class="total-row">
+              <span class="total">Total</span>
+              <span class="total-val">₱ {{ total() | number: '1.2-2' }}</span>
+            </div>
 
               <p-button
                 severity="primary"
@@ -444,7 +459,7 @@
           </div>
           <div class="summary-item">
             <span>Amount Paid:</span>
-            <span class="font-bold">₱ {{ (lastOrder()?.totalAmount || total) | number: '1.2-2' }}</span>
+            <span class="font-bold">₱ {{ (lastOrder()?.totalAmount || total()) | number: '1.2-2' }}</span>
           </div>
         </div>
 
@@ -638,4 +653,64 @@
     </div>
   </div>
 </p-dialog>
+
+<p-dialog header="Select a Promotion" [(visible)]="showPromoDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '480px'}">
+    <div class="dialog-inner">
+        @if (checkoutStore.isLoadingCoupons()) {
+            <div class="flex justify-content-center py-5">
+                <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" animationDuration=".5s" />
+            </div>
+        } @else if (checkoutStore.activeCoupons().length === 0) {
+            <div class="text-center py-5">
+                <i class="pi pi-ticket text-4xl text-400 mb-3 block"></i>
+                <p class="text-500">You don't have any active coupons.</p>
+            </div>
+        } @else {
+            <div class="coupon-list">
+                @for (couponData of checkoutStore.activeCoupons(); track couponData.customerCouponId) {
+                    <div class="coupon-item" 
+                         [class.active]="checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId"
+                         [class.disabled]="!isCouponApplicable(couponData.customerCouponId)"
+                         tabindex="0"
+                         (click)="onSelectCoupon(couponData.customerCouponId)"
+                         (keydown.enter)="onSelectCoupon(couponData.customerCouponId)"
+                         (keydown.space)="onSelectCoupon(couponData.customerCouponId)"
+                         [pTooltip]="couponValidationInfo()[couponData.customerCouponId].message"
+                         tooltipPosition="top">
+                        <div class="coupon-body">
+                            <div class="row-header">
+                                <span class="coupon-code">{{ couponData.code }}</span>
+                                <span class="discount-text">{{ couponData.discount }}</span>
+                            </div>
+                            <p class="sub-detail">Min. Purchase: ₱ {{ couponData.minimumPurchaseAmount | number:'1.2-2' }}</p>
+                            @if (couponData.isPercentage && couponData.maximumDiscount) {
+                                <p class="sub-detail">Max Discount: ₱ {{ couponData.maximumDiscount | number:'1.2-2' }}</p>
+                            }
+                            <p class="sub-detail">Valid Until: {{ couponData.validityEnd }}</p>
+                             <div class="applicability-tag">
+                                 <i class="pi pi-info-circle"></i>
+                                 <span>{{ getApplicabilityText(couponData) }}</span>
+                             </div>
+                        </div>
+                        @if (checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId) {
+                            <div class="check-badge mini"><i class="pi pi-check"></i></div>
+                        }
+                    </div>
+                }
+            </div>
+            
+            @if (checkoutStore.selectedCustomerCouponId()) {
+                <p-button 
+                    [outlined]="true" 
+                    severity="danger" 
+                    label="Remove Applied Coupon" 
+                    (click)="onRemoveCoupon()" 
+                    styleClass="w-full mt-4" 
+                    icon="pi pi-times"
+                />
+            }
+        }
+    </div>
+</p-dialog>
+
 

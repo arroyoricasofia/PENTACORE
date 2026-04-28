@@ -15,7 +15,7 @@ export class PromotionsLayout implements OnInit {
 
   private router = inject(Router);
 
-  activeTab = 'events';
+  activeTab = 'coupons';
 
   ngOnInit(): void {
     this.titleService.setTitle('Promotions | Pentacore');
@@ -34,7 +34,6 @@ export class PromotionsLayout implements OnInit {
 
   private setActiveTab(url: string): void {
     if (url.includes('coupons')) this.activeTab = 'coupons';
-    else if (url.includes('points-settings')) this.activeTab = 'points-settings';
-    else this.activeTab = 'events';
+    else this.activeTab = 'coupons';
   }
 }

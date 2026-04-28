@@ -428,6 +428,10 @@ export class CouponSchema extends BaseModel {
     'maximumDiscount',
     'createdAt',
     'updatedAt',
+    'status',
+    'redemptionPerUser',
+    'totalRedemptionsAllowed',
+    'totalRedemptionsLimit',
   ] as const
   $columns = CouponSchema.$columns
   @column({ isPrimary: true })
@@ -450,6 +454,14 @@ export class CouponSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare redemptionPerUser: boolean
+  @column()
+  declare totalRedemptionsAllowed: boolean
+  @column()
+  declare totalRedemptionsLimit: number | null
 }
 
 export class CustomerCouponSchema extends BaseModel {

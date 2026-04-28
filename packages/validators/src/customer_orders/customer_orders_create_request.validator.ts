@@ -16,8 +16,8 @@ export const CustomerOrderCreateRequestSchema = z.object({
   warehouseId: z.string().uuid().optional(),
   shippingAddress: z.string(),
   billingAddress: z.string().optional(),
-  customerEmail: z.string().email().optional(),
-  customerPhone: z.string().optional(),
+  customerEmail: z.preprocess((val) => (val === '' ? undefined : val), z.string().email().optional()),
+  customerPhone: z.preprocess((val) => (val === '' ? undefined : val), z.string().optional()),
   shippingMethod: z.enum(DeliveryMethod),
   customerCouponId: z.coerce.number().positive().optional(),
   items: z.array(z.object({

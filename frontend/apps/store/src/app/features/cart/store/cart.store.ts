@@ -18,6 +18,7 @@ import { AuthService, AuthEventType } from '../../../core/services/auth-service'
 export interface CartItem {
   id: number;
   productId: number;
+  categoryId: number;
   variationId: number;
   name: string;
   price: number;
@@ -47,6 +48,7 @@ function mapDtoToUi(dto: CartItemDto): CartItem {
   return {
     id: dto.id,
     productId: dto.variation?.productId || 0,
+    categoryId: dto.variation?.product?.categoryId || 0,
     variationId: dto.variationId,
     name: dto.variation?.product?.name || dto.variation?.name || 'Unknown Product',
     price: dto.variation?.price || 0,

@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 import { CouponType } from '@pentacore/models'
 
 const BaseCouponSchema = z.object({
@@ -8,6 +8,12 @@ const BaseCouponSchema = z.object({
     validityEnd: z.coerce.date(),
     minimumPurchaseAmount: z.number().nonnegative(),
     maximumDiscount: z.number().nonnegative().nullable().optional(),
+    status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
+    redemptionPerUser: z.boolean().default(false),
+    totalRedemptionsAllowed: z.boolean().default(false),
+    totalRedemptionsLimit: z.number().int().positive().nullable().optional(),
+    productIds: z.array(z.number()).nullable().optional(),
+    categoryIds: z.array(z.number()).nullable().optional(),
 })
 
 const ValueCouponSchema = BaseCouponSchema.extend({
@@ -19,7 +25,7 @@ const ValueCouponSchema = BaseCouponSchema.extend({
 
 const PercentageCouponSchema = BaseCouponSchema.extend({
     couponType: z.literal(CouponType.PERCENTAGE),
-    percentage: z.number().positive().max(1), // 0.0 – 1.0
+    percentage: z.number().positive().max(100), // 0.0 – 100
 })
 
 export const CreateCouponRequestSchema = z.discriminatedUnion('couponType', [

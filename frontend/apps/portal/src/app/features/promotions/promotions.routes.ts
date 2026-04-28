@@ -24,7 +24,7 @@ export const PROMOTIONS_ROUTES: Routes = [
       },
       {
         path: '',
-        redirectTo: 'events',
+        redirectTo: 'coupons',
         pathMatch: 'full',
       },
     ],

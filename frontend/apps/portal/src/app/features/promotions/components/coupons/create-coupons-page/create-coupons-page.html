@@ -85,17 +85,23 @@
             <span class="error-msg">{{ getError('discountValue') }}</span>
           }
         </div>
-        <div class="form-field">
-          <label class="field-label" for="discountCap">Discount Cap</label>
-          <p-inputnumber
-            inputId="discountCap"
-            formControlName="discountCap"
-            class="form-inputnumber"
-            [minFractionDigits]="0"
-            [maxFractionDigits]="2"
-            [useGrouping]="false"
-          />
-        </div>
+        @if (form.get('couponType')?.value === 'percentage') {
+          <div class="form-field">
+            <label class="field-label" for="discountCap">Discount Cap</label>
+            <p-inputnumber
+              inputId="discountCap"
+              formControlName="discountCap"
+              class="form-inputnumber"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [useGrouping]="false"
+              [ngClass]="{ 'field-invalid': isInvalid('discountCap') }"
+            />
+            @if (isInvalid('discountCap')) {
+              <span class="error-msg">{{ getError('discountCap') }}</span>
+            }
+          </div>
+        }
       </div>
       <div class="form-field" style="margin-top: 0.75rem">
         <label class="field-label" for="minimumPurchaseValue">Minimum Purchase Value</label>
@@ -116,49 +122,82 @@
         <h2 class="header">Applicability</h2>
       </div>
 
-      <div class="form-field">
-        <label class="field-label" for="applyToCategory">Apply to Category</label>
-        <p-select
-          inputId="applyToCategory"
-          formControlName="applyToCategory"
-          [options]="categoryOptions"
-          optionLabel="label"
-          optionValue="value"
-          [style]="{ width: '220px' }"
-        />
+      <div class="radio-stack mb-4">
+        <div class="radio-item">
+          <p-radiobutton formControlName="applicabilityType" value="all" inputId="applyAll" name="applicabilityType" />
+          <label for="applyAll" class="check-label">Apply to all products</label>
+        </div>
+        <div class="radio-item">
+          <p-radiobutton formControlName="applicabilityType" value="products" inputId="applySpecific" name="applicabilityType" />
+          <label for="applySpecific" class="check-label">Apply to specific products</label>
+        </div>
+        <div class="radio-item">
+          <p-radiobutton formControlName="applicabilityType" value="categories" inputId="applyCategories" name="applicabilityType" />
+          <label for="applyCategories" class="check-label">Apply to specific categories</label>
+        </div>
       </div>
 
-      <div class="form-field">
-        <label class="field-label" for="applyToProducts">Apply to Specific Products</label>
-        <p-select
-          inputId="applyToProducts"
-          formControlName="applyToProducts"
-          [options]="productOptions"
-          optionLabel="label"
-          optionValue="value"
-          [style]="{ width: '220px' }"
-          (onChange)="onProductSelect()"
-        />
-        @if (linkedProducts.length > 0) {
-          <div class="product-tags">
-            @for (p of linkedProducts; track p) {
-              <span class="product-tag">
-                {{ p }}
-                <button class="tag-remove" (click)="removeProduct(p)">×</button>
-              </span>
-            }
-          </div>
-        }
-      </div>
+      @if (form.get('applicabilityType')?.value === 'products') {
+        <div class="form-field">
+          <label class="field-label" for="applyToProducts">Select Specific Products</label>
+          <p-select
+            inputId="applyToProducts"
+            formControlName="applyToProducts"
+            [options]="productOptions"
+            optionLabel="label"
+            optionValue="value"
+            [style]="{ width: '100%' }"
+            placeholder="Search and select products"
+            (onChange)="onProductSelect()"
+            [filter]="true"
+          />
+          @if (linkedProducts.length > 0) {
+            <div class="product-tags">
+              @for (p of linkedProducts; track p) {
+                <span class="product-tag">
+                  {{ p }}
+                  <button class="tag-remove" (click)="removeProduct(p)">×</button>
+                </span>
+              }
+            </div>
+          } @else if (formSubmitted) {
+            <span class="error-msg">Please select at least one product.</span>
+          }
+        </div>
+      }
 
-      <div class="checkbox-row">
-        <p-checkbox formControlName="applyToAllProducts" [binary]="true" inputId="applyAll" />
-        <label for="applyAll" class="check-label">Apply to all products</label>
-      </div>
+      @if (form.get('applicabilityType')?.value === 'categories') {
+        <div class="form-field">
+          <label class="field-label" for="applyToCategories">Select Specific Categories</label>
+          <p-select
+            inputId="applyToCategories"
+            formControlName="applyToCategories"
+            [options]="categoryOptions"
+            optionLabel="label"
+            optionValue="value"
+            [style]="{ width: '100%' }"
+            placeholder="Search and select categories"
+            (onChange)="onCategorySelect()"
+            [filter]="true"
+          />
+          @if (linkedCategories.length > 0) {
+            <div class="product-tags">
+              @for (c of linkedCategories; track c) {
+                <span class="product-tag">
+                  {{ c }}
+                  <button class="tag-remove" (click)="removeCategory(c)">×</button>
+                </span>
+              }
+            </div>
+          } @else if (formSubmitted) {
+            <span class="error-msg">Please select at least one category.</span>
+          }
+        </div>
+      }
     </div>
 
-    <!-- ── Eligibility ───────────────────────────────────────────────────── -->
-    <div class="form-section">
+    <!-- ── Eligibility (Hidden) ───────────────────────────────────────────────────── -->
+    <div class="form-section hidden" [hidden]="true">
       <div class="headerContainer">
         <h2 class="header">Eligibility</h2>
       </div>
@@ -287,19 +326,20 @@
         <div class="form-field">
           <label class="field-label" for="ageBirthday">Minimum User Age</label>
           <div class="radio-stack">
-            <div class="radio-item">
-              <p-radiobutton formControlName="ageTrigger" value="birthday" inputId="ageBirthday" />
-              <label for="ageBirthday" class="check-label">On customer birthday</label>
-            </div>
-            <div class="radio-item">
-              <p-radiobutton
-                formControlName="ageTrigger"
-                value="anniversary"
-                inputId="ageAnniversary"
-              />
-              <label for="ageAnniversary" class="check-label">On account anniversary</label>
-            </div>
-          </div>
+        <div class="radio-item">
+          <p-radiobutton formControlName="ageTrigger" value="birthday" inputId="ageBirthday" name="ageTrigger" />
+          <label for="ageBirthday" class="check-label">On customer birthday</label>
+        </div>
+        <div class="radio-item">
+          <p-radiobutton
+            formControlName="ageTrigger"
+            value="anniversary"
+            inputId="ageAnniversary"
+            name="ageTrigger"
+          />
+          <label for="ageAnniversary" class="check-label">On account anniversary</label>
+        </div>
+      </div>
         </div>
         <div class="inline-field">
           <label class="field-label" for="minimumAge" style="margin-bottom: 0"
@@ -328,49 +368,23 @@
       <div class="headerContainer">
         <h2 class="header">Validity Period</h2>
       </div>
-      <div class="radio-row">
-        <div class="radio-item">
-          <p-radiobutton formControlName="validityMode" value="duration" inputId="modeDuration" />
-          <label for="modeDuration" class="check-label">Set Duration in Days</label>
-        </div>
-        <div class="radio-item">
-          <p-radiobutton formControlName="validityMode" value="dates" inputId="modeDates" />
-          <label for="modeDates" class="check-label">Set Start and End Dates</label>
-        </div>
-      </div>
 
-      @if (validityMode === 'duration') {
-        <div class="form-field">
-          <label class="field-label" for="durationDays">Duration (Days)</label>
-          <p-inputnumber
-            inputId="durationDays"
-            formControlName="durationDays"
-            [useGrouping]="false"
-            class="form-inputnumber"
-            [min]="1"
-            [ngClass]="{ 'field-invalid': isInvalid('durationDays') }"
+      <div class="date-row">
+        <div class="date-field">
+          <label class="sub-label" for="validityStart">Start Date</label>
+          <p-datepicker
+            inputId="validityStart"
+            formControlName="validityStart"
+            [showIcon]="true"
+            dateFormat="mm/dd/yy"
+            [ngClass]="{ 'field-invalid': isInvalid('validityStart') }"
           />
-          @if (isInvalid('durationDays')) {
-            <span class="error-msg">{{ getError('durationDays') }}</span>
+          @if (isInvalid('validityStart')) {
+            <span class="error-msg">{{ getError('validityStart') }}</span>
           }
         </div>
-      }
-
-      @if (validityMode === 'dates') {
-        <div class="date-row">
-          <div class="date-field">
-            <label class="sub-label" for="validityStart">Start Date</label>
-            <p-datepicker
-              inputId="validityStart"
-              formControlName="validityStart"
-              [showIcon]="true"
-              dateFormat="mm/dd/yy"
-              [ngClass]="{ 'field-invalid': isInvalid('validityStart') }"
-            />
-            @if (isInvalid('validityStart')) {
-              <span class="error-msg">{{ getError('validityStart') }}</span>
-            }
-          </div>
+        
+        @if (!useDurationShortcut) {
           <div class="date-field">
             <label class="sub-label" for="validityEnd">End Date</label>
             <p-datepicker
@@ -384,15 +398,43 @@
               <span class="error-msg">{{ getError('validityEnd') }}</span>
             }
           </div>
-        </div>
-        @if (isGroupInvalid('dateRangeInvalid')) {
-          <span class="error-msg">End date must be after start date.</span>
+        } @else {
+          <div class="date-field">
+            <label class="sub-label" for="shortcutDurationDays">Duration</label>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <p-inputnumber
+                inputId="shortcutDurationDays"
+                [(ngModel)]="shortcutDurationDays"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="updateValidityEndFromShortcut()"
+                [min]="1"
+                class="form-inputnumber-sm"
+              />
+              <span class="sub-label" style="margin-bottom: 0;">(Days)</span>
+            </div>
+          </div>
         }
+      </div>
+
+      <div class="checkbox-row" style="margin-top: 0.5rem; padding-left: 0;">
+        <p-checkbox 
+          [(ngModel)]="useDurationShortcut" 
+          [ngModelOptions]="{ standalone: true }" 
+          [binary]="true" 
+          inputId="useDuration" 
+          (onChange)="onDurationShortcutToggle()" 
+        />
+        <label for="useDuration" class="check-label" style="font-size: 14px; margin-bottom: 0;">Quick Set Duration</label>
+      </div>
+
+      @if (isGroupInvalid('dateRangeInvalid')) {
+        <span class="error-msg">End date must be after start date.</span>
       }
     </div>
 
-    <!-- ── Points Requirement ────────────────────────────────────────────── -->
-    <div class="form-section">
+
+    <!-- ── Points Requirement (Hidden) ────────────────────────────────────────────── -->
+    <div class="form-section hidden" [hidden]="true">
       <div class="headerContainer">
         <h2 class="header">Points Requirement</h2>
       </div>
@@ -408,10 +450,10 @@
       </div>
     </div>
 
-    <!-- ── Redemption Rules ──────────────────────────────────────────────── -->
+    <!-- ── Limits ──────────────────────────────────────────────── -->
     <div class="form-section">
       <div class="headerContainer">
-        <h2 class="header">Redemption Rules</h2>
+        <h2 class="header">Limits</h2>
       </div>
       <div class="checkbox-row">
         <p-checkbox
@@ -419,12 +461,31 @@
           [binary]="true"
           inputId="redemptionPerUser"
         />
-        <label for="redemptionPerUser" class="check-label">Redemption per user</label>
+        <label for="redemptionPerUser" class="check-label">One claim per customer</label>
       </div>
       <div class="checkbox-row">
         <p-checkbox formControlName="totalRedemptions" [binary]="true" inputId="totalRedemptions" />
-        <label for="totalRedemptions" class="check-label">Total redemptions allowed</label>
+        <label for="totalRedemptions" class="check-label">Total number of claims</label>
       </div>
+      @if (formSubmitted && form.hasError('limitsRequired')) {
+        <span class="error-msg" role="alert">Please select at least one claim limit option.</span>
+      }
+      @if (form.get('totalRedemptions')?.value) {
+        <div class="form-field" style="margin-top: 0.75rem; margin-left: 2rem;">
+          <label class="field-label" for="totalRedemptionsLimit">Limit Count</label>
+          <p-inputnumber
+            inputId="totalRedemptionsLimit"
+            formControlName="totalRedemptionsLimit"
+            class="form-inputnumber"
+            [min]="1"
+            [useGrouping]="false"
+            [ngClass]="{ 'field-invalid': isInvalid('totalRedemptionsLimit') }"
+          />
+          @if (isInvalid('totalRedemptionsLimit')) {
+            <span class="error-msg">{{ getError('totalRedemptionsLimit') }}</span>
+          }
+        </div>
+      }
     </div>
 
     <!-- ── Status ───────────────────────────────────────────────────────── -->
@@ -451,6 +512,7 @@
         [label]="mode === 'edit' ? 'Save Changes' : 'Save Coupon'"
         severity="primary"
         (onClick)="onSave()"
+        [disabled]="form.invalid"
       />
     </div>
   </form>

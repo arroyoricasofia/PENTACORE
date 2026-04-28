@@ -161,7 +161,9 @@ export class CustomerOrdersService {
     const order = await db.transaction(async (trx) => {
       // 1. Fetch variations to calculate prices reliably
       const variationIds = data.items.map((i: { variationId: number }) => i.variationId)
-      const variations = await Variation.query({ client: trx }).whereIn('id', variationIds)
+      const variations = await Variation.query({ client: trx })
+        .whereIn('id', variationIds)
+        .preload('product')
 
       let subtotal = 0
       const orderItemsData = data.items.map((item: { variationId: number; quantity: number }) => {
@@ -211,18 +213,58 @@ export class CustomerOrdersService {
             .where('id', customerCoupon.couponId)
             .preload('percentageCoupon')
             .preload('valueCoupon')
+            .preload('categories')
+            .preload('products')
             .firstOrFail()
 
           couponCode = coupon.code
 
-          // Validate minimum purchase amount
+          // Determine eligible items and their subtotal
+          let eligibleSubtotal = 0
+          const hasProductRestrictions = coupon.products && coupon.products.length > 0
+          const hasCategoryRestrictions = coupon.categories && coupon.categories.length > 0
+
+          if (hasProductRestrictions) {
+            const productIds = coupon.products.map((p) => p.id)
+
+            for (const item of orderItemsData) {
+              const variation = variations.find((v) => v.id === item.variationId)
+              if (!variation) continue
+
+              const isProductMatch = productIds.includes(variation.productId)
+
+              if (isProductMatch) {
+                eligibleSubtotal += Number.parseFloat(item.subtotal)
+              }
+            }
+          } else if (hasCategoryRestrictions) {
+            const categoryIds = coupon.categories.map((c) => c.id)
+
+            for (const item of orderItemsData) {
+              const variation = variations.find((v) => v.id === item.variationId)
+              if (!variation || !variation.product) continue
+
+              const isCategoryMatch = categoryIds.includes(variation.product.categoryId)
+
+              if (isCategoryMatch) {
+                eligibleSubtotal += Number.parseFloat(item.subtotal)
+              }
+            }
+          } else {
+            // No restrictions - all items are eligible
+            eligibleSubtotal = subtotal
+          }
+
+          // Validate minimum purchase amount against eligible subtotal
           const minPurchase = Number.parseFloat(coupon.minimumPurchaseAmount) || 0
-          if (subtotal >= minPurchase) {
+          if (eligibleSubtotal >= minPurchase && eligibleSubtotal > 0) {
             if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
               const percentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
-              discountTotal = subtotal * (percentage / 100)
+              discountTotal = eligibleSubtotal * (percentage / 100)
             } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
-              discountTotal = Number.parseFloat(coupon.valueCoupon.value) || 0
+              const couponValue = Number.parseFloat(coupon.valueCoupon.value) || 0
+              // Cap fixed value discount at the value of eligible items
+              discountTotal = Math.min(eligibleSubtotal, couponValue)
             }
 
             // Cap discount at maximumDiscount if set
@@ -233,13 +275,14 @@ export class CustomerOrdersService {
               }
             }
 
-            // Ensure discount does not exceed subtotal
-            if (discountTotal > subtotal) {
-              discountTotal = subtotal
+            // Final safety check: discount should not exceed the subtotal of eligible items
+            // (already handled for VALUE, but important for PERCENTAGE caps)
+            if (discountTotal > eligibleSubtotal) {
+              discountTotal = eligibleSubtotal
             }
           } else {
-            logger.warn('Subtotal does not meet minimum purchase amount for coupon', {
-              subtotal,
+            logger.warn('Eligible subtotal does not meet minimum purchase amount for coupon', {
+              eligibleSubtotal,
               minPurchase,
               couponCode: coupon.code,
             })

@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, linkedSignal, OnInit, PLATFORM_ID, signal, untracked } from '@angular/core';
+import { MessageService } from 'primeng/api';
 import { CommonModule, isPlatformBrowser, Location, NgOptimizedImage } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import { SelectModule } from 'primeng/select';
 import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { Address, CustomerOrder, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
+import { Address, CustomerOrder, CustomerCouponWithDetails, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
@@ -47,6 +48,7 @@ export interface ProductSpec {
 export interface CartItem {
   id: number;
   productId: number;
+  categoryId: number;
   variationId: number;
   name: string;
   image: string;
@@ -59,6 +61,7 @@ export interface CartItem {
 
 interface DirectCheckoutItem {
   productId: number;
+  categoryId: number;
   variationId: number;
   name: string;
   image: string;
@@ -142,14 +145,127 @@ export class CheckoutPage implements OnInit {
   lastOrder = signal<CustomerOrder | null>(null);
   selectedAddress = this.checkoutStore.shippingAddress;
   private authService = inject(AuthService);
+  private messageService = inject(MessageService);
 
   readonly DeliveryMethod = DeliveryMethod;
   readonly PaymentMethod = PaymentMethod;
+
+  subtotal = computed(() => this.items().reduce((sum, item) => sum + item.price * item.qty, 0));
 
   selectedWarehouseStatus = computed(() => {
     return this.checkoutStore.warehousesWithStockStatus().find(
       w => w.warehouse.id === this.checkoutStore.selectedWarehouse()?.id
     );
+  });
+
+  selectedCoupon = computed(() => {
+    const coupons = this.checkoutStore.activeCoupons();
+    const selectedId = this.checkoutStore.selectedCustomerCouponId();
+    return coupons.find((c) => c.customerCouponId === selectedId) || null;
+  });
+
+  couponValidationInfo = computed(() => {
+    const coupons = this.checkoutStore.activeCoupons();
+    const subtotal = this.subtotal();
+    const cartItems = this.items();
+    
+    return coupons.reduce((acc, c) => {
+      const minPurchase = Number(c.minimumPurchaseAmount || 0);
+      const meetsMinPurchase = subtotal >= minPurchase;
+      
+      // Applicability logic
+      let isApplicable = meetsMinPurchase;
+      let reason = '';
+
+      const hasProducts = c.products && c.products.length > 0;
+      const hasCategories = c.categories && c.categories.length > 0;
+
+      if (hasProducts) {
+        const couponProductIds = (c.products || []).map(p => p.id);
+        const cartHasProduct = cartItems.some(item => couponProductIds.includes(item.productId));
+        if (!cartHasProduct) {
+          isApplicable = false;
+          reason = 'This coupon is only applicable to specific products.';
+        }
+      } else if (hasCategories) {
+        const couponCategoryIds = (c.categories || []).map(cat => cat.id);
+        const cartHasCategory = cartItems.some(item => couponCategoryIds.includes(item.categoryId));
+        if (!cartHasCategory) {
+          isApplicable = false;
+          reason = 'This coupon is only applicable to specific categories.';
+        }
+      }
+
+      const amountNeeded = meetsMinPurchase ? 0 : minPurchase - subtotal;
+      
+      acc[c.customerCouponId] = {
+        isApplicable: isApplicable && meetsMinPurchase,
+        amountNeeded,
+        message: meetsMinPurchase 
+            ? (isApplicable ? '' : reason)
+            : `Add ₱${amountNeeded.toLocaleString(undefined, {minimumFractionDigits: 2})} more to use this coupon`
+      };
+      return acc;
+    }, {} as Record<number, { isApplicable: boolean; amountNeeded: number; message: string }>);
+  });
+
+  discountAmount = computed(() => {
+    const coupon = this.selectedCoupon();
+    if (!coupon) return 0;
+    
+    const cartItems = this.items();
+    const subtotal = this.subtotal();
+    
+    const hasProducts = coupon.products && coupon.products.length > 0;
+    const hasCategories = coupon.categories && coupon.categories.length > 0;
+    
+    let applicableSubtotal = subtotal;
+
+    if (hasProducts) {
+        const productIds = coupon.products!.map(p => p.id);
+        applicableSubtotal = cartItems
+            .filter(item => productIds.includes(item.productId))
+            .reduce((sum, item) => sum + (item.price * item.qty), 0);
+    } else if (hasCategories) {
+        const categoryIds = coupon.categories!.map(cat => cat.id);
+        applicableSubtotal = cartItems
+            .filter(item => categoryIds.includes(item.categoryId))
+            .reduce((sum, item) => sum + (item.price * item.qty), 0);
+    }
+
+    if (applicableSubtotal <= 0) return 0;
+
+    const minPurchase = Number(coupon.minimumPurchaseAmount || 0);
+    if (subtotal < minPurchase) return 0;
+    
+    let discount = 0;
+    if (coupon.isPercentage) {
+        discount = applicableSubtotal * (Number(coupon.rawDiscountValue) / 100);
+    } else {
+        discount = Math.min(Number(coupon.rawDiscountValue), applicableSubtotal);
+    }
+
+    if (coupon.maximumDiscount) {
+      const maxDiscount = Number(coupon.maximumDiscount);
+      if (discount > maxDiscount) {
+        discount = maxDiscount;
+      }
+    }
+
+    return discount;
+  });
+
+  fulfillment = computed<FulfillmentMethod>(() => {
+    const method = this.checkoutStore.fulfillmentMethod();
+    return {
+      id: method,
+      method: method === DeliveryMethod.PICKUP ? 'Store Pickup' : 'Company Delivery',
+      charge: method === DeliveryMethod.DELIVERY ? 150 : 0
+    };
+  });
+
+  total = computed(() => {
+    return this.subtotal() - this.discountAmount() + this.fulfillment().charge;
   });
 
   hasFulfillmentIssues = computed(() => {
@@ -289,6 +405,7 @@ export class CheckoutPage implements OnInit {
 
   // PSGC Address Form
   private addressApi = inject(AddressApiService);
+
   showNewAddressForm = signal(false);
   addressFormAttempted = signal(false);
   setNewAddressAsDefault = signal(true);
@@ -337,6 +454,7 @@ export class CheckoutPage implements OnInit {
     }))
   );
 
+  items = signal<CartItem[]>([]);
   private directCheckoutItem = signal<DirectCheckoutItem | null>(null);
   private readonly sourceItems = computed(() => {
     const directItem = this.directCheckoutItem();
@@ -352,6 +470,7 @@ export class CheckoutPage implements OnInit {
       return selectedCartItems.map((item) => ({
         id: item.id,
         productId: item.productId,
+        categoryId: item.categoryId,
         variationId: item.variationId,
         name: item.name,
         image: item.imageUrl || '',
@@ -364,27 +483,54 @@ export class CheckoutPage implements OnInit {
     return [];
   });
 
-  fulfillment = computed(() => ({
-    id: this.checkoutStore.fulfillmentMethod(),
-    method: this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP ? 'Store Pickup' : 'Company Delivery',
-    charge: this.checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY ? 150 : 0
-  }));
 
-  activePromo = {
-    code: 'MARINE10',
-    label: '10% OFF',
-    discountValue: 0.1,
-    validUntil: 'Dec 31, 2025',
-    minimumPurchaseAmount: 5000,
-  };
+
+
 
   constructor() {
+    effect(() => {
+      const checkoutItems = this.sourceItems();
+      const warehouse = this.checkoutStore.selectedWarehouse();
+
+      const updatedItems = checkoutItems.map(i => {
+        let warning = '';
+        if (warehouse) {
+            const variationStock = this.checkoutStore.variationStocks().find(v => v.id === i.variationId);
+            const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
+            const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
+
+            if (availableGood < i.qty) {
+                warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
+            }
+        }
+
+        return {
+          id: i.id,
+          productId: i.productId,
+          categoryId: i.categoryId,
+          variationId: i.variationId,
+          name: i.name,
+          image: i.image || '',
+          price: i.price,
+          qty: i.qty,
+          specs: i.specs.map((s) => ({ label: s.label, val: s.val })),
+          warning: warning,
+          stock: 0
+        };
+      });
+
+      this.items.set(updatedItems);
+    });
+
+
+
     effect(() => {
         const user = this.authService.currentUser();
         if (user) {
             untracked(() => {
                 this.checkoutStore.loadAddresses(user.id);
                 this.checkoutStore.loadCustomerProfile(user.id);
+                this.checkoutStore.loadActiveCoupons();
             });
         }
     });
@@ -421,69 +567,15 @@ export class CheckoutPage implements OnInit {
             );
         }
     });
-
-    effect(() => {
-        const id = this.orderId();
-        const loggedIn = this.authService.isLoggedIn();
-
-        if (id && loggedIn && isPlatformBrowser(this.platformId)) {
-            untracked(() => {
-                this.ordersApi.getOrder(id).subscribe({
-                    next: (order: CustomerOrder) => this.lastOrder.set(order),
-                    error: (err: unknown) => console.error('Failed to fetch order details:', err)
-                });
-            });
-        }
-    });
   }
 
 
-  items = computed(() => {
-    const checkoutItems = this.sourceItems();
-    const warehouse = this.checkoutStore.selectedWarehouse();
-
-    return checkoutItems.map(i => {
-      let warning = '';
-      if (warehouse) {
-          const variationStock = this.checkoutStore.variationStocks().find(v => v.id === i.variationId);
-          const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
-          const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
-
-          if (availableGood < i.qty) {
-              warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
-          }
-      }
-
-      return {
-        id: i.id,
-        productId: i.productId,
-        variationId: i.variationId,
-        name: i.name,
-        image: i.image || '',
-        price: i.price,
-        qty: i.qty,
-        specs: i.specs.map((s) => ({ label: s.label, val: s.val })),
-        warning: warning,
-        stock: 0
-      };
-    });
-  });
 
   navigateToPreviousPage() {
     this.location.back();
   }
 
-  get subtotal(): number {
-    return this.items().reduce((sum, item) => sum + item.price * item.qty, 0);
-  }
 
-  get discountAmount(): number {
-    return this.subtotal * (this.activePromo?.discountValue || 0);
-  }
-
-  get total(): number {
-    return this.subtotal - this.discountAmount + this.fulfillment().charge;
-  }
 
   updateQty(item: { id: number }, delta: number) {
     const directItem = this.directCheckoutItem();
@@ -509,9 +601,23 @@ export class CheckoutPage implements OnInit {
   }
 
   onChangePromo() {
-    if (isPlatformBrowser(this.platformId)) {
-        alert('Promo code management will be implemented soon.');
+    this.showPromoDialog.set(true);
+  }
+
+  onSelectCoupon(id: number) {
+    const info = this.couponValidationInfo()[id];
+    if (info?.isApplicable) {
+        this.checkoutStore.setSelectedCouponId(id);
+        this.showPromoDialog.set(false);
     }
+  }
+
+  onRemoveCoupon() {
+    this.checkoutStore.setSelectedCouponId(null);
+  }
+
+  isCouponApplicable(id: number): boolean {
+    return this.couponValidationInfo()[id]?.isApplicable ?? false;
   }
 
   selectAddress(address: Address) {
@@ -544,7 +650,11 @@ export class CheckoutPage implements OnInit {
     const selectedWarehouse = this.checkoutStore.selectedWarehouse();
     if (!selectedWarehouse) {
         if (isPlatformBrowser(this.platformId)) {
-            alert('Please select a fulfillment method and warehouse.');
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Selection Required',
+              detail: 'Please select a fulfillment method and warehouse.'
+            });
         }
         return;
     }
@@ -553,7 +663,11 @@ export class CheckoutPage implements OnInit {
 
     if (!channel) {
         if (isPlatformBrowser(this.platformId)) {
-            alert('Please select a specific payment channel to proceed.');
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Payment Method Required',
+              detail: 'Please select a specific payment channel to proceed.'
+            });
         }
         return;
     }
@@ -572,6 +686,7 @@ export class CheckoutPage implements OnInit {
       customerPhone: this.userPhone() || undefined,
       paymentMethodType: channel.type,
       ...(isWallet ? {} : { channelCode: channel.code }),
+      customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
     };
 
     this.checkoutStore.placeOrder(payload);
@@ -597,18 +712,18 @@ export class CheckoutPage implements OnInit {
   isChannelDisabled(ch: XenditPaymentChannel): boolean {
     // Wallet: disabled if balance is insufficient
     if (ch.type === PaymentMethodType.PENTACORE_WALLET) {
-      return this.total > this.walletBalance();
+      return this.total() > this.walletBalance();
     }
     if (!ch.maxLimit) return false;
-    return this.total > ch.maxLimit;
+    return this.total() > ch.maxLimit;
   }
 
   getChannelTooltip(ch: XenditPaymentChannel): string {
     if (ch.type === PaymentMethodType.PENTACORE_WALLET && this.isChannelDisabled(ch)) {
-      return `Insufficient wallet balance. You have ₱${this.walletBalance().toLocaleString()} but the total is ₱${this.total.toLocaleString()}.`;
+      return `Insufficient wallet balance. You have ₱${this.walletBalance().toLocaleString()} but the total is ₱${this.total().toLocaleString()}.`;
     }
     if (this.isChannelDisabled(ch)) {
-        return `This method supports up to ₱${(ch.maxLimit || 0).toLocaleString()}. Your total is ₱${this.total.toLocaleString()}.`;
+        return `This method supports up to ₱${(ch.maxLimit || 0).toLocaleString()}. Your total is ₱${this.total().toLocaleString()}.`;
     }
     return '';
   }
@@ -758,11 +873,19 @@ export class CheckoutPage implements OnInit {
 
     const navigation = this.router.getCurrentNavigation();
     const fromNavigation = navigation?.extras.state?.['directCheckoutItem'] as DirectCheckoutItem | undefined;
-    const fromHistory = history.state?.['directCheckoutItem'] as DirectCheckoutItem | undefined;
+
+    let fromHistory: DirectCheckoutItem | undefined;
+    if (isPlatformBrowser(this.platformId)) {
+      fromHistory = history.state?.['directCheckoutItem'] as DirectCheckoutItem | undefined;
+    }
+
     this.directCheckoutItem.set(fromNavigation ?? fromHistory ?? null);
   }
 
   private cleanupStaleDialogState(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
     // If we are currently showing a status modal (success/failure/cancel),
     // do NOT cleanup the dialog masks as it will remove the active modal's backdrop.
     if (this.statusVisible()) return;
@@ -772,5 +895,19 @@ export class CheckoutPage implements OnInit {
     document.documentElement.classList.remove('p-overflow-hidden');
     document.body.classList.remove('p-overflow-hidden');
     document.querySelectorAll('.p-dialog-mask').forEach((element) => element.remove());
+  }
+
+  getApplicabilityText(coupon: CustomerCouponWithDetails): string {
+    if (coupon.products && coupon.products.length > 0) {
+      const names = coupon.products.slice(0, 2).map((p) => p.name).join(', ');
+      const more = coupon.products.length > 2 ? ` & ${coupon.products.length - 2} more` : '';
+      return `Applicable to: ${names}${more}`;
+    }
+    if (coupon.categories && coupon.categories.length > 0) {
+      const names = coupon.categories.slice(0, 2).map((c) => c.name).join(', ');
+      const more = coupon.categories.length > 2 ? ` & ${coupon.categories.length - 2} more` : '';
+      return `Applicable to: ${names}${more}`;
+    }
+    return 'Applicable to all products';
   }
 }

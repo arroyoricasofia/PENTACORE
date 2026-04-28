@@ -32,7 +32,6 @@ interface ExtendedPercentageCoupon extends Omit<PercentageCoupon, 'percentage'> 
 
 interface ExtendedCoupon extends Omit<Coupon, 'percentageCoupon'> {
   percentageCoupon?: ExtendedPercentageCoupon | null;
-  status?: string;
   totalRedemptions?: number;
   totalRedemptionsTrend?: string;
   totalSavings?: number;

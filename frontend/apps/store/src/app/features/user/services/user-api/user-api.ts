@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Address, CustomerProfile, User } from '@pentacore/models';
+import { Address, CustomerCouponWithDetails, CustomerProfile, User } from '@pentacore/models';
 import { AddressDto } from '@pentacore/validators';
 import { Observable } from 'rxjs';
 
@@ -30,5 +30,9 @@ export class UserApi {
       `customers/${userId}/set-shipping-address/${addressId}`,
       {}
     );
+  }
+
+  getActiveCoupons(): Observable<CustomerCouponWithDetails[]> {
+    return this.http.get<CustomerCouponWithDetails[]>('customer/coupons/active');
   }
 }

@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 
 const UpdateBaseCouponSchema = z.object({
     name: z.string().optional(),
@@ -6,6 +6,11 @@ const UpdateBaseCouponSchema = z.object({
     validityEnd: z.coerce.date().optional(),
     minimumPurchaseAmount: z.number().nonnegative().optional(),
     maximumDiscount: z.number().nonnegative().nullable().optional(),
+    redemptionPerUser: z.boolean().optional(),
+    totalRedemptionsAllowed: z.boolean().optional(),
+    totalRedemptionsLimit: z.number().int().positive().nullable().optional(),
+    productIds: z.array(z.number()).nullable().optional(),
+    categoryIds: z.array(z.number()).nullable().optional(),
 })
 
 export const UpdateValueCouponSchema = UpdateBaseCouponSchema.extend({

@@ -250,8 +250,16 @@
     margin: 0 -1.5rem;
     padding: 1rem 1.5rem;
   }
+}
 
-  .page-header {
-    display: none;
-  }
+.hidden {
+  display: none !important;
+}
+
+.mb-4 {
+  margin-bottom: 1rem !important;
+}
+
+.mb-6 {
+  margin-bottom: 1.5rem !important;
 }

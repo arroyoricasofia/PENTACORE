@@ -31,7 +31,14 @@
                 <span class="discount-text">{{ c.discount }}</span>
               </div>
               <p class="sub-detail">Min. Purchase: ₱ {{ c.minimumPurchaseAmount | number:'1.2-2' }}</p>
+              @if (c.isPercentage && c.maximumDiscount) {
+                <p class="sub-detail">Max Discount: ₱ {{ c.maximumDiscount | number:'1.2-2' }}</p>
+              }
               <p class="sub-detail">Valid Until: {{ c.validityEnd }}</p>
+              <div class="applicability-tag">
+                <i class="pi pi-info-circle"></i>
+                <span>{{ getApplicabilityText(c) }}</span>
+              </div>
             </div>
             <button class="side-btn" (click)="onUse(c.code)">USE<br />NOW</button>
           </div>
@@ -52,7 +59,14 @@
                 <span class="discount-text">{{ c.discount }}</span>
               </div>
               <p class="sub-detail">Min. Purchase: ₱ {{ c.minimumPurchaseAmount | number:'1.2-2' }}</p>
+              @if (c.isPercentage && c.maximumDiscount) {
+                <p class="sub-detail">Max Discount: ₱ {{ c.maximumDiscount | number:'1.2-2' }}</p>
+              }
               <p class="sub-detail">Valid Until: {{ c.validityEnd }}</p>
+              <div class="applicability-tag">
+                <i class="pi pi-info-circle"></i>
+                <span>{{ getApplicabilityText(c) }}</span>
+              </div>
             </div>
             <div class="footer-bar">
               @if (false) {

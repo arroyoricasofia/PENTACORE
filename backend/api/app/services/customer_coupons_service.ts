@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import Coupon from '#models/coupon'
 import CustomerCoupon from '#models/customer_coupon'
-import { CouponType } from '@pentacore/models'
+import { CouponType, Category, Product } from '@pentacore/models'
 import { DateTime } from 'luxon'
 import { CustomerCouponWithDetails } from '@pentacore/models/Dtos/customer-coupon/customer-coupon.dto.js'
 import logger from '@adonisjs/core/services/logger'
@@ -12,20 +12,9 @@ export class CustomerCouponsService {
     logger.info('Fetching available coupons for user %s', userId)
     const today = DateTime.now().toSQLDate()
 
-    // DEBUG: Log all coupons to see what's in the DB
-    const allCoupons = await Coupon.query().preload('percentageCoupon').preload('valueCoupon')
-    logger.info('All coupons in DB:', {
-      count: allCoupons.length,
-      codes: allCoupons.map((c) => c.code),
-    })
-    allCoupons.forEach((c) => {
-      logger.info(
-        `Coupon ${c.code}: start=${c.validityStart.toISODate()}, end=${c.validityEnd.toISODate()}, today=${today}`
-      )
-    })
-
     // Query coupons where validityStart <= today AND validityEnd >= today
     // AND the user has not claimed it yet
+    // AND the coupon has not reached its global redemption limit
     const coupons = await Coupon.query()
       .where('validity_start', '<=', today!)
       .where('validity_end', '>=', today!)
@@ -35,8 +24,20 @@ export class CustomerCouponsService {
           .whereColumn('customer_coupons.coupon_id', 'coupons.id')
           .where('customer_coupons.customer_id', userId)
       })
+      .where((query) => {
+        // Include coupons with no global cap, OR those that haven't reached their cap yet
+        query.where('total_redemptions_allowed', false).orWhere((sub) => {
+          sub
+            .where('total_redemptions_allowed', true)
+            .whereRaw(
+              '(SELECT COUNT(*) FROM customer_coupons WHERE customer_coupons.coupon_id = coupons.id) < coupons.total_redemptions_limit'
+            )
+        })
+      })
       .preload('percentageCoupon')
       .preload('valueCoupon')
+      .preload('categories')
+      .preload('products')
 
     logger.info('Available coupons found after filtering:', {
       count: coupons.length,
@@ -57,10 +58,13 @@ export class CustomerCouponsService {
         query.where('validity_end', '>=', today!)
       })
       .preload('coupon', (q) => {
-        q.preload('percentageCoupon').preload('valueCoupon')
+        q.preload('percentageCoupon')
+          .preload('valueCoupon')
+          .preload('categories')
+          .preload('products')
       })
 
-    return customerCoupons.filter((cc) => cc.coupon).map((cc) => this.mapToDto(cc.coupon))
+    return customerCoupons.filter((cc) => cc.coupon).map((cc) => this.mapToDto(cc.coupon!, cc.id))
   }
 
   async claimCoupon(userId: string, couponId: string) {
@@ -77,6 +81,23 @@ export class CustomerCouponsService {
       throw new Error('Coupon already claimed')
     }
 
+    // Enforce global redemption limit if set
+    if (coupon.totalRedemptionsAllowed && coupon.totalRedemptionsLimit !== null) {
+      const currentClaims = await CustomerCoupon.query()
+        .where('couponId', couponId)
+        .count('* as total')
+      const total = Number(currentClaims[0].$extras.total)
+
+      if (total >= coupon.totalRedemptionsLimit) {
+        logger.warn(
+          'Coupon %s has reached its redemption limit (%d)',
+          coupon.code,
+          coupon.totalRedemptionsLimit
+        )
+        throw new Error('This coupon has reached its maximum redemption limit.')
+      }
+    }
+
     const customerCoupon = await CustomerCoupon.create({
       customerId: userId,
       couponId: couponId,
@@ -88,39 +109,49 @@ export class CustomerCouponsService {
     return customerCoupon
   }
 
-  private mapToDto(coupon: Coupon): CustomerCouponWithDetails {
+  private mapToDto(coupon: Coupon, customerCouponId: number = 0): CustomerCouponWithDetails {
     let discount = '0'
+    let rawDiscountValue = '0'
     let isPercentage = false
 
     if (!coupon) {
       return {
         id: '',
+        customerCouponId: 0,
         code: 'UNKNOWN',
         couponType: CouponType.VALUE,
         discount: '0',
+        rawDiscountValue: '0',
         minimumPurchaseAmount: '0',
         validityEnd: '',
         isPercentage: false,
+        maximumDiscount: null,
       }
     }
 
     if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
       const p = Number.parseFloat(coupon.percentageCoupon.percentage)
-      // Percentage coupons store 0.1 for 10%
-      discount = `${(p * 100).toFixed(0)}% OFF`
+      rawDiscountValue = coupon.percentageCoupon.percentage
+      discount = `${p.toFixed(0)}% OFF`
       isPercentage = true
     } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
+      rawDiscountValue = coupon.valueCoupon.value
       discount = `${Number.parseFloat(coupon.valueCoupon.value).toLocaleString()} OFF`
     }
 
     return {
       id: coupon.id,
+      customerCouponId,
       code: coupon.code,
       couponType: coupon.couponType,
       discount,
+      rawDiscountValue,
       minimumPurchaseAmount: coupon.minimumPurchaseAmount,
       validityEnd: coupon.validityEnd ? coupon.validityEnd.toFormat('LLL dd, yyyy') : '',
       isPercentage,
+      maximumDiscount: coupon.maximumDiscount,
+      categories: coupon.categories?.map((c) => c.serialize() as Category),
+      products: coupon.products?.map((p) => p.serialize() as Product),
     }
   }
 }
