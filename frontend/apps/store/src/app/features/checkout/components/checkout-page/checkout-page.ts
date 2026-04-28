@@ -576,23 +576,6 @@ export class CheckoutPage implements OnInit {
     this.location.back();
   }
 
-
-
-  updateQty(item: { id: number }, delta: number) {
-    const directItem = this.directCheckoutItem();
-    if (directItem && item.id === 0) {
-      const qty = delta > 0 ? directItem.qty + 1 : Math.max(1, directItem.qty - 1);
-      this.directCheckoutItem.set({ ...directItem, qty });
-      return;
-    }
-
-    if (delta > 0) {
-      this.cartStore.increment(item.id);
-    } else if (delta < 0) {
-      this.cartStore.decrement(item.id);
-    }
-  }
-
   onChangeFulfillment() {
     this.showFulfillmentDialog.set(true);
   }
