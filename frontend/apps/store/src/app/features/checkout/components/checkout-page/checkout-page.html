@@ -325,10 +325,9 @@
                   </div>
 
                   <div class="actions-row">
-                    <div class="stepper-control">
-                      <button (click)="updateQty(item, -1)">-</button>
-                      <span>{{ item.qty }}</span>
-                      <button (click)="updateQty(item, 1)">+</button>
+                    <div class="qty-readonly" role="group" aria-label="Quantity">
+                      <span class="qty-readonly__label">Qty</span>
+                      <span class="qty-readonly__value" aria-label="Quantity {{ item.qty }}">{{ item.qty }}</span>
                     </div>
                   </div>
 
