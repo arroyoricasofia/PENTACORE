@@ -14,88 +14,99 @@
       <p style="margin-top: 1rem; color: #6b7280;">Loading customer details...</p>
     </div>
   } @else if (customer(); as c) {
-    <div class="details-layout">
-      <!-- LEFT COLUMN -->
-      <div class="left-column">
-        <!-- Customer Info Card -->
-        <div class="card">
-          <div class="customer-header">
-            <h2 class="customer-name">{{ c.name }}</h2>
-            <span
-              class="badge"
-              [ngClass]="c.type === 'Registered' ? 'badge-registered' : 'badge-guest'"
-            >
-              {{ c.type }}
-            </span>
+    @if (authService.hasPermission(PermissionAction.CUSTOMER_READ)) {
+      <div class="details-layout">
+        <!-- LEFT COLUMN -->
+        <div class="left-column">
+          <!-- Customer Info Card -->
+          <div class="card">
+            <div class="customer-header">
+              <h2 class="customer-name">{{ c.name }}</h2>
+              <span
+                class="badge"
+                [ngClass]="c.type === 'Registered' ? 'badge-registered' : 'badge-guest'"
+              >
+                {{ c.type }}
+              </span>
+            </div>
+
+            <div class="info-block">
+              <span class="info-label">Customer ID:</span>
+              <span class="info-value">{{ c.id }}</span>
+            </div>
+
+            <div class="info-block">
+              <span class="info-label">Company Name:</span>
+              <span class="info-value">{{ c.companyName }}</span>
+            </div>
+
+            <div class="info-block">
+              <span class="info-label">Email Address:</span>
+              <span class="info-value">{{ c.email }}</span>
+            </div>
+
+            <div class="info-block">
+              <span class="info-label">Last Online:</span>
+              <span class="info-value">{{ c.lastOnline }}</span>
+            </div>
+
+            <div class="info-block">
+              <span class="info-label">Social Media and Website:</span>
+            </div>
+            <div class="social-links">
+              <span><i class="pi pi-facebook"></i> {{ c.facebook }}</span>
+              <span><i class="pi pi-linkedin"></i> {{ c.linkedin }}</span>
+              <span><i class="pi pi-globe"></i> {{ c.website }}</span>
+            </div>
           </div>
 
-          <div class="info-block">
-            <span class="info-label">Customer ID:</span>
-            <span class="info-value">{{ c.id }}</span>
+          <!-- Order History Card -->
+          <div class="card">
+            <h2 class="card-title">Order History</h2>
+            <p-table [value]="c.orders" [tableStyle]="{ 'min-width': '100%' }">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th>Order ID</th>
+                  <th>Order Date</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-order>
+                <tr>
+                  <td>{{ order.orderId }}</td>
+                  <td>{{ order.orderDate }}</td>
+                  <td>₱ {{ order.total | number: '1.2-2' }}</td>
+                  <td>{{ order.status }}</td>
+                  <td class="col-center">
+                    @if (authService.hasPermission(PermissionAction.ORDER_READ)) {
+                      <p-button
+                        [text]="true"
+                        icon="pi pi-info-circle"
+                        (click)="viewOrder(order.orderId)"
+                      />
+                    }
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="5" class="text-center">No orders found.</td>
+                </tr>
+              </ng-template>
+            </p-table>
           </div>
-
-          <div class="info-block">
-            <span class="info-label">Company Name:</span>
-            <span class="info-value">{{ c.companyName }}</span>
-          </div>
-
-          <div class="info-block">
-            <span class="info-label">Email Address:</span>
-            <span class="info-value">{{ c.email }}</span>
-          </div>
-
-          <div class="info-block">
-            <span class="info-label">Last Online:</span>
-            <span class="info-value">{{ c.lastOnline }}</span>
-          </div>
-
-          <div class="info-block">
-            <span class="info-label">Social Media and Website:</span>
-          </div>
-          <div class="social-links">
-            <span><i class="pi pi-facebook"></i> {{ c.facebook }}</span>
-            <span><i class="pi pi-linkedin"></i> {{ c.linkedin }}</span>
-            <span><i class="pi pi-globe"></i> {{ c.website }}</span>
-          </div>
-        </div>
-
-        <!-- Order History Card -->
-        <div class="card">
-          <h2 class="card-title">Order History</h2>
-          <p-table [value]="c.orders" [tableStyle]="{ 'min-width': '100%' }">
-            <ng-template pTemplate="header">
-              <tr>
-                <th>Order ID</th>
-                <th>Order Date</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-order>
-              <tr>
-                <td>{{ order.orderId }}</td>
-                <td>{{ order.orderDate }}</td>
-                <td>₱ {{ order.total | number: '1.2-2' }}</td>
-                <td>{{ order.status }}</td>
-                <td class="col-center">
-                  <p-button
-                    [text]="true"
-                    icon="pi pi-info-circle"
-                    (click)="viewOrder(order.orderId)"
-                  />
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="5" class="text-center">No orders found.</td>
-              </tr>
-            </ng-template>
-          </p-table>
         </div>
       </div>
-    </div>
+    } @else {
+      <div class="error-container" style="text-align: center; padding: 3rem;">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+        <p style="color: #6b7280;">You do not have permission to view customer details.</p>
+        <p-button label="Go Back" [text]="true" (click)="onBack()" />
+      </div>
+    }
   } @else {
     <div class="error-container" style="text-align: center; padding: 3rem;">
         <p style="color: #ef4444;">Customer not found or failed to load.</p>

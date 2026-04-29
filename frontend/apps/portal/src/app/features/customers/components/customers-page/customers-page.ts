@@ -15,6 +15,8 @@ import { Router } from '@angular/router';
 import { CustomersStore } from '../../store/customers.store';
 import { UserType } from '@pentacore/models';
 import { DatePipe } from '@angular/common';
+import { PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-customers-page',
@@ -41,6 +43,9 @@ export class CustomersPage implements OnInit {
   private router = inject(Router);
   readonly store = inject(CustomersStore);
   private datePipe = inject(DatePipe);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   showCreateDialog = false;
   searchValue = signal('');

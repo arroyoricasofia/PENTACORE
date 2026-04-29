@@ -136,14 +136,16 @@
           <span class="itemsSubtitle">{{ items.length }} item(s)</span>
         </div>
         <div class="itemsActions">
-          <p-button
-            label="Choose Item"
-            icon="pi pi-plus"
-            severity="secondary"
-            [outlined]="true"
-            (onClick)="onChooseItem()"
-            [disabled]="!selectedWarehouseId"
-          />
+          @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+            <p-button
+              label="Choose Item"
+              icon="pi pi-plus"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="onChooseItem()"
+              [disabled]="!selectedWarehouseId"
+            />
+          }
         </div>
       </div>
 
@@ -189,13 +191,15 @@
               <td class="colUnit">{{ item.unit }}</td>
               <td class="colCurrentSupply">{{ item.destinationStock.good }}</td>
               <td class="colActions">
-                <p-button
-                  icon="pi pi-trash"
-                  severity="danger"
-                  [text]="true"
-                  (onClick)="removeItem(item.rowId)"
-                  [attr.aria-label]="'Remove ' + item.productName"
-                />
+                @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    (onClick)="removeItem(item.rowId)"
+                    [attr.aria-label]="'Remove ' + item.productName"
+                  />
+                }
               </td>
             </tr>
           }
@@ -228,14 +232,16 @@
         [outlined]="true"
         (onClick)="navigateBack()"
       />
-      <p-button
-        label="Create Purchase Order"
-        severity="primary"
-        icon="pi pi-check"
-        (onClick)="onConfirm()"
-        class="confirmBtn"
-        [loading]="isSubmitting"
-      />
+      @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
+        <p-button
+          label="Create Purchase Order"
+          severity="primary"
+          icon="pi pi-check"
+          (onClick)="onConfirm()"
+          class="confirmBtn"
+          [loading]="isSubmitting"
+        />
+      }
     </div>
   }
 </div>

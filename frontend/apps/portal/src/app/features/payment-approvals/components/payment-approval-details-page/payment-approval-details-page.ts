@@ -5,7 +5,8 @@ import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { Title } from '@angular/platform-browser';
-import { PaymentApprovalStatus } from '@pentacore/models';
+import { PaymentApprovalStatus, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { finalize } from 'rxjs';
@@ -36,6 +37,9 @@ export class PaymentApprovalDetailsPage implements OnInit {
   private readonly api = inject(PaymentApprovalsApiService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly cdr = inject(ChangeDetectorRef);
+  protected readonly authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   approval: PaymentApprovalRecord | null = null;
   approvalId: string | null = null;

@@ -12,7 +12,8 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 
 import { EventsApiService, EventRecord } from '../../../services/events-api';
-import { PromotionStatus } from '@pentacore/models';
+import { PromotionStatus, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-events-ongoing-page',
@@ -37,6 +38,9 @@ export class EventsOngoingPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   events: EventRecord[] = [];
   loading = false;
@@ -81,6 +85,7 @@ export class EventsOngoingPage implements OnInit {
       {
         label: 'Edit Event',
         icon: 'pi pi-pencil',
+        visible: this.authService.hasPermission(PermissionAction.EVENT_MANAGE),
         command: () =>
           this.router.navigate(['/promotions/events/create'], {
             queryParams: { mode: 'edit', id: event.id },
@@ -89,6 +94,7 @@ export class EventsOngoingPage implements OnInit {
       {
         label: 'Duplicate',
         icon: 'pi pi-copy',
+        visible: this.authService.hasPermission(PermissionAction.EVENT_MANAGE),
         command: () => this.onDuplicate(event),
       },
       ...(!isEnded
@@ -96,6 +102,7 @@ export class EventsOngoingPage implements OnInit {
             {
               label: event.status === PromotionStatus.ACTIVE ? 'Deactivate' : 'Activate',
               icon: event.status === PromotionStatus.ACTIVE ? 'pi pi-ban' : 'pi pi-check-circle',
+              visible: this.authService.hasPermission(PermissionAction.EVENT_MANAGE),
               command: () => this.onToggleStatus(event),
             },
           ]
@@ -104,6 +111,7 @@ export class EventsOngoingPage implements OnInit {
         label: 'Delete',
         icon: 'pi pi-trash',
         styleClass: 'menu-danger',
+        visible: this.authService.hasPermission(PermissionAction.EVENT_MANAGE),
         command: () => this.onDelete(event),
       },
     ];

@@ -13,7 +13,7 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { InventoryOrder, InventoryOrderStatus, InventoryOrderType, ReceivingStatus } from '@pentacore/models';
+import { InventoryOrder, InventoryOrderStatus, InventoryOrderType, ReceivingStatus, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { InventoryOrderIndexRequestRaw } from '@pentacore/validators';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
@@ -50,7 +50,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private apiService = inject(InventoryOrderApiService);
   private warehouseApi = inject(WarehouseApiService);
-  private auth = inject(AuthService);
+  protected authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
   private searchSubject = new Subject<string>();
@@ -81,6 +81,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
    * enum constants (e.g. `OrderStatus.PENDING`) instead of string literals.
    */
   readonly OrderStatus = InventoryOrderStatus;
+  readonly PermissionAction = PermissionAction;
 
   /** NOTE: Backend `InventoryOrderApiService.getAll()` returns a plain `InventoryOrder[]`
    * with no pre-computed per-status count metadata. Tab counts are intentionally
@@ -137,8 +138,8 @@ export class ReceivingPage implements OnInit, OnDestroy {
   loadWarehouses(): void {
     this.warehouseApi.getAll().pipe(takeUntil(this.destroy$)).subscribe({
       next: (warehouses) => {
-        const isRestricted = this.auth.isWarehouseRestricted();
-        const allowedIds = this.auth.allowedWarehouseIds() || [];
+        const isRestricted = this.authService.isWarehouseRestricted();
+        const allowedIds = this.authService.allowedWarehouseIds() || [];
         
         const filtered = isRestricted 
           ? warehouses.filter(w => allowedIds.includes(w.id))

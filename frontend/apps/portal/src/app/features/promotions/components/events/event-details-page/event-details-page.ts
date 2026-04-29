@@ -34,7 +34,8 @@ export interface EventDetails {
 }
 
 import { EventsApiService } from '../../../services/events-api';
-import { Coupon, PromotionStatus } from '@pentacore/models';
+import { Coupon, PromotionStatus, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-event-details-page',
@@ -52,6 +53,9 @@ export class EventDetailsPage implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   event: EventDetails | null = null;
   loading = false;

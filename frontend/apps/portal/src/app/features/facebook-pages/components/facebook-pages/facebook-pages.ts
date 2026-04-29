@@ -10,6 +10,8 @@ import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { FacebookPagesApiService, FacebookPageDto } from '../../services/facebook-pages-api';
+import { PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-facebook-pages',
@@ -33,6 +35,9 @@ export class FacebookPages implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private title = inject(Title);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   pages = signal<FacebookPageDto[]>([]);
   isLoading = signal(true);

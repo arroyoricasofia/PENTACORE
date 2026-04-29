@@ -12,6 +12,8 @@ import { MessageService } from 'primeng/api';
 import { AddFundsModal } from '../add-funds-modal/add-funds-modal';
 import { ExpenseFilterModal } from '../expense-filter-modal/expense-filter-modal';
 import { FundsFilterModal } from '../funds-filter-modal/funds-filter-modal';
+import { PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface KpiCard {
   title: string;
@@ -55,6 +57,9 @@ interface IncomeRow {
 })
 export class BudgetingPage implements OnInit {
   private titleService = inject(Title);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   ngOnInit(): void {
     this.titleService.setTitle('Budgeting | Pentacore');

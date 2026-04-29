@@ -9,7 +9,8 @@ import { ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RefundsStore } from '../../../store/refunds.store';
-import { RefundRequestStatus, RefundType } from '@pentacore/models';
+import { RefundRequestStatus, RefundType, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-refunds-page',
@@ -30,6 +31,9 @@ export class RefundsPage implements OnInit {
   private titleService = inject(Title);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   readonly store = inject(RefundsStore);
 

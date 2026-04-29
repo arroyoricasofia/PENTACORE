@@ -9,8 +9,9 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService } from 'primeng/api';
 import { PointsSettingsApiService } from '../../../services/points-settings-api';
-import { PromotionStatus } from '@pentacore/models';
+import { PromotionStatus, PermissionAction } from '@pentacore/models';
 import { CreatePointSettingRequest } from '@pentacore/validators';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-point-earnings-config-page',
@@ -33,6 +34,9 @@ export class PointEarningsConfigPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private route = inject(ActivatedRoute);
   private pointSettingsApi = inject(PointsSettingsApiService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   form!: FormGroup;
   formSubmitted = false;

@@ -21,10 +21,11 @@ import { ActivatedRoute } from '@angular/router';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { Tooltip } from 'primeng/tooltip';
 import {ProductsStore} from '../../store/products.store';
-import {ProductStatus, Product, Variation, ProductType} from '@pentacore/models';
+import {ProductStatus, Product, Variation, ProductType, PermissionAction} from '@pentacore/models';
 import {CategoriesStore} from '../../../categories/categories/categories-store';
 import { VariationApiService } from '../../services/variation-api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-products-page',
@@ -56,7 +57,10 @@ export class ProductsPage implements OnInit {
   @ViewChild('actionMenu') actionMenu!: Menu;
   protected store = inject(ProductsStore);
   protected categoriesStore = inject(CategoriesStore);
+  protected authService = inject(AuthService);
   protected fallbackImage = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG'
+
+  readonly PermissionAction = PermissionAction;
 
   query = input<string>('');
   category = input<string | null>(null);
@@ -196,19 +200,26 @@ export class ProductsPage implements OnInit {
   }
 
   openActionMenu(event: MouseEvent, product: Product): void {
-    this.menuItems = [
-      {
+    const items: MenuItem[] = [];
+
+    if (this.authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+      items.push({
         label: 'Edit',
         icon: 'pi pi-pencil',
         command: () => this.onEditProduct(product),
-      },
-      {
+      });
+    }
+
+    if (this.authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+      items.push({
         label: 'Delete',
         icon: 'pi pi-trash',
         styleClass: 'danger-item',
         command: () => this.onDeleteProduct(product),
-      },
-    ];
+      });
+    }
+
+    this.menuItems = items;
     this.actionMenu.toggle(event);
   }
 

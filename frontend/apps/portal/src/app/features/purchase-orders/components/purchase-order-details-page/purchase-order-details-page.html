@@ -165,21 +165,25 @@
         />
 
         @if (requisition.status === RequisitionStatus.PENDING) {
-          <p-button
-            label="Cancel Requisition"
-            icon="pi pi-times"
-            severity="danger"
-            [outlined]="true"
-            [loading]="isCancelling"
-            (onClick)="onCancelRequisition()"
-          />
+          @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+            <p-button
+              label="Cancel Requisition"
+              icon="pi pi-times"
+              severity="danger"
+              [outlined]="true"
+              [loading]="isCancelling"
+              (onClick)="onCancelRequisition()"
+            />
+          }
 
-          <p-button
-            label="Confirm Purchase Order"
-            severity="primary"
-            (onClick)="navigateToConfirm()"
-            class="confirmBtn"
-          />
+          @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
+            <p-button
+              label="Confirm Purchase Order"
+              severity="primary"
+              (onClick)="navigateToConfirm()"
+              class="confirmBtn"
+            />
+          }
         }
       </div>
     </div>

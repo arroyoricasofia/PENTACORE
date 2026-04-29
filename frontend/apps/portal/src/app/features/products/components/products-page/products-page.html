@@ -47,13 +47,15 @@
         appendTo="body"
       />
 
-      <p-button
-        label="Create Product"
-        icon="pi pi-plus"
-        (onClick)="onCreateProduct()"
-        class="create-btn"
-        severity="primary"
-      />
+      @if (authService.hasPermission(PermissionAction.PRODUCT_CREATE)) {
+        <p-button
+          label="Create Product"
+          icon="pi pi-plus"
+          (onClick)="onCreateProduct()"
+          class="create-btn"
+          severity="primary"
+        />
+      }
     </div>
   </div>
   <p-paginator
@@ -138,16 +140,18 @@
               tabindex="-1"
               role="group"
             >
-              <p-button
-                icon="pi pi-ellipsis-v"
-                [text]="true"
-                [plain]="true"
-                pTooltip="Actions"
-                tooltipPosition="top"
-                (onClick)="openActionMenu($event, product)"
-                class="action-btn"
-                aria-label="Product actions"
-              />
+              @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE) || authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+                <p-button
+                  icon="pi pi-ellipsis-v"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Actions"
+                  tooltipPosition="top"
+                  (onClick)="openActionMenu($event, product)"
+                  class="action-btn"
+                  aria-label="Product actions"
+                />
+              }
             </div>
           </div>
 

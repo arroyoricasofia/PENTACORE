@@ -9,7 +9,8 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { WarehouseApiService } from '../../services/warehouse-api';
-import { User, Warehouse } from '@pentacore/models';
+import { User, Warehouse, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface StaffMember {
   id: string;
@@ -52,6 +53,9 @@ export class WarehouseDetailsPage implements OnInit {
   private warehouseApi = inject(WarehouseApiService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   warehouseId: string | null = null;
   loading = true;

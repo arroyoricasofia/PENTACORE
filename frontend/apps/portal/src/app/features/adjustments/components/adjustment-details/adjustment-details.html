@@ -10,7 +10,7 @@
         }
       </h1>
     </div>
-    @if (canCancel()) {
+    @if (canCancel() && authService.hasPermission(PermissionAction.ADJUSTMENT_CREATE)) {
       <div class="headerRight">
         <p-button 
           label="Cancel Adjustment" 
@@ -99,172 +99,189 @@
     </div>
   }
 
-  <!-- Content -->
-  @if (!isLoading() && adjustment()) {
-    <div class="sectionCard">
-      <div class="sectionHeader">
-        <h2 class="sectionTitle">Adjustment Request Information</h2>
+  @if (authService.hasPermission(PermissionAction.ADJUSTMENT_READ)) {
+    <!-- Content -->
+    @if (!isLoading() && adjustment()) {
+      <div class="sectionCard">
+        <div class="sectionHeader">
+          <h2 class="sectionTitle">Adjustment Request Information</h2>
+        </div>
+        <div class="infoGrid">
+          <div class="infoBlock">
+            <span class="infoLabel">Warehouse</span>
+            <span class="infoValue">{{ adjustment()?.warehouse?.name ?? 'N/A' }}</span>
+          </div>
+          <div class="infoBlock">
+            <span class="infoLabel">Reason For Transfer</span>
+            <span class="infoValue">{{ adjustment()?.reason || 'N/A' }}</span>
+          </div>
+          <div class="infoBlock">
+            <span class="infoLabel">Warehouse Supervisor</span>
+            <span class="infoValue">{{ getUserName(adjustment()?.supervisor || null) || 'N/A' }}</span>
+          </div>
+        </div>
       </div>
-      <div class="infoGrid">
-        <div class="infoBlock">
-          <span class="infoLabel">Warehouse</span>
-          <span class="infoValue">{{ adjustment()?.warehouse?.name ?? 'N/A' }}</span>
-        </div>
-        <div class="infoBlock">
-          <span class="infoLabel">Reason For Transfer</span>
-          <span class="infoValue">{{ adjustment()?.reason || 'N/A' }}</span>
-        </div>
-        <div class="infoBlock">
-          <span class="infoLabel">Warehouse Supervisor</span>
-          <span class="infoValue">{{ getUserName(adjustment()?.supervisor || null) || 'N/A' }}</span>
-        </div>
-      </div>
-    </div>
 
-    <div class="sectionCard">
-      <div class="sectionHeader">
-        <h2 class="sectionTitle">Adjustments</h2>
+      <div class="sectionCard">
+        <div class="sectionHeader">
+          <h2 class="sectionTitle">Adjustments</h2>
+        </div>
+        <p-table [value]="items" styleClass="detailsTable">
+          <ng-template #header>
+            <tr>
+              <th>Product</th>
+              <th class="text-center">Supply Type</th>
+              @if (isPending) {
+                <th class="text-center">Current Stock</th>
+              }
+              <th class="text-center">Adjustment</th>
+              @if (isPending) {
+                <th class="text-center">New Stock</th>
+              }
+            </tr>
+          </ng-template>
+          <ng-template #body let-item>
+            <tr>
+              <td>
+                <div class="productCell">
+                  <span class="productName">{{ getItemProductName(item) }}</span>
+                  <span class="productMeta">{{ getItemVariant(item) }}</span>
+                  <span class="productSku">{{ getItemSku(item) }}</span>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="typeLabel">{{ getItemSupply(item) }}</span>
+              </td>
+              @if (isPending) {
+                <td class="text-center">
+                  <span class="stockVal">{{ getItemStock(item) }}</span>
+                </td>
+              }
+              <td class="text-center">
+                <span [ngClass]="getItemQuantity(item) > 0 ? 'adjPos' : 'adjNeg'">
+                  {{ getItemQuantity(item) > 0 ? '+' + getItemQuantity(item) : getItemQuantity(item) }}
+                </span>
+              </td>
+              @if (isPending) {
+                <td class="text-center">
+                  <span class="stockVal newStock">{{ getNewStock(item) }}</span>
+                </td>
+              }
+            </tr>
+          </ng-template>
+        </p-table>
       </div>
-      <p-table [value]="items" styleClass="detailsTable">
-        <ng-template #header>
-          <tr>
-            <th>Product</th>
-            <th class="text-center">Supply Type</th>
-            @if (isPending) {
-              <th class="text-center">Current Stock</th>
-            }
-            <th class="text-center">Adjustment</th>
-            @if (isPending) {
-              <th class="text-center">New Stock</th>
-            }
-          </tr>
-        </ng-template>
-        <ng-template #body let-item>
-          <tr>
-            <td>
-              <div class="productCell">
-                <span class="productName">{{ getItemProductName(item) }}</span>
-                <span class="productMeta">{{ getItemVariant(item) }}</span>
-                <span class="productSku">{{ getItemSku(item) }}</span>
+
+      <!-- Actions -->
+      <div class="sectionCard">
+        <div class="sectionHeader">
+          <h2 class="sectionTitle">Actions</h2>
+        </div>
+
+        <!-- ── PENDING: interactive ── -->
+        @if (isPending) {
+          @if (authService.hasPermission(PermissionAction.ADJUSTMENT_APPROVE)) {
+            <div class="actionsBody">
+              <div class="actionButtons">
+                <p-button
+                  label="Accept"
+                  [styleClass]="
+                    selectedAction === 'accept'
+                      ? 'acceptBtn active'
+                      : selectedAction === 'reject'
+                        ? 'acceptBtn dimmed'
+                        : 'acceptBtn'
+                  "
+                  icon="pi pi-check"
+                  (onClick)="onAccept()"
+                />
+                <p-button
+                  label="Reject"
+                  [styleClass]="
+                    selectedAction === 'reject'
+                      ? 'rejectBtn active'
+                      : selectedAction === 'accept'
+                        ? 'rejectBtn dimmed'
+                        : 'rejectBtn'
+                  "
+                  icon="pi pi-times"
+                  (onClick)="onReject()"
+                />
+                @if (selectedAction) {
+                  <div
+                    class="selectedBadge"
+                    [ngClass]="selectedAction === 'accept' ? 'badgeAccept' : 'badgeReject'"
+                  >
+                    <i
+                      [class]="selectedAction === 'accept' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+                    ></i>
+                    <span>Marked as {{ selectedAction === 'accept' ? 'Accepted' : 'Rejected' }}</span>
+                  </div>
+                }
               </div>
-            </td>
-            <td class="text-center">
-              <span class="typeLabel">{{ getItemSupply(item) }}</span>
-            </td>
-            @if (isPending) {
-              <td class="text-center">
-                <span class="stockVal">{{ getItemStock(item) }}</span>
-              </td>
-            }
-            <td class="text-center">
-              <span [ngClass]="getItemQuantity(item) > 0 ? 'adjPos' : 'adjNeg'">
-                {{ getItemQuantity(item) > 0 ? '+' + getItemQuantity(item) : getItemQuantity(item) }}
-              </span>
-            </td>
-            @if (isPending) {
-              <td class="text-center">
-                <span class="stockVal newStock">{{ getNewStock(item) }}</span>
-              </td>
-            }
-          </tr>
-        </ng-template>
-      </p-table>
-    </div>
+              <div class="remarksField">
+                <label class="remarksLabel" for="remarks">Remarks</label>
+                <textarea
+                  pTextarea
+                  [(ngModel)]="remarks"
+                  placeholder="Enter here"
+                  class="remarksTextarea"
+                  rows="4"
+                ></textarea>
+              </div>
+            </div>
+          } @else {
+            <div class="actionsBody">
+              <p class="pendingText">This adjustment request is pending approval.</p>
+            </div>
+          }
+        }
 
-    <!-- Actions -->
-    <div class="sectionCard">
-      <div class="sectionHeader">
-        <h2 class="sectionTitle">Actions</h2>
-      </div>
-
-      <!-- ── PENDING: interactive ── -->
-      @if (isPending) {
-        <div class="actionsBody">
-          <div class="actionButtons">
-            <p-button
-              label="Accept"
-              [styleClass]="
-                selectedAction === 'accept'
-                  ? 'acceptBtn active'
-                  : selectedAction === 'reject'
-                    ? 'acceptBtn dimmed'
-                    : 'acceptBtn'
-              "
-              icon="pi pi-check"
-              (onClick)="onAccept()"
-            />
-            <p-button
-              label="Reject"
-              [styleClass]="
-                selectedAction === 'reject'
-                  ? 'rejectBtn active'
-                  : selectedAction === 'accept'
-                    ? 'rejectBtn dimmed'
-                    : 'rejectBtn'
-              "
-              icon="pi pi-times"
-              (onClick)="onReject()"
-            />
-            @if (selectedAction) {
-              <div
-                class="selectedBadge"
-                [ngClass]="selectedAction === 'accept' ? 'badgeAccept' : 'badgeReject'"
-              >
+        <!-- ── RESOLVED: read-only ── -->
+        @if (!isPending) {
+          <div class="resolvedBody">
+            <!-- Status banner -->
+            <div
+              class="resolvedBanner"
+              [ngClass]="adjustment()?.status === 'approved' ? 'bannerApproved' : 'bannerRejected'"
+            >
+              <div class="bannerIcon">
                 <i
-                  [class]="selectedAction === 'accept' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+                  [class]="adjustment()?.status === 'approved' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
                 ></i>
-                <span>Marked as {{ selectedAction === 'accept' ? 'Accepted' : 'Rejected' }}</span>
               </div>
-            }
-          </div>
-          <div class="remarksField">
-            <label class="remarksLabel" for="remarks">Remarks</label>
-            <textarea
-              pTextarea
-              [(ngModel)]="remarks"
-              placeholder="Enter here"
-              class="remarksTextarea"
-              rows="4"
-            ></textarea>
-          </div>
-        </div>
-      }
-
-      <!-- ── RESOLVED: read-only ── -->
-      @if (!isPending) {
-        <div class="resolvedBody">
-          <!-- Status banner -->
-          <div
-            class="resolvedBanner"
-            [ngClass]="adjustment()?.status === 'approved' ? 'bannerApproved' : 'bannerRejected'"
-          >
-            <div class="bannerIcon">
-              <i
-                [class]="adjustment()?.status === 'approved' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
-              ></i>
-            </div>
-            <div class="bannerInfo">
-              <span class="bannerTitle">{{
-                adjustment()?.status === 'approved' ? 'Adjustment Approved' : 'Adjustment Rejected'
-              }}</span>
-              <span class="bannerMeta">
-                by {{ getUserName(adjustment()?.completer || null) }}
-              </span>
+              <div class="bannerInfo">
+                <span class="bannerTitle">{{
+                  adjustment()?.status === 'approved' ? 'Adjustment Approved' : 'Adjustment Rejected'
+                }}</span>
+                <span class="bannerMeta">
+                  by {{ getUserName(adjustment()?.completer || null) }}
+                </span>
+              </div>
             </div>
           </div>
+        }
+      </div>
+
+      @if (isPending && authService.hasPermission(PermissionAction.ADJUSTMENT_APPROVE)) {
+        <div class="footerBar">
+          <p-button
+            label="Confirm"
+            severity="primary"
+            (onClick)="onConfirm()"
+            [disabled]="!selectedAction || isSubmitting()"
+            [loading]="isSubmitting()"
+          />
         </div>
       }
-    </div>
-
-    @if (isPending) {
-      <div class="footerBar">
-        <p-button
-          label="Confirm"
-          severity="primary"
-          (onClick)="onConfirm()"
-          [disabled]="!selectedAction || isSubmitting()"
-          [loading]="isSubmitting()"
-        />
+    }
+  } @else {
+    @if (!isLoading()) {
+      <div class="empty-state" style="padding: 3rem; text-align: center;">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+        <p style="color: #6b7280;">You do not have permission to view adjustment details.</p>
+        <p-button label="Go Back to Adjustments" icon="pi pi-arrow-left" (onClick)="onBack()" />
       </div>
     }
   }

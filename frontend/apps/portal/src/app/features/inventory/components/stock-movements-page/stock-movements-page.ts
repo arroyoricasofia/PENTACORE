@@ -13,6 +13,8 @@ import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
 import { StockMovementStore } from '../../store/stock-movement.store';
+import { AuthService } from '../../../../core/services/auth-service';
+import { PermissionAction } from '@pentacore/models';
 
 @Component({
   selector: 'app-stock-movements-page',
@@ -41,6 +43,9 @@ export class StockMovementsPage implements OnInit {
   readonly store = inject(StockMovementStore);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   // ── Date range ─────────────────────────────────────────────────
   startDate: Date | null = null;

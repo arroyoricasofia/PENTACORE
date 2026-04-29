@@ -18,7 +18,7 @@ import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { CustomerOrder, CustomerOrderStatus, Meta, WarehouseReleaseQueueDto, WarehouseReleaseQueueStatus } from '@pentacore/models';
+import { CustomerOrder, CustomerOrderStatus, Meta, WarehouseReleaseQueueDto, WarehouseReleaseQueueStatus, PermissionAction } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
 
@@ -55,9 +55,11 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private ngZone = inject(NgZone);
-  private auth = inject(AuthService);
+  protected authService = inject(AuthService);
   private destroy$ = new Subject<void>();
   private queueStop$ = new Subject<void>();
+
+  readonly PermissionAction = PermissionAction;
 
   searchQuery = '';
   searchSuggestions: string[] = [];
@@ -90,10 +92,10 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     const params = this.route.snapshot.queryParams;
     if (params['warehouseId']) {
       this.selectedWarehouseId = params['warehouseId'];
-    } else if (!this.auth.isWarehouseRestricted()) {
+    } else if (!this.authService.isWarehouseRestricted()) {
       this.selectedWarehouseId = null;
     } else {
-      const allowed = this.auth.allowedWarehouseIds();
+      const allowed = this.authService.allowedWarehouseIds();
       if (allowed && allowed.length > 0) {
         this.selectedWarehouseId = allowed[0];
       }
@@ -140,8 +142,8 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (warehouses) => {
-            const isRestricted = this.auth.isWarehouseRestricted();
-            const allowedIds = this.auth.allowedWarehouseIds() || [];
+            const isRestricted = this.authService.isWarehouseRestricted();
+            const allowedIds = this.authService.allowedWarehouseIds() || [];
             
             const filtered = isRestricted 
               ? warehouses.filter(w => allowedIds.includes(w.id))

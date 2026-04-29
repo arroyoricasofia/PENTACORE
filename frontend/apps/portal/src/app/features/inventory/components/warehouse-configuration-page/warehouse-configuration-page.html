@@ -131,14 +131,16 @@
               />
             </div>
           } @else {
-            <p-button
-              icon="pi pi-ellipsis-v"
-              size="small"
-              severity="secondary"
-              [rounded]="true"
-              [text]="true"
-              (click)="openConfigMenu($event, cfg)"
-            />
+            @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
+              <p-button
+                icon="pi pi-ellipsis-v"
+                size="small"
+                severity="secondary"
+                [rounded]="true"
+                [text]="true"
+                (click)="openConfigMenu($event, cfg)"
+              />
+            }
           }
         </td>
       </tr>
@@ -168,19 +170,21 @@
 
   <p-popover #configOp>
     <div class="configSettings" style="display: flex; flex-direction: column; gap: 0.5rem;">
-      <p-button
-        size="small"
-        variant="text"
-        [label]="activeConfig?.isActive ? 'Set product as unavailable' : 'Set product as available'"
-        (click)="activeConfig && toggleAvailability(activeConfig); configOp.hide()"
-      />
-      <p-button
-        size="small"
-        variant="text"
-        label="Edit stock levels"
-        [disabled]="activeConfig?.variation?.product?.type === 'slow moving'"
-        (click)="activeConfig && enableEdit(activeConfig); configOp.hide()"
-      />
+      @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
+        <p-button
+          size="small"
+          variant="text"
+          [label]="activeConfig?.isActive ? 'Set product as unavailable' : 'Set product as available'"
+          (click)="activeConfig && toggleAvailability(activeConfig); configOp.hide()"
+        />
+        <p-button
+          size="small"
+          variant="text"
+          label="Edit stock levels"
+          [disabled]="activeConfig?.variation?.product?.type === 'slow moving'"
+          (click)="activeConfig && enableEdit(activeConfig); configOp.hide()"
+        />
+      }
     </div>
   </p-popover>
 </div>

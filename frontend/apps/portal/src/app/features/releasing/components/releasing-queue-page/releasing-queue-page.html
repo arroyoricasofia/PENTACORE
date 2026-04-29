@@ -12,46 +12,55 @@
     </div>
   </div>
 
-  <div class="queueBoard">
-    <div class="queueColumn inQueueColumn">
-      <div class="columnHeader inQueueHeader">
-        <span>In Queue</span>
+  @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+    <div class="queueBoard">
+      <div class="queueColumn inQueueColumn">
+        <div class="columnHeader inQueueHeader">
+          <span>In Queue</span>
+        </div>
+        <div class="columnBody">
+          @if (queueOrders.length === 0) {
+            <div class="emptyColumn">
+              <span>No orders in queue</span>
+            </div>
+          }
+          @for (order of queueOrders; track order.id) {
+            <div class="orderEntry">
+              <p class="orderCustomer">{{ order.customerName }}</p>
+              <p class="orderIdText">{{ order.orderId }}</p>
+            </div>
+          }
+        </div>
       </div>
-      <div class="columnBody">
-        @if (queueOrders.length === 0) {
-          <div class="emptyColumn">
-            <span>No orders in queue</span>
-          </div>
-        }
-        @for (order of queueOrders; track order.id) {
-          <div class="orderEntry">
-            <p class="orderCustomer">{{ order.customerName }}</p>
-            <p class="orderIdText">{{ order.orderId }}</p>
-          </div>
-        }
+
+      <div class="columnDivider"></div>
+
+      <div class="queueColumn processingColumn">
+        <div class="columnHeader processingHeader">
+          <span>Processing</span>
+        </div>
+        <div class="columnBody">
+          @if (processingOrders.length === 0) {
+            <div class="emptyColumn">
+              <span>No orders processing</span>
+            </div>
+          }
+          @for (order of processingOrders; track order.id) {
+            <div class="orderEntry">
+              <p class="orderCustomer">{{ order.customerName }}</p>
+              <p class="orderIdText">{{ order.orderId }}</p>
+            </div>
+          }
+        </div>
       </div>
     </div>
-
-    <div class="columnDivider"></div>
-
-    <div class="queueColumn processingColumn">
-      <div class="columnHeader processingHeader">
-        <span>Processing</span>
-      </div>
-      <div class="columnBody">
-        @if (processingOrders.length === 0) {
-          <div class="emptyColumn">
-            <span>No orders processing</span>
-          </div>
-        }
-        @for (order of processingOrders; track order.id) {
-          <div class="orderEntry">
-            <p class="orderCustomer">{{ order.customerName }}</p>
-            <p class="orderIdText">{{ order.orderId }}</p>
-          </div>
-        }
-      </div>
+  } @else {
+    <div class="queueBoard" style="justify-content: center; align-items: center; height: 60vh;">
+       <div class="emptyColumn">
+         <i class="pi pi-lock" style="font-size: 3rem; margin-bottom: 1rem; color: #6b7280;"></i>
+         <p style="font-size: 1.25rem; color: #6b7280;">Access Restricted</p>
+       </div>
     </div>
-  </div>
+  }
 </div>
 

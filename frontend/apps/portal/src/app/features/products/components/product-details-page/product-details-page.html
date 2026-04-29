@@ -21,15 +21,17 @@
             [style]="getTypeStyle(product.type)"
           />
         </div>
-        <p-button
-          icon="pi pi-pencil"
-          [text]="true"
-          [plain]="true"
-          pTooltip="Edit Product"
-          tooltipPosition="left"
-          (onClick)="onEdit()"
-          class="edit-btn"
-        />
+        @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+          <p-button
+            icon="pi pi-pencil"
+            [text]="true"
+            [plain]="true"
+            pTooltip="Edit Product"
+            tooltipPosition="left"
+            (onClick)="onEdit()"
+            class="edit-btn"
+          />
+        }
       } @else {
         <div class="productEditForm">
           <div class="productEditRow">
@@ -148,14 +150,16 @@
   <div class="section">
     <div class="sectionHeader">
       <h3 class="sectionTitle">Variants</h3>
-      <p-button
-        label="Add Variation"
-        icon="pi pi-plus"
-        (onClick)="onAddVariation()"
-        severity="primary"
-        size="small"
-        [disabled]="isAddingVariation || editingVariationId !== null"
-      />
+      @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+        <p-button
+          label="Add Variation"
+          icon="pi pi-plus"
+          (onClick)="onAddVariation()"
+          severity="primary"
+          size="small"
+          [disabled]="isAddingVariation || editingVariationId !== null"
+        />
+      }
     </div>
 
     <p-table [value]="product.variations ?? []" styleClass="variants-table">
@@ -259,17 +263,19 @@
                   class="row-action-btn"
                 />
               } @else {
-                <p-button
-                  icon="pi pi-ellipsis-v"
-                  [text]="true"
-                  [plain]="true"
-                  pTooltip="Options"
-                  tooltipPosition="top"
-                  (onClick)="openVariationMenu($event, varMenu, variant)"
-                  class="row-action-btn"
-                  [disabled]="editingVariationId !== null"
-                  [loading]="isDeletingVariation && activeVariationForMenu?.id === variant.id"
-                />
+                @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE) || authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+                  <p-button
+                    icon="pi pi-ellipsis-v"
+                    [text]="true"
+                    [plain]="true"
+                    pTooltip="Options"
+                    tooltipPosition="top"
+                    (onClick)="openVariationMenu($event, varMenu, variant)"
+                    class="row-action-btn"
+                    [disabled]="editingVariationId !== null"
+                    [loading]="isDeletingVariation && activeVariationForMenu?.id === variant.id"
+                  />
+                }
               }
             </div>
           </td>

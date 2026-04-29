@@ -8,8 +8,8 @@ import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
-import type { PurchaseRequisition } from '@pentacore/models';
-import { PurchaseRequisitionStatus } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
+import { PurchaseRequisition, PurchaseRequisitionStatus, PermissionAction } from '@pentacore/models';
 import { finalize, timeout } from 'rxjs';
 
 interface DisplayItem {
@@ -44,7 +44,10 @@ export class PurchaseOrderDetailsPage implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private apiService = inject(PurchaseRequisitionsApiService);
+  protected authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
+
+  readonly PermissionAction = PermissionAction;
 
   readonly RequisitionStatus = PurchaseRequisitionStatus;
 

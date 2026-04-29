@@ -8,7 +8,8 @@ import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { CustomersApiService } from '../../services/customers-api';
 import { CustomerOrdersApiService } from '../../../orders/services/customer-orders-api';
-import { CustomerOrder, CustomerSocial, SocialPlatform, User, UserType } from '@pentacore/models';
+import { CustomerOrder, CustomerSocial, SocialPlatform, User, UserType, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 import { forkJoin } from 'rxjs';
 
 export interface MappedCustomerDetail {
@@ -50,6 +51,9 @@ export class CustomerDetailsPage implements OnInit {
   private customersApi = inject(CustomersApiService);
   private ordersApi = inject(CustomerOrdersApiService);
   private datePipe = inject(DatePipe);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   loading = signal(true);
   customerId: string | null = null;

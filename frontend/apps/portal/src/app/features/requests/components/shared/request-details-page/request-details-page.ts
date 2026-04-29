@@ -17,7 +17,8 @@ import { ToastModule } from 'primeng/toast';
 import { InputTextModule } from 'primeng/inputtext';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { RefundsStore } from '../../../store/refunds.store';
-import { RefundRequestStatus, RefundType, SupplyType } from '@pentacore/models';
+import { RefundRequestStatus, RefundType, SupplyType, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 import type { ConfirmReturnItem } from '../../../services/refunds-api.service';
 
 @Component({
@@ -48,6 +49,9 @@ export class RequestDetailsPage implements OnInit {
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   readonly store = inject(RefundsStore);
 

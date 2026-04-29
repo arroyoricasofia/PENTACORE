@@ -28,8 +28,10 @@ import {
   Warehouse,
   WarehouseReleaseQueueDto,
   WarehouseReleaseQueueStatus,
+  PermissionAction,
 } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface ReleasingItem {
   id: number;
@@ -81,7 +83,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   private apiService = inject(ReleasingApiService);
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
   private destroy$ = new Subject<void>();
+
+  readonly PermissionAction = PermissionAction;
 
   orderId: string | null = null;
   isReadOnly = false;

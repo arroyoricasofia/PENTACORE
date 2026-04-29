@@ -171,7 +171,7 @@
     <div class="itemsSection">
       <div class="itemsHeader">
         <span class="itemsTitle">Items</span>
-        @if (canEditOrder) {
+        @if (canEditOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
           <p-button
             label="Choose item"
             icon="pi pi-plus"
@@ -242,7 +242,7 @@
               </td>
               <td class="colUnit">{{ item.unit }}</td>
               <td class="colActions">
-                @if (canEditOrder) {
+                @if (canEditOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
                   <p-button
                     icon="pi pi-trash"
                     [text]="true"
@@ -269,7 +269,7 @@
     <div class="formFooter">
       <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
 
-      @if (canCancelOrder) {
+      @if (canCancelOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
         <p-button
           label="Cancel Order"
           icon="pi pi-times"
@@ -280,7 +280,7 @@
         />
       }
 
-      @if (!isEditing && order.status === OrderStatus.PENDING) {
+      @if (!isEditing && order.status === OrderStatus.PENDING && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
         <p-button
           label="Edit"
           icon="pi pi-pencil"
@@ -290,7 +290,7 @@
         />
       }
 
-      @if (isEditing) {
+      @if (isEditing && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
         <p-button
           label="Save"
           [severity]="hasChanges ? 'success' : 'secondary'"
@@ -300,8 +300,9 @@
           (onClick)="onSave()"
         />
       }
-
-      @if (canConfirmOrder) {
+      
+      
+      @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
         <p-button
           label="Confirm Receipt"
           severity="primary"

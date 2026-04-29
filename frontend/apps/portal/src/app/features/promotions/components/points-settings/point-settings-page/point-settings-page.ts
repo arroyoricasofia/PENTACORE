@@ -16,6 +16,8 @@ import { MenuModule } from 'primeng/menu';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { PointsSettingsApiService, PointSettingRecord } from '../../../services/points-settings-api';
+import { PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-point-settings-page',
@@ -45,6 +47,9 @@ export class PointSettingsPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   settings: PointSettingRecord[] = [];
   loading = false;
@@ -115,6 +120,7 @@ export class PointSettingsPage implements OnInit {
       {
         label: 'Edit',
         icon: 'pi pi-pencil',
+        visible: this.authService.hasPermission(PermissionAction.SETTINGS_UPDATE),
         command: () =>
           this.router.navigate(['/promotions/points-settings/settings'], {
             queryParams: { mode: 'edit', id: setting.id },
@@ -123,12 +129,14 @@ export class PointSettingsPage implements OnInit {
       {
         label: isActive ? 'Disable' : 'Enable',
         icon: isActive ? 'pi pi-ban' : 'pi pi-check-circle',
+        visible: this.authService.hasPermission(PermissionAction.SETTINGS_UPDATE),
         command: () => this.onToggleStatus(setting),
       },
       {
         label: 'Delete',
         icon: 'pi pi-trash',
         styleClass: 'menu-danger',
+        visible: this.authService.hasPermission(PermissionAction.SETTINGS_UPDATE),
         command: () => this.onDelete(setting),
       },
     ];

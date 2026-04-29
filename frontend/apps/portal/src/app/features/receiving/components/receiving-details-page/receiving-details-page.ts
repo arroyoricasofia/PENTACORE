@@ -13,6 +13,7 @@ import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TextareaModule } from 'primeng/textarea';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { AuthService } from '../../../../core/services/auth-service';
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
@@ -32,6 +33,7 @@ import {
   SupplyType,
   TransferOrder,
   Variation,
+  PermissionAction,
 } from '@pentacore/models';
 import { finalize, forkJoin, Observable, timeout } from 'rxjs';
 
@@ -108,7 +110,10 @@ export class ReceivingDetailsPage implements OnInit {
   private purchaseOrderApi = inject(PurchaseOrderApiService);
   private transferOrderApi = inject(TransferOrderApiService);
   private warehouseApi = inject(WarehouseApiService);
+  protected authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
+
+  readonly PermissionAction = PermissionAction;
 
   readonly OrderStatus = InventoryOrderStatus;
 

@@ -22,132 +22,143 @@
     </div>
   </div>
   } @else if (coupon) {
-  <div class="page-header" style="justify-content: space-between; display: flex; align-items: center; width: 100%;">
-    <div style="display: flex; align-items: center; gap: 0.5rem;">
-      <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
-      <h1 class="page-title">Coupon Information</h1>
-    </div>
-    <p-button label="Edit" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="goToEdit()" />
-  </div>
-
-  <div class="card">
-    <div class="card-header">
-      <h2 class="coupon-code">{{ coupon.code }}</h2>
-      <span class="status-badge" [ngClass]="(coupon.status || 'active').toLowerCase()">
-        <span class="status-dot"></span>
-        {{ coupon.status || 'Active' }}
-      </span>
-    </div>
-
-    <div class="stats-grid">
-      <div class="stat-card">
-        <span class="stat-label">Total Redemptions</span>
-        <span class="stat-value">{{ coupon.totalRedemptions || 0 }}</span>
-        <span class="stat-trend">↑ {{ coupon.totalRedemptionsTrend || '0% vs prev' }}</span>
+    <div class="page-header" style="justify-content: space-between; display: flex; align-items: center; width: 100%;">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
+        <h1 class="page-title">Coupon Information</h1>
       </div>
-      <div class="stat-card">
-        <span class="stat-label">Total Savings</span>
-        <span class="stat-value">₱{{ (coupon.totalSavings || 0) | number: '1.2-2' }}</span>
-        <span class="stat-trend">↑ {{ coupon.totalSavingsTrend || '0% vs prev' }}</span>
+      @if (authService.hasPermission(PermissionAction.COUPON_MANAGE)) {
+        <p-button label="Edit" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="goToEdit()" />
+      }
+    </div>
+
+    @if (authService.hasPermission(PermissionAction.COUPON_READ)) {
+      <div class="card">
+        <div class="card-header">
+          <h2 class="coupon-code">{{ coupon.code }}</h2>
+          <span class="status-badge" [ngClass]="(coupon.status || 'active').toLowerCase()">
+            <span class="status-dot"></span>
+            {{ coupon.status || 'Active' }}
+          </span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total Redemptions</span>
+            <span class="stat-value">{{ coupon.totalRedemptions || 0 }}</span>
+            <span class="stat-trend">↑ {{ coupon.totalRedemptionsTrend || '0% vs prev' }}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total Savings</span>
+            <span class="stat-value">₱{{ (coupon.totalSavings || 0) | number: '1.2-2' }}</span>
+            <span class="stat-trend">↑ {{ coupon.totalSavingsTrend || '0% vs prev' }}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Revenue Generated</span>
+            <span class="stat-value">₱{{ (coupon.revenueGenerated || 0) | number: '1.2-2' }}</span>
+            <span class="stat-trend">↑ {{ coupon.revenueGeneratedTrend || '0% vs prev' }}</span>
+          </div>
+        </div>
       </div>
-      <div class="stat-card">
-        <span class="stat-label">Revenue Generated</span>
-        <span class="stat-value">₱{{ (coupon.revenueGenerated || 0) | number: '1.2-2' }}</span>
-        <span class="stat-trend">↑ {{ coupon.revenueGeneratedTrend || '0% vs prev' }}</span>
+
+      <div class="rulesCard">
+        <div class="headerContainer">
+          <h2 class="header">Rules and Configuration</h2>
+        </div>
+        <div class="config-grid">
+          <span><strong>Coupon Type:</strong> {{ coupon.couponType }}</span>
+          <span
+            ><strong>Minimum Purchase Value:</strong> ₱{{
+              (coupon.minimumPurchaseAmount || 0) | number: '1.2-2'
+            }}</span
+          >
+          <span
+            ><strong>Discount Value:</strong>
+            {{
+              coupon.percentageCoupon
+                ? coupon.percentageCoupon.percentage * 100 + '%'
+                : '₱' + (coupon.valueCoupon?.value || '0')
+            }}</span
+          >
+          <span><strong>Points Required:</strong> {{ coupon.pointsRequired || 0 }}</span>
+          <span></span><span></span>
+          <span><strong>Category:</strong> {{ coupon.category || 'All' }}</span>
+          <span
+            ><strong>Validity:</strong> {{ coupon.validityStart | date : 'MM/dd/yyyy' }} -
+            {{ coupon.validityEnd | date : 'MM/dd/yyyy' }}</span
+          >
+          <span><strong>Product:</strong> {{ coupon.product || 'All' }}</span>
+          <span><strong>Visibility:</strong> {{ coupon.visibility || 'Visible' }}</span>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <div class="rulesCard">
-    <div class="headerContainer">
-      <h2 class="header">Rules and Configuration</h2>
-    </div>
-    <div class="config-grid">
-      <span><strong>Coupon Type:</strong> {{ coupon.couponType }}</span>
-      <span
-        ><strong>Minimum Purchase Value:</strong> ₱{{
-          (coupon.minimumPurchaseAmount || 0) | number: '1.2-2'
-        }}</span
-      >
-      <span
-        ><strong>Discount Value:</strong>
-        {{
-          coupon.percentageCoupon
-            ? coupon.percentageCoupon.percentage * 100 + '%'
-            : '₱' + (coupon.valueCoupon?.value || '0')
-        }}</span
-      >
-      <span><strong>Points Required:</strong> {{ coupon.pointsRequired || 0 }}</span>
-      <span></span><span></span>
-      <span><strong>Category:</strong> {{ coupon.category || 'All' }}</span>
-      <span
-        ><strong>Validity:</strong> {{ coupon.validityStart | date : 'MM/dd/yyyy' }} -
-        {{ coupon.validityEnd | date : 'MM/dd/yyyy' }}</span
-      >
-      <span><strong>Product:</strong> {{ coupon.product || 'All' }}</span>
-      <span><strong>Visibility:</strong> {{ coupon.visibility || 'Visible' }}</span>
-    </div>
-  </div>
+      <div class="usersCard">
+        <div class="headerContainer">
+          <h2 class="header">Users with Active Coupon</h2>
+        </div>
+        <p-table [value]="activeUsers">
+          <ng-template #header>
+            <tr>
+              <th>Customer Name</th>
+              <th>Email Address</th>
+              <th>Date Redeemed</th>
+              <th>Expiry Date</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-user>
+            <tr>
+              <td>{{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.dateRedeemed }}</td>
+              <td>{{ user.expiryDate }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="4" class="empty-msg">No active users</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
 
-  <div class="usersCard">
-    <div class="headerContainer">
-      <h2 class="header">Users with Active Coupon</h2>
-    </div>
-    <p-table [value]="activeUsers">
-      <ng-template #header>
-        <tr>
-          <th>Customer Name</th>
-          <th>Email Address</th>
-          <th>Date Redeemed</th>
-          <th>Expiry Date</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-user>
-        <tr>
-          <td>{{ user.name }}</td>
-          <td>{{ user.email }}</td>
-          <td>{{ user.dateRedeemed }}</td>
-          <td>{{ user.expiryDate }}</td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="4" class="empty-msg">No active users</td>
-        </tr>
-      </ng-template>
-    </p-table>
-  </div>
-
-  <div class="usageCard">
-    <div class="headerContainer">
-      <h2 class="header">Usage History</h2>
-    </div>
-    <p-table [value]="usageHistory">
-      <ng-template #header>
-        <tr>
-          <th>Order ID</th>
-          <th>Customer Name</th>
-          <th>Order Total</th>
-          <th>Discount Given</th>
-          <th>Date Used</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-history>
-        <tr>
-          <td>{{ history.orderId }}</td>
-          <td>{{ history.customerName }}</td>
-          <td>{{ history.orderTotal }}</td>
-          <td>{{ history.discountGiven }}</td>
-          <td>{{ history.dateUsed }}</td>
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td colspan="5" class="empty-msg">No usage history</td>
-        </tr>
-      </ng-template>
-    </p-table>
-  </div>
+      <div class="usageCard">
+        <div class="headerContainer">
+          <h2 class="header">Usage History</h2>
+        </div>
+        <p-table [value]="usageHistory">
+          <ng-template #header>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer Name</th>
+              <th>Order Total</th>
+              <th>Discount Given</th>
+              <th>Date Used</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-history>
+            <tr>
+              <td>{{ history.orderId }}</td>
+              <td>{{ history.customerName }}</td>
+              <td>{{ history.orderTotal }}</td>
+              <td>{{ history.discountGiven }}</td>
+              <td>{{ history.dateUsed }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="5" class="empty-msg">No usage history</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    } @else {
+      <div class="empty-state" style="padding: 3rem; text-align: center;">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+        <p style="color: #6b7280;">You do not have permission to view coupon details.</p>
+        <p-button label="Go Back to Coupons" icon="pi pi-arrow-left" (onClick)="goBack()" />
+      </div>
+    }
   } @else {
   <div
     class="error-container"

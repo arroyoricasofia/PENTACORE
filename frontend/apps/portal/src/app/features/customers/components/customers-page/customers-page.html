@@ -17,9 +17,11 @@
       </p-inputGroup>
     </div>
 
-    <div class="customersActions">
-      <p-button label="Add Guest Customer" severity="primary" (click)="showCreateDialog = true" />
-    </div>
+    @if (authService.hasPermission(PermissionAction.CUSTOMER_MANAGE)) {
+      <div class="customersActions">
+        <p-button label="Add Guest Customer" severity="primary" (click)="showCreateDialog = true" />
+      </div>
+    }
   </div>
 
   <p-selectButton
@@ -36,71 +38,79 @@
   }
 
   <div class="customer-list">
-    @if (store.loading() && !store.customers().length) {
-      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-        <div class="customer-card skeleton-card">
+    @if (authService.hasPermission(PermissionAction.CUSTOMER_READ)) {
+      @if (store.loading() && !store.customers().length) {
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="customer-card skeleton-card">
+            <div class="card-main">
+              <div class="card-header">
+                <p-skeleton width="15rem" height="2rem" />
+                <p-skeleton width="6rem" height="1.5rem" borderRadius="1rem" />
+              </div>
+              <div class="card-info">
+                <p-skeleton width="8rem" height="1.2rem" />
+                <p-skeleton width="12rem" height="1.2rem" />
+              </div>
+              <div class="card-meta">
+                <p-skeleton width="10rem" height="1rem" />
+                <p-skeleton width="8rem" height="1rem" />
+              </div>
+            </div>
+            <div class="card-action">
+              <p-skeleton shape="circle" size="2rem" />
+            </div>
+          </div>
+        }
+      }
+
+      @for (customer of filteredCustomers; track customer.id) {
+        <div
+          class="customer-card"
+          tabindex="0"
+          (click)="viewCustomer(customer.id)"
+          (keydown.enter)="viewCustomer(customer.id)"
+        >
           <div class="card-main">
             <div class="card-header">
-              <p-skeleton width="15rem" height="2rem" />
-              <p-skeleton width="6rem" height="1.5rem" borderRadius="1rem" />
+              <h2 class="customer-name">{{ customer.name }}</h2>
+              <span
+                class="badge"
+                [ngClass]="customer.type === 'Registered' ? 'badge-registered' : 'badge-guest'"
+              >
+                {{ customer.type }}
+              </span>
             </div>
+
             <div class="card-info">
-              <p-skeleton width="8rem" height="1.2rem" />
-              <p-skeleton width="12rem" height="1.2rem" />
+              <span class="info-item">{{ customer.id }}</span>
+              <span class="info-item">{{ customer.email }}</span>
             </div>
+
             <div class="card-meta">
-              <p-skeleton width="10rem" height="1rem" />
-              <p-skeleton width="8rem" height="1rem" />
+              <span class="meta-item">Last Online: {{ customer.lastOnline }}</span>
+              <span class="meta-item orders">
+                <i class="pi pi-shopping-cart"></i> {{ customer.orders }} orders
+              </span>
             </div>
           </div>
           <div class="card-action">
-            <p-skeleton shape="circle" size="2rem" />
+            <i class="pi pi-angle-right"></i>
           </div>
         </div>
+      } @empty {
+          @if (!store.loading()) {
+              <div class="empty-state">
+                  <i class="pi pi-users"></i>
+                  <p>No customers found matching your criteria.</p>
+              </div>
+          }
       }
-    }
-
-    @for (customer of filteredCustomers; track customer.id) {
-      <div
-        class="customer-card"
-        tabindex="0"
-        (click)="viewCustomer(customer.id)"
-        (keydown.enter)="viewCustomer(customer.id)"
-      >
-        <div class="card-main">
-          <div class="card-header">
-            <h2 class="customer-name">{{ customer.name }}</h2>
-            <span
-              class="badge"
-              [ngClass]="customer.type === 'Registered' ? 'badge-registered' : 'badge-guest'"
-            >
-              {{ customer.type }}
-            </span>
-          </div>
-
-          <div class="card-info">
-            <span class="info-item">{{ customer.id }}</span>
-            <span class="info-item">{{ customer.email }}</span>
-          </div>
-
-          <div class="card-meta">
-            <span class="meta-item">Last Online: {{ customer.lastOnline }}</span>
-            <span class="meta-item orders">
-              <i class="pi pi-shopping-cart"></i> {{ customer.orders }} orders
-            </span>
-          </div>
-        </div>
-        <div class="card-action">
-          <i class="pi pi-angle-right"></i>
-        </div>
+    } @else {
+      <div class="empty-state" style="padding: 3rem;">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+        <p style="color: #6b7280;">You do not have permission to view the customer list.</p>
       </div>
-    } @empty {
-        @if (!store.loading()) {
-            <div class="empty-state">
-                <i class="pi pi-users"></i>
-                <p>No customers found matching your criteria.</p>
-            </div>
-        }
     }
   </div>
 </div>

@@ -8,12 +8,14 @@
       <p-button [text]="true" [rounded]="true" icon="pi pi-angle-left" (click)="onBack()" />
       <h1>Order Details</h1>
     </div>
-    <p-button
-      label="Export to CSV"
-      icon="pi pi-download"
-      [outlined]="true"
-      (click)="exportToCsv()"
-    />
+    @if (authService.hasPermission(PermissionAction.ORDER_READ) || authService.hasPermission(PermissionAction.QUOTATION_READ)) {
+      <p-button
+        label="Export to CSV"
+        icon="pi pi-download"
+        [outlined]="true"
+        (click)="exportToCsv()"
+      />
+    }
   </div>
 
   <div class="card order-summary-card">
@@ -23,7 +25,7 @@
         <span class="badge" [ngClass]="getStatusClass(status)">{{ status }}</span>
       </div>
       <div class="order-actions">
-        @if (status !== CustomerOrderStatus.CANCELLED && status !== CustomerOrderStatus.COMPLETED) {
+        @if (status !== CustomerOrderStatus.CANCELLED && status !== CustomerOrderStatus.COMPLETED && authService.hasPermission(PermissionAction.QUOTATION_MANAGE)) {
           <p-button
             label="Cancel Order"
           icon="pi pi-times"
@@ -33,7 +35,7 @@
           (click)="cancelOrder()"
         />
         }
-        @if ((status === CustomerOrderStatus.PENDING_PAYMENT || status === CustomerOrderStatus.PENDING) && !isPaymentUnderReview) {
+        @if ((status === CustomerOrderStatus.PENDING_PAYMENT || status === CustomerOrderStatus.PENDING) && !isPaymentUnderReview && authService.hasPermission(PermissionAction.QUOTATION_MANAGE)) {
           <p-button
             label="Submit Payment Proof"
             icon="pi pi-upload"

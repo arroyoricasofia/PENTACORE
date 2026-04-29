@@ -7,6 +7,8 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { TabsModule } from 'primeng/tabs';
 import { filter } from 'rxjs';
+import { PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-events-layout',
@@ -25,6 +27,9 @@ export class EventsLayout implements OnInit {
   private titleService = inject(Title);
 
   private router = inject(Router);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   activeTab = 'ongoing';
   suggestions: string[] = [];

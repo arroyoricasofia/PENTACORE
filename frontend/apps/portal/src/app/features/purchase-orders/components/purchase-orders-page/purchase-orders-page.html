@@ -69,14 +69,16 @@
       }
     </div>
     <div class="actionButtons">
-      <p-button
-        label="Create Purchase Order"
-        icon="pi pi-plus"
-        severity="primary"
-        (onClick)="onAddNew()"
-        class="addNewBtn"
-        size="small"
-      />
+      @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+        <p-button
+          label="Create Purchase Order"
+          icon="pi pi-plus"
+          severity="primary"
+          (onClick)="onAddNew()"
+          class="addNewBtn"
+          size="small"
+        />
+      }
     </div>
   </div>
 
@@ -120,7 +122,7 @@
 
         <!-- Actions -->
         <div class="orderActions">
-          @if (order.status === RequisitionStatus.PENDING) {
+          @if (order.status === RequisitionStatus.PENDING && authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
             <p-button
               label="Review"
               severity="primary"
@@ -128,7 +130,7 @@
               class="reviewBtn"
               size="small"
             />
-          } @else {
+          } @else if (authService.hasPermission(PermissionAction.PROCUREMENT_READ)) {
             <p-button
               label="Details"
               severity="secondary"

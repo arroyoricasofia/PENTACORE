@@ -7,34 +7,42 @@
   </div>
 }
 
-<p-table [value]="events" [loading]="loading">
-  <ng-template #header>
-    <tr>
-      <th>Event Name</th>
-      <th>Promotion Period</th>
-      <th>Actual Event Period</th>
-      <th>Coupons</th>
-      <th>Status</th>
-      <th>Action</th>
-    </tr>
-  </ng-template>
-  <ng-template #body let-event>
-    <tr>
-      <td>{{ event.name }}</td>
-      <td>{{ event.promotionStart | date : 'MM/dd/yyyy' }} - {{ event.promotionEnd | date : 'MM/dd/yyyy' }}</td>
-      <td>{{ event.eventStart | date : 'MM/dd/yyyy' }} - {{ event.eventEnd | date : 'MM/dd/yyyy' }}</td>
-      <td>{{ event.coupons?.length || 0 }}</td>
-      <td>
-        <span class="status-badge" [ngClass]="(event.status || 'Scheduled').toLowerCase()">
-          <span class="status-dot"></span>
-          {{ event.status || 'Scheduled' }}
-        </span>
-      </td>
-      <td>
-        <p-button icon="pi pi-eye" [text]="true" (onClick)="onViewEvent(event)" />
-        <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="menu.toggle($event)" />
-        <p-menu #menu [model]="buildActionItems(event)" [popup]="true" appendTo="body" />
-      </td>
-    </tr>
-  </ng-template>
-</p-table>
+@if (authService.hasPermission(PermissionAction.EVENT_READ)) {
+  <p-table [value]="events" [loading]="loading">
+    <ng-template #header>
+      <tr>
+        <th>Event Name</th>
+        <th>Promotion Period</th>
+        <th>Actual Event Period</th>
+        <th>Coupons</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-event>
+      <tr>
+        <td>{{ event.name }}</td>
+        <td>{{ event.promotionStart | date : 'MM/dd/yyyy' }} - {{ event.promotionEnd | date : 'MM/dd/yyyy' }}</td>
+        <td>{{ event.eventStart | date : 'MM/dd/yyyy' }} - {{ event.eventEnd | date : 'MM/dd/yyyy' }}</td>
+        <td>{{ event.coupons?.length || 0 }}</td>
+        <td>
+          <span class="status-badge" [ngClass]="(event.status || 'Scheduled').toLowerCase()">
+            <span class="status-dot"></span>
+            {{ event.status || 'Scheduled' }}
+          </span>
+        </td>
+        <td>
+          <p-button icon="pi pi-eye" [text]="true" (onClick)="onViewEvent(event)" />
+          <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="menu.toggle($event)" />
+          <p-menu #menu [model]="buildActionItems(event)" [popup]="true" appendTo="body" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center;">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+    <p style="color: #6b7280;">You do not have permission to view the events list.</p>
+  </div>
+}

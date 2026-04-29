@@ -9,9 +9,10 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { SupplierApiService } from '../../services/supplier-api';
-import { Supplier } from '@pentacore/models';
+import { Supplier, PermissionAction } from '@pentacore/models';
 import { SuppliersIndexRequestRaw } from '@pentacore/validators';
 import { Subject, takeUntil } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-suppliers-page',
@@ -33,6 +34,9 @@ export class SuppliersPage implements OnInit, OnDestroy {
   private supplierApi = inject(SupplierApiService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
   private destroy$ = new Subject<void>();
 
   suppliers: Supplier[] = [];

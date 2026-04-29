@@ -13,7 +13,7 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { PurchaseRequisition, PurchaseRequisitionStatus } from '@pentacore/models';
+import { PurchaseRequisition, PurchaseRequisitionStatus, PermissionAction } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
 
@@ -46,7 +46,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   private router = inject(Router);
   private apiService = inject(PurchaseRequisitionsApiService);
   private warehouseApi = inject(WarehouseApiService);
-  private auth = inject(AuthService);
+  protected authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
 
@@ -60,6 +60,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   paginatedOrders: PurchaseRequisition[] = [];
 
   readonly RequisitionStatus = PurchaseRequisitionStatus;
+  readonly PermissionAction = PermissionAction;
 
   warehouseOptions = [{ label: 'All Warehouses', value: 'all' }];
 
@@ -86,20 +87,17 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (warehouses) => {
-          const isRestricted = this.auth.isWarehouseRestricted();
-          const allowedIds = this.auth.allowedWarehouseIds() || [];
-          
-          const filtered = isRestricted 
-            ? warehouses.filter(w => allowedIds.includes(w.id))
+          const isRestricted = this.authService.isWarehouseRestricted();
+          const allowedIds = this.authService.allowedWarehouseIds() || [];
+
+          const filtered = isRestricted
+            ? warehouses.filter((w) => allowedIds.includes(w.id))
             : warehouses;
 
           const options = filtered.map((w) => ({ label: w.name, value: w.id as string }));
-          
+
           if (filtered.length > 1) {
-            this.warehouseOptions = [
-              { label: 'All Warehouses', value: 'all' },
-              ...options
-            ];
+            this.warehouseOptions = [{ label: 'All Warehouses', value: 'all' }, ...options];
           } else {
             this.warehouseOptions = options;
             if (filtered.length === 1) {

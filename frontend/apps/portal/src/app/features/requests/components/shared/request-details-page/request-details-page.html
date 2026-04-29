@@ -1,248 +1,258 @@
 <p-toast position="top-right" />
 
-@if (request) {
-  <div class="details-container">
-    <!-- Page Header -->
-    <div class="page-header">
-      <div class="title-header">
-        <p-button [text]="true" icon="pi pi-angle-left" [rounded]="true" (click)="onBack()" />
-        <h1>Customer Request Details</h1>
+@if (authService.hasPermission(PermissionAction.REFUND_READ)) {
+  @if (request) {
+    <div class="details-container">
+      <!-- Page Header -->
+      <div class="page-header">
+        <div class="title-header">
+          <p-button [text]="true" icon="pi pi-angle-left" [rounded]="true" (click)="onBack()" />
+          <h1>Customer Request Details</h1>
+        </div>
+        <div class="header-meta">
+          <span class="type-badge" [ngClass]="request.refundType === 'full' ? 'badge-full' : 'badge-partial'">
+            {{ getTypeLabel(request.refundType) }}
+          </span>
+          <span class="status-pill" [ngClass]="getStatusPillClass(request.status)">
+            {{ getStatusLabel(request.status) }}
+          </span>
+          <span class="submitted-date">Submitted {{ request.createdAt | date: 'medium' }}</span>
+        </div>
       </div>
-      <div class="header-meta">
-        <span class="type-badge" [ngClass]="request.refundType === 'full' ? 'badge-full' : 'badge-partial'">
-          {{ getTypeLabel(request.refundType) }}
-        </span>
-        <span class="status-pill" [ngClass]="getStatusPillClass(request.status)">
-          {{ getStatusLabel(request.status) }}
-        </span>
-        <span class="submitted-date">Submitted {{ request.createdAt | date: 'medium' }}</span>
-      </div>
-    </div>
 
-    <div class="details-layout">
-      <!-- LEFT COLUMN -->
-      <div class="left-column">
-        <!-- Customer Information -->
-        <div class="card">
-          <div class="headerContainer">
-            <h2 class="header">Customer Information</h2>
-          </div>
-          <div class="infoContainer">
-            <p class="customer-name">{{ request.customer?.firstName }} {{ request.customer?.lastName }}</p>
-            <p><span class="label">Email Address: </span>
-              <a [href]="'mailto:' + request.customer?.email">{{ request.customer?.email }}</a>
-            </p>
-            <p><span class="label">Phone Number: </span>{{ request.customer?.contactNo || 'N/A' }}</p>
-          </div>
-        </div>
-
-        <!-- Related Order -->
-        <div class="card">
-          <div class="headerContainer">
-            <h2 class="header">Related Order</h2>
-          </div>
-          <div class="order-card">
-            <div>
-              <p class="order-id">Tracking ID: {{ request.order?.trackingId }}</p>
-              <p class="order-id">Order ID: {{ request.order?.id }}</p>
-              <p class="order-id">Warehouse ID: {{ request.order?.warehouseId }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Items to be Refunded -->
-        <div class="card">
-          <div class="headerContainer">
-            <h2 class="header">Items to be Refunded</h2>
-          </div>
-          <div class="items-list">
-            @for (item of request.items; track item.id) {
-              <div class="item-row">
-                <div class="item-info">
-                  <p class="product-name">{{ item.orderItem?.variation?.product?.name || 'Unknown Product' }}</p>
-                  <p class="variation-name">{{ item.orderItem?.variation?.name || 'Default' }}</p>
-                  <p class="sku">SKU: {{ item.orderItem?.variation?.sku || 'N/A' }}</p>
-                </div>
-                <div class="item-meta">
-                  <p class="quantity">Qty: {{ item.quantity }}</p>
-                  <p class="amount">₱ {{ item.refundAmount | number: '1.2-2' }}</p>
-                  @if (item.condition) {
-                    <span class="condition-badge" [ngClass]="getConditionClass(item.condition)">
-                      {{ getConditionLabel(item.condition) }}
-                    </span>
-                  }
-                  @if (item.isRestocked) {
-                    <span class="restocked-badge">
-                      <i class="pi pi-check-circle"></i> Restocked
-                    </span>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        </div>
-
-        <!-- Issue Details -->
-        <div class="card">
-          <div class="headerContainer">
-            <h2 class="header">Issue Details</h2>
-          </div>
-          <div class="detailsContainer">
-            <p class="label">Reason provided by Customer</p>
-            <div class="description-box">
-              <p>{{ request.reason }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Return Tracking (shown when available) -->
-        @if (request.returnTrackingNumber || request.returnCourier) {
+      <div class="details-layout">
+        <!-- LEFT COLUMN -->
+        <div class="left-column">
+          <!-- Customer Information -->
           <div class="card">
             <div class="headerContainer">
-              <h2 class="header">Return Shipment</h2>
+              <h2 class="header">Customer Information</h2>
             </div>
             <div class="infoContainer">
-              @if (request.returnCourier) {
-                <p><span class="label">Courier: </span>{{ request.returnCourier }}</p>
-              }
-              @if (request.returnTrackingNumber) {
-                <p><span class="label">Tracking #: </span>{{ request.returnTrackingNumber }}</p>
-              }
+              <p class="customer-name">{{ request.customer?.firstName }} {{ request.customer?.lastName }}</p>
+              <p><span class="label">Email Address: </span>
+                <a [href]="'mailto:' + request.customer?.email">{{ request.customer?.email }}</a>
+              </p>
+              <p><span class="label">Phone Number: </span>{{ request.customer?.contactNo || 'N/A' }}</p>
             </div>
           </div>
-        }
-      </div>
 
-      <!-- RIGHT COLUMN -->
-      <div class="right-column">
-        <!-- Actions -->
-        @if (canAct || canConfirmReturn || canConfirmPayout) {
+          <!-- Related Order -->
           <div class="card">
             <div class="headerContainer">
-              <h2 class="header">Actions</h2>
+              <h2 class="header">Related Order</h2>
             </div>
-            <div class="actionsContainer">
-              @if (canAct) {
-                <p-button
-                  label="Approve Request"
-                  styleClass="btn-approve"
-                  severity="success"
-                  (click)="onApprove()"
-                  [disabled]="store.loading()"
-                  [loading]="store.loading()"
-                  [style]="{ width: '100%' }"
-                />
-                <p-button
-                  label="Reject Request"
-                  styleClass="btn-reject"
-                  severity="danger"
-                  (click)="onReject()"
-                  [disabled]="store.loading()"
-                  [loading]="store.loading()"
-                  [style]="{ width: '100%' }"
-                />
-              }
+            <div class="order-card">
+              <div>
+                <p class="order-id">Tracking ID: {{ request.order?.trackingId }}</p>
+                <p class="order-id">Order ID: {{ request.order?.id }}</p>
+                <p class="order-id">Warehouse ID: {{ request.order?.warehouseId }}</p>
+              </div>
+            </div>
+          </div>
 
-              @if (canConfirmReturn) {
-                <p-button
-                  label="Confirm Item Return"
-                  styleClass="btn-approve"
-                  severity="success"
-                  icon="pi pi-box"
-                  (click)="onConfirmReturn()"
-                  [disabled]="store.loading()"
-                  [loading]="store.loading()"
-                  [style]="{ width: '100%' }"
-                />
-                <div class="dialog-info-box info-yellow" style="margin-top: 1rem;">
-                  <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
-                  <span style="margin-left: 0.5rem; font-size: 0.9rem;">
-                    Verify items have been received. You'll select the condition of each item before confirming.
-                  </span>
-                </div>
-              }
-
-              @if (canConfirmPayout) {
-                <p-button
-                  label="Confirm Payout"
-                  icon="pi pi-wallet"
-                  severity="success"
-                  (click)="onConfirmPayout()"
-                  [disabled]="store.loading()"
-                  [loading]="store.loading()"
-                  [style]="{ width: '100%' }"
-                />
-                <div class="dialog-info-box info-green" style="margin-top: 1rem;">
-                  <i class="pi pi-info-circle" style="color: var(--green-600)"></i>
-                  <span style="margin-left: 0.5rem; font-size: 0.9rem;">
-                    The return has been processed. Choose a payout method to complete this refund.
-                  </span>
-                </div>
-              }
-
-              @if (store.error()) {
-                <div class="error-banner" role="alert" aria-live="assertive">
-                  <i class="pi pi-exclamation-circle"></i>
-                  <span>{{ store.error() }}</span>
-                  <p-button
-                    [text]="true"
-                    icon="pi pi-times"
-                    (click)="store.clearError()"
-                    aria-label="Dismiss error"
-                    [style]="{ padding: '0', marginLeft: 'auto' }"
-                  />
+          <!-- Items to be Refunded -->
+          <div class="card">
+            <div class="headerContainer">
+              <h2 class="header">Items to be Refunded</h2>
+            </div>
+            <div class="items-list">
+              @for (item of request.items; track item.id) {
+                <div class="item-row">
+                  <div class="item-info">
+                    <p class="product-name">{{ item.orderItem?.variation?.product?.name || 'Unknown Product' }}</p>
+                    <p class="variation-name">{{ item.orderItem?.variation?.name || 'Default' }}</p>
+                    <p class="sku">SKU: {{ item.orderItem?.variation?.sku || 'N/A' }}</p>
+                  </div>
+                  <div class="item-meta">
+                    <p class="quantity">Qty: {{ item.quantity }}</p>
+                    <p class="amount">₱ {{ item.refundAmount | number: '1.2-2' }}</p>
+                    @if (item.condition) {
+                      <span class="condition-badge" [ngClass]="getConditionClass(item.condition)">
+                        {{ getConditionLabel(item.condition) }}
+                      </span>
+                    }
+                    @if (item.isRestocked) {
+                      <span class="restocked-badge">
+                        <i class="pi pi-check-circle"></i> Restocked
+                      </span>
+                    }
+                  </div>
                 </div>
               }
             </div>
           </div>
-        }
 
-        <!-- Refund Details -->
-        <div class="card">
-          <div class="headerContainer">
-            <h2 class="header">Refund Details</h2>
+          <!-- Issue Details -->
+          <div class="card">
+            <div class="headerContainer">
+              <h2 class="header">Issue Details</h2>
+            </div>
+            <div class="detailsContainer">
+              <p class="label">Reason provided by Customer</p>
+              <div class="description-box">
+                <p>{{ request.reason }}</p>
+              </div>
+            </div>
           </div>
-          <div class="refund-amount-box">
-            <p class="label">Total Refund Amount</p>
-            <p class="refund-amount">₱ {{ request.totalRefund | number: '1.2-2' }} Php.</p>
-          </div>
-          <div class="refund-meta">
-            <span class="label">Refund Method</span>
-            <span>{{ request.refundMethod || 'TBD' }}</span>
-          </div>
-          @if (request.notes) {
-            <div class="refund-meta">
-              <span class="label">Notes</span>
-              <span>{{ request.notes }}</span>
+
+          <!-- Return Tracking (shown when available) -->
+          @if (request.returnTrackingNumber || request.returnCourier) {
+            <div class="card">
+              <div class="headerContainer">
+                <h2 class="header">Return Shipment</h2>
+              </div>
+              <div class="infoContainer">
+                @if (request.returnCourier) {
+                  <p><span class="label">Courier: </span>{{ request.returnCourier }}</p>
+                }
+                @if (request.returnTrackingNumber) {
+                  <p><span class="label">Tracking #: </span>{{ request.returnTrackingNumber }}</p>
+                }
+              </div>
             </div>
           }
         </div>
 
-        <!-- Audit Trail -->
-        @if (request.receivedBy || request.payoutConfirmedBy) {
+        <!-- RIGHT COLUMN -->
+        <div class="right-column">
+          <!-- Actions -->
+          @if (authService.hasPermission(PermissionAction.REFUND_APPROVE)) {
+            @if (canAct || canConfirmReturn || canConfirmPayout) {
+              <div class="card">
+                <div class="headerContainer">
+                  <h2 class="header">Actions</h2>
+                </div>
+                <div class="actionsContainer">
+                  @if (canAct) {
+                    <p-button
+                      label="Approve Request"
+                      styleClass="btn-approve"
+                      severity="success"
+                      (click)="onApprove()"
+                      [disabled]="store.loading()"
+                      [loading]="store.loading()"
+                      [style]="{ width: '100%' }"
+                    />
+                    <p-button
+                      label="Reject Request"
+                      styleClass="btn-reject"
+                      severity="danger"
+                      (click)="onReject()"
+                      [disabled]="store.loading()"
+                      [loading]="store.loading()"
+                      [style]="{ width: '100%' }"
+                    />
+                  }
+
+                  @if (canConfirmReturn) {
+                    <p-button
+                      label="Confirm Item Return"
+                      styleClass="btn-approve"
+                      severity="success"
+                      icon="pi pi-box"
+                      (click)="onConfirmReturn()"
+                      [disabled]="store.loading()"
+                      [loading]="store.loading()"
+                      [style]="{ width: '100%' }"
+                    />
+                    <div class="dialog-info-box info-yellow" style="margin-top: 1rem;">
+                      <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
+                      <span style="margin-left: 0.5rem; font-size: 0.9rem;">
+                        Verify items have been received. You'll select the condition of each item before confirming.
+                      </span>
+                    </div>
+                  }
+
+                  @if (canConfirmPayout) {
+                    <p-button
+                      label="Confirm Payout"
+                      icon="pi pi-wallet"
+                      severity="success"
+                      (click)="onConfirmPayout()"
+                      [disabled]="store.loading()"
+                      [loading]="store.loading()"
+                      [style]="{ width: '100%' }"
+                    />
+                    <div class="dialog-info-box info-green" style="margin-top: 1rem;">
+                      <i class="pi pi-info-circle" style="color: var(--green-600)"></i>
+                      <span style="margin-left: 0.5rem; font-size: 0.9rem;">
+                        The return has been processed. Choose a payout method to complete this refund.
+                      </span>
+                    </div>
+                  }
+
+                  @if (store.error()) {
+                    <div class="error-banner" role="alert" aria-live="assertive">
+                      <i class="pi pi-exclamation-circle"></i>
+                      <span>{{ store.error() }}</span>
+                      <p-button
+                        [text]="true"
+                        icon="pi pi-times"
+                        (click)="store.clearError()"
+                        aria-label="Dismiss error"
+                        [style]="{ padding: '0', marginLeft: 'auto' }"
+                      />
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          }
+
+          <!-- Refund Details -->
           <div class="card">
             <div class="headerContainer">
-              <h2 class="header">Audit Trail</h2>
+              <h2 class="header">Refund Details</h2>
             </div>
-            <div class="infoContainer">
-              @if (request.receivedBy) {
-                <p><span class="label">Items Received By: </span>{{ request.receivedBy }}</p>
-                <p><span class="label">Received At: </span>{{ request.receivedAt | date: 'medium' }}</p>
-              }
-              @if (request.payoutConfirmedBy) {
-                <p><span class="label">Payout By: </span>{{ request.payoutConfirmedBy }}</p>
-                <p><span class="label">Payout At: </span>{{ request.payoutConfirmedAt | date: 'medium' }}</p>
-              }
+            <div class="refund-amount-box">
+              <p class="label">Total Refund Amount</p>
+              <p class="refund-amount">₱ {{ request.totalRefund | number: '1.2-2' }} Php.</p>
             </div>
+            <div class="refund-meta">
+              <span class="label">Refund Method</span>
+              <span>{{ request.refundMethod || 'TBD' }}</span>
+            </div>
+            @if (request.notes) {
+              <div class="refund-meta">
+                <span class="label">Notes</span>
+                <span>{{ request.notes }}</span>
+              </div>
+            }
           </div>
-        }
+
+          <!-- Audit Trail -->
+          @if (request.receivedBy || request.payoutConfirmedBy) {
+            <div class="card">
+              <div class="headerContainer">
+                <h2 class="header">Audit Trail</h2>
+              </div>
+              <div class="infoContainer">
+                @if (request.receivedBy) {
+                  <p><span class="label">Items Received By: </span>{{ request.receivedBy }}</p>
+                  <p><span class="label">Received At: </span>{{ request.receivedAt | date: 'medium' }}</p>
+                }
+                @if (request.payoutConfirmedBy) {
+                  <p><span class="label">Payout By: </span>{{ request.payoutConfirmedBy }}</p>
+                  <p><span class="label">Payout At: </span>{{ request.payoutConfirmedAt | date: 'medium' }}</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
       </div>
     </div>
-  </div>
+  } @else {
+    <div class="loading-container">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+      <p>Loading request details...</p>
+    </div>
+  }
 } @else {
-  <div class="loading-container">
-    <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
-    <p>Loading request details...</p>
+  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+    <p style="color: #6b7280;">You do not have permission to view refund request details.</p>
   </div>
 }
 

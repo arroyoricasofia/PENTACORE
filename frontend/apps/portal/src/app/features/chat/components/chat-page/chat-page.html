@@ -1,267 +1,274 @@
-<div class="chat-page">
-  <div class="pageHeader">
-    <p>Chat</p>
-  </div>
+@if (authService.hasPermission(PermissionAction.CHAT_READ)) {
+  <div class="chat-page">
+    <div class="pageHeader">
+      <p>Chat</p>
+    </div>
 
-  <div class="chat-wrapper">
-    <!-- ═══ Sidebar: Conversation List ═══ -->
-    <aside class="sidebar">
-      <div class="searchContainer">
-        <p-inputGroup class="search-wrapper">
-          <p-inputGroupAddon>
-            <i class="pi pi-search"></i>
-          </p-inputGroupAddon>
-          <input
-            pInputText
-            type="text"
-            [(ngModel)]="searchQuery"
-            placeholder="Search conversations..."
-          />
-        </p-inputGroup>
-      </div>
+    <div class="chat-wrapper">
+      <aside class="sidebar">
+        <div class="searchContainer">
+          <p-inputGroup class="search-wrapper">
+            <p-inputGroupAddon>
+              <i class="pi pi-search"></i>
+            </p-inputGroupAddon>
+            <input
+              pInputText
+              type="text"
+              [(ngModel)]="searchQuery"
+              placeholder="Search conversations..."
+            />
+          </p-inputGroup>
+        </div>
 
-      <div class="contact-list">
-        @if (isLoadingConversations) {
-          @for (i of skeletonItems; track i) {
-            <div class="contact-card-skeleton">
-              <div style="display: flex; gap: 0.75rem; align-items: center">
-                <p-skeleton shape="circle" size="2.5rem" />
-                <div style="flex: 1">
-                  <p-skeleton width="70%" height="0.9rem" styleClass="mb-2" />
-                  <p-skeleton width="90%" height="0.7rem" />
-                </div>
-              </div>
-            </div>
-          }
-        } @else {
-          @if (filteredConversations.length === 0) {
-            <div class="empty-conversations">
-              <i class="pi pi-inbox" style="font-size: 2rem; color: #ccc"></i>
-              <p>No conversations found</p>
-            </div>
-          } @else {
-            @for (conversation of filteredConversations; track conversation.id) {
-              <div
-                class="contact-card"
-                tabindex="0"
-                role="button"
-                [attr.aria-label]="'Open conversation with ' + getConversationName(conversation)"
-                (click)="selectConversation(conversation)"
-                (keydown.enter)="selectConversation(conversation)"
-                [class.active]="selectedConversation?.id === conversation.id"
-                [class.blocked]="conversation.isBlocked"
-              >
-                <div class="contact-avatar">
-                  <i [class]="getChannelIcon(conversation.channel)"></i>
-                </div>
-                <div class="contact-info">
-                  <div class="contact-name-row">
-                    <span class="contact-name">{{ getConversationName(conversation) }}</span>
-                    @if (conversation.unreadCount > 0) {
-                      <p-badge [value]="conversation.unreadCount.toString()" severity="danger" />
-                    }
+        <div class="contact-list">
+          @if (isLoadingConversations) {
+            @for (i of skeletonItems; track i) {
+              <div class="contact-card-skeleton">
+                <div style="display: flex; gap: 0.75rem; align-items: center">
+                  <p-skeleton shape="circle" size="2.5rem" />
+                  <div style="flex: 1">
+                    <p-skeleton width="70%" height="0.9rem" styleClass="mb-2" />
+                    <p-skeleton width="90%" height="0.7rem" />
                   </div>
-                  <p class="contact-channel">
-                    {{ conversation.channel }}
-                    @if (conversation.channel === ConversationChannel.FACEBOOK && conversation.facebookPageName) {
-                      - {{ conversation.facebookPageName }}
-                    }
-                    @if (conversation.isBlocked) {
-                      <span class="blocked-tag">Blocked</span>
-                    }
-                  </p>
                 </div>
-                <button
-                  class="contact-menu-btn"
-                  (click)="openConversationMenu($event, conversation, convMenu)"
-                  aria-label="Conversation options"
-                >
-                  <i class="pi pi-ellipsis-v"></i>
-                </button>
-                <p-menu #convMenu [popup]="true" [model]="conversationMenuItems" appendTo="body" />
               </div>
             }
-          }
-        }
-      </div>
-    </aside>
-
-    <!-- ═══ Chat Area ═══ -->
-    <main class="chat-area">
-      @if (!selectedConversation) {
-        <div class="empty-chat">
-          <i class="pi pi-comments" style="font-size: 3rem; color: #d1d5db"></i>
-          <p>Select a conversation to start chatting</p>
-        </div>
-      } @else {
-        <!-- Chat Header -->
-        <header class="chat-header">
-          <div class="chat-header-info">
-            <div class="chat-header-avatar">
-              <i [class]="getChannelIcon(selectedConversation.channel)"></i>
-            </div>
-            <div>
-              <strong>{{ getConversationName(selectedConversation) }}</strong>
-              <span class="chat-header-channel">
-                {{ selectedConversation.channel }}
-                @if (selectedConversation.channel === ConversationChannel.FACEBOOK && selectedConversation.facebookPageName) {
-                  - {{ selectedConversation.facebookPageName }}
-                }
-              </span>
-            </div>
-          </div>
-        </header>
-
-        <!-- Message History -->
-        <div class="message-history" #messageContainer>
-          @if (isLoadingMessages) {
-            <div class="messages-loading">
-              @for (i of skeletonItems; track i) {
-                <div [class]="i % 2 === 0 ? 'skeleton-bubble-left' : 'skeleton-bubble-right'">
-                  <p-skeleton
-                    [width]="i % 2 === 0 ? '60%' : '45%'"
-                    height="2.5rem"
-                    borderRadius="12px"
-                  />
-                </div>
-              }
-            </div>
           } @else {
-            @if (messages.length === 0) {
-              <div class="empty-messages">
-                <p>No messages yet. Send the first message!</p>
+            @if (filteredConversations.length === 0) {
+              <div class="empty-conversations">
+                <i class="pi pi-inbox" style="font-size: 2rem; color: #ccc"></i>
+                <p>No conversations found</p>
               </div>
             } @else {
-              @if (hasMoreMessages) {
-                <div class="load-older-container">
-                  <p-button
-                    label="Load Older Messages"
-                    icon="pi pi-arrow-up"
-                    [text]="true"
-                    [loading]="isLoadingOlderMessages"
-                    (onClick)="loadPreviousMessages()"
-                    styleClass="load-older-btn"
-                  />
-                </div>
-              }
-              @for (msg of messages; track msg.id) {
+              @for (conversation of filteredConversations; track conversation.id) {
                 <div
-                  class="bubble"
-                  [class.msg-outbound]="msg.direction === MessageDirection.OUTBOUND"
-                  [class.msg-inbound]="msg.direction === MessageDirection.INBOUND"
+                  class="contact-card"
+                  tabindex="0"
+                  role="button"
+                  [attr.aria-label]="'Open conversation with ' + getConversationName(conversation)"
+                  (click)="selectConversation(conversation)"
+                  (keydown.enter)="selectConversation(conversation)"
+                  [class.active]="selectedConversation?.id === conversation.id"
+                  [class.blocked]="conversation.isBlocked"
                 >
-                  @if (msg.body) {
-                    <p class="message-text">{{ msg.body }}</p>
-                  }
-
-                  @if (msg.attachments && msg.attachments.length > 0) {
-                    <div class="attachments">
-                      @for (att of msg.attachments; track att.id) {
-                        @if (isImageAttachment(att.url)) {
-                          <img
-                            [src]="getAttachmentUrl(att.url)"
-                            alt="Attachment"
-                            class="attachment-image"
-                            loading="lazy"
-                          />
-                        } @else {
-                          <a
-                            [href]="getAttachmentUrl(att.url)"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="attachment-file"
-                          >
-                            <i class="pi pi-file"></i>
-                            <span>Attachment</span>
-                          </a>
-                        }
+                  <div class="contact-avatar">
+                    <i [class]="getChannelIcon(conversation.channel)"></i>
+                  </div>
+                  <div class="contact-info">
+                    <div class="contact-name-row">
+                      <span class="contact-name">{{ getConversationName(conversation) }}</span>
+                      @if (conversation.unreadCount > 0) {
+                        <p-badge [value]="conversation.unreadCount.toString()" severity="danger" />
                       }
                     </div>
-                  }
-
-                  <div class="message-meta">
-                    <span class="message-time">{{ msg.createdAt | date: 'shortTime' }}</span>
-                    @if (msg.direction === MessageDirection.OUTBOUND && msg.isRead) {
-                      <i class="pi pi-check-circle read-indicator" pTooltip="Read" tooltipPosition="top"></i>
-                    }
+                    <p class="contact-channel">
+                      {{ conversation.channel }}
+                      @if (conversation.channel === ConversationChannel.FACEBOOK && conversation.facebookPageName) {
+                        - {{ conversation.facebookPageName }}
+                      }
+                      @if (conversation.isBlocked) {
+                        <span class="blocked-tag">Blocked</span>
+                      }
+                    </p>
                   </div>
+                  @if (authService.hasPermission(PermissionAction.CHAT_MANAGE)) {
+                    <button
+                      class="contact-menu-btn"
+                      (click)="openConversationMenu($event, conversation, convMenu)"
+                      aria-label="Conversation options"
+                    >
+                      <i class="pi pi-ellipsis-v"></i>
+                    </button>
+                    <p-menu #convMenu [popup]="true" [model]="conversationMenuItems" appendTo="body" />
+                  }
                 </div>
               }
             }
           }
         </div>
+      </aside>
 
-        <!-- Composer Footer -->
-        <footer class="chat-input-bar">
-          @if (selectedConversation.isBlocked) {
-            <div class="blocked-banner">
-              <i class="pi pi-ban"></i>
-              <span>This conversation is blocked. Unblock to send messages.</span>
+      <main class="chat-area">
+        @if (!selectedConversation) {
+          <div class="empty-chat">
+            <i class="pi pi-comments" style="font-size: 3rem; color: #d1d5db"></i>
+            <p>Select a conversation to start chatting</p>
+          </div>
+        } @else {
+          <header class="chat-header">
+            <div class="chat-header-info">
+              <div class="chat-header-avatar">
+                <i [class]="getChannelIcon(selectedConversation.channel)"></i>
+              </div>
+              <div>
+                <strong>{{ getConversationName(selectedConversation) }}</strong>
+                <span class="chat-header-channel">
+                  {{ selectedConversation.channel }}
+                  @if (selectedConversation.channel === ConversationChannel.FACEBOOK && selectedConversation.facebookPageName) {
+                    - {{ selectedConversation.facebookPageName }}
+                  }
+                </span>
+              </div>
             </div>
-          } @else {
-            @if (selectedFiles.length > 0) {
-              <div class="file-preview-bar">
-                @for (file of selectedFiles; track file.name) {
-                  <div class="file-chip">
-                    <i class="pi pi-file"></i>
-                    <span>{{ file.name }}</span>
-                    <button
-                      type="button"
-                      class="file-chip-remove"
-                      (click)="removeFile($index)"
-                      aria-label="Remove file"
-                    >
-                      <i class="pi pi-times"></i>
-                    </button>
+          </header>
+
+          <div class="message-history" #messageContainer>
+            @if (isLoadingMessages) {
+              <div class="messages-loading">
+                @for (i of skeletonItems; track i) {
+                  <div [class]="i % 2 === 0 ? 'skeleton-bubble-left' : 'skeleton-bubble-right'">
+                    <p-skeleton
+                      [width]="i % 2 === 0 ? '60%' : '45%'"
+                      height="2.5rem"
+                      borderRadius="12px"
+                    />
                   </div>
                 }
               </div>
-            }
-            <div class="composer-row">
-              <div class="attachment-icons">
-                <input
-                  type="file"
-                  #fileInput
-                  (change)="onFileSelected($event)"
-                  multiple
-                  accept="image/*,.pdf,.doc,.docx"
-                  style="display: none"
-                />
-                <p-button
-                  icon="pi pi-paperclip"
-                  [rounded]="true"
-                  [text]="true"
-                  pTooltip="Attach file"
-                  tooltipPosition="top"
-                  (onClick)="fileInput.click()"
-                />
-              </div>
-              <div class="input-wrapper">
-                <input
-                  pInputText
-                  type="text"
-                  [(ngModel)]="newMessage"
-                  (keyup.enter)="sendMessage()"
-                  placeholder="Write a message..."
-                  [disabled]="isSending"
-                  id="chat-message-input"
-                />
-              </div>
-              <p-button
-                icon="pi pi-send"
-                severity="primary"
-                [rounded]="true"
-                [disabled]="isSending || (!newMessage.trim() && selectedFiles.length === 0)"
-                (onClick)="sendMessage()"
-                pTooltip="Send"
-                tooltipPosition="top"
-              />
-            </div>
-          }
-        </footer>
-      }
-    </main>
-  </div>
+            } @else {
+              @if (messages.length === 0) {
+                <div class="empty-messages">
+                  <p>No messages yet. Send the first message!</p>
+                </div>
+              } @else {
+                @if (hasMoreMessages) {
+                  <div class="load-older-container">
+                    <p-button
+                      label="Load Older Messages"
+                      icon="pi pi-arrow-up"
+                      [text]="true"
+                      [loading]="isLoadingOlderMessages"
+                      (onClick)="loadPreviousMessages()"
+                      styleClass="load-older-btn"
+                    />
+                  </div>
+                }
+                @for (msg of messages; track msg.id) {
+                  <div
+                    class="bubble"
+                    [class.msg-outbound]="msg.direction === MessageDirection.OUTBOUND"
+                    [class.msg-inbound]="msg.direction === MessageDirection.INBOUND"
+                  >
+                    @if (msg.body) {
+                      <p class="message-text">{{ msg.body }}</p>
+                    }
 
-  <p-toast />
-</div>
+                    @if (msg.attachments && msg.attachments.length > 0) {
+                      <div class="attachments">
+                        @for (att of msg.attachments; track att.id) {
+                          @if (isImageAttachment(att.url)) {
+                            <img
+                              [src]="getAttachmentUrl(att.url)"
+                              alt="Attachment"
+                              class="attachment-image"
+                              loading="lazy"
+                            />
+                          } @else {
+                            <a
+                              [href]="getAttachmentUrl(att.url)"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="attachment-file"
+                            >
+                              <i class="pi pi-file"></i>
+                              <span>Attachment</span>
+                            </a>
+                          }
+                        }
+                      </div>
+                    }
+
+                    <div class="message-meta">
+                      <span class="message-time">{{ msg.createdAt | date: 'shortTime' }}</span>
+                      @if (msg.direction === MessageDirection.OUTBOUND && msg.isRead) {
+                        <i class="pi pi-check-circle read-indicator" pTooltip="Read" tooltipPosition="top"></i>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            }
+          </div>
+
+          @if (authService.hasPermission(PermissionAction.CHAT_SEND)) {
+            <footer class="chat-input-bar">
+              @if (selectedConversation.isBlocked) {
+                <div class="blocked-banner">
+                  <i class="pi pi-ban"></i>
+                  <span>This conversation is blocked. Unblock to send messages.</span>
+                </div>
+              } @else {
+                @if (selectedFiles.length > 0) {
+                  <div class="file-preview-bar">
+                    @for (file of selectedFiles; track file.name) {
+                      <div class="file-chip">
+                        <i class="pi pi-file"></i>
+                        <span>{{ file.name }}</span>
+                        <button
+                          type="button"
+                          class="file-chip-remove"
+                          (click)="removeFile($index)"
+                          aria-label="Remove file"
+                        >
+                          <i class="pi pi-times"></i>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+                <div class="composer-row">
+                  <div class="attachment-icons">
+                    <input
+                      type="file"
+                      #fileInput
+                      (change)="onFileSelected($event)"
+                      multiple
+                      accept="image/*,.pdf,.doc,.docx"
+                      style="display: none"
+                    />
+                    <p-button
+                      icon="pi pi-paperclip"
+                      [rounded]="true"
+                      [text]="true"
+                      pTooltip="Attach file"
+                      tooltipPosition="top"
+                      (onClick)="fileInput.click()"
+                    />
+                  </div>
+                  <div class="input-wrapper">
+                    <input
+                      pInputText
+                      type="text"
+                      [(ngModel)]="newMessage"
+                      (keyup.enter)="sendMessage()"
+                      placeholder="Write a message..."
+                      [disabled]="isSending"
+                      id="chat-message-input"
+                    />
+                  </div>
+                  <p-button
+                    icon="pi pi-send"
+                    severity="primary"
+                    [rounded]="true"
+                    [disabled]="isSending || (!newMessage.trim() && selectedFiles.length === 0)"
+                    (onClick)="sendMessage()"
+                    pTooltip="Send"
+                    tooltipPosition="top"
+                  />
+                </div>
+              }
+            </footer>
+          }
+        }
+      </main>
+    </div>
+
+    <p-toast />
+  </div>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+    <p style="color: #6b7280;">You do not have permission to access the chat system.</p>
+  </div>
+}

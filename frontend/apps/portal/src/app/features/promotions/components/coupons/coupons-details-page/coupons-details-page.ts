@@ -24,7 +24,8 @@ interface UsageHistoryEntry {
 }
 
 import { CouponApiService } from '../../../services/coupon-api';
-import { Coupon, PercentageCoupon } from '@pentacore/models';
+import { Coupon, PercentageCoupon, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 interface ExtendedPercentageCoupon extends Omit<PercentageCoupon, 'percentage'> {
   percentage: number;
@@ -56,6 +57,9 @@ export class CouponsDetailsPage implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   couponId = '';
   coupon: ExtendedCoupon | null = null;

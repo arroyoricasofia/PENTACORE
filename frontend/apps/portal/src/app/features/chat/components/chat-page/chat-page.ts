@@ -30,6 +30,8 @@ import {
   type Meta,
 } from '@pentacore/models';
 import { ChatApiService } from '../../services/chat-api';
+import { PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 import { TransmitService } from '../../../../shared/services/transmit.service';
 import { environment } from '../../../../../environments/environment';
 
@@ -71,6 +73,9 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private transmitService = inject(TransmitService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   @ViewChild('messageContainer') messageContainer!: ElementRef<HTMLDivElement>;
 

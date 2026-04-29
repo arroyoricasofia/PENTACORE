@@ -12,9 +12,10 @@ import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { ChartModule } from 'primeng/chart';
 import { SalesApiService } from '../../services/sales-api';
-import { SalesSummary, SalesTimeSeries, ProductPerformance, StockoutRisk } from '@pentacore/models';
+import { SalesSummary, SalesTimeSeries, ProductPerformance, StockoutRisk, PermissionAction } from '@pentacore/models';
 import { ChartData, ChartOptions } from 'chart.js';
 import { finalize } from 'rxjs';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface KpiCard {
   title: string;
@@ -51,6 +52,9 @@ interface Tab {
 export class SalesPage implements OnInit {
   private titleService = inject(Title);
   private salesApi = inject(SalesApiService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   isLoading = signal(false);
   showComparison = false;

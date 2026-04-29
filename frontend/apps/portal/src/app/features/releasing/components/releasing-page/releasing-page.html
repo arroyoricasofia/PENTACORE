@@ -76,7 +76,7 @@
         </button>
       </div>
 
-      @if (selectedWarehouseId) {
+      @if (selectedWarehouseId && authService.hasPermission(PermissionAction.RELEASING_READ)) {
         <p-button
           icon="pi pi-external-link"
           label="Open Public Queue"
@@ -125,12 +125,21 @@
                     </div>
                   </div>
                   <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
-                    <p-button
-                      label="Process Release"
-                      size="small"
-                      class="yellowBtn"
-                      (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
-                    />
+                    @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                      <p-button
+                        label="Process Release"
+                        size="small"
+                        class="yellowBtn"
+                        (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                      />
+                    } @else if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+                      <p-button
+                        label="View Details"
+                        size="small"
+                        severity="secondary"
+                        (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                      />
+                    }
                   </div>
               </div>
             </div>
@@ -170,12 +179,14 @@
                   </div>
                 </div>
                 <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
-                  <p-button
-                    label="View Details"
-                    size="small"
-                    severity="secondary"
-                    (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
-                  />
+                  @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+                    <p-button
+                      label="View Details"
+                      size="small"
+                      severity="secondary"
+                      (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                    />
+                  }
                 </div>
               </div>
             </div>
@@ -259,7 +270,7 @@
                     </div>
                   </div>
                   <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
-                    @if (!activeQueuedTrackingIds.has(order.trackingIdNumber) && selectedWarehouseId && canAddToQueue(order.status)) {
+                    @if (!activeQueuedTrackingIds.has(order.trackingIdNumber) && selectedWarehouseId && canAddToQueue(order.status) && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
                       <p-button
                         label="Add to Release Queue"
                         size="small"
@@ -267,12 +278,14 @@
                         (onClick)="onAddToQueue(order.trackingIdNumber)"
                       />
                     }
-                    <p-button
-                      label="View Details"
-                      size="small"
-                      severity="secondary"
-                      (onClick)="onViewDetails(order)"
-                    />
+                    @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+                      <p-button
+                        label="View Details"
+                        size="small"
+                        severity="secondary"
+                        (onClick)="onViewDetails(order)"
+                      />
+                    }
                   </div>
                 </div>
               </div>
@@ -366,7 +379,7 @@
                 </div>
               </div>
               <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
-                @if (!activeQueuedTrackingIds.has(order.trackingIdNumber) && selectedWarehouseId && canAddToQueue(order.status)) {
+                @if (!activeQueuedTrackingIds.has(order.trackingIdNumber) && selectedWarehouseId && canAddToQueue(order.status) && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
                   <p-button
                     label="Add to Release Queue"
                     size="small"
@@ -374,12 +387,14 @@
                     (onClick)="onAddToQueue(order.trackingIdNumber)"
                   />
                 }
-                <p-button
-                  label="Details"
-                  size="small"
-                  class="yellowBtn"
-                  (onClick)="onViewDetails(order)"
-                />
+                @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+                  <p-button
+                    label="Details"
+                    size="small"
+                    class="yellowBtn"
+                    (onClick)="onViewDetails(order)"
+                  />
+                }
               </div>
             </div>
           </div>

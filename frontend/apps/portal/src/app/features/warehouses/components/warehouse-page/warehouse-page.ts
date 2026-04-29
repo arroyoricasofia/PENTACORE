@@ -14,7 +14,8 @@ import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { WarehouseIndexParams } from '@pentacore/validators';
-import { Warehouse as WarehouseModel } from '@pentacore/models';
+import { Warehouse as WarehouseModel, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 export interface WarehouseListItem {
   id: string;
@@ -50,6 +51,9 @@ export class WarehousePage implements OnInit {
   private messageService = inject(MessageService);
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   searchQuery = '';
 

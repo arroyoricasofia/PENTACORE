@@ -21,7 +21,8 @@ import { AccountsFilterModal, AccountFilter } from '../accounts-filter-modal/acc
 import { CreateAccountModal, EmployeeData } from '../create-account-modal/create-account-modal';
 import { Table } from 'primeng/table';
 import { AccountsStore } from '../../store/accounts.store';
-import { User } from '@pentacore/models';
+import { User, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-accounts-page',
@@ -67,6 +68,9 @@ export class AccountsPage implements OnInit {
 
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   ngOnInit() {
     this.titleService.setTitle('Accounts | Pentacore');

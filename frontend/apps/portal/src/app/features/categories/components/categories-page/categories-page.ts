@@ -17,7 +17,8 @@ import { MessageService, MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
 import { ActivatedRoute } from '@angular/router';
 import { CategoriesApiService } from '../../services/categories-api';
-import { Category } from '@pentacore/models';
+import { Category, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 export type AppCategory = Category & {
   expanded?: boolean;
@@ -51,6 +52,9 @@ export class CategoriesPage implements OnInit {
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
   private categoriesApi = inject(CategoriesApiService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   isLoading = true;
   skeletonItems = Array(5); // renders 5 skeleton rows

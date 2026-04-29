@@ -77,14 +77,16 @@
             <div class="orderInfoActions">
               @if (isInQueue) {
                 <div class="queueActionsGroup" style="display: flex; gap: 0.5rem;">
-                  <p-button
-                    label="Remove From Queue"
-                    severity="danger"
-                    size="small"
-                    icon="pi pi-times"
-                    (onClick)="onRemoveFromQueue()"
-                  />
-                  @if (activeQueueEntry?.status === 'waiting') {
+                  @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                    <p-button
+                      label="Remove From Queue"
+                      severity="danger"
+                      size="small"
+                      icon="pi pi-times"
+                      (onClick)="onRemoveFromQueue()"
+                    />
+                  }
+                  @if (activeQueueEntry?.status === 'waiting' && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
                     <p-button
                       label="Set for Processing"
                       severity="success"
@@ -94,7 +96,7 @@
                     />
                   }
                 </div>
-              } @else if (!isFullyReleased) {
+              } @else if (!isFullyReleased && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
                 <div class="addQueueBtn">
                   <p-button
                     label="Add to Release Queue"
@@ -152,17 +154,19 @@
               <span class="releaseDate">{{ history.createdAt | date: "MMMM d, yyyy 'at' h:mm a" }}</span>
               <div class="historyActions">
                 <div class="receiptBtn">
-                  <p-button
-                    size="small"
-                    severity="secondary"
-                    [outlined]="true"
-                    (click)="receiptMenu.toggle($event)"
-                  >
-                    <i class="pi pi-file-pdf"></i>
-                    <span style="margin: 0 0.5rem;">Receipt</span>
-                    <i class="pi pi-chevron-down" style="font-size: 0.75rem;"></i>
-                  </p-button>
-                  <p-menu #receiptMenu [model]="receiptMenuItemsMap[history.id]" [popup]="true" appendTo="body" />
+                  @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+                    <p-button
+                      size="small"
+                      severity="secondary"
+                      [outlined]="true"
+                      (click)="receiptMenu.toggle($event)"
+                    >
+                      <i class="pi pi-file-pdf"></i>
+                      <span style="margin: 0 0.5rem;">Receipt</span>
+                      <i class="pi pi-chevron-down" style="font-size: 0.75rem;"></i>
+                    </p-button>
+                    <p-menu #receiptMenu [model]="receiptMenuItemsMap[history.id]" [popup]="true" appendTo="body" />
+                  }
                 </div>
               </div>
             </div>
@@ -229,15 +233,17 @@
               <i class="pi pi-building"></i>
               <span>{{ order.warehouse?.name || 'Not Assigned' }}</span>
             </div>
-            <p-button
-              label="Deselect All"
-              severity="secondary"
-              [outlined]="true"
-              size="small"
-              (onClick)="deselectAll()"
-              [disabled]="!canRelease"
-            />
-            <p-button label="Select All" severity="primary" size="small" (onClick)="selectAll()" [disabled]="!canRelease" />
+            @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+              <p-button
+                label="Deselect All"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                (onClick)="deselectAll()"
+                [disabled]="!canRelease"
+              />
+              <p-button label="Select All" severity="primary" size="small" (onClick)="selectAll()" [disabled]="!canRelease" />
+            }
           </div>
         </div>
 
@@ -364,7 +370,9 @@
       <!-- Footer Actions -->
       <div class="formFooter">
         <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-        <p-button label="Confirm Release" severity="primary" size="large" (onClick)="onConfirmRelease()" [disabled]="isConfirmDisabled" />
+        @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+          <p-button label="Confirm Release" severity="primary" size="large" (onClick)="onConfirmRelease()" [disabled]="isConfirmDisabled" />
+        }
       </div>
     }
 

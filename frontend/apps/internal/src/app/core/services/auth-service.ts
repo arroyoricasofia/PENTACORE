@@ -1,8 +1,8 @@
-﻿import { computed, inject, Injectable, signal } from '@angular/core'
+import { computed, inject, Injectable, signal } from '@angular/core'
 import { switchMap, tap } from 'rxjs'
-import { User } from '@pentacore/models'
+import { PermissionAction, User, UserType, WarehouseScope } from '@pentacore/models'
 import { LoginRequest } from '@pentacore/validators'
-import {AuthApiService} from '../../features/auth/services/auth-api';
+import { AuthApiService } from '../../features/auth/services/auth-api'
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -18,11 +18,15 @@ export class AuthService {
     const u = this._currentUser()
     return u ? `${u.firstName} ${u.lastName}` : null
   })
+  warehouseScope = computed(() => this._currentUser()?.warehouseScope ?? WarehouseScope.ALL)
+  warehouseAccess = computed(() => this._currentUser()?.warehouseAccess ?? [])
+  isWarehouseRestricted = computed(() => this.warehouseScope() === WarehouseScope.SPECIFIC)
+  allowedWarehouseIds = computed(() =>
+    this.isWarehouseRestricted() ? this.warehouseAccess() : null
+  )
 
   initApp() {
-    return this.authApi.getCsrfToken().pipe(
-      switchMap(() => this.checkAuth())
-    )
+    return this.authApi.getCsrfToken().pipe(switchMap(() => this.checkAuth()))
   }
 
   checkAuth() {
@@ -34,14 +38,73 @@ export class AuthService {
   }
 
   login(dto: LoginRequest) {
-    return this.authApi.login(dto).pipe(
-      tap(({ user }) => this._currentUser.set(user))
-    )
+    return this.authApi.login(dto).pipe(tap(({ user }) => this._currentUser.set(user)))
   }
 
   logout() {
-    return this.authApi.logout().pipe(
-      tap(() => this._currentUser.set(null))
+    return this.authApi.logout().pipe(tap(() => this._currentUser.set(null)))
+  }
+
+  hasRole(...roles: string[]) {
+    return computed(() => {
+      const type = this._currentUser()?.userType
+      return type ? roles.includes(type) : false
+    })
+  }
+
+  hasPermission(action: PermissionAction): boolean {
+    const user = this._currentUser()
+    if (!user) {
+      return false
+    }
+
+    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
+      return true
+    }
+
+    if (user.accessContext?.permissions?.includes(action)) {
+      return true
+    }
+
+    if (!user.roles) {
+      return false
+    }
+
+    return user.roles.some((role) =>
+      role.permissions?.some((permission) => permission.name === action)
     )
+  }
+
+  hasWarehouseScope(warehouseId?: string | null): boolean {
+    const user = this._currentUser()
+    if (!user) {
+      return false
+    }
+
+    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
+      return true
+    }
+
+    if (user.warehouseScope !== WarehouseScope.SPECIFIC) {
+      return true
+    }
+
+    const allowedWarehouseIds = this.getAllowedWarehouseIds(user)
+    if (!warehouseId) {
+      return allowedWarehouseIds.length > 0
+    }
+
+    return allowedWarehouseIds.includes(warehouseId)
+  }
+
+  hasPermissionAndWarehouseScope(
+    action: PermissionAction,
+    warehouseId?: string | null
+  ): boolean {
+    return this.hasPermission(action) && this.hasWarehouseScope(warehouseId)
+  }
+
+  private getAllowedWarehouseIds(user: User): readonly string[] {
+    return user.accessContext?.warehouseIds ?? user.warehouseAccess ?? []
   }
 }

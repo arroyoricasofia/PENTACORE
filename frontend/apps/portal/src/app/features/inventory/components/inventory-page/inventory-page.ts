@@ -17,7 +17,8 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { InventoryStore } from '../../store/inventory.store';
-import { InventoryStatus, ProductType } from '@pentacore/models';
+import { InventoryStatus, ProductType, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface FilterCategory {
   key?: string;
@@ -81,6 +82,9 @@ export class InventoryPage implements OnInit {
   // ── Injected services ─────────────────────────────────────────────────
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   constructor() {
     // Sync URL inputs → store whenever any of them change

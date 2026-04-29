@@ -85,14 +85,16 @@
         size="small"
       />
       -->
-      <p-button
-        label="Add New"
-        icon="pi pi-plus"
-        severity="primary"
-        (onClick)="onAddNew()"
-        class="addNewBtn"
-        size="small"
-      />
+      @if (authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+        <p-button
+          label="Add New"
+          icon="pi pi-plus"
+          severity="primary"
+          (onClick)="onAddNew()"
+          class="addNewBtn"
+          size="small"
+        />
+      }
     </div>
   </div>
 
@@ -148,7 +150,7 @@
 
         <!-- Actions -->
         <div class="orderActions">
-          @if (order.status === OrderStatus.PENDING || order.status === OrderStatus.SHIPPED) {
+          @if ((order.status === OrderStatus.PENDING || order.status === OrderStatus.SHIPPED) && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
             <p-button
               label="Review and Confirm"
               severity="primary"
@@ -156,7 +158,7 @@
               class="reviewBtn"
               size="small"
             />
-          } @else {
+          } @else if (authService.hasPermission(PermissionAction.RECEIVING_READ)) {
             <p-button
               label="Details"
               severity="secondary"

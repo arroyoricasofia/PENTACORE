@@ -9,12 +9,14 @@
         accept="image/*"
         style="display: none"
       />
-      <p-button
-        label="Upload Image"
-        icon="pi pi-upload"
-        [loading]="isUploading"
-        (click)="fileInput.click()"
-      />
+      @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+        <p-button
+          label="Upload Image"
+          icon="pi pi-upload"
+          [loading]="isUploading"
+          (click)="fileInput.click()"
+        />
+      }
     </div>
   </div>
 
@@ -29,24 +31,28 @@
             }
           </div>
           <div class="card-actions">
-            <p-button
-              icon="pi pi-check"
-              [text]="true"
-              [rounded]="true"
-              pTooltip="Set as Default"
-              tooltipPosition="bottom"
-              [disabled]="image.id === store.productInfo()?.thumbnailImageId"
-              (click)="onSetDefault(image)"
-            />
-            <p-button
-              icon="pi pi-trash"
-              [text]="true"
-              [rounded]="true"
-              severity="danger"
-              pTooltip="Delete Image"
-              tooltipPosition="bottom"
-              (click)="onDeleteImage(image)"
-            />
+            @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+              <p-button
+                icon="pi pi-check"
+                [text]="true"
+                [rounded]="true"
+                pTooltip="Set as Default"
+                tooltipPosition="bottom"
+                [disabled]="image.id === store.productInfo()?.thumbnailImageId"
+                (click)="onSetDefault(image)"
+              />
+            }
+            @if (authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+              <p-button
+                icon="pi pi-trash"
+                [text]="true"
+                [rounded]="true"
+                severity="danger"
+                pTooltip="Delete Image"
+                tooltipPosition="bottom"
+                (click)="onDeleteImage(image)"
+              />
+            }
           </div>
         </div>
       }

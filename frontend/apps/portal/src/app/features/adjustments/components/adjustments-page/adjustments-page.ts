@@ -16,7 +16,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SkeletonModule } from 'primeng/skeleton';
-import { Adjustment, AdjustmentStatus, Meta, User, Warehouse } from '@pentacore/models';
+import { Adjustment, AdjustmentStatus, Meta, User, Warehouse, PermissionAction } from '@pentacore/models';
 import { AdjustmentIndexRequestRaw } from '@pentacore/validators';
 import { Subject, merge, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil, tap, switchMap, catchError } from 'rxjs/operators';
@@ -70,9 +70,10 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
   private warehouseApi = inject(WarehouseApiService);
-  private auth = inject(AuthService);
+  protected authService = inject(AuthService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  protected PermissionAction = PermissionAction;
 
   // ── State (Signals) ───────────────────────────────────────
   adjustments = signal<Adjustment[]>([]);
@@ -203,8 +204,8 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
       next: (res: Warehouse[] | { data: Warehouse[] }) => {
         const list: Warehouse[] = Array.isArray(res) ? res : res.data ?? [];
         
-        const isRestricted = this.auth.isWarehouseRestricted();
-        const allowedIds = this.auth.allowedWarehouseIds() || [];
+        const isRestricted = this.authService.isWarehouseRestricted();
+        const allowedIds = this.authService.allowedWarehouseIds() || [];
         
         const filtered = isRestricted 
           ? list.filter(w => allowedIds.includes(w.id))

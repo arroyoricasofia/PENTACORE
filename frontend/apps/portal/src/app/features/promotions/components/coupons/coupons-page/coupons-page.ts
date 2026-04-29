@@ -18,7 +18,8 @@ import {
   CouponsFilterModal,
 } from '../coupons-filter-modal/coupons-filter-modal';
 import { CouponApiService } from '../../../services/coupon-api';
-import { Coupon } from '@pentacore/models';
+import { Coupon, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-coupons-page',
@@ -50,6 +51,9 @@ export class CouponsPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   coupons: Coupon[] = [];
   loading = false;
@@ -123,6 +127,7 @@ export class CouponsPage implements OnInit {
       {
         label: 'Delete',
         icon: 'pi pi-trash',
+        visible: this.authService.hasPermission(PermissionAction.COUPON_MANAGE),
         command: () => this.onDelete(coupon),
       },
     ];

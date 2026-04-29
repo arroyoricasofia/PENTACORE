@@ -1,149 +1,153 @@
 <p-toast />
 
-<div class="budgeting-dashboard">
-  <!-- Header -->
-  <div class="dashboard-header">
-    <h1 class="page-title">Budgeting</h1>
-    <button class="time-range-btn">Time Range: Last 30 Days</button>
-  </div>
+@if (authService.hasPermission(PermissionAction.BUDGET_READ)) {
+  <div class="budgeting-dashboard">
+    <div class="dashboard-header">
+      <h1 class="page-title">Budgeting</h1>
+      <button class="time-range-btn">Time Range: Last 30 Days</button>
+    </div>
 
-  <!-- KPI Cards -->
-  <div class="kpi-section">
-    <div class="kpi-grid">
-      @for (card of kpiCards; track card.title) {
-        <div class="kpi-card">
-          <span class="kpi-title">{{ card.title }}</span>
-          <div class="kpi-value">
-            @if (card.prefix) {
-              <span class="kpi-prefix">{{ card.prefix }}</span>
-            }
-            {{ card.value }}
+    <div class="kpi-section">
+      <div class="kpi-grid">
+        @for (card of kpiCards; track card.title) {
+          <div class="kpi-card">
+            <span class="kpi-title">{{ card.title }}</span>
+            <div class="kpi-value">
+              @if (card.prefix) {
+                <span class="kpi-prefix">{{ card.prefix }}</span>
+              }
+              {{ card.value }}
+            </div>
+            <div
+              class="kpi-change"
+              [class.positive]="card.change > 0"
+              [class.negative]="card.change < 0"
+            >
+              <i
+                class="pi"
+                [class.pi-arrow-up]="card.change > 0"
+                [class.pi-arrow-down]="card.change < 0"
+              ></i>
+              {{ card.change | number: '1.1-1' }}% {{ card.changeLabel }}
+            </div>
           </div>
-          <div
-            class="kpi-change"
-            [class.positive]="card.change > 0"
-            [class.negative]="card.change < 0"
-          >
-            <i
-              class="pi"
-              [class.pi-arrow-up]="card.change > 0"
-              [class.pi-arrow-down]="card.change < 0"
-            ></i>
-            {{ card.change | number: '1.1-1' }}% {{ card.changeLabel }}
+        }
+      </div>
+    </div>
+
+    <div class="tabs-section">
+      <p-tabs [(value)]="activeTab" styleClass="budgeting-tabs">
+        <div class="tabs-row">
+          <p-tablist>
+            <p-tab value="0">Expenses</p-tab>
+            <p-tab value="1">Income</p-tab>
+          </p-tablist>
+
+          <div class="action-buttons">
+            @if (authService.hasPermission(PermissionAction.BUDGET_MANAGE)) {
+              <p-button
+                label="Create New Expense"
+                severity="primary"
+                (onClick)="showExpenseDialog = true"
+              />
+              <p-button
+                label="Create Additional Funds"
+                severity="secondary"
+                (onClick)="showFundsDialog = true"
+              />
+            }
           </div>
         </div>
-      }
+
+        <p-tabpanels>
+          <p-tabpanel value="0">
+            <div class="table-card">
+              <div class="table-header">
+                <span class="table-title">Expense History</span>
+                <p-button
+                  label="Filter"
+                  icon="pi pi-filter"
+                  [outlined]="true"
+                  (onClick)="showExpenseFilterDialog = true"
+                />
+              </div>
+              <p-table [value]="expenses" styleClass="budgeting-table">
+                <ng-template pTemplate="header">
+                  <tr>
+                    <th>Date</th>
+                    <th>Name of Expense</th>
+                    <th>Category</th>
+                    <th>Cost</th>
+                    <th>Action</th>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row>
+                  <tr>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.category }}</td>
+                    <td>₱{{ row.cost | number: '1.2-2' }}</td>
+                    <td></td>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage">
+                  <tr>
+                    <td colspan="5" class="empty-cell"></td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            </div>
+          </p-tabpanel>
+
+          <p-tabpanel value="1">
+            <div class="table-card">
+              <div class="table-header">
+                <span class="table-title">Income History</span>
+                <p-button
+                  label="Filter"
+                  icon="pi pi-filter"
+                  [outlined]="true"
+                  (onClick)="showFundsFilterDialog = true"
+                />
+              </div>
+              <p-table [value]="incomes" styleClass="budgeting-table">
+                <ng-template pTemplate="header">
+                  <tr>
+                    <th>Date</th>
+                    <th>Fund Name</th>
+                    <th>Source</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="body" let-row>
+                  <tr>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.fundName }}</td>
+                    <td>{{ row.source }}</td>
+                    <td>₱{{ row.amount | number: '1.2-2' }}</td>
+                    <td></td>
+                  </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage">
+                  <tr>
+                    <td colspan="5" class="empty-cell"></td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            </div>
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
     </div>
   </div>
-
-  <!-- Tabs + Action Buttons -->
-  <div class="tabs-section">
-    <p-tabs [(value)]="activeTab" styleClass="budgeting-tabs">
-      <!-- Tabs row with action buttons alongside -->
-      <div class="tabs-row">
-        <p-tablist>
-          <p-tab value="0">Expenses</p-tab>
-          <p-tab value="1">Income</p-tab>
-        </p-tablist>
-
-        <div class="action-buttons">
-          <p-button
-            label="Create New Expense"
-            severity="primary"
-            (onClick)="showExpenseDialog = true"
-          />
-          <p-button
-            label="Create Additional Funds"
-            severity="secondary"
-            (onClick)="showFundsDialog = true"
-          />
-        </div>
-      </div>
-
-      <p-tabpanels>
-        <!-- Expenses Tab -->
-        <p-tabpanel value="0">
-          <div class="table-card">
-            <div class="table-header">
-              <span class="table-title">Expense History</span>
-              <p-button
-                label="Filter"
-                icon="pi pi-filter"
-                [outlined]="true"
-                (onClick)="showExpenseFilterDialog = true"
-              />
-            </div>
-            <p-table [value]="expenses" styleClass="budgeting-table">
-              <ng-template pTemplate="header">
-                <tr>
-                  <th>Date</th>
-                  <th>Name of Expense</th>
-                  <th>Category</th>
-                  <th>Cost</th>
-                  <th>Action</th>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="body" let-row>
-                <tr>
-                  <td>{{ row.date }}</td>
-                  <td>{{ row.name }}</td>
-                  <td>{{ row.category }}</td>
-                  <td>₱{{ row.cost | number: '1.2-2' }}</td>
-                  <td></td>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="emptymessage">
-                <tr>
-                  <td colspan="5" class="empty-cell"></td>
-                </tr>
-              </ng-template>
-            </p-table>
-          </div>
-        </p-tabpanel>
-
-        <!-- Income Tab -->
-        <p-tabpanel value="1">
-          <div class="table-card">
-            <div class="table-header">
-              <span class="table-title">Income History</span>
-              <p-button
-                label="Filter"
-                icon="pi pi-filter"
-                [outlined]="true"
-                (onClick)="showFundsFilterDialog = true"
-              />
-            </div>
-            <p-table [value]="incomes" styleClass="budgeting-table">
-              <ng-template pTemplate="header">
-                <tr>
-                  <th>Date</th>
-                  <th>Fund Name</th>
-                  <th>Source</th>
-                  <th>Amount</th>
-                  <th>Action</th>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="body" let-row>
-                <tr>
-                  <td>{{ row.date }}</td>
-                  <td>{{ row.fundName }}</td>
-                  <td>{{ row.source }}</td>
-                  <td>₱{{ row.amount | number: '1.2-2' }}</td>
-                  <td></td>
-                </tr>
-              </ng-template>
-              <ng-template pTemplate="emptymessage">
-                <tr>
-                  <td colspan="5" class="empty-cell"></td>
-                </tr>
-              </ng-template>
-            </p-table>
-          </div>
-        </p-tabpanel>
-      </p-tabpanels>
-    </p-tabs>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center;">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+    <p style="color: #6b7280;">You do not have permission to view budgeting data.</p>
   </div>
-</div>
+}
 
 <app-record-expense-modal
   [(visible)]="showExpenseDialog"

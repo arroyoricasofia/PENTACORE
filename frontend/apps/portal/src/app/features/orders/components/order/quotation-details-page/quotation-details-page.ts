@@ -10,7 +10,8 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { CustomerOrdersApiService } from '../../../services/customer-orders-api';
 import { QuotationsApiService } from '../../../services/quotations-api';
-import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
+import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 import { MessageModule } from 'primeng/message';
 import { DialogModule } from 'primeng/dialog';
 import { FileUploadModule, FileSelectEvent } from 'primeng/fileupload';
@@ -57,6 +58,9 @@ export class QuotationDetailsPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   status = 'For Payment Review';
   orderId: string | null = null;

@@ -37,41 +37,51 @@
     optionValue="value"
     placeholder="A-Z"
   />
-  <p-button label="Create Points" (onClick)="onCreateNew()" severity="primary" />
+  @if (authService.hasPermission(PermissionAction.SETTINGS_UPDATE)) {
+    <p-button label="Create Points" (onClick)="onCreateNew()" severity="primary" />
+  }
 </div>
 
-<p-table [value]="settings" [loading]="loading">
-  <ng-template #header>
-    <tr>
-      <th>Category</th>
-      <th>Base Rule</th>
-      <th>Incremental Rule</th>
-      <th>Status</th>
-      <th>Action</th>
-    </tr>
-  </ng-template>
-  <ng-template #body let-setting>
-    <tr>
-      <td>{{ setting.category }}</td>
-      <td>
-        <span class="pts-badge base">{{ setting.baseRulePoints }} pts</span>
-        for ₱ {{ setting.baseRuleAmount | number: '1.2-2' }}
-      </td>
-      <td>
-        <span class="pts-badge incremental">{{ setting.incrementalRulePoints }} pts</span>
-        per ₱ {{ setting.incrementalRuleAmount }}
-      </td>
-      <td>
-        <span class="status-badge" [ngClass]="(setting.status || 'Active').toLowerCase()">
-          <span class="status-dot"></span>
-          {{ setting.status || 'Active' }}
-        </span>
-      </td>
-      <td>
-        <p-button icon="pi pi-eye" [text]="true" (onClick)="onView(setting)" />
-        <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="menu.toggle($event)" />
-        <p-menu #menu [model]="buildActionItems(setting)" [popup]="true" appendTo="body" />
-      </td>
-    </tr>
-  </ng-template>
-</p-table>
+@if (authService.hasPermission(PermissionAction.SETTINGS_READ)) {
+  <p-table [value]="settings" [loading]="loading">
+    <ng-template #header>
+      <tr>
+        <th>Category</th>
+        <th>Base Rule</th>
+        <th>Incremental Rule</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-setting>
+      <tr>
+        <td>{{ setting.category }}</td>
+        <td>
+          <span class="pts-badge base">{{ setting.baseRulePoints }} pts</span>
+          for ₱ {{ setting.baseRuleAmount | number: '1.2-2' }}
+        </td>
+        <td>
+          <span class="pts-badge incremental">{{ setting.incrementalRulePoints }} pts</span>
+          per ₱ {{ setting.incrementalRuleAmount }}
+        </td>
+        <td>
+          <span class="status-badge" [ngClass]="(setting.status || 'Active').toLowerCase()">
+            <span class="status-dot"></span>
+            {{ setting.status || 'Active' }}
+          </span>
+        </td>
+        <td>
+          <p-button icon="pi pi-eye" [text]="true" (onClick)="onView(setting)" />
+          <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="menu.toggle($event)" />
+          <p-menu #menu [model]="buildActionItems(setting)" [popup]="true" appendTo="body" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center;">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+    <p style="color: #6b7280;">You do not have permission to view points settings.</p>
+  </div>
+}

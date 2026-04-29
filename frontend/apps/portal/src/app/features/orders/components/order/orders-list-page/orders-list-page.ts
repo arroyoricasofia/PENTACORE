@@ -11,7 +11,8 @@ import { MessageModule } from 'primeng/message';
 import { Router } from '@angular/router';
 import { OrderFilter, OrdersFilterModal } from '../../orders-filter-modal/orders-filter-modal';
 import { CustomerOrdersStore } from '../../../store/customer-orders.store';
-import { CustomerOrderStatus, CustomerOrder } from '@pentacore/models';
+import { CustomerOrderStatus, CustomerOrder, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-orders-list-page',
@@ -34,6 +35,9 @@ export class OrdersListPage implements OnInit {
   private titleService = inject(Title);
   protected store = inject(CustomerOrdersStore);
   private router = inject(Router);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   showFilterDialog = false;
   searchValue = '';

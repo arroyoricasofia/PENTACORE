@@ -12,7 +12,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { InventoryStore } from '../../store/inventory.store';
 import { CategoriesStore } from '../../../categories/categories/categories-store';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { Inventory, InventoryStatus } from '@pentacore/models';
+import { Inventory, InventoryStatus, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 import { TagModule } from 'primeng/tag';
 import { InventoryFilterModal } from '../inventory-filter-modal/inventory-filter-modal';
 import { ToastModule } from 'primeng/toast';
@@ -65,6 +66,9 @@ export class WarehouseConfigurationPage implements OnInit {
 
   public store = inject(InventoryStore);
   public categoriesStore = inject(CategoriesStore);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   // ── URL query param inputs ─────────────────────────────────────────────
   warehouse_id = input<string | null>(null);

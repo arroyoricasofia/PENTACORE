@@ -1,186 +1,206 @@
 <p-toast />
 
-<div class="adjustmentsPage">
-  <div class="pageTitle"><p>Adjustments</p></div>
+@if (authService.hasPermission(PermissionAction.ADJUSTMENT_READ)) {
+  <div class="adjustmentsPage">
+    <div class="pageTitle"><p>Adjustments</p></div>
 
-  <!-- Toolbar -->
-  <div class="toolbar">
-    <div class="searchContainer">
-      <p-inputgroup styleClass="p-inputtext-sm">
-        <p-inputgroup-addon>
-          <p-button icon="pi pi-search" variant="text" />
-        </p-inputgroup-addon>
-        <p-autocomplete
-          [(ngModel)]="searchQuery"
-          (ngModelChange)="onSearchChange()"
-          (completeMethod)="onSearch($event)"
-          (onSelect)="onSearchSelect()"
-          (onClear)="onSearchClear()"
-          placeholder="Search by warehouse or reason"
-          [fluid]="true"
-          appendTo="body"
-          class="searchInput"
-        />
-        @if (searchQuery) {
-          <p-inputgroup-addon (click)="onSearchClear()" class="clearAddon">
-            <i class="pi pi-times-circle"></i>
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="searchContainer">
+        <p-inputgroup styleClass="p-inputtext-sm">
+          <p-inputgroup-addon>
+            <p-button icon="pi pi-search" variant="text" />
           </p-inputgroup-addon>
+          <p-autocomplete
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchChange()"
+            (completeMethod)="onSearch($event)"
+            (onSelect)="onSearchSelect()"
+            (onClear)="onSearchClear()"
+            placeholder="Search by warehouse or reason"
+            [fluid]="true"
+            appendTo="body"
+            class="searchInput"
+          />
+          @if (searchQuery) {
+            <p-inputgroup-addon (click)="onSearchClear()" class="clearAddon">
+              <i class="pi pi-times-circle"></i>
+            </p-inputgroup-addon>
+          }
+        </p-inputgroup>
+      </div>
+
+      <div class="toolbarRight">
+        @if (warehouseOptions.length > 1) {
+          <p-select
+            [options]="warehouseOptions"
+            [(ngModel)]="selectedWarehouse"
+            optionLabel="label"
+            optionValue="value"
+            (ngModelChange)="onWarehouseChange()"
+            class="warehouseSelect"
+          >
+            <ng-template #selectedItem let-item>
+              <div class="warehouseItem">
+                <i class="pi pi-building"></i>
+                <span>{{ item?.label }}</span>
+              </div>
+            </ng-template>
+          </p-select>
         }
-      </p-inputgroup>
+      </div>
     </div>
 
-    <div class="toolbarRight">
-      @if (warehouseOptions.length > 1) {
-        <p-select
-          [options]="warehouseOptions"
-          [(ngModel)]="selectedWarehouse"
-          optionLabel="label"
-          optionValue="value"
-          (ngModelChange)="onWarehouseChange()"
-          class="warehouseSelect"
-        >
-          <ng-template #selectedItem let-item>
-            <div class="warehouseItem">
-              <i class="pi pi-building"></i>
-              <span>{{ item?.label }}</span>
-            </div>
-          </ng-template>
-        </p-select>
+    <!-- Tabs Row -->
+    <div class="tabsRow">
+      <div class="statusTabs">
+        @for (tab of tabs; track tab.value) {
+          <button
+            class="tabBtn"
+            [class.activeTab]="activeTab === tab.value"
+            (click)="setTab(tab.value)"
+          >
+            <span class="tabLabel">{{ tab.label }}</span>
+          </button>
+        }
+      </div>
+      @if (authService.hasPermission(PermissionAction.ADJUSTMENT_CREATE)) {
+        <p-button
+          label="Create New Adjustment"
+          icon="pi pi-plus"
+          severity="primary"
+          (onClick)="onCreateNew()"
+          class="createBtn"
+          size="small"
+        />
       }
     </div>
-  </div>
 
-  <!-- Tabs Row -->
-  <div class="tabsRow">
-    <div class="statusTabs">
-      @for (tab of tabs; track tab.value) {
-        <button
-          class="tabBtn"
-          [class.activeTab]="activeTab === tab.value"
-          (click)="setTab(tab.value)"
-        >
-          <span class="tabLabel">{{ tab.label }}</span>
-        </button>
-      }
-    </div>
-    <p-button
-      label="Create New Adjustment"
-      icon="pi pi-plus"
-      severity="primary"
-      (onClick)="onCreateNew()"
-      class="createBtn"
-      size="small"
-    />
-  </div>
+    @if (errorMessage()) {
+      <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
+    }
 
-  @if (errorMessage()) {
-    <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
-  }
+    <!-- Loading State (Skeleton) -->
+    @if (isLoading() && displayedAdjustments().length === 0) {
+      <div class="ordersList">
+        @for (i of [1,2,3,4,5]; track i) {
+          <div class="orderCard skeletonCard">
+            <div class="orderRow">
+              <div class="orderInfo">
+                <p-skeleton width="8rem" height="1.25rem" styleClass="mb-2" />
+                <p-skeleton width="12rem" height="1rem" styleClass="mb-1" />
+                <p-skeleton width="10rem" height="0.875rem" />
+              </div>
 
-  <!-- Loading State (Skeleton) -->
-  @if (isLoading() && displayedAdjustments().length === 0) {
-    <div class="ordersList">
-      @for (i of [1,2,3,4,5]; track i) {
-        <div class="orderCard skeletonCard">
-          <div class="orderRow">
-            <div class="orderInfo">
-              <p-skeleton width="8rem" height="1.25rem" styleClass="mb-2" />
-              <p-skeleton width="12rem" height="1rem" styleClass="mb-1" />
-              <p-skeleton width="10rem" height="0.875rem" />
-            </div>
+              <div class="orderDate">
+                <p-skeleton width="6rem" height="1rem" />
+              </div>
 
-            <div class="orderDate">
-              <p-skeleton width="6rem" height="1rem" />
-            </div>
+              <div class="orderStatus">
+                <p-skeleton width="7rem" height="2rem" borderRadius="20px" />
+              </div>
 
-            <div class="orderStatus">
-              <p-skeleton width="7rem" height="2rem" borderRadius="20px" />
-            </div>
-
-            <div class="orderActions">
-              <p-skeleton width="5rem" height="2.25rem" />
-            </div>
-          </div>
-        </div>
-      }
-    </div>
-  }
-
-  <!-- Orders List -->
-  @if (displayedAdjustments().length > 0 || !isLoading()) {
-    <div class="ordersList" [class.listLoading]="isLoading() && displayedAdjustments().length > 0">
-      @if (displayedAdjustments().length === 0) {
-        <div class="emptyState">
-          <i class="pi pi-inbox emptyIcon"></i>
-          <p>No adjustments found.</p>
-        </div>
-      }
-
-      @for (adjustment of displayedAdjustments(); track adjustment.id) {
-        <div
-          class="orderCard"
-          role="button"
-          tabindex="0"
-          (click)="onViewDetails(adjustment)"
-          (keydown.enter)="onViewDetails(adjustment)"
-          (keydown.space)="onViewDetails(adjustment)"
-        >
-          <div class="orderRow">
-            <div class="orderInfo">
-              <p class="orderId">{{ adjustment.name }}</p>
-              <p class="warehouseName">{{ adjustment.warehouse?.name ?? 'N/A' }}</p>
-              <p class="adjustmentCount">{{ adjustment.reason || 'No reason' }}</p>
-            </div>
-
-            <div class="orderDate">
-              <i class="pi pi-calendar calIcon"></i>
-              <span>{{ getDateLabel(adjustment) }}</span>
-            </div>
-
-            <div class="orderStatus">
-              <div class="statusChip" [ngClass]="getStatusClass(adjustment.status)">
-                <span class="statusDot" [ngClass]="getDotClass(adjustment.status)"></span>
-                <span>{{ getStatusLabel(adjustment.status) }}</span>
+              <div class="orderActions">
+                <p-skeleton width="5rem" height="2.25rem" />
               </div>
             </div>
+          </div>
+        }
+      </div>
+    }
 
-            <div
-              class="orderActions"
-              role="presentation"
-              (click)="$event.stopPropagation()"
-              (keydown)="$event.stopPropagation()"
-            >
-              @if (adjustment.status === 'pending') {
-                <p-button
-                  label="Review and Confirm"
-                  (onClick)="onViewDetails(adjustment)"
-                  class="reviewBtn"
-                  severity="secondary"
-                  size="small"
-                />
-              } @else {
-                <p-button
-                  label="Details"
-                  severity="secondary"
-                  [outlined]="true"
-                  (onClick)="onViewDetails(adjustment)"
-                  size="small"
-                />
-              }
+    <!-- Orders List -->
+    @if (displayedAdjustments().length > 0 || !isLoading()) {
+      <div class="ordersList" [class.listLoading]="isLoading() && displayedAdjustments().length > 0">
+        @if (displayedAdjustments().length === 0) {
+          <div class="emptyState">
+            <i class="pi pi-inbox emptyIcon"></i>
+            <p>No adjustments found.</p>
+          </div>
+        }
+
+        @for (adjustment of displayedAdjustments(); track adjustment.id) {
+          <div
+            class="orderCard"
+            role="button"
+            tabindex="0"
+            (click)="onViewDetails(adjustment)"
+            (keydown.enter)="onViewDetails(adjustment)"
+            (keydown.space)="onViewDetails(adjustment)"
+          >
+            <div class="orderRow">
+              <div class="orderInfo">
+                <p class="orderId">{{ adjustment.name }}</p>
+                <p class="warehouseName">{{ adjustment.warehouse?.name ?? 'N/A' }}</p>
+                <p class="adjustmentCount">{{ adjustment.reason || 'No reason' }}</p>
+              </div>
+
+              <div class="orderDate">
+                <i class="pi pi-calendar calIcon"></i>
+                <span>{{ getDateLabel(adjustment) }}</span>
+              </div>
+
+              <div class="orderStatus">
+                <div class="statusChip" [ngClass]="getStatusClass(adjustment.status)">
+                  <span class="statusDot" [ngClass]="getDotClass(adjustment.status)"></span>
+                  <span>{{ getStatusLabel(adjustment.status) }}</span>
+                </div>
+              </div>
+
+              <div
+                class="orderActions"
+                role="presentation"
+                (click)="$event.stopPropagation()"
+                (keydown)="$event.stopPropagation()"
+              >
+                @if (adjustment.status === 'pending') {
+                  @if (authService.hasPermission(PermissionAction.ADJUSTMENT_APPROVE)) {
+                    <p-button
+                      label="Review and Confirm"
+                      (onClick)="onViewDetails(adjustment)"
+                      class="reviewBtn"
+                      severity="secondary"
+                      size="small"
+                    />
+                  } @else {
+                    <p-button
+                      label="Details"
+                      severity="secondary"
+                      [outlined]="true"
+                      (onClick)="onViewDetails(adjustment)"
+                      size="small"
+                    />
+                  }
+                } @else {
+                  <p-button
+                    label="Details"
+                    severity="secondary"
+                    [outlined]="true"
+                    (onClick)="onViewDetails(adjustment)"
+                    size="small"
+                  />
+                }
+              </div>
             </div>
           </div>
-        </div>
-      }
-    </div>
+        }
+      </div>
 
-    @if (meta()) {
-      <p-paginator
-        [rows]="pageSize"
-        [totalRecords]="meta()!.total"
-        [first]="(currentPage - 1) * pageSize"
-        (onPageChange)="onPageChange($event)"
-        styleClass="adjustmentsPaginator"
-      />
+      @if (meta()) {
+        <p-paginator
+          [rows]="pageSize"
+          [totalRecords]="meta()!.total"
+          [first]="(currentPage - 1) * pageSize"
+          (onPageChange)="onPageChange($event)"
+          styleClass="adjustmentsPaginator"
+        />
+      }
     }
-  }
-</div>
+  </div>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center;">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+    <p style="color: #6b7280;">You do not have permission to view adjustments.</p>
+  </div>
+}

@@ -12,8 +12,9 @@ import { ConfirmationService, MenuItem } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Menu, MenuModule } from 'primeng/menu';
 import { ProductDetailStore } from '../../store/product-detail.store';
-import { Variation, Attribute, SubCategory, ProductType } from '@pentacore/models';
+import { Variation, Attribute, SubCategory, ProductType, PermissionAction } from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface VariantEditDraft {
   // attributeId → selected AttributeValue id
@@ -48,6 +49,9 @@ export class ProductDetailsPage implements OnInit {
   store = inject(ProductDetailStore);
   location = inject(Location);
   private confirmationService = inject(ConfirmationService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   readonly getImageUrl = getImageUrl;
 
@@ -180,29 +184,37 @@ export class ProductDetailsPage implements OnInit {
 
   // ── Variation Menu ────────────────────────────────────────────────────────
   activeVariationForMenu: Variation | null = null;
-  variationMenuOptions: MenuItem[] = [
-    {
-      label: 'Edit',
-      icon: 'pi pi-pencil',
-      command: () => {
-        if (this.activeVariationForMenu) {
-          this.startEdit(this.activeVariationForMenu);
-        }
-      }
-    },
-    {
-      label: 'Delete',
-      icon: 'pi pi-trash',
-      command: () => {
-        if (this.activeVariationForMenu) {
-          this.deleteVariation(this.activeVariationForMenu);
-        }
-      }
-    }
-  ];
+  variationMenuOptions: MenuItem[] = [];
 
   openVariationMenu(event: Event, menu: Menu, variant: Variation): void {
     this.activeVariationForMenu = variant;
+    
+    const items: MenuItem[] = [];
+    if (this.authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+      items.push({
+        label: 'Edit',
+        icon: 'pi pi-pencil',
+        command: () => {
+          if (this.activeVariationForMenu) {
+            this.startEdit(this.activeVariationForMenu);
+          }
+        }
+      });
+    }
+
+    if (this.authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+      items.push({
+        label: 'Delete',
+        icon: 'pi pi-trash',
+        command: () => {
+          if (this.activeVariationForMenu) {
+            this.deleteVariation(this.activeVariationForMenu);
+          }
+        }
+      });
+    }
+
+    this.variationMenuOptions = items;
     menu.toggle(event);
   }
 

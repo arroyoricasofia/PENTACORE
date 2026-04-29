@@ -10,7 +10,8 @@ import { PaginatorModule } from 'primeng/paginator';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { PaymentApprovalStatus, PaymentApprovalType } from '@pentacore/models';
+import { PaymentApprovalStatus, PaymentApprovalType, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import {
@@ -42,6 +43,9 @@ export class PaymentApprovalsPage implements OnInit {
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly confirmationService = inject(ConfirmationService);
+  protected readonly authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   approvals: PaymentApprovalRecord[] = [];
   loading = false;

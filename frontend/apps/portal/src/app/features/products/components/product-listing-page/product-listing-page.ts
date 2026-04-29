@@ -18,9 +18,10 @@ import { ReturnPolicyApiService } from '../../../categories/services/return-poli
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ProductDetailStore } from '../../store/product-detail.store';
-import { Variation, ReturnPolicy } from '@pentacore/models';
+import { Variation, ReturnPolicy, PermissionAction } from '@pentacore/models';
 import { ViewChild, ElementRef } from '@angular/core';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface PriceEdit {
   price: number | null;
@@ -62,6 +63,9 @@ export class ProductListingPage implements OnInit {
   private messageService = inject(MessageService);
   private returnPolicyApi = inject(ReturnPolicyApiService);
   store = inject(ProductDetailStore);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   readonly getImageUrl = getImageUrl;
 

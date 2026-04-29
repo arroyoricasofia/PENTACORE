@@ -11,17 +11,27 @@
       />
     </p-inputgroup>
   </div>
-  <div class="eventsActions">
-    <p-button label="Create New Event" (onClick)="onCreateEvent()" severity="primary" />
-  </div>
+  @if (authService.hasPermission(PermissionAction.EVENT_MANAGE)) {
+    <div class="eventsActions">
+      <p-button label="Create New Event" (onClick)="onCreateEvent()" severity="primary" />
+    </div>
+  }
 </div>
 
-<p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
-  <p-tablist>
-    <p-tab value="ongoing">Ongoing</p-tab>
-    <p-tab value="upcoming">Upcoming</p-tab>
-    <p-tab value="history">History</p-tab>
-  </p-tablist>
-</p-tabs>
+@if (authService.hasPermission(PermissionAction.EVENT_READ)) {
+  <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+    <p-tablist>
+      <p-tab value="ongoing">Ongoing</p-tab>
+      <p-tab value="upcoming">Upcoming</p-tab>
+      <p-tab value="history">History</p-tab>
+    </p-tablist>
+  </p-tabs>
 
-<router-outlet></router-outlet>
+  <router-outlet></router-outlet>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center;">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+    <p style="color: #6b7280;">You do not have permission to view the events module.</p>
+  </div>
+}

@@ -32,7 +32,9 @@
         label="Filter"
         (click)="showFilterDialog = true"
       />
-      <p-button severity="primary" icon="pi pi-plus" label="Create Order" (click)="onCreate()" />
+      @if (authService.hasPermission(PermissionAction.QUOTATION_CREATE)) {
+        <p-button severity="primary" icon="pi pi-plus" label="Create Order" (click)="onCreate()" />
+      }
     </div>
   </div>
 
@@ -69,7 +71,9 @@
           </span>
         </td>
         <td>
-          <p-button [text]="true" icon="pi pi-eye" (click)="onView(order.id)" />
+          @if (authService.hasPermission(PermissionAction.ORDER_READ) || authService.hasPermission(PermissionAction.QUOTATION_READ)) {
+            <p-button [text]="true" icon="pi pi-eye" (click)="onView(order.id)" />
+          }
         </td>
       </tr>
     </ng-template>

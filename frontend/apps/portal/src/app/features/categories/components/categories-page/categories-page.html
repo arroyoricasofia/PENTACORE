@@ -1,146 +1,150 @@
 <p-toast />
-<div class="categoriesPage">
-  <div class="pageHeader">
-    <p class="header">Categories</p>
-  </div>
-  <div class="categoriesToolbar">
-    <div class="searchContainer">
-      <p-inputgroup styleClass="p-inputtext-sm">
-        <p-inputgroup-addon>
-          <p-button icon="pi pi-search" variant="text" />
-        </p-inputgroup-addon>
-        <p-autocomplete
-          [(ngModel)]="searchQuery"
-          [suggestions]="searchSuggestions"
-          (completeMethod)="onSearch($event)"
-          (onSelect)="applyFilters()"
-          (onClear)="onSearchClear()"
-          [showClear]="true"
-          placeholder="Search categories..."
-          [fluid]="true"
-        />
-      </p-inputgroup>
+@if (authService.hasPermission(PermissionAction.CATEGORY_READ)) {
+  <div class="categoriesPage">
+    <div class="pageHeader">
+      <p class="header">Categories</p>
     </div>
-    <div class="categoryFilters">
-      <p-button
-        label="Create Category"
-        icon="pi pi-plus"
-        (onClick)="navigateToCreateCategory()"
-        class="create-btn"
-        severity="primary"
-      />
+    <div class="categoriesToolbar">
+      <div class="searchContainer">
+        <p-inputgroup styleClass="p-inputtext-sm">
+          <p-inputgroup-addon>
+            <p-button icon="pi pi-search" variant="text" />
+          </p-inputgroup-addon>
+          <p-autocomplete
+            [(ngModel)]="searchQuery"
+            [suggestions]="searchSuggestions"
+            (completeMethod)="onSearch($event)"
+            (onSelect)="applyFilters()"
+            (onClear)="onSearchClear()"
+            [showClear]="true"
+            placeholder="Search categories..."
+            [fluid]="true"
+          />
+        </p-inputgroup>
+      </div>
+      <div class="categoryFilters">
+        @if (authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
+          <p-button
+            label="Create Category"
+            icon="pi pi-plus"
+            (onClick)="navigateToCreateCategory()"
+            class="create-btn"
+            severity="primary"
+          />
+        }
+      </div>
     </div>
-  </div>
-  <div class="categoriesList">
-    <!-- Skeleton loading state -->
-    @if (isLoading) {
-      @for (i of skeletonItems; track i) {
-        <div class="categoryCard">
-          <div class="categoryRow mainCategoryRow">
-            <div class="categoryLeft">
-              <p-skeleton shape="circle" size="1rem" />
-              <p-skeleton width="12rem" height="1rem" />
-            </div>
-            <div class="categoryRight">
-              <div class="badges">
-                <p-skeleton width="7rem" height="1.5rem" borderRadius="20px" />
-                <p-skeleton width="7rem" height="1.5rem" borderRadius="20px" />
-                <p-skeleton width="5rem" height="1.5rem" borderRadius="20px" />
+    <div class="categoriesList">
+      @if (isLoading) {
+        @for (i of skeletonItems; track i) {
+          <div class="categoryCard">
+            <div class="categoryRow mainCategoryRow">
+              <div class="categoryLeft">
+                <p-skeleton shape="circle" size="1rem" />
+                <p-skeleton width="12rem" height="1rem" />
               </div>
-              <div class="actions">
-                <p-skeleton size="2.2rem" borderRadius="8px" />
-                <p-skeleton width="6.5rem" height="2.2rem" borderRadius="8px" />
-              </div>
-            </div>
-          </div>
-        </div>
-      }
-    }
-
-    <!-- Actual content -->
-    @if (!isLoading) {
-      @if (filteredCategories.length === 0) {
-        <div class="emptyState">
-          <i class="pi pi-folder emptyIcon"></i>
-          <p>No categories found.</p>
-        </div>
-      }
-
-      @for (category of filteredCategories; track category.id) {
-        <!-- Main Category Row -->
-        <div class="categoryCard" [class.expanded]="category.expanded">
-          <div class="categoryRow mainCategoryRow">
-            <!-- Chevron + Name -->
-            <div
-              class="categoryLeft"
-              (click)="toggleCategory(category)"
-              role="button"
-              tabindex="0"
-              (keydown.enter)="toggleCategory(category)"
-            >
-              <i
-                class="pi toggleIcon"
-                [class.pi-chevron-down]="category.expanded"
-                [class.pi-chevron-right]="!category.expanded"
-              ></i>
-              <span class="categoryName">{{ category.name }}</span>
-            </div>
-
-            <!-- Badges + Actions -->
-            <div class="categoryRight">
-              <div class="badges">
-                <span class="badge mainBadge">Main Category</span>
-                <span class="badge countBadge"
-                  >{{ category.subCategories?.length || 0 }} Subcategories</span
-                >
-              </div>
-              <div
-                class="actions"
-                (click)="$event.stopPropagation()"
-                (keydown)="$event.stopPropagation()"
-                tabindex="0"
-                role="group"
-              >
-                <p-button
-                  label="View Details"
-                  [outlined]="true"
-                  severity="secondary"
-                  (onClick)="onViewCategory(category)"
-                  class="viewDetailsBtn"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- Subcategories -->
-          @if (category.expanded && category.subCategories && category.subCategories.length > 0) {
-            <div class="subcategoriesList">
-              @for (sub of category.subCategories; track sub.id) {
-                <div class="categoryRow subcategoryRow">
-                  <div class="categoryLeft subcategoryLeft">
-                    <span class="subcategoryName">{{ sub.name }}</span>
-                  </div>
-                  <div class="categoryRight">
-                    <div class="badges">
-                    </div>
-                    <div
-                      class="actions"
-                      (click)="$event.stopPropagation()"
-                      (keydown)="$event.stopPropagation()"
-                      tabindex="0"
-                      role="group"
-                    >
-                    </div>
-                  </div>
+              <div class="categoryRight">
+                <div class="badges">
+                  <p-skeleton width="7rem" height="1.5rem" borderRadius="20px" />
+                  <p-skeleton width="7rem" height="1.5rem" borderRadius="20px" />
+                  <p-skeleton width="5rem" height="1.5rem" borderRadius="20px" />
                 </div>
-              }
+                <div class="actions">
+                  <p-skeleton size="2.2rem" borderRadius="8px" />
+                  <p-skeleton width="6.5rem" height="2.2rem" borderRadius="8px" />
+                </div>
+              </div>
             </div>
-          }
-        </div>
+          </div>
+        }
       }
-    }
+
+      @if (!isLoading) {
+        @if (filteredCategories.length === 0) {
+          <div class="emptyState">
+            <i class="pi pi-folder emptyIcon"></i>
+            <p>No categories found.</p>
+          </div>
+        }
+
+        @for (category of filteredCategories; track category.id) {
+          <div class="categoryCard" [class.expanded]="category.expanded">
+            <div class="categoryRow mainCategoryRow">
+              <div
+                class="categoryLeft"
+                (click)="toggleCategory(category)"
+                role="button"
+                tabindex="0"
+                (keydown.enter)="toggleCategory(category)"
+              >
+                <i
+                  class="pi toggleIcon"
+                  [class.pi-chevron-down]="category.expanded"
+                  [class.pi-chevron-right]="!category.expanded"
+                ></i>
+                <span class="categoryName">{{ category.name }}</span>
+              </div>
+
+              <div class="categoryRight">
+                <div class="badges">
+                  <span class="badge mainBadge">Main Category</span>
+                  <span class="badge countBadge"
+                    >{{ category.subCategories?.length || 0 }} Subcategories</span
+                  >
+                </div>
+                <div
+                  class="actions"
+                  (click)="$event.stopPropagation()"
+                  (keydown)="$event.stopPropagation()"
+                  tabindex="0"
+                  role="group"
+                >
+                  <p-button
+                    label="View Details"
+                    [outlined]="true"
+                    severity="secondary"
+                    (onClick)="onViewCategory(category)"
+                    class="viewDetailsBtn"
+                  />
+                </div>
+              </div>
+            </div>
+
+            @if (category.expanded && category.subCategories && category.subCategories.length > 0) {
+              <div class="subcategoriesList">
+                @for (sub of category.subCategories; track sub.id) {
+                  <div class="categoryRow subcategoryRow">
+                    <div class="categoryLeft subcategoryLeft">
+                      <span class="subcategoryName">{{ sub.name }}</span>
+                    </div>
+                    <div class="categoryRight">
+                      <div class="badges">
+                      </div>
+                      <div
+                        class="actions"
+                        (click)="$event.stopPropagation()"
+                        (keydown)="$event.stopPropagation()"
+                        tabindex="0"
+                        role="group"
+                      >
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
   </div>
-  <p-confirmDialog />
-  <p-menu #categoryMenu [popup]="true" [model]="categoryMenuItems"></p-menu>
-  <p-menu #subcategoryMenu [popup]="true" [model]="subcategoryMenuItems"></p-menu>
-</div>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
+    <p style="color: #6b7280;">You do not have permission to view product categories.</p>
+  </div>
+}
+<p-confirmDialog />
+<p-menu #categoryMenu [popup]="true" [model]="categoryMenuItems"></p-menu>
+<p-menu #subcategoryMenu [popup]="true" [model]="subcategoryMenuItems"></p-menu>

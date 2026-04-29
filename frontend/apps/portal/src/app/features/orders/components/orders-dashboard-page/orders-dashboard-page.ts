@@ -6,7 +6,8 @@ import { TableModule } from 'primeng/table';
 import { SkeletonModule } from 'primeng/skeleton';
 import { Router } from '@angular/router';
 import { OrdersDashboardStore } from '../../services/dashboard.service';
-import { ConversationChannel } from '@pentacore/models';
+import { ConversationChannel, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 export interface InactiveCustomer {
   name: string;
@@ -27,7 +28,9 @@ export class OrdersDashboardPage implements OnInit {
   private titleService = inject(Title);
   private router = inject(Router);
   readonly store = inject(OrdersDashboardStore);
+  protected authService = inject(AuthService);
   readonly ConversationChannel = ConversationChannel;
+  readonly PermissionAction = PermissionAction;
 
   ngOnInit(): void {
     this.titleService.setTitle('Dashboard | Pentacore');

@@ -7,7 +7,8 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
-import { Role, Permission } from '@pentacore/models';
+import { Role, Permission, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 import { RolesApiService } from '../../services/roles-api';
 import { CreateRoles } from '../create-roles/create-roles';
 import { ButtonModule } from 'primeng/button';
@@ -46,6 +47,9 @@ export class RolesPage implements OnInit, OnDestroy {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
   private readonly title = inject(Title);
+  protected readonly authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   @ViewChild(CreateRoles) createRolesDialog!: CreateRoles;
 

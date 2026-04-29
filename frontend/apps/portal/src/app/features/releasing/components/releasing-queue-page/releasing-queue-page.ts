@@ -1,6 +1,8 @@
-import { Title } from '@angular/platform-browser';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../../../core/services/auth-service';
+import { PermissionAction } from '@pentacore/models';
+import { Title } from '@angular/platform-browser';
 
 export interface QueueOrder {
   id: string;
@@ -16,6 +18,9 @@ export interface QueueOrder {
 })
 export class ReleasingQueuePage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   private refreshInterval: ReturnType<typeof setInterval> | null = null;
 

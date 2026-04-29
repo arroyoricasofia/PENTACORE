@@ -23,7 +23,9 @@ import {
   SubCategory,
   Measurement,
   MeasurementAbbreviations,
+  PermissionAction,
 } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 import { CategoriesApiService } from '../../services/categories-api';
 import { AttributeApiService } from '../../services/attribute-api';
 import { AttributeValueApiService } from '../../services/attribute-value-api';
@@ -64,6 +66,9 @@ export class CategoryDetailsPage implements OnInit {
   private attributeValueApi = inject(AttributeValueApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   isLoading = true;
   skeletonItems = Array(3);

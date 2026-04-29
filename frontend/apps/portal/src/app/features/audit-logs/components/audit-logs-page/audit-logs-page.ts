@@ -16,6 +16,8 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { AuditLogsStore } from '../../store/audit-logs.store';
 import { AuditLogDetailsModal } from '../audit-log-details-modal/audit-log-details-modal';
+import { PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-audit-logs-page',
@@ -44,6 +46,9 @@ export class AuditLogsPage implements OnInit {
   readonly store = inject(AuditLogsStore);
   private title = inject(Title);
   private messageService = inject(MessageService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   isFilterVisible = false;
   searchQuery = '';

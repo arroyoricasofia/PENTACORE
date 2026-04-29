@@ -13,7 +13,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
-import { Adjustment, AdjustmentStatus, SupplyType, User, Variation, WarehouseStock } from '@pentacore/models';
+import { Adjustment, AdjustmentStatus, SupplyType, User, Variation, WarehouseStock, PermissionAction } from '@pentacore/models';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { AuthService } from '../../../../core/services/auth-service';
 
@@ -95,9 +95,10 @@ export class AdjustmentDetails implements OnInit {
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
   private messageService = inject(MessageService);
-  private authService = inject(AuthService);
+  protected authService = inject(AuthService);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
+  protected PermissionAction = PermissionAction;
 
   // ── State (Signals) ───────────────────────────────────────
   adjustment = signal<AdjustmentWithItems | null>(null);

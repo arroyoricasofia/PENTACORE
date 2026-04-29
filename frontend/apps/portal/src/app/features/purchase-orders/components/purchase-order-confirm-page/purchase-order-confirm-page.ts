@@ -11,6 +11,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
+import { AuthService } from '../../../../core/services/auth-service';
 
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
 import { PurchaseOrderApiService } from '../../../receiving/services/purchase-order-api';
@@ -18,7 +19,7 @@ import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
 import type { PurchaseRequisition } from '@pentacore/models';
-import { PurchaseRequisitionStatus, SupplyType } from '@pentacore/models';
+import { PurchaseRequisitionStatus, SupplyType, PermissionAction } from '@pentacore/models';
 import type { PurchaseOrderCreateRequest } from '@pentacore/validators';
 import { finalize, forkJoin, map, of, timeout } from 'rxjs';
 import { catchError, take } from 'rxjs/operators';
@@ -79,6 +80,9 @@ export class PurchaseOrderConfirmPage implements OnInit {
   private poApi = inject(PurchaseOrderApiService);
   private inventoryApi = inject(InventoryApiService);
   private warehouseApi = inject(WarehouseApiService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   requisitionId: string | null = null;
   requisition: PurchaseRequisition | null = null;

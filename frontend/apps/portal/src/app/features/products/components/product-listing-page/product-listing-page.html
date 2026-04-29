@@ -45,7 +45,7 @@
             </div>
           }
           <!-- Add Image Block if < 8 -->
-          @if ((product.images?.length ?? 0) < 8) {
+          @if ((product.images?.length ?? 0) < 8 && authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
             <div
               class="thumbnail thumbnail--empty"
               [class.thumbnail--loading]="imageUploading"
@@ -82,39 +82,45 @@
 
         @if (product.images && product.images.length > 0 && product.images[selectedImageIndex].id !== product.thumbnailImageId) {
           <div style="position: absolute; top: 12px; right: 12px; display: flex; gap: 0.5rem;">
-            <p-button
-              icon="pi pi-star"
-              [rounded]="true"
-              severity="secondary"
-              pTooltip="Set as default image"
-              tooltipPosition="left"
-              [loading]="settingDefaultImage"
-              [disabled]="imageDeleting"
-              (onClick)="setAsDefaultImage(product.images[selectedImageIndex].id)">
-            </p-button>
-            <p-button
-              icon="pi pi-trash"
-              [rounded]="true"
-              severity="danger"
-              pTooltip="Delete Image"
-              tooltipPosition="bottom"
-              [loading]="imageDeleting"
-              [disabled]="settingDefaultImage"
-              (onClick)="deleteSelectedImage(product.images[selectedImageIndex].id)">
-            </p-button>
+            @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+              <p-button
+                icon="pi pi-star"
+                [rounded]="true"
+                severity="secondary"
+                pTooltip="Set as default image"
+                tooltipPosition="left"
+                [loading]="settingDefaultImage"
+                [disabled]="imageDeleting"
+                (onClick)="setAsDefaultImage(product.images[selectedImageIndex].id)">
+              </p-button>
+            }
+            @if (authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+              <p-button
+                icon="pi pi-trash"
+                [rounded]="true"
+                severity="danger"
+                pTooltip="Delete Image"
+                tooltipPosition="bottom"
+                [loading]="imageDeleting"
+                [disabled]="settingDefaultImage"
+                (onClick)="deleteSelectedImage(product.images[selectedImageIndex].id)">
+              </p-button>
+            }
           </div>
         } @else if (product.images && product.images.length > 0) {
           <!-- We still want to show a delete button for the default image, but it can be disabled or handled differently. Let's show it but disable it for safety as per standard e-commerce flow. -->
-          <div style="position: absolute; top: 12px; right: 12px;">
-             <p-button
-              icon="pi pi-trash"
-              [rounded]="true"
-              severity="danger"
-              pTooltip="Cannot delete default image"
-              tooltipPosition="bottom"
-              [disabled]="true">
-            </p-button>
-          </div>
+          @if (authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+            <div style="position: absolute; top: 12px; right: 12px;">
+               <p-button
+                icon="pi pi-trash"
+                [rounded]="true"
+                severity="danger"
+                pTooltip="Cannot delete default image"
+                tooltipPosition="bottom"
+                [disabled]="true">
+              </p-button>
+            </div>
+          }
         }
       </div>
     </div>
@@ -155,15 +161,17 @@
               />
             </div>
           } @else {
-            <p-button
-              icon="pi pi-pencil"
-              [text]="true"
-              [plain]="true"
-              pTooltip="Edit Description"
-              tooltipPosition="left"
-              (onClick)="startEditDescription()"
-              class="edit-btn"
-            />
+            @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                [plain]="true"
+                pTooltip="Edit Description"
+                tooltipPosition="left"
+                (onClick)="startEditDescription()"
+                class="edit-btn"
+              />
+            }
           }
         </div>
 
@@ -248,10 +256,11 @@
         <tr [class.row--editing]="isEditing(variant)">
           <td>
             <div
-              class="variantImgWrapper cursor-pointer"
+              class="variantImgWrapper"
+              [class.cursor-pointer]="authService.hasPermission(PermissionAction.PRODUCT_UPDATE)"
               style="position: relative; display: inline-block;"
-              (click)="openImageSelector(variant)"
-              (keydown.enter)="openImageSelector(variant)"
+              (click)="authService.hasPermission(PermissionAction.PRODUCT_UPDATE) ? openImageSelector(variant) : null"
+              (keydown.enter)="authService.hasPermission(PermissionAction.PRODUCT_UPDATE) ? openImageSelector(variant) : null"
               tabindex="0"
               role="button"
               pTooltip="Click to assign image"
@@ -264,9 +273,11 @@
                 onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
                 style="display: block;"
               />
-              <div class="variantImgOverlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; border-radius: inherit;">
-                <i class="pi pi-pencil text-white text-sm"></i>
-              </div>
+              @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+                <div class="variantImgOverlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; border-radius: inherit;">
+                  <i class="pi pi-pencil text-white text-sm"></i>
+                </div>
+              }
             </div>
           </td>
 
@@ -370,16 +381,18 @@
               />
             } @else {
               @if (product.defaultVariationId !== variant.id) {
-                <p-button
-                  icon="pi pi-star"
-                  severity="secondary"
-                  [rounded]="true"
-                  [text]="true"
-                  pTooltip="Set as Default"
-                  tooltipPosition="left"
-                  [loading]="settingDefaultVariation"
-                  (onClick)="setAsDefaultVariation(variant.id)"
-                />
+                @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+                  <p-button
+                    icon="pi pi-star"
+                    severity="secondary"
+                    [rounded]="true"
+                    [text]="true"
+                    pTooltip="Set as Default"
+                    tooltipPosition="left"
+                    [loading]="settingDefaultVariation"
+                    (onClick)="setAsDefaultVariation(variant.id)"
+                  />
+                }
               } @else {
                 <p-button
                   icon="pi pi-star-fill"
@@ -391,16 +404,18 @@
                   disabled
                 />
               }
-              <p-button
-                icon="pi pi-pencil"
-                [text]="true"
-                [plain]="true"
-                pTooltip="Edit Prices"
-                tooltipPosition="top"
-                (onClick)="startEdit(variant)"
-                class="row-action-btn"
-                [disabled]="editingVariationId !== null && !isEditing(variant)"
-              />
+              @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Edit Prices"
+                  tooltipPosition="top"
+                  (onClick)="startEdit(variant)"
+                  class="row-action-btn"
+                  [disabled]="editingVariationId !== null && !isEditing(variant)"
+                />
+              }
             }
           </td>
         </tr>
@@ -468,23 +483,25 @@
         >
       </div>
       <div style="display: flex; gap: 0.5rem; align-items: center">
-        <p-button
-          label="Select Policy"
-          severity="secondary"
-          [outlined]="true"
-          size="small"
-          type="button"
-          (onClick)="openReturnPolicyDialog()"
-          [disabled]="returnPolicyMode !== 'view'"
-        />
-        <p-button
-          label="Create New Policy"
-          severity="primary"
-          size="small"
-          type="button"
-          (onClick)="startCreatePolicy()"
-          [disabled]="returnPolicyMode !== 'view'"
-        />
+        @if (authService.hasPermission(PermissionAction.RETURN_POLICY_MANAGE)) {
+          <p-button
+            label="Select Policy"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            type="button"
+            (onClick)="openReturnPolicyDialog()"
+            [disabled]="returnPolicyMode !== 'view'"
+          />
+          <p-button
+            label="Create New Policy"
+            severity="primary"
+            size="small"
+            type="button"
+            (onClick)="startCreatePolicy()"
+            [disabled]="returnPolicyMode !== 'view'"
+          />
+        }
       </div>
     </div>
 
@@ -494,7 +511,7 @@
           <div style="flex: 1;">
             <span style="font-size: 1rem; color: #111827;">{{ product.returnPolicy?.name || 'No policy assigned' }}</span>
           </div>
-          @if (product.returnPolicy) {
+          @if (product.returnPolicy && authService.hasPermission(PermissionAction.RETURN_POLICY_MANAGE)) {
             <div style="display: flex; gap: 0.5rem;">
               <p-menu #policyMenu [model]="returnPolicyMenu" [popup]="true" appendTo="body" />
               <p-button

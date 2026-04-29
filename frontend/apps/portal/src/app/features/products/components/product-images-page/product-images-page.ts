@@ -6,7 +6,8 @@ import { TooltipModule } from 'primeng/tooltip';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ProductDetailStore } from '../../store/product-detail.store';
-import { ProductImage } from '@pentacore/models';
+import { ProductImage, PermissionAction } from '@pentacore/models';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-product-images-page',
@@ -20,6 +21,9 @@ export class ProductImagesPage {
   store = inject(ProductDetailStore);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  protected authService = inject(AuthService);
+
+  readonly PermissionAction = PermissionAction;
 
   isUploading = false;
 
