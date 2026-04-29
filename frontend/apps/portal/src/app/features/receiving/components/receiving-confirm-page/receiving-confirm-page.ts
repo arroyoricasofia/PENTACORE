@@ -15,6 +15,7 @@ import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
 import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
+import { AuthService } from '../../../../core/services/auth-service';
 import {
   InventoryOrder,
   InventoryOrderItem,
@@ -24,6 +25,7 @@ import {
   SupplyType,
   TransferOrder,
   Variation,
+  PermissionAction,
 } from '@pentacore/models';
 import { SelectFromInventoryModal, InventoryItem } from '../select-from-inventory-modal/select-from-inventory-modal';
 import {
@@ -123,7 +125,9 @@ export class ReceivingConfirmPage implements OnInit {
   private transferOrderApi = inject(TransferOrderApiService);
   private accountsApi = inject(AccountsApiService);
   private cdr = inject(ChangeDetectorRef);
+  protected authService = inject(AuthService);
 
+  readonly PermissionAction = PermissionAction;
   readonly OrderStatus = InventoryOrderStatus;
   readonly ReceivingType = ReceivingType;
 

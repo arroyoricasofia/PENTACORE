@@ -9,308 +9,319 @@
     <p>Receiving Details</p>
   </div>
 
-  @if (order) {
-    <div class="topSection">
-      <div class="requestCard">
-        <div class="cardTitle">Receive Request</div>
+  @if (order && !isLoading) {
+    @if (authService.hasWarehouseScope(order.warehouseId)) {
+      <div class="topSection">
+        <div class="requestCard">
+          <div class="cardTitle">Receive Request</div>
 
-        <div class="formRow">
-          <span class="formLabel">Type:</span>
-          <span class="formValue">{{ isPurchaseOrder ? 'Purchase Order' : 'Transfer Order' }}</span>
-        </div>
-
-        @if (!isPurchaseOrder) {
           <div class="formRow">
-            <span class="formLabel">Source:</span>
-            <span class="formValue">{{ order.source }}</span>
+            <span class="formLabel">Type:</span>
+            <span class="formValue">{{ isPurchaseOrder ? 'Purchase Order' : 'Transfer Order' }}</span>
           </div>
-        }
 
-        <div class="formRow">
-          <span class="formLabel">To Warehouse:</span>
-          <span class="formValue">{{ order.warehouseName || 'Unknown' }}</span>
-        </div>
-
-        <div class="formRow">
-          <span class="formLabel">Status:</span>
-          <span class="statusChip" [ngClass]="getStatusClass(order.status)">
-            {{ statusLabel }}
-          </span>
-        </div>
-
-        <div class="statsRow">
-          <div class="statGroup">
-            <span class="statLabel">Items</span>
-            <span class="statValue">{{ items.length }} Products</span>
-          </div>
-          <div class="statGroup">
-            <span class="statLabel">Units</span>
-            <span class="statValue">{{ totals.expected }} Units</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="detailsCard">
-        <div class="cardTitle">Order Details</div>
-
-        @if (editSubmitted && !isEditFormValid) {
-          <div class="validationBanner" role="alert" aria-live="assertive">
-            <i class="pi pi-exclamation-circle"></i>
-            <span>Please complete all required fields and item amounts before saving.</span>
-          </div>
-        }
-
-        <div class="detailsGrid">
-          @if (isPurchaseOrder) {
-            <div class="detailRow">
-              <span class="detailLabel">Proforma Invoice No:</span>
-              <div class="field-wrap w-full">
-                @if (isEditing) {
-                  <input
-                    pInputText
-                    [(ngModel)]="editableOrderName"
-                    (ngModelChange)="checkForChanges()"
-                    class="w-full"
-                    [disabled]="!canEditOrder"
-                    [class.ng-invalid]="isOrderNameInvalid()"
-                    [class.ng-dirty]="isOrderNameInvalid()"
-                    placeholder="Enter invoice number"
-                    aria-label="Proforma Invoice Number"
-                  />
-                  @if (isOrderNameInvalid()) {
-                    <span class="error-msg">Proforma Invoice Number is required</span>
-                  }
-                } @else {
-                  <span class="viewValue">{{ editableOrderName || 'N/A' }}</span>
-                }
-              </div>
-            </div>
-          } @else {
-            <div class="detailRow">
-              <span class="detailLabel">Source Warehouse:</span>
-              <div class="field-wrap w-full">
-                @if (isEditing) {
-                  <p-select
-                    [options]="warehouseSourceOptions"
-                    [(ngModel)]="editableSourceWarehouseId"
-                    (ngModelChange)="checkForChanges()"
-                    optionLabel="label"
-                    optionValue="value"
-                    [disabled]="!canEditOrder"
-                    [invalid]="isSourceInvalid()"
-                    class="detailSelect"
-                    placeholder="Select source warehouse"
-                    aria-label="Source Warehouse"
-                    appendTo="body"
-                  />
-                  @if (isSourceInvalid()) {
-                    <span class="error-msg">Source warehouse is required</span>
-                  }
-                } @else {
-                  <span class="viewValue">{{ order.source }}</span>
-                }
-              </div>
+          @if (!isPurchaseOrder) {
+            <div class="formRow">
+              <span class="formLabel">Source:</span>
+              <span class="formValue">{{ order.source }}</span>
             </div>
           }
 
-          <div class="detailRow">
-            <span class="detailLabel">Arrival Warehouse:</span>
-            <div class="field-wrap w-full">
-              <span class="viewValue">{{ order.warehouseName || 'Unknown' }}</span>
-            </div>
+          <div class="formRow">
+            <span class="formLabel">To Warehouse:</span>
+            <span class="formValue">{{ order.warehouseName || 'Unknown' }}</span>
           </div>
 
-          <div class="detailRow">
-            <span class="detailLabel">Expected date of Arrival:</span>
-            <div class="field-wrap w-full">
-              @if (isEditing) {
-                <p-datepicker
-                  [(ngModel)]="editableExpectedArrival"
-                  (ngModelChange)="checkForChanges()"
-                  [showIcon]="true"
-                  [iconDisplay]="'input'"
-                  [disabled]="!canEditOrder"
-                  [invalid]="isExpectedArrivalInvalid()"
-                  styleClass="arrivalDatepicker"
-                  placeholder="mm/dd/yyyy"
-                  aria-label="Expected date of Arrival"
-                  appendTo="body"
-                />
-                @if (isExpectedArrivalInvalid()) {
-                  <span class="error-msg">Expected arrival date is required</span>
+          <div class="formRow">
+            <span class="formLabel">Status:</span>
+            <span class="statusChip" [ngClass]="getStatusClass(order.status)">
+              {{ statusLabel }}
+            </span>
+          </div>
+
+          <div class="statsRow">
+            <div class="statGroup">
+              <span class="statLabel">Items</span>
+              <span class="statValue">{{ items.length }} Products</span>
+            </div>
+            <div class="statGroup">
+              <span class="statLabel">Units</span>
+              <span class="statValue">{{ totals.expected }} Units</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detailsCard">
+          <div class="cardTitle">Order Details</div>
+
+          @if (editSubmitted && !isEditFormValid) {
+            <div class="validationBanner" role="alert" aria-live="assertive">
+              <i class="pi pi-exclamation-circle"></i>
+              <span>Please complete all required fields and item amounts before saving.</span>
+            </div>
+          }
+
+          <div class="detailsGrid">
+            @if (isPurchaseOrder) {
+              <div class="detailRow">
+                <span class="detailLabel">Proforma Invoice No:</span>
+                <div class="field-wrap w-full">
+                  @if (isEditing) {
+                    <input
+                      pInputText
+                      [(ngModel)]="editableOrderName"
+                      (ngModelChange)="checkForChanges()"
+                      class="w-full"
+                      [disabled]="!canEditOrder"
+                      [class.ng-invalid]="isOrderNameInvalid()"
+                      [class.ng-dirty]="isOrderNameInvalid()"
+                      placeholder="Enter invoice number"
+                      aria-label="Proforma Invoice Number"
+                    />
+                    @if (isOrderNameInvalid()) {
+                      <span class="error-msg">Proforma Invoice Number is required</span>
+                    }
+                  } @else {
+                    <span class="viewValue">{{ editableOrderName || 'N/A' }}</span>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="detailRow">
+                <span class="detailLabel">Source Warehouse:</span>
+                <div class="field-wrap w-full">
+                  @if (isEditing) {
+                    <p-select
+                      [options]="warehouseSourceOptions"
+                      [(ngModel)]="editableSourceWarehouseId"
+                      (ngModelChange)="checkForChanges()"
+                      optionLabel="label"
+                      optionValue="value"
+                      [disabled]="!canEditOrder"
+                      [invalid]="isSourceInvalid()"
+                      class="detailSelect"
+                      placeholder="Select source warehouse"
+                      aria-label="Source Warehouse"
+                      appendTo="body"
+                    />
+                    @if (isSourceInvalid()) {
+                      <span class="error-msg">Source warehouse is required</span>
+                    }
+                  } @else {
+                    <span class="viewValue">{{ order.source }}</span>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="detailRow">
+              <span class="detailLabel">Arrival Warehouse:</span>
+              <div class="field-wrap w-full">
+                <span class="viewValue">{{ order.warehouseName || 'Unknown' }}</span>
+              </div>
+            </div>
+
+            <div class="detailRow">
+              <span class="detailLabel">Expected date of Arrival:</span>
+              <div class="field-wrap w-full">
+                @if (isEditing) {
+                  <p-datepicker
+                    [(ngModel)]="editableExpectedArrival"
+                    (ngModelChange)="checkForChanges()"
+                    [showIcon]="true"
+                    [iconDisplay]="'input'"
+                    [disabled]="!canEditOrder"
+                    [invalid]="isExpectedArrivalInvalid()"
+                    styleClass="arrivalDatepicker"
+                    placeholder="mm/dd/yyyy"
+                    aria-label="Expected date of Arrival"
+                    appendTo="body"
+                  />
+                  @if (isExpectedArrivalInvalid()) {
+                    <span class="error-msg">Expected arrival date is required</span>
+                  }
+                } @else {
+                  <span class="viewValue">{{ editableExpectedArrival | date: 'MM/dd/yyyy' }}</span>
                 }
-              } @else {
-                <span class="viewValue">{{ editableExpectedArrival | date: 'MM/dd/yyyy' }}</span>
-              }
+              </div>
             </div>
-          </div>
 
-          <div class="detailRow">
-            <span class="detailLabel">Note:</span>
-            <div class="field-wrap w-full">
-              @if (isEditing) {
-                <textarea
-                  pTextarea
-                  [(ngModel)]="editableNote"
-                  (ngModelChange)="checkForChanges()"
-                  rows="3"
-                  class="w-full"
-                  [disabled]="!canEditOrder"
-                  placeholder="Optional note..."
-                  aria-label="Order note"
-                ></textarea>
-              } @else {
-                <p class="viewValue noteText">{{ editableNote || 'No notes provided.' }}</p>
-              }
+            <div class="detailRow">
+              <span class="detailLabel">Note:</span>
+              <div class="field-wrap w-full">
+                @if (isEditing) {
+                  <textarea
+                    pTextarea
+                    [(ngModel)]="editableNote"
+                    (ngModelChange)="checkForChanges()"
+                    rows="3"
+                    class="w-full"
+                    [disabled]="!canEditOrder"
+                    placeholder="Optional note..."
+                    aria-label="Order note"
+                  ></textarea>
+                } @else {
+                  <p class="viewValue noteText">{{ editableNote || 'No notes provided.' }}</p>
+                }
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="itemsSection">
-      <div class="itemsHeader">
-        <span class="itemsTitle">Items</span>
-        @if (canEditOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+      <div class="itemsSection">
+        <div class="itemsHeader">
+          <span class="itemsTitle">Items</span>
+          @if (canEditOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+            <p-button
+              label="Choose item"
+              icon="pi pi-plus"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="onChooseItem()"
+            />
+          }
+        </div>
+
+        <table class="itemsTable">
+          <thead>
+            <tr class="tableHeaderRow">
+              <th class="colProduct">Product</th>
+              <th class="colAmount">{{ isPurchaseOrder ? 'Order Amount' : 'Transfer Amount' }}</th>
+              <th class="colSupply">Supply</th>
+              <th class="colUnit">Unit</th>
+              <th class="colActions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.id) {
+              <tr class="tableRow">
+                <td class="colProduct">
+                  <p class="itemName">{{ item.productName }}</p>
+                  <p class="itemVariant">{{ item.variant }}</p>
+                  <p class="itemSku">{{ item.sku }}</p>
+                </td>
+                <td class="colAmount">
+                  <div class="amount-field">
+                    @if (isEditing) {
+                      <p-inputnumber
+                        [(ngModel)]="item.amount"
+                        [showButtons]="true"
+                        [min]="0"
+                        [disabled]="!canEditOrder"
+                        (ngModelChange)="onExpectedChange()"
+                        inputStyleClass="amountInput"
+                        [invalid]="isAmountInvalid(item)"
+                        ariaLabel="Order amount"
+                      />
+                      @if (isAmountInvalid(item)) {
+                        <span class="error-msg">Amount must be greater than zero</span>
+                      }
+                    } @else {
+                      <span class="viewValue">{{ item.amount }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="colSupply">
+                  @if (isEditing) {
+                    <p-select
+                      [options]="supplyTypeOptions"
+                      [ngModel]="item.supplyType"
+                      (onChange)="onSupplyTypeChange(item, $event.value)"
+                      optionLabel="label"
+                      optionValue="value"
+                      [disabled]="!canEditOrder"
+                      class="supplySelect"
+                      size="small"
+                      aria-label="Supply type"
+                      appendTo="body"
+                    />
+                  } @else {
+                    <span class="viewValue">{{ getSupplyTypeLabel(item.supplyType) }}</span>
+                  }
+                </td>
+                <td class="colUnit">{{ item.unit }}</td>
+                <td class="colActions">
+                  @if (canEditOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+                    <p-button
+                      icon="pi pi-trash"
+                      [text]="true"
+                      severity="danger"
+                      size="small"
+                      (onClick)="removeItem(item.id)"
+                      ariaLabel="Remove item"
+                    />
+                  }
+                </td>
+              </tr>
+            }
+            @if (isItemsEmpty()) {
+              <tr class="chooseItemRow">
+                <td colspan="5">
+                  <span class="error-msg">At least one item is required</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="formFooter">
+        <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+
+        @if (canCancelOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
           <p-button
-            label="Choose item"
-            icon="pi pi-plus"
+            label="Cancel Order"
+            icon="pi pi-times"
+            severity="danger"
+            [outlined]="true"
+            [loading]="isCancellingOrder"
+            (onClick)="onCancelOrder()"
+          />
+        }
+
+        @if (!isEditing && order.status === OrderStatus.PENDING && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+          <p-button
+            label="Edit"
+            icon="pi pi-pencil"
             severity="secondary"
             [outlined]="true"
-            size="small"
-            (onClick)="onChooseItem()"
+            (onClick)="onEdit()"
+          />
+        }
+
+        @if (isEditing && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+          <p-button
+            label="Save"
+            [severity]="hasChanges ? 'success' : 'secondary'"
+            [outlined]="!hasChanges"
+            [loading]="isSavingEdits"
+            [disabled]="!hasChanges"
+            (onClick)="onSave()"
+          />
+        }
+        
+        
+        @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+          <p-button
+            label="Confirm Receipt"
+            severity="primary"
+            (onClick)="navigateToConfirm()"
+            class="confirmBtn"
           />
         }
       </div>
-
-      <table class="itemsTable">
-        <thead>
-          <tr class="tableHeaderRow">
-            <th class="colProduct">Product</th>
-            <th class="colAmount">{{ isPurchaseOrder ? 'Order Amount' : 'Transfer Amount' }}</th>
-            <th class="colSupply">Supply</th>
-            <th class="colUnit">Unit</th>
-            <th class="colActions"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of items; track item.id) {
-            <tr class="tableRow">
-              <td class="colProduct">
-                <p class="itemName">{{ item.productName }}</p>
-                <p class="itemVariant">{{ item.variant }}</p>
-                <p class="itemSku">{{ item.sku }}</p>
-              </td>
-              <td class="colAmount">
-                <div class="amount-field">
-                  @if (isEditing) {
-                    <p-inputnumber
-                      [(ngModel)]="item.amount"
-                      [showButtons]="true"
-                      [min]="0"
-                      [disabled]="!canEditOrder"
-                      (ngModelChange)="onExpectedChange()"
-                      inputStyleClass="amountInput"
-                      [invalid]="isAmountInvalid(item)"
-                      ariaLabel="Order amount"
-                    />
-                    @if (isAmountInvalid(item)) {
-                      <span class="error-msg">Amount must be greater than zero</span>
-                    }
-                  } @else {
-                    <span class="viewValue">{{ item.amount }}</span>
-                  }
-                </div>
-              </td>
-              <td class="colSupply">
-                @if (isEditing) {
-                  <p-select
-                    [options]="supplyTypeOptions"
-                    [ngModel]="item.supplyType"
-                    (onChange)="onSupplyTypeChange(item, $event.value)"
-                    optionLabel="label"
-                    optionValue="value"
-                    [disabled]="!canEditOrder"
-                    class="supplySelect"
-                    size="small"
-                    aria-label="Supply type"
-                    appendTo="body"
-                  />
-                } @else {
-                  <span class="viewValue">{{ getSupplyTypeLabel(item.supplyType) }}</span>
-                }
-              </td>
-              <td class="colUnit">{{ item.unit }}</td>
-              <td class="colActions">
-                @if (canEditOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
-                  <p-button
-                    icon="pi pi-trash"
-                    [text]="true"
-                    severity="danger"
-                    size="small"
-                    (onClick)="removeItem(item.id)"
-                    ariaLabel="Remove item"
-                  />
-                }
-              </td>
-            </tr>
-          }
-          @if (isItemsEmpty()) {
-            <tr class="chooseItemRow">
-              <td colspan="5">
-                <span class="error-msg">At least one item is required</span>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <div class="formFooter">
-      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-
-      @if (canCancelOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
-        <p-button
-          label="Cancel Order"
-          icon="pi pi-times"
-          severity="danger"
-          [outlined]="true"
-          [loading]="isCancellingOrder"
-          (onClick)="onCancelOrder()"
-        />
-      }
-
-      @if (!isEditing && order.status === OrderStatus.PENDING && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
-        <p-button
-          label="Edit"
-          icon="pi pi-pencil"
-          severity="secondary"
-          [outlined]="true"
-          (onClick)="onEdit()"
-        />
-      }
-
-      @if (isEditing && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
-        <p-button
-          label="Save"
-          [severity]="hasChanges ? 'success' : 'secondary'"
-          [outlined]="!hasChanges"
-          [loading]="isSavingEdits"
-          [disabled]="!hasChanges"
-          (onClick)="onSave()"
-        />
-      }
-      
-      
-      @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
-        <p-button
-          label="Confirm Receipt"
-          severity="primary"
-          (onClick)="navigateToConfirm()"
-          class="confirmBtn"
-        />
-      }
-    </div>
+    } @else {
+      <div class="restricted-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem; text-align: center;">
+        <i class="pi pi-lock" style="font-size: 4rem; color: var(--p-error-color)"></i>
+        <h2 style="margin: 0; font-weight: 600;">Access Restricted</h2>
+        <p style="color: var(--p-text-secondary-color); max-width: 400px;">
+          You do not have permission to access order details for the <strong>{{ order.warehouseName || 'assigned' }}</strong> warehouse.
+        </p>
+        <p-button label="Back to Receiving" icon="pi pi-arrow-left" (onClick)="navigateToReceive()" />
+      </div>
+    }
   } @else if (isLoading) {
     <div class="section">
       <p-skeleton width="100%" height="25rem" />
@@ -327,7 +338,7 @@
   }
 </div>
 
-@if (order) {
+@if (order && authService.hasWarehouseScope(order.warehouseId)) {
   <app-select-from-inventory-modal
     [visible]="showSelectFromInventoryModal"
     [warehouseId]="order.warehouseId"
