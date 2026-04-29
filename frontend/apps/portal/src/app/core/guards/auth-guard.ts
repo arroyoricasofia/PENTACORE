@@ -12,7 +12,7 @@ export const authGuard: CanActivateFn = () => {
   }
 
   const userType = auth.userType()
-  if (userType === UserType.EMPLOYEE || userType === UserType.ROOT) {
+  if (userType === UserType.EMPLOYEE || userType === UserType.ROOT || userType === UserType.SYSTEM_ADMIN) {
     return true
   }
 

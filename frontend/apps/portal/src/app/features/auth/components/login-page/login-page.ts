@@ -63,7 +63,7 @@ export class LoginPage implements OnInit {
     this.auth.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['dashboard']);
+        this.router.navigate(['/']);
       },
       error: (err) => {
         this.loading.set(false);
