@@ -7,14 +7,18 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { OrdersApiService } from '../../services/orders-api.service';
+import { OrdersApiService, CustomerOrderIndexRequestRaw } from '../../services/orders-api.service';
 import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+
+import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { SelectModule } from 'primeng/select';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-orders-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule, SkeletonModule, RouterModule],
+  imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule, SkeletonModule, RouterModule, PaginatorModule, SelectModule, FormsModule],
   providers: [ConfirmationService, MessageService],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
@@ -35,8 +39,21 @@ export class OrdersPage implements OnInit {
 
   currentPage = 1;
   lastPage = 1;
-  hasMoreOrders = false;
   totalItemsCount = 0;
+  rows = 10;
+
+  selectedStatus: CustomerOrderStatus | null = null;
+  statusOptions = [
+    { label: 'Pending Payment', value: CustomerOrderStatus.PENDING_PAYMENT },
+    { label: 'Pending', value: CustomerOrderStatus.PENDING },
+    { label: 'Awaiting Stock', value: CustomerOrderStatus.AWAITING_STOCK },
+    { label: 'In Transit', value: CustomerOrderStatus.IN_TRANSIT },
+    { label: 'Delivered', value: CustomerOrderStatus.DELIVERED },
+    { label: 'Completed', value: CustomerOrderStatus.COMPLETED },
+    { label: 'Cancelled', value: CustomerOrderStatus.CANCELLED },
+    { label: 'Returned', value: CustomerOrderStatus.RETURNED },
+    { label: 'For Return', value: CustomerOrderStatus.FOR_RETURN },
+  ];
 
   get totalCount(): number {
     return this.totalItemsCount || this.orders?.length || 0;
@@ -65,20 +82,19 @@ export class OrdersPage implements OnInit {
       this.loadingMore = true;
     }
 
-    this.ordersApi.getOrders({ page }).subscribe({
-      next: (response) => {
-        const newOrders = response.data || [];
+    const params: CustomerOrderIndexRequestRaw = { page };
+    if (this.selectedStatus) {
+      params.status = this.selectedStatus;
+    }
 
-        if (page === 1) {
-          this.orders = newOrders;
-        } else {
-          this.orders = [...this.orders, ...newOrders];
-        }
+    this.ordersApi.getOrders(params).subscribe({
+      next: (response) => {
+        this.orders = response.data || [];
 
         this.currentPage = response.meta.currentPage;
         this.lastPage = response.meta.lastPage;
         this.totalItemsCount = response.meta.total;
-        this.hasMoreOrders = this.currentPage < this.lastPage;
+        this.rows = response.meta.perPage || 10;
 
         this.loading = false;
         this.loadingMore = false;
@@ -99,10 +115,10 @@ export class OrdersPage implements OnInit {
     });
   }
 
-  onLoadMore() {
-    if (this.hasMoreOrders && !this.loadingMore) {
-      this.fetchOrders(this.currentPage + 1);
-    }
+  onPageChange(event: PaginatorState) {
+    const page = (event.page ?? 0) + 1; // PrimeNG is 0-indexed, API is 1-indexed
+    this.fetchOrders(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   getStatusBucket(
@@ -128,6 +144,7 @@ export class OrdersPage implements OnInit {
       case CustomerOrderStatus.PARTIALLY_COMPLETED:
         return 'Partially Completed';
       case CustomerOrderStatus.DELIVERED:
+        return 'Delivered';
       case CustomerOrderStatus.COMPLETED:
         return 'Received';
       case CustomerOrderStatus.CANCELLED:
@@ -147,6 +164,7 @@ export class OrdersPage implements OnInit {
   getStatusClass(label: string): string {
     const map: Record<string, string> = {
       'Received': 'received',
+      'Delivered': 'received',
       'For Payment Approval': 'pending-payment',
       'Pending': 'pending',
       'Awaiting Stock': 'awaiting-stock',
@@ -233,6 +251,10 @@ export class OrdersPage implements OnInit {
         });
       },
     });
+  }
+
+  onStatusChange() {
+    this.fetchOrders(1);
   }
 
   onFilter(): void {

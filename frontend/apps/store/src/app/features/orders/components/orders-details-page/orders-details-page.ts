@@ -139,11 +139,8 @@ export class OrdersDetailsPage implements OnInit {
   }
 
   onViewHistory() {
-    this.messageService.add({
-      severity: 'info',
-      summary: 'Transaction History',
-      detail: 'View Transaction History button is working!'
-    });
+    if (!this.order) return;
+    this.router.navigate(['/account/orders', this.order.id, 'transaction-history']);
   }
 
   navigateToPreviousPage() {

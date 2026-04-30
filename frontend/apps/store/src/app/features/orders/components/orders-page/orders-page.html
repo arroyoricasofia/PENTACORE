@@ -4,13 +4,18 @@
 <div class="page-wrapper">
   <div class="page-header">
     <h1 class="page-title">Order History {{ !loading ? '(' + totalCount + ')' : '' }}</h1>
-    <p-button
-      icon="pi pi-filter"
-      [text]="true"
-      [rounded]="true"
-      severity="secondary"
-      (onClick)="onFilter()"
-    />
+    <div class="filter-actions">
+      <p-select
+        [options]="statusOptions"
+        [(ngModel)]="selectedStatus"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Filter by Status"
+        [showClear]="true"
+        (onChange)="onStatusChange()"
+        styleClass="status-filter"
+      />
+    </div>
   </div>
 
   <div class="orders-list">
@@ -96,16 +101,16 @@
       </div>
     }
 
-    @if (hasMoreOrders) {
-      <div class="load-more-container animate-fade">
-        <p-button
-          label="Load More Orders"
-          [outlined]="true"
-          severity="secondary"
-          [rounded]="true"
-          [loading]="loadingMore"
-          (onClick)="onLoadMore()"
-          icon="pi pi-refresh"
+    @if (totalItemsCount > rows) {
+      <div class="pagination-container animate-fade">
+        <p-paginator
+          (onPageChange)="onPageChange($event)"
+          [first]="(currentPage - 1) * rows"
+          [rows]="rows"
+          [totalRecords]="totalItemsCount"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="Showing {first} to {last} of {totalRecords} orders"
+          [showFirstLastIcon]="false"
         />
       </div>
     }

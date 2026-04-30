@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import {CustomerOrder, CustomerOrderStatus, Meta} from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { CustomerOrderIndexRequestRaw } from '@pentacore/validators';
+export type { CustomerOrderIndexRequestRaw };
 import { createParams } from '../../../shared/utils/create-params';
 
 interface CustomerOrdersIndexResponse {

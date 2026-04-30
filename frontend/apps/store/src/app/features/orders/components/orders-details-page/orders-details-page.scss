@@ -2,12 +2,8 @@ $tablet-breakpoint: 768px;
 $mobile-breakpoint: 576px;
 
 .orders-container {
-  padding: 0.3rem;
-  max-width: 1300px;
   margin: 0 auto;
   color: var(--p-text-color);
-  background-color: var(--p-blue-50);
-  font-family: inherit;
 
   @media screen and (max-width: $tablet-breakpoint) {
     padding: 1rem;
