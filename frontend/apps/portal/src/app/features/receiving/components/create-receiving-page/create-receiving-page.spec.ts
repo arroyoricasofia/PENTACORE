@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 import { CreateReceivingPage } from './create-receiving-page';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
@@ -20,24 +20,16 @@ describe('CreateReceivingPage', () => {
 
   beforeEach(async () => {
     const mockWarehouseApi = {
-      getAll: () => of([]),
+      getAll: vi.fn(() => of([])),
     };
 
     const mockTransferOrderApi = {
       create: vi.fn(() => of({ id: 'to-1' })),
     };
-    transferCreateSpy = mockTransferOrderApi.create;
 
     const mockInventoryApi = {
-      get: () => of({ good: 10, semiDamaged: 0, damaged: 0, reserved: 0 }),
-    };
-
-    const mockMessageService = {
-      add: () => void 0,
-    };
-
-    const mockConfirmationService = {
-      confirm: (config: Confirmation) => config.accept?.(),
+      get: vi.fn(() => of({ good: 10, semiDamaged: 0, damaged: 0, reserved: 0 })),
+      getAll: vi.fn(() => of({ data: [], meta: {} })),
     };
 
     await TestBed.configureTestingModule({
@@ -48,8 +40,8 @@ describe('CreateReceivingPage', () => {
         { provide: WarehouseApiService, useValue: mockWarehouseApi },
         { provide: TransferOrderApiService, useValue: mockTransferOrderApi },
         { provide: InventoryApiService, useValue: mockInventoryApi },
-        { provide: MessageService, useValue: mockMessageService },
-        { provide: ConfirmationService, useValue: mockConfirmationService },
+        MessageService,
+        ConfirmationService,
         Title,
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -57,6 +49,15 @@ describe('CreateReceivingPage', () => {
 
     fixture = TestBed.createComponent(CreateReceivingPage);
     component = fixture.componentInstance;
+    
+    const confirmService = TestBed.inject(ConfirmationService);
+    vi.spyOn(confirmService, 'confirm').mockImplementation((config: Confirmation) => {
+      if (config.accept) config.accept();
+      return confirmService;
+    });
+
+    transferCreateSpy = mockTransferOrderApi.create as ReturnType<typeof vi.fn>;
+
     fixture.detectChanges();
   });
 

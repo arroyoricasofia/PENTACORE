@@ -80,3 +80,46 @@
     font-weight: 600;
   }
 }
+
+.inbox-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.inbox-icon {
+  font-size: 3rem;
+  color: var(--p-blue-600);
+  margin-bottom: 0.5rem;
+}
+
+.inbox-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+  color: #111827;
+}
+
+.inbox-desc {
+  font-size: 0.875rem;
+  color: #4b5563;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.toggle-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 0.25rem;
+  padding: 0;
+  text-decoration: underline;
+
+  &:hover {
+    color: #374151;
+  }
+}

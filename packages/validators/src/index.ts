@@ -207,3 +207,8 @@ export * from './payment_approvals/payment_approvals_decision_request.validator.
 
 // System Admin
 export * from './system_admin/create_system_admin.validator.js'
+
+// Two Factor
+export * from './two_factor/two_factor_challenge_request.validator.js'
+export * from './two_factor/two_factor_code_request.validator.js'
+export * from './two_factor/recovery_code.validator.js'

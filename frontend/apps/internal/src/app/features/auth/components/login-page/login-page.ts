@@ -1,13 +1,14 @@
-import {Component, inject, signal, OnInit} from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
-import {FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
-import {AuthService} from '../../../../core/services/auth-service';
-import {Message} from 'primeng/message';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AuthService } from '../../../../core/services/auth-service';
+import { AuthApiService } from '../../services/auth-api';
+import { Message } from 'primeng/message';
 import { Title } from '@angular/platform-browser';
-
+import { HttpErrorResponse } from '@angular/common/http';
 import { CheckboxModule } from 'primeng/checkbox';
 
 @Component({
@@ -28,10 +29,20 @@ export class LoginPage implements OnInit {
   private router = inject(Router);
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
+  private authApi = inject(AuthApiService);
   private title = inject(Title);
 
   loading = signal(false);
   serverError = signal<string | null>(null);
+
+  /** 'login' = show credentials form, 'check-inbox' = email sent, awaiting click */
+  view = signal<'login' | 'check-inbox'>('login');
+
+  /** Email of the user who needs to verify, retained for the resend button */
+  pendingEmail = signal<string | null>(null);
+
+  resending = signal(false);
+  resendSuccess = signal(false);
 
   form: FormGroup<{
     email: FormControl<string>;
@@ -63,20 +74,49 @@ export class LoginPage implements OnInit {
 
     const { email, password, rememberMe } = this.form.getRawValue();
     this.auth
-      .login({
-        email,
-        password,
-        rememberMe,
-      })
+      .login({ email, password, rememberMe })
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.loading.set(false);
-          this.router.navigate(['dashboard']);
+          if ('requiresEmailVerification' in res && res.requiresEmailVerification) {
+            this.pendingEmail.set(email);
+            this.view.set('check-inbox');
+          } else if ('requiresTwoFactor' in res && res.requiresTwoFactor) {
+            this.router.navigate(['two-factor']);
+          } else {
+            this.router.navigate(['dashboard']);
+          }
         },
-        error: (err) => {
+        error: (err: HttpErrorResponse) => {
           this.loading.set(false);
           this.serverError.set(err.error?.message || 'An error occurred, please try again');
         },
       });
+  }
+
+  onResend(): void {
+    const email = this.pendingEmail();
+    if (!email || this.resending()) return;
+
+    this.resending.set(true);
+    this.resendSuccess.set(false);
+    this.authApi.resendVerification(email).subscribe({
+      next: () => {
+        this.resending.set(false);
+        this.resendSuccess.set(true);
+      },
+      error: () => {
+        this.resending.set(false);
+        this.resendSuccess.set(true); // Silently succeed on frontend too
+      },
+    });
+  }
+
+  backToLogin(): void {
+    this.view.set('login');
+    this.pendingEmail.set(null);
+    this.resendSuccess.set(false);
+    this.serverError.set(null);
+    this.form.reset();
   }
 }

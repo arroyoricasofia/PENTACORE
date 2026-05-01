@@ -15,8 +15,8 @@ export class CartApiService {
     return this.http.get<CartItem[]>(this.baseUrl);
   }
 
-  addToCart(payload: AddCartItemsRequest): Observable<CartItem> {
-    return this.http.post<CartItem>(this.baseUrl, payload);
+  addToCart(payload: AddCartItemsRequest): Observable<void> {
+    return this.http.post<void>(this.baseUrl, payload);
   }
 
   increment(id: number): Observable<void> {

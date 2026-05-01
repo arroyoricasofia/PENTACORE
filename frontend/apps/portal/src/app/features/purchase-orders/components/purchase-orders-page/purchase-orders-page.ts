@@ -2,7 +2,7 @@ import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
@@ -44,8 +44,10 @@ interface StatusTab {
 export class PurchaseOrdersPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private apiService = inject(PurchaseRequisitionsApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private messageService = inject(MessageService);
   protected authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
@@ -74,6 +76,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     this.titleService.setTitle('Purchase Orders | Pentacore');
     this.loadWarehouses();
     this.loadData();
+    this.showRouteToast();
   }
 
   ngOnDestroy(): void {
@@ -226,5 +229,41 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     this.first = newFirst;
     this.pageSize = newPageSize;
     this.loadData();
+  }
+
+  private showRouteToast(): void {
+    const toast = this.route.snapshot.queryParamMap.get('toast');
+    const messages: Record<string, { severity: 'success' | 'info'; summary: string; detail: string }> = {
+      'requisition-created': {
+        severity: 'success',
+        summary: 'Requisition Created',
+        detail: 'The purchase requisition was created successfully.',
+      },
+      'purchase-order-created': {
+        severity: 'success',
+        summary: 'Purchase Order Created',
+        detail: 'The purchase order was created successfully.',
+      },
+      'requisition-cancelled': {
+        severity: 'info',
+        summary: 'Requisition Cancelled',
+        detail: 'The requisition was cancelled successfully.',
+      },
+    };
+
+    if (!toast || !messages[toast]) {
+      return;
+    }
+
+    this.messageService.add({
+      ...messages[toast],
+      life: 4000,
+    });
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {},
+      replaceUrl: true,
+    });
   }
 }

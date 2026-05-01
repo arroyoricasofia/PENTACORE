@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EditPasswordModal } from './edit-password-modal';
 import { AuthService } from '../../../../core/services/auth-service';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { vi } from 'vitest';
 
 describe('EditPasswordModal', () => {
@@ -15,6 +15,7 @@ describe('EditPasswordModal', () => {
       providers: [
         { provide: AuthService, useValue: { changePassword: vi.fn() } },
         MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

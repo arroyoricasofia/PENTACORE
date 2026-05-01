@@ -526,32 +526,16 @@ export class ReceivingDetailsPage implements OnInit {
 
   onCancel(): void {
     if (this.isEditing && this.initialData) {
-      // Revert changes
-      this.editableOrderName = this.initialData.name;
-      this.editableSourceWarehouseId = this.initialData.sourceWarehouseId;
-      this.editableExpectedArrival = this.initialData.expectedArrival ? new Date(this.initialData.expectedArrival.getTime()) : null;
-      this.editableNote = this.initialData.note;
-
-      // Deep clone items back
-      this.items = this.initialData.items.map((i) => {
-        const originalItem = this.items.find(existing => existing.variationId === i.variationId);
-        return {
-          id: originalItem?.id || `restored-${i.variationId}`,
-          itemId: originalItem?.itemId || -1,
-          variationId: i.variationId,
-          productName: originalItem?.productName || 'Unknown',
-          variant: originalItem?.variant || 'Unknown',
-          sku: originalItem?.sku || 'N/A',
-          unit: originalItem?.unit || 'Units',
-          amount: i.amount,
-          supplyType: i.supplyType
-        };
+      this.confirmationService.confirm({
+        header: 'Discard Changes',
+        message: 'Cancel editing and discard all unsaved order changes?',
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: 'Discard Changes',
+        rejectLabel: 'Keep Editing',
+        acceptButtonStyleClass: 'p-button-danger',
+        rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+        accept: () => this.restoreInitialData(),
       });
-
-      this.isEditing = false;
-      this.hasChanges = false;
-      this.editSubmitted = false;
-      this.recalcTotals();
     } else {
       this.router.navigate(['/receiving']);
     }
@@ -573,54 +557,15 @@ export class ReceivingDetailsPage implements OnInit {
       return;
     }
 
-    this.isSavingEdits = true;
-
-    const itemsRequest = {
-      items: this.items.map((item) => ({
-        variationId: item.variationId,
-        amount: item.amount,
-        supply: item.supplyType,
-      })),
-    };
-
-    const request$: Observable<unknown> = this.isPurchaseOrder
-      ? forkJoin([
-          this.inventoryOrderApi.updatePurchaseOrder(this.order.id, {
-            name: this.editableOrderName.trim(),
-            expectedDeliveryDate: this.editableExpectedArrival!,
-            note: this.editableNote.trim() || undefined,
-          }),
-          this.inventoryOrderApi.updatePurchaseOrderItems(this.order.id, itemsRequest),
-        ])
-      : forkJoin([
-          this.inventoryOrderApi.updateTransferOrderDetails(this.order.id, {
-            fromWarehouseId: this.editableSourceWarehouseId,
-            expectedDeliveryDate: this.editableExpectedArrival!,
-            note: this.editableNote.trim() || undefined,
-          }),
-          this.inventoryOrderApi.updateTransferOrderItems(this.order.id, itemsRequest),
-        ]);
-
-    request$.subscribe({
-      next: () => {
-        this.isSavingEdits = false;
-        this.editSubmitted = false;
-        this.isEditing = false;
-        this.hasChanges = false;
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Saved',
-          detail: 'Order details and items were updated successfully.',
-        });
-
-        if (this.orderId) {
-          this.loadOrder(this.orderId);
-        }
-      },
-      error: (err) => {
-        this.isSavingEdits = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'Failed to save updates.' });
-      },
+    this.confirmationService.confirm({
+      header: 'Confirm Order Update',
+      message: 'Save the changes to this receiving order and its items?',
+      icon: 'pi pi-save',
+      acceptLabel: 'Save Changes',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.submitOrderUpdates(),
     });
   }
 
@@ -684,6 +629,99 @@ export class ReceivingDetailsPage implements OnInit {
       case ReceivingStatus.MIXED: return 'Mixed';
       default: return status;
     }
+  }
+
+  private restoreInitialData(): void {
+    if (!this.initialData) {
+      return;
+    }
+
+    this.editableOrderName = this.initialData.name;
+    this.editableSourceWarehouseId = this.initialData.sourceWarehouseId;
+    this.editableExpectedArrival = this.initialData.expectedArrival
+      ? new Date(this.initialData.expectedArrival.getTime())
+      : null;
+    this.editableNote = this.initialData.note;
+
+    this.items = this.initialData.items.map((item) => {
+      const originalItem = this.items.find((existing) => existing.variationId === item.variationId);
+      return {
+        id: originalItem?.id || `restored-${item.variationId}`,
+        itemId: originalItem?.itemId || -1,
+        variationId: item.variationId,
+        productName: originalItem?.productName || 'Unknown',
+        variant: originalItem?.variant || 'Unknown',
+        sku: originalItem?.sku || 'N/A',
+        unit: originalItem?.unit || 'Units',
+        amount: item.amount,
+        supplyType: item.supplyType,
+      };
+    });
+
+    this.isEditing = false;
+    this.hasChanges = false;
+    this.editSubmitted = false;
+    this.recalcTotals();
+  }
+
+  private submitOrderUpdates(): void {
+    if (!this.order || !this.editableExpectedArrival) {
+      return;
+    }
+
+    this.isSavingEdits = true;
+
+    const itemsRequest = {
+      items: this.items.map((item) => ({
+        variationId: item.variationId,
+        amount: item.amount,
+        supply: item.supplyType,
+      })),
+    };
+
+    const request$: Observable<unknown> = this.isPurchaseOrder
+      ? forkJoin([
+          this.inventoryOrderApi.updatePurchaseOrder(this.order.id, {
+            name: this.editableOrderName.trim(),
+            expectedDeliveryDate: this.editableExpectedArrival,
+            note: this.editableNote.trim() || undefined,
+          }),
+          this.inventoryOrderApi.updatePurchaseOrderItems(this.order.id, itemsRequest),
+        ])
+      : forkJoin([
+          this.inventoryOrderApi.updateTransferOrderDetails(this.order.id, {
+            fromWarehouseId: this.editableSourceWarehouseId,
+            expectedDeliveryDate: this.editableExpectedArrival,
+            note: this.editableNote.trim() || undefined,
+          }),
+          this.inventoryOrderApi.updateTransferOrderItems(this.order.id, itemsRequest),
+        ]);
+
+    request$.subscribe({
+      next: () => {
+        this.isSavingEdits = false;
+        this.editSubmitted = false;
+        this.isEditing = false;
+        this.hasChanges = false;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Saved',
+          detail: 'Order details and items were updated successfully.',
+        });
+
+        if (this.orderId) {
+          this.loadOrder(this.orderId);
+        }
+      },
+      error: (err) => {
+        this.isSavingEdits = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err?.error?.message || 'Failed to save updates.',
+        });
+      },
+    });
   }
 }
 

@@ -25,11 +25,13 @@ tasks:
     command: 'pnpm exec ng'
 
   build:
-    command: 'pnpm exec ng build internal'
+    command: 'pnpm exec ng build internal --configuration=production'
     deps:
       - 'models:build'
       - 'utils:build'
       - 'validators:build'
+    inputs:
+      - src/**/*
 
   start:
     command: 'pnpm exec ng serve internal'

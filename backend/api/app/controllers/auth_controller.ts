@@ -5,6 +5,8 @@ import {
   ChangePasswordRequestSchema,
   LoginRequestSchema,
   RegisterRequestSchema,
+  twoFactorChallengeSchema,
+  twoFactorCodeSchema,
 } from '@pentacore/validators'
 import { inject } from '@adonisjs/core'
 import { AuthService } from '#services/auth_service'
@@ -13,10 +15,14 @@ import { PROVIDER, UserType } from '@pentacore/models'
 import env from '#start/env'
 import { getNames, getRefreshToken } from '#helpers/providers_helper'
 import { parseError } from '#helpers/error_narrowing'
+import TwoFactorService from '#services/two_factor_service'
 
 @inject()
 export default class AuthController {
-  constructor(protected users: AuthService) {}
+  constructor(
+    protected users: AuthService,
+    protected twoFactor: TwoFactorService
+  ) {}
   async register({ logger, request, response, auth }: HttpContext) {
     logger.trace('Registering a new user', { request: request.body() })
     const validateRequest = RegisterRequestSchema.safeParse(request.body())
@@ -63,7 +69,7 @@ export default class AuthController {
     })
   }
 
-  async customerLogin({ logger, request, response, auth }: HttpContext) {
+  async customerLogin({ logger, request, response, auth, session }: HttpContext) {
     logger.info('logging in customer', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -81,7 +87,11 @@ export default class AuthController {
         validateRequest.data.password
       )
 
-      if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.ROOT) {
+      if (
+        user.userType !== UserType.CUSTOMER &&
+        user.userType !== UserType.ROOT &&
+        user.userType !== UserType.SYSTEM_ADMIN
+      ) {
         logger.warn('Invalid customer login, employee tried to log in', {
           email: validateRequest.data.email,
         })
@@ -91,6 +101,12 @@ export default class AuthController {
         })
       }
 
+      if (user.isTwoFactorEnabled) {
+        session.put('two_factor_user_id', user.id)
+        return response.ok({ requiresTwoFactor: true })
+      }
+
+      session.forget('two_factor_user_id')
       await auth.use('web').login(user, validateRequest.data.rememberMe)
       await user.load('customerProfile', (profile) => {
         profile.preload('shippingAddress')
@@ -122,7 +138,7 @@ export default class AuthController {
     }
   }
 
-  async rootLogin({ logger, request, response, auth }: HttpContext) {
+  async rootLogin({ logger, request, response, auth, session }: HttpContext) {
     logger.info('logging in root administrator', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -148,6 +164,12 @@ export default class AuthController {
         })
       }
 
+      if (user.isTwoFactorEnabled) {
+        session.put('two_factor_user_id', user.id)
+        return response.ok({ requiresTwoFactor: true })
+      }
+
+      session.forget('two_factor_user_id')
       await auth.use('web').login(user, validateRequest.data.rememberMe)
       await user.load('roles', (role) => {
         role.preload('permissions')
@@ -172,7 +194,7 @@ export default class AuthController {
     }
   }
 
-  async employeeLogin({ logger, request, response, auth }: HttpContext) {
+  async employeeLogin({ logger, request, response, auth, session }: HttpContext) {
     logger.info('logging in employee', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -204,13 +226,37 @@ export default class AuthController {
 
       logger.info('User authenticated', { email: user.email, userType: user.userType })
 
-      if (user.userType !== UserType.EMPLOYEE && user.userType !== UserType.ROOT) {
+      if (
+        user.userType !== UserType.EMPLOYEE &&
+        user.userType !== UserType.ROOT &&
+        user.userType !== UserType.SYSTEM_ADMIN
+      ) {
         logger.warn('Invalid employee login type', { email: user.email, actualType: user.userType })
         return response.badRequest({
           message: `This user is a ${user.userType}. Only employees can log in here.`,
         })
       }
 
+      // Block unverified employees — ROOT and SYSTEM_ADMIN are exempt
+      if (user.userType === UserType.EMPLOYEE && !user.isEmailVerified) {
+        logger.warn('Employee login blocked — email not verified', { email: user.email })
+        const frontendUrl =
+          (request.input('frontendUrl') as string) ||
+          env.get('EMPLOYEE_FRONTEND_URL', env.get('FRONTEND_URL'))
+        try {
+          await this.users.sendVerificationEmail(user, frontendUrl)
+        } catch (e) {
+          logger.error('Failed to send verification email', e)
+        }
+        return response.ok({ requiresEmailVerification: true })
+      }
+
+      if (user.isTwoFactorEnabled) {
+        session.put('two_factor_user_id', user.id)
+        return response.ok({ requiresTwoFactor: true })
+      }
+
+      session.forget('two_factor_user_id')
       await auth.use('web').login(user, validateRequest.data.rememberMe)
       await user.load('roles', (role) => {
         role.preload('permissions')
@@ -469,5 +515,174 @@ export default class AuthController {
     await this.users.restore(validateId.data)
     logger.info('successfully restored user', validateId.data)
     return response.noContent()
+  }
+
+  async verifyEmail({ request, response }: HttpContext) {
+    const token = (request.qs().token as string) || request.input('token')
+
+    if (!token) {
+      return response.badRequest({ message: 'Token is required' })
+    }
+
+    try {
+      await this.users.verifyEmail(token)
+      return response.ok({ message: 'Email verified successfully.' })
+    } catch (error) {
+      const parsedError = parseError(error)
+      if (parsedError.code === '410' || parsedError.message.includes('expired')) {
+        return response.gone({
+          message: 'Verification token has expired. Please request a new one.',
+        })
+      }
+      return response.badRequest({ message: parsedError.message })
+    }
+  }
+
+  async sendVerificationEmail({ logger, auth, request, response }: HttpContext) {
+    const user = auth.use('web').getUserOrFail()
+
+    if (user.isEmailVerified) {
+      return response.badRequest({ message: 'Email is already verified.' })
+    }
+
+    const frontendUrl = (request.input('frontendUrl') as string) || env.get('FRONTEND_URL')
+    logger.info('Sending verification email for authenticated user', { email: user.email })
+    await this.users.sendVerificationEmail(user, frontendUrl)
+    return response.noContent()
+  }
+
+  async resendVerificationEmail({ logger, request, response }: HttpContext) {
+    const email = request.input('email') as string
+
+    if (!email) {
+      return response.badRequest({ message: 'Email is required' })
+    }
+
+    const user = await User.findBy('email', email)
+
+    // Silently succeed if user not found — prevents email enumeration
+    if (!user || user.isEmailVerified) {
+      logger.info('Resend verification: user not found or already verified', { email })
+      return response.noContent()
+    }
+
+    if (user.userType === UserType.CUSTOMER) {
+      return response.badRequest({ message: 'Customers must log in to resend verification.' })
+    }
+
+    const frontendUrl =
+      (request.input('frontendUrl') as string) ||
+      env.get('EMPLOYEE_FRONTEND_URL', env.get('FRONTEND_URL'))
+    logger.info('Resending verification email', { email })
+    try {
+      await this.users.sendVerificationEmail(user, frontendUrl)
+    } catch (e) {
+      logger.error('Failed to resend verification email', e)
+    }
+    return response.noContent()
+  }
+
+  async twoFactorChallenge({ logger, request, response, auth, session }: HttpContext) {
+    const userId = session.get('two_factor_user_id')
+    if (!userId)
+      return response.unauthorized({ message: 'No pending two-factor authentication session.' })
+
+    const validateRequest = twoFactorChallengeSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid 2FA challenge request', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const { code, recoveryCode } = validateRequest.data
+    const user = await User.findOrFail(userId)
+
+    let isValid = false
+
+    if (recoveryCode) {
+      isValid = await this.twoFactor.verifyRecoveryCode(user, recoveryCode)
+    } else if (code) {
+      isValid = await this.twoFactor.verify(user, code)
+    }
+
+    if (!isValid) {
+      return response.badRequest({ message: 'Invalid code. Please try again.' })
+    }
+
+    session.forget('two_factor_user_id')
+    await auth.use('web').login(user)
+
+    // Load relations and build the same response shape as the standard login endpoints
+    if (user.userType === UserType.CUSTOMER) {
+      await user.load('customerProfile', (profile) => {
+        profile.preload('shippingAddress')
+        profile.preload('billingAddress')
+      })
+    }
+
+    await user.load('roles', (role) => {
+      role.preload('permissions')
+    })
+    await user.load('warehouses')
+
+    user.lastLoginAt = DateTime.now()
+    await user.save()
+
+    logger.info(`User ${user.normalizedUsername} completed 2FA and logged in`)
+    const accessContext = await AuthService.getAccessContext(user.id, user.userType)
+    return response.ok({ message: 'User logged in successfully', user, accessContext })
+  }
+
+  async twoFactorSetup({ auth, session, response }: HttpContext) {
+    const user = auth.use('web').getUserOrFail()
+    const { secret, qrCodeDataUrl } = await this.twoFactor.generateSetupData(user)
+
+    // Hold the unconfirmed secret in session until they confirm
+    session.put('two_factor_pending_secret', secret)
+
+    return response.ok({ qrCodeDataUrl })
+  }
+
+  async twoFactorConfirm({ logger, auth, request, session, response }: HttpContext) {
+    const user = auth.use('web').getUserOrFail()
+    const validateRequest = twoFactorCodeSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid ', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const { code } = validateRequest.data
+
+    const secret = session.get('two_factor_pending_secret')
+    if (!secret) return response.badRequest({ message: 'No pending 2FA setup found.' })
+
+    try {
+      const recoveryCodes = await this.twoFactor.confirmSetup(user, secret, code)
+      session.forget('two_factor_pending_secret')
+
+      return response.ok({ recoveryCodes })
+    } catch {
+      return response.badRequest({ message: 'Invalid code. Please scan the QR code again.' })
+    }
+  }
+
+  async twoFactorDisable({ logger, auth, request, response }: HttpContext) {
+    const user = auth.use('web').getUserOrFail()
+    const validateRequest = twoFactorCodeSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid ', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const { code } = validateRequest.data
+
+    if (!(await this.twoFactor.verify(user, code))) {
+      return response.badRequest({ message: 'Invalid code.' })
+    }
+
+    await this.twoFactor.disable(user)
+    return response.ok({ message: '2FA has been disabled.' })
   }
 }

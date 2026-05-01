@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { GuestHeader } from './guest-header';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('GuestHeader', () => {
   let component: GuestHeader;
@@ -9,7 +10,7 @@ describe('GuestHeader', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GuestHeader],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), MessageService, ConfirmationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(GuestHeader);

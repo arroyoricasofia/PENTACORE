@@ -8,56 +8,89 @@
   </div>
 
   <div class="loginContainer">
-    <form [formGroup]="form" (ngSubmit)="onLogin()">
-      <div class="loginField">
-        <label for="email">Email</label>
-        <input
-          id="email"
-          pInputText
-          formControlName="email"
-          type="email"
-          class="w-full"
-          [class.ng-invalid]="emailControl.invalid && emailControl.touched"
-        />
-        @if (emailControl.touched && emailControl.hasError('required')) {
-          <p-message severity="error" size="small" variant="simple" text="Email is required" />
-        } @else if (emailControl.touched && emailControl.hasError('email')) {
-          <p-message
-            severity="error"
-            size="small"
-            variant="simple"
-            text="Enter a valid email address"
+    @if (view() === 'login') {
+      <form [formGroup]="form" (ngSubmit)="onLogin()">
+        <div class="loginField">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            pInputText
+            formControlName="email"
+            type="email"
+            class="w-full"
+            [class.ng-invalid]="emailControl.invalid && emailControl.touched"
           />
-        }
-      </div>
-
-      <div class="loginField">
-        <label for="password">Password</label>
-        <p-password
-          id="password"
-          formControlName="password"
-          [feedback]="false"
-          [toggleMask]="true"
-          styleClass="w-full"
-          inputStyleClass="w-full"
-          [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
-        />
-        <div class="rememberMeRow">
-          <p-checkbox
-            inputId="remember-me"
-            name="rememberMe"
-            [binary]="true"
-            formControlName="rememberMe"
-          />
-          <label for="remember-me">Remember me</label>
+          @if (emailControl.touched && emailControl.hasError('required')) {
+            <p-message severity="error" size="small" variant="simple" text="Email is required" />
+          } @else if (emailControl.touched && emailControl.hasError('email')) {
+            <p-message
+              severity="error"
+              size="small"
+              variant="simple"
+              text="Enter a valid email address"
+            />
+          }
         </div>
-        @if (serverError()) {
-          <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
-        }
-      </div>
 
-      <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()"
-                [disabled]="loading()" styleClass="login-btn" />
-    </form>
+        <div class="loginField">
+          <label for="password">Password</label>
+          <p-password
+            id="password"
+            formControlName="password"
+            [feedback]="false"
+            [toggleMask]="true"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+            [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
+          />
+          <div class="rememberMeRow">
+            <p-checkbox
+              inputId="remember-me"
+              name="rememberMe"
+              [binary]="true"
+              formControlName="rememberMe"
+            />
+            <label for="remember-me">Remember me</label>
+          </div>
+          @if (serverError()) {
+            <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
+          }
+        </div>
+
+        <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()"
+                  [disabled]="loading()" styleClass="login-btn" />
+      </form>
+    } @else {
+      <!-- Check inbox view -->
+      <div class="inbox-view" role="status">
+        <i class="pi pi-envelope inbox-icon" aria-hidden="true"></i>
+        <h2 class="inbox-title">Check your email</h2>
+        <p class="inbox-desc">
+          We sent a verification link to<br />
+          <strong>{{ pendingEmail() }}</strong>
+        </p>
+        <p class="inbox-desc">
+          Click the link in the email to verify your account before logging in.
+        </p>
+
+        @if (resendSuccess()) {
+          <p-message severity="success" size="small" variant="simple" text="Verification email re-sent. Please check your inbox." />
+        }
+
+        <p-button
+          label="Resend verification email"
+          severity="secondary"
+          [rounded]="true"
+          [loading]="resending()"
+          [disabled]="resending() || resendSuccess()"
+          styleClass="login-btn"
+          (onClick)="onResend()"
+        />
+
+        <button type="button" class="toggle-btn" (click)="backToLogin()">
+          ← Back to login
+        </button>
+      </div>
+    }
   </div>
 </div>

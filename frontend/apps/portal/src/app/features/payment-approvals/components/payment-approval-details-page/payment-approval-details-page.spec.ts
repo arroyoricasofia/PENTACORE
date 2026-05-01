@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { PaymentApprovalsApiService } from '../../services/payment-approvals.api';
 import { PaymentApprovalDetailsPage } from './payment-approval-details-page';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('PaymentApprovalDetailsPage', () => {
   let component: PaymentApprovalDetailsPage;
@@ -20,6 +21,8 @@ describe('PaymentApprovalDetailsPage', () => {
             decide: () => of({ data: {} }),
           },
         },
+        MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

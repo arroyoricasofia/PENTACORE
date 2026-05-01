@@ -4,7 +4,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { signal } from '@angular/core';
 import { User } from '@pentacore/models';
 import { vi } from 'vitest';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { Title } from '@angular/platform-browser';
 
 describe('UserPage', () => {
@@ -23,6 +23,7 @@ describe('UserPage', () => {
           },
         },
         MessageService,
+        ConfirmationService,
         Title,
       ],
     }).compileComponents();

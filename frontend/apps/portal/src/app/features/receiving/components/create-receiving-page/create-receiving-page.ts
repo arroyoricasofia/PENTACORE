@@ -82,7 +82,7 @@ interface ReceiveItem {
     SelectFromNeededModal,
     SelectFromInventoryModal,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [],
   templateUrl: './create-receiving-page.html',
   styleUrl: './create-receiving-page.scss',
 })
@@ -499,6 +499,32 @@ export class CreateReceivingPage implements OnInit {
       return;
     }
 
+    this.confirmationService.confirm({
+      header: 'Confirm Transfer Order',
+      message: 'Create this receiving transfer order with the selected warehouse, source, and items?',
+      icon: 'pi pi-truck',
+      acceptLabel: 'Create Order',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.submitTransferOrder(),
+    });
+  }
+
+  navigateToReceiveDetails(): void {
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to cancel? All unsaved changes will be lost.',
+      header: 'Discard Changes',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, discard',
+      rejectLabel: 'Keep editing',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.router.navigate(['/receiving']),
+    });
+  }
+
+  private submitTransferOrder(): void {
     this.isSubmitting = true;
 
     const itemsPayload = this.items.map(item => ({
@@ -537,19 +563,6 @@ export class CreateReceivingPage implements OnInit {
           detail: error.error?.message || 'Failed to create transfer order.',
         });
       },
-    });
-  }
-
-  navigateToReceiveDetails(): void {
-    this.confirmationService.confirm({
-      message: 'Are you sure you want to cancel? All unsaved changes will be lost.',
-      header: 'Discard Changes',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Yes, discard',
-      rejectLabel: 'Keep editing',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['/receiving']),
     });
   }
 }

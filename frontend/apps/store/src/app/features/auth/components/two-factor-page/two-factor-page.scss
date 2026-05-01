@@ -1,0 +1,16 @@
+@use '../login-page/login-page.scss';
+
+.otp-input {
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-weight: 600;
+  font-size: 1.25rem !important;
+}
+
+.recovery-input {
+  font-size: 1.125rem !important;
+}
+
+.login-link a {
+  cursor: pointer;
+}

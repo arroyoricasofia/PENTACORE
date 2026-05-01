@@ -14,6 +14,10 @@ export const InventoryIndexRequestSchemaRaw = z.object({
     date: z.coerce.date().optional(),
     page_size: z.coerce.number().int().positive().max(100).default(20),
     warehouse_id: InventoryWarehouseScopeSchema,
+    include_all: z
+      .preprocess((val) => val === 'true' || val === true || val === 1 || val === '1', z.boolean())
+      .optional()
+      .default(false),
 })
 
 export const InventoryIndexRequestSchema = InventoryIndexRequestSchemaRaw.transform((data) => ({
@@ -27,6 +31,7 @@ export const InventoryIndexRequestSchema = InventoryIndexRequestSchemaRaw.transf
     date: data.date,
     pageSize: data.page_size,
     warehouseId: data.warehouse_id,
+    includeAll: data.include_all,
 }))
 
 export type InventoryIndexRequestRaw = z.infer<typeof InventoryIndexRequestSchemaRaw>

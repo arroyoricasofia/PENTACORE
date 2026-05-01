@@ -9,6 +9,7 @@ import { CategoriesApiService } from '../../../../categories/services/categories
 import { of } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { vi } from 'vitest';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('CreateCouponsPage', () => {
   let component: CreateCouponsPage;
@@ -39,6 +40,8 @@ describe('CreateCouponsPage', () => {
             },
           },
         },
+        MessageService,
+        ConfirmationService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

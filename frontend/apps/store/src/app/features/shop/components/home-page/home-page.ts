@@ -11,6 +11,7 @@ import { ShopCategoryApi } from '../../services/shop-category-api';
 import { ShopApi } from '../../services/shop-api';
 import { Category, SubCategory, Product, ProductType } from '@pentacore/models';
 import { SkeletonModule } from 'primeng/skeleton';
+import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { ChooseOptionsModal, DirectCheckoutItem } from '../choose-options-modal/choose-options-modal';
 import { ShopFooter } from '../shop-page/shop-footer';
@@ -43,6 +44,7 @@ export class HomePage implements OnInit {
   private shopApi = inject(ShopApi);
   skeletonItems = Array(5).fill(0);
   readonly ProductType = ProductType;
+  private messageService = inject(MessageService);
 
   isCategoryDropdownOpen = false;
 
@@ -73,7 +75,13 @@ export class HomePage implements OnInit {
       next: (categories) => {
         this.categories.set(categories);
       },
-      error: (err) => console.error('Error loading categories:', err)
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Categories Unavailable',
+          detail: 'Unable to load product categories right now. Please try again.',
+        });
+      }
     });
   }
 
@@ -103,7 +111,13 @@ export class HomePage implements OnInit {
         this.selectedProduct.set(fullProduct);
         this.isModalVisible.set(true);
       },
-      error: (err) => console.error('Error loading product details:', err),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Product Unavailable',
+          detail: 'Unable to load the selected product details right now.',
+        });
+      },
     });
   }
 

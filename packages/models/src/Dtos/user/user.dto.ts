@@ -24,6 +24,7 @@ export interface User {
     contactNo: string | null
     warehouseScope: WarehouseScope | null
     isActive: boolean
+    isTwoFactorEnabled: boolean
     lastLoginAt: string | null
     createdAt: string | null
     updatedAt: string | null

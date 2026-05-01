@@ -173,6 +173,10 @@ export default class PurchaseOrdersController {
       return response.ok({ message: 'Purchase order confirmed successfully' })
     } catch (error) {
       logger.error('Error confirming purchase order', error)
+      const message = error instanceof Error ? error.message : String(error)
+      if (message.startsWith('Insufficient')) {
+        return response.status(422).send({ message })
+      }
       return response.internalServerError({ message: 'Failed to confirm purchase order' })
     }
   }

@@ -319,76 +319,109 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   onAddToQueue(): void {
     if (!this.order || !this.selectedWarehouseId) return;
 
-    this.apiService
-      .addToQueue(this.order.trackingIdNumber, this.selectedWarehouseId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Queued',
-            detail: 'Order added to release queue',
+    this.confirmationService.confirm({
+      header: 'Add To Queue',
+      message: 'Add this order to the release queue for the selected warehouse?',
+      icon: 'pi pi-list-check',
+      acceptLabel: 'Add To Queue',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.apiService
+          .addToQueue(this.order!.trackingIdNumber, this.selectedWarehouseId!)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Queued',
+                detail: 'Order added to the release queue successfully.',
+              });
+              if (this.orderId) this.loadOrderDetails(this.orderId);
+            },
+            error: () => {
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'Failed to add the order to the release queue.',
+              });
+            },
           });
-          if (this.orderId) this.loadOrderDetails(this.orderId);
-        },
-        error: () => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to add order to queue',
-          });
-        },
-      });
+      },
+    });
   }
 
   onRemoveFromQueue(): void {
     if (!this.activeQueueEntry) return;
 
-    this.apiService
-      .cancelQueue(this.activeQueueEntry.id)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.messageService.add({
-            severity: 'info',
-            summary: 'Removed',
-            detail: 'Order removed from release queue',
+    this.confirmationService.confirm({
+      header: 'Remove From Queue',
+      message: 'Remove this order from the release queue?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove',
+      rejectLabel: 'Keep In Queue',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.apiService
+          .cancelQueue(this.activeQueueEntry!.id)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.messageService.add({
+                severity: 'info',
+                summary: 'Removed',
+                detail: 'Order removed from the release queue successfully.',
+              });
+              if (this.orderId) this.loadOrderDetails(this.orderId);
+            },
+            error: () => {
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'Failed to remove the order from the queue.',
+              });
+            },
           });
-          if (this.orderId) this.loadOrderDetails(this.orderId);
-        },
-        error: () => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to remove from queue',
-          });
-        },
-      });
+      },
+    });
   }
 
   onBeginProcessing(): void {
     if (!this.activeQueueEntry) return;
 
-    this.apiService
-      .beginProcessing(this.activeQueueEntry.id)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Processing Started',
-            detail: 'Order is now in the processing state',
+    this.confirmationService.confirm({
+      header: 'Begin Processing',
+      message: 'Start processing this queued release order now?',
+      icon: 'pi pi-play-circle',
+      acceptLabel: 'Start Processing',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.apiService
+          .beginProcessing(this.activeQueueEntry!.id)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({
+            next: () => {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Processing Started',
+                detail: 'Order is now in the processing state.',
+              });
+              if (this.orderId) this.loadOrderDetails(this.orderId);
+            },
+            error: () => {
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: 'Failed to start processing the order.',
+              });
+            },
           });
-          if (this.orderId) this.loadOrderDetails(this.orderId);
-        },
-        error: () => {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to start processing',
-          });
-        },
-      });
+      },
+    });
   }
 
   // ── Receipt ──────────────────────────────────────────────

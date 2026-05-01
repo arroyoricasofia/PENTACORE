@@ -1,6 +1,12 @@
 import { inject } from '@adonisjs/core'
-import { StockMovementReference, StockMovementTransaction, SupplyType } from '@pentacore/models'
+import {
+  ProductType,
+  StockMovementReference,
+  StockMovementTransaction,
+  SupplyType,
+} from '@pentacore/models'
 import WarehouseStock from '#models/warehouse_stock'
+import Variation from '#models/variation'
 import StockMovement from '#models/stock_movement'
 import WarehouseStockBatchService, { BatchSource } from '#services/warehouse_stock_batch_service'
 import db from '@adonisjs/lucid/services/db'
@@ -62,6 +68,24 @@ export default class StocksService {
       )
 
       stock.useTransaction(trx).setQuantity(supply, newQuantity)
+
+      // Auto-toggle availability for fast-moving items based on good stock level.
+      // A single efficient join fetches the product type without an extra round-trip.
+      const productType = await this.getProductType(variationId, trx)
+      if (productType !== ProductType.SLOW) {
+        // Auto-activate when good stock is available.
+        // We do NOT auto-deactivate when stock drops to zero,
+        // so the item remains orderable and can show as "Out of Stock" or "Needs Fulfillment".
+        if (stock.good > 0 && !stock.isActive) {
+          stock.isActive = true
+          logger.info('Auto-activated warehouse stock (fast-moving item with good supply)', {
+            warehouseId,
+            variationId,
+            good: stock.good,
+          })
+        }
+      }
+
       await stock.save()
 
       if (quantity > 0 && source) {
@@ -69,7 +93,13 @@ export default class StocksService {
       }
 
       if (quantity < 0) {
-        await this.batches.consumeFromBatches(stock, supply, Math.abs(quantity), trx)
+        await this.batches.consumeFromBatches(
+          stock,
+          supply,
+          Math.abs(quantity),
+          trx,
+          previousQuantity
+        )
       }
 
       if (!transaction) {
@@ -265,5 +295,22 @@ export default class StocksService {
     }
 
     return stock
+  }
+
+  /**
+   * Fetches only the product type for a given variation.
+   * Uses a single join query so there is no N+1 overhead.
+   */
+  private async getProductType(
+    variationId: number,
+    trx: TransactionClientContract
+  ): Promise<ProductType | null> {
+    const variation = await Variation.query({ client: trx })
+      .where('variations.id', variationId)
+      .select('variations.id', 'variations.product_id')
+      .preload('product', (q) => q.select('id', 'type'))
+      .first()
+
+    return variation?.product?.type ?? null
   }
 }

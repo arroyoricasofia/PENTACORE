@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 
 import { ResetPasswordPage } from './reset-password-page';
 import { AuthApiService } from '../../services/auth-api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('ResetPasswordPage', () => {
   let component: ResetPasswordPage;
@@ -29,6 +30,8 @@ describe('ResetPasswordPage', () => {
           },
         },
         { provide: AuthApiService, useValue: authApiMock },
+        MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

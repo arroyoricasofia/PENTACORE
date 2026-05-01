@@ -1,7 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Menubar } from 'primeng/menubar';
-import { MenuItem, MenuItemCommandEvent, PrimeTemplate } from 'primeng/api';
+import {
+  ConfirmationService,
+  MenuItem,
+  MenuItemCommandEvent,
+  MessageService,
+  PrimeTemplate,
+} from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
 import { AuthService } from '../../../core/services/auth-service';
@@ -26,6 +32,8 @@ export class AuthLayout {
   protected auth = inject(AuthService);
   private router = inject(Router);
   private chatLauncher = inject(CustomerChatLauncherService);
+  private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
 
   menuItems = computed<MenuItem[]>(() => {
     const isLoggedIn = this.auth.isLoggedIn();
@@ -88,9 +96,35 @@ export class AuthLayout {
   }
 
   onLogout() {
-    this.auth.logout().subscribe({
-      next: () => this.router.navigate(['/']),
-      error: () => this.router.navigate(['/']),
+    this.confirmationService.confirm({
+      header: 'Log Out',
+      message: 'Are you sure you want to log out of your account?',
+      icon: 'pi pi-sign-out',
+      acceptLabel: 'Log Out',
+      rejectLabel: 'Stay Signed In',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => {
+        this.auth.logout().subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Logged Out',
+              detail: 'You have been logged out successfully.',
+            });
+            void this.router.navigate(['/']);
+          },
+          error: (err) => {
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Logged Out with Warning',
+              detail:
+                err.error?.message ||
+                'You were signed out locally, but the server could not confirm the logout request.',
+            });
+            void this.router.navigate(['/']);
+          },
+        });
+      },
     });
   }
 

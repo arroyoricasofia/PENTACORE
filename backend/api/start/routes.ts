@@ -25,8 +25,15 @@ router.post('/register', [controllers.Auth, 'register']).use(authThrottle)
 router.post('/employee/login', [controllers.Auth, 'employeeLogin']).use(authThrottle)
 router.post('/customer/login', [controllers.Auth, 'customerLogin']).use(authThrottle)
 router.post('/root/login', [controllers.Auth, 'rootLogin']).use(rootThrottle)
+router
+  .post('/auth/two-factor/challenge', [controllers.Auth, 'twoFactorChallenge'])
+  .use(rootThrottle)
 router.post('/restore/:id', [controllers.Auth, 'restore']).use(throttle)
 router.get('/auth/status', [controllers.Auth, 'status']).use(throttle)
+router.get('/auth/verify-email', [controllers.Auth, 'verifyEmail']).use(throttle)
+router
+  .post('/auth/resend-verification', [controllers.Auth, 'resendVerificationEmail'])
+  .use(authThrottle)
 router
   .get('/csrf-token', async ({ response }) => {
     return response.noContent()
@@ -76,7 +83,11 @@ router
   .group(() => {
     router.post('/logout', [controllers.Auth, 'logout'])
     router.patch('/change-password', [controllers.Auth, 'changePassword'])
+    router.post('/auth/send-verification', [controllers.Auth, 'sendVerificationEmail'])
     router.get('/me', [controllers.Auth, 'me'])
+    router.get('/auth/two-factor/setup', [controllers.Auth, 'twoFactorSetup'])
+    router.post('/auth/two-factor/confirm', [controllers.Auth, 'twoFactorConfirm'])
+    router.delete('/auth/two-factor', [controllers.Auth, 'twoFactorDisable'])
 
     // Address
     router
@@ -428,5 +439,5 @@ router
     router.get('/sales/performance', [controllers.Sales, 'performance'])
     router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
   })
-  .use(middleware.auth())
+  .use([middleware.auth(), middleware.twoFactor()])
   .use(throttle)

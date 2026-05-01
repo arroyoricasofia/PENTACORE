@@ -1,5 +1,5 @@
 import { VariationCreateRequest, VariationSetPriceRequest } from '@pentacore/validators'
-import { WarehouseAvailabilityStatus, WarehouseItemStatus } from '@pentacore/models'
+import { WarehouseAvailabilityStatus, WarehouseItemStatus, ProductType } from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import Product from '#models/product'
 import { inject } from '@adonisjs/core'
@@ -70,7 +70,15 @@ export default class VariationsService {
         .select('id')
         .then((warehouses) => warehouses.map((w) => w.id))
 
-      await variation.useTransaction(trx).related('warehouseStocks').attach(warehouseIds)
+      // Slow-moving items are managed manually and should be immediately visible.
+      // Fast-moving items stay inactive until their first good stock receipt (auto-activated by StocksService).
+      const isSlowMoving = product.type === ProductType.SLOW
+      if (isSlowMoving) {
+        const pivotData = Object.fromEntries(warehouseIds.map((id) => [id, { is_active: true }]))
+        await variation.useTransaction(trx).related('warehouseStocks').attach(pivotData)
+      } else {
+        await variation.useTransaction(trx).related('warehouseStocks').attach(warehouseIds)
+      }
 
       await trx.commit()
       logger.info(`Variation created successfully for product ${productId}`, {

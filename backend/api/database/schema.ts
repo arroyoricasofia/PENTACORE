@@ -88,6 +88,7 @@ export class AdjustmentSchema extends BaseModel {
     'completedBy',
     'warehouseSupervisor',
     'reason',
+    'details',
     'status',
     'createdAt',
     'updatedAt',
@@ -108,6 +109,8 @@ export class AdjustmentSchema extends BaseModel {
   declare warehouseSupervisor: string
   @column()
   declare reason: string
+  @column()
+  declare details: string | null
   @column()
   declare status: string
   @column.dateTime({ autoCreate: true })
@@ -1906,8 +1909,13 @@ export class UserSchema extends BaseModel {
     'avatarUrl',
     'isActive',
     'lastLoginAt',
+    'emailVerificationToken',
+    'emailVerificationTokenExpiresAt',
     'passwordResetToken',
     'passwordResetTokenExpiresAt',
+    'twoFactorSecret',
+    'twoFactorRecoveryCodes',
+    'twoFactorConfirmedAt',
     'createdAt',
     'updatedAt',
     'deletedAt',
@@ -1940,9 +1948,19 @@ export class UserSchema extends BaseModel {
   @column.dateTime()
   declare lastLoginAt: DateTime | null
   @column()
+  declare emailVerificationToken: string | null
+  @column.dateTime()
+  declare emailVerificationTokenExpiresAt: DateTime | null
+  @column()
   declare passwordResetToken: string | null
   @column.dateTime()
   declare passwordResetTokenExpiresAt: DateTime | null
+  @column()
+  declare twoFactorSecret: string | null
+  @column()
+  declare twoFactorRecoveryCodes: string | null
+  @column.dateTime()
+  declare twoFactorConfirmedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })

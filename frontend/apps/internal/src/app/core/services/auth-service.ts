@@ -1,8 +1,8 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
 import { switchMap, tap } from 'rxjs'
 import { PermissionAction, User, UserType, WarehouseScope } from '@pentacore/models'
-import { LoginRequest } from '@pentacore/validators'
-import { AuthApiService } from '../../features/auth/services/auth-api'
+import { ChangePasswordRequest, LoginRequest } from '@pentacore/validators'
+import { AuthApiService, AuthLoginResponse, LoginResponse } from '../../features/auth/services/auth-api'
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -38,11 +38,45 @@ export class AuthService {
   }
 
   login(dto: LoginRequest) {
-    return this.authApi.login(dto).pipe(tap(({ user }) => this._currentUser.set(user)))
+    return this.authApi.login(dto).pipe(
+      tap((res: AuthLoginResponse) => {
+        if (!res.requiresTwoFactor && res.user) {
+          this._currentUser.set(res.user)
+        }
+      })
+    )
+  }
+
+  twoFactorChallenge(code: string) {
+    return this.authApi.twoFactorChallenge(code).pipe(
+      tap((res: LoginResponse) => this._currentUser.set(res.user))
+    )
+  }
+
+  twoFactorChallengeWithRecovery(recoveryCode: string) {
+    return this.authApi.twoFactorChallengeWithRecovery(recoveryCode).pipe(
+      tap((res: LoginResponse) => this._currentUser.set(res.user))
+    )
+  }
+
+  setupTwoFactor() {
+    return this.authApi.setupTwoFactor()
+  }
+
+  confirmTwoFactorSetup(code: string) {
+    return this.authApi.confirmTwoFactorSetup(code)
+  }
+
+  disableTwoFactor(code: string) {
+    return this.authApi.disableTwoFactor(code)
   }
 
   logout() {
     return this.authApi.logout().pipe(tap(() => this._currentUser.set(null)))
+  }
+
+  changePassword(dto: ChangePasswordRequest) {
+    return this.authApi.changePassword(dto)
   }
 
   hasRole(...roles: string[]) {

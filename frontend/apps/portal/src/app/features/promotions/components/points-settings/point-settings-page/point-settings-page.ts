@@ -70,6 +70,11 @@ export class PointSettingsPage implements OnInit {
       },
       error: (err) => {
         console.error('Error loading point settings', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Load Failed',
+          detail: 'Failed to load point settings. Please refresh and try again.',
+        });
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -153,14 +158,24 @@ export class PointSettingsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.pointSettingsApi.toggleStatus(setting.id).subscribe(() => {
-          this.loadSettings();
-          this.messageService.add({
-            severity: isActive ? 'warn' : 'success',
-            summary: isActive ? 'Rule Disabled' : 'Rule Enabled',
-            detail: `"${setting.category}" rule has been ${isActive ? 'disabled' : 'enabled'}.`,
-            life: 4000,
-          });
+        this.pointSettingsApi.toggleStatus(setting.id).subscribe({
+          next: () => {
+            this.loadSettings();
+            this.messageService.add({
+              severity: isActive ? 'warn' : 'success',
+              summary: isActive ? 'Rule Disabled' : 'Rule Enabled',
+              detail: `"${setting.category}" rule has been ${isActive ? 'disabled' : 'enabled'}.`,
+              life: 4000,
+            });
+          },
+          error: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Status Update Failed',
+              detail: `The rule for "${setting.category}" could not be updated.`,
+              life: 4000,
+            });
+          },
         });
       },
     });
@@ -176,14 +191,24 @@ export class PointSettingsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.pointSettingsApi.delete(setting.id).subscribe(() => {
-          this.loadSettings();
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Rule Deleted',
-            detail: `"${setting.category}" rule has been deleted.`,
-            life: 4000,
-          });
+        this.pointSettingsApi.delete(setting.id).subscribe({
+          next: () => {
+            this.loadSettings();
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Rule Deleted',
+              detail: `"${setting.category}" rule has been deleted.`,
+              life: 4000,
+            });
+          },
+          error: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Delete Failed',
+              detail: `The rule for "${setting.category}" could not be deleted.`,
+              life: 4000,
+            });
+          },
         });
       },
     });

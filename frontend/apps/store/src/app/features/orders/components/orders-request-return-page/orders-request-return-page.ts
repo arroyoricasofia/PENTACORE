@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { ButtonModule } from 'primeng/button';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { ReturnsApiService } from '../../../returns/services/returns-api.service';
@@ -35,6 +35,7 @@ export class OrdersRequestReturnPage implements OnInit {
   private ordersApi = inject(OrdersApiService);
   private returnsApi = inject(ReturnsApiService);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
 
@@ -110,12 +111,15 @@ export class OrdersRequestReturnPage implements OnInit {
   submitRequest() {
     if (this.returnForm.invalid || !this.order) {
       this.returnForm.markAllAsTouched();
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Request Incomplete',
+        detail: 'Complete the required return request details before submitting.',
+      });
       return;
     }
 
-    this.submitting = true;
     const formValue = this.returnForm.value;
-
     const items =
       this.order.items?.map((item) => ({
         orderItemId: item.id,
@@ -129,25 +133,35 @@ export class OrdersRequestReturnPage implements OnInit {
       items: items,
     };
 
-    this.returnsApi.createReturn(payload).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Return request submitted successfully',
+    this.confirmationService.confirm({
+      header: 'Submit Return Request',
+      message: 'Submit this refund request for review? You can track its status after submission.',
+      icon: 'pi pi-send',
+      acceptLabel: 'Submit Request',
+      rejectLabel: 'Review Details',
+      accept: () => {
+        this.submitting = true;
+        this.returnsApi.createReturn(payload).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'Return request submitted successfully',
+            });
+            setTimeout(() => {
+              void this.router.navigate(['/account/returns']);
+            }, 1500);
+          },
+          error: (err) => {
+            console.error('Failed to submit return request', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err.error?.message || 'Failed to submit request',
+            });
+            this.submitting = false;
+          },
         });
-        setTimeout(() => {
-          this.router.navigate(['/account/returns']);
-        }, 1500);
-      },
-      error: (err) => {
-        console.error('Failed to submit return request', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: err.error?.message || 'Failed to submit request',
-        });
-        this.submitting = false;
       },
     });
   }

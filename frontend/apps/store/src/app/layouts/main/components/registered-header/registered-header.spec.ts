@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RegisteredHeader } from './registered-header';
 import { NotificationsStateService } from '../../../../features/notifications/services/notifications-state.service';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('RegisteredHeader', () => {
   let component: RegisteredHeader;
@@ -22,6 +23,8 @@ describe('RegisteredHeader', () => {
       providers: [
         provideRouter([]),
         { provide: NotificationsStateService, useValue: notificationsStateMock },
+        MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

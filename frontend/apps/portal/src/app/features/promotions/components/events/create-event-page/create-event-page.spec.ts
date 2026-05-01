@@ -9,6 +9,7 @@ import { EventsApiService } from '../../../services/events-api';
 import { CouponApiService } from '../../../services/coupon-api';
 import { ProductApiService } from '../../../../products/services/product-api';
 import { CategoriesApiService } from '../../../../categories/services/categories-api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('CreateEventPage', () => {
   let component: CreateEventPage;
@@ -40,6 +41,8 @@ describe('CreateEventPage', () => {
             },
           },
         },
+        MessageService,
+        ConfirmationService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

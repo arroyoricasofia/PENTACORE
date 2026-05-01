@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, linkedSignal, OnInit, PLATFORM_ID, signal, untracked } from '@angular/core';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { CommonModule, isPlatformBrowser, Location, NgOptimizedImage } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +18,7 @@ import { SelectModule } from 'primeng/select';
 import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { Address, CustomerOrder, CustomerCouponWithDetails, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
+import { Address, CustomerOrder, CustomerCouponWithDetails, CustomerOrderStatus, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
@@ -109,10 +109,12 @@ export class CheckoutPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private platformId = inject(PLATFORM_ID);
+  private confirmationService = inject(ConfirmationService);
 
   checkoutStatus = signal<'success' | 'failure' | 'cancel' | null>(null);
   orderId = signal<string | null>(null);
   statusVisible = computed(() => this.checkoutStatus() !== null);
+  private readonly autoCancelledFailureOrders = new Set<string>();
 
   ngOnInit(): void {
     this.titleService.setTitle('Checkout');
@@ -126,15 +128,24 @@ export class CheckoutPage implements OnInit {
 
     this.route.queryParams.subscribe((params) => {
       const status = params['status'];
+      const orderId = params['orderId'];
       if (status === 'success' || status === 'failure' || status === 'cancel') {
         this.checkoutStatus.set(status);
         if (status === 'success') {
           this.cartStore.loadItems();
         }
+        if (isPlatformBrowser(this.platformId)) {
+          this.showCheckoutStatusToast(status, orderId);
+        }
       }
-      const orderId = params['orderId'];
       if (orderId) {
         this.orderId.set(orderId);
+        if (status === 'success') {
+          this.validateSuccessfulCheckout(orderId);
+        }
+        if (status === 'failure' || status === 'cancel') {
+          this.autoCancelFailedCheckoutOrder(orderId, status);
+        }
       }
     });
   }
@@ -593,11 +604,28 @@ export class CheckoutPage implements OnInit {
     if (info?.isApplicable) {
         this.checkoutStore.setSelectedCouponId(id);
         this.showPromoDialog.set(false);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Coupon Applied',
+          detail: 'The selected coupon was applied to this checkout.',
+        });
+        return;
     }
+
+    this.messageService.add({
+      severity: 'warn',
+      summary: 'Coupon Unavailable',
+      detail: info?.message || 'This coupon cannot be applied to the current checkout items.',
+    });
   }
 
   onRemoveCoupon() {
     this.checkoutStore.setSelectedCouponId(null);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Coupon Removed',
+      detail: 'The coupon was removed from this checkout.',
+    });
   }
 
   isCouponApplicable(id: number): boolean {
@@ -673,7 +701,14 @@ export class CheckoutPage implements OnInit {
       customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
     };
 
-    this.checkoutStore.placeOrder(payload);
+    this.confirmationService.confirm({
+      header: 'Confirm Purchase',
+      message: `Place this order for Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} using ${this.getSelectedPaymentLabel()}?`,
+      icon: 'pi pi-credit-card',
+      acceptLabel: 'Place Order',
+      rejectLabel: 'Review Order',
+      accept: () => this.checkoutStore.placeOrder(payload),
+    });
   }
 
   selectPaymentType(type: PaymentMethodType) {
@@ -749,9 +784,13 @@ export class CheckoutPage implements OnInit {
         this.provinces.set(data);
         this.isLoadingProvinces.set(false);
       },
-      error: (err) => {
-        console.error('Failed to load provinces:', err);
+      error: () => {
         this.isLoadingProvinces.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Address Data Unavailable',
+          detail: 'Unable to load the province list right now.',
+        });
       },
     });
   }
@@ -763,9 +802,13 @@ export class CheckoutPage implements OnInit {
         this.citiesMunicipalities.set(data);
         this.isLoadingCities.set(false);
       },
-      error: (err) => {
-        console.error('Failed to load cities:', err);
+      error: () => {
         this.isLoadingCities.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Address Data Unavailable',
+          detail: 'Unable to load the city and municipality list right now.',
+        });
       },
     });
   }
@@ -781,7 +824,14 @@ export class CheckoutPage implements OnInit {
           this.citiesMunicipalities.set(data);
           this.isLoadingCities.set(false);
         },
-        error: () => this.isLoadingCities.set(false),
+        error: () => {
+          this.isLoadingCities.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Address Data Unavailable',
+            detail: 'Unable to load cities for the selected province.',
+          });
+        },
       });
     } else {
       this.loadAllCities();
@@ -827,7 +877,14 @@ export class CheckoutPage implements OnInit {
     const userId = this.userId();
     const addr = this.newAddress();
     this.addressFormAttempted.set(true);
-    if (!userId || !addr.addressLine.trim() || !addr.cityMunicipality) return;
+    if (!userId || !addr.addressLine.trim() || !addr.cityMunicipality) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Address Incomplete',
+        detail: 'Enter the required address details before saving.',
+      });
+      return;
+    }
 
     this.checkoutStore.createAddress({
       userId,
@@ -879,6 +936,111 @@ export class CheckoutPage implements OnInit {
     document.documentElement.classList.remove('p-overflow-hidden');
     document.body.classList.remove('p-overflow-hidden');
     document.querySelectorAll('.p-dialog-mask').forEach((element) => element.remove());
+  }
+
+  private autoCancelFailedCheckoutOrder(orderId: string, status: 'failure' | 'cancel'): void {
+    if (!orderId || this.autoCancelledFailureOrders.has(orderId)) {
+      return;
+    }
+
+    this.autoCancelledFailureOrders.add(orderId);
+    this.ordersApi.cancelOrderRequest(orderId).subscribe({
+      next: () => {
+        if (isPlatformBrowser(this.platformId)) {
+          this.messageService.add({
+            severity: 'info',
+            summary: status === 'cancel' ? 'Order Cancelled' : 'Payment Failed',
+            detail:
+              status === 'cancel'
+                ? 'Your unpaid order was cancelled automatically.'
+                : 'Your unpaid order was cancelled automatically after the failed payment.',
+          });
+        }
+      },
+      error: () => {
+        // Allow retry if user refreshes and backend cancellation temporarily fails.
+        this.autoCancelledFailureOrders.delete(orderId);
+      },
+    });
+  }
+
+  private validateSuccessfulCheckout(orderId: string): void {
+    this.ordersApi.getOrder(orderId).subscribe({
+      next: (response) => {
+        const order = this.extractOrderPayload(response);
+        this.lastOrder.set(order);
+        if (!order || !this.isOrderPaymentConfirmed(order)) {
+          this.checkoutStatus.set('failure');
+        }
+      },
+      error: () => {
+        this.checkoutStatus.set('failure');
+      },
+    });
+  }
+
+  private extractOrderPayload(input: unknown): CustomerOrder | null {
+    if (!input || typeof input !== 'object') {
+      return null;
+    }
+
+    const source = input as Record<string, unknown>;
+    const payload = (source['data'] as CustomerOrder | undefined) ?? (input as CustomerOrder);
+    return payload ?? null;
+  }
+
+  private isOrderPaymentConfirmed(order: CustomerOrder): boolean {
+    const raw = order as unknown as Record<string, unknown>;
+    const isPaymentApproved = Boolean(raw['isPaymentApproved'] ?? raw['is_payment_approved']);
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | unknown[]
+      | undefined;
+
+    if (isPaymentApproved) {
+      return true;
+    }
+
+    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) {
+      return true;
+    }
+
+    return (
+      order.status !== CustomerOrderStatus.PENDING_PAYMENT &&
+      order.status !== CustomerOrderStatus.PENDING
+    );
+  }
+
+  private getSelectedPaymentLabel(): string {
+    const channel = this.selectedChannel();
+    if (!channel) {
+      return 'the selected payment method';
+    }
+
+    return channel.type === PaymentMethodType.PENTACORE_WALLET
+      ? 'your wallet balance'
+      : channel.label;
+  }
+
+  private showCheckoutStatusToast(status: 'success' | 'failure' | 'cancel', orderId?: string): void {
+    if (status === 'success') {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Order Placed',
+        detail: orderId
+          ? `Order ${orderId} was placed successfully.`
+          : 'Your order was placed successfully.',
+      });
+      return;
+    }
+
+    this.messageService.add({
+      severity: status === 'cancel' ? 'warn' : 'error',
+      summary: status === 'cancel' ? 'Payment Cancelled' : 'Payment Failed',
+      detail:
+        status === 'cancel'
+          ? 'The payment was cancelled before completion.'
+          : 'We could not complete your payment. Please try again.',
+    });
   }
 
   getApplicabilityText(coupon: CustomerCouponWithDetails): string {

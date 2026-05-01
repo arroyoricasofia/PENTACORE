@@ -82,6 +82,7 @@ export const InventoryStore = signalStore(
       type: store.type() ?? undefined,
       date: store.date() ?? undefined,
       page_size: store.pageSize() ?? 10,
+      include_all: false,
     })),
 
     loadParams: computed(() => ({
@@ -96,6 +97,7 @@ export const InventoryStore = signalStore(
         type: store.type() ?? undefined,
         date: store.date() ?? undefined,
         page_size: store.pageSize() ?? 10,
+        include_all: false,
       } satisfies InventoryIndexRequestRaw,
     })),
 

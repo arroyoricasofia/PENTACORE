@@ -106,6 +106,7 @@ export class WarehouseConfigurationPage implements OnInit {
           query: q,
           category: catId ? Number(catId) : null,
           subCategory: subCatId ? Number(subCatId) : null,
+          // null → backend will default to active-only; explicit statuses pass through unchanged
           status: statusArray.length ? statusArray : null,
           page: Number(p) || 1,
           pageSize: Number(ps) || 10,
@@ -289,13 +290,16 @@ export class WarehouseConfigurationPage implements OnInit {
   // ── Status Display Helpers ─────────────────────────────────────────────
   computeStatus(item: Inventory): InventoryStatus {
     if (!item.isActive) return InventoryStatus.UNAVAILABLE;
-    
-    const isSlowMoving = item.variation?.product?.type === 'slow moving';
-    if (isSlowMoving) return InventoryStatus.SLOW_MOVING;
 
     const available = item.good + item.semiDamaged + item.damaged - item.reserved;
 
-    if (available <= 0) return InventoryStatus.OUT_OF_STOCK;
+    // Needs Fulfillment is global — any product type backordered
+    if (available < 0) return InventoryStatus.NEEDS_FULFILLMENT;
+
+    // Slow Moving items are exempt from stock-level alerts if stock >= 0
+    if (item.variation?.product?.type === 'slow moving') return InventoryStatus.SLOW_MOVING;
+
+    if (available === 0) return InventoryStatus.OUT_OF_STOCK;
     if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
     if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
     return InventoryStatus.IN_STOCK;
@@ -305,12 +309,13 @@ export class WarehouseConfigurationPage implements OnInit {
     status: string,
   ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
     switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT: return 'info';
       case InventoryStatus.IN_STOCK: return 'success';
       case InventoryStatus.OUT_OF_STOCK: return 'danger';
       case InventoryStatus.LOW_STOCK: return 'warn';
       case InventoryStatus.CRITICAL: return 'warn';
       case InventoryStatus.UNAVAILABLE: return 'secondary';
-      case InventoryStatus.SLOW_MOVING: return 'info';
+      case InventoryStatus.SLOW_MOVING: return 'contrast';
       default: return 'info';
     }
   }
@@ -324,6 +329,8 @@ export class WarehouseConfigurationPage implements OnInit {
       whiteSpace: 'nowrap',
     };
     switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return { ...base, backgroundColor: '#ede9fe', color: '#5b21b6', border: 'none' };
       case InventoryStatus.IN_STOCK:
         return { ...base, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
       case InventoryStatus.OUT_OF_STOCK:
@@ -335,9 +342,29 @@ export class WarehouseConfigurationPage implements OnInit {
       case InventoryStatus.UNAVAILABLE:
         return { ...base, backgroundColor: '#d8d9dc', color: '#374151', border: 'none' };
       case InventoryStatus.SLOW_MOVING:
-        return { ...base, backgroundColor: '#e0e7ff', color: '#4338ca', border: 'none' };
+        return { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)', border: 'none' };
       default:
         return base;
+    }
+  }
+
+  getStatusLabel(status: InventoryStatus): string {
+    switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 'Needs Fulfillment';
+      case InventoryStatus.OUT_OF_STOCK:
+        return 'Out of Stock';
+      case InventoryStatus.LOW_STOCK:
+        return 'Low Stock';
+      case InventoryStatus.SLOW_MOVING:
+        return 'Slow Moving';
+      case InventoryStatus.UNAVAILABLE:
+        return 'Unavailable';
+      case InventoryStatus.IN_STOCK:
+        return 'In Stock';
+      case InventoryStatus.CRITICAL:
+      default:
+        return 'Critical';
     }
   }
 }

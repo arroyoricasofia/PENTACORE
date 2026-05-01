@@ -6,6 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ReturnsApiService } from '../../services/returns-api.service';
 import { of } from 'rxjs';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('ReturnsPage', () => {
   let component: ReturnsPage;
@@ -22,7 +23,9 @@ describe('ReturnsPage', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ReturnsApiService, useValue: mockReturnsApi }
+        { provide: ReturnsApiService, useValue: mockReturnsApi },
+        MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

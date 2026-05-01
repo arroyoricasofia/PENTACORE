@@ -6,8 +6,10 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { MessageModule } from 'primeng/message';
-import {Checkbox} from 'primeng/checkbox';
-import {AuthService} from '../../../../core/services/auth-service';
+import { Checkbox } from 'primeng/checkbox';
+import { AuthService } from '../../../../core/services/auth-service';
+import { AuthApiService } from '../../services/auth-api';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-login-page',
@@ -24,17 +26,26 @@ import {AuthService} from '../../../../core/services/auth-service';
 })
 export class LoginPage implements OnInit {
   private titleService = inject(Title);
+  private router = inject(Router);
+  private fb = inject(FormBuilder);
+  private auth = inject(AuthService);
+  private authApi = inject(AuthApiService);
 
   ngOnInit(): void {
     this.titleService.setTitle('Login | Pentacore');
   }
 
-  private router = inject(Router);
-  private fb = inject(FormBuilder);
-  private auth = inject(AuthService);
-
   loading = signal(false);
   serverError = signal<string | null>(null);
+
+  /** 'login' = show credentials form, 'check-inbox' = email sent, awaiting click */
+  view = signal<'login' | 'check-inbox'>('login');
+
+  /** Email of the user who needs to verify, retained for the resend button */
+  pendingEmail = signal<string | null>(null);
+
+  resending = signal(false);
+  resendSuccess = signal(false);
 
   form: FormGroup<{
     email: FormControl<string>;
@@ -60,16 +71,51 @@ export class LoginPage implements OnInit {
     this.loading.set(true);
     this.serverError.set(null);
 
-    this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => {
+    const { email, password, rememberMe } = this.form.getRawValue();
+
+    this.auth.login({ email, password, rememberMe }).subscribe({
+      next: (res) => {
         this.loading.set(false);
-        this.router.navigate(['/']);
+        if ('requiresEmailVerification' in res && res.requiresEmailVerification) {
+          this.pendingEmail.set(email);
+          this.view.set('check-inbox');
+        } else if ('requiresTwoFactor' in res && res.requiresTwoFactor) {
+          this.router.navigate(['/auth/two-factor']);
+        } else {
+          this.router.navigate(['/']);
+        }
       },
-      error: (err) => {
+      error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         const errorMessage = err.error?.message || 'Invalid email or password. Please try again.';
         this.serverError.set(errorMessage);
       },
     });
+  }
+
+  onResend(): void {
+    const email = this.pendingEmail();
+    if (!email || this.resending()) return;
+
+    this.resending.set(true);
+    this.resendSuccess.set(false);
+    this.authApi.resendVerification(email).subscribe({
+      next: () => {
+        this.resending.set(false);
+        this.resendSuccess.set(true);
+      },
+      error: () => {
+        this.resending.set(false);
+        this.resendSuccess.set(true); // Silently succeed on frontend too
+      },
+    });
+  }
+
+  backToLogin(): void {
+    this.view.set('login');
+    this.pendingEmail.set(null);
+    this.resendSuccess.set(false);
+    this.serverError.set(null);
+    this.form.reset();
   }
 }

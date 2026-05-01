@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
+import { MessageService } from 'primeng/api';
 import { WalletCashInPage } from '../wallet-cash-in-page/wallet-cash-in-page';
 import { WalletApiService, WalletTransaction } from '../../services/wallet-api';
 import { WalletTransactionType } from '@pentacore/models';
@@ -32,6 +33,7 @@ export class WalletPage implements OnInit {
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
+  private messageService = inject(MessageService);
 
   balance = 0;
   balanceAsOf = '';
@@ -89,12 +91,22 @@ export class WalletPage implements OnInit {
         } catch (e) {
           console.error('[loadWallet] Data mapping error:', e, res);
           this.loading = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Wallet Unavailable',
+            detail: 'We could not display your wallet details right now.',
+          });
           this.cdr.markForCheck();
         }
       },
       error: (err) => {
         console.error('[loadWallet] API request error:', err);
         this.loading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Wallet Unavailable',
+          detail: err.error?.message || 'Unable to load your wallet balance and transactions.',
+        });
         this.cdr.markForCheck();
       },
     });

@@ -174,12 +174,6 @@ export class WishlistPage implements OnInit {
     }
 
     this.cartStore.addItem({ variationId, quantity: 1 });
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Added to Cart',
-      detail: `Variant (${variant.thickness}, ${variant.size}) added to cart.`,
-      life: 4000,
-    });
   }
 
   goBack(): void {

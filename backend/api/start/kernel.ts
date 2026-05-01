@@ -51,4 +51,5 @@ export const middleware = router.named({
   // validateBody: () => import('#middleware/validate_body_middleware'),
   guest: () => import('#middleware/guest_middleware'),
   auth: () => import('#middleware/auth_middleware'),
+  twoFactor: () => import('#middleware/two_factor_middleware'),
 })

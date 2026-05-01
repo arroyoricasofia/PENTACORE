@@ -1,4 +1,4 @@
-﻿import {WarehouseScope} from "../../enums/warehouse_scope";
+import {WarehouseScope} from "../../enums/warehouse_scope.js";
 
 interface allWarehousesConfig {
     scope: WarehouseScope.ALL

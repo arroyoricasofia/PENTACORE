@@ -117,6 +117,7 @@ export class SelectAdjustmentItemsModal implements OnChanges {
         time: InventoryReportTime.CLOSING,
         status: statusFilter,
         query: this.searchQuery || undefined,
+        include_all: false,
       })
       .subscribe({
         next: response => {

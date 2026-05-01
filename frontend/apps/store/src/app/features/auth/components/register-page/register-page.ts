@@ -9,6 +9,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DividerModule } from 'primeng/divider';
 import { DialogModule } from 'primeng/dialog';
 import {AuthService} from '../../../../core/services/auth-service';
+import { MessageService } from 'primeng/api';
 import {Message} from 'primeng/message';
 import {Password} from 'primeng/password';
 import {Title} from '@angular/platform-browser';
@@ -37,6 +38,7 @@ export class RegisterPage implements OnInit {
   private titleService = inject(Title);
   private router = inject(Router);
   private fb = inject(FormBuilder);
+  private messageService = inject(MessageService);
   protected auth = inject(AuthService);
 
   loading = signal(false);
@@ -73,7 +75,14 @@ export class RegisterPage implements OnInit {
 
   onRegister(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Registration Details Incomplete',
+        detail: 'Complete the required registration fields before creating your account.',
+      });
+      return;
+    }
 
     this.loading.set(true);
     this.serverError.set(null);
@@ -86,7 +95,12 @@ export class RegisterPage implements OnInit {
     }).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['']);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Registration Successful',
+          detail: 'Your account has been created successfully.',
+        });
+        void this.router.navigate(['']);
       },
       error: (err) => {
         this.loading.set(false);
@@ -97,6 +111,11 @@ export class RegisterPage implements OnInit {
         } else {
           this.serverError.set(serverMsg || 'An Error Occurred, please try again');
         }
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Registration Failed',
+          detail: this.serverError() || 'Unable to create your account right now.',
+        });
       },
     });
   }

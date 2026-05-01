@@ -238,4 +238,63 @@ export class AuthService {
         )
     })
   }
+
+  async sendVerificationEmail(user: User, frontendUrl: string) {
+    // Reuse an existing, still-valid token to prevent spam
+    const hasValidToken =
+      user.emailVerificationToken !== null &&
+      user.emailVerificationTokenExpiresAt !== null &&
+      user.emailVerificationTokenExpiresAt > DateTime.now()
+
+    if (!hasValidToken) {
+      const token = string.generateRandom(64)
+      user.emailVerificationToken = token
+      user.emailVerificationTokenExpiresAt = DateTime.now().plus({ hours: 24 })
+      await user.save()
+    }
+
+    const verifyUrl = `${frontendUrl}/auth/verify-email?token=${user.emailVerificationToken}`
+
+    await mail.send((message) => {
+      message
+        .to(user.email)
+        .from(env.get('MAIL_FROM_ADDRESS'))
+        .subject('Verify your email address')
+        .html(
+          `<div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+            <h2>Verify your email</h2>
+            <p>Hi ${user.firstName},</p>
+            <p>Click the button below to verify your email address. This link expires in 24 hours.</p>
+            <a href="${verifyUrl}" style="display:inline-block;padding:12px 28px;background:#2563eb;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;">Verify Email</a>
+            <p style="margin-top:1.5rem;color:#6b7280;font-size:0.85rem;">If you didn't request this, you can safely ignore this email.</p>
+          </div>`
+        )
+    })
+
+    logger.info('Verification email sent', { email: user.email })
+  }
+
+  async verifyEmail(token: string) {
+    const user = await User.findBy('emailVerificationToken', token)
+
+    if (!user) {
+      throw new Exception('Invalid or expired verification token', { status: 400 })
+    }
+
+    if (
+      !user.emailVerificationTokenExpiresAt ||
+      user.emailVerificationTokenExpiresAt < DateTime.now()
+    ) {
+      throw new Exception('Verification token has expired', { status: 410 })
+    }
+
+    user.isEmailVerified = true
+    user.emailVerifiedAt = DateTime.now()
+    user.emailVerificationToken = null
+    user.emailVerificationTokenExpiresAt = null
+    await user.save()
+
+    logger.info('Email verified successfully', { userId: user.id })
+    return user
+  }
 }

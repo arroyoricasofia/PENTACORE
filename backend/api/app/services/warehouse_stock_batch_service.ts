@@ -55,7 +55,8 @@ export default class WarehouseStockBatchService {
     warehouseStock: WarehouseStock,
     supplyType: SupplyType,
     quantity: number,
-    trx: TransactionClientContract
+    trx: TransactionClientContract,
+    preDeductionQuantity?: number
   ): Promise<BatchConsumptionResult[]> {
     logger.info('Consuming from batches (FIFO)', {
       warehouseStockId: warehouseStock.id,
@@ -75,7 +76,13 @@ export default class WarehouseStockBatchService {
       .orderBy('created_at', 'asc')
       .forUpdate()
 
-    await this.backfillBatchCoverageIfNeeded(warehouseStock, supplyType, batches, trx)
+    await this.backfillBatchCoverageIfNeeded(
+      warehouseStock,
+      supplyType,
+      batches,
+      trx,
+      preDeductionQuantity
+    )
 
     this.assertSufficientBatchStock(batches, supplyType, quantity, warehouseStock.id)
 
@@ -132,10 +139,13 @@ export default class WarehouseStockBatchService {
     warehouseStock: WarehouseStock,
     supplyType: SupplyType,
     batches: WarehouseStockBatch[],
-    trx: TransactionClientContract
+    trx: TransactionClientContract,
+    // Use this instead of reading from warehouseStock when provided because the
+    // caller (updateStock) mutates the model's quantity before calling us.
+    knownStockTotal?: number
   ): Promise<void> {
     const batchTotal = batches.reduce((sum, batch) => sum + batch.getQuantity(supplyType), 0)
-    const stockTotal = warehouseStock.getQuantity(supplyType)
+    const stockTotal = knownStockTotal ?? warehouseStock.getQuantity(supplyType)
 
     if (stockTotal <= batchTotal) {
       return

@@ -43,9 +43,14 @@ export class CouponsPage implements OnInit {
         this.checkLoadingComplete();
         this.cdr.detectChanges();
       },
-      error: (_err) => {
+      error: (err) => {
         this.error = 'Failed to load active coupons.';
         this.isLoading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Coupons Unavailable',
+          detail: err.error?.message || 'Unable to load your active coupons right now.',
+        });
         this.cdr.detectChanges();
       }
     });
@@ -56,9 +61,14 @@ export class CouponsPage implements OnInit {
         this.checkLoadingComplete();
         this.cdr.detectChanges();
       },
-      error: (_err) => {
+      error: (err) => {
         this.error = 'Failed to load available coupons.';
         this.isLoading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Coupons Unavailable',
+          detail: err.error?.message || 'Unable to load the available coupons right now.',
+        });
         this.cdr.detectChanges();
       }
     });
@@ -104,6 +114,12 @@ export class CouponsPage implements OnInit {
             severity: 'info',
             summary: 'Copied',
             detail: `Coupon code ${code} copied to clipboard!`
+          });
+        } else {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Copy Failed',
+            detail: 'We could not copy the coupon code. Please try again.',
           });
         }
       }

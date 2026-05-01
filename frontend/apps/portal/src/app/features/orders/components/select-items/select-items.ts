@@ -101,7 +101,7 @@ export class SelectItems implements OnInit {
 
   loadInventory(query = '') {
     this.loading = true;
-    this.inventoryApi.getAll(this.warehouseId, { query, page: 1, page_size: 50, time: InventoryReportTime.END_OF_DAY }).subscribe({
+    this.inventoryApi.getAll(this.warehouseId, { query, page: 1, page_size: 50, time: InventoryReportTime.END_OF_DAY, include_all: false }).subscribe({
       next: (res) => {
         // Use setTimeout to move the update to the next tick, avoiding NG0100
         setTimeout(() => {

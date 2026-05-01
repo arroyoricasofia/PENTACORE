@@ -72,6 +72,9 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
   @Input() visible = false;
   @Input() warehouseId = '';
   @Input() isTransferOrder = false;
+  /** Set true on purchase order forms so all catalog items appear regardless of warehouse stock status. */
+  @Input() isPurchaseOrder = false;
+  @Input() sourceWarehouseId?: string; // For transfer orders: warehouse to pull inventory FROM
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
 
@@ -141,6 +144,9 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
 
   allItems: InventoryItem[] = [];
   filteredItems: InventoryItem[] = [];
+  /** True when in transfer-order mode but no source warehouse has been selected yet. */
+  noSourceSelected = false;
+  private currentWarehouseId = ''; // Track which warehouse is currently being loaded
 
   ngOnChanges(changes: SimpleChanges): void {
     const visibilityChanged = changes['visible'] && changes['visible'].currentValue === true;
@@ -155,9 +161,25 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
   }
 
   fetchInventory(): void {
-    const warehouseId = this.warehouseId;
+    // For transfer orders, use sourceWarehouseId; otherwise use warehouseId
+    const warehouseIdToUse = this.isTransferOrder && this.sourceWarehouseId
+      ? this.sourceWarehouseId
+      : this.warehouseId;
+
+    // Transfer order with no source selected yet — show guidance, not a silent empty list
+    if (this.isTransferOrder && !this.sourceWarehouseId) {
+      this.noSourceSelected = true;
+      this.allItems = [];
+      this.hasMore = false;
+      this.currentPage = 1;
+      this.lastPage = 1;
+      this.applyFilters();
+      return;
+    }
+    this.noSourceSelected = false;
+
     const fetchVersion = ++this.fetchVersion;
-    if (!warehouseId) {
+    if (!warehouseIdToUse) {
       this.allItems = [];
       this.hasMore = false;
       this.currentPage = 1;
@@ -166,6 +188,7 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
       return;
     }
 
+    this.currentWarehouseId = warehouseIdToUse; // Track current warehouse
     this.loading = true;
     this.currentPage = 1;
     this.lastPage = 1;
@@ -317,10 +340,12 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
       return status;
     }
 
-    if (status === InventoryStatus.NEEDS_FULFILLMENT || status === InventoryStatus.UNAVAILABLE) {
+    if (status === InventoryStatus.NEEDS_FULFILLMENT) {
       return status;
     }
 
+    // Treat all other slow-moving items (including unavailable ones) as SLOW_MOVING
+    // so they sink to the bottom of the list in sorting.
     return InventoryStatus.SLOW_MOVING;
   }
 
@@ -358,26 +383,19 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
 
   private getStatusPriority(status: InventoryStatus): number {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        return 0;
-      case InventoryStatus.OUT_OF_STOCK:
-        return 1;
-      case InventoryStatus.CRITICAL:
-        return 2;
-      case InventoryStatus.LOW_STOCK:
-        return 3;
-      case InventoryStatus.SLOW_MOVING:
-        return 4;
-      case InventoryStatus.UNAVAILABLE:
-        return 5;
-      case InventoryStatus.IN_STOCK:
-      default:
-        return 6;
+      case InventoryStatus.NEEDS_FULFILLMENT: return 0;
+      case InventoryStatus.OUT_OF_STOCK: return 1;
+      case InventoryStatus.CRITICAL: return 2;
+      case InventoryStatus.LOW_STOCK: return 3;
+      case InventoryStatus.IN_STOCK: return 4;
+      case InventoryStatus.UNAVAILABLE: return 5;
+      case InventoryStatus.SLOW_MOVING: return 6;
+      default: return 7;
     }
   }
 
   private loadPage(page: number, fetchVersion: number, replaceItems: boolean): void {
-    const warehouseId = this.warehouseId;
+    const warehouseId = this.currentWarehouseId;
     if (!warehouseId) {
       return;
     }
@@ -394,6 +412,9 @@ export class SelectFromInventoryModal implements OnChanges , OnInit {
         page,
         page_size: this.pageSize,
         time: InventoryReportTime.CLOSING,
+        // PO pickers need all catalog items (empty/new warehouses have no active stocks).
+        // Transfer pickers need all items at the source regardless of active status there.
+        include_all: (this.isPurchaseOrder || this.isTransferOrder) ? true : false,
       })
       .subscribe({
         next: (response) => {

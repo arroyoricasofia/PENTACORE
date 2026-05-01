@@ -4,6 +4,34 @@
   min-height: 100dvh;
 }
 
+.global-verify-banner {
+  background-color: #fffbeb;
+  color: #b45309;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  border-bottom: 1px solid #fef3c7;
+  
+  i {
+    font-size: 1rem;
+  }
+
+  a {
+    color: #b45309;
+    text-decoration: underline;
+    font-weight: 600;
+    margin-left: 0.5rem;
+    cursor: pointer;
+
+    &:hover {
+      color: #92400e;
+    }
+  }
+}
+
 @media (max-width: 768px) {
   .main-content {
     padding-bottom: env(safe-area-inset-bottom);

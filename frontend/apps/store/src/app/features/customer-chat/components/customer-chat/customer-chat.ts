@@ -15,6 +15,7 @@ import { BadgeModule } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { MessageService } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import {
   type ConversationDto,
@@ -61,6 +62,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   private chatLauncher = inject(CustomerChatLauncherService);
   private transmitService = inject(TransmitService);
   private cdr = inject(ChangeDetectorRef);
+  private messageService = inject(MessageService);
 
   @ViewChild('chatBody') chatBody!: ElementRef<HTMLDivElement>;
 
@@ -161,6 +163,11 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
       error: (err) => {
         console.error('Failed to load active conversation', err);
         this.isLoading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Chat Unavailable',
+          detail: 'Unable to load your conversation right now.',
+        });
         this.cdr.detectChanges();
       },
     });
@@ -175,7 +182,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
         this.shouldScrollToBottom = true;
         this.cdr.detectChanges();
       },
-      error: (err) => console.error('Failed to load messages', err),
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Messages Unavailable',
+          detail: 'Unable to load chat messages right now.',
+        });
+      },
     });
   }
 
@@ -211,6 +224,11 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
         console.error('Failed to load older messages', err);
         this.isLoadingOlderMessages = false;
         this.currentPage--;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Messages Unavailable',
+          detail: 'Unable to load older chat messages right now.',
+        });
         this.cdr.detectChanges();
       },
     });
@@ -236,6 +254,11 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
         error: (err) => {
           console.error('Failed to send message', err);
           this.isSending = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Send Failed',
+            detail: err.error?.message || 'Unable to send your message right now.',
+          });
           this.cdr.detectChanges();
         },
       });

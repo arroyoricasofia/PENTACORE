@@ -302,8 +302,30 @@ export class CreateWarehouse implements OnInit {
 
   onSave(): void {
     this.submitted = true;
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please complete the required warehouse details before saving.',
+      });
+      return;
+    }
 
+    this.confirmationService.confirm({
+      header: this.isEditMode ? 'Confirm Warehouse Update' : 'Confirm Warehouse Creation',
+      message: this.isEditMode
+        ? 'Save the changes to this warehouse and its assigned staff?'
+        : 'Create this warehouse and save the assigned staff list?',
+      icon: 'pi pi-building',
+      acceptLabel: this.isEditMode ? 'Save Changes' : 'Create Warehouse',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.submitWarehouse(),
+    });
+  }
+
+  private submitWarehouse(): void {
     this.isSubmitting = true;
     const formVal = this.form.getRawValue();
 

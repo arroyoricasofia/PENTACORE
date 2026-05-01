@@ -112,7 +112,15 @@ export default class ProductsService {
         }
 
         logger.info('creating stock objects for variation', newVariation.id)
-        await newVariation.useTransaction(trx).related('warehouseStocks').attach(warehouseIds)
+        // Slow-moving items are managed manually and should be immediately visible (is_active=true).
+        // Fast-moving items start inactive and auto-activate on first good stock receipt.
+        const isSlowMoving = (request.type ?? ProductType.FAST) === ProductType.SLOW
+        if (isSlowMoving) {
+          const pivotData = Object.fromEntries(warehouseIds.map((id) => [id, { is_active: true }]))
+          await newVariation.useTransaction(trx).related('warehouseStocks').attach(pivotData)
+        } else {
+          await newVariation.useTransaction(trx).related('warehouseStocks').attach(warehouseIds)
+        }
       }
 
       await trx.commit()

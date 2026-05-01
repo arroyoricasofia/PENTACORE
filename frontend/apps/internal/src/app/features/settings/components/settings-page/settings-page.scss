@@ -1,0 +1,289 @@
+// settings-page.scss
+$md: 768px;
+
+.settings-wrapper {
+  min-height: 100vh;
+}
+
+.page-header {
+  margin-bottom: 1.5rem;
+}
+
+.main-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--p-black-50);
+  margin: 0;
+}
+
+.settings-layout {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+
+  @media (max-width: $md) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+// ── Left Nav ─────────────────────────────────────────────────
+.settings-nav {
+  width: 240px;
+  flex-shrink: 0;
+  border: 1px solid var(--p-grey-100);
+  border-radius: 8px;
+  background: white;
+  overflow: hidden;
+
+  @media (max-width: $md) {
+    width: 100%;
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  font-size: 1rem;
+  border-bottom: 1px solid var(--p-grey-50);
+  transition: background 0.15s;
+
+  @media (max-width: $md) {
+    border-bottom: none;
+    border-right: 1px solid var(--p-grey-50);
+    white-space: nowrap;
+    padding: 0.75rem 1rem;
+  }
+
+  &:last-child {
+    border-bottom: none;
+    @media (max-width: $md) {
+      border-right: none;
+    }
+  }
+
+  &:hover {
+    background: var(--p-grey-100);
+  }
+
+  &.active {
+    font-weight: 600;
+    background: var(--p-blue-50);
+    color: var(--p-blue-400);
+
+    @media (max-width: $md) {
+      border-bottom: 2px solid var(--p-blue-400);
+    }
+
+    i {
+      color: var(--p-blue-400);
+    }
+  }
+
+  i {
+    font-size: 0.75rem;
+    color: var(--p-grey-300);
+    @media (max-width: $md) {
+      display: none;
+    }
+  }
+}
+
+// ── Right Panel ───────────────────────────────────────────────
+.settings-panel {
+  flex: 1;
+  border: 1px solid var(--p-grey-100);
+  border-radius: 8px;
+  background: white;
+  min-height: 300px;
+}
+
+.panel-section {
+  padding: 1rem;
+}
+
+.panel-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+  color: var(--p-black-50);
+}
+
+// ── Profile Fields ────────────────────────────────────────────
+.profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 1rem;
+
+  .field-label {
+    font-size: 0.8rem;
+    color: var(--p-grey-500);
+  }
+
+  .field-value {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--p-black-50);
+  }
+}
+
+// ── Password Fields ───────────────────────────────────────────
+.password-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 320px;
+
+  @media (max-width: $md) {
+    max-width: none;
+  }
+}
+
+::ng-deep {
+  .save-btn {
+    font-weight: 600;
+    width: fit-content;
+
+    @media (max-width: $md) {
+      width: 100%;
+    }
+  }
+}
+
+// ── Two-Factor Auth Section ────────────────────────────────────
+.twofa-status-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.twofa-status-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.twofa-label {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.twofa-status-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #fee2e2;
+  color: #b91c1c;
+  width: fit-content;
+
+  &.enabled {
+    background: #d1fae5;
+    color: #065f46;
+  }
+}
+
+.twofa-description {
+  font-size: 0.8125rem;
+  color: var(--p-grey-500);
+  margin: 0;
+  max-width: 480px;
+}
+
+.twofa-setup-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--p-grey-100);
+  border-radius: 8px;
+  background: var(--p-grey-50, #f9fafb);
+}
+
+.setup-instruction {
+  font-size: 0.875rem;
+  color: #374151;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.qr-wrapper {
+  display: flex;
+  justify-content: center;
+}
+
+.qr-image {
+  width: 180px;
+  height: 180px;
+  border: 1px solid var(--p-grey-200);
+  border-radius: 8px;
+  background: white;
+}
+
+.twofa-confirm-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.otp-input {
+  width: 140px;
+  letter-spacing: 0.35em;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.recovery-codes-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  color: #92400e;
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  i { font-size: 1.1rem; margin-top: 0.1rem; flex-shrink: 0; }
+  p { margin: 0; }
+}
+
+.recovery-codes-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+
+  li {
+    background: white;
+    border: 1px solid var(--p-grey-200);
+    border-radius: 6px;
+    padding: 0.4rem 0.75rem;
+    text-align: center;
+
+    code {
+      font-family: monospace;
+      font-size: 0.875rem;
+      letter-spacing: 0.05em;
+      color: #111827;
+    }
+  }
+}
+

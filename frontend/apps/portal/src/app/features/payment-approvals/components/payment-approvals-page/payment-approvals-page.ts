@@ -12,7 +12,7 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { PaymentApprovalStatus, PaymentApprovalType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import {
   PaymentApprovalRecord,
@@ -33,7 +33,7 @@ import {
     PaginatorModule,
     ConfirmDialogModule,
   ],
-  providers: [ConfirmationService],
+  providers: [],
   templateUrl: './payment-approvals-page.html',
   styleUrl: './payment-approvals-page.scss',
 })
@@ -43,6 +43,7 @@ export class PaymentApprovalsPage implements OnInit {
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly messageService = inject(MessageService);
   protected readonly authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
@@ -102,6 +103,11 @@ export class PaymentApprovalsPage implements OnInit {
           this.approvals = [];
           this.total = 0;
           this.loadError = 'Failed to load payment approvals. Please try again.';
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Load Failed',
+            detail: this.loadError,
+          });
           this.cdr.detectChanges();
         },
       });
@@ -176,9 +182,24 @@ export class PaymentApprovalsPage implements OnInit {
         })
       )
       .subscribe({
-        next: () => this.load(),
+        next: () => {
+          this.messageService.add({
+            severity: decision === PaymentApprovalStatus.APPROVED ? 'success' : 'warn',
+            summary: decision === PaymentApprovalStatus.APPROVED ? 'Payment Approved' : 'Payment Rejected',
+            detail:
+              decision === PaymentApprovalStatus.APPROVED
+                ? 'The payment approval request was approved successfully.'
+                : 'The payment approval request was rejected successfully.',
+          });
+          this.load();
+        },
         error: () => {
           this.loadError = 'Failed to apply decision. Please try again.';
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Action Failed',
+            detail: this.loadError,
+          });
           this.cdr.detectChanges();
         },
       });

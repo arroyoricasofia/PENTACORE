@@ -8,7 +8,7 @@ import { HomePage } from './home-page';
 import { ProductsStore } from '../../store/products.store';
 import { ShopCategoryApi } from '../../services/shop-category-api';
 import { Router, provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('HomePage', () => {
   let component: HomePage;
@@ -52,19 +52,13 @@ describe('HomePage', () => {
       providers: [
         provideRouter([]),
         provideNoopAnimations(),
+        { provide: ProductsStore, useValue: mockStore },
+        { provide: ShopCategoryApi, useValue: mockCategoryApi },
+        { provide: Router, useValue: mockRouter },
+        { provide: MessageService, useValue: mockMessageService },
+        ConfirmationService,
       ],
-    })
-      .overrideComponent(HomePage, {
-        set: {
-          providers: [
-            { provide: ProductsStore, useValue: mockStore },
-            { provide: ShopCategoryApi, useValue: mockCategoryApi },
-            { provide: Router, useValue: mockRouter },
-            { provide: MessageService, useValue: mockMessageService },
-          ],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
 
     fixture = TestBed.createComponent(HomePage);
     component = fixture.componentInstance;

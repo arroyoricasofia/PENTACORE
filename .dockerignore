@@ -1,0 +1,36 @@
+# Version control
+**/.git
+**/.github
+**/.idea
+**/.vscode
+
+# Node & PNPM
+**/node_modules
+**/.npm
+**/.pnpm-store
+
+# Build outputs (Angular, Adonis, TSC)
+**/dist
+**/build
+**/.angular
+**/coverage
+**/tsconfig.lib.tsbuildinfo
+**/tsconfig.tsbuildinfo
+
+# Python (backend/model)
+**/.venv
+**/__pycache__
+**/*.pyc
+
+# Moonrepo
+**/.moon/cache
+
+# Logs and environment
+**/*.log
+.env
+
+# System / Temporary
+**/.DS_Store
+**/tmp
+**/.tmp
+scratch/

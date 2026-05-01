@@ -6,10 +6,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
@@ -108,6 +109,7 @@ interface Confirmation {
     ToastModule,
     TagModule,
     SkeletonModule,
+    ConfirmDialogModule,
     SelectFromInventoryModal,
   ],
   providers: [MessageService],
@@ -118,6 +120,7 @@ export class ReceivingConfirmPage implements OnInit {
   private titleService = inject(Title);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
 
   private inventoryOrderApi = inject(InventoryOrderApiService);
@@ -344,16 +347,57 @@ export class ReceivingConfirmPage implements OnInit {
       item.damaged = 0;
     });
 
-    const fallback = expectedItems[0];
-    const goodTarget = expectedItems.find((item) => item.supplyType === SupplyType.GOOD) ?? fallback;
-    const semiTarget =
-      expectedItems.find((item) => item.supplyType === SupplyType.SEMI_DAMAGED) ?? fallback;
-    const damagedTarget =
-      expectedItems.find((item) => item.supplyType === SupplyType.DAMAGED) ?? fallback;
+    let remainingGood = grouped.receivedGood;
+    let remainingSemi = grouped.receivedSemiDamaged;
+    let remainingDamaged = grouped.receivedDamaged;
 
-    goodTarget.good = grouped.receivedGood;
-    semiTarget.semiDamaged = grouped.receivedSemiDamaged;
-    damagedTarget.damaged = grouped.receivedDamaged;
+    const goodItem = expectedItems.find((item) => item.supplyType === SupplyType.GOOD);
+    const semiItem = expectedItems.find((item) => item.supplyType === SupplyType.SEMI_DAMAGED);
+    const damagedItem = expectedItems.find((item) => item.supplyType === SupplyType.DAMAGED);
+
+    if (goodItem) {
+      const take = Math.min(remainingGood, goodItem.amount);
+      goodItem.good += take;
+      remainingGood -= take;
+    }
+    if (semiItem) {
+      const take = Math.min(remainingSemi, semiItem.amount);
+      semiItem.semiDamaged += take;
+      remainingSemi -= take;
+    }
+    if (damagedItem) {
+      const take = Math.min(remainingDamaged, damagedItem.amount);
+      damagedItem.damaged += take;
+      remainingDamaged -= take;
+    }
+
+    for (const item of expectedItems) {
+      let capacity = Math.max(0, item.amount - item.totalReceived);
+
+      if (capacity > 0 && remainingGood > 0) {
+        const take = Math.min(remainingGood, capacity);
+        item.good += take;
+        remainingGood -= take;
+        capacity -= take;
+      }
+      if (capacity > 0 && remainingSemi > 0) {
+        const take = Math.min(remainingSemi, capacity);
+        item.semiDamaged += take;
+        remainingSemi -= take;
+        capacity -= take;
+      }
+      if (capacity > 0 && remainingDamaged > 0) {
+        const take = Math.min(remainingDamaged, capacity);
+        item.damaged += take;
+        remainingDamaged -= take;
+        capacity -= take;
+      }
+    }
+
+    const fallback = expectedItems[0];
+    fallback.good += remainingGood;
+    fallback.semiDamaged += remainingSemi;
+    fallback.damaged += remainingDamaged;
   }
 
   onGroupedExpectedValuesChange(grouped: GroupedExpectedItem): void {
@@ -470,22 +514,62 @@ export class ReceivingConfirmPage implements OnInit {
 
   buildDiscrepancies(): void {
     const messages: string[] = [];
-    this.items.forEach((item) => {
-      const diff = item.totalReceived - item.amount;
-      const itemLabel = this.isTransferOrder
-        ? `${item.productName} ${item.variant} (${this.getSupplyTypeLabel(item.supplyType)})`
-        : `${item.productName} ${item.variant}`;
 
-      if (diff < 0) messages.push(`${itemLabel} - ${Math.abs(diff)} units short`);
-      else if (diff > 0) messages.push(`${itemLabel} - ${diff} units above`);
-    });
-    if (this.totals.damaged > 0) messages.push(`${this.totals.damaged} units damaged`);
-    if (this.totals.semiDamaged > 0) messages.push(`${this.totals.semiDamaged} units semi damaged`);
+    if (this.isTransferOrder) {
+      // For Transfer Orders, use the grouped expected rows so that the
+      // comparison is total-received vs total-expected (regardless of supply
+      // bucket). Per-bucket discrepancies are already visible in the table.
+      for (const grouped of this.groupedExpectedItems) {
+        const totalExpected = this.getGroupedExpectedTotal(grouped);
+        const totalReceived = this.getGroupedTotalReceived(grouped);
+        const diff = totalReceived - totalExpected;
+        const label = `${grouped.productName} ${grouped.variant}`;
+        if (diff < 0) messages.push(`${label} - ${Math.abs(diff)} units short`);
+        else if (diff > 0) messages.push(`${label} - ${diff} units above`);
+      }
+
+      for (const item of this.unexpectedItems) {
+        const totalReceived = item.totalReceived;
+        if (totalReceived > 0) {
+          messages.push(`${item.productName} ${item.variant} - ${totalReceived} unexpected units received`);
+        }
+      }
+
+      // For Transfer Orders only flag damage that EXCEEDS what was expected
+      // in the damaged / semi-damaged supply buckets.
+      const expectedDamaged = this.groupedExpectedItems.reduce((s, g) => s + g.expectedDamaged, 0);
+      const expectedSemiDamaged = this.groupedExpectedItems.reduce((s, g) => s + g.expectedSemiDamaged, 0);
+      const unexpectedDamaged = Math.max(0, this.totals.damaged - expectedDamaged);
+      const unexpectedSemiDamaged = Math.max(0, this.totals.semiDamaged - expectedSemiDamaged);
+      if (unexpectedDamaged > 0) messages.push(`${unexpectedDamaged} unexpected damaged units`);
+      if (unexpectedSemiDamaged > 0) messages.push(`${unexpectedSemiDamaged} unexpected semi-damaged units`);
+    } else {
+      // Purchase Orders: compare each raw item against its expected amount.
+      this.items.forEach((item) => {
+        const diff = item.totalReceived - item.amount;
+        const label = `${item.productName} ${item.variant}`;
+        if (diff < 0) messages.push(`${label} - ${Math.abs(diff)} units short`);
+        else if (diff > 0) messages.push(`${label} - ${diff} units above`);
+      });
+      // For Purchase Orders any damaged stock is a discrepancy.
+      if (this.totals.damaged > 0) messages.push(`${this.totals.damaged} units damaged`);
+      if (this.totals.semiDamaged > 0) messages.push(`${this.totals.semiDamaged} units semi-damaged`);
+    }
+
     this.discrepancies = messages;
   }
 
   onCancel(): void {
-    this.router.navigate(['/receiving', this.orderId, 'details']);
+    this.confirmationService.confirm({
+      header: 'Cancel Confirmation',
+      message: 'Leave this page and discard the current receiving confirmation inputs?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Discard Changes',
+      rejectLabel: 'Stay Here',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.router.navigate(['/receiving', this.orderId, 'details']),
+    });
   }
 
   onOpenVariationSelector(): void {
@@ -546,7 +630,33 @@ export class ReceivingConfirmPage implements OnInit {
 
   onConfirm(): void {
     this.submitted = true;
-    if (!this.isConfirmationValid || !this.order) return;
+    if (!this.isConfirmationValid || !this.order) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please select a warehouse supervisor before confirming receipt.',
+      });
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: this.isPurchaseOrder ? 'Confirm Order Receipt' : 'Confirm Transfer Receipt',
+      message: this.isPurchaseOrder
+        ? 'Confirm receipt of this purchase order? This will finalize the receiving record.'
+        : 'Confirm receipt of this transfer order? This will finalize the receiving record.',
+      icon: 'pi pi-check-circle',
+      acceptLabel: this.isPurchaseOrder ? 'Confirm Order' : 'Confirm Transfer',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.submitConfirmation(),
+    });
+  }
+
+  private submitConfirmation(): void {
+    if (!this.order) {
+      return;
+    }
 
     this.isLoading = true;
     const payloadItems: ConfirmInventoryOrderItem[] = this.items.map((item) => {

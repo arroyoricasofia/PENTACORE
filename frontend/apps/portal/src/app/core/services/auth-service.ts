@@ -1,8 +1,8 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
 import { switchMap, tap } from 'rxjs'
-import { PermissionAction, User, UserType, WarehouseScope } from '@pentacore/models'
+import {PermissionAction, User, UserType, WarehouseScope} from '@pentacore/models'
 import { ChangePasswordRequest, LoginRequest } from '@pentacore/validators'
-import { AuthApiService } from '../../features/auth/services/auth-api'
+import { AuthApiService, AuthLoginResponse, LoginResponse } from '../../features/auth/services/auth-api'
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -38,7 +38,37 @@ export class AuthService {
   }
 
   login(dto: LoginRequest) {
-    return this.authApi.login(dto).pipe(tap(({ user }) => this._currentUser.set(user)))
+    return this.authApi.login(dto).pipe(
+      tap((res: AuthLoginResponse) => {
+        if (!res.requiresTwoFactor && res.user) {
+          this._currentUser.set(res.user)
+        }
+      })
+    )
+  }
+
+  twoFactorChallenge(code: string) {
+    return this.authApi.twoFactorChallenge(code).pipe(
+      tap((res: LoginResponse) => this._currentUser.set(res.user))
+    )
+  }
+
+  twoFactorChallengeWithRecovery(recoveryCode: string) {
+    return this.authApi.twoFactorChallengeWithRecovery(recoveryCode).pipe(
+      tap((res: LoginResponse) => this._currentUser.set(res.user))
+    )
+  }
+
+  setupTwoFactor() {
+    return this.authApi.setupTwoFactor()
+  }
+
+  confirmTwoFactorSetup(code: string) {
+    return this.authApi.confirmTwoFactorSetup(code)
+  }
+
+  disableTwoFactor(code: string) {
+    return this.authApi.disableTwoFactor(code)
   }
 
   logout() {
@@ -58,21 +88,11 @@ export class AuthService {
 
   hasPermission(action: PermissionAction): boolean {
     const user = this._currentUser()
-    if (!user) {
-      return false
-    }
+    if (!user) return false
 
-    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
-      return true
-    }
+    if (user.userType === UserType.ROOT) return true
 
-    if (user.accessContext?.permissions?.includes(action)) {
-      return true
-    }
-
-    if (!user.roles) {
-      return false
-    }
+    if (!user.roles) return false
 
     return user.roles.some((role) =>
       role.permissions?.some((permission) => permission.name === action)

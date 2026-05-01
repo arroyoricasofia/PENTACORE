@@ -60,6 +60,11 @@ export class ReturnsContainerPage implements OnInit {
           this.router.navigate(['/error/404']);
         } else {
           console.error('Failed to load return details:', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Return Details Unavailable',
+            detail: err.error?.message || 'Unable to load the selected refund request.',
+          });
         }
       }
     });

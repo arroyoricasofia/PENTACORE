@@ -6,9 +6,14 @@ import {authPagesGuard} from './core/guards/auth-pages-guard';
 
 export const routes: Routes = [
   {
-    path: 'login',
+    path: '',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
     canActivate: [authPagesGuard]
+  },
+  {
+    path: 'auth/verify-email',
+    redirectTo: 'verify-email',
+    pathMatch: 'full'
   },
   {
     path: '404',
@@ -69,6 +74,11 @@ export const routes: Routes = [
         path: 'administrators',
         loadChildren: () =>
           import('./features/administrators/admins.routes').then(m => m.SYSTEM_ADMINS_ROUTES),
+      },
+      {
+        path: 'settings',
+        loadChildren: () =>
+          import('./features/settings/settings.routes').then(m => m.SETTINGS_ROUTES),
       },
       {
         path: '404',

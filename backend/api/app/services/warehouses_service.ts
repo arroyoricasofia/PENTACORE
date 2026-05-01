@@ -6,7 +6,7 @@ import {
 import logger from '@adonisjs/core/services/logger'
 import Warehouse from '#models/warehouse'
 import User from '#models/user'
-import { UserType } from '@pentacore/models'
+import { UserType, ProductType } from '@pentacore/models'
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import StocksService from '#services/stocks_service'
@@ -72,27 +72,42 @@ export default class WarehousesService {
         { client: trx }
       )
 
-      logger.info('fetching variation IDs to initialize stocks', { warehouseId: warehouse.id })
-      const variationIds = await Variation.query({ client: trx })
-        .select('id')
-        .then((variations) => variations.map((v) => v.id))
+      logger.info('fetching variations to initialize stocks', { warehouseId: warehouse.id })
+      const variations = await Variation.query({ client: trx })
+        .preload('product', (q) => q.select('type'))
+        .select('id', 'productId')
 
       logger.info('attaching variations to warehouse stocks', {
         warehouseId: warehouse.id,
-        count: variationIds.length,
+        count: variations.length,
       })
 
-      if (variationIds.length > 0) {
+      if (variations.length > 0) {
+        const attachPayload: Record<number, { is_active: boolean }> = {}
+        for (const variation of variations) {
+          attachPayload[variation.id] = {
+            is_active: variation.product.type === ProductType.SLOW,
+          }
+        }
+
+        const variationIds = Object.keys(attachPayload).map(Number)
+
         // Chunk the variation IDs to prevent potential crashes or timeouts with many variations
         const chunkSize = 100
         for (let i = 0; i < variationIds.length; i += chunkSize) {
-          const chunk = variationIds.slice(i, i + chunkSize)
+          const chunkIds = variationIds.slice(i, i + chunkSize)
+
+          const chunkPayload: Record<number, { is_active: boolean }> = {}
+          for (const id of chunkIds) {
+            chunkPayload[id] = attachPayload[id]
+          }
+
           logger.info('attaching variations chunk to warehouse stocks', {
             warehouseId: warehouse.id,
-            chunkSize: chunk.length,
+            chunkSize: chunkIds.length,
             offset: i,
           })
-          await warehouse.useTransaction(trx).related('variationStocks').attach(chunk)
+          await warehouse.useTransaction(trx).related('variationStocks').attach(chunkPayload)
         }
       }
 

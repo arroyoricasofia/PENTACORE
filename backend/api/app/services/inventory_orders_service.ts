@@ -368,8 +368,8 @@ export default class InventoryOrdersService {
       if (note) {
         order.useTransaction(trx).note = note
       }
-      if (staff) {
-        order.related('staff').sync(staff, false, trx)
+      if (staff && staff.length > 0) {
+        await order.useTransaction(trx).related('staff').sync(staff, false)
       }
       order.useTransaction(trx).verifiedBy = userId
       order.useTransaction(trx).completedAt = DateTime.now()
@@ -381,7 +381,7 @@ export default class InventoryOrdersService {
       }> = []
 
       for (const item of expectedItems) {
-        const orderItem = await InventoryOrderItem.findOrFail(item.itemId)
+        const orderItem = await InventoryOrderItem.findOrFail(item.itemId, { client: trx })
 
         orderItem.useTransaction(trx).merge({
           received: item.receivedGood || 0,
@@ -417,6 +417,7 @@ export default class InventoryOrdersService {
         const unexpectedItemsData = unexpectedItems.map((item) => ({
           variationId: item.variationId,
           expectedAmount: 0,
+          supply: SupplyType.GOOD,
           received: item.receivedGood || 0,
           receivedDamaged: item.receivedDamaged || 0,
           receivedSemiDamaged: item.receivedSemiDamaged || 0,
@@ -459,6 +460,17 @@ export default class InventoryOrdersService {
       })
 
       for (const update of stockUpdates) {
+        logger.info('Inventory order confirm executing stock update', {
+          inventoryOrderId,
+          warehouseId: order.warehouseId,
+          variationId: update.variationId,
+          quantity: update.quantity,
+          supply: update.supply,
+          transactionType,
+          referenceType,
+          referenceId,
+          source,
+        })
         await this.stocks.updateStock(
           order.warehouseId,
           update.variationId,
@@ -485,6 +497,11 @@ export default class InventoryOrdersService {
             .map((u) => u.variationId)
         )
         for (const variationId of goodVariationIds) {
+          logger.info('Inventory order confirm triggering FIFO allocation', {
+            inventoryOrderId,
+            warehouseId: order.warehouseId,
+            variationId,
+          })
           await this.fulfillment.processAllocations(order.warehouseId, variationId, trx)
         }
         logger.info('Inventory order confirm FIFO allocation triggered', {

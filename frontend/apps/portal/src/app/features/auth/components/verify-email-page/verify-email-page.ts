@@ -1,0 +1,54 @@
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthApiService } from '../../services/auth-api';
+import { AuthService } from '../../../../core/services/auth-service';
+import { ButtonModule } from 'primeng/button';
+import { Title } from '@angular/platform-browser';
+
+@Component({
+  selector: 'app-verify-email-page',
+  standalone: true,
+  imports: [ButtonModule],
+  templateUrl: './verify-email-page.html',
+  styleUrls: ['./verify-email-page.scss'],
+})
+export class VerifyEmailPage implements OnInit {
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private authApi = inject(AuthApiService);
+  private authService = inject(AuthService);
+  private title = inject(Title);
+
+  token: string | null = null;
+  state = signal<'idle' | 'verifying' | 'success' | 'expired' | 'invalid'>('idle');
+
+  ngOnInit(): void {
+    this.title.setTitle('Verify Email │ Pentacore');
+
+    this.token = this.route.snapshot.queryParamMap.get('token');
+
+    if (!this.token) {
+      this.state.set('invalid');
+      return;
+    }
+  }
+
+  verifyEmail(): void {
+    if (!this.token) return;
+
+    this.state.set('verifying');
+    this.authApi.verifyEmail(this.token).subscribe({
+      next: () => {
+        this.state.set('success');
+        this.authService.checkAuth().subscribe();
+      },
+      error: (err) => {
+        this.state.set(err.status === 410 ? 'expired' : 'invalid');
+      },
+    });
+  }
+
+  goToLogin(): void {
+    this.router.navigate(['/auth/login']);
+  }
+}

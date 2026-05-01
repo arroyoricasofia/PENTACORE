@@ -6,7 +6,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "node bin/server.js",
-    "build": "node ace build",
+    "build": "node --import tsx/esm ace build",
     "dev": "node ace serve --hmr",
     "test": "node ace test",
     "lint": "eslint .",
@@ -52,6 +52,7 @@
     "@types/dotenv": "^8.2.3",
     "@types/luxon": "^3.7.1",
     "@types/node": "^22.15.18",
+    "@types/qrcode": "^1.5.6",
     "@types/sinon": "^21.0.0",
     "dotenv": "^17.3.1",
     "eslint": "^10.0.2",
@@ -62,8 +63,11 @@
     "prettier": "^3.8.1",
     "sinon": "^21.0.1",
     "timekeeper": "^2.3.1",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
     "typescript": "~5.9.3",
-    "youch": "^4.1.0"
+    "youch": "^4.1.0",
+    "zod": "^4.3.5"
   },
   "dependencies": {
     "@adonisjs/ally": "^6.0.0",
@@ -90,9 +94,11 @@
     "cron": "^4.4.0",
     "isomorphic-dompurify": "^3.0.0",
     "luxon": "^3.7.2",
+    "otplib": "^13.4.0",
     "pg": "^8.16.3",
     "pino-roll": "^4.0.0",
     "puppeteer": "^24.40.0",
+    "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
     "xendit-node": "^7.0.0"
   },

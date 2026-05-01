@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Sidebar } from './sidebar';
 import { AuthService } from '../../../core/services/auth-service';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 
@@ -21,7 +22,9 @@ describe('Sidebar', () => {
       imports: [Sidebar],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: mockAuthService }
+        { provide: AuthService, useValue: mockAuthService },
+        MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

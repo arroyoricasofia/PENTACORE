@@ -322,7 +322,7 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
       return status;
     }
 
-    if (status === InventoryStatus.NEEDS_FULFILLMENT || status === InventoryStatus.UNAVAILABLE) {
+    if (status === InventoryStatus.NEEDS_FULFILLMENT) {
       return status;
     }
 
@@ -363,21 +363,14 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
   private getStatusPriority(status: InventoryStatus): number {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        return 0;
-      case InventoryStatus.OUT_OF_STOCK:
-        return 1;
-      case InventoryStatus.CRITICAL:
-        return 2;
-      case InventoryStatus.LOW_STOCK:
-        return 3;
-      case InventoryStatus.SLOW_MOVING:
-        return 4;
-      case InventoryStatus.UNAVAILABLE:
-        return 5;
-      case InventoryStatus.IN_STOCK:
-      default:
-        return 6;
+      case InventoryStatus.NEEDS_FULFILLMENT: return 0;
+      case InventoryStatus.OUT_OF_STOCK: return 1;
+      case InventoryStatus.CRITICAL: return 2;
+      case InventoryStatus.LOW_STOCK: return 3;
+      case InventoryStatus.IN_STOCK: return 4;
+      case InventoryStatus.UNAVAILABLE: return 5;
+      case InventoryStatus.SLOW_MOVING: return 6;
+      default: return 7;
     }
   }
 
@@ -399,6 +392,7 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
         page,
         page_size: this.pageSize,
         time: InventoryReportTime.CLOSING,
+        include_all: false,
       })
       .pipe(finalize(() => {
         if (fetchVersion !== this.fetchVersion) {

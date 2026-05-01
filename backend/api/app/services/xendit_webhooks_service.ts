@@ -1,5 +1,6 @@
 import { inject } from '@adonisjs/core'
 import PaymentApprovalsService from '#services/payment_approvals_service'
+import { CustomerOrdersService } from '#services/customer_orders_service'
 import PaymentApproval from '#models/payment_approval'
 import CustomerOrder from '#models/customer_order'
 import { PaymentApprovalStatus, PaymentApprovalType } from '@pentacore/models'
@@ -8,7 +9,10 @@ const paymentLogger = logger.use('payments')
 
 @inject()
 export class XenditWebhooksService {
-  constructor(protected paymentApprovals: PaymentApprovalsService) {}
+  constructor(
+    protected paymentApprovals: PaymentApprovalsService,
+    protected customerOrders: CustomerOrdersService
+  ) {}
 
   async handleWebhook(payload: any) {
     const event = payload.event
@@ -25,6 +29,22 @@ export class XenditWebhooksService {
       } else if (metadata?.type === 'CUSTOMER_ORDER') {
         await this.handleCustomerOrder(data, metadata)
       }
+      return
+    }
+
+    const failedEvents = new Set([
+      'payment.failed',
+      'payment_request.failed',
+      'payment.expired',
+      'payment_request.expired',
+      'payment.canceled',
+      'payment_request.canceled',
+      'payment.cancelled',
+      'payment_request.cancelled',
+    ])
+
+    if (failedEvents.has(event) && metadata?.type === 'CUSTOMER_ORDER') {
+      await this.handleCustomerOrderFailure(data, metadata, event)
     }
   }
 
@@ -107,5 +127,39 @@ export class XenditWebhooksService {
       },
       'Customer order Xendit payment queued for staff approval'
     )
+  }
+
+  private async handleCustomerOrderFailure(data: any, metadata: any, event: string) {
+    const orderId = metadata.orderId ?? data.reference_id
+
+    if (!orderId) {
+      paymentLogger.warn(
+        { metadata, event },
+        'Xendit failed CUSTOMER_ORDER webhook missing orderId'
+      )
+      return
+    }
+
+    const order = await CustomerOrder.find(orderId)
+    if (!order || !order.userId) {
+      paymentLogger.warn(
+        { orderId, event },
+        'Xendit failed CUSTOMER_ORDER webhook: order/user not found'
+      )
+      return
+    }
+
+    try {
+      await this.customerOrders.cancelRequest(orderId, order.userId)
+      paymentLogger.info(
+        { orderId, event },
+        'Cancelled unpaid customer order after failed payment event'
+      )
+    } catch (error) {
+      paymentLogger.warn(
+        { orderId, event, error },
+        'Failed to auto-cancel customer order after failed payment event'
+      )
+    }
   }
 }

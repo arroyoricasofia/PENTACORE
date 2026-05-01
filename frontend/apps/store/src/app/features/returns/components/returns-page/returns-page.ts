@@ -9,6 +9,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ReturnsApiService } from '../../services/returns-api.service';
 import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
+import { MessageService } from 'primeng/api';
 
 @Component({
   selector: 'app-returns-page',
@@ -25,6 +26,7 @@ export class ReturnsPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
   private fb = inject(FormBuilder);
+  private messageService = inject(MessageService);
   
   refundRequests: RefundRequest[] = [];
   meta: Meta | null = null;
@@ -69,6 +71,11 @@ export class ReturnsPage implements OnInit {
       error: (err) => {
         console.error('Failed to fetch return requests', err);
         this.loading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Returns Unavailable',
+          detail: err.error?.message || 'Unable to load your return requests right now.',
+        });
         this.cdr.markForCheck();
       }
     });

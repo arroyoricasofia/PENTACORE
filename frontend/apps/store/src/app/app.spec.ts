@@ -3,7 +3,7 @@ import { App } from './app';
 import { AuthService } from './core/services/auth-service';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -18,6 +18,7 @@ describe('App', () => {
           },
         },
         MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
   });

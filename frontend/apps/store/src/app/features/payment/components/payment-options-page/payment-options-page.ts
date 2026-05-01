@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { Title } from '@angular/platform-browser';
 import { BadgeModule } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 export interface PaymentCard {
   id: string;
@@ -24,6 +25,8 @@ export interface PaymentCard {
 export class PaymentOptionsPage implements OnInit {
   private titleService = inject(Title);
   private fb = inject(FormBuilder);
+  private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
 
   showModal = false;
   editingCardId: string | null = null;
@@ -66,17 +69,64 @@ export class PaymentOptionsPage implements OnInit {
     }
   }
 
+  requestClose(): void {
+    if (!this.showModal || !this.cardForm?.dirty) {
+      this.toggleModal(false);
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Discard Card Changes',
+      message: 'Close this form and discard your unsaved card changes?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Discard',
+      rejectLabel: 'Continue Editing',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.toggleModal(false),
+    });
+  }
+
   makeDefault(id: string) {
     this.cards.forEach(c => (c.isDefault = c.id === id));
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Default Card Updated',
+      detail: 'Your default payment card has been updated.',
+    });
   }
 
   remove(id: string) {
-    this.cards = this.cards.filter(c => c.id !== id);
+    const card = this.cards.find((item) => item.id === id);
+    if (!card) {
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Remove Card',
+      message: `Remove card ending in ${card.lastFour} from your payment options?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove',
+      rejectLabel: 'Keep Card',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => {
+        this.cards = this.cards.filter(c => c.id !== id);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Card Removed',
+          detail: `Card ending in ${card.lastFour} was removed successfully.`,
+        });
+      },
+    });
   }
 
   onSave() {
     if (this.cardForm.invalid) {
       this.cardForm.markAllAsTouched();
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Card Details Incomplete',
+        detail: 'Complete the required card fields before saving.',
+      });
       return;
     }
 
@@ -107,6 +157,14 @@ export class PaymentOptionsPage implements OnInit {
         if (c.id !== currentId) c.isDefault = false;
       });
     }
+
+    this.messageService.add({
+      severity: 'success',
+      summary: this.editingCardId ? 'Card Updated' : 'Card Added',
+      detail: this.editingCardId
+        ? 'Your payment card was updated successfully.'
+        : 'Your payment card was added successfully.',
+    });
 
     this.toggleModal(false);
   }

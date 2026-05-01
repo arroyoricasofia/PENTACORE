@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import {
   AbstractControl,
   FormBuilder,
+  FormControl,
   FormGroup,
   ReactiveFormsModule,
   ValidationErrors,
@@ -13,6 +14,7 @@ import { ButtonModule } from 'primeng/button';
 import { PasswordModule } from 'primeng/password';
 import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
+import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../../../core/services/auth-service';
 import { finalize } from 'rxjs';
 
@@ -35,6 +37,7 @@ function passwordMatchValidator(control: AbstractControl): ValidationErrors | nu
     PasswordModule,
     DividerModule,
     MessageModule,
+    InputTextModule,
   ],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
@@ -47,6 +50,25 @@ export class SettingsPage implements OnInit {
   isLoading = signal(false);
   statusMessage = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
 
+  // 2FA state
+  twoFaStep = signal<'idle' | 'setup-qr' | 'setup-confirm' | 'recovery-codes' | 'disable'>('idle');
+  twoFaQrCode = signal<string | null>(null);
+  twoFaRecoveryCodes = signal<string[]>([]);
+  twoFaLoading = signal(false);
+  twoFaError = signal<string | null>(null);
+
+  readonly setupCodeControl = new FormControl<string>('', [
+    Validators.required,
+    Validators.minLength(6),
+    Validators.maxLength(6),
+  ]);
+
+  readonly disableCodeControl = new FormControl<string>('', [
+    Validators.required,
+    Validators.minLength(6),
+    Validators.maxLength(6),
+  ]);
+
   ngOnInit(): void {
     this.titleService.setTitle('Settings | Pentacore');
   }
@@ -56,6 +78,7 @@ export class SettingsPage implements OnInit {
   readonly navItems = [
     { key: 'profile', label: 'My Profile' },
     { key: 'password', label: 'Change Password' },
+    { key: 'security', label: 'Security' },
   ];
 
   passwordForm: FormGroup = this.fb.group(
@@ -116,5 +139,59 @@ export class SettingsPage implements OnInit {
           });
         },
       });
+  }
+
+  onBeginSetup(): void {
+    this.twoFaLoading.set(true);
+    this.twoFaError.set(null);
+    this.authService.setupTwoFactor().pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
+      next: ({ qrCodeDataUrl }) => {
+        this.twoFaQrCode.set(qrCodeDataUrl);
+        this.twoFaStep.set('setup-qr');
+      },
+      error: () => this.twoFaError.set('Failed to start 2FA setup. Please try again.'),
+    });
+  }
+
+  onConfirmSetup(): void {
+    if (this.setupCodeControl.invalid) { this.setupCodeControl.markAsTouched(); return; }
+    this.twoFaLoading.set(true);
+    this.twoFaError.set(null);
+    this.authService.confirmTwoFactorSetup(this.setupCodeControl.value!).pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
+      next: ({ recoveryCodes }) => {
+        this.twoFaRecoveryCodes.set(recoveryCodes);
+        this.twoFaStep.set('recovery-codes');
+        this.setupCodeControl.reset();
+        this.authService.checkAuth().subscribe();
+      },
+      error: (err) => this.twoFaError.set(err.error?.message || 'Invalid code. Please scan the QR code again.'),
+    });
+  }
+
+  onShowDisable(): void {
+    this.twoFaStep.set('disable');
+    this.twoFaError.set(null);
+    this.disableCodeControl.reset();
+  }
+
+  onConfirmDisable(): void {
+    if (this.disableCodeControl.invalid) { this.disableCodeControl.markAsTouched(); return; }
+    this.twoFaLoading.set(true);
+    this.twoFaError.set(null);
+    this.authService.disableTwoFactor(this.disableCodeControl.value!).pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
+      next: () => {
+        this.twoFaStep.set('idle');
+        this.disableCodeControl.reset();
+        this.statusMessage.set({ severity: 'success', text: 'Two-factor authentication has been disabled.' });
+        this.authService.checkAuth().subscribe();
+      },
+      error: (err) => this.twoFaError.set(err.error?.message || 'Invalid code. Please try again.'),
+    });
+  }
+
+  onSetupDone(): void {
+    this.twoFaStep.set('idle');
+    this.twoFaQrCode.set(null);
+    this.twoFaRecoveryCodes.set([]);
   }
 }

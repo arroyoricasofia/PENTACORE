@@ -517,6 +517,19 @@ export class CreateQuotationPage implements OnInit {
       return;
     }
 
+    this.confirmationService.confirm({
+      header: 'Confirm Quotation',
+      message: 'Create this quotation with the selected customer, fulfillment details, and items?',
+      icon: 'pi pi-file-edit',
+      acceptLabel: 'Create Quotation',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.submitQuotation(),
+    });
+  }
+
+  private submitQuotation(): void {
     const rawVal = this.form.getRawValue();
     const selectedCity = rawVal.cityMunicipality as PsgcCityMunicipality | null;
     const selectedProvince = rawVal.province as Psgc | null;

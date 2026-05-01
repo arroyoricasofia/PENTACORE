@@ -1,4 +1,4 @@
-﻿import {AttributeValueAction} from "../../enums/attribute_value_action";
+import {AttributeValueAction} from "../../enums/attribute_value_action.js";
 
 
 type AttributeUpdate = {

@@ -14,7 +14,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { LinkCouponsModal, Coupon as LocalCoupon } from '../link-coupons-modal/link-coupons-modal';
 import { CreateCouponsPage, CouponPayload } from '../../coupons/create-coupons-page/create-coupons-page';
 import { DrawerModule } from 'primeng/drawer';
@@ -56,7 +56,7 @@ import { ActivatedRoute, Router } from '@angular/router';
     DrawerModule,
     CreateCouponsPage,
   ],
-  providers: [ConfirmationService],
+  providers: [],
   templateUrl: './create-event-page.html',
   styleUrl: './create-event-page.scss',
 })
@@ -65,6 +65,7 @@ export class CreateEventPage implements OnInit {
   private eventApi = inject(EventsApiService);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -129,7 +130,8 @@ export class CreateEventPage implements OnInit {
   }
 
   private loadEventData(id: string): void {
-    this.eventApi.get(id).subscribe((event) => {
+    this.eventApi.get(id).subscribe({
+      next: (event) => {
       this.form.patchValue({
         eventName: event.name,
         promotionStartDate: new Date(event.promotionStart),
@@ -147,6 +149,14 @@ export class CreateEventPage implements OnInit {
           expiry: c.validityEnd,
         }));
       }
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Load Failed',
+          detail: 'Failed to load the event details. Please try again.',
+        });
+      },
     });
   }
 
@@ -301,7 +311,14 @@ export class CreateEventPage implements OnInit {
   // ─── Submit / Cancel ───────────────────────────────────────────────────────
   onSave(): void {
     this.formSubmitted = true;
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please complete the required event details before saving.',
+      });
+      return;
+    }
 
     const raw = this.form.value;
     const dto: CreateEventRequest = {
@@ -314,15 +331,18 @@ export class CreateEventPage implements OnInit {
       couponIds: this.linkedCoupons.map((c) => c.code),
     };
 
-    if (this.mode === 'edit' && this.eventId) {
-      this.eventApi.update(this.eventId, dto).subscribe(() => {
-        this.router?.navigate(['/promotions/events']);
-      });
-    } else {
-      this.eventApi.create(dto).subscribe(() => {
-        this.router?.navigate(['/promotions/events']);
-      });
-    }
+    this.confirmationService.confirm({
+      header: this.mode === 'edit' ? 'Confirm Event Update' : 'Confirm Event Creation',
+      message: this.mode === 'edit'
+        ? 'Save the changes to this promotional event?'
+        : 'Create this promotional event now?',
+      icon: 'pi pi-calendar-plus',
+      acceptLabel: this.mode === 'edit' ? 'Save Event' : 'Create Event',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.submitEvent(dto),
+    });
   }
 
   handleCancel(): void {
@@ -351,5 +371,32 @@ export class CreateEventPage implements OnInit {
     this.mobileBanners = [];
     this.linkedCoupons = [];
     this.form.reset({ enableImmediately: false });
+  }
+
+  private submitEvent(dto: CreateEventRequest): void {
+    const request$ =
+      this.mode === 'edit' && this.eventId
+        ? this.eventApi.update(this.eventId, dto)
+        : this.eventApi.create(dto);
+
+    request$.subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: this.mode === 'edit' ? 'Event Updated' : 'Event Created',
+          detail: this.mode === 'edit'
+            ? 'The event has been updated successfully.'
+            : 'The event has been created successfully.',
+        });
+        this.router?.navigate(['/promotions/events']);
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: this.mode === 'edit' ? 'Event Update Failed' : 'Event Creation Failed',
+          detail: 'The event could not be saved. Please try again.',
+        });
+      },
+    });
   }
 }

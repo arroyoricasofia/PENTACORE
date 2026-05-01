@@ -1,0 +1,261 @@
+<div class="settings-wrapper">
+  <header class="page-header">
+    <h1 class="main-title">Settings</h1>
+  </header>
+
+  <div class="settings-layout">
+    <!-- Left Nav -->
+    <div class="settings-nav">
+      @for (item of navItems; track item.key) {
+        <div
+          class="nav-item"
+          [class.active]="activeSection === item.key"
+          role="button"
+          tabindex="0"
+          (click)="activeSection = item.key"
+          (keyup.enter)="activeSection = item.key"
+          (keyup.space)="activeSection = item.key"
+        >
+          <span>{{ item.label }}</span>
+          <i class="pi pi-angle-right"></i>
+        </div>
+      }
+    </div>
+
+    <!-- Right Panel -->
+    <div class="settings-panel">
+      <!-- My Profile -->
+      @if (activeSection === 'profile') {
+        <div class="panel-section">
+          <h2 class="panel-title">My Profile</h2>
+          <p-divider />
+          <div class="profile-field">
+            <span class="field-label">Full Name</span>
+            <span class="field-value">{{ authService.fullName() || 'N/A' }}</span>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Email Address</span>
+            <span class="field-value">{{ authService.currentUser()?.email || 'N/A' }}</span>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Role</span>
+            <span class="field-value">{{ authService.currentUser()?.roles?.[0]?.roleName || 'N/A' }}</span>
+          </div>
+          <div class="profile-field">
+            <span class="field-label">Member Since</span>
+            <span class="field-value">{{ authService.currentUser()?.createdAt | date: 'MMMM dd, yyyy' }}</span>
+          </div>
+        </div>
+      }
+
+      <!-- Change Password -->
+      @if (activeSection === 'password') {
+        <div class="panel-section">
+          <h2 class="panel-title">Change Password</h2>
+          <p-divider />
+
+          @if (statusMessage(); as msg) {
+            <div class="mb-4">
+              <p-message
+                [severity]="msg.severity"
+                [text]="msg.text"
+                variant="simple"
+                size="small"
+              />
+            </div>
+          }
+
+          <form [formGroup]="passwordForm" (ngSubmit)="onSavePassword()">
+            <div class="password-fields">
+              <p-password
+                formControlName="currentPassword"
+                placeholder="Current Password"
+                [feedback]="false"
+                [toggleMask]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                [class.ng-invalid]="currentPassword?.invalid && currentPassword?.touched"
+              />
+              @if (currentPassword?.touched && currentPassword?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Current password is required"
+                />
+              }
+
+              <p-password
+                formControlName="newPassword"
+                placeholder="New Password"
+                [feedback]="false"
+                [toggleMask]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                [class.ng-invalid]="newPassword?.invalid && newPassword?.touched"
+              />
+              @if (newPassword?.touched && newPassword?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="New password is required"
+                />
+              } @else if (newPassword?.touched && newPassword?.hasError('minlength')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Password must be at least 8 characters"
+                />
+              }
+
+              <p-password
+                formControlName="confirmPassword"
+                placeholder="Confirm Password"
+                [feedback]="false"
+                [toggleMask]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                [class.ng-invalid]="confirmPassword?.invalid && confirmPassword?.touched"
+              />
+              @if (confirmPassword?.touched && confirmPassword?.hasError('required')) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Please confirm your password"
+                />
+              } @else if (
+                confirmPassword?.touched && confirmPassword?.hasError('passwordMismatch')
+              ) {
+                <p-message
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Passwords do not match"
+                />
+              }
+
+              <p-button
+                label="Save"
+                severity="primary"
+                type="submit"
+                styleClass="save-btn"
+                [loading]="isLoading()"
+              />
+            </div>
+          </form>
+        </div>
+      }
+
+      <!-- Security / 2FA -->
+      @if (activeSection === 'security') {
+        <div class="panel-section">
+          <h2 class="panel-title">Security</h2>
+          <p-divider />
+
+          <div class="twofa-status-row">
+            <div class="twofa-status-info">
+              <span class="twofa-label">Two-Factor Authentication</span>
+              <span class="twofa-status-badge" [class.enabled]="authService.currentUser()?.isTwoFactorEnabled">
+                {{ authService.currentUser()?.isTwoFactorEnabled ? 'Enabled' : 'Disabled' }}
+              </span>
+              <p class="twofa-description">
+                Add an extra layer of security to your account by requiring a code from your authenticator app when signing in.
+              </p>
+            </div>
+            @if (!authService.currentUser()?.isTwoFactorEnabled) {
+              <p-button label="Enable 2FA" severity="primary" (click)="onBeginSetup()" [loading]="twoFaLoading() && twoFaStep() === 'idle'" />
+            } @else if (twoFaStep() === 'idle') {
+              <p-button label="Disable 2FA" severity="danger" (click)="onShowDisable()" />
+            }
+          </div>
+
+          @if (twoFaError()) {
+            <p-message severity="error" size="small" variant="simple" [text]="twoFaError()!" />
+          }
+
+          <!-- Step 1: Show QR code -->
+          @if (twoFaStep() === 'setup-qr' && twoFaQrCode()) {
+            <div class="twofa-setup-panel">
+              <p class="setup-instruction">
+                <strong>Step 1:</strong> Scan this QR code with your authenticator app (e.g. Google Authenticator, Authy).
+              </p>
+              <div class="qr-wrapper">
+                <img [src]="twoFaQrCode()!" alt="2FA QR Code" class="qr-image" />
+              </div>
+              <p class="setup-instruction">
+                <strong>Step 2:</strong> Enter the 6-digit code from your app to confirm setup.
+              </p>
+              <div class="twofa-confirm-row">
+                <input
+                  id="setup-code"
+                  pInputText
+                  [formControl]="setupCodeControl"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="000000"
+                  maxlength="6"
+                  class="otp-input"
+                  aria-label="Setup verification code"
+                  aria-describedby="setup-error"
+                />
+                <p-button label="Confirm" severity="primary" (click)="onConfirmSetup()" [loading]="twoFaLoading()" />
+              </div>
+              @if (setupCodeControl.touched && setupCodeControl.hasError('required')) {
+                <p-message id="setup-error" severity="error" size="small" variant="simple" text="Code is required" />
+              }
+            </div>
+          }
+
+          <!-- Step 2: Show recovery codes -->
+          @if (twoFaStep() === 'recovery-codes') {
+            <div class="twofa-setup-panel">
+              <p-message severity="success" size="small" variant="simple" text="Two-factor authentication has been enabled!" />
+              <div class="recovery-codes-warning">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                <p>
+                  <strong>Save these recovery codes now.</strong> They will not be shown again. Each code can only be used once if you lose access to your authenticator app.
+                </p>
+              </div>
+              <ul class="recovery-codes-list" aria-label="Recovery codes">
+                @for (code of twoFaRecoveryCodes(); track code) {
+                  <li><code>{{ code }}</code></li>
+                }
+              </ul>
+              <p-button label="Done, I've saved my codes" severity="primary" (click)="onSetupDone()" />
+            </div>
+          }
+
+          <!-- Disable flow -->
+          @if (twoFaStep() === 'disable') {
+            <div class="twofa-setup-panel">
+              <p class="setup-instruction">Enter the 6-digit code from your authenticator app to confirm disabling 2FA.</p>
+              <div class="twofa-confirm-row">
+                <input
+                  id="disable-code"
+                  pInputText
+                  [formControl]="disableCodeControl"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="000000"
+                  maxlength="6"
+                  class="otp-input"
+                  aria-label="Disable verification code"
+                  aria-describedby="disable-error"
+                />
+                <p-button label="Confirm Disable" severity="danger" (click)="onConfirmDisable()" [loading]="twoFaLoading()" />
+                <p-button label="Cancel" severity="secondary" (click)="twoFaStep.set('idle')" />
+              </div>
+              @if (disableCodeControl.touched && disableCodeControl.hasError('required')) {
+                <p-message id="disable-error" severity="error" size="small" variant="simple" text="Code is required" />
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
+

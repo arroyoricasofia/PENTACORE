@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { NotificationsPage } from './notifications-page';
 import { NotificationsApiService } from '../../services/notifications-api.service';
 import { NotificationsStateService } from '../../services/notifications-state.service';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('NotificationsPage', () => {
   let component: NotificationsPage;
@@ -30,6 +31,8 @@ describe('NotificationsPage', () => {
         provideRouter([]),
         { provide: NotificationsApiService, useValue: notificationsApiMock },
         { provide: NotificationsStateService, useValue: notificationsStateMock },
+        MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

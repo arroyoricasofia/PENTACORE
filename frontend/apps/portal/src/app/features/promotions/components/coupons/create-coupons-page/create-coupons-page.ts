@@ -18,7 +18,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { DatePickerModule } from 'primeng/datepicker';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CouponApiService } from '../../../services/coupon-api';
@@ -103,7 +103,7 @@ interface SelectOption {
     MultiSelectModule,
     TooltipModule,
   ],
-  providers: [ConfirmationService],
+  providers: [],
   templateUrl: './create-coupons-page.html',
   styleUrl: './create-coupons-page.scss',
 })
@@ -117,6 +117,7 @@ export class CreateCouponsPage implements OnInit {
 
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -511,7 +512,14 @@ export class CreateCouponsPage implements OnInit {
     this.formSubmitted = true;
     this.apiError = null;
 
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please complete the required coupon details before saving.',
+      });
+      return;
+    }
 
     const raw = this.form.getRawValue();
 
@@ -530,11 +538,24 @@ export class CreateCouponsPage implements OnInit {
       categoryIds: raw.applicabilityType === 'categories' ? raw.categoryIds : null,
     };
 
-    if (this.mode === 'edit' && this.couponId) {
-      this.saveUpdate(raw, baseDto);
-    } else {
-      this.saveCreate(raw, baseDto);
-    }
+    this.confirmationService.confirm({
+      header: this.mode === 'edit' ? 'Confirm Coupon Update' : 'Confirm Coupon Creation',
+      message: this.mode === 'edit'
+        ? 'Save the changes to this coupon now?'
+        : 'Create this coupon with the current settings?',
+      icon: 'pi pi-ticket',
+      acceptLabel: this.mode === 'edit' ? 'Save Coupon' : 'Create Coupon',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        if (this.mode === 'edit' && this.couponId) {
+          this.saveUpdate(raw, baseDto);
+        } else {
+          this.saveCreate(raw, baseDto);
+        }
+      },
+    });
   }
 
   private saveCreate(raw: CouponPayload, baseDto: {
@@ -610,6 +631,14 @@ export class CreateCouponsPage implements OnInit {
   }
 
   private handleSaveSuccess(): void {
+    this.messageService.add({
+      severity: 'success',
+      summary: this.mode === 'edit' ? 'Coupon Updated' : 'Coupon Created',
+      detail: this.mode === 'edit'
+        ? 'The coupon has been updated successfully.'
+        : 'The coupon has been created successfully.',
+    });
+
     if (this.isEmbedded) {
       this.saved.emit(this.form.getRawValue());
     } else {
@@ -620,6 +649,11 @@ export class CreateCouponsPage implements OnInit {
   private handleSaveError(err: { error?: { message?: string }; message?: string }, action: string): void {
     console.error(`Error ${action}ing coupon`, err);
     this.apiError = err.error?.message || err.message || `Failed to ${action} coupon. Please try again.`;
+    this.messageService.add({
+      severity: 'error',
+      summary: action === 'update' ? 'Coupon Update Failed' : 'Coupon Creation Failed',
+      detail: this.apiError,
+    });
   }
 
   onCancel(): void {

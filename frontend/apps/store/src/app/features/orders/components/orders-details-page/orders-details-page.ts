@@ -130,7 +130,17 @@ export class OrdersDetailsPage implements OnInit {
 
   onBuyAgain() {
     if (!this.order) return;
-    this.router.navigate(['/checkout'], { queryParams: { fromOrder: this.order.id } });
+
+    this.confirmationService.confirm({
+      header: 'Proceed to Checkout',
+      message: `Continue to checkout again for order ${this.order.trackingId}?`,
+      icon: 'pi pi-shopping-bag',
+      acceptLabel: 'Proceed',
+      rejectLabel: 'Stay Here',
+      accept: () => {
+        void this.router.navigate(['/checkout'], { queryParams: { fromOrder: this.order!.id } });
+      },
+    });
   }
 
   onRequestRefund() {

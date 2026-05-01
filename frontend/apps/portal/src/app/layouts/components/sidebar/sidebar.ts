@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import {AuthService} from '../../../core/services/auth-service';
 import { PermissionAction, UserType } from '@pentacore/models';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 interface MenuItem {
   icon: string;
@@ -29,8 +30,9 @@ export class Sidebar {
   @Output() sidebarToggle = new EventEmitter<void>();
   isCollapsed = false;
   private auth = inject(AuthService);
-
   private router = inject(Router);
+  private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
   menuItems: MenuItem[] = this.filterMenuItems([
     {
       label: 'Dashboard',
@@ -175,11 +177,6 @@ export class Sidebar {
           routerLink: '/accounts',
           permission: PermissionAction.EMPLOYEE_READ,
         },
-        {
-          label: 'Settings',
-          icon: 'pi pi-fw pi-cog',
-          routerLink: '/settings',
-        },
       ],
     },
   ]);
@@ -231,9 +228,34 @@ export class Sidebar {
   }
 
   onLogout() {
-    this.auth.logout().subscribe({
-      next: () => this.router.navigate(['/auth/login']),
-      error: () => this.router.navigate(['/auth/login']),
-    })
+    this.confirmationService.confirm({
+      header: 'Confirm Logout',
+      message: 'Are you sure you want to sign out of the portal?',
+      icon: 'pi pi-sign-out',
+      acceptLabel: 'Log Out',
+      rejectLabel: 'Stay Signed In',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.auth.logout().subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Logged Out',
+              detail: 'You have been signed out successfully.',
+            });
+            this.router.navigate(['/auth/login']);
+          },
+          error: () => {
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Logout Incomplete',
+              detail: 'Your session could not be closed cleanly, but you will be redirected to login.',
+            });
+            this.router.navigate(['/auth/login']);
+          },
+        });
+      },
+    });
   }
 }

@@ -21,7 +21,7 @@ import {
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { PasswordModule } from 'primeng/password';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 function passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
   const newPw = group.get('newPassword')?.value;
@@ -47,6 +47,7 @@ export class EditPasswordModal implements OnChanges {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true) {
@@ -83,9 +84,33 @@ export class EditPasswordModal implements OnChanges {
     this.visibleChange.emit(false);
   }
 
+  requestClose(): void {
+    if (!this.form?.dirty) {
+      this.onClose();
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Discard Password Changes',
+      message: 'Close this form and discard the password details you entered?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Discard',
+      rejectLabel: 'Keep Editing',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.onClose(),
+    });
+  }
+
   onSubmit(): void {
     this.formSubmitted = true;
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Password Details Incomplete',
+        detail: 'Complete the required password fields before submitting.',
+      });
+      return;
+    }
 
     this.loading.set(true);
     this.authService.changePassword(this.form.getRawValue()).subscribe({

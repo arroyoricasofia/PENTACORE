@@ -145,6 +145,10 @@ export default class TransferOrdersController {
       return response.ok({ message: 'Transfer order confirmed successfully' })
     } catch (error) {
       logger.error('Error confirming transfer order', error)
+      const message = error instanceof Error ? error.message : String(error)
+      if (message.startsWith('Insufficient')) {
+        return response.status(422).send({ message })
+      }
       return response.internalServerError({ message: 'Failed to confirm transfer order' })
     }
   }

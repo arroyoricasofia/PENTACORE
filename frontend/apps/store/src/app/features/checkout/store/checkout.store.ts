@@ -17,6 +17,7 @@ import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Router } from '@angular/router';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
 import { isPlatformBrowser } from '@angular/common';
+import { MessageService } from 'primeng/api';
 
 export interface CheckoutState {
   shippingAddress: Address | null;
@@ -69,6 +70,11 @@ const mapCustomerProfile = (input: unknown): CustomerProfile | null => {
 const extractOrderResponse = (input: unknown): CustomerOrderResponse => {
   const source = input as Record<string, unknown>;
   return (source['data'] as CustomerOrderResponse | undefined) ?? (input as CustomerOrderResponse);
+};
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  const source = error as { error?: { message?: string }; message?: string };
+  return source.error?.message || source.message || fallback;
 };
 
 const initialState: CheckoutState = {
@@ -171,15 +177,23 @@ export const CheckoutStore = signalStore(
     setSelectedCouponId: (id: number | null) => patchState(store, { selectedCustomerCouponId: id }),
     setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items }),
   })),
-  withMethods((store, checkoutApi = inject(CheckoutApi), userApi = inject(UserApi), router = inject(Router), platformId = inject(PLATFORM_ID)) => ({
+  withMethods((store, checkoutApi = inject(CheckoutApi), userApi = inject(UserApi), router = inject(Router), platformId = inject(PLATFORM_ID), messageService = inject(MessageService)) => ({
     loadAddresses: rxMethod<string>(
       pipe(
         tap(() => patchState(store, { isLoadingAddresses: true })),
         switchMap((userId) =>
           userApi.getAddresses(userId).pipe(
             tapResponse({
-              next: (res) => patchState(store, { addresses: res || [], isLoadingAddresses: false }),
-              error: (err: unknown) => patchState(store, { error: (err as Error).message, isLoadingAddresses: false }),
+              next: (res) => patchState(store, { addresses: res || [], error: null, isLoadingAddresses: false }),
+              error: (err: unknown) => {
+                const detail = getErrorMessage(err, 'Unable to load your saved addresses.');
+                patchState(store, { error: detail, isLoadingAddresses: false });
+                messageService.add({
+                  severity: 'error',
+                  summary: 'Addresses Unavailable',
+                  detail,
+                });
+              },
             })
           )
         )
@@ -206,7 +220,13 @@ export const CheckoutStore = signalStore(
                 }
               },
               error: (err: unknown) => {
-                patchState(store, { error: (err as Error).message });
+                const detail = getErrorMessage(err, 'Unable to load your customer profile.');
+                patchState(store, { error: detail });
+                messageService.add({
+                  severity: 'error',
+                  summary: 'Profile Unavailable',
+                  detail,
+                });
               },
             })
           )
@@ -219,8 +239,16 @@ export const CheckoutStore = signalStore(
         switchMap((ids) =>
           checkoutApi.getVariationStocks(ids).pipe(
             tapResponse({
-              next: (res) => patchState(store, { variationStocks: res || [], isLoadingStocks: false }),
-              error: (err: unknown) => patchState(store, { error: (err as Error).message, isLoadingStocks: false }),
+              next: (res) => patchState(store, { variationStocks: res || [], error: null, isLoadingStocks: false }),
+              error: (err: unknown) => {
+                const detail = getErrorMessage(err, 'Unable to load item stock availability.');
+                patchState(store, { error: detail, isLoadingStocks: false });
+                messageService.add({
+                  severity: 'error',
+                  summary: 'Stock Unavailable',
+                  detail,
+                });
+              },
             })
           )
         )
@@ -232,8 +260,16 @@ export const CheckoutStore = signalStore(
         switchMap((req) =>
           checkoutApi.getPickupAvailability(req).pipe(
             tapResponse({
-              next: (res) => patchState(store, { pickupAvailability: res || [], isLoadingPickupAvailability: false }),
-              error: (err: unknown) => patchState(store, { error: (err as Error).message, isLoadingPickupAvailability: false }),
+              next: (res) => patchState(store, { pickupAvailability: res || [], error: null, isLoadingPickupAvailability: false }),
+              error: (err: unknown) => {
+                const detail = getErrorMessage(err, 'Unable to load warehouse availability.');
+                patchState(store, { error: detail, isLoadingPickupAvailability: false });
+                messageService.add({
+                  severity: 'error',
+                  summary: 'Fulfillment Unavailable',
+                  detail,
+                });
+              },
             })
           )
         )
@@ -251,14 +287,27 @@ export const CheckoutStore = signalStore(
                 patchState(store, {
                   customerProfile: profile ?? store.customerProfile(),
                   shippingAddress: selected ?? null,
+                  error: null,
                   isSettingDefaultAddress: false,
                 });
+                messageService.add({
+                  severity: 'success',
+                  summary: 'Default Address Updated',
+                  detail: 'Your default shipping address has been updated.',
+                });
               },
-              error: (err: unknown) =>
+              error: (err: unknown) => {
+                const detail = getErrorMessage(err, 'Unable to update your default shipping address.');
                 patchState(store, {
-                  error: (err as Error).message,
+                  error: detail,
                   isSettingDefaultAddress: false,
-                }),
+                });
+                messageService.add({
+                  severity: 'error',
+                  summary: 'Address Update Failed',
+                  detail,
+                });
+              },
             })
           )
         )
@@ -271,8 +320,16 @@ export const CheckoutStore = signalStore(
         switchMap(() =>
           userApi.getActiveCoupons().pipe(
             tapResponse({
-              next: (res) => patchState(store, { activeCoupons: res || [], isLoadingCoupons: false }),
-              error: (err: unknown) => patchState(store, { error: (err as Error).message, isLoadingCoupons: false }),
+              next: (res) => patchState(store, { activeCoupons: res || [], error: null, isLoadingCoupons: false }),
+              error: (err: unknown) => {
+                const detail = getErrorMessage(err, 'Unable to load your available coupons.');
+                patchState(store, { error: detail, isLoadingCoupons: false });
+                messageService.add({
+                  severity: 'error',
+                  summary: 'Coupons Unavailable',
+                  detail,
+                });
+              },
             })
           )
         )
@@ -303,10 +360,24 @@ export const CheckoutStore = signalStore(
                   addresses: [...store.addresses(), newAddr],
                   shippingAddress: newAddr,
                   customerProfile: res.profile ?? store.customerProfile(),
+                  error: null,
                   isSavingAddress: false,
                 });
+                messageService.add({
+                  severity: 'success',
+                  summary: 'Address Saved',
+                  detail: 'Your new shipping address has been saved successfully.',
+                });
               },
-              error: (err: unknown) => patchState(store, { error: (err as Error).message, isSavingAddress: false }),
+              error: (err: unknown) => {
+                const detail = getErrorMessage(err, 'Unable to save your shipping address.');
+                patchState(store, { error: detail, isSavingAddress: false });
+                messageService.add({
+                  severity: 'error',
+                  summary: 'Address Save Failed',
+                  detail,
+                });
+              },
             })
           )
         )
@@ -324,17 +395,32 @@ export const CheckoutStore = signalStore(
                 return checkoutApi.createOrder(finalPayload).pipe(
                     tapResponse({
                         next: (res) => {
-                            patchState(store, { isSubmitting: false });
+                            patchState(store, { isSubmitting: false, error: null });
                             // If Xendit returned a payment URL, redirect the browser to the payment gateway.
                             const order = extractOrderResponse(res);
                             const paymentUrl = order?.paymentUrl;
                             if (paymentUrl && isPlatformBrowser(platformId)) {
-                                window.location.href = paymentUrl;
+                                messageService.add({
+                                  severity: 'success',
+                                  summary: 'Order Created',
+                                  detail: 'Your order was created. Redirecting you to the payment provider now.',
+                                });
+                                setTimeout(() => {
+                                  window.location.href = paymentUrl;
+                                }, 250);
                             } else if (!paymentUrl) {
                                 router.navigate(['/checkout'], { queryParams: { status: 'success', orderId: order.id } });
                             }
                         },
-                        error: (err: unknown) => patchState(store, { error: (err as Error).message, isSubmitting: false })
+                        error: (err: unknown) => {
+                          const detail = getErrorMessage(err, 'Unable to place your order right now.');
+                          patchState(store, { error: detail, isSubmitting: false });
+                          messageService.add({
+                            severity: 'error',
+                            summary: 'Order Placement Failed',
+                            detail,
+                          });
+                        }
                     })
                 );
             })

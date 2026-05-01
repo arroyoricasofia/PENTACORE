@@ -73,7 +73,7 @@
               <label for="remember-me">Remember me</label>
             </div>
             @if (serverError()) {
-              <p-message severity="error" size="small" variant="simple" content="serverError()!" />
+              <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
             }
           </div>
 

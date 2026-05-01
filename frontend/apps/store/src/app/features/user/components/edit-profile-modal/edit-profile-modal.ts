@@ -15,6 +15,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { UserProfile } from '../user-page/user-page';
 
 @Component({
@@ -45,6 +46,8 @@ export class EditProfileModal implements OnChanges {
   provinceOptions = ['Metro Manila', 'Cebu', 'Davao', 'Laguna', 'Cavite'];
 
   private fb = inject(FormBuilder);
+  private confirmationService = inject(ConfirmationService);
+  private messageService = inject(MessageService);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true && this.profile) {
@@ -79,9 +82,33 @@ export class EditProfileModal implements OnChanges {
     this.visibleChange.emit(false);
   }
 
+  requestClose(): void {
+    if (!this.form?.dirty) {
+      this.onClose();
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Discard Profile Changes',
+      message: 'Close this form and discard your unsaved profile changes?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Discard',
+      rejectLabel: 'Keep Editing',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.onClose(),
+    });
+  }
+
   onSave(): void {
     this.formSubmitted = true;
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Profile Incomplete',
+        detail: 'Complete the required profile fields before saving your changes.',
+      });
+      return;
+    }
     this.profileSaved.emit(this.form.value as UserProfile);
     this.onClose();
   }

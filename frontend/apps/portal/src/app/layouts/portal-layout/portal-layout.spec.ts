@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PortalLayout } from './portal-layout';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('PortalLayout', () => {
   let component: PortalLayout;
@@ -9,7 +10,7 @@ describe('PortalLayout', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PortalLayout],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), MessageService, ConfirmationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PortalLayout);

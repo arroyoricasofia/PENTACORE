@@ -1,13 +1,14 @@
 import {Component, inject, OnInit, signal} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import {Router, RouterModule} from '@angular/router';
+import {ActivatedRoute, Router, RouterModule} from '@angular/router';
 import { MenubarModule } from 'primeng/menubar';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import {AuthService} from '../../../../core/services/auth-service';
+import { MessageService } from 'primeng/api';
 import {Message} from 'primeng/message';
 import {Password} from 'primeng/password';
 import {Title} from '@angular/platform-browser';
@@ -34,7 +35,9 @@ import {Title} from '@angular/platform-browser';
 export class LoginPage implements OnInit{
   private titleService = inject(Title);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
+  private messageService = inject(MessageService);
   protected auth = inject(AuthService);
 
   loading = signal(false);
@@ -59,29 +62,64 @@ export class LoginPage implements OnInit{
 
   onLogin(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Login Details Required',
+        detail: 'Enter a valid email address and password before logging in.',
+      });
+      return;
+    }
 
     this.loading.set(true);
     this.serverError.set(null);
 
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => {
+      next: (res) => {
         this.loading.set(false);
-        this.router.navigate(['account']);
+        if ('requiresTwoFactor' in res && res.requiresTwoFactor) {
+          this.router.navigate(['/auth/two-factor']);
+        } else {
+          this.router.navigate(['account']);
+        }
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Login Successful',
+          detail: 'Welcome back to PentaCore.',
+        });
+        void this.router.navigate(['account']);
       },
 
       error: (err) => {
         this.loading.set(false);
         const serverMessage = err.error?.error || err.error?.message;
         const debugInfo = err.error?.debug;
-        this.serverError.set(
-          debugInfo ? `${serverMessage} (${debugInfo})` : serverMessage || 'An error occurred. Please try again.'
-        );
+        const detail =
+          debugInfo ? `${serverMessage} (${debugInfo})` : serverMessage || 'An error occurred. Please try again.';
+        this.serverError.set(detail);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Login Failed',
+          detail,
+        });
       },
     });
   }
 
   ngOnInit() {
     this.titleService.setTitle('Login');
+    if (this.route.snapshot.queryParamMap.get('toast') === 'password-reset') {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Password Reset Successful',
+        detail: 'Your password has been updated. You can now log in.',
+      });
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { toast: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
 }

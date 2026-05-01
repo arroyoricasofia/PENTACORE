@@ -20,7 +20,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 
-import { SupplyType, Warehouse } from '@pentacore/models';
+import { SupplyType, Warehouse, AdjustmentReason } from '@pentacore/models';
 import { AdjustmentCreateRequest } from '@pentacore/validators';
 
 import { AdjustmentApiService } from '../../services/adjustment-api';
@@ -76,9 +76,15 @@ export class CreateAdjustments implements OnInit {
   isLoadingProducts = false;
 
   selectedWarehouse = '';
-  reasonForTransfer = '';
+  reason: AdjustmentReason | '' = '';
+  details = '';
 
   warehouseOptions: { label: string; value: string }[] = [];
+  
+  reasonOptions = Object.values(AdjustmentReason).map(value => ({
+    label: value,
+    value,
+  }));
 
   stockTypeOptions = Object.values(SupplyType).map(value => ({
     label: this.getSupplyLabel(value),
@@ -92,7 +98,11 @@ export class CreateAdjustments implements OnInit {
   }
 
   get isReasonInvalid(): boolean {
-    return this.submitted && !this.reasonForTransfer.trim();
+    return this.submitted && !this.reason;
+  }
+
+  get isDetailsInvalid(): boolean {
+    return this.submitted && this.reason === AdjustmentReason.OTHER && !this.details.trim();
   }
 
   get isItemsEmpty(): boolean {
@@ -102,7 +112,8 @@ export class CreateAdjustments implements OnInit {
   get isFormValid(): boolean {
     return (
       !!this.selectedWarehouse &&
-      !!this.reasonForTransfer.trim() &&
+      !!this.reason &&
+      !(this.reason === AdjustmentReason.OTHER && !this.details.trim()) &&
       this.adjustmentItems.length > 0 &&
       this.adjustmentItems.every(item => item.adjustment !== 0 && item.adjustment !== null && item.adjustment !== undefined)
     );
@@ -271,7 +282,8 @@ export class CreateAdjustments implements OnInit {
 
     const payload: AdjustmentCreateRequest = {
       warehouseId: this.selectedWarehouse,
-      reason: this.reasonForTransfer,
+      reason: this.reason as AdjustmentReason,
+      details: this.details.trim() || null,
       items: this.adjustmentItems.map(item => ({
         variationId: item.variationId,
         amount: item.adjustment,

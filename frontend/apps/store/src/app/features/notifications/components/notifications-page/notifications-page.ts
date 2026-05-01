@@ -8,6 +8,7 @@ import { NotificationDto } from '@pentacore/models';
 import { NotificationsStateService } from '../../services/notifications-state.service';
 import { finalize } from 'rxjs';
 import type { Meta } from '@pentacore/models';
+import { MessageService } from 'primeng/api';
 
 @Component({
   selector: 'app-notifications-page',
@@ -20,6 +21,7 @@ export class NotificationsPage implements OnInit {
   private state = inject(NotificationsStateService);
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
+  private messageService = inject(MessageService);
 
   notifications = signal<NotificationDto[]>([]);
   meta = signal<Meta | null>(null);
@@ -38,15 +40,24 @@ export class NotificationsPage implements OnInit {
     this.api
       .index(page, 20)
       .pipe(finalize(() => this.loading.set(false)))
-      .subscribe((result) => {
-        const newItems = Array.isArray(result.data) ? result.data : [];
-        if (page === 1) {
-          this.notifications.set(newItems);
-        } else {
-          this.notifications.update((list) => [...list, ...newItems]);
-        }
-        this.meta.set(result.meta ?? null);
-        this.currentPage.set(page);
+      .subscribe({
+        next: (result) => {
+          const newItems = Array.isArray(result.data) ? result.data : [];
+          if (page === 1) {
+            this.notifications.set(newItems);
+          } else {
+            this.notifications.update((list) => [...list, ...newItems]);
+          }
+          this.meta.set(result.meta ?? null);
+          this.currentPage.set(page);
+        },
+        error: (err) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Notifications Unavailable',
+            detail: err.error?.message || 'Unable to load your notifications right now.',
+          });
+        },
       });
   }
 

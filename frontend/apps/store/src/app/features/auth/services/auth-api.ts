@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import {Sso, User} from '@pentacore/models';
+import { AccessContext, Sso, User } from '@pentacore/models';
 import {
   ChangePasswordRequest,
   LoginRequest,
@@ -9,6 +9,20 @@ import {
 } from '@pentacore/validators';
 import { map, Observable } from 'rxjs';
 import {createParams} from '../../../shared/utils/create-params';
+
+export interface LoginResponse {
+  message: string;
+  user: User;
+  accessContext: AccessContext;
+  requiresTwoFactor?: never;
+}
+
+export interface TwoFactorRequiredResponse {
+  requiresTwoFactor: true;
+  user?: never;
+}
+
+export type AuthLoginResponse = LoginResponse | TwoFactorRequiredResponse;
 
 
 @Injectable({
@@ -21,8 +35,28 @@ export class AuthApiService {
     return this.http.post<{ message: string; user: User }>('register', dto);
   }
 
-  login(dto: LoginRequest): Observable<{ message: string; user: User }> {
-    return this.http.post<{ message: string; user: User }>('customer/login', dto);
+  login(dto: LoginRequest): Observable<AuthLoginResponse> {
+    return this.http.post<AuthLoginResponse>('customer/login', dto);
+  }
+
+  twoFactorChallenge(code: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>('auth/two-factor/challenge', { code });
+  }
+
+  twoFactorChallengeWithRecovery(recoveryCode: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>('auth/two-factor/challenge', { recoveryCode });
+  }
+
+  setupTwoFactor(): Observable<{ qrCodeDataUrl: string }> {
+    return this.http.get<{ qrCodeDataUrl: string }>('auth/two-factor/setup');
+  }
+
+  confirmTwoFactorSetup(code: string): Observable<{ recoveryCodes: string[] }> {
+    return this.http.post<{ recoveryCodes: string[] }>('auth/two-factor/confirm', { code });
+  }
+
+  disableTwoFactor(code: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>('auth/two-factor', { body: { code } });
   }
 
   logout(): Observable<{ message: string }> {
@@ -57,6 +91,14 @@ export class AuthApiService {
 
   changePassword(dto: ChangePasswordRequest): Observable<void> {
     return this.http.patch<void>('change-password', dto);
+  }
+
+  sendVerification(frontendUrl: string): Observable<void> {
+    return this.http.post<void>('auth/send-verification', { frontendUrl });
+  }
+
+  verifyEmail(token: string): Observable<{ message: string }> {
+    return this.http.get<{ message: string }>('auth/verify-email', { params: { token } });
   }
 
   updateProfile(id: string, dto: UpdateCustomerRequest): Observable<User> {

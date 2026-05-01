@@ -168,11 +168,8 @@ export default class TransferOrdersService {
               fromWarehouseId: transferOrder.fromWarehouseId,
               itemId: item.itemId,
               variationId: orderItem.variationId,
-              expectedSupply: orderItem.supply,
-              totalReceived,
-              receivedGood: item.receivedGood || 0,
-              receivedSemiDamaged: item.receivedSemiDamaged || 0,
-              receivedDamaged: item.receivedDamaged || 0,
+              originalExpectedSupply: orderItem.supply,
+              deductingQuantity: totalReceived,
             })
 
             await this.stocks.updateStock(
@@ -190,66 +187,27 @@ export default class TransferOrdersService {
           continue
         }
 
-        // Unexpected items are not reserved; deduct directly by entered received buckets.
-        if (item.receivedGood && item.receivedGood > 0) {
+        // Unexpected items were not planned; the origin is assumed to have sent them
+        // in Good condition. Deduct totalReceived from GOOD, matching the same
+        // logic as expected items (transit damage doesn't affect the origin bucket).
+        const totalUnexpectedReceived =
+          (item.receivedGood || 0) + (item.receivedSemiDamaged || 0) + (item.receivedDamaged || 0)
+
+        if (totalUnexpectedReceived > 0) {
           logger.info('Transfer confirm source deduction (unexpected item)', {
             orderId,
             transferOrderId: transferOrder.id,
             fromWarehouseId: transferOrder.fromWarehouseId,
             variationId: item.variationId,
             supply: SupplyType.GOOD,
-            quantity: item.receivedGood,
+            deductingQuantity: totalUnexpectedReceived,
           })
 
           await this.stocks.updateStock(
             transferOrder.fromWarehouseId,
             item.variationId,
-            -item.receivedGood,
+            -totalUnexpectedReceived,
             SupplyType.GOOD,
-            StockMovementTransaction.TRANSFER,
-            StockMovementReference.TransferOrder,
-            transferOrder.id.toString(),
-            trx
-          )
-        }
-
-        if (item.receivedSemiDamaged && item.receivedSemiDamaged > 0) {
-          logger.info('Transfer confirm source deduction (unexpected item)', {
-            orderId,
-            transferOrderId: transferOrder.id,
-            fromWarehouseId: transferOrder.fromWarehouseId,
-            variationId: item.variationId,
-            supply: SupplyType.SEMI_DAMAGED,
-            quantity: item.receivedSemiDamaged,
-          })
-
-          await this.stocks.updateStock(
-            transferOrder.fromWarehouseId,
-            item.variationId,
-            -item.receivedSemiDamaged,
-            SupplyType.SEMI_DAMAGED,
-            StockMovementTransaction.TRANSFER,
-            StockMovementReference.TransferOrder,
-            transferOrder.id.toString(),
-            trx
-          )
-        }
-
-        if (item.receivedDamaged && item.receivedDamaged > 0) {
-          logger.info('Transfer confirm source deduction (unexpected item)', {
-            orderId,
-            transferOrderId: transferOrder.id,
-            fromWarehouseId: transferOrder.fromWarehouseId,
-            variationId: item.variationId,
-            supply: SupplyType.DAMAGED,
-            quantity: item.receivedDamaged,
-          })
-
-          await this.stocks.updateStock(
-            transferOrder.fromWarehouseId,
-            item.variationId,
-            -item.receivedDamaged,
-            SupplyType.DAMAGED,
             StockMovementTransaction.TRANSFER,
             StockMovementReference.TransferOrder,
             transferOrder.id.toString(),

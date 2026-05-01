@@ -14,8 +14,11 @@ export type ScannedRoutes = {
     'auth.employee_login': { paramsTuple?: []; params?: {} }
     'auth.customer_login': { paramsTuple?: []; params?: {} }
     'auth.root_login': { paramsTuple?: []; params?: {} }
+    'auth.two_factor_challenge': { paramsTuple?: []; params?: {} }
     'auth.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.status': { paramsTuple?: []; params?: {} }
+    'auth.verify_email': { paramsTuple?: []; params?: {} }
+    'auth.resend_verification_email': { paramsTuple?: []; params?: {} }
     'xendit_webhooks.receive': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
@@ -32,7 +35,11 @@ export type ScannedRoutes = {
     'variations.pickup_availability': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.change_password': { paramsTuple?: []; params?: {} }
+    'auth.send_verification_email': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'auth.two_factor_setup': { paramsTuple?: []; params?: {} }
+    'auth.two_factor_confirm': { paramsTuple?: []; params?: {} }
+    'auth.two_factor_disable': { paramsTuple?: []; params?: {} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
     'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
@@ -270,6 +277,7 @@ export type ScannedRoutes = {
     'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.status': { paramsTuple?: []; params?: {} }
+    'auth.verify_email': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'categories.index': { paramsTuple?: []; params?: {} }
     'categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -282,6 +290,7 @@ export type ScannedRoutes = {
     'variations.show': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.get_stocks': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'auth.two_factor_setup': { paramsTuple?: []; params?: {} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
     'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
@@ -362,6 +371,7 @@ export type ScannedRoutes = {
     'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.status': { paramsTuple?: []; params?: {} }
+    'auth.verify_email': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'categories.index': { paramsTuple?: []; params?: {} }
     'categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -374,6 +384,7 @@ export type ScannedRoutes = {
     'variations.show': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.get_stocks': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'auth.two_factor_setup': { paramsTuple?: []; params?: {} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
     'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
@@ -455,11 +466,15 @@ export type ScannedRoutes = {
     'auth.employee_login': { paramsTuple?: []; params?: {} }
     'auth.customer_login': { paramsTuple?: []; params?: {} }
     'auth.root_login': { paramsTuple?: []; params?: {} }
+    'auth.two_factor_challenge': { paramsTuple?: []; params?: {} }
     'auth.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'auth.resend_verification_email': { paramsTuple?: []; params?: {} }
     'xendit_webhooks.receive': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
     'variations.pickup_availability': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
+    'auth.send_verification_email': { paramsTuple?: []; params?: {} }
+    'auth.two_factor_confirm': { paramsTuple?: []; params?: {} }
     'customers.store_address': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.store': { paramsTuple?: []; params?: {} }
     'customer_socials.store': { paramsTuple?: []; params?: {} }
@@ -590,36 +605,8 @@ export type ScannedRoutes = {
     'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
-  PUT: {
-    'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'guest_customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'quotations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
-    'employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'warehouses.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'categories.sub_categories.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
-    'categories.attributes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
-    'categories.attributes.values.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue,'id': ParamValue} }
-    'return_policies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'products.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'products.variations.update': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
-    'inventory_orders.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'inventory_order_id': ParamValue,'id': ParamValue} }
-    'purchase_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchase_requisitions.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'adjustments.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'refund_requests.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
-    'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'events.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'point_settings.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-  }
   DELETE: {
+    'auth.two_factor_disable': { paramsTuple?: []; params?: {} }
     'customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_socials.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -651,6 +638,35 @@ export type ScannedRoutes = {
     'point_settings.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_pages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+  }
+  PUT: {
+    'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'guest_customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
+    'employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouses.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.sub_categories.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
+    'categories.attributes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
+    'categories.attributes.values.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue,'id': ParamValue} }
+    'return_policies.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.variations.update': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
+    'inventory_orders.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'inventory_order_id': ParamValue,'id': ParamValue} }
+    'purchase_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase_requisitions.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'adjustments.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'refund_requests.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
+    'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'events.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'point_settings.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

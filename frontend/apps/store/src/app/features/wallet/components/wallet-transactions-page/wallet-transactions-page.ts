@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
+import { MessageService } from 'primeng/api';
 import { Transaction, TransactionType } from '../wallet-page/wallet-page';
 import {
   TransactionDetailsModal,
@@ -24,6 +25,7 @@ export class WalletTransactionsPage implements OnInit {
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
   private cdr = inject(ChangeDetectorRef);
+  private messageService = inject(MessageService);
 
   showTxDetail = false;
   selectedTx: TransactionDetail | null = null;
@@ -48,8 +50,13 @@ export class WalletTransactionsPage implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: (err) => {
         this.loading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Transactions Unavailable',
+          detail: err.error?.message || 'Unable to load your wallet transactions.',
+        });
         this.cdr.markForCheck();
       },
     });

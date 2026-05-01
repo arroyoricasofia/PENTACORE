@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { MainLayout } from './main-layout';
 import { provideRouter } from '@angular/router';
 import { NotificationsStateService } from '../../../features/notifications/services/notifications-state.service';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('MainLayout', () => {
   let component: MainLayout;
@@ -22,6 +23,8 @@ describe('MainLayout', () => {
       providers: [
         provideRouter([]),
         { provide: NotificationsStateService, useValue: notificationsStateMock },
+        MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

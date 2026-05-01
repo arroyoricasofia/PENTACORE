@@ -34,20 +34,36 @@
 
       <div class="formColWide">
         <div class="fieldGroup">
-          <label class="fieldLabel" for="reasonForTransfer"
-          >Reason For Transfer <span class="required">*</span></label
-          >
+          <label class="fieldLabel" for="reason">Reason <span class="required">*</span></label>
+          <p-select
+            inputId="reason"
+            [options]="reasonOptions"
+            [(ngModel)]="reason"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select Reason"
+            styleClass="formSelect"
+            [invalid]="isReasonInvalid"
+            appendTo="body"
+          />
+          @if (isReasonInvalid) {
+            <span class="error-msg"> Reason is required </span>
+          }
+        </div>
+
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="details">Details @if(reason === 'Other') { <span class="required">*</span> }</label>
           <textarea
             pTextarea
-            id="reasonForTransfer"
-            [(ngModel)]="reasonForTransfer"
-            placeholder="Enter here"
-            [class.textarea-invalid]="isReasonInvalid"
+            id="details"
+            [(ngModel)]="details"
+            placeholder="Enter details"
+            [class.textarea-invalid]="isDetailsInvalid"
             class="formTextarea"
             rows="4"
           ></textarea>
-          @if (isReasonInvalid) {
-            <span class="error-msg"> Reason for Transfer is required </span>
+          @if (isDetailsInvalid) {
+            <span class="error-msg"> Details are required when Reason is Other </span>
           }
         </div>
       </div>

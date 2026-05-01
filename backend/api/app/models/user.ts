@@ -78,6 +78,20 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column.dateTime({ serializeAs: 'lastLoginAt' })
   declare lastLoginAt: DateTime | null
 
+  @column()
+  declare twoFactorSecret: string | null
+
+  @column()
+  declare twoFactorRecoveryCodes: string | null
+
+  @column.dateTime()
+  declare twoFactorConfirmedAt: DateTime | null
+
+  @computed()
+  get isTwoFactorEnabled() {
+    return this.twoFactorConfirmedAt !== null
+  }
+
   @column.dateTime({ autoCreate: true, serializeAs: 'createdAt' })
   declare createdAt: DateTime
 
@@ -98,6 +112,12 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   @column.dateTime()
   declare passwordResetTokenExpiresAt: DateTime | null
+
+  @column({ serializeAs: null })
+  declare emailVerificationToken: string | null
+
+  @column.dateTime({ serializeAs: null })
+  declare emailVerificationTokenExpiresAt: DateTime | null
 
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')

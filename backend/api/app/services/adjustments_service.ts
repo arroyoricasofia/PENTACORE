@@ -124,7 +124,7 @@ export default class AdjustmentsService {
     ctx?: HttpContext
   ) {
     logger.info('Creating adjustment for warehouse', { request })
-    const { warehouseId, reason, items } = request
+    const { warehouseId, reason, items, details } = request
 
     // Merge duplicate items (same variationId and supply type) to handle them gracefully
     const mergedItemsMap = new Map<
@@ -150,7 +150,8 @@ export default class AdjustmentsService {
           name: `ADJ-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`,
           warehouseId: warehouseId,
           warehouseSupervisor: userId,
-          reason: reason || '',
+          reason: reason,
+          details: details || '',
           createdBy: userId,
           status: AdjustmentStatus.PENDING,
         },
@@ -215,6 +216,7 @@ export default class AdjustmentsService {
       adjustment.useTransaction(trx).merge({
         warehouseSupervisor: request.warehouseSupervisorId || adjustment.warehouseSupervisor,
         reason: request.reason || adjustment.reason,
+        details: request.details || adjustment.details,
       })
 
       await adjustment.save()

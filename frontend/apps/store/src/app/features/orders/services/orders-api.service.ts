@@ -31,4 +31,8 @@ export class OrdersApiService {
   updateOrderStatus(id: string, status: CustomerOrderStatus): Observable<CustomerOrder> {
     return this.http.patch<CustomerOrder>(`${this.endpoint}/${id}`, { status })
   }
+
+  cancelOrderRequest(id: string): Observable<CustomerOrder> {
+    return this.http.patch<CustomerOrder>(`${this.endpoint}/${id}/cancel-request`, {})
+  }
 }

@@ -1,0 +1,54 @@
+
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile   # multi-stage, builds the 2 SPAs + nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+      - store
+    restart: unless-stopped
+
+  store:
+    build:
+      context: .           # monorepo root
+      dockerfile: frontend/apps/store/Dockerfile
+    expose:
+      - "4000"
+    env_file: .env
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .           # monorepo root
+      dockerfile: backend/api/Dockerfile
+    expose:
+      - "3333"
+    env_file: .env
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+    depends_on:
+      api-db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  api-db-init:
+    build:
+      context: .
+      dockerfile: backend/api/Dockerfile
+    env_file: .env
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+    command:
+      [
+        "sh",
+        "-c",
+        "node build/ace.js migration:run --force && node build/ace.js db:seed && node build/ace.js sync:psgc"
+      ]
+    restart: "no"

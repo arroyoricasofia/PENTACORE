@@ -1,10 +1,7 @@
 ﻿export enum ProductUnit {
     // Count/Quantity
     PIECES = 'pieces',
-    UNITS = 'units',
-    PAIRS = 'pairs',
     SETS = 'sets',
-    DOZEN = 'dozen',
 
     // Length
     METERS = 'meters',

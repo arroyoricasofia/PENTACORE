@@ -7,7 +7,7 @@ import { TagModule } from 'primeng/tag';
 import { Title } from '@angular/platform-browser';
 import { PaymentApprovalStatus, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { finalize } from 'rxjs';
 import {
@@ -26,7 +26,7 @@ import { environment } from '../../../../../environments/environment';
     TagModule,
     ConfirmDialogModule,
   ],
-  providers: [ConfirmationService],
+  providers: [],
   templateUrl: './payment-approval-details-page.html',
   styleUrl: './payment-approval-details-page.scss',
 })
@@ -36,6 +36,7 @@ export class PaymentApprovalDetailsPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(PaymentApprovalsApiService);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly messageService = inject(MessageService);
   private readonly cdr = inject(ChangeDetectorRef);
   protected readonly authService = inject(AuthService);
 
@@ -72,8 +73,23 @@ export class PaymentApprovalDetailsPage implements OnInit {
       .subscribe({
         next: (res) => {
           this.approval = res.data.find(a => a.id === this.approvalId) ?? null;
+          if (!this.approval) {
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Approval Not Found',
+              detail: 'The requested payment approval record could not be found.',
+            });
+          }
           this.cdr.detectChanges();
-        }
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Load Failed',
+            detail: 'Failed to load payment approval details. Please try again.',
+          });
+          this.cdr.detectChanges();
+        },
       });
   }
 
@@ -117,8 +133,24 @@ export class PaymentApprovalDetailsPage implements OnInit {
       .subscribe({
         next: (res) => {
           this.approval = res.data;
+          this.messageService.add({
+            severity: decision === PaymentApprovalStatus.APPROVED ? 'success' : 'warn',
+            summary: decision === PaymentApprovalStatus.APPROVED ? 'Payment Approved' : 'Payment Rejected',
+            detail:
+              decision === PaymentApprovalStatus.APPROVED
+                ? 'The payment was approved successfully.'
+                : 'The payment was rejected successfully.',
+          });
           this.cdr.detectChanges();
-        }
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Action Failed',
+            detail: 'Failed to update the payment approval decision. Please try again.',
+          });
+          this.cdr.detectChanges();
+        },
       });
   }
 

@@ -21,6 +21,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
+import { MessageService } from 'primeng/api';
 import { PaymentCard } from '../payment-options-page/payment-options-page';
 
 export interface NewCardForm {
@@ -63,6 +64,7 @@ export class AddCardModal implements OnChanges {
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() cardSaved = new EventEmitter<NewCardForm>();
   private fb = inject(FormBuilder);
+  private messageService = inject(MessageService);
 
   form!: FormGroup;
   formSubmitted = false;
@@ -133,7 +135,14 @@ export class AddCardModal implements OnChanges {
 
   onSubmit(): void {
     this.formSubmitted = true;
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Card Details Incomplete',
+        detail: 'Complete the required card fields before saving.',
+      });
+      return;
+    }
     this.cardSaved.emit(this.form.value as NewCardForm);
     this.onClose();
   }

@@ -11,6 +11,8 @@ tasks:
     command: 'pnpm run build'
     options:
       cache: false
+    deps:
+      - models:build
 
   dev:
     command: 'pnpm run dev'

@@ -112,9 +112,15 @@
             <span class="infoValue">{{ adjustment()?.warehouse?.name ?? 'N/A' }}</span>
           </div>
           <div class="infoBlock">
-            <span class="infoLabel">Reason For Transfer</span>
+            <span class="infoLabel">Reason</span>
             <span class="infoValue">{{ adjustment()?.reason || 'N/A' }}</span>
           </div>
+          @if (adjustment()?.details) {
+            <div class="infoBlock">
+              <span class="infoLabel">Details</span>
+              <span class="infoValue">{{ adjustment()?.details }}</span>
+            </div>
+          }
           <div class="infoBlock">
             <span class="infoLabel">Warehouse Supervisor</span>
             <span class="infoValue">{{ getUserName(adjustment()?.supervisor || null) || 'N/A' }}</span>

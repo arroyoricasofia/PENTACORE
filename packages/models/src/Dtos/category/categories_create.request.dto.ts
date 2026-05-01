@@ -1,6 +1,6 @@
 import {
   VariationAttributesDictionary
-} from "../variation_attribute/variation_attributes_request.dto";
+} from "../variation_attribute/variation_attributes_request.dto.js";
 
 
 export interface CategoryStoreRequest {

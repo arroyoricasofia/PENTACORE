@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EditProfileModal } from './edit-profile-modal';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('EditProfileModal', () => {
   let component: EditProfileModal;
@@ -10,7 +10,7 @@ describe('EditProfileModal', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EditProfileModal],
-      providers: [MessageService],
+      providers: [MessageService, ConfirmationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EditProfileModal);

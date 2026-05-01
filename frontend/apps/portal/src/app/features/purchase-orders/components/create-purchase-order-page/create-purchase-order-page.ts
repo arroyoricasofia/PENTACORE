@@ -312,6 +312,36 @@ export class CreatePurchaseOrderPage implements OnInit {
       return;
     }
 
+    this.confirmationService.confirm({
+      header: 'Confirm Requisition',
+      message: 'Create this purchase requisition with the selected warehouse and items?',
+      icon: 'pi pi-file-check',
+      acceptLabel: 'Create Requisition',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.submitRequisition(),
+    });
+  }
+
+  navigateToOrders(): void {
+    if (this.items.length > 0 || this.orderNote || this.selectedWarehouse) {
+      this.confirmationService.confirm({
+        message: 'Are you sure you want to cancel? Unsaved inputs will be lost.',
+        header: 'Discard Requisition',
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: 'Yes, cancel',
+        rejectLabel: 'Keep editing',
+        acceptButtonStyleClass: 'p-button-danger',
+        rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+        accept: () => this.router.navigate(['/purchase-orders']),
+      });
+    } else {
+      this.router.navigate(['/purchase-orders']);
+    }
+  }
+
+  private submitRequisition(): void {
     this.isSubmitting = true;
 
     const payload: PurchaseRequisitionCreateRequest = {
@@ -340,22 +370,5 @@ export class CreatePurchaseOrderPage implements OnInit {
         });
       },
     });
-  }
-
-  navigateToOrders(): void {
-    if (this.items.length > 0 || this.orderNote || this.selectedWarehouse) {
-      this.confirmationService.confirm({
-        message: 'Are you sure you want to cancel? Unsaved inputs will be lost.',
-        header: 'Discard Requisition',
-        icon: 'pi pi-exclamation-triangle',
-        acceptLabel: 'Yes, cancel',
-        rejectLabel: 'Keep editing',
-        acceptButtonStyleClass: 'p-button-danger',
-        rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-        accept: () => this.router.navigate(['/purchase-orders']),
-      });
-    } else {
-      this.router.navigate(['/purchase-orders']);
-    }
   }
 }

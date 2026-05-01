@@ -1,0 +1,91 @@
+<div class="login-layout">
+  <div class="brand-section">
+    <div class="brand-content">
+      <img
+        src="/pentacore-icon-blue-3x.png"
+        alt="Pentacore Logo"
+        class="main-logo"
+      />
+      <h1>Pentacore</h1>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="login-card">
+      <div class="card-header">
+        <i class="pi pi-shield" style="font-size: 1.25rem;"></i>
+        <span>Two-Factor Authentication</span>
+      </div>
+
+      <div class="mb-4 text-center text-sm" style="color: var(--p-grey-500); margin-bottom: 1.5rem;">
+        @if (!useRecoveryCode()) {
+          Enter the 6-digit code from your authenticator app to continue.
+        } @else {
+          Enter one of your saved recovery codes below.
+        }
+      </div>
+
+      @if (serverError()) {
+        <div class="global-error">
+          <i class="pi pi-exclamation-circle"></i>
+          <span>{{ serverError() }}</span>
+        </div>
+      }
+
+      @if (!useRecoveryCode()) {
+        <form [formGroup]="codeForm" (ngSubmit)="onSubmit()" novalidate class="form-stack">
+          <div class="input-wrapper">
+            <input
+              id="otp-code"
+              pInputText
+              formControlName="code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              placeholder="000000"
+              class="otp-input"
+              [class.ng-invalid]="codeControl.invalid && codeControl.touched"
+              maxlength="6"
+            />
+            @if (codeControl.touched && codeControl.hasError('required')) {
+              <span class="p-error">Code is required</span>
+            } @else if (codeControl.touched && (codeControl.hasError('minlength') || codeControl.hasError('maxlength'))) {
+              <span class="p-error">Code must be exactly 6 digits</span>
+            }
+          </div>
+
+          <div class="create-btn" style="margin-top: 0.5rem;">
+            <p-button label="Verify" type="submit" [loading]="loading()" [disabled]="loading()" />
+          </div>
+        </form>
+      } @else {
+        <form [formGroup]="recoveryForm" (ngSubmit)="onSubmit()" novalidate class="form-stack">
+          <div class="input-wrapper">
+            <input
+              id="recovery-code"
+              pInputText
+              formControlName="recoveryCode"
+              type="text"
+              placeholder="XXXX-XXXX-XXXX"
+              class="recovery-input"
+              [class.ng-invalid]="recoveryCodeControl.invalid && recoveryCodeControl.touched"
+            />
+            @if (recoveryCodeControl.touched && recoveryCodeControl.hasError('required')) {
+              <span class="p-error">Recovery code is required</span>
+            }
+          </div>
+
+          <div class="create-btn" style="margin-top: 0.5rem;">
+            <p-button label="Verify Recovery Code" type="submit" [loading]="loading()" [disabled]="loading()" />
+          </div>
+        </form>
+      }
+
+      <div class="login-link" style="margin-top: 1rem;">
+        <a (click)="toggleMode()" (keyup.enter)="toggleMode()" tabindex="0">
+          {{ useRecoveryCode() ? 'Use authenticator code instead' : 'Lost your device? Use a recovery code' }}
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

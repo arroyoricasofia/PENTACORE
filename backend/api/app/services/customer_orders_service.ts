@@ -834,6 +834,7 @@ export class CustomerOrdersService {
       const trxOrder = await CustomerOrder.query({ client: trx })
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+        .preload('items')
         .firstOrFail()
 
       oldValues = trxOrder.toJSON()
@@ -847,6 +848,35 @@ export class CustomerOrdersService {
         trxOrder.status !== CustomerOrderStatus.PENDING_PAYMENT
       ) {
         throw new Error('Only orders with PENDING or PENDING_PAYMENT status can be cancelled.')
+      }
+
+      // For unpaid orders, perform an immediate cancellation so failed/cancelled
+      // payment attempts do not continue in fulfillment queues.
+      if (trxOrder.status === CustomerOrderStatus.PENDING_PAYMENT && !trxOrder.isPaymentApproved) {
+        await OrderStatusHistory.create(
+          { orderId: trxOrder.id, status: CustomerOrderStatus.CANCELLED },
+          { client: trx }
+        )
+
+        for (const item of trxOrder.items) {
+          await this.stocks.unreserveStock(
+            trxOrder.warehouseId!,
+            item.variationId!,
+            item.quantity!,
+            trx,
+            { allowPartial: true }
+          )
+        }
+
+        await this.fulfillment.deallocateOrder(trxOrder, trx)
+
+        if (trxOrder.customerCouponId) {
+          await CustomerCoupon.query({ client: trx })
+            .where('id', trxOrder.customerCouponId)
+            .update({ isActive: true, orderId: null, discountAmount: null })
+        }
+
+        return trxOrder
       }
 
       await OrderStatusHistory.create(

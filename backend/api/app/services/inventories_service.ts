@@ -159,6 +159,16 @@ export default class InventoriesService {
           builder.orWhere((subQuery) => this.applyStatusFilter(subQuery, status))
         }
       })
+    } else if (!request.includeAll) {
+      // Default: hide empty & unavailable items.
+      // Show if it has physical stock OR if it is active (e.g. out-of-stock active items needing replenishment).
+      query.where((builder) => {
+        builder
+          .where('warehouse_stocks.is_active', true)
+          .orWhereRaw(
+            '(warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged) > 0'
+          )
+      })
     }
 
     if (request.category) {
@@ -188,16 +198,21 @@ export default class InventoriesService {
       })
     }
 
-    query.orderByRaw(`
-      CASE
-        WHEN is_active = false THEN 6
-        WHEN (good + semi_damaged + damaged - reserved) < 0 THEN 1
-        WHEN (good + semi_damaged + damaged - reserved) = 0 THEN 2
-        WHEN (good + semi_damaged + damaged - reserved) <= critical_level THEN 3
-        WHEN (good + semi_damaged + damaged - reserved) <= low_stock_level THEN 4
-        ELSE 5
-      END ASC
-    `)
+    // Sort: fast-moving danger states first, then slow-moving, unavailable last.
+    // Requires joining variations + products to determine product type.
+    query
+      .join('variations as sort_v', 'sort_v.id', 'warehouse_stocks.variation_id')
+      .join('products as sort_p', 'sort_p.id', 'sort_v.product_id').orderByRaw(`
+        CASE
+          WHEN sort_p.type = '${ProductType.SLOW}' THEN 7
+          WHEN warehouse_stocks.is_active = false THEN 6
+          WHEN (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) < 0 THEN 1
+          WHEN (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) = 0 THEN 2
+          WHEN (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.critical_level THEN 3
+          WHEN (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.low_stock_level THEN 4
+          ELSE 5
+        END ASC
+      `)
 
     logger.info('successfully grabbed inventory data, applying pagination')
     const paginated = await query.paginate(request.page, request.pageSize || 20)
@@ -330,18 +345,24 @@ export default class InventoriesService {
       aggregated = aggregated.filter((stock) =>
         selectedStatuses.has(this.computeInventoryStatus(stock))
       )
+    } else if (!request.includeAll) {
+      // Default: hide empty & unavailable items.
+      // Show if it has physical stock OR if it is active.
+      aggregated = aggregated.filter(
+        (stock) => stock.isActive || stock.good + stock.semiDamaged + stock.damaged > 0
+      )
     }
 
     aggregated.sort((a, b) => {
-      const statusOrder = {
+      const statusOrder: Record<InventoryStatus, number> = {
         [InventoryStatus.NEEDS_FULFILLMENT]: 1,
         [InventoryStatus.OUT_OF_STOCK]: 2,
         [InventoryStatus.CRITICAL]: 3,
         [InventoryStatus.LOW_STOCK]: 4,
         [InventoryStatus.IN_STOCK]: 5,
-        [InventoryStatus.UNAVAILABLE]: 6,
-        [InventoryStatus.SLOW_MOVING]: 7,
-      } as const
+        [InventoryStatus.SLOW_MOVING]: 6,
+        [InventoryStatus.UNAVAILABLE]: 7,
+      }
 
       return (
         statusOrder[this.computeInventoryStatus(a)] - statusOrder[this.computeInventoryStatus(b)]

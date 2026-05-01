@@ -25,12 +25,14 @@ tasks:
     command: 'pnpm exec ng'
 
   build:
-    command: 'pnpm exec ng build portal'
+    command: 'pnpm exec ng build portal --configuration=production'
     deps:
       - 'models:build'
       - 'utils:build'
       - 'validators:build'
       - 'ui:build'
+    inputs:
+      - src/**/*
 
   start:
     command: 'pnpm exec ng serve portal'

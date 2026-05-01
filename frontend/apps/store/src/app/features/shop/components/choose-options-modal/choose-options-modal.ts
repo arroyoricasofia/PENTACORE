@@ -4,11 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { Product, Variation } from '@pentacore/models';
+import { Product, ProductType, Variation } from '@pentacore/models';
 import { CartStore } from '../../../cart/store/cart.store';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth-service';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 export interface DirectCheckoutItem {
   productId: number;
@@ -39,15 +39,17 @@ export class ChooseOptionsModal implements OnChanges {
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() addedToCart = new EventEmitter<void>();
   @Output() proceedToCheckout = new EventEmitter<DirectCheckoutItem>();
- 
+
   readonly cartStore = inject(CartStore);
   private router = inject(Router);
   private authService = inject(AuthService);
   private messageService = inject(MessageService);
- 
+  private confirmationService = inject(ConfirmationService);
+  readonly ProductType = ProductType;
+
   selectedVariation: Variation | null = null;
   quantity = 1;
- 
+
   get attributeNames(): string[] {
     if (!this.product?.variations) return [];
     const names = new Set<string>();
@@ -71,14 +73,18 @@ export class ChooseOptionsModal implements OnChanges {
   get subtotal(): number {
     return (this.selectedVariation?.price ?? this.product?.defaultVariation?.price ?? 0) * this.quantity;
   }
- 
+
+  get isSlowMoving(): boolean {
+    return this.product?.type === ProductType.SLOW;
+  }
+
   ngOnChanges() {
     if (this.product) {
       this.selectedVariation = this.product.defaultVariation ?? this.product.variations?.[0] ?? null;
       this.quantity = 1;
     }
   }
- 
+
   getAttributeValues(key: string): string[] {
     if (!this.product?.variations) return [];
     const values = this.product.variations
@@ -86,7 +92,7 @@ export class ChooseOptionsModal implements OnChanges {
       .filter((v): v is string => !!v);
     return [...new Set(values)];
   }
- 
+
   selectByAttribute(key: string, value: string) {
     if (!this.product?.variations) return;
     const match = this.product.variations.find(v => {
@@ -101,11 +107,11 @@ export class ChooseOptionsModal implements OnChanges {
     const val = this.selectedVariation.attributeValues?.find(av => av.attribute?.name.toLowerCase() === key.toLowerCase())?.value;
     return val === value;
   }
- 
+
   isSelected(variation: Variation): boolean {
     return this.selectedVariation?.id === variation.id;
   }
- 
+
   onAddToCart() {
     if (!this.authService.isLoggedIn()) {
       this.messageService.add({
@@ -117,12 +123,19 @@ export class ChooseOptionsModal implements OnChanges {
       void this.router.navigate(['/auth/login']);
       return;
     }
-    if (!this.product || !this.selectedVariation || !this.selectedVariation.id) return;
+    if (!this.product || !this.selectedVariation || !this.selectedVariation.id) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Selection Required',
+        detail: 'Please select a valid product option before adding it to your cart.',
+      });
+      return;
+    }
     this.cartStore.addItem({ variationId: this.selectedVariation.id, quantity: this.quantity });
     this.addedToCart.emit();
     this.close();
   }
- 
+
   onProceedToCheckout() {
     if (!this.authService.isLoggedIn()) {
       this.messageService.add({
@@ -134,8 +147,25 @@ export class ChooseOptionsModal implements OnChanges {
       void this.router.navigate(['/auth/login']);
       return;
     }
-    if (!this.product || !this.selectedVariation || !this.selectedVariation.id) return;
-    this.proceedToCheckout.emit({
+    if (!this.product || !this.selectedVariation || !this.selectedVariation.id) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Selection Required',
+        detail: 'Please select a valid product option before proceeding to checkout.',
+      });
+      return;
+    }
+
+    if ((this.selectedVariation.maxStockQuantity ?? 0) <= 0) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Out of Stock',
+        detail: 'This product variation is currently unavailable for checkout.',
+      });
+      return;
+    }
+
+    const item: DirectCheckoutItem = {
       productId: this.product.id,
       variationId: this.selectedVariation.id,
       name: this.product.name,
@@ -146,9 +176,20 @@ export class ChooseOptionsModal implements OnChanges {
         label: av.attribute?.name || 'Attribute',
         val: av.value,
       })) ?? [],
+    };
+
+    this.confirmationService.confirm({
+      header: 'Proceed to Checkout',
+      message: `Continue to checkout with ${this.quantity} ${this.quantity === 1 ? 'item' : 'items'} of ${this.product.name}?`,
+      icon: 'pi pi-shopping-bag',
+      acceptLabel: 'Proceed',
+      rejectLabel: 'Keep Shopping',
+      accept: () => {
+        this.proceedToCheckout.emit(item);
+      },
     });
   }
- 
+
   close() {
     this.visible = false;
     this.visibleChange.emit(false);

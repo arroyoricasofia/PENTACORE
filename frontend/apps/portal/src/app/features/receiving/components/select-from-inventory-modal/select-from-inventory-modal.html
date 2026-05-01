@@ -10,7 +10,7 @@
 >
   <!-- Search -->
   <div class="modalSearch">
-    <p-inputgroup styleClass="p-inputtext-sm">
+    <p-inputgroup class="p-inputtext-sm">
       <p-inputgroup-addon>
         <p-button icon="pi pi-search" variant="text" />
       </p-inputgroup-addon>
@@ -30,18 +30,20 @@
 
   <!-- Filters Row -->
   <div class="filtersRow">
-    <!-- Status Filter Tabs -->
-    <div class="statusTabs">
-      @for (tab of statusTabs; track tab.value) {
-        <button
-          class="statusTab"
-          [class.activeTab]="activeStatus === tab.value"
-          (click)="setStatus(tab.value)"
-        >
-          {{ tab.label }}
-        </button>
-      }
-    </div>
+    <!-- Status Filter Tabs (hidden for transfer orders) -->
+    @if (!isTransferOrder) {
+      <div class="statusTabs">
+        @for (tab of statusTabs; track tab.value) {
+          <button
+            class="statusTab"
+            [class.activeTab]="activeStatus === tab.value"
+            (click)="setStatus(tab.value)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+    }
 
     @if (isTransferOrder) {
       <!-- Supply Type Radio -->
@@ -81,6 +83,13 @@
             <td colspan="6" class="emptyState">
               <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
               <p>Loading inventory...</p>
+            </td>
+          </tr>
+        } @else if (noSourceSelected) {
+          <tr>
+            <td colspan="6" class="emptyState">
+              <i class="pi pi-info-circle" style="font-size: 1.5rem; color: var(--p-text-muted-color)"></i>
+              <p>Please select a source warehouse first to see available items.</p>
             </td>
           </tr>
         } @else if (filteredItems.length === 0) {

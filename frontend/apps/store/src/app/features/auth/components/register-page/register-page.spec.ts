@@ -4,6 +4,7 @@ import { RegisterPage } from './register-page';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthApiService } from '../../services/auth-api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('RegisterPage', () => {
   let component: RegisterPage;
@@ -20,6 +21,8 @@ describe('RegisterPage', () => {
             register: () => of({ message: 'ok', user: {} }),
           },
         },
+        MessageService,
+        ConfirmationService,
       ],
     }).compileComponents();
 

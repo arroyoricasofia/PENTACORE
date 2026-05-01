@@ -4,6 +4,7 @@ import { AuthService } from '../../../core/services/auth-service';
 import { TransmitService } from '../../../core/services/transmit.service';
 import { NotificationsApiService } from './notifications-api.service';
 import { NotificationDto } from '@pentacore/models';
+import { MessageService } from 'primeng/api';
 
 interface NotificationEvent {
   type: 'new_notification';
@@ -15,6 +16,7 @@ export class NotificationsStateService implements OnDestroy {
   private auth = inject(AuthService);
   private transmit = inject(TransmitService);
   private api = inject(NotificationsApiService);
+  private messageService = inject(MessageService);
 
   // Public reactive state
   readonly notifications = signal<NotificationDto[]>([]);
@@ -40,10 +42,26 @@ export class NotificationsStateService implements OnDestroy {
     this.teardown();
 
     // Fetch initial data
-    this.api.getUnreadCount().subscribe((count) => this.unreadCount.set(count));
-    this.api
-      .index(1, 20)
-      .subscribe((result) => this.notifications.set(Array.isArray(result.data) ? result.data : []));
+    this.api.getUnreadCount().subscribe({
+      next: (count) => this.unreadCount.set(count),
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Notifications Unavailable',
+          detail: err.error?.message || 'Unable to load your unread notification count.',
+        });
+      },
+    });
+    this.api.index(1, 20).subscribe({
+      next: (result) => this.notifications.set(Array.isArray(result.data) ? result.data : []),
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Notifications Unavailable',
+          detail: err.error?.message || 'Unable to load your notifications right now.',
+        });
+      },
+    });
 
     // Subscribe to real-time channel
     const channel = `notifications/${userId}`;
@@ -78,26 +96,58 @@ export class NotificationsStateService implements OnDestroy {
   }
 
   markAsRead(id: number) {
-    this.api.markAsRead(id).subscribe(() => {
-      this.notifications.update((list) =>
-        list.map((n) => (n.id === id ? { ...n, isRead: true } : n))
-      );
-      this.unreadCount.update((n) => Math.max(0, n - 1));
+    this.api.markAsRead(id).subscribe({
+      next: () => {
+        this.notifications.update((list) =>
+          list.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+        );
+        this.unreadCount.update((n) => Math.max(0, n - 1));
+      },
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Notification Update Failed',
+          detail: err.error?.message || 'Unable to mark the notification as read.',
+        });
+      },
     });
   }
 
   markAllAsRead() {
-    this.api.markAllAsRead().subscribe(() => {
-      this.notifications.update((list) => list.map((n) => ({ ...n, isRead: true })));
-      this.unreadCount.set(0);
+    this.api.markAllAsRead().subscribe({
+      next: () => {
+        this.notifications.update((list) => list.map((n) => ({ ...n, isRead: true })));
+        this.unreadCount.set(0);
+      },
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Notification Update Failed',
+          detail: err.error?.message || 'Unable to mark all notifications as read.',
+        });
+      },
     });
   }
 
   remove(id: number) {
-    this.api.destroy(id).subscribe(() => {
-      const wasUnread = this.notifications().find((n) => n.id === id)?.isRead === false;
-      this.notifications.update((list) => list.filter((n) => n.id !== id));
-      if (wasUnread) this.unreadCount.update((n) => Math.max(0, n - 1));
+    this.api.destroy(id).subscribe({
+      next: () => {
+        const wasUnread = this.notifications().find((n) => n.id === id)?.isRead === false;
+        this.notifications.update((list) => list.filter((n) => n.id !== id));
+        if (wasUnread) this.unreadCount.update((n) => Math.max(0, n - 1));
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Notification Removed',
+          detail: 'The notification was removed successfully.',
+        });
+      },
+      error: (err) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Notification Removal Failed',
+          detail: err.error?.message || 'Unable to remove the notification right now.',
+        });
+      },
     });
   }
 

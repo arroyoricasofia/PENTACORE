@@ -5,7 +5,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { ReturnsApiService } from '../../../returns/services/returns-api.service';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { of } from 'rxjs';
 import { ReactiveFormsModule } from '@angular/forms';
 
@@ -33,6 +33,7 @@ describe('OrdersRequestReturnPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         MessageService,
+        ConfirmationService,
         { provide: OrdersApiService, useValue: mockOrdersApi },
         { provide: ReturnsApiService, useValue: mockReturnsApi },
         { provide: ActivatedRoute, useValue: mockActivatedRoute }

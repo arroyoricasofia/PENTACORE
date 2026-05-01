@@ -1,4 +1,4 @@
-﻿import {InventoryStatus} from "../../enums/inventory_status";
+import {InventoryStatus} from "../../enums/inventory_status.js";
 
 
 export interface InventoryIndexResponse {

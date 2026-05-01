@@ -15,7 +15,7 @@ import { ProductStore } from '../../store/product.store';
 import { FluidModule } from 'primeng/fluid';
 import { CartStore } from '../../../cart/store/cart.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 @Component({
   selector: 'app-product-page',
@@ -43,6 +43,7 @@ export class ProductPage implements OnInit {
   private cartStore = inject(CartStore);
   private authService = inject(AuthService);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
 
   selectedImage = '';
 
@@ -89,12 +90,6 @@ export class ProductPage implements OnInit {
     const quantity = this.store.quantity();
 
     this.cartStore.addItem({ variationId: variation.id, quantity });
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Success',
-      detail: `Added ${quantity} item(s) to Cart.`,
-      life: 4000
-    });
   }
 
   buyNow() {
@@ -131,20 +126,31 @@ export class ProductPage implements OnInit {
       return;
     }
 
-    void this.router.navigate(['/checkout'], {
-      state: {
-        directCheckoutItem: {
-          productId: product.id,
-          variationId: variation.id,
-          name: product.name,
-          image: product.images?.[0] || '',
-          price: variation.price ?? 0,
-          qty: this.store.quantity(),
-          specs: variation.attributeValues?.map((av) => ({
-            label: av.attribute?.name || 'Attribute',
-            val: av.value,
-          })) ?? [],
-        },
+    const quantity = this.store.quantity();
+
+    this.confirmationService.confirm({
+      header: 'Proceed to Checkout',
+      message: `Continue to checkout with ${quantity} ${quantity === 1 ? 'item' : 'items'} of ${product.name}?`,
+      icon: 'pi pi-shopping-bag',
+      acceptLabel: 'Proceed',
+      rejectLabel: 'Review Product',
+      accept: () => {
+        void this.router.navigate(['/checkout'], {
+          state: {
+            directCheckoutItem: {
+              productId: product.id,
+              variationId: variation.id,
+              name: product.name,
+              image: product.images?.[0] || '',
+              price: variation.price ?? 0,
+              qty: quantity,
+              specs: variation.attributeValues?.map((av) => ({
+                label: av.attribute?.name || 'Attribute',
+                val: av.value,
+              })) ?? [],
+            },
+          },
+        });
       },
     });
   }

@@ -82,19 +82,18 @@ export class WarehousePage implements OnInit {
 
   loadWarehouses(params?: WarehouseIndexParams): void {
     this.apiError = null;
-    this.warehouseApi.getAll(params).subscribe({
+    const requestParams: WarehouseIndexParams = {
+      ...params,
+      withAddress: true,
+    };
+
+    this.warehouseApi.getAll(requestParams).subscribe({
       next: (response: WarehouseModel[]) => {
-        const data = response;
-        
-        this.warehouses = data.map((w: WarehouseModel) => ({
+        this.warehouses = response.map((w: WarehouseModel) => ({
           id: w.id,
           name: w.name,
           code: w.id.substring(0, 8).toUpperCase(),
-          address: w.address
-            ? [w.address.street, w.address.cityMunicipality, w.address.province]
-                .filter(Boolean)
-                .join(', ')
-            : 'No Address',
+          address: this.formatWarehouseAddress(w),
           status: w.isActive ? 'Operational' : 'Offline',
           releases: w.releases_count || 0,
         }));
@@ -114,6 +113,17 @@ export class WarehousePage implements OnInit {
     });
   }
 
+  private formatWarehouseAddress(warehouse: WarehouseModel): string {
+    const address = warehouse.address;
+    if (!address) {
+      return 'No Address';
+    }
+
+    return [address.addressLine, address.street, address.cityMunicipality, address.province]
+      .filter((value, index, values) => Boolean(value) && values.indexOf(value) === index)
+      .join(', ');
+  }
+
   searchSuggestions: string[] = [];
 
   onSearch(event: { query: string }): void {
@@ -128,7 +138,7 @@ export class WarehousePage implements OnInit {
     });
 
     this.searchSuggestions = Array.from(matches);
-    
+
     // Also trigger server-side search if needed
     if (q.length > 2) {
         this.loadWarehouses({ query: q });
@@ -141,7 +151,7 @@ export class WarehousePage implements OnInit {
   }
 
   applyFilters(): void {
-    const q = (typeof this.searchQuery === 'string' ? this.searchQuery : '').toLowerCase().trim();
+    const q = this.searchQuery.toLowerCase().trim();
     if (!q) {
       this.filteredWarehouses = [...this.warehouses];
       return;

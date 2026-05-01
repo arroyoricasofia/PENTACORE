@@ -12,7 +12,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { WalletApiService } from '../../services/wallet-api';
@@ -53,6 +53,7 @@ export class WalletCashInPage implements OnChanges {
 
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
   private walletApi = inject(WalletApiService);
 
   step: 1 | 2 = 1;
@@ -150,7 +151,14 @@ export class WalletCashInPage implements OnChanges {
 
   onProceed(): void {
     this.formSubmitted = true;
-    if (this.amountForm.invalid) return;
+    if (this.amountForm.invalid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Amount Required',
+        detail: `Enter at least Php ${this.MIN_AMOUNT.toLocaleString()} to continue.`,
+      });
+      return;
+    }
     this.step = 2;
   }
 
@@ -181,42 +189,91 @@ export class WalletCashInPage implements OnChanges {
   }
 
   onCashIn(): void {
-    if (!this.selectedChannel) return;
+    if (!this.selectedChannel) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Payment Method Required',
+        detail: 'Select a payment channel before proceeding with cash in.',
+      });
+      return;
+    }
 
-    this.submitting = true;
+    this.confirmationService.confirm({
+      header: 'Confirm Cash In',
+      message: `Proceed with cash in of Php ${this.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} using ${this.selectedChannel.label}?`,
+      icon: 'pi pi-wallet',
+      acceptLabel: 'Proceed',
+      rejectLabel: 'Review',
+      accept: () => {
+        this.submitting = true;
 
-    this.walletApi.topUp(this.amount, this.selectedChannel.type, this.selectedChannel.code).subscribe({
-      next: (res) => {
-        this.submitting = false;
+        this.walletApi.topUp(this.amount, this.selectedChannel!.type, this.selectedChannel!.code).subscribe({
+          next: (res) => {
+            this.submitting = false;
 
-        const redirectUrl = res.actions?.find((a) => a.urlType === 'WEB' || a.urlType === 'MOBILE' || a.urlType === 'DEEPLINK')?.url;
+            const redirectUrl = res.actions?.find((a) => a.urlType === 'WEB' || a.urlType === 'MOBILE' || a.urlType === 'DEEPLINK')?.url;
 
-        if (redirectUrl) {
-          window.location.href = redirectUrl;
-        } else {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Top-up Initiated',
-            detail: 'Your top-up request has been submitted.',
-            life: 5000,
-          });
-          this.cashInCompleted.emit();
-          this.visibleChange.emit(false);
-        }
-      },
-      error: () => {
-        this.submitting = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Top-up Failed',
-          detail: 'Something went wrong. Please try again.',
-          life: 5000,
+            if (redirectUrl) {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Top-up Initiated',
+                detail: 'Your request was created. Redirecting you to the payment provider now.',
+                life: 5000,
+              });
+              setTimeout(() => {
+                window.location.href = redirectUrl;
+              }, 250);
+            } else {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Top-up Initiated',
+                detail: 'Your top-up request has been submitted.',
+                life: 5000,
+              });
+              this.cashInCompleted.emit();
+              this.closeDialog();
+            }
+          },
+          error: (err) => {
+            this.submitting = false;
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Top-up Failed',
+              detail: err.error?.message || 'Something went wrong. Please try again.',
+              life: 5000,
+            });
+          },
         });
       },
     });
   }
 
   onClose(): void {
+    if (!this.hasPendingChanges()) {
+      this.closeDialog();
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Discard Cash In',
+      message: 'Close this cash-in flow and discard the current details?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Discard',
+      rejectLabel: 'Continue',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.closeDialog(),
+    });
+  }
+
+  private hasPendingChanges(): boolean {
+    if (!this.amountForm) {
+      return false;
+    }
+
+    return !!this.amount || this.step === 2 || this.selectedChannel !== null || this.selectedPaymentType !== '';
+  }
+
+  private closeDialog(): void {
     this.visibleChange.emit(false);
   }
 }

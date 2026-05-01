@@ -179,6 +179,7 @@
   [visible]="showSelectFromInventoryModal"
   [warehouseId]="selectedWarehouse"
   [isTransferOrder]="false"
+  [isPurchaseOrder]="true"
   (visibleChange)="showSelectFromInventoryModal = $event"
   (itemsSelected)="onInventoryAdded($event)"
 />

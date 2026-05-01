@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PaymentOptionsPage } from './payment-options-page';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('PaymentOptionsPage', () => {
   let component: PaymentOptionsPage;
@@ -9,6 +10,7 @@ describe('PaymentOptionsPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PaymentOptionsPage],
+      providers: [MessageService, ConfirmationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PaymentOptionsPage);

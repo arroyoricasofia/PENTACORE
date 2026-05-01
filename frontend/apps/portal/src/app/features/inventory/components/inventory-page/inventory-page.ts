@@ -102,6 +102,7 @@ export class InventoryPage implements OnInit {
       untracked(() => {
         this.store.patch({
           query: q,
+          // null → backend will default to active-only; explicit statuses pass through unchanged
           status: statusArray.length ? statusArray : null,
           type: movementType,
           category: catId ? Number(catId) : null,

@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseModel, beforeCreate, belongsTo, column, manyToMany, scope } from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
-import { AdjustmentStatus } from '@pentacore/models'
+import { AdjustmentReason, AdjustmentStatus } from '@pentacore/models'
 import User from '#models/user'
 import Warehouse from '#models/warehouse'
 import Variation from '#models/variation'
@@ -29,7 +29,10 @@ export default class Adjustment extends BaseModel {
   declare warehouseSupervisor: string
 
   @column()
-  declare reason: string
+  declare reason: AdjustmentReason
+
+  @column()
+  declare details: string | null
 
   @column()
   declare status: AdjustmentStatus

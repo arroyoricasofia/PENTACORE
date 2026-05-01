@@ -10,23 +10,24 @@
 >
   @if (product) {
     <div class="modal-body">
-
       <div class="product-header">
         <div class="product-thumbnail">
           <img
             [src]="displayImage"
             [alt]="product.name"
-            onerror="this.src='assets/placeholder.png'"
+            (error)="$any($event.target).src = 'assets/placeholder.png'"
           />
         </div>
+
         <div class="product-info">
           <h2>{{ product.name }}</h2>
           <p class="base-price">
             Php {{ (selectedVariation?.price ?? product.defaultVariation?.price ?? 0) | number: '1.2-2' }}/ea
           </p>
-          <div class="availability-status" [class.out-of-stock]="(selectedVariation?.maxStockQuantity ?? 0) <= 0">
-            <i class="pi pi-check-circle"></i>
-            {{ (selectedVariation?.maxStockQuantity ?? 0) }} items available
+
+          <div class="availability-status" [class.mto-availability]="isSlowMoving" [class.out-of-stock]="!isSlowMoving">
+            <i class="pi" [class.pi-inbox]="isSlowMoving" [class.pi-times-circle]="!isSlowMoving"></i>
+            {{ isSlowMoving ? 'Available for order' : 'Out of stock but available for order' }}
           </div>
         </div>
       </div>
@@ -35,7 +36,6 @@
 
       @if (product.variations && product.variations.length > 0) {
         <div class="variation-groups">
-
           @for (attrName of attributeNames; track attrName) {
             @if (getAttributeValues(attrName).length > 0) {
               <div class="variation-group">
@@ -54,14 +54,8 @@
               </div>
             }
           }
-
         </div>
       }
-
-      <div class="availability-status" [class.out-of-stock]="(selectedVariation?.maxStockQuantity ?? 0) <= 0">
-        <i class="pi" [class.pi-check-circle]="(selectedVariation?.maxStockQuantity ?? 0) > 0" [class.pi-times-circle]="(selectedVariation?.maxStockQuantity ?? 0) <= 0"></i>
-        {{ (selectedVariation?.maxStockQuantity ?? 0) > 0 ? (selectedVariation?.maxStockQuantity ?? 0) + ' items available' : 'Out of stock' }}
-      </div>
 
       <div class="variation-group">
         <span class="group-label">Quantity</span>
@@ -76,7 +70,7 @@
             [min]="1"
             [fluid]="true"
           />
-          @if (product.type !== 'slow moving' && quantity > (selectedVariation?.maxStockQuantity ?? 0)) {
+          @if (!isSlowMoving && quantity > (selectedVariation?.maxStockQuantity ?? 0)) {
             <div class="backorder-warning">
               <i class="pi pi-info-circle"></i>
               <span>Note: Some items are on backorder. Expect a longer delivery time.</span>

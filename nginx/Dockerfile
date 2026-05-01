@@ -1,0 +1,44 @@
+FROM node:24-alpine AS base
+RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN npm install -g @moonrepo/cli
+
+# ── deps: install the full monorepo so workspace:* links resolve ──────────────
+FROM base AS deps
+WORKDIR /app
+
+# Bring in everything pnpm needs to understand the workspace graph
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY tsconfig.* ./
+COPY .moon/ ./.moon/
+COPY packages/ ./packages/
+COPY frontend/ ./frontend/
+COPY backend/ ./backend/
+COPY docs/ ./docs/
+
+# 1. Install ALL workspace dependencies (resolves workspace:* symlinks)
+RUN pnpm install --frozen-lockfile
+
+# 2. Build shared packages in dependency order
+RUN moon run models:build \
+    && pnpm --filter @pentacore/validators install @pentacore/models \
+    && moon run validators:build \
+    && moon run utils:build
+
+RUN pnpm --filter @pentacore/frontend install @pentacore/models @pentacore/utils @pentacore/validators
+
+RUN moon run ui:build
+
+# ── Build the two SPAs in parallel stages ────────────────────────────────────
+FROM deps AS build-internal
+WORKDIR /app
+RUN moon run internal:build
+
+FROM deps AS build-portal
+WORKDIR /app
+RUN moon run portal:build
+
+# ── Final nginx image ────────────────────────────────────────────────────────────────
+FROM nginx:alpine
+COPY --from=build-internal /app/frontend/dist/internal/browser /var/www/internal
+COPY --from=build-portal   /app/frontend/dist/portal/browser   /var/www/portal
+COPY nginx/nginx.conf /etc/nginx/nginx.conf

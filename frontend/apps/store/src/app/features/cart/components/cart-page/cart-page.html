@@ -22,7 +22,7 @@
             <span class="checkmark"></span>
             Select All
           </label>
-          <button class="btn-delete" (click)="store.deleteSelected()" [disabled]="store.isAnythingUpdating()">
+          <button class="btn-delete" (click)="onDeleteSelected()" [disabled]="store.isAnythingUpdating()">
             <i class="pi pi-trash"></i> Delete
           </button>
         }
@@ -95,7 +95,7 @@
                 </div>
 
                 <div class="qty-bar">
-                  <button (click)="store.decrement(item.id)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">-</button>
+                  <button (click)="onDecrement(item)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">-</button>
                   <input
                     type="number"
                     [ngModel]="item.quantity"
