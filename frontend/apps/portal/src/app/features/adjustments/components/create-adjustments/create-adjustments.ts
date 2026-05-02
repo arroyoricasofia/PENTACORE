@@ -278,27 +278,38 @@ export class CreateAdjustments implements OnInit {
 
     if (!this.isFormValid) return;
 
-    this.isSubmitting = true;
+    this.confirmationService.confirm({
+      message: 'Are you sure you want to create this adjustment request? This action cannot be undone immediately without further review.',
+      header: 'Confirm Adjustment',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Confirm',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.isSubmitting = true;
 
-    const payload: AdjustmentCreateRequest = {
-      warehouseId: this.selectedWarehouse,
-      reason: this.reason as AdjustmentReason,
-      details: this.details.trim() || null,
-      items: this.adjustmentItems.map(item => ({
-        variationId: item.variationId,
-        amount: item.adjustment,
-        supply: item.stockType,
-      })),
-    };
+        const payload: AdjustmentCreateRequest = {
+          warehouseId: this.selectedWarehouse,
+          reason: this.reason as AdjustmentReason,
+          details: this.details.trim() || null,
+          items: this.adjustmentItems.map(item => ({
+            variationId: item.variationId,
+            amount: item.adjustment,
+            supply: item.stockType,
+          })),
+        };
 
-    this.adjustmentApi.create(payload).subscribe({
-      next: () => {
-        this.isSubmitting = false;
-        this.router.navigate(['/adjustments'], { queryParams: { toast: 'created' } });
-      },
-      error: (err) => {
-        this.isSubmitting = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to create adjustment request.' });
+        this.adjustmentApi.create(payload).subscribe({
+          next: () => {
+            this.isSubmitting = false;
+            this.router.navigate(['/adjustments'], { queryParams: { toast: 'created' } });
+          },
+          error: (err) => {
+            this.isSubmitting = false;
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to create adjustment request.' });
+          }
+        });
       }
     });
   }

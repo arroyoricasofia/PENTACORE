@@ -33,6 +33,9 @@ export default class CustomerOrder extends CustomerOrderSchema {
   @column()
   declare paymentUrl: string | null
 
+  @column()
+  declare isDirectCheckout: boolean
+
   @computed({ serializeAs: 'status' })
   get status(): CustomerOrderStatus | null {
     if (!this.statusHistory || this.statusHistory.length === 0) return null

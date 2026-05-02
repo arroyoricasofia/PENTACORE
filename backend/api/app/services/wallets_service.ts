@@ -85,6 +85,8 @@ export default class WalletsService {
       metadata: {
         userId,
         type: 'WALLET_TOPUP',
+        paymentMethod: request.paymentMethodType,
+        channel: request.channelCode ?? null,
       },
     })
   }

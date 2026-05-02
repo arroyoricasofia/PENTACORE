@@ -203,4 +203,53 @@ export class CustomerCartItemsService {
       }
     }
   }
+
+  /**
+   * Restores items to the cart when an order is cancelled.
+   */
+  async restoreItemsByVariations(
+    userId: string,
+    items: { variationId: number; quantity: number }[],
+    trx?: any
+  ) {
+    logger.info(
+      'Restoring cart items for user %s based on %d cancelled items',
+      userId,
+      items.length
+    )
+
+    for (const item of items) {
+      const existingCartItem = await CartItem.query({ client: trx })
+        .where('user_id', userId)
+        .where('variation_id', item.variationId)
+        .forUpdate()
+        .first()
+
+      if (existingCartItem) {
+        existingCartItem.useTransaction(trx)
+        existingCartItem.quantity += item.quantity
+        existingCartItem.checked = false // Optionally keep them checked? Unchecked is safer.
+        await existingCartItem.save()
+        logger.info(
+          'Restored cart item quantity for variation %d by %d (new: %d)',
+          item.variationId,
+          item.quantity,
+          existingCartItem.quantity
+        )
+      } else {
+        const newCartItem = new CartItem()
+        newCartItem.useTransaction(trx)
+        newCartItem.userId = userId
+        newCartItem.variationId = item.variationId
+        newCartItem.quantity = item.quantity
+        newCartItem.checked = false
+        await newCartItem.save()
+        logger.info(
+          'Created new cart item for variation %d with quantity %d',
+          item.variationId,
+          item.quantity
+        )
+      }
+    }
+  }
 }

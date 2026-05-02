@@ -188,7 +188,7 @@
           <thead>
             <tr class="tableHeaderRow">
               <th class="colProduct">Product</th>
-              <th class="colAmount">{{ isPurchaseOrder ? 'Order Amount' : 'Transfer Amount' }}</th>
+              <th class="colAmount">{{ isPurchaseOrder ? 'Order Quantity' : 'Transfer Quantity' }}</th>
               <th class="colSupply">Supply</th>
               <th class="colUnit">Unit</th>
               <th class="colActions"></th>
@@ -301,8 +301,8 @@
             (onClick)="onSave()"
           />
         }
-        
-        
+
+
         @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
           <p-button
             label="Confirm Receipt"

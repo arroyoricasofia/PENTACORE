@@ -68,6 +68,8 @@ export class XenditWebhooksService {
       userId,
       amount,
       referenceId: data.reference_id,
+      paymentMethod: metadata.paymentMethod,
+      channel: metadata.channel,
     })
 
     paymentLogger.info(
@@ -116,8 +118,8 @@ export class XenditWebhooksService {
         xenditPaymentId: data.id,
         amount: data.amount,
         currency: data.currency,
-        paymentMethod: metadata.method ?? 'UNKNOWN',
-        channel: data.payment_method?.type ?? null,
+        paymentMethod: order.paymentMethodType ?? metadata.method ?? 'UNKNOWN',
+        channel: order.channelCode ?? data.payment_method?.type ?? null,
       },
     })
 

@@ -26,6 +26,7 @@ export const CustomerOrderCreateRequestSchema = z.object({
   })).min(1),
   paymentMethodType: z.enum(PaymentMethodType).optional(),
   channelCode: z.string().optional(),
+  isDirectCheckout: z.boolean().optional(),
 }).refine(
   (data) => {
     // warehouseId is required for PICKUP orders

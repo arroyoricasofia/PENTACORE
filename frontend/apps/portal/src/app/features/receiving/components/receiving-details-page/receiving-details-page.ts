@@ -626,7 +626,7 @@ export class ReceivingDetailsPage implements OnInit {
       case ReceivingStatus.SHORTAGE: return 'Shortage';
       case ReceivingStatus.OVERAGE: return 'Overage';
       case ReceivingStatus.DAMAGED: return 'Damaged';
-      case ReceivingStatus.MIXED: return 'Mixed';
+      case ReceivingStatus.MULTIPLE_DISCREPANCIES: return 'Multiple Discrepancies';
       default: return status;
     }
   }

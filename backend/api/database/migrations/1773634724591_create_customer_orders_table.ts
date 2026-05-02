@@ -22,6 +22,7 @@ export default class extends BaseSchema {
       table.enum('shipping_method', Object.values(DeliveryMethod)).notNullable()
       table.integer('customer_coupon_id').references('customer_coupons.id').nullable()
       table.string('coupon_code').nullable()
+      table.boolean('is_direct_checkout').notNullable().defaultTo(false)
 
       table.timestamp('created_at')
       table.timestamp('updated_at')

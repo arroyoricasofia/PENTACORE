@@ -75,7 +75,7 @@ export class Sidebar {
           permission: PermissionAction.RECEIVING_MANAGE,
         },
         {
-          label: 'Purchasing',
+          label: 'Ordering',
           icon: 'pi pi-fw pi-objects-column',
           routerLink: '/purchase-orders',
           permission: PermissionAction.PROCUREMENT_MANAGE,

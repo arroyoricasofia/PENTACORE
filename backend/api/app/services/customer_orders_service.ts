@@ -341,6 +341,9 @@ export class CustomerOrdersService {
           customerCouponId: data.customerCouponId,
           couponCode,
           shippingAmount: '0.00',
+          isDirectCheckout: data.isDirectCheckout ?? false,
+          paymentMethodType: paymentMethodType ?? null,
+          channelCode: data.channelCode ?? null,
         },
         { client: trx }
       )
@@ -589,11 +592,13 @@ export class CustomerOrdersService {
           deducted: totalAmount,
           newBalance: profile.walletBalance,
         })
-      }
 
-      if (userId) {
-        logger.info('Performing cart cleanup for user %s', userId)
-        await this.cartItems.removeItemsByVariations(userId, data.items, trx)
+        // Wallet is auto-approved instantly, so clear the cart here (same as applyApproval does
+        // for Xendit/manual payments). Direct checkouts never touch the cart.
+        if (!data.isDirectCheckout) {
+          logger.info('Clearing cart items after wallet payment confirmation for user %s', userId)
+          await this.cartItems.removeItemsByVariations(userId, data.items, trx)
+        }
       }
 
       return createdOrder

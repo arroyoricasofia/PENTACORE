@@ -686,6 +686,8 @@ export class CheckoutPage implements OnInit {
 
     const isWallet = channel.type === PaymentMethodType.PENTACORE_WALLET;
 
+    const isDirectCheckout = !!this.directCheckoutItem();
+
     const payload: CustomerOrderCreateRequest = {
       warehouseId: selectedWarehouse.id,
       shippingAddress: this.userAddress(),
@@ -699,6 +701,7 @@ export class CheckoutPage implements OnInit {
       paymentMethodType: channel.type,
       ...(isWallet ? {} : { channelCode: channel.code }),
       customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
+      isDirectCheckout,
     };
 
     this.confirmationService.confirm({

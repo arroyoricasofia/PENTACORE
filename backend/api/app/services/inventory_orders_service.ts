@@ -383,6 +383,10 @@ export default class InventoryOrdersService {
       for (const item of expectedItems) {
         const orderItem = await InventoryOrderItem.findOrFail(item.itemId, { client: trx })
 
+        if (orderItem.inventoryOrderId !== inventoryOrderId) {
+          throw new Exception(`Item ${item.itemId} does not belong to this order`, { status: 400 })
+        }
+
         orderItem.useTransaction(trx).merge({
           received: item.receivedGood || 0,
           receivedDamaged: item.receivedDamaged || 0,
@@ -679,85 +683,144 @@ export default class InventoryOrdersService {
    * those supply types. This allows intentional transfers of damaged goods
    * without falsely flagging the receipt.
    */
+  /**
+   * Calculates the final ReceivingStatus by evaluating each expected line item
+   * individually, preventing discrepancies from cancelling each other out via
+   * global sums (e.g. a shortage on item A masking an overage on item B).
+   *
+   * Rules:
+   *  - FULL:     Every expected item was received at exactly the right quantity
+   *              with no unexpected damage and no unexpected items.
+   *  - SHORTAGE: One or more expected items were received below their target
+   *              quantity (and no other issue type exists).
+   *  - OVERAGE:  One or more expected items exceeded their target quantity, OR
+   *              unexpected items were received (and no other issue type exists).
+   *  - DAMAGED:  Unexpected damage was received on one or more items (and no
+   *              other issue type exists).
+   *  - MULTIPLE_DISCREPANCIES: Any combination of 2 or more of the above issue types.
+   */
   private calculateReceivingStatus(
     order: InstanceType<typeof InventoryOrder>,
     confirmItems: ConfirmInventoryOrderItem[]
   ): ReceivingStatus {
-    // Load the original order items that were persisted at creation time.
-    // At this point in the flow they are already loaded on the order.
-    const originalItems = order.items || []
+    const isPurchaseOrder = order.type === InventoryOrderType.PURCHASE
 
-    // Build expected totals per variation from the original order items.
-    // Each original item has: variationId, expectedAmount, supply (SupplyType).
-    let totalExpected = 0
-    let expectedDamaged = 0
-    let expectedSemiDamaged = 0
+    // --- 1. Build a fast lookup from itemId → confirmed quantities ----------------
+    // Only EXPECTED items have an itemId on the original order rows.
+    const confirmedByItemId = new Map<
+      number,
+      Extract<ConfirmInventoryOrderItem, { receivingType: ReceivingType.EXPECTED }>
+    >()
+    const unexpectedConfirmed: Extract<
+      ConfirmInventoryOrderItem,
+      { receivingType: ReceivingType.UNEXPECTED }
+    >[] = []
 
-    for (const item of originalItems) {
-      totalExpected += item.expectedAmount
+    for (const ci of confirmItems) {
+      if (ci.receivingType === ReceivingType.EXPECTED) {
+        confirmedByItemId.set(ci.itemId, ci)
+      } else {
+        unexpectedConfirmed.push(ci)
+      }
+    }
 
-      if (order.type === InventoryOrderType.TRANSFER) {
-        // For TOs, the supply type tells us what condition was intentionally shipped.
-        if (item.supply === SupplyType.DAMAGED) {
-          expectedDamaged += item.expectedAmount
-        } else if (item.supply === SupplyType.SEMI_DAMAGED) {
-          expectedSemiDamaged += item.expectedAmount
+    // --- 2. Evaluate each original (expected) line item individually ---------------
+    let hasShortage = false
+    let hasOverage = false
+    let hasDamage = false
+
+    for (const originalItem of order.items || []) {
+      const confirmed = confirmedByItemId.get(originalItem.id)
+
+      const receivedGood = confirmed?.receivedGood ?? 0
+      const receivedDamaged = confirmed?.receivedDamaged ?? 0
+      const receivedSemiDamaged = confirmed?.receivedSemiDamaged ?? 0
+      const itemTotalReceived = receivedGood + receivedDamaged + receivedSemiDamaged
+
+      // Quantity check — per-item so shortages and overages on different items
+      // do not mask each other.
+      if (itemTotalReceived < originalItem.expectedAmount) {
+        hasShortage = true
+      } else if (itemTotalReceived > originalItem.expectedAmount) {
+        hasOverage = true
+      }
+
+      // Damage check — whether "damaged" reception was expected for this item.
+      let unexpectedItemDamage: number
+
+      if (isPurchaseOrder) {
+        // POs: suppliers should only ship good stock; any damage is unexpected.
+        unexpectedItemDamage = receivedDamaged + receivedSemiDamaged
+      } else {
+        // Transfer Orders: the supply bucket on the original item tells us what
+        // condition was intentionally shipped.  Damage is only unexpected when
+        // it overflows that budget or arrives in the wrong bucket.
+        switch (originalItem.supply) {
+          case SupplyType.GOOD:
+            // A GOOD-supply line should arrive in good condition.
+            unexpectedItemDamage = receivedDamaged + receivedSemiDamaged
+            break
+          case SupplyType.DAMAGED:
+            // Intentionally shipped as damaged — only the excess is unexpected;
+            // semi-damaged is still an unexpected cross-bucket arrival.
+            unexpectedItemDamage =
+              receivedSemiDamaged + Math.max(0, receivedDamaged - originalItem.expectedAmount)
+            break
+          case SupplyType.SEMI_DAMAGED:
+            // Mirror of the DAMAGED case for semi-damaged shipments.
+            unexpectedItemDamage =
+              receivedDamaged + Math.max(0, receivedSemiDamaged - originalItem.expectedAmount)
+            break
+          default:
+            unexpectedItemDamage = 0
         }
       }
-      // For POs, expectedDamaged and expectedSemiDamaged stay at 0.
+
+      if (unexpectedItemDamage > 0) {
+        hasDamage = true
+      }
     }
 
-    // Calculate totals from the confirmation payload (what was actually received).
-    let totalReceived = 0
-    let receivedDamaged = 0
-    let receivedSemiDamaged = 0
-
-    for (const item of confirmItems) {
-      const good = item.receivedGood || 0
-      const damaged = item.receivedDamaged || 0
-      const semiDamaged = item.receivedSemiDamaged || 0
-      totalReceived += good + damaged + semiDamaged
-      receivedDamaged += damaged
-      receivedSemiDamaged += semiDamaged
+    // --- 3. Evaluate unexpected items (items not in the original order) ------------
+    // Any quantity received for an unexpected item is by definition an overage.
+    // Any damaged quantity in an unexpected item is also unexpected damage.
+    for (const item of unexpectedConfirmed) {
+      const itemTotal =
+        (item.receivedGood ?? 0) + (item.receivedDamaged ?? 0) + (item.receivedSemiDamaged ?? 0)
+      if (itemTotal > 0) {
+        hasOverage = true
+      }
+      if ((item.receivedDamaged ?? 0) > 0 || (item.receivedSemiDamaged ?? 0) > 0) {
+        hasDamage = true
+      }
     }
 
-    // Determine flags.
-    const unexpectedDamage =
-      Math.max(0, receivedDamaged - expectedDamaged) +
-      Math.max(0, receivedSemiDamaged - expectedSemiDamaged)
+    // --- 4. Derive the final status -----------------------------------------------
+    const issueCount = [hasShortage, hasOverage, hasDamage].filter(Boolean).length
 
-    const hasShortage = totalReceived < totalExpected
-    const hasOverage = totalReceived > totalExpected
-    const hasDamage = unexpectedDamage > 0
+    let status: ReceivingStatus
+    if (issueCount === 0) {
+      status = ReceivingStatus.FULL
+    } else if (issueCount >= 2) {
+      status = ReceivingStatus.MULTIPLE_DISCREPANCIES
+    } else if (hasShortage) {
+      status = ReceivingStatus.SHORTAGE
+    } else if (hasOverage) {
+      status = ReceivingStatus.OVERAGE
+    } else {
+      status = ReceivingStatus.DAMAGED
+    }
 
-    logger.info('Inventory order receiving status evaluation', {
+    logger.info('Inventory order receiving status evaluated', {
       inventoryOrderId: order.id,
-      totalExpected,
-      totalReceived,
-      expectedDamaged,
-      expectedSemiDamaged,
-      receivedDamaged,
-      receivedSemiDamaged,
-      unexpectedDamage,
+      orderType: order.type,
       hasShortage,
       hasOverage,
       hasDamage,
+      issueCount,
+      status,
     })
 
-    // Assign status.
-    const issueCount = [hasShortage, hasOverage, hasDamage].filter(Boolean).length
-
-    if (issueCount === 0) {
-      return ReceivingStatus.FULL
-    }
-
-    if (issueCount >= 2) {
-      return ReceivingStatus.MIXED
-    }
-
-    // Exactly one issue.
-    if (hasShortage) return ReceivingStatus.SHORTAGE
-    if (hasOverage) return ReceivingStatus.OVERAGE
-    return ReceivingStatus.DAMAGED
+    return status
   }
 }

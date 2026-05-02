@@ -3,5 +3,5 @@ export enum ReceivingStatus {
     SHORTAGE = 'shortage',
     OVERAGE = 'overage',
     DAMAGED = 'damaged',
-    MIXED = 'mixed',
+    MULTIPLE_DISCREPANCIES = 'multiple_discrepancies',
 }

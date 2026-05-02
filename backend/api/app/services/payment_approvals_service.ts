@@ -12,6 +12,7 @@ import WalletTransaction from '#models/wallet_transaction'
 import FulfillmentService from '#services/fulfillment_service'
 import { NotificationsService } from '#services/notifications_service'
 import AuditService from '#services/audit_service'
+import { CustomerCartItemsService } from '#services/customer_cart_items_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import {
@@ -32,7 +33,8 @@ export default class PaymentApprovalsService {
   constructor(
     protected fulfillment: FulfillmentService,
     protected notifications: NotificationsService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected cartItems: CustomerCartItemsService
   ) {}
   async index(filters: PaymentApprovalsIndexRequest) {
     paymentLogger.info({ filters }, 'PaymentApprovalsService index called')
@@ -216,6 +218,21 @@ export default class PaymentApprovalsService {
       order.isPaymentApproved = true
       await order.save()
       paymentLogger.info({ orderId: order.id }, 'Order payment marked as approved')
+
+      // Remove the ordered items from the customer's cart now that payment is confirmed.
+      // We only do this for cart-based orders (not direct/Buy Now checkouts).
+      if (order.userId && !order.isDirectCheckout) {
+        paymentLogger.info(
+          { orderId: order.id, userId: order.userId },
+          'Clearing cart items for approved cart-based order'
+        )
+        await order.load('items')
+        const itemsToRemove = order.items.map((item) => ({
+          variationId: item.variationId!,
+          quantity: item.quantity!,
+        }))
+        await this.cartItems.removeItemsByVariations(order.userId, itemsToRemove, trx)
+      }
 
       const latestStatus = await OrderStatusHistory.query({ client: trx })
         .where('order_id', order.id)

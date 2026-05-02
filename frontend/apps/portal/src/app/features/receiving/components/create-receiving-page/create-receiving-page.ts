@@ -205,7 +205,7 @@ export class CreateReceivingPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Receiving | Pentacore');
+    this.titleService.setTitle('Create Transfer Order | Pentacore');
     this.loadOptions();
   }
 

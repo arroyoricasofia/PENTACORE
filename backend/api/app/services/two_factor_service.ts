@@ -1,4 +1,4 @@
-﻿// app/services/two_factor_service.ts
+// app/services/two_factor_service.ts
 import { generateSecret, verify, generateURI } from 'otplib'
 import qrcode from 'qrcode'
 import type User from '#models/user'
@@ -24,12 +24,12 @@ export default class TwoFactorService {
   async verify(user: User, token: string): Promise<boolean> {
     if (!user.twoFactorSecret) return false
     const secret = decryptSecret(user.twoFactorSecret)
-    const result = await verify({ token, secret })
+    const result = await verify({ token, secret, epochTolerance: 30 })
     return result.valid
   }
 
   async confirmSetup(user: User, plainSecret: string, token: string): Promise<string[]> {
-    const result = await verify({ token, secret: plainSecret })
+    const result = await verify({ token, secret: plainSecret, epochTolerance: 30 })
 
     if (!result.valid) {
       throw new Error('Invalid code')

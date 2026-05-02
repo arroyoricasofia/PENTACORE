@@ -1,19 +1,39 @@
-
 services:
   nginx:
     build:
       context: .
-      dockerfile: nginx/Dockerfile   # multi-stage, builds the 2 SPAs + nginx
+      dockerfile: nginx/Dockerfile
     ports:
       - "80:80"
+      - "443:443"
+    volumes:
+      - certbot-www:/var/www/certbot
+      - certbot-certs:/etc/letsencrypt
     depends_on:
       - api
       - store
     restart: unless-stopped
 
+  certbot:
+    image: certbot/certbot
+    volumes:
+      - certbot-www:/var/www/certbot
+      - certbot-certs:/etc/letsencrypt
+    entrypoint: >
+      sh -c "certbot certonly --webroot
+      -w /var/www/certbot
+      -d pentacore.app
+      -d www.pentacore.app
+      -d api.pentacore.app
+      -d portal.pentacore.app
+      -d internal.pentacore.app
+      --email mjmmacaba@gmail.com
+      --agree-tos --non-interactive"
+    restart: "no"
+
   store:
     build:
-      context: .           # monorepo root
+      context: .
       dockerfile: frontend/apps/store/Dockerfile
     expose:
       - "4000"
@@ -24,7 +44,7 @@ services:
 
   api:
     build:
-      context: .           # monorepo root
+      context: .
       dockerfile: backend/api/Dockerfile
     expose:
       - "3333"
@@ -52,3 +72,7 @@ services:
         "node build/ace.js migration:run --force && node build/ace.js db:seed && node build/ace.js sync:psgc"
       ]
     restart: "no"
+
+volumes:
+  certbot-www:
+  certbot-certs:

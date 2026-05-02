@@ -42,3 +42,7 @@ FROM nginx:alpine
 COPY --from=build-internal /app/frontend/dist/internal/browser /var/www/internal
 COPY --from=build-portal   /app/frontend/dist/portal/browser   /var/www/portal
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
+
+RUN mkdir -p /var/www/certbot
+
+EXPOSE 80 443
