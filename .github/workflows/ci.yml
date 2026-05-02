@@ -50,6 +50,7 @@ jobs:
       DB_USER: postgres
       DB_PASSWORD: password
       DB_DATABASE: Pentacore
+      DB_SSL: true
       SESSION_DRIVER: cookie
       LIMITER_STORE: memory
       FACEBOOK_CLIENT_ID: ${{ secrets.FACEBOOK_CLIENT_ID }}
