@@ -132,10 +132,9 @@ export class CheckoutPage implements OnInit {
       if (status === 'success' || status === 'failure' || status === 'cancel') {
         this.checkoutStatus.set(status);
         if (status === 'success') {
-          this.cartStore.loadItems();
-        }
-        if (isPlatformBrowser(this.platformId)) {
-          this.showCheckoutStatusToast(status, orderId);
+          if (this.authService.isLoggedIn()) {
+            this.cartStore.loadItems();
+          }
         }
       }
       if (orderId) {
@@ -753,7 +752,7 @@ export class CheckoutPage implements OnInit {
   resetCheckoutStatus() {
     this.checkoutStatus.set(null);
     this.orderId.set(null);
-    this.router.navigate(['/checkout'], { queryParams: {} });
+    this.router.navigate(['/account/orders']);
   }
 
   get activePaymentGroup() {
@@ -967,17 +966,35 @@ export class CheckoutPage implements OnInit {
     });
   }
 
-  private validateSuccessfulCheckout(orderId: string): void {
+  private validationTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private validateSuccessfulCheckout(orderId: string, attempts = 0): void {
+    if (this.validationTimer) {
+      clearTimeout(this.validationTimer);
+    }
+
     this.ordersApi.getOrder(orderId).subscribe({
       next: (response) => {
         const order = this.extractOrderPayload(response);
         this.lastOrder.set(order);
-        if (!order || !this.isOrderPaymentConfirmed(order)) {
+        if (order && this.isOrderPaymentConfirmed(order)) {
+          this.checkoutStatus.set('success');
+        } else if (attempts < 5) {
+          this.validationTimer = setTimeout(() => {
+            this.validateSuccessfulCheckout(orderId, attempts + 1);
+          }, 2000);
+        } else {
           this.checkoutStatus.set('failure');
         }
       },
       error: () => {
-        this.checkoutStatus.set('failure');
+        if (attempts < 5) {
+          this.validationTimer = setTimeout(() => {
+            this.validateSuccessfulCheckout(orderId, attempts + 1);
+          }, 2000);
+        } else {
+          this.checkoutStatus.set('failure');
+        }
       },
     });
   }
@@ -1024,27 +1041,7 @@ export class CheckoutPage implements OnInit {
       : channel.label;
   }
 
-  private showCheckoutStatusToast(status: 'success' | 'failure' | 'cancel', orderId?: string): void {
-    if (status === 'success') {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Order Placed',
-        detail: orderId
-          ? `Order ${orderId} was placed successfully.`
-          : 'Your order was placed successfully.',
-      });
-      return;
-    }
 
-    this.messageService.add({
-      severity: status === 'cancel' ? 'warn' : 'error',
-      summary: status === 'cancel' ? 'Payment Cancelled' : 'Payment Failed',
-      detail:
-        status === 'cancel'
-          ? 'The payment was cancelled before completion.'
-          : 'We could not complete your payment. Please try again.',
-    });
-  }
 
   getApplicabilityText(coupon: CustomerCouponWithDetails): string {
     if (coupon.products && coupon.products.length > 0) {

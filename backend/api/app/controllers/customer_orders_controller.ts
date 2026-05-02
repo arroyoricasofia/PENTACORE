@@ -42,7 +42,7 @@ export default class CustomerOrdersController {
     return response.ok({ data: orders })
   }
 
-  async store({ logger, request, response, auth, bouncer }: HttpContext) {
+  async store({ logger, request, response, auth, bouncer, ...ctx }: HttpContext) {
     logger.trace('Received request to create customer order')
     await bouncer.with(UnifiedPolicy).authorize('customerOnly')
 
@@ -53,14 +53,24 @@ export default class CustomerOrdersController {
       return response.badRequest(validateRequest.error)
     }
 
-    const userId = auth?.user?.id
+    const user = auth?.user
+    const userId = user?.id
 
     try {
-      const order = await this.customerOrders.store(validateRequest.data, userId)
+      const order = await this.customerOrders.store(validateRequest.data, userId, user, {
+        logger,
+        request,
+        response,
+        auth,
+        bouncer,
+        ...ctx,
+      } as HttpContext)
       return response.created({ data: order, message: 'Order created successfully' })
     } catch (error: any) {
       logger.error('Failed to create customer order', error)
-      return response.internalServerError({ message: error.message || 'Failed to create order' })
+      // Respect structured exception status codes (e.g. 400 for insufficient wallet balance)
+      const status: number = typeof error.status === 'number' ? error.status : 500
+      return response.status(status).send({ message: error.message || 'Failed to create order' })
     }
   }
 
@@ -98,7 +108,7 @@ export default class CustomerOrdersController {
     if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
       await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
     }
-    const role = user.userType === 'employee' ? 'employee' : 'customer'
+    const role = user.userType === UserType.EMPLOYEE ? 'employee' : 'customer'
 
     logger.trace({ orderId, role }, 'Received request to update customer order')
 

@@ -400,14 +400,7 @@ export const CheckoutStore = signalStore(
                             const order = extractOrderResponse(res);
                             const paymentUrl = order?.paymentUrl;
                             if (paymentUrl && isPlatformBrowser(platformId)) {
-                                messageService.add({
-                                  severity: 'success',
-                                  summary: 'Order Created',
-                                  detail: 'Your order was created. Redirecting you to the payment provider now.',
-                                });
-                                setTimeout(() => {
-                                  window.location.href = paymentUrl;
-                                }, 250);
+                                window.location.href = paymentUrl;
                             } else if (!paymentUrl) {
                                 router.navigate(['/checkout'], { queryParams: { status: 'success', orderId: order.id } });
                             }
@@ -415,11 +408,6 @@ export const CheckoutStore = signalStore(
                         error: (err: unknown) => {
                           const detail = getErrorMessage(err, 'Unable to place your order right now.');
                           patchState(store, { error: detail, isSubmitting: false });
-                          messageService.add({
-                            severity: 'error',
-                            summary: 'Order Placement Failed',
-                            detail,
-                          });
                         }
                     })
                 );

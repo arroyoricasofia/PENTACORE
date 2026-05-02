@@ -213,3 +213,44 @@ p-iconfield {
     gap: 0.75rem;
   }
 }
+
+// --- Generic UI Components ---
+.card {
+  background: var(--p-white-50);
+  border: 1px solid var(--p-grey-200);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+}
+
+.card-header-row {
+  border-bottom: 1px solid var(--p-grey-200);
+  padding: 1rem;
+}
+
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.card-content {
+  padding: 1rem;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  
+  label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--p-grey-700);
+  }
+}
+
+// --- Utilities ---
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-5 { margin-bottom: 20px; }
+.flex-center { display: flex; justify-content: space-between; align-items: center; }
+.text-truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

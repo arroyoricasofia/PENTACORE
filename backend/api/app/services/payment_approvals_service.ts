@@ -409,7 +409,7 @@ export default class PaymentApprovalsService {
       .orderBy('created_at', 'desc')
       .first()
 
-    if (latestStatus?.status === CustomerOrderStatus.PENDING) {
+    if (latestStatus?.status === CustomerOrderStatus.PENDING_PAYMENT) {
       await OrderStatusHistory.create(
         {
           orderId: order.id,
@@ -419,7 +419,7 @@ export default class PaymentApprovalsService {
       )
       paymentLogger.info(
         { orderId: order.id, status: CustomerOrderStatus.PENDING_PAYMENT },
-        'Order status reverted after rejection'
+        'Order status retained as PENDING_PAYMENT after rejection'
       )
     }
 

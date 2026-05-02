@@ -31,15 +31,11 @@
               </div>
 
               <div class="input-group mb-4">
-                <label for="address">Address</label>
-                <input
-                  id="address"
-                  pInputText
-                  type="text"
-                  [ngModel]="userAddress()"
-                  placeholder="Select or add a shipping address"
-                  readonly
-                />
+                <label for="address">Selected Shipping Address</label>
+                <div class="readonly-display-field">
+                  <i class="pi pi-map-marker mr-2 text-primary"></i>
+                  <span class="address-text">{{ userAddress() || 'Select or add a shipping address' }}</span>
+                </div>
                 <small class="text-500">Auto-filled from your default shipping address when available.</small>
               </div>
 
@@ -75,8 +71,8 @@
 
               @if (!showNewAddressForm()) {
                 <p-button
-                  [outlined]="true"
-                  severity="secondary"
+                  severity="primary"
+                  icon="pi pi-plus"
                   (click)="openNewAddressForm()"
                   class="w-full mb-4"
                   label="Add New Address"
@@ -432,8 +428,8 @@
 <p-dialog
   [visible]="statusVisible()"
   [modal]="true"
-  [closable]="checkoutStatus() !== 'success'"
-  [dismissableMask]="checkoutStatus() !== 'success'"
+  [closable]="true"
+  [dismissableMask]="true"
   [showHeader]="false"
   [style]="{width: '100%', maxWidth: '500px'}"
   (onHide)="resetCheckoutStatus()"
@@ -442,24 +438,32 @@
   @if (checkoutStatus() === 'success') {
     <div class="status-view success-view">
       <div class="status-card">
+        <div class="modal-close-wrapper">
+          <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary" (click)="resetCheckoutStatus()" aria-label="Close" />
+        </div>
         <div class="status-icon-wrapper">
           <i class="pi pi-check-circle success-icon"></i>
         </div>
         <h1 class="status-title">Order Successful!</h1>
         <p class="status-message">
           Thank you for shopping with us. Your order has been placed and is now being processed.
-          A confirmation email will be sent to <strong>{{ userEmail() }}</strong> shortly.
         </p>
 
         <div class="order-summary-box">
-          <div class="summary-item">
-            <span>Order Reference:</span>
-            <span class="font-bold">#{{ orderId() || 'N/A' }}</span>
-          </div>
-          <div class="summary-item">
-            <span>Amount Paid:</span>
-            <span class="font-bold">₱ {{ (lastOrder()?.totalAmount || total()) | number: '1.2-2' }}</span>
-          </div>
+          @if (!lastOrder()) {
+            <div class="flex justify-content-center align-items-center" style="min-height: 60px;">
+              <p-progressSpinner styleClass="w-2rem h-2rem" strokeWidth="4" />
+            </div>
+          } @else {
+            <div class="summary-item">
+              <span>Order Reference:</span>
+              <span class="font-bold">#{{ lastOrder()?.trackingId || orderId() || 'N/A' }}</span>
+            </div>
+            <div class="summary-item">
+              <span>Amount Paid:</span>
+              <span class="font-bold">₱ {{ lastOrder()?.totalAmount | number: '1.2-2' }}</span>
+            </div>
+          }
         </div>
 
         <div class="status-actions">
@@ -484,6 +488,9 @@
   } @else if (checkoutStatus()) {
     <div class="status-view failure-view">
       <div class="status-card">
+        <div class="modal-close-wrapper">
+          <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary" (click)="resetCheckoutStatus()" aria-label="Close" />
+        </div>
         <div class="status-icon-wrapper">
           <i class="pi pi-exclamation-triangle failure-icon"></i>
         </div>

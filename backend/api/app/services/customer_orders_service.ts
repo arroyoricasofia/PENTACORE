@@ -592,13 +592,15 @@ export class CustomerOrdersService {
           deducted: totalAmount,
           newBalance: profile.walletBalance,
         })
+      }
 
-        // Wallet is auto-approved instantly, so clear the cart here (same as applyApproval does
-        // for Xendit/manual payments). Direct checkouts never touch the cart.
-        if (!data.isDirectCheckout) {
-          logger.info('Clearing cart items after wallet payment confirmation for user %s', userId)
-          await this.cartItems.removeItemsByVariations(userId, data.items, trx)
-        }
+      // 9. Clear the customer's cart for all non-direct-checkout orders at placement time.
+      //    This happens regardless of payment method — once the order is placed and stock
+      //    is reserved, the cart should clear immediately (standard e-commerce behaviour).
+      //    For Xendit/manual, applyApproval will also attempt removal as a safe no-op.
+      if (userId && !data.isDirectCheckout) {
+        logger.info('Clearing cart items after order placement for user %s', userId)
+        await this.cartItems.removeItemsByVariations(userId, data.items, trx)
       }
 
       return createdOrder
@@ -940,6 +942,14 @@ export class CustomerOrdersService {
           trx,
           { allowPartial: true }
         )
+      }
+
+      // Restore the coupon so the customer can reuse it on a future order
+      if (trxOrder.customerCouponId) {
+        logger.info('Restoring coupon after cancel approval %s', trxOrder.customerCouponId)
+        await CustomerCoupon.query({ client: trx })
+          .where('id', trxOrder.customerCouponId)
+          .update({ isActive: true, orderId: null, discountAmount: null })
       }
 
       // Deallocate and re-distribute freed stock to next-in-line orders
