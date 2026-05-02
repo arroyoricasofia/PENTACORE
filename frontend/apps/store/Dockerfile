@@ -1,4 +1,4 @@
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 RUN corepack enable && corepack prepare pnpm@latest --activate
 RUN npm install -g @moonrepo/cli
 
@@ -39,7 +39,7 @@ RUN moon run store:build
 RUN pnpm install --frozen-lockfile
 
 # ── runner: lean SSR production image ─────────────────────────────────────────
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
@@ -55,7 +55,7 @@ COPY --from=builder /app/packages/ ./packages/
 
 # Copy the SSR build output
 COPY --from=builder /app/frontend/dist/store ./dist
-COPY --from=builder /app/frontend/package.json ./package.json
+COPY --from=builder /app/frontend/package.json ./frontend/package.json
 
 # Install production dependencies (pnpm can now resolve workspace:* refs)
 RUN pnpm install --prod --no-frozen-lockfile
