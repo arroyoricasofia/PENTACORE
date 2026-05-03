@@ -15,6 +15,14 @@
   font-size: 0.875rem;
   border-bottom: 1px solid #fef3c7;
   
+  position: sticky;
+  top: 4.5rem;
+  z-index: 990;
+  
+  @media (max-width: 960px) {
+    top: 3rem;
+  }
+  
   i {
     font-size: 1rem;
   }

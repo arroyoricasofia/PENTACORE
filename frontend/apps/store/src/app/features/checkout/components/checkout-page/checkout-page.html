@@ -428,14 +428,30 @@
 <p-dialog
   [visible]="statusVisible()"
   [modal]="true"
-  [closable]="true"
-  [dismissableMask]="true"
+  [closable]="checkoutStatus() !== 'verifying'"
+  [dismissableMask]="checkoutStatus() !== 'verifying'"
   [showHeader]="false"
   [style]="{width: '100%', maxWidth: '500px'}"
   (onHide)="resetCheckoutStatus()"
   styleClass="status-dialog"
 >
-  @if (checkoutStatus() === 'success') {
+  @if (checkoutStatus() === 'verifying') {
+    <div class="status-view verifying-view" role="status" aria-live="polite" aria-label="Verifying your payment, please wait">
+      <div class="status-card">
+        <div class="status-icon-wrapper">
+          <p-progressSpinner styleClass="w-4rem h-4rem" strokeWidth="3" animationDuration=".8s" />
+        </div>
+        <h1 class="status-title">Verifying Payment&hellip;</h1>
+        <p class="status-message">
+          Please wait while we confirm your payment with our payment processor.<br />
+          <strong>Do not close or refresh this page.</strong>
+        </p>
+        <p class="status-subtext text-500 text-sm mt-2">
+          This may take up to 20 seconds.
+        </p>
+      </div>
+    </div>
+  } @else if (checkoutStatus() === 'success') {
     <div class="status-view success-view">
       <div class="status-card">
         <div class="modal-close-wrapper">
@@ -485,7 +501,7 @@
         </div>
       </div>
     </div>
-  } @else if (checkoutStatus()) {
+  } @else if (checkoutStatus() === 'failure' || checkoutStatus() === 'cancel') {
     <div class="status-view failure-view">
       <div class="status-card">
         <div class="modal-close-wrapper">
@@ -501,7 +517,7 @@
           @if (checkoutStatus() === 'cancel') {
             You have cancelled the payment process. If you encountered an issue, please try a different payment method.
           } @else {
-            We were unable to process your payment. Please verify your details or try again with a different payment method.
+            We were unable to verify your payment. Please check your account or try again with a different payment method.
           }
         </p>
 

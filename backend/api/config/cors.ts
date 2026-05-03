@@ -1,5 +1,5 @@
 import { defineConfig } from '@adonisjs/cors'
-import env from '#start/env'
+import app from '@adonisjs/core/services/app'
 
 /**
  * Configuration options to tweak the CORS policy. The following
@@ -8,19 +8,17 @@ import env from '#start/env'
  * https://docs.adonisjs.com/guides/security/cors
  */
 
-const isProd = env.get('NODE_ENV') === 'production'
-
 const corsConfig = defineConfig({
-  enabled: true,
-  origin: isProd
-    ? [
+  enabled: process.env.NODE_ENV !== 'test',
+  origin: app.inDev
+    ? true
+    : [
         'https://pentacore.app',
         'https://www.pentacore.app',
         'https://api.pentacore.app',
         'https://portal.pentacore.app',
         'https://internal.pentacore.app',
-      ]
-    : true,
+      ],
   methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH'],
   headers: true,
   exposeHeaders: [],

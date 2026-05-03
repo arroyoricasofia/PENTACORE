@@ -111,7 +111,7 @@ export class CheckoutPage implements OnInit {
   private platformId = inject(PLATFORM_ID);
   private confirmationService = inject(ConfirmationService);
 
-  checkoutStatus = signal<'success' | 'failure' | 'cancel' | null>(null);
+  checkoutStatus = signal<'verifying' | 'success' | 'failure' | 'cancel' | null>(null);
   orderId = signal<string | null>(null);
   statusVisible = computed(() => this.checkoutStatus() !== null);
   private readonly autoCancelledFailureOrders = new Set<string>();
@@ -129,20 +129,23 @@ export class CheckoutPage implements OnInit {
     this.route.queryParams.subscribe((params) => {
       const status = params['status'];
       const orderId = params['orderId'];
-      if (status === 'success' || status === 'failure' || status === 'cancel') {
-        this.checkoutStatus.set(status);
-        if (status === 'success') {
-          if (this.authService.isLoggedIn()) {
-            this.cartStore.loadItems();
-          }
-        }
-      }
+
       if (orderId) {
         this.orderId.set(orderId);
-        if (status === 'success') {
+      }
+
+      if (status === 'success') {
+        // Do NOT trust the URL parameter — enter verifying state and poll the backend.
+        this.checkoutStatus.set('verifying');
+        if (orderId) {
           this.validateSuccessfulCheckout(orderId);
+        } else {
+          // No orderId means we cannot verify — treat as failure.
+          this.checkoutStatus.set('failure');
         }
-        if (status === 'failure' || status === 'cancel') {
+      } else if (status === 'failure' || status === 'cancel') {
+        this.checkoutStatus.set(status);
+        if (orderId) {
           this.autoCancelFailedCheckoutOrder(orderId, status);
         }
       }
@@ -978,17 +981,23 @@ export class CheckoutPage implements OnInit {
         const order = this.extractOrderPayload(response);
         this.lastOrder.set(order);
         if (order && this.isOrderPaymentConfirmed(order)) {
+          // Payment confirmed by backend — only now show the success screen.
+          if (this.authService.isLoggedIn()) {
+            this.cartStore.loadItems();
+          }
           this.checkoutStatus.set('success');
-        } else if (attempts < 5) {
+        } else if (attempts < 9) {
+          // Poll up to 10 times (20 seconds total) to give the webhook time to arrive.
           this.validationTimer = setTimeout(() => {
             this.validateSuccessfulCheckout(orderId, attempts + 1);
           }, 2000);
         } else {
+          // Backend never confirmed — treat as unconfirmed and show failure.
           this.checkoutStatus.set('failure');
         }
       },
       error: () => {
-        if (attempts < 5) {
+        if (attempts < 9) {
           this.validationTimer = setTimeout(() => {
             this.validateSuccessfulCheckout(orderId, attempts + 1);
           }, 2000);
