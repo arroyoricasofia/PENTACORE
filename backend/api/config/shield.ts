@@ -22,6 +22,10 @@ const shieldConfig = defineConfig({
     exceptRoutes: ['/__transmit/subscribe', '/__transmit/unsubscribe', '/webhooks/**'],
     enableXsrfCookie: true,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
+    cookieOptions: {
+      domain: env.NODE_ENV === 'production' ? '.pentacore.app' : undefined,
+      secure: env.NODE_ENV === 'production',
+    },
   },
 
   /**

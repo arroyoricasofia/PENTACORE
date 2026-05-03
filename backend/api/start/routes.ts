@@ -16,6 +16,10 @@ import { authThrottle, paymentThrottle, rootThrottle, throttle } from '#start/li
 // Register SSE endpoints: /__transmit/events, /__transmit/subscribe, /__transmit/unsubscribe
 transmit.registerRoutes()
 
+router.get('/', async () => {
+  return { status: 'up', service: 'pentacore-api' }
+})
+
 // Public Queue Stream
 router.get('releasing/queue/stream/:id', [controllers.CustomerOrderReleases, 'stream'])
 router.get('releasing/queue/:id', [controllers.CustomerOrderReleases, 'getQueue'])
@@ -41,9 +45,15 @@ router
   .use(throttle)
 
 // Webhooks (public)
-router.post('/webhooks/xendit', [controllers.XenditWebhooks, 'receive'])
-router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
-router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
+router
+  .group(() => {
+    router.post('/xendit', [controllers.XenditWebhooks, 'receive']).use(middleware.xenditWebhook())
+    router
+      .get('/facebook', [controllers.FacebookWebhooks, 'verify'])
+      .use(middleware.facebookWebhook())
+    router.post('/facebook', [controllers.FacebookWebhooks, 'receive'])
+  })
+  .prefix('/webhooks')
 
 // Categories (public)
 router.get('categories', [controllers.Categories, 'index']).use(throttle)

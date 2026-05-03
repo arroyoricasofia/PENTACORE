@@ -51,5 +51,7 @@ export const middleware = router.named({
   // validateBody: () => import('#middleware/validate_body_middleware'),
   guest: () => import('#middleware/guest_middleware'),
   auth: () => import('#middleware/auth_middleware'),
+  facebookWebhook: () => import('#middleware/facebook_webhook_middleware'),
+  xenditWebhook: () => import('#middleware/xendit_webhook_middleware'),
   twoFactor: () => import('#middleware/two_factor_middleware'),
 })

@@ -24,7 +24,7 @@ tasks:
   # 'pnpm -i  --prod' inside build folder
 
   build:
-    command: node --import ts-node/esm ace build
+    command: pnpm run build
     outputs:
       - 'bin/**/*'
     deps:
@@ -45,7 +45,6 @@ tasks:
       runInCI: false
     env:
       CI: 'true'
-
 
   lint:
     command: 'pnpm exec eslint'

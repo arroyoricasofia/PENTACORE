@@ -27,6 +27,7 @@ const sessionConfig = defineConfig({
     httpOnly: true,
     secure: app.inProduction,
     sameSite: 'lax',
+    domain: app.inProduction ? '.pentacore.app' : undefined,
   },
 
   /**

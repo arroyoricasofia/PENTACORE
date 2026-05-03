@@ -40,6 +40,8 @@ services:
     env_file: .env
     environment:
       - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=4000
     restart: unless-stopped
 
   api:
@@ -52,9 +54,6 @@ services:
     environment:
       - NODE_ENV=production
       - HOST=0.0.0.0
-    depends_on:
-      api-db-init:
-        condition: service_completed_successfully
     restart: unless-stopped
 
   api-db-init:
@@ -65,12 +64,8 @@ services:
     environment:
       - NODE_ENV=production
       - HOST=0.0.0.0
-    command:
-      [
-        "sh",
-        "-c",
-        "node build/ace.js migration:run --force && node build/ace.js db:seed && node build/ace.js sync:psgc"
-      ]
+    command: >-
+      sh -c "node ace.js migration:run --force && node ace.js db:seed && node ace.js sync:psgc"
     restart: "no"
 
 volumes:

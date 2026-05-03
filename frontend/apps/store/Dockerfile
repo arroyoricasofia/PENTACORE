@@ -36,7 +36,7 @@ RUN moon run ui:build
 RUN moon run store:build
 
 # Ensure lockfile is up-to-date with current overrides config before copying to runner
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --no-frozen-lockfile
 
 # ── runner: lean SSR production image ─────────────────────────────────────────
 FROM node:24-alpine AS runner

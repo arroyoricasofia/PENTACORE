@@ -1,12 +1,12 @@
+# ── Base image with pnpm + moon ──────────────────────────────────────────────
 FROM node:24-alpine AS base
 RUN corepack enable && corepack prepare pnpm@latest --activate
 RUN npm install -g @moonrepo/cli
 
-# ── deps: install the full monorepo so workspace:* links resolve ──────────────
+# ── deps: full monorepo install so workspace:* links resolve ─────────────────
 FROM base AS deps
 WORKDIR /app
 
-# Bring in everything pnpm needs to understand the workspace graph
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY tsconfig.* ./
 COPY .moon/ ./.moon/
@@ -17,11 +17,13 @@ COPY docs/ ./docs/
 
 RUN pnpm install --frozen-lockfile
 
+# Build shared packages in dependency order
 RUN moon run models:build \
     && pnpm --filter @pentacore/validators install @pentacore/models \
     && moon run validators:build \
     && moon run utils:build
 
+# ── builder: compile the AdonisJS API ────────────────────────────────────────
 FROM deps AS builder
 WORKDIR /app
 
@@ -29,30 +31,41 @@ RUN pnpm --filter @pentacore/api install @pentacore/models @pentacore/utils @pen
 
 RUN moon run api:build
 
-# Ensure lockfile is up-to-date with current overrides config before copying to runner
-RUN pnpm install --frozen-lockfile
-
-# ── runner: lean production image ─────────────────────────────────────────────
+# ── runner: lean production image ────────────────────────────────────────────
 FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
-# Copy workspace structure so pnpm can resolve workspace:* references
+# Copy pnpm workspace files so pnpm can resolve workspace:* references
 COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY --from=builder /app/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=builder /app/package.json ./package.json
 
-# Copy workspace packages with their built artifacts
+# Copy the api package.json so pnpm knows this is a workspace member
+COPY --from=builder /app/backend/api/package.json ./backend/api/package.json
+
+# Copy the compiled build output to backend/api/build so it sits under the
+# package root — this ensures Node module resolution walks up through
+# backend/api/node_modules when looking for packages like reflect-metadata.
+COPY --from=builder /app/backend/api/build ./backend/api/build
+
+# Copy internal workspace packages (workspace:* deps resolve from here)
 COPY --from=builder /app/packages/ ./packages/
 
-# Copy built API output
-COPY --from=builder /app/backend/api/build ./build
-COPY --from=builder /app/backend/api/package.json ./package.json
+# Copy optional CA cert for SSL database connections
+COPY --from=builder /app/backend/api/certs /app/certs
 
-# Install production dependencies (pnpm can now resolve workspace:* refs)
-RUN pnpm install --prod --no-frozen-lockfile
+# Install only production deps.
+# pnpm places node_modules at /app/backend/api/node_modules and hoists
+# shared deps to /app/node_modules — both are in Node's resolution path
+# when running from /app/backend/api/build/.
+RUN pnpm install --prod --no-frozen-lockfile --filter @pentacore/api...
 
 EXPOSE 3333
-CMD ["node", "build/bin/server.js"]
+
+# WORKDIR must be under the api package so Node walks up through
+# backend/api/node_modules when resolving imports.
+WORKDIR /app/backend/api/build
+CMD ["node", "bin/server.js"]
