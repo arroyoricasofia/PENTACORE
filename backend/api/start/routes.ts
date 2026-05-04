@@ -45,15 +45,14 @@ router
   .use(throttle)
 
 // Webhooks (public)
+
 router
-  .group(() => {
-    router.post('/xendit', [controllers.XenditWebhooks, 'receive']).use(middleware.xenditWebhook())
-    router
-      .get('/facebook', [controllers.FacebookWebhooks, 'verify'])
-      .use(middleware.facebookWebhook())
-    router.post('/facebook', [controllers.FacebookWebhooks, 'receive'])
-  })
-  .prefix('/webhooks')
+  .post('/webhooks/xendit', [controllers.XenditWebhooks, 'receive'])
+  .use(middleware.xenditWebhook())
+router
+  .get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
+  .use(middleware.facebookWebhook())
+router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
 
 // Categories (public)
 router.get('categories', [controllers.Categories, 'index']).use(throttle)

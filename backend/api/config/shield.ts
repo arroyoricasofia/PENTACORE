@@ -1,5 +1,5 @@
+import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
-import { env } from 'node:process'
 
 const shieldConfig = defineConfig({
   /**
@@ -18,13 +18,18 @@ const shieldConfig = defineConfig({
    */
 
   csrf: {
-    enabled: env.NODE_ENV === 'production',
-    exceptRoutes: ['/__transmit/subscribe', '/__transmit/unsubscribe', '/webhooks/**'],
+    enabled: app.inProduction,
+    exceptRoutes: [
+      '/__transmit/subscribe',
+      '/__transmit/unsubscribe',
+      '/webhooks/xendit',
+      '/webhooks/facebook',
+    ],
     enableXsrfCookie: true,
     methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
     cookieOptions: {
-      domain: env.NODE_ENV === 'production' ? '.pentacore.app' : undefined,
-      secure: env.NODE_ENV === 'production',
+      domain: app.inProduction ? '.pentacore.app' : undefined,
+      secure: app.inProduction,
     },
   },
 
