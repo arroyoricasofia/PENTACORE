@@ -24,8 +24,8 @@ export default class extends BaseSchema {
       table.boolean('is_restocked').defaultTo(false).notNullable()
       table.integer('quantity').notNullable()
       table.decimal('refund_amount', 12, 2).notNullable()
-      table.timestamp('created_at').notNullable()
-      table.timestamp('updated_at').notNullable()
+
+      table.index(['refund_request_id', 'order_item_id'])
     })
   }
 

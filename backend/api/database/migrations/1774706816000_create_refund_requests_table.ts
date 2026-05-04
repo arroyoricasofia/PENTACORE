@@ -27,6 +27,8 @@ export default class extends BaseSchema {
       table.uuid('reviewed_by').nullable().references('id').inTable('users')
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').notNullable()
+
+      table.index(['status', 'created_at'])
     })
   }
 

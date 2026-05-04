@@ -38,6 +38,9 @@ export default class extends BaseSchema {
 
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').notNullable()
+
+      table.index('warehouse_stock_id')
+      table.index(['supplier_id', 'warehouse_stock_id'])
     })
   }
 

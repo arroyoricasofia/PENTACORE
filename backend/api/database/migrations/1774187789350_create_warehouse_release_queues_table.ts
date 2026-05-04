@@ -18,6 +18,8 @@ export default class extends BaseSchema {
       table.timestamp('completed_at').nullable()
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index(['status', 'warehouse_id'])
     })
 
     this.defer(async () => {

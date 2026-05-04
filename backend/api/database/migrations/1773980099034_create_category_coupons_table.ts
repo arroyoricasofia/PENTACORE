@@ -8,8 +8,9 @@ export default class extends BaseSchema {
       table.increments('id')
       table.uuid('coupon_id').references('coupons.id').notNullable()
       table.integer('category_id').references('categories.id').notNullable()
-
       table.timestamp('created_at')
+
+      table.index(['category_id', 'coupon_id'])
     })
   }
 

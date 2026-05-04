@@ -17,6 +17,8 @@ export default class extends BaseSchema {
       table.integer('damaged').unsigned().defaultTo(0)
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index('variation_id')
     })
   }
 

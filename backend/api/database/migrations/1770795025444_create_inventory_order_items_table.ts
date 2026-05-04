@@ -25,6 +25,9 @@ export default class extends BaseSchema {
       table.integer('received_semi_damaged').defaultTo(0)
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index('inventory_order_id')
+      table.index('variation_id')
     })
   }
 

@@ -14,6 +14,8 @@ export default class extends BaseSchema {
       table.enum('direction', Object.values(MessageDirection)).notNullable()
       table.string('channel_message_id').nullable()
       table.timestamp('created_at')
+
+      table.index('conversation_id')
     })
 
     this.defer(async () => {

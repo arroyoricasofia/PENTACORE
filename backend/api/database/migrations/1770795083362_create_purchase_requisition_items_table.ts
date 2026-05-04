@@ -19,8 +19,7 @@ export default class extends BaseSchema {
         .onDelete('RESTRICT')
       table.integer('amount').notNullable()
 
-      table.timestamp('created_at')
-      table.timestamp('updated_at')
+      table.index('purchase_requisition_id')
     })
   }
 

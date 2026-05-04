@@ -18,6 +18,8 @@ export default class extends BaseSchema {
       table.boolean('is_blocked').defaultTo(false)
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').notNullable()
+
+      table.index('facebook_page_id')
     })
 
     this.defer(async () => {

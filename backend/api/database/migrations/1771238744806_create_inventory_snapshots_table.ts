@@ -14,6 +14,9 @@ export default class extends BaseSchema {
       table.timestamp('updated_at')
 
       table.unique(['warehouse_id', 'snapshot_date', 'time'])
+
+      table.index('warehouse_id')
+      table.index(['snapshot_date', 'time'])
     })
   }
 

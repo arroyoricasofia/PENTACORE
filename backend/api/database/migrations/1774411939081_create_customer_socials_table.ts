@@ -11,6 +11,8 @@ export default class extends BaseSchema {
       table.string('url').notNullable()
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index('user_id')
     })
   }
 

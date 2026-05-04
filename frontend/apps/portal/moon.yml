@@ -26,6 +26,8 @@ tasks:
 
   build:
     command: 'pnpm exec ng build portal --configuration=production'
+    options:
+      cache: false
     deps:
       - 'models:build'
       - 'utils:build'

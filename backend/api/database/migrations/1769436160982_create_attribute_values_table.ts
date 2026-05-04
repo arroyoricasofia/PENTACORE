@@ -13,6 +13,8 @@ export default class extends BaseSchema {
       table.timestamp('deleted_at').nullable()
 
       table.unique(['attribute_id', 'value'])
+
+      table.index('attribute_id')
     })
   }
 

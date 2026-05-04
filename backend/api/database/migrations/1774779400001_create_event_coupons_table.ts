@@ -10,6 +10,8 @@ export default class extends BaseSchema {
       table.uuid('coupon_id').references('coupons.id').onDelete('CASCADE')
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index(['event_id', 'coupon_id'])
     })
   }
 

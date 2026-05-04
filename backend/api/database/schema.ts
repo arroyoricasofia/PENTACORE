@@ -53,15 +53,7 @@ export class AddressSchema extends BaseModel {
 }
 
 export class AdjustmentItemSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'adjustmentId',
-    'variationId',
-    'supply',
-    'quantity',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'adjustmentId', 'variationId', 'supply', 'quantity'] as const
   $columns = AdjustmentItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -73,10 +65,6 @@ export class AdjustmentItemSchema extends BaseModel {
   declare supply: string | null
   @column()
   declare quantity: number
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
 }
 
 export class AdjustmentSchema extends BaseModel {
@@ -291,19 +279,6 @@ export class CartItemSchema extends BaseModel {
   declare quantity: number
   @column()
   declare checked: boolean
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
-export class CartSchema extends BaseModel {
-  static $columns = ['id', 'userId', 'createdAt', 'updatedAt'] as const
-  $columns = CartSchema.$columns
-  @column({ isPrimary: true })
-  declare id: number
-  @column()
-  declare userId: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1465,14 +1440,7 @@ export class PurchaseOrderSchema extends BaseModel {
 }
 
 export class PurchaseRequisitionItemSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'purchaseRequisitionId',
-    'variationId',
-    'amount',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'purchaseRequisitionId', 'variationId', 'amount'] as const
   $columns = PurchaseRequisitionItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -1482,10 +1450,6 @@ export class PurchaseRequisitionItemSchema extends BaseModel {
   declare variationId: number
   @column()
   declare amount: number
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
 }
 
 export class PurchaseRequisitionSchema extends BaseModel {
@@ -1541,8 +1505,6 @@ export class RefundRequestItemSchema extends BaseModel {
     'isRestocked',
     'quantity',
     'refundAmount',
-    'createdAt',
-    'updatedAt',
   ] as const
   $columns = RefundRequestItemSchema.$columns
   @column({ isPrimary: true })
@@ -1559,10 +1521,6 @@ export class RefundRequestItemSchema extends BaseModel {
   declare quantity: number
   @column()
   declare refundAmount: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime
 }
 
 export class RefundRequestSchema extends BaseModel {
@@ -1668,14 +1626,7 @@ export class ReleaseFormSchema extends BaseModel {
 }
 
 export class ReleaseItemSchema extends BaseModel {
-  static $columns = [
-    'id',
-    'releaseFormId',
-    'orderItemId',
-    'quantity',
-    'createdAt',
-    'updatedAt',
-  ] as const
+  static $columns = ['id', 'releaseFormId', 'orderItemId', 'quantity'] as const
   $columns = ReleaseItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -1685,10 +1636,6 @@ export class ReleaseItemSchema extends BaseModel {
   declare orderItemId: number
   @column()
   declare quantity: number
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
 }
 
 export class RememberMeTokenSchema extends BaseModel {
@@ -2004,14 +1951,14 @@ export class ValueCouponSchema extends BaseModel {
 }
 
 export class VariationAttributeSchema extends BaseModel {
-  static $columns = ['variationId', 'attributeValueId', 'createdAt'] as const
+  static $columns = ['createdAt', 'variationId', 'attributeValueId'] as const
   $columns = VariationAttributeSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
   @column()
   declare variationId: number
   @column()
   declare attributeValueId: number
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
 }
 
 export class VariationSchema extends BaseModel {

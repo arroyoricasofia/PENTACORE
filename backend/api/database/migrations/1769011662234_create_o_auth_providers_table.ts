@@ -25,6 +25,8 @@ export default class extends BaseSchema {
 
       table.check('expires_at > created_at')
       table.check('revoked_at IS NULL OR revoked_at >= created_at')
+
+      table.index('user_id')
     })
   }
 

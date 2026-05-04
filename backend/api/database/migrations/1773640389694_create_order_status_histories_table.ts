@@ -10,6 +10,8 @@ export default class extends BaseSchema {
       table.uuid('order_id').references('customer_orders.id').notNullable().onDelete('CASCADE')
       table.enum('status', Object.values(CustomerOrderStatus)).notNullable()
       table.timestamp('created_at')
+
+      table.index('status', 'order_id')
     })
   }
 

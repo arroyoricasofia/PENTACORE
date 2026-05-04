@@ -11,10 +11,14 @@ export default class extends BaseSchema {
       table.integer('order').notNullable()
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index('product_id')
     })
 
     this.schema.alterTable('products', (table) => {
       table.integer('default_image').unsigned().references('product_images.id').onDelete('SET NULL')
+
+      table.index('default_image')
     })
   }
 

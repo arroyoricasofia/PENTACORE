@@ -5,6 +5,7 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.createTable(this.tableName, (table) => {
+      table.timestamp('created_at')
       table.integer('variation_id').unsigned().references('variations.id').onDelete('CASCADE')
       table
         .integer('attribute_value_id')
@@ -12,8 +13,6 @@ export default class extends BaseSchema {
         .references('attribute_values.id')
         .onDelete('CASCADE')
       table.primary(['variation_id', 'attribute_value_id'])
-
-      table.timestamp('created_at')
     })
   }
 

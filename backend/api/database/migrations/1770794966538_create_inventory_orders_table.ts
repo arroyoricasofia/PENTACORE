@@ -19,6 +19,9 @@ export default class extends BaseSchema {
       table.enum('receiving_status', Object.values(ReceivingStatus)).nullable()
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index('warehouse_id')
+      table.index(['status', 'type', 'created_at'])
     })
   }
 

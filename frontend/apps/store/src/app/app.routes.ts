@@ -84,10 +84,6 @@ export const routes: Routes = [
             path: 'error',
             children: [
               {
-                path: '404',
-                component: NotFound,
-              },
-              {
                 path: '500',
                 component: ServerError,
               },
@@ -99,7 +95,7 @@ export const routes: Routes = [
           },
           {
             path: '**',
-            redirectTo: '/error/404',
+            component: NotFound,
           },
         ],
       },

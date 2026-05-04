@@ -9,6 +9,8 @@ export default class extends BaseSchema {
       table.uuid('message_id').references('messages.id').notNullable().onDelete('CASCADE')
       table.text('url').notNullable()
       table.timestamp('uploaded_at').notNullable()
+
+      table.index('message_id')
     })
   }
 

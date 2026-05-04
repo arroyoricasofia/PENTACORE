@@ -25,6 +25,8 @@ tasks:
 
   build:
     command: pnpm run build
+    options:
+      cache: false
     outputs:
       - 'bin/**/*'
     deps:

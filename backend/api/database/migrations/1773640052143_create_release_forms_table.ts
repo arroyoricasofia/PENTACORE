@@ -21,6 +21,8 @@ export default class extends BaseSchema {
       table.jsonb('images').nullable()
       table.string('pdf_path').nullable()
       table.timestamp('created_at')
+
+      table.index(['order_id', 'warehouse_id'])
     })
   }
 

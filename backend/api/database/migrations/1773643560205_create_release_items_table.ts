@@ -10,8 +10,7 @@ export default class extends BaseSchema {
       table.integer('order_item_id').references('customer_order_items.id').notNullable()
       table.integer('quantity').unsigned().notNullable()
 
-      table.timestamp('created_at')
-      table.timestamp('updated_at')
+      table.index(['release_form_id', 'order_item_id'])
     })
   }
 

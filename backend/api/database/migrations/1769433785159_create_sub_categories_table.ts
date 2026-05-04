@@ -16,6 +16,8 @@ export default class extends BaseSchema {
       table.string('slug').notNullable().unique()
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index('category_id')
     })
   }
 

@@ -15,6 +15,8 @@ export default class extends BaseSchema {
       table.uuid('from_warehouse_id').notNullable().references('warehouses.id').onDelete('CASCADE')
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index('inventory_order_id')
     })
   }
 

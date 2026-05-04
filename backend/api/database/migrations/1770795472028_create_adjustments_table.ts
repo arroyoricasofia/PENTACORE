@@ -18,6 +18,10 @@ export default class extends BaseSchema {
       table.timestamp('created_at')
       table.timestamp('updated_at')
       table.timestamp('deleted_at').nullable()
+
+      table.index('created_at')
+      table.index('warehouse_id')
+      table.index('status')
     })
   }
 

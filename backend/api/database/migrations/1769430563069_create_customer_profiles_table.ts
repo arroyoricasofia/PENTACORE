@@ -17,6 +17,8 @@ export default class extends BaseSchema {
       table.string('xendit_customer_id').nullable()
       table.timestamp('created_at', { useTz: true }).notNullable()
       table.timestamp('updated_at', { useTz: true }).notNullable()
+
+      table.index('user_id')
     })
   }
 

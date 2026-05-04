@@ -10,6 +10,8 @@ export default class extends BaseSchema {
       table.timestamp('created_at')
 
       table.primary(['user_id', 'inventory_order_id'])
+
+      table.index(['user_id', 'inventory_order_id'])
     })
   }
 

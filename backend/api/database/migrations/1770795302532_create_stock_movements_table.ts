@@ -22,6 +22,10 @@ export default class extends BaseSchema {
       table.enum('reference_type', Object.values(StockMovementReference)).notNullable()
       table.string('reference_id').notNullable()
       table.timestamp('created_at')
+
+      table.index('variation_id')
+      table.index('warehouse_id')
+      table.index(['warehouse_id', 'created_at'])
     })
   }
 

@@ -26,6 +26,8 @@ tasks:
 
   build:
     command: 'pnpm exec ng build store'
+    options:
+      cache: false
     deps:
       - 'models:build'
       - 'utils:build'

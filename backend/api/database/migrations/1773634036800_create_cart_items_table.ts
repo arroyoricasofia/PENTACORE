@@ -14,6 +14,8 @@ export default class extends BaseSchema {
       table.timestamp('updated_at')
 
       table.unique(['user_id', 'variation_id'])
+
+      table.index(['user_id', 'variation_id'])
     })
   }
 

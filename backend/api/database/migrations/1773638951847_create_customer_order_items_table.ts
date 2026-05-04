@@ -17,9 +17,10 @@ export default class extends BaseSchema {
       table.decimal('subtotal', 10, 2).notNullable() // total before discount
       table.decimal('discount_total', 10, 2).notNullable()
       table.decimal('total_amount', 10, 2).notNullable() // after discount price
-
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index(['order_id', 'variation_id'])
     })
   }
 

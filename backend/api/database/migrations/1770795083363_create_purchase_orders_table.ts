@@ -25,6 +25,8 @@ export default class extends BaseSchema {
         .onDelete('RESTRICT')
       table.timestamp('created_at')
       table.timestamp('updated_at')
+
+      table.index('inventory_order_id')
     })
   }
 

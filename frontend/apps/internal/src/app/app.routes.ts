@@ -16,10 +16,6 @@ export const routes: Routes = [
     pathMatch: 'full'
   },
   {
-    path: '404',
-    component: NotFound,
-  },
-  {
     path: '500',
     component: ServerError,
   },
@@ -88,6 +84,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: '/404',
+    component: NotFound,
   },
 ];

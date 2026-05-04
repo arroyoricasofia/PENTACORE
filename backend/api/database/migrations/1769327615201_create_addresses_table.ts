@@ -19,6 +19,8 @@ export default class extends BaseSchema {
       table.string('postal_code').nullable()
 
       table.timestamp('created_at', { useTz: true }).notNullable()
+
+      table.index('user_id')
     })
   }
 

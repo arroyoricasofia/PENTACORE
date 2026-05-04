@@ -28,6 +28,8 @@ export default class extends BaseSchema {
       table.timestamp('updated_at')
 
       table.unique(['tracking_id_number'])
+
+      table.index(['created_at', 'user_id'])
     })
   }
 

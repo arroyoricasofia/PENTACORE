@@ -7,6 +7,8 @@ export default class extends BaseSchema {
     this.schema.alterTable(this.tableName, (table) => {
       table.boolean('is_read').notNullable().defaultTo(false)
       table.timestamp('read_at').nullable()
+
+      table.index('is_read')
     })
   }
 

@@ -5,6 +5,8 @@ export default class extends BaseSchema {
     this.schema.alterTable('customer_coupons', (table) => {
       table.uuid('order_id').references('customer_orders.id').nullable()
       table.decimal('discount_amount', 10, 2).nullable()
+
+      table.index('order_id')
     })
   }
 

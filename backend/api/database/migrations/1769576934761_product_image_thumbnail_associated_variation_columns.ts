@@ -23,6 +23,10 @@ export default class extends BaseSchema {
         .references('variations.id')
         .nullable()
         .onDelete('SET NULL')
+
+      table.index('associated_variation_id')
+      table.index('thumbnail_image_id')
+      table.index('default_variation_id')
     })
   }
 
