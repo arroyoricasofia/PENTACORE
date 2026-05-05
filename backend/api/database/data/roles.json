@@ -1,0 +1,49 @@
+[
+  {
+    "name": "owner",
+    "rank": 100,
+    "permissions": ["*"]
+  },
+  {
+    "name": "administrator",
+    "rank": 90,
+    "permissions": ["*"]
+  },
+  {
+    "name": "asst. administrator",
+    "rank": 80,
+    "permissions": [
+      "inventory:read",
+      "inventory:update",
+      "releasing:read",
+      "receiving:read",
+      "adjustments:read"
+    ]
+  },
+  {
+    "name": "warehouse supervisor",
+    "rank": 50,
+    "permissions": [
+      "inventory:read",
+      "inventory:update",
+      "warehouses:read",
+      "releasing:read",
+      "receiving:read",
+      "adjustments:read"
+    ]
+  },
+  {
+    "name": "sales manager",
+    "rank": 70,
+    "permissions": [
+      "inventory:read",
+      "customers:*",
+      "orders:*",
+      "promotions:*",
+      "reports:*",
+      "chats:*",
+      "dashboard:*",
+      "quotations:*"
+    ]
+  }
+]

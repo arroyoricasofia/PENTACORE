@@ -27,7 +27,7 @@ export default class ProductsController {
 
     const products = await this.products.productsIndex(validateParams.data)
     logger.trace('Successfully retrieved products', products)
-    return response.ok({ data: products })
+    return response.ok(products)
   }
 
   async store({ logger, request, response, bouncer }: HttpContext) {
@@ -42,7 +42,7 @@ export default class ProductsController {
 
     try {
       const product = await this.products.createProduct(validateParams.data)
-      return response.created({ data: product })
+      return response.created(product)
     } catch (error) {
       const parsedError = parseError(error)
 
@@ -80,7 +80,7 @@ export default class ProductsController {
     }
 
     const product = await this.products.getProduct(validateId.data)
-    return response.ok({ data: product })
+    return response.ok(product)
   }
 
   async showBySlug({ logger, params, request, response }: HttpContext) {
@@ -101,7 +101,7 @@ export default class ProductsController {
     }
 
     const product = await this.products.getProduct(validateSlug.data)
-    return response.ok({ data: product })
+    return response.ok(product)
   }
 
   async update({ logger, params, request, response, bouncer }: HttpContext) {
@@ -121,7 +121,7 @@ export default class ProductsController {
     }
 
     const product = await this.products.updateBasicInfo(validateParams.data, validateBody.data)
-    return response.ok({ data: product })
+    return response.ok(product)
   }
 
   async destroy({ logger, params, response, bouncer }: HttpContext) {

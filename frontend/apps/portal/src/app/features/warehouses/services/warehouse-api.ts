@@ -7,13 +7,15 @@ import {
   WarehouseUpdateRequest,
 } from '@pentacore/validators';
 import { Warehouse, User, Meta } from '@pentacore/models';
-import { Observable } from 'rxjs';
+import { map, Observable, tap } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
 export interface WarehousePageResponse {
   data: Warehouse[];
   meta: Meta;
 }
+
+type WarehouseListResponse = WarehousePageResponse | Warehouse[];
 
 @Injectable({
   providedIn: 'root',
@@ -24,11 +26,26 @@ export class WarehouseApiService {
 
   getAll(params?: WarehouseIndexParams): Observable<Warehouse[]> {
     const httpParams = createParams(params);
-    return this.http.get<Warehouse[]>(this.base, { params: httpParams });
+    return this.http
+      .get<WarehouseListResponse>(this.base, { params: httpParams })
+      .pipe(
+        tap((res) => console.log('WarehouseApiService: getAll response', res)),
+        map((res) => {
+          if (Array.isArray(res)) {
+            return res;
+          }
+          if ('data' in res && Array.isArray(res.data)) {
+            return res.data;
+          }
+          return [];
+        })
+      );
   }
 
   getForFulfillment(): Observable<Warehouse[]> {
-    return this.http.get<Warehouse[]>(`${this.base}/for-fulfillment`);
+    return this.http
+      .get<{ data: Warehouse[] }>(`${this.base}/for-fulfillment`)
+      .pipe(map((res) => res.data));
   }
 
   getById(id: string): Observable<{ warehouse: Warehouse; staff: User[] }> {

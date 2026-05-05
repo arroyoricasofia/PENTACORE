@@ -65,12 +65,12 @@ export class AuthApiService {
     return this.http.post<{ message: string }>('logout', {});
   }
 
-  me(): Observable<User> {
-    return this.http.get<User>('me');
+  me(): Observable<User & { accessContext: AccessContext }> {
+    return this.http.get<User & { accessContext: AccessContext }>('me');
   }
 
-  status(): Observable<{ authenticated: boolean; user: User | null }> {
-    return this.http.get<{ authenticated: boolean; user: User | null }>('auth/status')
+  status(): Observable<{ authenticated: boolean; user: User | null; accessContext: AccessContext | null }> {
+    return this.http.get<{ authenticated: boolean; user: User | null; accessContext: AccessContext | null }>('auth/status')
   }
 
   getCsrfToken() {

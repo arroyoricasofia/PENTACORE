@@ -136,7 +136,6 @@
 
         <div class="product-grid">
 
-          <!-- Fast Moving Products -->
           @for (product of store.fastProducts(); track product.id) {
             <div
               class="product-card"
@@ -147,7 +146,7 @@
             >
               <div class="product-image">
                 @if (product.thumbnail?.imageUrl) {
-                   <img [src]="product.thumbnail?.imageUrl" [alt]="product.name" />
+                   <img [src]="getImageUrl(product.thumbnail?.imageUrl)" [alt]="product.name" />
                 } @else {
                   <div class="no-image-placeholder">
                     <i class="pi pi-image"></i>
@@ -211,7 +210,6 @@
             }
           }
 
-          <!-- Slow Moving / Made-to-Order Section -->
           @if (store.slowProducts().length > 0) {
             <div class="mto-section-header">
               <div class="mto-header-line">
@@ -233,7 +231,7 @@
               >
                 <div class="product-image">
                   @if (product.thumbnail?.imageUrl) {
-                    <img [src]="product.thumbnail?.imageUrl" [alt]="product.name" />
+                    <img [src]="getImageUrl(product.thumbnail?.imageUrl)" [alt]="product.name" />
                   } @else {
                     <div class="no-image-placeholder">
                       <i class="pi pi-image"></i>

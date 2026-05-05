@@ -16,6 +16,7 @@ import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
+import { AuthService } from '#services/auth_service'
 
 @inject()
 export class EmployeesService {
@@ -232,6 +233,7 @@ export class EmployeesService {
     await employee.save()
 
     await employee.load('roles')
+    await AuthService.clearAccessContext(userId)
 
     logger.info('successfully updated user role', { userId, roleId })
 
@@ -277,6 +279,7 @@ export class EmployeesService {
         await trx.commit()
 
         await employee.load('warehouses')
+        await AuthService.clearAccessContext(userId)
         logger.info('successfully updated warehouse scope', { userId, scope: WarehouseScope.ALL })
 
         if (actor) {
@@ -310,6 +313,7 @@ export class EmployeesService {
       await trx.commit()
 
       await employee.load('warehouses')
+      await AuthService.clearAccessContext(userId)
 
       logger.info('successfully updated user warehouseScope', {
         userId,

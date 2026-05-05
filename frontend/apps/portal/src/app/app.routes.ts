@@ -26,7 +26,7 @@ export const routes: Routes = [
         ['/inventory', PermissionAction.INVENTORY_READ],
         ['/product', PermissionAction.PRODUCT_READ],
         ['/category', PermissionAction.CATEGORY_MANAGE],
-        ['/receiving', PermissionAction.RECEIVING_MANAGE],
+        ['/receiving', PermissionAction.RECEIVING_READ],
         ['/purchase-orders', PermissionAction.PROCUREMENT_MANAGE],
         ['/releasing', PermissionAction.RELEASING_READ],
         ['/warehouses', PermissionAction.WAREHOUSE_READ],
@@ -34,7 +34,7 @@ export const routes: Routes = [
         ['/sales', PermissionAction.SALES_READ],
         ['/accounts', PermissionAction.EMPLOYEE_READ],
         ['/promotions', PermissionAction.COUPON_READ],
-        ['/requests', PermissionAction.CUSTOMER_READ],
+        ['/requests', PermissionAction.REFUND_READ],
         ['/customers', PermissionAction.CUSTOMER_READ],
         ['/payment-approvals', PermissionAction.PAYMENT_APPROVAL_MANAGE],
         ['/facebook-pages', PermissionAction.FACEBOOK_PAGES_MANAGE],
@@ -105,7 +105,7 @@ export const routes: Routes = [
       {
         path: 'receiving',
         canActivate: [permissionGuard],
-        data: { permission: PermissionAction.RECEIVING_MANAGE },
+        data: { permission: PermissionAction.RECEIVING_READ },
         loadChildren: () =>
           import('./features/receiving/receiving.routes').then(m => m.RECEIVING_ROUTES),
       },
@@ -154,7 +154,7 @@ export const routes: Routes = [
       {
         path: 'requests',
         canActivate: [permissionGuard],
-        data: { permission: PermissionAction.CUSTOMER_READ },
+        data: { permission: PermissionAction.REFUND_READ },
         loadChildren: () =>
           import('./features/requests/requests.routes').then(m => m.REQUESTS_ROUTES),
       },

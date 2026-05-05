@@ -47,12 +47,10 @@ export class AuthService {
   }
 
   static async getAccessContext(userId: string, userType: UserType): Promise<AccessContext> {
-    // Customers / guests have no roles or permissions
     if (userType === UserType.CUSTOMER || userType === UserType.GUEST_CUSTOMER) {
       return { roles: [], highestRank: 0, permissions: [], warehouseIds: [] }
     }
 
-    // ROOT bypasses everything; return a sentinel context with ALL permissions for UI toggling
     if (userType === UserType.ROOT) {
       return {
         roles: ['root'],
@@ -74,7 +72,7 @@ export class AuthService {
             rolesQuery.preload('permissions')
           })
           .preload('warehouses')
-          .select('id')
+          .select('id', 'user_type', 'warehouse_scope')
           .firstOrFail()
 
         const roles: string[] = []
@@ -91,13 +89,27 @@ export class AuthService {
           }
         }
 
-        const warehouseIds = user.warehouses.map((w) => w.id)
+        let warehouseIds = user.warehouses.map((w) => w.id)
+        let warehouses = user.warehouses.map((w) => ({ id: w.id, name: w.name }))
+
+        if (
+          user.warehouseScope === 'all' ||
+          user.userType === UserType.ROOT ||
+          user.userType === UserType.SYSTEM_ADMIN
+        ) {
+          const warehouseModule = await import('#models/warehouse')
+          const Warehouse = warehouseModule.default
+          const allWarehouses = await Warehouse.query().where('isActive', true).select('id', 'name')
+          warehouseIds = allWarehouses.map((w) => w.id)
+          warehouses = allWarehouses.map((w) => ({ id: w.id, name: w.name }))
+        }
 
         return {
           roles,
           highestRank,
           permissions: [...permissionSet],
           warehouseIds,
+          warehouses,
         }
       },
     })

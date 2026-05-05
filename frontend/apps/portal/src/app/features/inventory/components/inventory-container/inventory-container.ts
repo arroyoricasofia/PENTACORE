@@ -1,18 +1,20 @@
 import { Title } from '@angular/platform-browser';
 import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive, Router, ActivatedRoute } from '@angular/router';
+import {
+  RouterOutlet,
+  RouterLink,
+  RouterLinkActive,
+  Router,
+  ActivatedRoute,
+} from '@angular/router';
 import { SelectModule } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { Warehouse } from '@pentacore/models';
+import { PermissionAction, Warehouse } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
-
 import { InventoryStore } from '../../store/inventory.store';
 import { StockMovementStore } from '../../store/stock-movement.store';
-
 import { toSignal } from '@angular/core/rxjs-interop';
-
-type WarehouseOption = Pick<Warehouse, 'id' | 'name'>;
 
 @Component({
   selector: 'app-inventory-container',
@@ -31,43 +33,114 @@ export class InventoryContainer implements OnInit {
   protected inventoryStore = inject(InventoryStore);
   protected movementStore = inject(StockMovementStore);
 
-  warehouses = signal<WarehouseOption[]>([]);
-  selectedWarehouseId: string | null = 'all';
+  private allWarehouses = signal<Warehouse[]>([]);
+
+  warehouses = computed(() => {
+    const list = this.allWarehouses();
+    const user = this.auth.currentUser();
+    const scopedWarehouses = user?.accessContext?.warehouses || [];
+
+    // Fallback to accessContext if full API list is unavailable (e.g. 403 Forbidden)
+    const baseList = list.length > 0 ? list : scopedWarehouses;
+
+    if (baseList.length === 0) return [];
+
+    const isRestricted = this.auth.isWarehouseRestricted();
+    const allowedIds = this.auth.allowedWarehouseIds() || [];
+
+    const filtered = isRestricted ? baseList.filter(w => allowedIds.includes(w.id)) : baseList;
+
+    const options = filtered.map(({ id, name }) => ({ id, name }));
+
+    if (filtered.length > 1) {
+      return [{ id: 'all', name: 'All Warehouses' }, ...options];
+    }
+    return options;
+  });
+
+  selectedWarehouseId = signal<string | null>('all');
 
   selectedWarehouseName = computed(() => {
     const list = this.warehouses();
-    const selected = list.find((w) => w.id === this.selectedWarehouseId);
+    const id = this.selectedWarehouseId();
+
+    if (list.length === 0) return '';
+
+    // If only one warehouse, always show its name regardless of ID sync
+    if (list.length === 1) {
+      return list[0].name;
+    }
+
+    if (!id || id === 'all') {
+      return 'All Warehouses';
+    }
+
+    const selected = list.find(w => w.id === id);
     return selected ? selected.name : '';
   });
 
-  readonly tabs = [
-    { label: 'Inventory',               routePath: 'inventory' },
-    { label: 'Inventory Movements',     routePath: 'movements' },
-    { label: 'Warehouse Configuration', routePath: 'configuration' },
-    // { label: 'Stock Count Reporting',   routePath: 'counting' },
+  readonly allTabs = [
+    {
+      label: 'Inventory',
+      routePath: 'inventory',
+      permission: PermissionAction.INVENTORY_READ,
+    },
+    {
+      label: 'Inventory Movements',
+      routePath: 'movements',
+      permission: PermissionAction.INVENTORY_READ,
+    },
+    {
+      label: 'Warehouse Configuration',
+      routePath: 'configuration',
+      permission: PermissionAction.INVENTORY_UPDATE,
+    },
   ];
 
+  tabs = computed(() => this.allTabs.filter(tab => this.auth.hasPermission(tab.permission)));
+
   constructor() {
-    const warehouses = this.warehouses;
     const paramsSignal = toSignal(this.route.queryParams);
 
-    // Reactively sync the selection and store state
+    // Effect 1: Load warehouses when user is authenticated
     effect(() => {
-      const list = warehouses();
+      const user = this.auth.currentUser();
+      if (user) {
+        untracked(() => {
+          this.warehouseApi.getAll().subscribe({
+            next: data => this.allWarehouses.set(data),
+            error: err => console.error('InventoryContainer: Failed to load warehouses', err),
+          });
+        });
+      }
+    });
+
+    // Effect 2: Reactively sync the selection and store state
+    effect(() => {
+      const list = this.warehouses();
       const params = paramsSignal() || {};
       const urlId = params['warehouse_id'];
-      
+      const currentUrl = this.router.url;
+      const isConfigPage = currentUrl.includes('/configuration');
+
       untracked(() => {
         let finalId = 'all';
         if (urlId) {
           finalId = urlId;
         } else if (list.length > 0) {
           // Default to 'all' if available, otherwise first warehouse
-          finalId = list.some(w => w.id === 'all') ? 'all' : list[0].id;
+          const hasAll = list.some(w => w.id === 'all');
+
+          if (isConfigPage && hasAll && list.length > 1) {
+            // If on config page and 'all' is selected, auto-select the first REAL warehouse
+            finalId = list.find(w => w.id !== 'all')?.id || 'all';
+          } else {
+            finalId = hasAll ? 'all' : list[0].id;
+          }
         }
 
-        if (this.selectedWarehouseId !== finalId) {
-          this.selectedWarehouseId = finalId;
+        if (this.selectedWarehouseId() !== finalId) {
+          this.selectedWarehouseId.set(finalId);
         }
 
         const storeId = finalId === 'all' ? null : finalId;
@@ -79,36 +152,17 @@ export class InventoryContainer implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle('Inventory | Pentacore');
-    this.warehouseApi.getAll().subscribe({
-      next: (list) => {
-        const isRestricted = this.auth.isWarehouseRestricted();
-        const allowedIds = this.auth.allowedWarehouseIds() || [];
-        
-        const filtered = isRestricted 
-          ? list.filter(w => allowedIds.includes(w.id))
-          : list;
-
-        const options = filtered.map(({ id, name }) => ({ id, name }));
-        
-        // Only include "All Warehouses" if there's more than one warehouse to choose from
-        if (filtered.length > 1) {
-          this.warehouses.set([{ id: 'all', name: 'All Warehouses' }, ...options]);
-        } else {
-          this.warehouses.set(options);
-        }
-      },
-      error: (err) => console.error('[InventoryContainer] Failed to load warehouses:', err),
-    });
   }
 
   onWarehouseChange(): void {
-    const storeId = this.selectedWarehouseId === 'all' ? null : this.selectedWarehouseId;
+    const id = this.selectedWarehouseId();
+    const storeId = id === 'all' ? null : id;
     this.inventoryStore.patch({ warehouseId: storeId, page: 1 });
     this.movementStore.patch({ warehouseId: storeId, page: 1 });
 
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { warehouse_id: this.selectedWarehouseId === 'all' ? null : this.selectedWarehouseId, page: 1 },
+      queryParams: { warehouse_id: id === 'all' ? null : id, page: 1 },
       queryParamsHandling: 'merge',
     });
   }

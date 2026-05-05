@@ -22,7 +22,9 @@ export default class RootAdminSeeder extends BaseSeeder {
       return
     }
 
-    const adminRole = await Role.query({ client: activeClient }).where('roleName', 'admin').first()
+    const adminRole = await Role.query({ client: activeClient })
+      .where('roleName', 'system admin')
+      .first()
 
     if (!adminRole) {
       console.error('Admin role does not exist. Please ensure roles are seeded first.')

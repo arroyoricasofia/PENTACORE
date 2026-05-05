@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -16,6 +16,7 @@ import { MessageModule } from 'primeng/message';
 import { ChooseOptionsModal, DirectCheckoutItem } from '../choose-options-modal/choose-options-modal';
 import { ShopFooter } from '../shop-page/shop-footer';
 import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 
 @Component({
@@ -32,6 +33,7 @@ import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-
     ChooseOptionsModal,
     ShopFooter,
     InfiniteScrollDirective,
+    NgOptimizedImage
   ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
@@ -44,6 +46,7 @@ export class HomePage implements OnInit {
   private shopApi = inject(ShopApi);
   skeletonItems = Array(5).fill(0);
   readonly ProductType = ProductType;
+  readonly getImageUrl = getImageUrl;
   private messageService = inject(MessageService);
 
   isCategoryDropdownOpen = false;

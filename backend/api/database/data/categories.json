@@ -1,0 +1,118 @@
+[
+  {
+    "name": "Marine Plywood",
+    "measurement": "pieces",
+    "subCategories": [
+      { "name": "Melamine Laminated" },
+      { "name": "PETG High Gloss" },
+      { "name": "UV High Gloss" }
+    ],
+    "attributes": [
+      {
+        "name": "Thickness",
+        "measurement": "millimeters",
+        "values": ["6mm", "10mm", "12mm", "18mm"]
+      },
+      {
+        "name": "Size",
+        "measurement": "feet",
+        "values": ["4ft/3ft"]
+      },
+      {
+        "name": "Faces",
+        "measurement": "",
+        "values": ["Single", "Double"]
+      }
+    ]
+  },
+  {
+    "name": "Medium Density Fiberboard (MDF)",
+    "measurement": "pieces",
+    "subCategories": [],
+    "attributes": [
+      {
+        "name": "Thickness",
+        "measurement": "millimeters",
+        "values": ["18mm"]
+      },
+      {
+        "name": "Size",
+        "measurement": "feet",
+        "values": ["4ft/3ft"]
+      },
+      {
+        "name": "Faces",
+        "measurement": "",
+        "values": ["Double"]
+      }
+    ]
+  },
+  {
+    "name": "PVC Board",
+    "measurement": "pieces",
+    "subCategories": [],
+    "attributes": [
+      {
+        "name": "Thickness",
+        "measurement": "millimeters",
+        "values": ["18mm"]
+      },
+      {
+        "name": "Size",
+        "measurement": "feet",
+        "values": ["4ft/3ft"]
+      },
+      {
+        "name": "Faces",
+        "measurement": "",
+        "values": ["Double"]
+      }
+    ]
+  },
+  {
+    "name": "Plyboard",
+    "measurement": "pieces",
+    "subCategories": [{ "name": "Melamine Laminated" }],
+    "attributes": [
+      {
+        "name": "Thickness",
+        "measurement": "millimeters",
+        "values": ["18mm"]
+      },
+      {
+        "name": "Size",
+        "measurement": "feet",
+        "values": ["4ft/3ft"]
+      },
+      {
+        "name": "Faces",
+        "measurement": "",
+        "values": ["Double"]
+      }
+    ]
+  },
+  {
+    "name": "Laminated",
+    "measurement": "pieces",
+    "subCategories": [{ "name": "HPL" }],
+    "attributes": [
+      {
+        "name": "Size",
+        "measurement": "feet",
+        "values": ["4ft/8ft"]
+      }
+    ]
+  },
+  {
+    "name": "Edgeband",
+    "measurement": "meters",
+    "subCategories": [{ "name": "PVC" }, { "name": "PETG" }, { "name": "HPL" }, { "name": "UV" }],
+    "attributes": [
+      {
+        "name": "Size",
+        "measurement": "millimeters",
+        "values": ["1mm/22mm"]
+      }
+    ]
+  }
+]

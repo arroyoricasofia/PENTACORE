@@ -56,6 +56,7 @@ export class WarehouseConfigurationPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle('Warehouse Configuration | Pentacore');
+    this.store.patch({ includeAll: true });
   }
 
   private cdr = inject(ChangeDetectorRef);

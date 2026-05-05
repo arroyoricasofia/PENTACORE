@@ -17,8 +17,9 @@
   },
   "workspaces": [
     "packages/*",
-    "frontend/**",
-    "backend/**",
+    "frontend/apps/*",
+    "frontend/libs/*",
+    "backend/*",
     "*"
   ],
   "pnpm": {

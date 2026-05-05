@@ -8,6 +8,8 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ProductDetailStore } from '../../store/product-detail.store';
 import { ProductImage, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+
 
 @Component({
   selector: 'app-product-images-page',
@@ -23,6 +25,7 @@ export class ProductImagesPage {
   private confirmationService = inject(ConfirmationService);
   protected authService = inject(AuthService);
 
+  readonly getImageUrl = getImageUrl;
   readonly PermissionAction = PermissionAction;
 
   isUploading = false;

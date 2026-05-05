@@ -34,8 +34,10 @@ describe('InventoryContainer', () => {
   };
 
   const authServiceMock = {
+    currentUser: signal(null),
     isWarehouseRestricted: signal(false),
     allowedWarehouseIds: signal([]),
+    hasPermission: vi.fn(() => true),
   };
 
   beforeEach(async () => {

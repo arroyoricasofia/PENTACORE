@@ -1,0 +1,28 @@
+[
+    {
+        "name": "Bulacan Warehouse",
+        "isActive": true,
+        "address": {
+            "addressLine": "",
+            "street": "1789 Linawan Road",
+            "barangay": "Brgy. Muzon",
+            "city": "San Jose del Monte",
+            "province": "Bulacan",
+            "postalCode": "3023",
+            "countryId": 1
+        }
+    },
+    {
+        "name": "Cavite Warehouse",
+        "isActive": true,
+        "address": {
+            "addressLine": "",
+            "street": "",
+            "barangay": "Brgy. Langkaan II",
+            "city": "Dasmarinas",
+            "province": "Cavite",
+            "postalCode": "4114",
+            "countryId": 1
+        }
+    }
+]

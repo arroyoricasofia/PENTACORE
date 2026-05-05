@@ -25,7 +25,7 @@
       @for (image of store.productInfo()?.images; track image.id) {
         <div class="image-card" [class.default]="image.id === store.productInfo()?.thumbnailImageId">
           <div class="image-wrapper">
-            <img [src]="image.imageUrl" alt="Product Image" />
+            <img [src]="getImageUrl(image.imageUrl)" alt="Product Image" />
             @if (image.id === store.productInfo()?.thumbnailImageId) {
               <div class="default-badge">Default</div>
             }

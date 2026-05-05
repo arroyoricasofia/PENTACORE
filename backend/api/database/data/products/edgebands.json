@@ -1,0 +1,1744 @@
+[
+  {
+    "name": "Oak Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Oak wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "oak-edgeband",
+        "imageUrl": "https://m.media-amazon.com/images/I/81L8hx0FwUL._AC_SX679_.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "oak-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND OAK 1mm/22mm",
+        "sku": "EB-OAK-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "oak-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Marino Edgebanding",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Marino finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND MARINO 1mm/22mm",
+        "sku": "EB-MAR-1/22",
+        "price": 18,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ash Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Ash wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "ash-edgeband",
+        "imageUrl": "https://cdn.cemah.net/wp-content/uploads/sites/53/2017/07/ash-wood-veneer-edgebanding-768x768.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "ash-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND ASH 1mm/22mm",
+        "sku": "EB-ASH-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "ash-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Walnut Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Walnut wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "walnut-edgeband",
+        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2021/11/LX/MG/WG/34292341/walnut-pvc-edge-band-500x500.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "walnut-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND WALNUT 1mm/22mm",
+        "sku": "EB-WAL-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "walnut-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Acacia Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Acacia wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "acacia-edgeband",
+        "imageUrl": "https://down-ph.img.susercontent.com/file/96874f8c34441bdb9b9912ea71c51110_tn",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "acacia-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND ACACIA 1mm/22mm",
+        "sku": "EB-ACAC-1/22",
+        "price": 18,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Astana Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Astana wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "astana-edgeband",
+        "imageUrl": "https://plazaboard.co.za/wp-content/uploads/2020/06/23.png",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "astana-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND ASTANA 1mm/22mm",
+        "sku": "EB-AST-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "astana-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Beaumont Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Beaumont wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "beaumont-edgeband",
+        "imageUrl": "https://www.worldclasslaminate.com.ph/cdn/shop/products/beaumontoak_384d2a70-dc4b-4486-a747-eb18e42d9dd2_720x.jpg?v=1639120852",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "beaumont-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND BEAUMONT 1mm/22mm",
+        "sku": "EB-BEA-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "beaumont-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Black Walnut Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Black Walnut wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "black-walnut-edgeband",
+        "imageUrl": "https://m.media-amazon.com/images/I/61xf6UBfwjL._SX522_.jpg",
+        "order": 1
+      },
+      {
+        "key": "black-walnut-edgeband-2",
+        "imageUrl": "https://static.richelieu.com/documents/docsGr/116/846/4/1168464/1301568_700.jpg",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "black-walnut-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND BLACK WALNUT 1mm/22mm",
+        "sku": "EB-BWAL-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "black-walnut-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Teak Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Teak wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "teak-edgeband",
+        "imageUrl": "https://m.media-amazon.com/images/I/81AtYZXQ2-L._AC_UF1000,1000_QL80_.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "teak-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND TEAK 1mm/22mm",
+        "sku": "EB-TEAK-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "teak-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Mahogany Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Mahogany wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "mahogany-edgeband",
+        "imageUrl": "https://cdn.cemah.net/wp-content/uploads/sites/53/2017/07/mahogany-wood-veneer-edgebanding-768x768.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "mahogany-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND MAHOGANY 1mm/22mm",
+        "sku": "EB-MAH-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "mahogany-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Pear Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Pear wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "pear-edgeband",
+        "imageUrl": "https://ramsindustries.com/wp-content/uploads/2024/08/WF467_Pelee_Island_Pear_Arauco_Prism.jpeg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "pear-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND PEAR 1mm/22mm",
+        "sku": "EB-PEAR-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "pear-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Colorado Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Colorado wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "colorado-edgeband",
+        "imageUrl": "https://rosi.bg/storage/Catalog/ComplexProduct/12088/conversions/img0-image.webp",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "colorado-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND COLORADO 1mm/22mm",
+        "sku": "EB-COLORADO-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "colorado-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Elm Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Elm wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "elm-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/515Wx515H-WF474-Endless-Elm-1200x1200.jpg?v=1754631629",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "elm-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND ELM 1mm/22mm",
+        "sku": "EB-ELM-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "elm-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Vienna Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Vienna wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "vienna-edgeband",
+        "imageUrl": "https://www.edleuro.com/wp-content/uploads/2021/02/EWP-1646M-Vienna-Ash.png",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "vienna-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND VIENNA 1mm/22mm",
+        "sku": "EB-VIENNA-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "vienna-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "White Ash Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium White Ash wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "white-ash-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/WhiteAsh.webp?v=1753297985&width=1080",
+        "order": 1
+      },
+      {
+        "key": "white-ash-edgeband-2",
+        "imageUrl": "https://www.woodline.lt/images/uploader/ba/648x864.g/balto-uosio-briauna-1.jpg?v=1739215677",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "white-ash-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND WHITE ASH 1mm/22mm",
+        "sku": "EB-WHITE ASH-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "white-ash-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "White Oak Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium White Oak wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "white-oak-edgeband",
+        "imageUrl": "https://www.plywoodcompany.com/m/Edgebanding%2FAWO-White-Oak-web.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "white-oak-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND WHITE OAK 1mm/22mm",
+        "sku": "EB-WHITE OAK-1/22",
+        "price": 18,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ashwood Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Ashwood wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "ashwood-edgeband",
+        "imageUrl": "https://m.media-amazon.com/images/I/61+FG5fc9XL._SL1500_.jpg",
+        "order": 1
+      },
+      {
+        "key": "ashwood-edgeband-2",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/Formica_Ashwood_Bone.webp?v=1752185921&width=1080",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "ashwood-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND ASHWOOD 1mm/22mm",
+        "sku": "EB-ASHWOOD-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "ashwood-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Abisko Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Abisko wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "abisko-edgeband",
+        "imageUrl": "https://www.framatech.com/cdn/shop/products/K0iUta2WTqRdjWqDRgFb.jpg?v=1684161971",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "abisko-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND ABISKO 1mm/22mm",
+        "sku": "EB-ABISKO-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "abisko-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Cedar Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Cedar wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "cedar-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/Formica_Raw_Cedar.webp?v=1752186063",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "cedar-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND CEDAR 1mm/22mm",
+        "sku": "EB-CEDAR-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "cedar-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Cherry Brown Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Cherry Brown wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "cherry-brown-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/funder-4604-Gordon-Cherry.webp?v=1721948938&width=1080",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "cherry-brown-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND CHERRY BROWN 1mm/22mm",
+        "sku": "EB-CHERRY BROWN-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "cherry-brown-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Black Oak Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Black Oak wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "black-oak-edgeband",
+        "imageUrl": "https://m.media-amazon.com/images/I/71R+6upsCgL.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "black-oak-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND BLACK OAK 1mm/22mm",
+        "sku": "EB-BLACK OAK-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "black-oak-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Brown Wood Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Brown Wood wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "brown-wood-edgeband",
+        "imageUrl": "https://m.media-amazon.com/images/I/71R+6upsCgL.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "brown-wood-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND BROWN WOOD 1mm/22mm",
+        "sku": "EB-BROWN WOOD-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "brown-wood-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Grey Oak Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Grey Oak wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "grey-oak-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/pvc-decorative-edging-grey-oak-pannellis-oneskin.webp?v=1701726489",
+        "order": 1
+      },
+      {
+        "key": "grey-oak-edgeband-2",
+        "imageUrl": "https://cadymarketing.com/wp-content/uploads/2016/09/Smoked-Oak-275x250.png",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "grey-oak-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND GREY OAK 1mm/22mm",
+        "sku": "EB-GREY OAK-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "grey-oak-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Birch Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Birch wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "birch-edgeband",
+        "imageUrl": "https://www.bord.com.au/cdn/shop/files/BirchMultiLayer.png?v=1711688404&width=1946",
+        "order": 1
+      },
+      {
+        "key": "birch-edgeband-2",
+        "imageUrl": "https://www.bord.com.au/cdn/shop/products/birch-m-plex-edging-bord-products.jpg?v=1711688402&width=1946",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "birch-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND BIRCH 1mm/22mm",
+        "sku": "EB-BIRCH-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "birch-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Basswood Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Basswood wood-grain finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND BASSWOOD 1mm/22mm",
+        "sku": "EB-BASSWOOD-1/22",
+        "price": 18,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Samara Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Samara wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "samara-edgeband",
+        "imageUrl": "https://materialdepot-images-hbh2cjbvbtfmanhx.z02.azurefd.net/V000829/237p-samara-oak-rehau-edgebands/237p-samara-oak-22x2-mm-matte-upvc-d-cor-edge-band-series-2-mm/1.png?width=600",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "samara-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND SAMARA 1mm/22mm",
+        "sku": "EB-SAMARA-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "samara-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Wallis Plum Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Wallis Plum wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "wallis-plum-edgeband",
+        "imageUrl": "https://www.worldclasslaminate.com.ph/cdn/shop/products/wallisplum_0e8c96e9-53ee-4b30-9f29-f9261436ee77.jpg?v=1638783033",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "wallis-plum-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND WALLIS PLUM 1mm/22mm",
+        "sku": "EB-WALLIS PLUM-1/22",
+        "price": 18,
+        "srp": 25,
+        "imageKey": "wallis-plum-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Grandis Teak Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Grandis Teak wood-grain finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND GRANDIS TEAK 1mm/22mm",
+        "sku": "EB-GRANDIS TEAK-1/22",
+        "price": 18,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Sand Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium sand color finish edgebanding.",
+    "images": [
+      {
+        "key": "sand-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/edge-banding-match-Kronospan-Sand-Grange-Oak-K356.webp?v=1701293562",
+        "order": 1
+      },
+      {
+        "key": "sand-edgeband-2",
+        "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRemdr9a5JN8xTAavAtMW_rHMpJzM-NM6xWog&s",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "sand-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND SAND 1mm/22mm",
+        "sku": "EB-SAND-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "sand-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Dark Gray Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Dark Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "dark-gray-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/6014-hg-dark-grey-edge-banding.webp?v=1700253974",
+        "order": 1
+      },
+      {
+        "key": "dark-gray-edgeband-2",
+        "imageUrl": "https://tenbuildph.com/wp-content/uploads/2023/06/tx013-edited-768x768.jpg",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "dark-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND DARK GRAY 1mm/22mm",
+        "sku": "EB-DARK GRAY-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "dark-gray-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Light Gray Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Light Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "light-gray-edgeband",
+        "imageUrl": "https://www.aaainteriorhomedeco.com/wp-content/uploads/2023/12/01b-2.jpg",
+        "order": 1
+      },
+      {
+        "key": "light-gray-edgeband-2",
+        "imageUrl": "https://tenbuildph.com/wp-content/uploads/2023/07/uv991-edited.jpg",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "light-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND LIGHT GRAY 1mm/22mm",
+        "sku": "EB-LIGHT GRAY-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "light-gray-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "White Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium White color edgebanding.",
+    "images": [
+      {
+        "key": "white-edgeband",
+        "imageUrl": "https://edgebandingsupply.com/cdn/shop/products/ezgif-7-f2b6f776cff4_800x.jpg?v=1577019775",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "white-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND WHITE 1mm/22mm",
+        "sku": "EB-WHITE-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "white-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ash Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Ash Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "ash-gray-edgeband",
+        "imageUrl": "https://i.ebayimg.com/images/g/GUcAAOSwNnRYmm-Y/s-l400.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "ash-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND ASH GRAY 1mm/22mm",
+        "sku": "EB-ASH GRAY-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "ash-gray-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Milkyway Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Milkyway finish edgebanding.",
+    "images": [
+      {
+        "key": "milkyway-edgeband",
+        "imageUrl": "https://wurthlac.com/_next/image?url=https%3A%2F%2Fxcart.wurthlac.com%2Fimages%2FD%2F9298-MilkyWay.png&w=1920&q=75",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "milkyway-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND MILKYWAY 1mm/22mm",
+        "sku": "EB-MILKYWAY-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "milkyway-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Sand Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Sand Gray finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND SAND GRAY 1mm/22mm",
+        "sku": "EB-SAND GRAY-1/22",
+        "price": 15,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Black Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Black finish edgebanding.",
+    "images": [
+      {
+        "key": "black-edgeband",
+        "imageUrl": "https://manilafurniturehardware.ph/wp-content/uploads/2025/02/Screenshot-2025-02-21-104516.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "black-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND BLACK 1mm/22mm",
+        "sku": "EB-BLACK-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "black-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Dark Brown Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Dark Brown finish edgebanding.",
+    "images": [
+      {
+        "key": "dark-brown-edgeband",
+        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2021/5/WC/JT/FV/3486777/dark-brown-3017-500x500.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "dark-brown-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND DARK BROWN 1mm/22mm",
+        "sku": "EB-DARK BROWN-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "dark-brown-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Dark Shadow Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Dark Shadow finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND DARK SHADOW 1mm/22mm",
+        "sku": "EB-DARK SHADOW-1/22",
+        "price": 15,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Cool White Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Cool White finish edgebanding.",
+    "images": [
+      {
+        "key": "cool-white-edgeband",
+        "imageUrl": "https://winnecinc.com/cdn/shop/files/971001-PVCEdgeBandingTape_2_600x.jpg?v=1683229170",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "cool-white-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND COOL WHITE 1mm/22mm",
+        "sku": "EB-COOL WHITE-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "cool-white-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Grey Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Grey finish edgebanding.",
+    "images": [
+      {
+        "key": "grey-edgeband",
+        "imageUrl": "https://www.platten-laden.com/media/f2/52/ef/1760370277/UMLXXXXX85728-ABS-Kante-grau-extrem-matt.jpg?ts=1760370277",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "grey-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND GREY 1mm/22mm",
+        "sku": "EB-GREY-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "grey-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Fabric Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Fabric finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND FABRIC 1mm/22mm",
+        "sku": "EB-FABRIC-1/22",
+        "price": 15,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Almond Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Almond finish edgebanding.",
+    "images": [
+      {
+        "key": "almond-edgeband",
+        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2021/5/OT/JT/JH/3486777/almond-3060-500x500.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "almond-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND ALMOND 1mm/22mm",
+        "sku": "EB-ALMOND-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "almond-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Hazelnut Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Hazelnut finish edgebanding.",
+    "images": [
+      {
+        "key": "hazelnut-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/Kronospan_K449_Hazelnut.webp?v=1725116147",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "hazelnut-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND HAZELNUT 1mm/22mm",
+        "sku": "EB-HAZELNUT-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "hazelnut-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Snow White Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Snow White finish edgebanding.",
+    "images": [
+      {
+        "key": "snow-white-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/Kronospan-SnowWhite8685-edgebanding.png?v=1686334874&width=1080",
+        "order": 1
+      },
+      {
+        "key": "snow-white-edgeband-2",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/AGT-3012_1200x.png?v=1706738158",
+        "order": 2
+      }
+    ],
+    "thumbnailImageKey": "snow-white-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND SNOW WHITE 1mm/22mm",
+        "sku": "EB-SNOW WHITE-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "snow-white-edgeband-2",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Warm White Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Warm White finish edgebanding.",
+    "images": [
+      {
+        "key": "warm-white-edgeband",
+        "imageUrl": "https://www.dorbypanels.com/cdn/shop/files/SM2103.jpg?v=1695045076&width=800",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "warm-white-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND WARM WHITE 1mm/22mm",
+        "sku": "EB-WARM WHITE-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "warm-white-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Fabric Cream Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Fabric Cream finish edgebanding.",
+    "images": [
+      {
+        "key": "fabric-cream-edgeband",
+        "imageUrl": "https://tenbuildph.com/wp-content/uploads/2023/06/TX-9005-.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "fabric-cream-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND FABRIC CREAM 1mm/22mm",
+        "sku": "EB-FABRIC CREAM-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "fabric-cream-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Fabric White Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Fabric White finish edgebanding.",
+    "images": [
+      {
+        "key": "fabric-white-edgeband",
+        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2023/7/324818383/KF/WF/JL/180837360/22mm-fabric-white-edge-band-tape.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "fabric-white-edgeband",
+
+    "variations": [
+      {
+        "name": "EDGEBAND FABRIC WHITE 1mm/22mm",
+        "sku": "EB-FABRIC WHITE-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "fabric-white-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Medium Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Medium Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "medium-gray-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/PVC-edgebanding-Egger-H3197-Medium-Grey-Fineline.webp?v=1703276715&width=1080",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "medium-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND MEDIUM GRAY 1mm/22mm",
+        "sku": "EB-MEDIUM GRAY-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "medium-gray-edgeband",
+
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Metallic Grey Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Metallic Grey finish edgebanding.",
+    "images": [
+      {
+        "key": "metallic-grey-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/Ultrapan-Silver-Metallic-edgeband_affd08dd-5b55-4cd7-a9d2-8534ae43d0f8.webp?v=1752507955&width=1080",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "metallic-grey-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND METALLIC GREY 1mm/22mm",
+        "sku": "EB-METALLIC GREY-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "metallic-grey-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Shadow Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Shadow finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND SHADOW 1mm/22mm",
+        "sku": "EB-SHADOW-1/22",
+        "price": 15,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Rhino Gray Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Rhino Gray finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND RHINO GRAY 1mm/22mm",
+        "sku": "EB-RHINO GRAY-1/22",
+        "price": 15,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Pale Brown Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Pale Brown finish edgebanding.",
+    "images": [
+      {
+        "key": "pale-brown-edgeband",
+        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2024/12/474557543/UT/WS/CP/149810626/wooden-shade-edge-band-500x500.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "pale-brown-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND PALE BROWN 1mm/22mm",
+        "sku": "EB-PALE BROWN-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "pale-brown-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Cashew Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Cashew finish edgebanding.",
+    "images": [
+      {
+        "key": "cashew-edgeband",
+        "imageUrl": "https://www.framatech.com/cdn/shop/files/bXlOFrWD0fwoaimiho1D.jpg?v=1713892470",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "cashew-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND CASHEW 1mm/22mm",
+        "sku": "EB-CASHEW-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "cashew-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Terracotta Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Terracotta finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND TERRCOTTA 1mm/22mm",
+        "sku": "EB-TERRCOTTA-1/22",
+        "price": 15,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Paper White Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Paper White finish edgebanding.",
+    "images": [
+      {
+        "key": "paper-white-edgeband",
+        "imageUrl": "https://www.aaainteriorhomedeco.com/wp-content/uploads/2023/12/03b.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "paper-white-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND PAPER WHITE 1mm/22mm",
+        "sku": "EB-PAPER WHITE-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "paper-white-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "PETG White Edgeband",
+    "type": "fast moving",
+    "category": "Edgeband",
+    "subCategory": "PETG",
+    "description": "Premium PETG White finish edgebanding.",
+    "images": [
+      {
+        "key": "petg-white-edgeband",
+        "imageUrl": "https://winnecinc.com/cdn/shop/files/C9710002-ABSHighGlossWhitePVCEdgebandingTape_600x.jpg?v=1704746070",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "petg-white-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND PETG WHITE 1mm/22mm",
+        "sku": "EB-PETG WHITE-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "petg-white-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "PETG Mocha Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PETG",
+    "description": "Premium PETG Mocha finish edgebanding.",
+    "images": [
+      {
+        "key": "petg-mocha-edgeband",
+        "imageUrl": "https://trademaster.au/cdn/shop/products/Untitled-6_67b68c0a-e697-4b63-bf33-6b00865312c1.jpg?v=1661994466",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "petg-mocha-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND PETG MOCHA 1mm/22mm",
+        "sku": "EB-PETG MOCHA-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "petg-mocha-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "PETG Light Beige Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PETG",
+    "description": "Premium PETG Light Beige finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND PETG Light Beige 1mm/22mm",
+        "sku": "EB-PETG LB-1/22",
+        "price": 23,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "PETG Light Grey Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PETG",
+    "description": "Premium PETG Light Grey finish edgebanding.",
+    "images": [
+      {
+        "key": "petg-light-grey-edgeband",
+        "imageUrl": "https://www.aaainteriorhomedeco.com/wp-content/uploads/2023/12/01c-2.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "petg-light-grey-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND PETG Light Grey 1mm/22mm",
+        "sku": "EB-PETG LG-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "petg-light-grey-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "PETG Black Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PETG",
+    "description": "Premium PETG Black finish edgebanding.",
+    "images": [
+      {
+        "key": "petg-black-edgeband",
+        "imageUrl": "https://mihhome.com/img/wood-images/1511683739-high-gloss.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "petg-black-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND PETG Black 1mm/22mm",
+        "sku": "EB-PETG BLACK-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "petg-black-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "PETG Dark Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PETG",
+    "description": "Premium PETG Dark Gray finish edgebanding.",
+    "variations": [
+      {
+        "name": "EDGEBAND PETG Dark Gray 1mm/22mm",
+        "sku": "EB-PETG DG-1/22",
+        "price": 23,
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Marble Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "UV",
+    "description": "Premium UV Marble Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "marble-gray-edgeband",
+        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2024/4/412711579/FU/YL/PI/33137218/marble-edge-band-tapes.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "marble-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND UV Marble Gray 1mm/22mm",
+        "sku": "EB-UV MG-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "marble-gray-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "UV Light Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "UV",
+    "description": "Premium UV Light Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "uv-light-gray-edgeband",
+        "imageUrl": "https://www.aaainteriorhomedeco.com/wp-content/uploads/2023/12/07a.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "uv-light-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND UV Light Gray 1mm/22mm",
+        "sku": "EB-UV LG-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "uv-light-gray-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "UV Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "UV",
+    "description": "Premium UV Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "uv-gray-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/formica-gull-grey-9242-58.webp?v=1752186121",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "uv-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND UV Gray 1mm/22mm",
+        "sku": "EB-UV GRAY-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "uv-gray-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "HPL White Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "HPL",
+    "description": "Premium HPL White finish edgebanding.",
+    "images": [
+      {
+        "key": "hpl-white-edgeband",
+        "imageUrl": "https://www.ctedgeband.com/cdn/shop/files/edgebanding-matcheggerw1050-st7-coastal-white-ct10007s-7851964.jpg?v=1771686919&width=1200",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "hpl-white-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND HPL White 1mm/22mm",
+        "sku": "EB-HPL WHITE-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "hpl-white-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "HPL Light Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "HPL",
+    "description": "Premium HPL Light Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "hpl-light-gray-edgeband",
+        "imageUrl": "https://lotostrading.com/image/cache/catalog/2024/17L/201/17.201_1-703x703.jpg.webp",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "hpl-light-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND HPL Light Gray 1mm/22mm",
+        "sku": "EB-HPL LG-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "hpl-light-gray-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
+    "name": "HPL Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "HPL",
+    "description": "Premium HPL Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "hpl-gray-edgeband",
+        "imageUrl": "https://ledgeband.com/cdn/shop/files/Wilsonart_D381-60_Fashion_Grey.webp?v=1752776572",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "hpl-gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND HPL Gray 1mm/22mm",
+        "sku": "EB-HPL GRAY-1/22",
+        "price": 23,
+        "srp": 30,
+        "imageKey": "hpl-gray-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  }
+]

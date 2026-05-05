@@ -19,7 +19,11 @@ export class AuthService {
     return u ? `${u.firstName} ${u.lastName}` : null
   })
   warehouseScope = computed(() => this._currentUser()?.warehouseScope ?? WarehouseScope.ALL)
-  warehouseAccess = computed(() => this._currentUser()?.warehouseAccess ?? [])
+  warehouseAccess = computed(() => {
+    const user = this._currentUser()
+    if (!user) return []
+    return user.accessContext?.warehouseIds ?? user.warehouseAccess ?? []
+  })
   isWarehouseRestricted = computed(() => this.warehouseScope() === WarehouseScope.SPECIFIC)
   allowedWarehouseIds = computed(() =>
     this.isWarehouseRestricted() ? this.warehouseAccess() : null
@@ -31,8 +35,12 @@ export class AuthService {
 
   checkAuth() {
     return this.authApi.status().pipe(
-      tap(({ authenticated, user }) => {
-        this._currentUser.set(authenticated ? user : null)
+      tap(({ authenticated, user, accessContext }) => {
+        if (authenticated && user) {
+          this._currentUser.set({ ...user, accessContext });
+        } else {
+          this._currentUser.set(null);
+        }
       })
     )
   }
@@ -40,8 +48,8 @@ export class AuthService {
   login(dto: LoginRequest) {
     return this.authApi.login(dto).pipe(
       tap((res: AuthLoginResponse) => {
-        if (!res.requiresTwoFactor && res.user) {
-          this._currentUser.set(res.user)
+        if ('user' in res && res.user) {
+          this._currentUser.set({ ...res.user, accessContext: res.accessContext });
         }
       })
     )
@@ -49,14 +57,18 @@ export class AuthService {
 
   twoFactorChallenge(code: string) {
     return this.authApi.twoFactorChallenge(code).pipe(
-      tap((res: LoginResponse) => this._currentUser.set(res.user))
-    )
+      tap((res: LoginResponse) =>
+        this._currentUser.set({ ...res.user, accessContext: res.accessContext })
+      )
+    );
   }
 
   twoFactorChallengeWithRecovery(recoveryCode: string) {
     return this.authApi.twoFactorChallengeWithRecovery(recoveryCode).pipe(
-      tap((res: LoginResponse) => this._currentUser.set(res.user))
-    )
+      tap((res: LoginResponse) =>
+        this._currentUser.set({ ...res.user, accessContext: res.accessContext })
+      )
+    );
   }
 
   setupTwoFactor() {
@@ -87,16 +99,46 @@ export class AuthService {
   }
 
   hasPermission(action: PermissionAction): boolean {
-    const user = this._currentUser()
-    if (!user) return false
+    const user = this._currentUser();
+    if (!user) return false;
 
-    if (user.userType === UserType.ROOT) return true
+    // Root and System Admin bypass all permission checks
+    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) return true;
 
-    if (!user.roles) return false
+    const permissions = user.accessContext?.permissions || [];
+    
+    // Check accessContext first (flattened permissions from backend)
+    if (permissions.length > 0) {
+      return permissions.some(p => {
+        if (p === '*') return true;
+        if (p === action) return true;
+        
+        if (p.endsWith(':*')) {
+          const prefix = p.split(':')[0];
+          return action.startsWith(prefix + ':');
+        }
+        
+        return false;
+      });
+    }
+
+    // Fallback to roles if accessContext is missing
+    if (!user.roles) return false;
 
     return user.roles.some((role) =>
-      role.permissions?.some((permission) => permission.name === action)
-    )
+      role.permissions?.some((permission) => {
+        const name = permission.name;
+        if (name === '*') return true;
+        if (name === action) return true;
+        
+        if (name.endsWith(':*')) {
+          const prefix = name.split(':')[0];
+          return action.startsWith(prefix + ':');
+        }
+        
+        return false;
+      })
+    );
   }
 
   hasWarehouseScope(warehouseId?: string | null): boolean {

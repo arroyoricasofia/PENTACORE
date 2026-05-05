@@ -54,7 +54,7 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column.dateTime({ serializeAs: 'emailVerifiedAt' })
   declare emailVerifiedAt: DateTime | null
 
-  @column({ serializeAs: 'userType' })
+  @column({ columnName: 'user_type', serializeAs: 'userType' })
   declare userType: UserType
 
   @column({ serializeAs: 'firstName' })

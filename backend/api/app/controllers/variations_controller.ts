@@ -16,8 +16,7 @@ import { PermissionAction } from '@pentacore/models'
 export default class VariationsController {
   constructor(protected variations: VariationsService) {}
 
-  async index({ logger, params, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_READ)
+  async index({ logger, params, response }: HttpContext) {
     logger.trace('Fetching variations for product with ID: %d', params.product_id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
 
@@ -28,7 +27,7 @@ export default class VariationsController {
 
     try {
       const variations = await this.variations.getVariations(validateProductId.data)
-      return response.ok({ data: variations })
+      return response.ok(variations)
     } catch (error) {
       const parsedError = parseError(error)
       logger.error('Error in VariationsController.index', error)
@@ -38,8 +37,7 @@ export default class VariationsController {
     }
   }
 
-  async show({ logger, params, request, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_READ)
+  async show({ logger, params, request, response }: HttpContext) {
     logger.trace('Grabbing variation with ID: %d', params.id, request.body())
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateId = z.coerce.number().int().min(1).safeParse(params.id)
@@ -69,7 +67,7 @@ export default class VariationsController {
         validateIncludeDeleted.data
       )
 
-      return response.ok({ data: variation })
+      return response.ok(variation)
     } catch (error) {
       const parsedError = parseError(error)
       logger.error('Error in VariationsController.show', error)
@@ -100,7 +98,7 @@ export default class VariationsController {
         validateProductId.data,
         validateRequest.data
       )
-      return response.created({ data: variation })
+      return response.created(variation)
     } catch (error) {
       const parsedError = parseError(error)
       logger.error('Error in VariationsController.store', error)
@@ -142,7 +140,7 @@ export default class VariationsController {
         validateId.data,
         validateRequest.data
       )
-      return response.ok({ data: variation })
+      return response.ok(variation)
     } catch (error) {
       const parsedError = parseError(error)
       logger.error('Error in VariationsController.update', error)
@@ -307,7 +305,7 @@ export default class VariationsController {
         validateId.data,
         validateRequest.data
       )
-      return response.ok({ data: variation })
+      return response.ok(variation)
     } catch (error) {
       const parsedError = parseError(error)
       logger.error('Error in VariationsController.setPrice', error)
@@ -338,7 +336,7 @@ export default class VariationsController {
         validateProductId.data,
         validateId.data
       )
-      return response.ok({ data: variation })
+      return response.ok(variation)
     } catch (error) {
       const parsedError = parseError(error)
       logger.error('Error in VariationsController.toggleAvailability', error)
@@ -373,7 +371,7 @@ export default class VariationsController {
       validateRequest.data.ids,
       validateRequest.data.include_inactive
     )
-    return response.ok({ data: variations })
+    return response.ok(variations)
   }
 
   async pickupAvailability({ logger, request, response }: HttpContext) {
@@ -386,6 +384,6 @@ export default class VariationsController {
     }
 
     const data = await this.variations.getPickupAvailability(validateRequest.data.items)
-    return response.ok({ data })
+    return response.ok(data)
   }
 }

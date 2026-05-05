@@ -49,6 +49,7 @@ export default class WarehousesController {
     }
 
     const warehouses = await this.warehouses.getWarehouses(validateParams.data)
+    console.log('WarehousesController: index response', { data: warehouses })
     return response.ok({ data: warehouses })
   }
 

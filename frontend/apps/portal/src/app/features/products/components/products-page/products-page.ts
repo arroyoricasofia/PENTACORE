@@ -1,6 +1,15 @@
 import { Title } from '@angular/platform-browser';
-import {CommonModule, NgOptimizedImage} from '@angular/common';
-import { Component, effect, inject, input, OnInit, untracked, ViewChild, signal } from '@angular/core';
+import { CommonModule, NgOptimizedImage } from '@angular/common';
+import {
+  Component,
+  effect,
+  inject,
+  input,
+  OnInit,
+  untracked,
+  ViewChild,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ConfirmationService, MenuItem, TreeNode } from 'primeng/api';
@@ -20,9 +29,15 @@ import { MessageService } from 'primeng/api';
 import { ActivatedRoute } from '@angular/router';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { Tooltip } from 'primeng/tooltip';
-import {ProductsStore} from '../../store/products.store';
-import {ProductStatus, Product, Variation, ProductType, PermissionAction} from '@pentacore/models';
-import {CategoriesStore} from '../../../categories/categories/categories-store';
+import { ProductsStore } from '../../store/products.store';
+import {
+  ProductStatus,
+  Product,
+  Variation,
+  ProductType,
+  PermissionAction,
+} from '@pentacore/models';
+import { CategoriesStore } from '../../../categories/categories/categories-store';
 import { VariationApiService } from '../../services/variation-api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -58,7 +73,7 @@ export class ProductsPage implements OnInit {
   protected store = inject(ProductsStore);
   protected categoriesStore = inject(CategoriesStore);
   protected authService = inject(AuthService);
-  protected fallbackImage = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG'
+  protected fallbackImage = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG';
 
   readonly PermissionAction = PermissionAction;
 
@@ -326,16 +341,16 @@ export class ProductsPage implements OnInit {
 
     if (this.selectedCategory) {
       const node = this.selectedCategory;
-      if (node.leaf) {
+      const isSubCategory = String(node.key).startsWith('sub_');
+
+      if (isSubCategory) {
         subCategorySlug = node.data?.slug ?? null;
-        if (node.parent) {
-          categorySlug = node.parent.data?.slug ?? null;
-        } else {
-          const parentNode = this.categoriesStore
-            .tree()
-            .find((c: TreeNode) => c.children?.some(child => child.key === node.key));
-          categorySlug = parentNode?.data?.slug ?? null;
-        }
+
+        const parentNode = this.categoriesStore
+          .tree()
+          .find((c: TreeNode) => c.children?.some(child => child.key === node.key));
+
+        categorySlug = parentNode?.data?.slug ?? null;
       } else {
         categorySlug = node.data?.slug ?? null;
       }

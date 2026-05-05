@@ -47,6 +47,7 @@ export interface InventoryState {
   date: Date | null;
   page: number;
   pageSize: number;
+  includeAll: boolean;
   error: string | null;
 }
 
@@ -65,6 +66,7 @@ const initialState: InventoryState = {
   date: null,
   page: 1,
   pageSize: 10,
+  includeAll: false,
   error: null,
 };
 
@@ -82,7 +84,7 @@ export const InventoryStore = signalStore(
       type: store.type() ?? undefined,
       date: store.date() ?? undefined,
       page_size: store.pageSize() ?? 10,
-      include_all: false,
+      include_all: store.includeAll(),
     })),
 
     loadParams: computed(() => ({
@@ -97,7 +99,7 @@ export const InventoryStore = signalStore(
         type: store.type() ?? undefined,
         date: store.date() ?? undefined,
         page_size: store.pageSize() ?? 10,
-        include_all: false,
+        include_all: store.includeAll(),
       } satisfies InventoryIndexRequestRaw,
     })),
 
@@ -128,6 +130,8 @@ export const InventoryStore = signalStore(
     setPage: (page: number) => patchState(store, { page }),
 
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
+    
+    setIncludeAll: (includeAll: boolean) => patchState(store, { includeAll, page: 1 }),
 
     resetFilters: () => patchState(store, { ...initialState }),
 

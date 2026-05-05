@@ -9,6 +9,7 @@ export interface AccessContext {
     highestRank: number
     permissions: string[]
     warehouseIds: string[]
+    warehouses?: { id: string; name: string }[]
 }
 
 export interface User {

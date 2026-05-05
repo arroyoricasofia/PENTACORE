@@ -72,7 +72,7 @@ export class Sidebar {
           label: 'Receiving',
           icon: 'pi pi-fw pi-truck',
           routerLink: '/receiving',
-          permission: PermissionAction.RECEIVING_MANAGE,
+          permission: PermissionAction.RECEIVING_READ,
         },
         {
           label: 'Ordering',
@@ -108,7 +108,7 @@ export class Sidebar {
           label: 'Customer Request',
           icon: 'pi pi-fw pi-comments',
           routerLink: '/requests',
-          permission: PermissionAction.CUSTOMER_READ,
+          permission: PermissionAction.REFUND_READ,
         },
         {
           label: 'Create Quotation',
@@ -158,6 +158,7 @@ export class Sidebar {
           label: 'Facebook Pages',
           icon: 'pi pi-fw pi-facebook',
           routerLink: '/facebook-pages',
+          permission: PermissionAction.FACEBOOK_PAGES_MANAGE,
         },
       ],
     },
