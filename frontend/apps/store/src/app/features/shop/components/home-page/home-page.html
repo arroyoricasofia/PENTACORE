@@ -1,5 +1,5 @@
 <div class="page-container">
-  @if (store.loading()) {
+  @if (store.loading() && !store.initialized()) {
      <div class="skeleton-state">
 
       <section class="hero-section">

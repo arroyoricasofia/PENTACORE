@@ -147,6 +147,7 @@
   border-radius: 12px !important;
   overflow: hidden;
   box-shadow: var(--pc-surface-shadow-lg);
+  z-index: 1001 !important;
 
   .p-dialog-header {
     background-color: var(--p-blue-600);
@@ -302,4 +303,15 @@
       border-radius: 0;
     }
   }
+}
+
+.custom-contact-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1000;
+  background-color: transparent;
+  cursor: default;
 }

@@ -51,6 +51,10 @@
   </div>
 </p-drawer>
 
+@if (displayContact) {
+  <div class="custom-contact-backdrop" role="button" tabindex="0" (click)="displayContact = false" (keydown.enter)="displayContact = false" (keydown.space)="displayContact = false"></div>
+}
+
 <p-dialog
   header="Contact Us"
   [(visible)]="displayContact"

@@ -19,7 +19,7 @@ import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { Address, CustomerOrder, CustomerCouponWithDetails, CustomerOrderStatus, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
-import { CustomerOrderCreateRequest } from '@pentacore/validators';
+import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
 
@@ -439,7 +439,12 @@ export class CheckoutPage implements OnInit {
     return user ? (user.name || `${user.firstName} ${user.lastName}`) : '';
   });
   userEmail = linkedSignal(() => this.authService.currentUser()?.email || '');
-  userPhone = linkedSignal(() => this.authService.currentUser()?.contactNo || '');
+  userPhone = linkedSignal(() => {
+    const user = this.authService.currentUser();
+    const fromUser = user?.contactNo || ((user as unknown) as Record<string, unknown>)?.['contact_no'] as string | undefined || '';
+    const fromStore = this.checkoutStore.userContactNo() || '';
+    return fromStore || fromUser;
+  });
   userAddress = linkedSignal(() => {
     const addr = this.checkoutStore.shippingAddress();
     if (!addr) return '';
@@ -706,13 +711,41 @@ export class CheckoutPage implements OnInit {
       isDirectCheckout,
     };
 
+    const currentCompany = this.checkoutStore.customerProfile()?.companyName;
+    const currentPhone = this.checkoutStore.userContactNo() || this.authService.currentUser()?.contactNo || ((this.authService.currentUser() as unknown) as Record<string, unknown>)?.['contact_no'] as string | undefined;
+
+    const profileUpdatePayload: Partial<UpdateCustomerRequest> = {};
+    let shouldUpdateProfile = false;
+
+    if (this.userPhone() && this.userPhone() !== currentPhone) {
+        profileUpdatePayload.contactNo = this.userPhone();
+        shouldUpdateProfile = true;
+    }
+
+    if (this.userCompanyOverride() !== '' && this.userCompanyOverride() !== currentCompany) {
+        profileUpdatePayload.companyName = this.userCompanyOverride();
+        shouldUpdateProfile = true;
+    }
+
     this.confirmationService.confirm({
       header: 'Confirm Purchase',
       message: `Place this order for Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} using ${this.getSelectedPaymentLabel()}?`,
       icon: 'pi pi-credit-card',
       acceptLabel: 'Place Order',
       rejectLabel: 'Review Order',
-      accept: () => this.checkoutStore.placeOrder(payload),
+      accept: () => {
+        if (shouldUpdateProfile && this.userId()) {
+            this.authService.updateProfile(this.userId(), profileUpdatePayload as UpdateCustomerRequest).subscribe({
+                next: () => this.checkoutStore.placeOrder(payload),
+                error: (err) => {
+                    console.error('Failed to update profile before order', err);
+                    this.checkoutStore.placeOrder(payload);
+                }
+            });
+        } else {
+            this.checkoutStore.placeOrder(payload);
+        }
+      },
     });
   }
 

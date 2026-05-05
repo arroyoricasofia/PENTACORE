@@ -20,10 +20,6 @@ router.get('/', async () => {
   return { status: 'up', service: 'pentacore-api' }
 })
 
-// Public Queue Stream
-router.get('releasing/queue/stream/:id', [controllers.CustomerOrderReleases, 'stream'])
-router.get('releasing/queue/:id', [controllers.CustomerOrderReleases, 'getQueue'])
-
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register']).use(authThrottle)
 router.post('/employee/login', [controllers.Auth, 'employeeLogin']).use(authThrottle)
@@ -106,6 +102,10 @@ router
         router.get('cities-municipalities', [controllers.Addresses, 'getCitiesMunicipalities'])
       })
       .prefix('address')
+
+    // Queue Stream
+    router.get('releasing/queue/stream/:id', [controllers.CustomerOrderReleases, 'stream'])
+    router.get('releasing/queue/:id', [controllers.CustomerOrderReleases, 'getQueue'])
 
     // Customers
     router.resource('customers', controllers.Customers).apiOnly().except(['store'])

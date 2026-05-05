@@ -13,7 +13,6 @@ import { finalize } from 'rxjs';
 import { PaymentApprovalStatus, PaymentApprovalType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import {
   PaymentApprovalRecord,
   PaymentApprovalsApiService,
@@ -31,7 +30,6 @@ import {
     TagModule,
     MessageModule,
     PaginatorModule,
-    ConfirmDialogModule,
   ],
   providers: [],
   templateUrl: './payment-approvals-page.html',

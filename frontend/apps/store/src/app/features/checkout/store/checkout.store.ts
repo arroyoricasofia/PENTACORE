@@ -39,6 +39,7 @@ export interface CheckoutState {
   isSubmitting: boolean;
   activeCoupons: CustomerCouponWithDetails[];
   selectedCustomerCouponId: number | null;
+  userContactNo: string | null;
   error: string | null;
 }
 
@@ -97,6 +98,7 @@ const initialState: CheckoutState = {
   isSubmitting: false,
   activeCoupons: [],
   selectedCustomerCouponId: null,
+  userContactNo: null,
   error: null,
 };
 
@@ -184,7 +186,10 @@ export const CheckoutStore = signalStore(
         switchMap((userId) =>
           userApi.getAddresses(userId).pipe(
             tapResponse({
-              next: (res) => patchState(store, { addresses: res || [], error: null, isLoadingAddresses: false }),
+              next: (res) => {
+                const data = (((res as unknown) as Record<string, unknown>)['data'] ?? res) as Address[];
+                patchState(store, { addresses: data || [], error: null, isLoadingAddresses: false });
+              },
               error: (err: unknown) => {
                 const detail = getErrorMessage(err, 'Unable to load your saved addresses.');
                 patchState(store, { error: detail, isLoadingAddresses: false });
@@ -206,13 +211,19 @@ export const CheckoutStore = signalStore(
             tapResponse({
               next: (res) => {
                 const source = res as unknown as Record<string, unknown>;
-                const rawProfile = source['customerProfile'] as Record<string, unknown> | undefined;
+                const data = (source['data'] || source) as Record<string, unknown>;
+                const rawProfile = data['customerProfile'] as Record<string, unknown> | undefined;
+                const contactNo = (data['contactNo'] || data['contact_no'] || null) as string | null;
+
                 if (!rawProfile) return;
 
                 const profile = mapCustomerProfile(rawProfile);
                 if (!profile) return;
 
-                patchState(store, { customerProfile: profile });
+                patchState(store, { 
+                  customerProfile: profile,
+                  userContactNo: contactNo
+                });
 
                 // Set default fulfillment from profile if available, otherwise it stays at PICKUP (the new default)
                 if (profile.defaultDeliveryMethod) {
@@ -239,7 +250,10 @@ export const CheckoutStore = signalStore(
         switchMap((ids) =>
           checkoutApi.getVariationStocks(ids).pipe(
             tapResponse({
-              next: (res) => patchState(store, { variationStocks: res || [], error: null, isLoadingStocks: false }),
+              next: (res) => {
+                const data = (((res as unknown) as Record<string, unknown>)['data'] ?? res) as Variation[];
+                patchState(store, { variationStocks: data || [], error: null, isLoadingStocks: false });
+              },
               error: (err: unknown) => {
                 const detail = getErrorMessage(err, 'Unable to load item stock availability.');
                 patchState(store, { error: detail, isLoadingStocks: false });
@@ -260,7 +274,10 @@ export const CheckoutStore = signalStore(
         switchMap((req) =>
           checkoutApi.getPickupAvailability(req).pipe(
             tapResponse({
-              next: (res) => patchState(store, { pickupAvailability: res || [], error: null, isLoadingPickupAvailability: false }),
+              next: (res) => {
+                const data = (((res as unknown) as Record<string, unknown>)['data'] ?? res) as PickupAvailabilityResult[];
+                patchState(store, { pickupAvailability: data || [], error: null, isLoadingPickupAvailability: false });
+              },
               error: (err: unknown) => {
                 const detail = getErrorMessage(err, 'Unable to load warehouse availability.');
                 patchState(store, { error: detail, isLoadingPickupAvailability: false });

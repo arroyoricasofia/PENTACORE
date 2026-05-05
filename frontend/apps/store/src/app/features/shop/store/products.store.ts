@@ -32,6 +32,7 @@ export interface ProductsState {
   pageSize: number;
   status: ProductStatus[];
   isAppending: boolean;
+  initialized: boolean;
 }
 
 const initialState: ProductsState = {
@@ -46,6 +47,7 @@ const initialState: ProductsState = {
   pageSize: 10,
   status: [] as ProductStatus[],
   isAppending: false,
+  initialized: false,
 };
 
 export const ProductsStore = signalStore(
@@ -108,12 +110,13 @@ export const ProductsStore = signalStore(
                   meta: response.meta,
                   loading: false,
                   isAppending: false,
+                  initialized: true,
                   error: null,
                 });
               },
               error: (err) => {
                 console.error('[ProductsStore] API error:', err);
-                patchState(store, { loading: false, error: 'Failed to load products. Please try again.' });
+                patchState(store, { loading: false, initialized: true, error: 'Failed to load products. Please try again.' });
               },
             })
           )
