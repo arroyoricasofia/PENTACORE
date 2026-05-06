@@ -46,6 +46,9 @@ export default class Product extends BaseModel {
   declare description: string | null
 
   @column()
+  declare increment: number | null
+
+  @column()
   declare thumbnailImageId: number | null
 
   @column()

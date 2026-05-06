@@ -24,6 +24,7 @@ export interface CartItem {
   name: string;
   price: number;
   quantity: number;
+  increment: number;
   imageUrl: string;
   selected: boolean;
   specs: { label: string; value: string }[];
@@ -54,6 +55,7 @@ function mapDtoToUi(dto: CartItemDto): CartItem {
     name: dto.variation?.product?.name || dto.variation?.name || 'Unknown Product',
     price: dto.variation?.price || 0,
     quantity: dto.quantity,
+    increment: dto.variation?.product?.increment ?? 1,
     imageUrl: dto.variation?.image?.imageUrl || 'assets/images/placeholder.jpg',
     selected: dto.checked,
     specs:
@@ -181,23 +183,18 @@ export const CartStore = signalStore(
       ),
 
       increment: (id: number) => {
-        const itemName = store.items().find(item => item.id === id)?.name || 'The item';
+        const currentItem = store.items().find(item => item.id === id);
+        const step = currentItem?.increment ?? 1;
         patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
         cartApi.increment(id).subscribe({
           next: () => {
             patchState(store, state => ({
               items: state.items.map(item =>
-                item.id === id ? { ...item, quantity: item.quantity + 1 } : item
+                item.id === id ? { ...item, quantity: item.quantity + step } : item
               ),
               updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
               error: null,
             }));
-            messageService.add({
-              severity: 'success',
-              summary: 'Cart Updated',
-              detail: `Increased quantity for ${itemName}.`,
-              life: 2500,
-            });
           },
           error: err => {
             const detail = getErrorMessage(err, 'Unable to update the item quantity.');
@@ -216,16 +213,16 @@ export const CartStore = signalStore(
 
       decrement: (id: number) => {
         const currentItem = store.items().find(item => item.id === id);
+        const step = currentItem?.increment ?? 1;
         patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
         cartApi.decrement(id).subscribe({
           next: () => {
-            const removed = (currentItem?.quantity || 0) <= 1;
             patchState(store, state => {
               const item = state.items.find(i => i.id === id);
-              if (item && item.quantity > 1) {
+              if (item && item.quantity > step) {
                 return {
                   items: state.items.map(i =>
-                    i.id === id ? { ...i, quantity: i.quantity - 1 } : i
+                    i.id === id ? { ...i, quantity: i.quantity - step } : i
                   ),
                   updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
                   error: null,
@@ -237,14 +234,6 @@ export const CartStore = signalStore(
                   error: null,
                 };
               }
-            });
-            messageService.add({
-              severity: 'success',
-              summary: removed ? 'Item Removed' : 'Cart Updated',
-              detail: removed
-                ? `${currentItem?.name || 'The item'} was removed from your cart.`
-                : `Reduced quantity for ${currentItem?.name || 'the item'}.`,
-              life: 2500,
             });
           },
           error: err => {

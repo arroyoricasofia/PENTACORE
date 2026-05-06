@@ -37,6 +37,7 @@ export * from './product/product_create.request.validator.js'
 export * from './product/product_index_params.validator.js'
 export * from './product/product_update_basic_info_request.validator.js'
 export * from './product/product_update_return_policy.request.validator.js'
+export * from './product/product_update_increment_request.validator.js'
 
 // product_image
 export * from './product_image/product_image_create.request.validator.js'

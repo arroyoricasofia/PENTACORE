@@ -292,6 +292,7 @@ export class CategorySchema extends BaseModel {
     'slug',
     'measurement',
     'path',
+    'increment',
     'createdAt',
     'updatedAt',
     'deletedAt',
@@ -307,6 +308,8 @@ export class CategorySchema extends BaseModel {
   declare measurement: string
   @column()
   declare path: string | null
+  @column()
+  declare increment: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1347,6 +1350,7 @@ export class ProductSchema extends BaseModel {
     'createdAt',
     'updatedAt',
     'deletedAt',
+    'increment',
     'defaultImage',
     'associatedVariationId',
     'thumbnailImageId',
@@ -1375,6 +1379,8 @@ export class ProductSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare increment: number | null
   @column()
   declare defaultImage: number | null
   @column()

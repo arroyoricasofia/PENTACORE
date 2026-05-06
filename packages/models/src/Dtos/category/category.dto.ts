@@ -11,6 +11,7 @@ export interface Category {
     path: string | null
     createdAt: string | null
     updatedAt: string | null
+    increment: number | null
     attributes: Attribute[] | null
     subCategories: SubCategory[] | null
 }

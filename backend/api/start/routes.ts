@@ -199,6 +199,7 @@ router
       'updateDefaultVariation',
     ])
     router.patch('products/:id/update-description', [controllers.Products, 'updateDescription'])
+    router.patch('products/:id/update-increment', [controllers.Products, 'updateIncrement'])
 
     // Product images
     router

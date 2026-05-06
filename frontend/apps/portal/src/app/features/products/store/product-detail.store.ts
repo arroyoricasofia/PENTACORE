@@ -7,7 +7,7 @@ import { ProductApiService } from '../services/product-api';
 import { VariationApiService } from '../services/variation-api';
 import { ProductImageApiService } from '../services/product-image-api';
 import { Product, Variation } from '@pentacore/models';
-import { ProductUpdateBasicInfoRequest, ProductUpdateReturnPolicyRequest } from '@pentacore/validators';
+import { ProductUpdateBasicInfoRequest, ProductUpdateIncrementRequest, ProductUpdateReturnPolicyRequest } from '@pentacore/validators';
 
 interface ProductDetailState {
   productInfo: Product | null;
@@ -64,6 +64,26 @@ export const ProductDetailStore = signalStore(
               type: updated.type ?? current.type,
               subCategory: updatedSubCategory,
               subCategoryId: updated.subCategoryId ?? current.subCategoryId,
+            },
+          });
+        })
+      );
+    },
+
+    updateIncrement(
+      dto: ProductUpdateIncrementRequest
+    ): ReturnType<typeof api.updateIncrement> {
+      const product = store.productInfo();
+      if (!product) throw new Error('No product loaded');
+
+      return api.updateIncrement(product.id, dto).pipe(
+        tap((updated) => {
+          const current = store.productInfo();
+          if (!current) return;
+          patchState(store, {
+            productInfo: {
+              ...current,
+              increment: updated.increment ?? current.increment,
             },
           });
         })

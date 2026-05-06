@@ -6,6 +6,7 @@ import {
   ProductIndexParamsSchema,
   ProductUpdateBasicInfoRequestSchema,
   ProductUpdateReturnPolicyRequestSchema,
+  ProductUpdateIncrementRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 import { parseError } from '#helpers/error_narrowing'
@@ -257,5 +258,28 @@ export default class ProductsController {
     )
 
     return response.ok({ data: product })
+  }
+
+  async updateIncrement({ logger, params, request, response, bouncer }: HttpContext) {
+    logger.trace('Product update increment request created', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PRODUCT_UPDATE)
+    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
+    const validateRequest = ProductUpdateIncrementRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.warn('Failed to validate update increment', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.warn('Failed to validate update increment body', validateRequest.error)
+      return response.badRequest(validateRequest.error)
+    }
+
+    const product = await this.products.updateProductIncrement(
+      validateId.data,
+      validateRequest.data
+    )
+    return response.ok(product)
   }
 }

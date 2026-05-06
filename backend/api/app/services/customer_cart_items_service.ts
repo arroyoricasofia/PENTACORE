@@ -1,6 +1,7 @@
 import logger from '@adonisjs/core/services/logger'
 import { type AddCartItemsRequest } from '@pentacore/validators'
 import CartItem from '#models/cart_item'
+import Variation from '#models/variation'
 import db from '@adonisjs/lucid/services/db'
 
 export class CustomerCartItemsService {
@@ -31,6 +32,23 @@ export class CustomerCartItemsService {
     )
 
     const cartItem = await db.transaction(async (trx) => {
+      // Fetch the product's increment to validate the requested quantity
+      const variation = await Variation.query({ client: trx })
+        .where('id', request.variationId)
+        .preload('product')
+        .firstOrFail()
+
+      const productIncrement = variation.product?.increment ?? 1
+
+      if (productIncrement > 1 && request.quantity % productIncrement !== 0) {
+        throw Object.assign(
+          new Error(
+            `Quantity for "${variation.product?.name ?? 'this product'}" must be in multiples of ${productIncrement}. Received: ${request.quantity}.`
+          ),
+          { status: 422 }
+        )
+      }
+
       const existingCartItem = await CartItem.query({ client: trx })
         .where('user_id', userId)
         .where('variation_id', request.variationId)
@@ -39,7 +57,16 @@ export class CustomerCartItemsService {
 
       if (existingCartItem) {
         existingCartItem.useTransaction(trx)
-        existingCartItem.quantity += request.quantity
+        const newQuantity = existingCartItem.quantity + request.quantity
+        if (productIncrement > 1 && newQuantity % productIncrement !== 0) {
+          throw Object.assign(
+            new Error(
+              `Combined quantity (${newQuantity}) for "${variation.product?.name ?? 'this product'}" must be in multiples of ${productIncrement}.`
+            ),
+            { status: 422 }
+          )
+        }
+        existingCartItem.quantity = newQuantity
         existingCartItem.checked = false
         await existingCartItem.save()
 
@@ -76,11 +103,14 @@ export class CustomerCartItemsService {
       const targetCartItem = await CartItem.query({ client: trx })
         .where('user_id', userId)
         .where('id', cartItemId)
+        .preload('variation', (q) => q.preload('product'))
         .forUpdate()
         .firstOrFail()
 
+      const productIncrement = targetCartItem.variation?.product?.increment ?? 1
+
       targetCartItem.useTransaction(trx)
-      targetCartItem.quantity += 1
+      targetCartItem.quantity += productIncrement
       await targetCartItem.save()
       return targetCartItem
     })
@@ -100,13 +130,16 @@ export class CustomerCartItemsService {
       const cartItem = await CartItem.query({ client: trx })
         .where('user_id', userId)
         .where('id', cartItemId)
+        .preload('variation', (q) => q.preload('product'))
         .forUpdate()
         .firstOrFail()
 
+      const productIncrement = cartItem.variation?.product?.increment ?? 1
+
       cartItem.useTransaction(trx)
 
-      if (cartItem.quantity > 1) {
-        cartItem.quantity -= 1
+      if (cartItem.quantity > productIncrement) {
+        cartItem.quantity -= productIncrement
         await cartItem.save()
 
         logger.info(
@@ -120,7 +153,7 @@ export class CustomerCartItemsService {
 
       await cartItem.delete()
       logger.info(
-        'Quantity reached zero, removed cart item for user %s, cartItemId: %d',
+        'Quantity at minimum, removed cart item for user %s, cartItemId: %d',
         userId,
         cartItemId
       )

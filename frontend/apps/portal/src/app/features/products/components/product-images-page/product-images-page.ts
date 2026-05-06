@@ -69,6 +69,10 @@ export class ProductImagesPage {
   }
 
   onSetDefault(image: ProductImage): void {
+    if (image.id === this.store.productInfo()?.thumbnailImageId) {
+      return;
+    }
+    
     this.store.setDefaultImage(image.id).subscribe({
       next: () => {
         this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Default image set successfully' });

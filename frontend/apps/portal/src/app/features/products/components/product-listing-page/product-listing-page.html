@@ -471,6 +471,81 @@
 <!--      </div>-->
 <!--    }-->
 <!--  </div>-->
+
+  <!-- Purchase Constraints Section -->
+  <div class="pricingSection" style="margin-top: 1.5rem;">
+    <div class="cardHeader">
+      <div style="display: flex; flex-direction: column; align-items: flex-start">
+        <h3 class="cardTitle">
+          <i class="pi pi-sliders-h"></i> Purchase Constraints
+        </h3>
+        <span class="sectionSubhead" style="font-size: 0.85rem; color: #6b7280; font-weight: 400; margin-top: 0.25rem;">
+          Configure the purchase increment for this product
+        </span>
+      </div>
+      @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE) && !isEditingIncrement) {
+        <p-button
+          icon="pi pi-pencil"
+          [text]="true"
+          [plain]="true"
+          pTooltip="Edit Constraints"
+          tooltipPosition="left"
+          (onClick)="startEditIncrement()"
+        />
+      }
+    </div>
+
+    <div class="sectionBody" style="padding: 1.5rem; border: 1px solid #e5e7eb; border-radius: 8px; background-color: white;">
+      @if (isEditingIncrement) {
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <div>
+            <label for="incrementInput" style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem;">Purchase Increment</label>
+            <p-inputnumber
+              inputId="incrementInput"
+              [(ngModel)]="incrementDraft"
+              [min]="1"
+              [showButtons]="true"
+              placeholder="e.g. 1"
+            />
+            <p style="font-size: 0.8rem; color: #6b7280; margin-top: 0.35rem;">
+              Customers can only buy this product in multiples of this value (e.g. 5 → must buy 5, 10, 15…).
+            </p>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <p-checkbox [(ngModel)]="applyToCategoryAndProducts" [binary]="true" inputId="applyMassInc" />
+            <label for="applyMassInc" style="font-size: 0.875rem; color: #374151; cursor: pointer;">
+              Apply this increment to all products in the same category
+            </label>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+            <p-button
+              label="Cancel"
+              severity="secondary"
+              [text]="true"
+              (onClick)="cancelEditIncrement()"
+              [disabled]="incrementSaving"
+            />
+            <p-button
+              label="Save"
+              severity="primary"
+              (onClick)="saveIncrement()"
+              [loading]="incrementSaving"
+              [disabled]="incrementDraft === null || incrementDraft < 1"
+            />
+          </div>
+        </div>
+      } @else {
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <i class="pi pi-arrows-v" style="color: #6b7280;"></i>
+          <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">Purchase Increment:</span>
+          <span style="font-size: 1rem; color: #111827; font-weight: 600;">{{ product.increment ?? 1 }}</span>
+        </div>
+      }
+    </div>
+  </div>
+
   <!-- Return Policy -->
   <div class="pricingSection" style="margin-top: 1.5rem;">
     <div class="cardHeader">

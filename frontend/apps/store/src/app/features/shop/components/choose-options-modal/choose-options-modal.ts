@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, inject, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -9,6 +9,7 @@ import { CartStore } from '../../../cart/store/cart.store';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 export interface DirectCheckoutItem {
   productId: number;
@@ -50,6 +51,10 @@ export class ChooseOptionsModal implements OnChanges {
   selectedVariation: Variation | null = null;
   quantity = 1;
 
+  get productIncrement(): number {
+    return this.product?.increment ?? 1;
+  }
+
   get attributeNames(): string[] {
     if (!this.product?.variations) return [];
     const names = new Set<string>();
@@ -67,7 +72,8 @@ export class ChooseOptionsModal implements OnChanges {
   get displayImage(): string {
     const vImage = this.selectedVariation?.image?.imageUrl;
     const pImage = this.product?.thumbnail?.imageUrl;
-    return vImage || pImage || 'assets/placeholder.png';
+    const rawImage = vImage || pImage;
+    return rawImage ? getImageUrl(rawImage) : 'assets/placeholder.png';
   }
 
   get subtotal(): number {
@@ -78,10 +84,11 @@ export class ChooseOptionsModal implements OnChanges {
     return this.product?.type === ProductType.SLOW;
   }
 
-  ngOnChanges() {
-    if (this.product) {
-      this.selectedVariation = this.product.defaultVariation ?? this.product.variations?.[0] ?? null;
-      this.quantity = 1;
+  ngOnChanges(changes: SimpleChanges) {
+    if ((changes['product'] && this.product) || (changes['visible']?.currentValue === true && this.product)) {
+      const defaultId = this.product.defaultVariation?.id;
+      this.selectedVariation = this.product.variations?.find(v => v.id === defaultId) ?? this.product.variations?.[0] ?? null;
+      this.quantity = this.product.increment ?? 1;
     }
   }
 
@@ -110,6 +117,11 @@ export class ChooseOptionsModal implements OnChanges {
 
   isSelected(variation: Variation): boolean {
     return this.selectedVariation?.id === variation.id;
+  }
+
+  onQuantityChange(qty: number) {
+    const inc = this.productIncrement;
+    this.quantity = Math.max(inc, Math.round(qty / inc) * inc);
   }
 
   onAddToCart() {

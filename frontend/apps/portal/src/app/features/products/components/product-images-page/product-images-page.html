@@ -33,12 +33,12 @@
           <div class="card-actions">
             @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
               <p-button
-                icon="pi pi-check"
+                [icon]="image.id === store.productInfo()?.thumbnailImageId ? 'pi pi-star-fill' : 'pi pi-star'"
                 [text]="true"
                 [rounded]="true"
                 pTooltip="Set as Default"
                 tooltipPosition="bottom"
-                [disabled]="image.id === store.productInfo()?.thumbnailImageId"
+                [style]="image.id === store.productInfo()?.thumbnailImageId ? {'color': '#eab308'} : {}"
                 (click)="onSetDefault(image)"
               />
             }

@@ -11,6 +11,7 @@ export default class extends BaseSchema {
       table.string('slug').notNullable().unique()
       table.enum('measurement', Object.values(ProductUnit)).notNullable()
       table.string('path').nullable()
+      table.integer('increment').nullable().defaultTo(1)
       table.timestamp('created_at')
       table.timestamp('updated_at')
       table.timestamp('deleted_at').nullable()

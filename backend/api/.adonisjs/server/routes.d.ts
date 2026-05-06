@@ -8,8 +8,6 @@ export type ScannedRoutes = {
     'event_stream': { paramsTuple?: []; params?: {} }
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
-    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.register': { paramsTuple?: []; params?: {} }
     'auth.employee_login': { paramsTuple?: []; params?: {} }
     'auth.customer_login': { paramsTuple?: []; params?: {} }
@@ -43,6 +41,8 @@ export type ScannedRoutes = {
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
     'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }
     'customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -116,6 +116,7 @@ export type ScannedRoutes = {
     'products.update_return_policy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.update_default_variation': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'variation_id': ParamValue} }
     'products.update_description': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.update_increment': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.images.store': { paramsTuple: [ParamValue]; params: {'product_id': ParamValue} }
     'products.images.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'product_images.set_default_image': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
@@ -274,8 +275,6 @@ export type ScannedRoutes = {
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'event_stream': { paramsTuple?: []; params?: {} }
-    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.verify_email': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
@@ -294,6 +293,8 @@ export type ScannedRoutes = {
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
     'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }
     'customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.show_addresses': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -368,8 +369,6 @@ export type ScannedRoutes = {
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'event_stream': { paramsTuple?: []; params?: {} }
-    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.verify_email': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
@@ -388,6 +387,8 @@ export type ScannedRoutes = {
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
     'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_queue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.index': { paramsTuple?: []; params?: {} }
     'customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.show_addresses': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -552,6 +553,7 @@ export type ScannedRoutes = {
     'products.update_return_policy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'products.update_default_variation': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'variation_id': ParamValue} }
     'products.update_description': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'products.update_increment': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'product_images.set_default_image': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'products.variations.update': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }

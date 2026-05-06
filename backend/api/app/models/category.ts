@@ -31,6 +31,9 @@ export default class Category extends BaseModel {
   @column()
   declare path: string
 
+  @column()
+  declare increment: number | null
+
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 

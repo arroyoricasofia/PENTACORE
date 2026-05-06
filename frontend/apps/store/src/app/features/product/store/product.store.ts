@@ -73,6 +73,7 @@ export const ProductStore = signalStore(
   })),
 
   withComputed((store) => ({
+    productIncrement: computed(() => store.product()?.increment ?? 1),
     currentStock: computed(() => {
       const v = store.currentVariation();
       if (v) {
@@ -103,7 +104,10 @@ export const ProductStore = signalStore(
     },
 
     setQuantity: (quantity: number) => {
-      patchState(store, { quantity });
+      const increment = store.productIncrement();
+      // Snap to the nearest valid multiple
+      const snapped = Math.max(increment, Math.round(quantity / increment) * increment);
+      patchState(store, { quantity: snapped });
     },
 
     toggleEdgebanding: (option: EdgebandingOption) => {
@@ -167,6 +171,7 @@ export const ProductStore = signalStore(
                 patchState(store, {
                   product: response,
                   selectedAttributes: initialAttributes,
+                  quantity: response.increment ?? 1,
                   loading: false,
                 });
               },

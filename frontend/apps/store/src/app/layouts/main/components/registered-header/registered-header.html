@@ -34,8 +34,8 @@
         role="button"
         tabindex="0"
         aria-label="Notifications"
-        (click)="notifPopover.toggle($event, bellIcon)"
-        (keydown.enter)="notifPopover.toggle($event, bellIcon)"
+        (click)="toggleNotifications($event, bellIcon)"
+        (keydown.enter)="toggleNotifications($event, bellIcon)"
       >
         <i class="pi pi-bell"></i>
         @if (notifications.unreadCount() > 0) {

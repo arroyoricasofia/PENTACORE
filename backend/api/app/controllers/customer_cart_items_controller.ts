@@ -28,8 +28,16 @@ export default class CustomerCartItemsController {
       })
     }
 
-    await this.customerCartItems.addItem(auth.user!.id, validateRequest.data)
-    return response.noContent()
+    try {
+      await this.customerCartItems.addItem(auth.user!.id, validateRequest.data)
+      return response.noContent()
+    } catch (error: any) {
+      const status: number = typeof error.status === 'number' ? error.status : 500
+      logger.error('Failed to add item to cart', error)
+      return response
+        .status(status)
+        .send({ message: error.message || 'Failed to add item to cart' })
+    }
   }
 
   async increment({ logger, auth, params, response, bouncer }: HttpContext) {

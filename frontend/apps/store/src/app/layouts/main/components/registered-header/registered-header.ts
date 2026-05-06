@@ -43,4 +43,11 @@ export class RegisteredHeader {
       this.router.navigate(['/']);
     }
   }
+
+  toggleNotifications(event: Event, target: HTMLElement) {
+    this.notifPopover.toggle(event, target);
+    if (this.notifications.unreadCount() > 0) {
+      this.notifications.markAllAsRead();
+    }
+  }
 }

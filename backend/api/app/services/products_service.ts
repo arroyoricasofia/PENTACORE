@@ -5,6 +5,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import {
   ProductIndexParams,
   ProductUpdateBasicInfoRequest,
+  ProductUpdateIncrementRequest,
   ProductCreateRequest,
   ReturnPolicyCreateRequest,
 } from '@pentacore/validators'
@@ -371,61 +372,123 @@ export default class ProductsService {
   ) {
     logger.info('updating product basic info', { productId: productId })
 
-    const product = await Product.query()
-      .withScopes((scopes) => scopes.ignoreDeleted())
-      .where('id', productId)
-      .firstOrFail()
+    const trx = await db.transaction()
 
-    const oldValues = product.toJSON()
-
-    if (request.subCategoryId === null) {
-      product.subCategoryId = null
-    } else if (request.subCategoryId !== undefined) {
-      await SubCategory.query()
-        .where('id', request.subCategoryId)
-        .where('categoryId', product.categoryId)
+    try {
+      const product = await Product.query({ client: trx })
+        .withScopes((scopes) => scopes.ignoreDeleted())
+        .where('id', productId)
         .firstOrFail()
 
-      product.subCategoryId = request.subCategoryId
-    }
+      const oldValues = product.toJSON()
 
-    if (request.name) {
-      const newSlug = createSlug(request.name)
-      const existing = await Product.query()
-        .where('slug', newSlug)
-        .where('id', '!=', productId)
-        .first()
+      if (request.subCategoryId === null) {
+        product.subCategoryId = null
+      } else if (request.subCategoryId !== undefined) {
+        await SubCategory.query({ client: trx })
+          .where('id', request.subCategoryId)
+          .where('categoryId', product.categoryId)
+          .firstOrFail()
 
-      if (existing) {
-        throw new Error(
-          'Another product with the same name already exists. Please choose a different name.'
-        )
+        product.subCategoryId = request.subCategoryId
       }
 
-      product.name = request.name
-      product.slug = newSlug
+      if (request.name) {
+        const newSlug = createSlug(request.name)
+        const existing = await Product.query({ client: trx })
+          .where('slug', newSlug)
+          .where('id', '!=', productId)
+          .first()
+
+        if (existing) {
+          throw new Error(
+            'Another product with the same name already exists. Please choose a different name.'
+          )
+        }
+
+        product.name = request.name
+        product.slug = newSlug
+      }
+
+      if (request.type !== undefined) {
+        product.type = request.type
+      }
+
+      await product.useTransaction(trx).save()
+      await trx.commit()
+
+      logger.info('Product basic info updated successfully', { productId: product.id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'product.updated',
+          auditableType: 'Product',
+          auditableId: product.id.toString(),
+          oldValues,
+          newValues: product.toJSON(),
+          ctx,
+        })
+      }
+
+      return product.serialize()
+    } catch (error) {
+      await trx.rollback()
+      throw error
     }
+  }
 
-    if (request.type !== undefined) {
-      product.type = request.type
+  async updateProductIncrement(
+    productId: number,
+    request: ProductUpdateIncrementRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    logger.info('updating product increment', { productId })
+
+    const trx = await db.transaction()
+
+    try {
+      const product = await Product.query({ client: trx })
+        .withScopes((scopes) => scopes.ignoreDeleted())
+        .where('id', productId)
+        .firstOrFail()
+
+      const oldValues = product.toJSON()
+
+      product.increment = request.increment
+
+      if (request.applyToCategoryAndProducts) {
+        await Category.query({ client: trx })
+          .where('id', product.categoryId)
+          .update({ increment: request.increment })
+
+        await Product.query({ client: trx })
+          .where('categoryId', product.categoryId)
+          .where('id', '!=', product.id)
+          .update({ increment: request.increment })
+      }
+
+      await product.useTransaction(trx).save()
+      await trx.commit()
+
+      logger.info('Product increment updated successfully', { productId: product.id })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'product.updated',
+          auditableType: 'Product',
+          auditableId: product.id.toString(),
+          oldValues,
+          newValues: product.toJSON(),
+          ctx,
+        })
+      }
+
+      return product.serialize()
+    } catch (error) {
+      await trx.rollback()
+      throw error
     }
-
-    await product.save()
-
-    logger.info('Product basic info updated successfully', { productId: product.id })
-
-    if (actor) {
-      await this.audit.log(actor, {
-        event: 'product.updated',
-        auditableType: 'Product',
-        auditableId: product.id.toString(),
-        oldValues,
-        newValues: product.toJSON(),
-        ctx,
-      })
-    }
-
-    return product.serialize()
   }
 
   async deleteProduct(productId: number, actor?: User, ctx?: HttpContext) {

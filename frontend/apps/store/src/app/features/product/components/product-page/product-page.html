@@ -129,7 +129,8 @@
               class="centered-input"
               decrementButtonIcon="pi pi-minus"
               incrementButtonIcon="pi pi-plus"
-              [min]="1"
+              [min]="store.productIncrement()"
+              [step]="store.productIncrement()"
             />
             @if (p.type !== 'slow moving' && store.quantity() > store.currentStock()) {
               <div class="backorder-warning">

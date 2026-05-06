@@ -25,10 +25,21 @@
             Php {{ (selectedVariation?.price ?? product.defaultVariation?.price ?? 0) | number: '1.2-2' }}/ea
           </p>
 
-          <div class="availability-status" [class.mto-availability]="isSlowMoving" [class.out-of-stock]="!isSlowMoving">
-            <i class="pi" [class.pi-inbox]="isSlowMoving" [class.pi-times-circle]="!isSlowMoving"></i>
-            {{ isSlowMoving ? 'Available for order' : 'Out of stock but available for order' }}
-          </div>
+          @if (isSlowMoving) {
+            <div class="availability-status mto-availability">
+              <i class="pi pi-inbox"></i>
+              Available for order
+            </div>
+          } @else {
+            <div class="availability-status" [class.out-of-stock]="(selectedVariation?.maxStockQuantity ?? 0) <= 0">
+              <i class="pi" [class.pi-check-circle]="(selectedVariation?.maxStockQuantity ?? 0) > 0" [class.pi-times-circle]="(selectedVariation?.maxStockQuantity ?? 0) <= 0"></i>
+              @if ((selectedVariation?.maxStockQuantity ?? 0) > 0) {
+                {{ selectedVariation?.maxStockQuantity }} items available
+              } @else {
+                Out of stock but available for order
+              }
+            </div>
+          }
         </div>
       </div>
 
@@ -61,14 +72,15 @@
         <span class="group-label">Quantity</span>
         <div class="quantity-input-container">
           <p-inputNumber
-            [(ngModel)]="quantity"
+            [ngModel]="quantity"
+            (ngModelChange)="onQuantityChange($event)"
             [showButtons]="true"
             buttonLayout="horizontal"
             class="centered-input"
             decrementButtonIcon="pi pi-minus"
             incrementButtonIcon="pi pi-plus"
-            [min]="1"
-            [fluid]="true"
+            [min]="productIncrement"
+            [step]="productIncrement"
           />
           @if (!isSlowMoving && quantity > (selectedVariation?.maxStockQuantity ?? 0)) {
             <div class="backorder-warning">

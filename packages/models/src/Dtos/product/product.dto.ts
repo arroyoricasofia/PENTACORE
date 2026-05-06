@@ -18,6 +18,7 @@ export interface Product {
     associatedVariationId: number | null
     thumbnailImageId: number | null
     returnPolicyId: number | null
+    increment: number | null
     defaultVariationId: number | null
     createdAt: string | null
     updatedAt: string | null

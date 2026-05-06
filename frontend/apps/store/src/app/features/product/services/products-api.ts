@@ -25,6 +25,7 @@ export interface ProductDetailResponse {
   stock: number;
   price: number;
   description: string;
+  increment: number;
   attributes: ProductAttribute[];
   edgebanding: EdgebandingOption[];
   viewerCount: number;
@@ -92,6 +93,7 @@ export class ProductsApi {
           stock: totalStock,
           price: p.defaultVariation?.price || 0,
           description: p.description || '',
+          increment: p.increment ?? 1,
           attributes,
           edgebanding,
           viewerCount: Math.floor(Math.random() * 10) + 1,

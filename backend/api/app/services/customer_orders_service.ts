@@ -171,6 +171,16 @@ export class CustomerOrdersService {
         const variation = variations.find((v) => v.id === item.variationId)
         if (!variation) throw new Error(`Variation ${item.variationId} not found`)
 
+        const productIncrement = variation.product?.increment ?? 1
+        if (productIncrement > 1 && item.quantity % productIncrement !== 0) {
+          throw Object.assign(
+            new Error(
+              `Quantity for "${variation.product?.name ?? 'product'}" must be in multiples of ${productIncrement}. Received: ${item.quantity}.`
+            ),
+            { status: 422 }
+          )
+        }
+
         const price = variation.price ?? 0
         const itemSubtotal = price * item.quantity
 

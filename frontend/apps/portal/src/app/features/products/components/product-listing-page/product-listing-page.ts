@@ -12,6 +12,7 @@ import { DialogModule } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
+import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { ReturnPolicyListModal } from '../../../categories/components/return-policy-list-modal/return-policy-list-modal';
 import { ReturnPolicyApiService } from '../../../categories/services/return-policy-api';
@@ -44,6 +45,7 @@ interface PriceEdit {
     FormsModule,
     InputTextModule,
     MenuModule,
+    CheckboxModule,
     ReturnPolicyListModal,
   ],
   providers: [ConfirmationService, MessageService],
@@ -83,6 +85,12 @@ export class ProductListingPage implements OnInit {
   descriptionSaving = false;
   isDescriptionExpanded = false;
   needsExpansion = false;
+
+  // Increment editing state
+  isEditingIncrement = false;
+  incrementDraft: number | null = null;
+  applyToCategoryAndProducts = false;
+  incrementSaving = false;
 
   // Image Uploading State
   imageUploading = false;
@@ -397,6 +405,49 @@ export class ProductListingPage implements OnInit {
       error: (err: unknown) => {
         console.error('Failed to update product description', err);
         this.descriptionSaving = false;
+      },
+    });
+  }
+
+  // ─── Increment Editing Actions ────────────────────────────────────────────
+  startEditIncrement(): void {
+    const product = this.store.productInfo();
+    if (!product) return;
+    this.incrementDraft = product.increment ?? 1;
+    this.applyToCategoryAndProducts = false;
+    this.isEditingIncrement = true;
+  }
+
+  cancelEditIncrement(): void {
+    this.isEditingIncrement = false;
+    this.incrementDraft = null;
+    this.applyToCategoryAndProducts = false;
+    this.incrementSaving = false;
+  }
+
+  saveIncrement(): void {
+    const product = this.store.productInfo();
+    if (!product || this.incrementSaving) return;
+    if (this.incrementDraft === null || this.incrementDraft < 1) return;
+
+    if (this.incrementDraft === (product.increment ?? 1) && !this.applyToCategoryAndProducts) {
+      this.cancelEditIncrement();
+      return;
+    }
+
+    this.incrementSaving = true;
+    this.store.updateIncrement({
+      increment: this.incrementDraft,
+      applyToCategoryAndProducts: this.applyToCategoryAndProducts,
+    }).subscribe({
+      next: () => {
+        this.cancelEditIncrement();
+        this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Purchase constraints updated.' });
+      },
+      error: (err: unknown) => {
+        console.error('Failed to update increment', err);
+        this.incrementSaving = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update constraints.' });
       },
     });
   }

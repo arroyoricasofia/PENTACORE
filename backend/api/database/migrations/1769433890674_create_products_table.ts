@@ -28,6 +28,7 @@ export default class extends BaseSchema {
       table.timestamp('created_at')
       table.timestamp('updated_at')
       table.timestamp('deleted_at').nullable()
+      table.integer('increment').nullable().defaultTo(1)
 
       table.index('category_id')
       table.index('sub_category_id')
