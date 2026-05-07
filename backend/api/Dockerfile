@@ -1,6 +1,6 @@
 # ── Base image with pnpm + moon ──────────────────────────────────────────────
 FROM node:24-alpine AS base
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable && corepack prepare pnpm@10.24.0 --activate
 RUN npm install -g @moonrepo/cli
 
 # ── deps: full monorepo install so workspace:* links resolve ─────────────────
@@ -36,7 +36,7 @@ FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable && corepack prepare pnpm@10.24.0 --activate
 
 # Copy pnpm workspace files so pnpm can resolve workspace:* references
 COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml

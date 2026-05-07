@@ -1,4 +1,7 @@
 {
+  "name": "pentacore",
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.24.0",
   "devDependencies": {
     "@angular/cli": "~21.2.0",
     "@eslint/js": "^9.39.2",
