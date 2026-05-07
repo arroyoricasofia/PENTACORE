@@ -1,11 +1,12 @@
-import type { CreateCouponRequest, PageRequest } from '@pentacore/validators'
+import type { CreateCouponRequest, GiveCouponRequest, PageRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import Coupon from '#models/coupon'
+import CustomerCoupon from '#models/customer_coupon'
+import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
 import { CouponType } from '@pentacore/models'
 import { DateTime } from 'luxon'
 import AuditService from '#services/audit_service'
-import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 
@@ -55,8 +56,8 @@ export class CouponsService {
           couponType: request.couponType,
           code: request.code,
           name: request.name,
-          validityStart: DateTime.fromJSDate(request.validityStart),
-          validityEnd: DateTime.fromJSDate(request.validityEnd),
+          validityStart: request.validityStart ? DateTime.fromJSDate(request.validityStart) : null,
+          validityEnd: request.validityEnd ? DateTime.fromJSDate(request.validityEnd) : null,
           minimumPurchaseAmount: request.minimumPurchaseAmount.toString(),
           maximumDiscount:
             request.maximumDiscount === null || request.maximumDiscount === undefined
@@ -68,6 +69,7 @@ export class CouponsService {
           totalRedemptionsLimit: request.totalRedemptionsAllowed
             ? (request.totalRedemptionsLimit ?? null)
             : null,
+          isPrivate: request.isPrivate,
         },
         { client: trx }
       )
@@ -177,5 +179,47 @@ export class CouponsService {
       .preload('products')
       .preload('categories')
       .firstOrFail()
+  }
+
+  async giveCoupon(couponId: string, request: GiveCouponRequest, actor?: User, ctx?: HttpContext) {
+    logger.info({ couponId, ...request }, 'Admin giving coupon directly to user')
+
+    const coupon = await Coupon.query().where('id', couponId).firstOrFail()
+    const user = await User.query().where('id', request.userId).firstOrFail()
+
+    const records = await db.transaction(async (trx) => {
+      const created: CustomerCoupon[] = []
+      for (let i = 0; i < request.quantity; i++) {
+        const cc = await CustomerCoupon.create(
+          {
+            customerId: user.id,
+            couponId: coupon.id,
+            isActive: true,
+            // If no deadline, expiresAt remains null
+            expiresAt: coupon.validityEnd ?? null,
+          },
+          { client: trx }
+        )
+        created.push(cc)
+      }
+      return created
+    })
+
+    logger.info(
+      { couponId, userId: request.userId, quantity: request.quantity },
+      'Coupon(s) successfully given to user'
+    )
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'marketing.coupon_given',
+        auditableType: 'Coupon',
+        auditableId: coupon.id,
+        newValues: { userId: request.userId, quantity: request.quantity, couponCode: coupon.code },
+        ctx,
+      })
+    }
+
+    return { given: records.length, couponCode: coupon.code, userId: user.id }
   }
 }

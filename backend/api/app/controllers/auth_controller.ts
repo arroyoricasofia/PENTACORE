@@ -351,7 +351,7 @@ export default class AuthController {
       {
         userProviderId: providerUser.id,
         providerName,
-        isEmailVerified: providerUser.emailVerificationState === 'verified',
+        isEmailVerified: true,
         name: providerUser.name ?? null,
         avatarUrl: providerUser.avatarUrl ?? null,
         accessToken: providerUser.token.token,

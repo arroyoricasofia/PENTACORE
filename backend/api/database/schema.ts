@@ -407,6 +407,7 @@ export class CouponSchema extends BaseModel {
     'validityEnd',
     'minimumPurchaseAmount',
     'maximumDiscount',
+    'isPrivate',
     'createdAt',
     'updatedAt',
     'status',
@@ -424,13 +425,15 @@ export class CouponSchema extends BaseModel {
   @column()
   declare name: string
   @column.date()
-  declare validityStart: DateTime
+  declare validityStart: DateTime | null
   @column.date()
-  declare validityEnd: DateTime
+  declare validityEnd: DateTime | null
   @column()
   declare minimumPurchaseAmount: string
   @column()
   declare maximumDiscount: string | null
+  @column()
+  declare isPrivate: boolean
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -467,7 +470,7 @@ export class CustomerCouponSchema extends BaseModel {
   @column()
   declare isActive: boolean
   @column.date()
-  declare expiresAt: DateTime
+  declare expiresAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

@@ -221,7 +221,7 @@ export default class FulfillmentService {
           .create({
             userId: order.userId,
             title: 'Order Ready for Pickup',
-            content: `Great news! Your order ${trackingId} is fully allocated and ready for pickup at our warehouse.`,
+            content: `Your order ${trackingId} is fully allocated and ready for pickup at our warehouse.`,
             actionUrl: `/checkout/status/${trackingId}`,
             notificationType: 'ORDER_READY_PICKUP',
           })

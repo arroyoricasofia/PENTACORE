@@ -9,7 +9,7 @@ export default class extends BaseSchema {
       table.uuid('customer_id').references('users.id').notNullable()
       table.uuid('coupon_id').references('coupons.id').notNullable()
       table.boolean('is_active').notNullable()
-      table.date('expires_at').notNullable()
+      table.date('expires_at').nullable()
 
       table.timestamp('created_at')
       table.timestamp('updated_at')

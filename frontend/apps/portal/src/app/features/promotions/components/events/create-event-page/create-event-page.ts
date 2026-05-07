@@ -146,7 +146,7 @@ export class CreateEventPage implements OnInit {
           code: c.code,
           discountValue: c.percentageCoupon ? c.percentageCoupon.percentage + '%' : '₱' + (c.valueCoupon?.value || '0'),
           couponType: c.couponType,
-          expiry: c.validityEnd,
+          expiry: c.validityEnd ?? 'No expiry',
         }));
       }
       },

@@ -357,8 +357,7 @@
           </div>
         } @else {
           <p-button
-            [outlined]="true"
-            severity="secondary"
+            severity="primary"
             icon="pi pi-ticket"
             label="Select a Coupon"
             (click)="onChangePromo()"
@@ -432,7 +431,7 @@
   [dismissableMask]="checkoutStatus() !== 'verifying'"
   [showHeader]="false"
   [style]="{width: '100%', maxWidth: '500px'}"
-  (onHide)="resetCheckoutStatus()"
+  (onHide)="checkoutStatus() === 'success' ? resetCheckoutStatus() : dismissFailureModal()"
   styleClass="status-dialog"
 >
   @if (checkoutStatus() === 'verifying') {
@@ -505,7 +504,7 @@
     <div class="status-view failure-view">
       <div class="status-card">
         <div class="modal-close-wrapper">
-          <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary" (click)="resetCheckoutStatus()" aria-label="Close" />
+          <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary" (click)="dismissFailureModal()" aria-label="Close" />
         </div>
         <div class="status-icon-wrapper">
           <i class="pi pi-exclamation-triangle failure-icon"></i>
@@ -524,7 +523,7 @@
         <div class="status-actions">
           <p-button
             label="Try Again"
-            (click)="resetCheckoutStatus()"
+            (click)="dismissFailureModal()"
             severity="primary"
             [rounded]="true"
             icon="pi pi-refresh"

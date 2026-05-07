@@ -10,14 +10,15 @@ export interface Coupon {
   couponType: CouponType
   code: string
   name: string | null
-  validityStart: string
-  validityEnd: string
+  validityStart: string | null
+  validityEnd: string | null
   minimumPurchaseAmount: string
   maximumDiscount: string | null
   status: string
   redemptionPerUser: boolean
   totalRedemptionsAllowed: boolean
   totalRedemptionsLimit: number | null
+  isPrivate: boolean
   createdAt: string | null
   updatedAt: string | null
   percentageCoupon?: PercentageCoupon | null

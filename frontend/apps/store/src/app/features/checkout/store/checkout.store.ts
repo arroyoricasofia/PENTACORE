@@ -34,6 +34,7 @@ export interface CheckoutState {
   isLoadingStocks: boolean;
   isLoadingPickupAvailability: boolean;
   isLoadingCoupons: boolean;
+  fulfillmentMethodLocked: boolean;
   isSavingAddress: boolean;
   isSettingDefaultAddress: boolean;
   isSubmitting: boolean;
@@ -93,6 +94,7 @@ const initialState: CheckoutState = {
   isLoadingStocks: false,
   isLoadingPickupAvailability: false,
   isLoadingCoupons: false,
+  fulfillmentMethodLocked: false,
   isSavingAddress: false,
   isSettingDefaultAddress: false,
   isSubmitting: false,
@@ -177,6 +179,8 @@ export const CheckoutStore = signalStore(
     setPaymentMethod: (method: PaymentMethod | null) => patchState(store, { paymentMethod: method }),
     setSelectedWarehouse: (warehouse: Warehouse | null) => patchState(store, { selectedWarehouse: warehouse }),
     setSelectedCouponId: (id: number | null) => patchState(store, { selectedCustomerCouponId: id }),
+    lockFulfillmentMethod: () => patchState(store, { fulfillmentMethodLocked: true }),
+    unlockFulfillmentMethod: () => patchState(store, { fulfillmentMethodLocked: false }),
     setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items }),
   })),
   withMethods((store, checkoutApi = inject(CheckoutApi), userApi = inject(UserApi), router = inject(Router), platformId = inject(PLATFORM_ID), messageService = inject(MessageService)) => ({
@@ -225,8 +229,9 @@ export const CheckoutStore = signalStore(
                   userContactNo: contactNo
                 });
 
-                // Set default fulfillment from profile if available, otherwise it stays at PICKUP (the new default)
-                if (profile.defaultDeliveryMethod) {
+                // Only apply the profile default if the component has not already locked
+                // the fulfillment method (e.g. after restoring preferences from a failed payment).
+                if (profile.defaultDeliveryMethod && !store.fulfillmentMethodLocked()) {
                   store.setFulfillmentMethod(profile.defaultDeliveryMethod);
                 }
               },

@@ -79,8 +79,6 @@ export class WalletCashInPage implements OnChanges {
       channels: [
         { label: 'GCash', code: EWalletChannelCode.GCASH, type: PaymentMethodType.EWALLET, icon: 'gcash', maxLimit: 100000 },
         { label: 'Maya', code: EWalletChannelCode.MAYA, type: PaymentMethodType.EWALLET, icon: 'maya', maxLimit: 100000 },
-        { label: 'ShopeePay', code: EWalletChannelCode.SHOPEEPAY, type: PaymentMethodType.EWALLET, icon: 'shopeepay', maxLimit: 100000 },
-        { label: 'GrabPay', code: EWalletChannelCode.GRABPAY, type: PaymentMethodType.EWALLET, icon: 'grabpay', maxLimit: 100000 },
       ]
     },
     {

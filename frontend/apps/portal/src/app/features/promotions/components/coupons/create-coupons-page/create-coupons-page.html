@@ -369,66 +369,77 @@
         <h2 class="header">Validity Period</h2>
       </div>
 
-      <div class="date-row">
-        <div class="date-field">
-          <label class="sub-label" for="validityStart">Start Date</label>
-          <p-datepicker
-            inputId="validityStart"
-            formControlName="validityStart"
-            [showIcon]="true"
-            dateFormat="mm/dd/yy"
-            [ngClass]="{ 'field-invalid': isInvalid('validityStart') }"
-          />
-          @if (isInvalid('validityStart')) {
-            <span class="error-msg">{{ getError('validityStart') }}</span>
-          }
-        </div>
-        
-        @if (!useDurationShortcut) {
+      <div class="checkbox-row" style="margin-bottom: 1rem;">
+        <p-checkbox
+          formControlName="neverExpires"
+          [binary]="true"
+          inputId="neverExpires"
+        />
+        <label for="neverExpires" class="check-label">No expiry date (coupon never expires)</label>
+      </div>
+
+      @if (!form.get('neverExpires')?.value) {
+        <div class="date-row">
           <div class="date-field">
-            <label class="sub-label" for="validityEnd">End Date</label>
+            <label class="sub-label" for="validityStart">Start Date</label>
             <p-datepicker
-              inputId="validityEnd"
-              formControlName="validityEnd"
+              inputId="validityStart"
+              formControlName="validityStart"
               [showIcon]="true"
               dateFormat="mm/dd/yy"
-              [ngClass]="{ 'field-invalid': isInvalid('validityEnd') }"
+              [ngClass]="{ 'field-invalid': isInvalid('validityStart') }"
             />
-            @if (isInvalid('validityEnd')) {
-              <span class="error-msg">{{ getError('validityEnd') }}</span>
+            @if (isInvalid('validityStart')) {
+              <span class="error-msg">{{ getError('validityStart') }}</span>
             }
           </div>
-        } @else {
-          <div class="date-field">
-            <label class="sub-label" for="shortcutDurationDays">Duration</label>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <p-inputnumber
-                inputId="shortcutDurationDays"
-                [(ngModel)]="shortcutDurationDays"
-                [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="updateValidityEndFromShortcut()"
-                [min]="1"
-                class="form-inputnumber-sm"
+
+          @if (!useDurationShortcut) {
+            <div class="date-field">
+              <label class="sub-label" for="validityEnd">End Date</label>
+              <p-datepicker
+                inputId="validityEnd"
+                formControlName="validityEnd"
+                [showIcon]="true"
+                dateFormat="mm/dd/yy"
+                [ngClass]="{ 'field-invalid': isInvalid('validityEnd') }"
               />
-              <span class="sub-label" style="margin-bottom: 0;">(Days)</span>
+              @if (isInvalid('validityEnd')) {
+                <span class="error-msg">{{ getError('validityEnd') }}</span>
+              }
             </div>
-          </div>
+          } @else {
+            <div class="date-field">
+              <label class="sub-label" for="shortcutDurationDays">Duration</label>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <p-inputnumber
+                  inputId="shortcutDurationDays"
+                  [(ngModel)]="shortcutDurationDays"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="updateValidityEndFromShortcut()"
+                  [min]="1"
+                  class="form-inputnumber-sm"
+                />
+                <span class="sub-label" style="margin-bottom: 0;">(Days)</span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="checkbox-row" style="margin-top: 0.5rem; padding-left: 0;">
+          <p-checkbox
+            [(ngModel)]="useDurationShortcut"
+            [ngModelOptions]="{ standalone: true }"
+            [binary]="true"
+            inputId="useDuration"
+            (onChange)="onDurationShortcutToggle()"
+          />
+          <label for="useDuration" class="check-label" style="font-size: 14px; margin-bottom: 0;">Quick Set Duration</label>
+        </div>
+
+        @if (isGroupInvalid('dateRangeInvalid')) {
+          <span class="error-msg">End date must be after start date.</span>
         }
-      </div>
-
-      <div class="checkbox-row" style="margin-top: 0.5rem; padding-left: 0;">
-        <p-checkbox 
-          [(ngModel)]="useDurationShortcut" 
-          [ngModelOptions]="{ standalone: true }" 
-          [binary]="true" 
-          inputId="useDuration" 
-          (onChange)="onDurationShortcutToggle()" 
-        />
-        <label for="useDuration" class="check-label" style="font-size: 14px; margin-bottom: 0;">Quick Set Duration</label>
-      </div>
-
-      @if (isGroupInvalid('dateRangeInvalid')) {
-        <span class="error-msg">End date must be after start date.</span>
       }
     </div>
 
@@ -496,6 +507,13 @@
       <div class="checkbox-row">
         <p-checkbox formControlName="enableImmediately" [binary]="true" inputId="enableNow" />
         <label for="enableNow" class="check-label">Enable this coupon immediately</label>
+      </div>
+      <div class="checkbox-row" style="margin-top: 0.75rem;">
+        <p-checkbox formControlName="isPrivate" [binary]="true" inputId="isPrivate" />
+        <label for="isPrivate" class="check-label">
+          Private coupon
+          <span style="font-size: 0.8rem; color: #6b7280; font-weight: 400; margin-left: 0.4rem;">(hidden from public — can only be given directly to specific customers)</span>
+        </label>
       </div>
     </div>
 

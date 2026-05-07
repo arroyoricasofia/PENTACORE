@@ -4,8 +4,8 @@ import { CouponType } from '@pentacore/models'
 const BaseCouponSchema = z.object({
     code: z.string().min(1),
     name: z.string().min(1).optional(),
-    validityStart: z.coerce.date(),
-    validityEnd: z.coerce.date(),
+    validityStart: z.coerce.date().nullable().optional(),
+    validityEnd: z.coerce.date().nullable().optional(),
     minimumPurchaseAmount: z.number().nonnegative(),
     maximumDiscount: z.number().nonnegative().nullable().optional(),
     status: z.enum(['ACTIVE', 'INACTIVE']).default('ACTIVE'),
@@ -14,6 +14,7 @@ const BaseCouponSchema = z.object({
     totalRedemptionsLimit: z.number().int().positive().nullable().optional(),
     productIds: z.array(z.number()).nullable().optional(),
     categoryIds: z.array(z.number()).nullable().optional(),
+    isPrivate: z.boolean().default(false),
 })
 
 const ValueCouponSchema = BaseCouponSchema.extend({
@@ -33,6 +34,12 @@ export const CreateCouponRequestSchema = z.discriminatedUnion('couponType', [
     PercentageCouponSchema,
 ])
 
+export const GiveCouponRequestSchema = z.object({
+    userId: z.string().uuid(),
+    quantity: z.number().int().min(1).max(100),
+})
+
 export type CreateCouponRequest = z.infer<typeof CreateCouponRequestSchema>
 export type CreateValueCouponRequest = z.infer<typeof ValueCouponSchema>
 export type CreatePercentageCouponRequest = z.infer<typeof PercentageCouponSchema>
+export type GiveCouponRequest = z.infer<typeof GiveCouponRequestSchema>

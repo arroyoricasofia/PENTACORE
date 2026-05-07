@@ -146,7 +146,7 @@
             >
               <div class="product-image">
                 @if (product.thumbnail?.imageUrl) {
-                   <img [src]="getImageUrl(product.thumbnail?.imageUrl)" [alt]="product.name" />
+                   <img [src]="getImageUrl(product.thumbnail?.imageUrl)" [alt]="product.name" loading="lazy" />
                 } @else {
                   <div class="no-image-placeholder">
                     <i class="pi pi-image"></i>
@@ -231,7 +231,7 @@
               >
                 <div class="product-image">
                   @if (product.thumbnail?.imageUrl) {
-                    <img [src]="getImageUrl(product.thumbnail?.imageUrl)" [alt]="product.name" />
+                    <img [src]="getImageUrl(product.thumbnail?.imageUrl)" [alt]="product.name" loading="lazy" />
                   } @else {
                     <div class="no-image-placeholder">
                       <i class="pi pi-image"></i>

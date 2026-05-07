@@ -1,4 +1,6 @@
 <div class="page-wrapper">
+  <p-toast />
+
   @if (loading) {
   <div class="page-header" style="margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem;">
     <p-skeleton shape="circle" size="3rem" />
@@ -26,10 +28,29 @@
       <div style="display: flex; align-items: center; gap: 0.5rem;">
         <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
         <h1 class="page-title">Coupon Information</h1>
+        @if (coupon.isPrivate) {
+          <p-tag
+            severity="secondary"
+            value="Private"
+            icon="pi pi-eye-slash"
+            pTooltip="This coupon is private — hidden from public and can only be given to specific customers by admins."
+            tooltipPosition="bottom"
+            style="cursor: default;"
+          />
+        }
       </div>
-      @if (authService.hasPermission(PermissionAction.COUPON_MANAGE)) {
-        <p-button label="Edit" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="goToEdit()" />
-      }
+      <div style="display: flex; gap: 0.75rem; align-items: center;">
+        @if (authService.hasPermission(PermissionAction.COUPON_MANAGE)) {
+          <p-button
+            label="Give to Customer"
+            icon="pi pi-gift"
+            severity="primary"
+            size="small"
+            (onClick)="openGiveModal()"
+          />
+          <p-button label="Edit" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="goToEdit()" />
+        }
+      </div>
     </div>
 
     @if (authService.hasPermission(PermissionAction.COUPON_READ)) {
@@ -67,28 +88,27 @@
         </div>
         <div class="config-grid">
           <span><strong>Coupon Type:</strong> {{ coupon.couponType }}</span>
-          <span
-            ><strong>Minimum Purchase Value:</strong> ₱{{
-              (coupon.minimumPurchaseAmount || 0) | number: '1.2-2'
-            }}</span
-          >
-          <span
-            ><strong>Discount Value:</strong>
+          <span><strong>Minimum Purchase Value:</strong> ₱{{ (coupon.minimumPurchaseAmount || 0) | number: '1.2-2' }}</span>
+          <span><strong>Discount Value:</strong>
             {{
               coupon.percentageCoupon
                 ? coupon.percentageCoupon.percentage * 100 + '%'
                 : '₱' + (coupon.valueCoupon?.value || '0')
-            }}</span
-          >
+            }}
+          </span>
           <span><strong>Points Required:</strong> {{ coupon.pointsRequired || 0 }}</span>
           <span></span><span></span>
           <span><strong>Category:</strong> {{ coupon.category || 'All' }}</span>
-          <span
-            ><strong>Validity:</strong> {{ coupon.validityStart | date : 'MM/dd/yyyy' }} -
-            {{ coupon.validityEnd | date : 'MM/dd/yyyy' }}</span
-          >
+          <span>
+            <strong>Validity:</strong>
+            @if (coupon.validityStart || coupon.validityEnd) {
+              {{ coupon.validityStart | date : 'MM/dd/yyyy' }} - {{ coupon.validityEnd | date : 'MM/dd/yyyy' }}
+            } @else {
+              <span style="color: #10b981; font-weight: 600;">No expiry</span>
+            }
+          </span>
           <span><strong>Product:</strong> {{ coupon.product || 'All' }}</span>
-          <span><strong>Visibility:</strong> {{ coupon.visibility || 'Visible' }}</span>
+          <span><strong>Visibility:</strong> {{ coupon.isPrivate ? 'Private' : 'Public' }}</span>
         </div>
       </div>
 
@@ -179,3 +199,85 @@
   </div>
   }
 </div>
+
+<!-- Give to Customer Modal -->
+<p-dialog
+  header="Give Coupon to Customer"
+  [(visible)]="showGiveModal"
+  [modal]="true"
+  [style]="{ width: '480px' }"
+  [draggable]="false"
+>
+  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 0;">
+
+    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.75rem 1rem; display: flex; gap: 0.75rem; align-items: flex-start;">
+      <i class="pi pi-ticket" style="color: #10b981; margin-top: 2px;"></i>
+      <div>
+        <strong style="font-size: 0.85rem;">{{ coupon?.code }}</strong>
+        <p style="font-size: 0.8rem; color: #6b7280; margin: 0.2rem 0 0;">
+          @if (coupon?.isPrivate) { Private coupon } @else { Public coupon }
+          &nbsp;•&nbsp;
+          @if (coupon?.validityEnd) {
+            Expires {{ coupon?.validityEnd | date: 'MM/dd/yyyy' }}
+          } @else {
+            No expiry
+          }
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <label for="giveCustomerSearch" style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem;">
+        Customer <span style="color: #ef4444;">*</span>
+      </label>
+      <p-autocomplete
+        inputId="giveCustomerSearch"
+        [(ngModel)]="selectedCustomer"
+        [suggestions]="customerSuggestions"
+        (completeMethod)="onCustomerSearch($event)"
+        optionLabel="label"
+        [forceSelection]="true"
+        placeholder="Search by name or email..."
+        [style]="{ width: '100%' }"
+        [inputStyle]="{ width: '100%' }"
+      >
+        <ng-template #item let-customer>
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-weight: 600; font-size: 0.875rem;">{{ customer.label }}</span>
+            <span style="font-size: 0.775rem; color: #6b7280;">{{ customer.email }}</span>
+          </div>
+        </ng-template>
+      </p-autocomplete>
+    </div>
+
+    <div>
+      <label for="giveQuantity" style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem;">
+        Number of Copies <span style="color: #ef4444;">*</span>
+      </label>
+      <p-inputnumber
+        inputId="giveQuantity"
+        [(ngModel)]="giveQuantity"
+        [min]="1"
+        [max]="100"
+        [showButtons]="true"
+        [useGrouping]="false"
+        [style]="{ width: '100%' }"
+      />
+      <span style="font-size: 0.775rem; color: #6b7280; margin-top: 0.35rem; display: block;">
+        The customer will receive this many separate, usable coupon instances.
+      </span>
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showGiveModal = false" [disabled]="giving()" />
+    <p-button
+      label="Give Coupon"
+      icon="pi pi-gift"
+      severity="primary"
+      (onClick)="giveCoupon()"
+      [loading]="giving()"
+      [disabled]="!selectedCustomer || !giveQuantity || giveQuantity < 1"
+    />
+  </ng-template>
+</p-dialog>

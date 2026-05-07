@@ -1,7 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { CouponsService } from '#services/coupons_service'
-import { CreateCouponRequestSchema, PageRequestSchema } from '@pentacore/validators'
+import {
+  CreateCouponRequestSchema,
+  GiveCouponRequestSchema,
+  PageRequestSchema,
+} from '@pentacore/validators'
 import { z } from 'zod'
 import UnifiedPolicy from '#policies/unified_policy'
 import { PermissionAction } from '@pentacore/models'
@@ -9,6 +13,7 @@ import { PermissionAction } from '@pentacore/models'
 @inject()
 export default class CouponsController {
   constructor(protected coupons: CouponsService) {}
+
   async index({ logger, request, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
     logger.trace('Coupon index', { request, response })
@@ -55,5 +60,25 @@ export default class CouponsController {
 
     await this.coupons.deleteCoupon(validateId.data)
     return response.noContent()
+  }
+
+  async give({ auth, logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_MANAGE)
+    logger.trace('Give coupon to customer request', { params })
+
+    const validateId = z.uuid().safeParse(params.id)
+    if (!validateId.success) {
+      return response.badRequest(validateId.error.message)
+    }
+
+    const validateBody = GiveCouponRequestSchema.safeParse(request.body())
+    if (!validateBody.success) {
+      logger.warn('Invalid give coupon request', validateBody.error)
+      return response.badRequest(validateBody.error.message)
+    }
+
+    const actor = auth.getUserOrFail()
+    const result = await this.coupons.giveCoupon(validateId.data, validateBody.data, actor)
+    return response.ok(result)
   }
 }

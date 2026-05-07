@@ -12,12 +12,21 @@ export class CustomerCouponsService {
     logger.info('Fetching available coupons for user %s', userId)
     const today = DateTime.now().toSQLDate()
 
-    // Query coupons where validityStart <= today AND validityEnd >= today
-    // AND the user has not claimed it yet
-    // AND the coupon has not reached its global redemption limit
+    // Query coupons where:
+    //  - is_private = false (private coupons must be given by admins only)
+    //  - validity window covers today, OR no validity window is set (open-ended)
+    //  - the user has not already claimed it
+    //  - global redemption cap not reached
     const coupons = await Coupon.query()
-      .where('validity_start', '<=', today!)
-      .where('validity_end', '>=', today!)
+      .where('is_private', false)
+      .where((dateQuery) => {
+        dateQuery
+          // No dates set → always available
+          .whereNull('validity_start')
+          .orWhere((bounded) => {
+            bounded.where('validity_start', '<=', today!).where('validity_end', '>=', today!)
+          })
+      })
       .whereNotExists((query) => {
         query
           .from('customer_coupons')
@@ -54,8 +63,11 @@ export class CustomerCouponsService {
     const customerCoupons = await CustomerCoupon.query()
       .where('customerId', userId)
       .where('isActive', true)
-      .whereHas('coupon', (query) => {
-        query.where('validity_end', '>=', today!)
+      .where((q) => {
+        // Include coupons with no expiry, or those not yet expired
+        q.whereNull('expires_at').orWhereHas('coupon', (couponQ) => {
+          couponQ.where('validity_end', '>=', today!)
+        })
       })
       .preload('coupon', (q) => {
         q.preload('percentageCoupon')
@@ -71,6 +83,13 @@ export class CustomerCouponsService {
     logger.info('User %s claiming coupon %s', userId, couponId)
 
     const coupon = await Coupon.query().where('id', couponId).firstOrFail()
+
+    // Private coupons cannot be self-claimed — they must be given by an admin
+    if (coupon.isPrivate) {
+      throw Object.assign(new Error('This coupon is not available for self-claiming.'), {
+        status: 403,
+      })
+    }
 
     const existing = await CustomerCoupon.query()
       .where('customerId', userId)
@@ -102,7 +121,7 @@ export class CustomerCouponsService {
       customerId: userId,
       couponId: couponId,
       isActive: true,
-      expiresAt: coupon.validityEnd,
+      expiresAt: coupon.validityEnd ?? null,
     })
 
     logger.info('Coupon %s claimed successfully by user %s', couponId, userId)
@@ -147,7 +166,7 @@ export class CustomerCouponsService {
       discount,
       rawDiscountValue,
       minimumPurchaseAmount: coupon.minimumPurchaseAmount,
-      validityEnd: coupon.validityEnd ? coupon.validityEnd.toFormat('LLL dd, yyyy') : '',
+      validityEnd: coupon.validityEnd ? coupon.validityEnd.toFormat('LLL dd, yyyy') : 'No expiry',
       isPercentage,
       maximumDiscount: coupon.maximumDiscount,
       categories: coupon.categories?.map((c) => c.serialize() as Category),

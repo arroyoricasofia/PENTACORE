@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
   CreateCouponRequest,
+  GiveCouponRequest,
   PageRequest,
   UpdatePercentageCouponRequest,
   UpdateValueCouponRequest,
@@ -13,6 +14,12 @@ import { createParams } from '../../../shared/utils/create-params';
 interface CouponPageResponse {
   meta: Meta;
   data: Coupon[];
+}
+
+export interface GiveCouponResponse {
+  given: number;
+  couponCode: string;
+  userId: string;
 }
 
 @Injectable({
@@ -41,6 +48,10 @@ export class CouponApiService {
 
   delete(id: string | number): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  giveCoupon(couponId: string, dto: GiveCouponRequest): Observable<GiveCouponResponse> {
+    return this.http.post<GiveCouponResponse>(`${this.base}/${couponId}/give`, dto);
   }
 
   // --- Value Coupons ---

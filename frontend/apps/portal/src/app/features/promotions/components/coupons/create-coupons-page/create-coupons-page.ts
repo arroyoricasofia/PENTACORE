@@ -34,6 +34,8 @@ import { forkJoin, finalize, timeout, Observable } from 'rxjs';
 
 function dateRangeValidator(s: string, e: string) {
   return (g: AbstractControl): ValidationErrors | null => {
+    const neverExpires = g.get('neverExpires')?.value;
+    if (neverExpires) return null;
     const start = g.get(s)?.value;
     const end = g.get(e)?.value;
     if (start && end && new Date(end) < new Date(start)) return { dateRangeInvalid: true };
@@ -41,12 +43,6 @@ function dateRangeValidator(s: string, e: string) {
   };
 }
 
-function limitsRequiredValidator(g: AbstractControl): ValidationErrors | null {
-  const redemptionPerUser = g.get('redemptionPerUser')?.value;
-  const totalRedemptions = g.get('totalRedemptions')?.value;
-  if (!redemptionPerUser && !totalRedemptions) return { limitsRequired: true };
-  return null;
-}
 
 export interface CouponPayload {
   couponCode: string;
@@ -78,6 +74,8 @@ export interface CouponPayload {
   totalRedemptions: boolean;
   totalRedemptionsLimit: number | null;
   enableImmediately: boolean;
+  neverExpires: boolean;
+  isPrivate: boolean;
 }
 
 interface SelectOption {
@@ -227,19 +225,20 @@ export class CreateCouponsPage implements OnInit {
         ageTrigger: ['birthday'],
         minimumAge: [null],
         oneTimeUseAge: [false],
-        validityStart: [null, Validators.required],
-        validityEnd: [null, Validators.required],
+        neverExpires: [false],
+        validityStart: [null],
+        validityEnd: [null],
         pointsRequired: [null],
         redemptionPerUser: [false],
         totalRedemptions: [false],
         totalRedemptionsLimit: [null],
         enableImmediately: [true],
+        isPrivate: [false],
       },
       {
         validators: [
           dateRangeValidator('eventStartDate', 'eventEndDate'),
           dateRangeValidator('validityStart', 'validityEnd'),
-          limitsRequiredValidator,
         ],
       }
     );
@@ -254,6 +253,10 @@ export class CreateCouponsPage implements OnInit {
 
     this.form.get('couponType')?.valueChanges.subscribe((type) => {
       this.onCouponTypeChange(type);
+    });
+
+    this.form.get('neverExpires')?.valueChanges.subscribe((neverExpires) => {
+      this.onNeverExpiresChange(neverExpires);
     });
 
     this.form.get('validityStart')?.valueChanges.subscribe(() => {
@@ -275,6 +278,20 @@ export class CreateCouponsPage implements OnInit {
       capCtrl?.setValue(null);
     }
     capCtrl?.updateValueAndValidity();
+  }
+
+  private onNeverExpiresChange(neverExpires: boolean): void {
+    const startCtrl = this.form.get('validityStart');
+    const endCtrl = this.form.get('validityEnd');
+    if (neverExpires) {
+      startCtrl?.clearValidators();
+      endCtrl?.clearValidators();
+      startCtrl?.setValue(null, { emitEvent: false });
+      endCtrl?.setValue(null, { emitEvent: false });
+      this.useDurationShortcut = false;
+    }
+    startCtrl?.updateValueAndValidity();
+    endCtrl?.updateValueAndValidity();
   }
 
   private onTotalRedemptionsChange(allowed: boolean): void {
@@ -373,6 +390,8 @@ export class CreateCouponsPage implements OnInit {
       applicabilityType = 'categories';
     }
 
+    const neverExpires = !coupon.validityStart && !coupon.validityEnd;
+
     this.form.patchValue({
       couponCode: coupon.code,
       couponType: coupon.couponType.toLowerCase(),
@@ -381,15 +400,21 @@ export class CreateCouponsPage implements OnInit {
       minimumPurchaseValue: coupon.minimumPurchaseAmount
         ? parseFloat(coupon.minimumPurchaseAmount)
         : null,
-      validityStart: new Date(coupon.validityStart),
-      validityEnd: new Date(coupon.validityEnd),
+      neverExpires: neverExpires,
+      validityStart: coupon.validityStart ? new Date(coupon.validityStart) : null,
+      validityEnd: coupon.validityEnd ? new Date(coupon.validityEnd) : null,
       redemptionPerUser: coupon.redemptionPerUser,
       totalRedemptions: coupon.totalRedemptionsAllowed,
       totalRedemptionsLimit: coupon.totalRedemptionsLimit,
       applicabilityType: applicabilityType,
       productIds: coupon.products?.map(p => p.id) || [],
       categoryIds: coupon.categories?.map(c => c.id) || [],
+      isPrivate: coupon.isPrivate ?? false,
     });
+
+    if (neverExpires) {
+      this.onNeverExpiresChange(true);
+    }
 
     if (coupon.products && coupon.products.length > 0) {
       this.selectedProductIds = coupon.products.map(p => p.id);
@@ -526,8 +551,8 @@ export class CreateCouponsPage implements OnInit {
     const baseDto = {
       code: raw.couponCode || '',
       name: raw.couponCode || '',
-      validityStart: raw.validityStart || raw.eventStartDate || new Date(),
-      validityEnd: raw.validityEnd || raw.eventEndDate || new Date(),
+      validityStart: raw.neverExpires ? null : (raw.validityStart || raw.eventStartDate || null),
+      validityEnd: raw.neverExpires ? null : (raw.validityEnd || raw.eventEndDate || null),
       minimumPurchaseAmount: raw.minimumPurchaseValue || 0,
       maximumDiscount: raw.discountCap || null,
       status: (raw.enableImmediately ? 'ACTIVE' : 'INACTIVE') as 'ACTIVE' | 'INACTIVE',
@@ -536,6 +561,7 @@ export class CreateCouponsPage implements OnInit {
       totalRedemptionsLimit: raw.totalRedemptions ? raw.totalRedemptionsLimit : null,
       productIds: raw.applicabilityType === 'products' ? this.selectedProductIds : null,
       categoryIds: raw.applicabilityType === 'categories' ? raw.categoryIds : null,
+      isPrivate: raw.isPrivate || false,
     };
 
     this.confirmationService.confirm({

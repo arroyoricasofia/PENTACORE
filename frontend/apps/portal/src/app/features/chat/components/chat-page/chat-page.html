@@ -157,11 +157,11 @@
                       <div class="attachments">
                         @for (att of msg.attachments; track att.id) {
                           @if (isImageAttachment(att.url)) {
-                            <img
+                            <p-image
                               [src]="getAttachmentUrl(att.url)"
                               alt="Attachment"
-                              class="attachment-image"
-                              loading="lazy"
+                              imageClass="attachment-image"
+                              [preview]="true"
                             />
                           } @else {
                             <a

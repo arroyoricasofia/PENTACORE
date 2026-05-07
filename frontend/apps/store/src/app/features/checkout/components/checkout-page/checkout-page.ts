@@ -120,6 +120,15 @@ export class CheckoutPage implements OnInit {
     this.titleService.setTitle('Checkout');
     this.captureDirectCheckoutItem();
 
+    // Synchronously restore preferences if returning from a failed payment.
+    // This MUST happen before the first render, otherwise the sourceItems
+    // computed signal will briefly fall back to the cart items before the async
+    // route.queryParams subscription fires, causing a visual flash.
+    const snapshotStatus = this.route.snapshot.queryParams['status'];
+    if (snapshotStatus && isPlatformBrowser(this.platformId)) {
+      this.restoreCheckoutPreferences();
+    }
+
     if (isPlatformBrowser(this.platformId)) {
       this.cleanupStaleDialogState();
       setTimeout(() => this.cleanupStaleDialogState(), 0);
@@ -135,12 +144,10 @@ export class CheckoutPage implements OnInit {
       }
 
       if (status === 'success') {
-        // Do NOT trust the URL parameter — enter verifying state and poll the backend.
         this.checkoutStatus.set('verifying');
         if (orderId) {
           this.validateSuccessfulCheckout(orderId);
         } else {
-          // No orderId means we cannot verify — treat as failure.
           this.checkoutStatus.set('failure');
         }
       } else if (status === 'failure' || status === 'cancel') {
@@ -376,8 +383,6 @@ export class CheckoutPage implements OnInit {
       channels: [
         { label: 'GCash', code: EWalletChannelCode.GCASH, type: PaymentMethodType.EWALLET, icon: 'gcash', maxLimit: 100000 },
         { label: 'Maya', code: EWalletChannelCode.MAYA, type: PaymentMethodType.EWALLET, icon: 'maya', maxLimit: 100000 },
-        { label: 'ShopeePay', code: EWalletChannelCode.SHOPEEPAY, type: PaymentMethodType.EWALLET, icon: 'shopeepay', maxLimit: 100000 },
-        { label: 'GrabPay', code: EWalletChannelCode.GRABPAY, type: PaymentMethodType.EWALLET, icon: 'grabpay', maxLimit: 100000 },
       ]
     },
     {
@@ -474,6 +479,8 @@ export class CheckoutPage implements OnInit {
 
   items = signal<CartItem[]>([]);
   private directCheckoutItem = signal<DirectCheckoutItem | null>(null);
+  /** Holds the coupon ID to re-select after a failed-payment cancel restores it in the backend. */
+  private restoredCouponId = signal<number | null>(null);
   readonly hasCheckoutItems = computed(() => this.items().length > 0);
   private readonly sourceItems = computed(() => {
     const directItem = this.directCheckoutItem();
@@ -585,6 +592,22 @@ export class CheckoutPage implements OnInit {
                 }))
             );
         }
+    });
+    // After a failed-payment cancel, the backend restores the coupon and
+    // loadActiveCoupons() re-fetches the list. Once the coupon reappears
+    // in the list, re-apply the selected ID so the UI shows it immediately.
+    effect(() => {
+      const couponIdToRestore = this.restoredCouponId();
+      if (!couponIdToRestore) return;
+
+      const coupons = this.checkoutStore.activeCoupons();
+      const found = coupons.find(c => c.customerCouponId === couponIdToRestore);
+      if (found) {
+        untracked(() => {
+          this.checkoutStore.setSelectedCouponId(couponIdToRestore);
+          this.restoredCouponId.set(null); // clear — job done
+        });
+      }
     });
   }
 
@@ -734,6 +757,11 @@ export class CheckoutPage implements OnInit {
       acceptLabel: 'Place Order',
       rejectLabel: 'Review Order',
       accept: () => {
+        // Snapshot the current selections so they can be restored if Xendit
+        // redirects back with a failure or cancel status.
+        if (isPlatformBrowser(this.platformId)) {
+          this.saveCheckoutPreferences();
+        }
         if (shouldUpdateProfile && this.userId()) {
             this.authService.updateProfile(this.userId(), profileUpdatePayload as UpdateCustomerRequest).subscribe({
                 next: () => this.checkoutStore.placeOrder(payload),
@@ -786,9 +814,90 @@ export class CheckoutPage implements OnInit {
   }
 
   resetCheckoutStatus() {
+    // Success path only — navigate to order history and clear any saved retry snapshot.
+    this.clearCheckoutPreferences();
     this.checkoutStatus.set(null);
     this.orderId.set(null);
     this.router.navigate(['/account/orders']);
+  }
+
+  dismissFailureModal() {
+    // Failure / cancel path — close the modal and keep the user on the checkout
+    // page so they can pick a different payment method and try again.
+    // Use replaceState to strip ?status=failure&orderId=xxx from the URL without
+    // triggering a navigation, so the queryParams subscription cannot re-show
+    // the failure modal on back-button or route re-activation.
+    this.checkoutStatus.set(null);
+    this.orderId.set(null);
+    this.location.replaceState('/checkout');
+  }
+
+  private saveCheckoutPreferences(): void {
+    try {
+      const prefs = {
+        couponId: this.checkoutStore.selectedCustomerCouponId(),
+        fulfillmentMethod: this.checkoutStore.fulfillmentMethod(),
+        paymentType: this.selectedPaymentType(),
+        channelCode: this.selectedChannel()?.code ?? null,
+        directCheckoutItem: this.directCheckoutItem(),
+      };
+      sessionStorage.setItem('pentacore_checkout_prefs', JSON.stringify(prefs));
+    } catch {
+      // sessionStorage may be unavailable in some environments; fail silently.
+    }
+  }
+
+  private restoreCheckoutPreferences(): void {
+    try {
+      const raw = sessionStorage.getItem('pentacore_checkout_prefs');
+      if (!raw) return;
+
+      const prefs = JSON.parse(raw) as {
+        couponId: number | null;
+        fulfillmentMethod: DeliveryMethod | null;
+        paymentType: PaymentMethodType | null;
+        channelCode: string | null;
+        directCheckoutItem?: DirectCheckoutItem | null;
+      };
+
+      // Lock the fulfillment method BEFORE applying so that the async
+      // loadCustomerProfile response cannot overwrite the restored value.
+      this.checkoutStore.lockFulfillmentMethod();
+
+      if (prefs.directCheckoutItem) {
+        this.directCheckoutItem.set(prefs.directCheckoutItem);
+      }
+      if (prefs.couponId) {
+        // Set immediately (optimistic — may not be in activeCoupons yet if the order
+        // consumed it). The restoredCouponId reactive effect will re-apply it once the
+        // backend cancel restores the coupon and loadActiveCoupons() picks it up.
+        this.checkoutStore.setSelectedCouponId(prefs.couponId);
+        this.restoredCouponId.set(prefs.couponId);
+      }
+      if (prefs.fulfillmentMethod) {
+        this.checkoutStore.setFulfillmentMethod(prefs.fulfillmentMethod);
+      }
+      if (prefs.paymentType) {
+        this.selectedPaymentType.set(prefs.paymentType);
+        if (prefs.channelCode) {
+          for (const group of this.paymentGroups) {
+            const channel = group.channels.find(c => c.code === prefs.channelCode);
+            if (channel) {
+              this.selectedChannel.set(channel);
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Failed to restore checkout preferences', e);
+    }
+  }
+
+  private clearCheckoutPreferences(): void {
+    if (isPlatformBrowser(this.platformId)) {
+      sessionStorage.removeItem('pentacore_checkout_prefs');
+    }
   }
 
   get activePaymentGroup() {
@@ -994,6 +1103,9 @@ export class CheckoutPage implements OnInit {
                 : 'Your unpaid order was cancelled automatically after the failed payment.',
           });
         }
+        // The backend restores the coupon when it cancels an unpaid order,
+        // so we need to refresh the active coupons list to show it again.
+        this.checkoutStore.loadActiveCoupons();
       },
       error: () => {
         // Allow retry if user refreshes and backend cancellation temporarily fails.
@@ -1018,6 +1130,7 @@ export class CheckoutPage implements OnInit {
           if (this.authService.isLoggedIn()) {
             this.cartStore.loadItems();
           }
+          this.clearCheckoutPreferences();
           this.checkoutStatus.set('success');
         } else if (attempts < 9) {
           // Poll up to 10 times (20 seconds total) to give the webhook time to arrive.
@@ -1027,6 +1140,12 @@ export class CheckoutPage implements OnInit {
         } else {
           // Backend never confirmed — treat as unconfirmed and show failure.
           this.checkoutStatus.set('failure');
+          if (orderId) {
+            this.autoCancelFailedCheckoutOrder(orderId, 'failure');
+          }
+          if (isPlatformBrowser(this.platformId)) {
+            this.restoreCheckoutPreferences();
+          }
         }
       },
       error: () => {
@@ -1036,6 +1155,9 @@ export class CheckoutPage implements OnInit {
           }, 2000);
         } else {
           this.checkoutStatus.set('failure');
+          if (isPlatformBrowser(this.platformId)) {
+            this.restoreCheckoutPreferences();
+          }
         }
       },
     });

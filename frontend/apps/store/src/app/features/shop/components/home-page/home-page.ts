@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
-import { CommonModule, NgOptimizedImage } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -32,8 +32,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
     MessageModule,
     ChooseOptionsModal,
     ShopFooter,
-    InfiniteScrollDirective,
-    NgOptimizedImage
+    InfiniteScrollDirective
   ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',

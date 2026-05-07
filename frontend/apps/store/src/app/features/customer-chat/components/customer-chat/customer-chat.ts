@@ -15,6 +15,7 @@ import { BadgeModule } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { ImageModule } from 'primeng/image';
 import { MessageService } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import {
@@ -53,6 +54,7 @@ function isBlockedConversation(
     ButtonModule,
     InputTextModule,
     ProgressSpinnerModule,
+    ImageModule,
   ],
   templateUrl: './customer-chat.html',
   styleUrl: './customer-chat.scss',

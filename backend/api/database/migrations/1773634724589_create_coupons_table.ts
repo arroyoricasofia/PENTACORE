@@ -10,10 +10,11 @@ export default class extends BaseSchema {
       table.enum('coupon_type', Object.values(CouponType)).notNullable()
       table.string('code').notNullable()
       table.string('name').notNullable().defaultTo('')
-      table.date('validity_start').notNullable()
-      table.date('validity_end').notNullable()
+      table.date('validity_start').nullable()
+      table.date('validity_end').nullable()
       table.decimal('minimum_purchase_amount', 10, 2).notNullable()
       table.decimal('maximum_discount', 10, 2).nullable()
+      table.boolean('is_private').notNullable().defaultTo(false)
 
       table.timestamp('created_at')
       table.timestamp('updated_at')

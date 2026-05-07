@@ -597,6 +597,13 @@ export class CustomerOrdersService {
           await this.fulfillment.processAllocations(resolvedWarehouseId, variationId, trx)
         }
 
+        // Clear the cart for cart-based wallet orders — payment is instant so we can
+        // remove the items immediately (same as what applyApproval does for Xendit/manual).
+        if (!data.isDirectCheckout) {
+          logger.info('Clearing cart items after wallet payment for user %s', userId)
+          await this.cartItems.removeItemsByVariations(userId, data.items, trx)
+        }
+
         logger.info('Wallet payment completed and fulfillment triggered', {
           orderId: createdOrder.id,
           deducted: totalAmount,
@@ -604,14 +611,11 @@ export class CustomerOrdersService {
         })
       }
 
-      // 9. Clear the customer's cart for all non-direct-checkout orders at placement time.
-      //    This happens regardless of payment method — once the order is placed and stock
-      //    is reserved, the cart should clear immediately (standard e-commerce behaviour).
-      //    For Xendit/manual, applyApproval will also attempt removal as a safe no-op.
-      if (userId && !data.isDirectCheckout) {
-        logger.info('Clearing cart items after order placement for user %s', userId)
-        await this.cartItems.removeItemsByVariations(userId, data.items, trx)
-      }
+      // 9. Cart clearing is deliberately deferred until payment is confirmed.
+      //    For Xendit/manual payments, cart items are only removed inside
+      //    PaymentApprovalsService.applyApproval once the payment is approved —
+      //    this way a failed or cancelled payment leaves the cart intact for retry.
+      //    For wallet payments the cart is cleared above (step 8, inside isWalletPayment).
 
       return createdOrder
     })

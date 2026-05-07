@@ -45,10 +45,14 @@ router
 router
   .post('/webhooks/xendit', [controllers.XenditWebhooks, 'receive'])
   .use(middleware.xenditWebhook())
+router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router
-  .get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
+  .post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
   .use(middleware.facebookWebhook())
-router.post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
+
+// Social auth
+router.get('/:provider/redirect', [controllers.Auth, 'redirect'])
+router.get('/:provider/callback', [controllers.Auth, 'callback'])
 
 // Categories (public)
 router.get('categories', [controllers.Categories, 'index']).use(throttle)
@@ -398,6 +402,7 @@ router
 
     // Coupons
     router.resource('coupons', controllers.Coupons).apiOnly().except(['update'])
+    router.post('coupons/:id/give', [controllers.Coupons, 'give'])
     router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])
     router
       .resource('percentage-coupons', controllers.PercentageCoupons)

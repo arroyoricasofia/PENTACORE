@@ -116,7 +116,7 @@ export class EventDetailsPage implements OnInit {
             code: c.code,
             discountValue: c.percentageCoupon ? parseFloat(c.percentageCoupon.percentage) * 100 + '%' : '₱' + (c.valueCoupon?.value || '0'),
             couponType: c.couponType,
-            expiryDate: new Date(c.validityEnd).toLocaleDateString(),
+            expiryDate: c.validityEnd ? new Date(c.validityEnd).toLocaleDateString() : 'No expiry',
           })),
           desktopBanners: [],
           mobileBanners: [],

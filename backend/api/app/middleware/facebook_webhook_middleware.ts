@@ -6,12 +6,16 @@ import { type NextFn } from '@adonisjs/core/types/http'
 export default class FacebookWebhookMiddleware {
   async handle({ request, response }: HttpContext, next: NextFn) {
     const signature = request.header('x-hub-signature-256')
-    const body = JSON.stringify(request.body())
+
+    const rawBody = request.raw()
 
     const expected =
-      'sha256=' + createHmac('sha256', env.get('FACEBOOK_APP_SECRET')).update(body).digest('hex')
+      'sha256=' +
+      createHmac('sha256', env.get('FACEBOOK_APP_SECRET'))
+        .update(rawBody ?? '')
+        .digest('hex')
 
-    if (signature !== expected) {
+    if (!signature || signature !== expected) {
       return response.unauthorized({ message: 'Invalid signature' })
     }
 

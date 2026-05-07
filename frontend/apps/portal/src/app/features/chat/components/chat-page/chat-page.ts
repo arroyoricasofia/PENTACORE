@@ -20,6 +20,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { MenuModule } from 'primeng/menu';
+import { ImageModule } from 'primeng/image';
 import { MessageService, type MenuItem } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import {
@@ -62,6 +63,7 @@ type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload;
     SkeletonModule,
     ToastModule,
     MenuModule,
+    ImageModule,
   ],
   providers: [MessageService],
   templateUrl: './chat-page.html',
