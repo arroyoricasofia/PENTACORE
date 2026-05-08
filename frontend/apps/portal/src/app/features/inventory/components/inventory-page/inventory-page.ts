@@ -16,6 +16,7 @@ import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocompl
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { DatePickerModule } from 'primeng/datepicker';
 import { InventoryStore } from '../../store/inventory.store';
 import { InventoryStatus, ProductType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -55,6 +56,7 @@ interface InventoryRow {
     PaginatorModule,
     MessageModule,
     SkeletonModule,
+    DatePickerModule,
     DatePipe,
     NgStyle,
   ],
@@ -74,6 +76,7 @@ export class InventoryPage implements OnInit {
   category_id = input<string | null>(null);
   sub_category_id = input<string | null>(null);
   movement_type = input<ProductType | null>(null);
+  date = input<string | null>(null);
   page = input<number>(1);
   page_size = input<number>(10);
 
@@ -94,6 +97,7 @@ export class InventoryPage implements OnInit {
       const catId = this.category_id();
       const subCatId = this.sub_category_id();
       const movementType = this.movement_type() ?? null;
+      const d = this.date() ?? null;
       const p = this.page() ?? 1;
       const ps = this.page_size() ?? 10;
 
@@ -107,12 +111,14 @@ export class InventoryPage implements OnInit {
           type: movementType,
           category: catId ? Number(catId) : null,
           subCategory: subCatId ? Number(subCatId) : null,
+          date: d ? new Date(d) : null,
           page: Number(p) || 1,
           pageSize: Number(ps) || 10,
         });
 
         this.inventorySearchQuery = q;
         this.selectedMovementType = movementType;
+        this.selectedDate = d ? new Date(d) : null;
         this.selectedStatus =
           statusArray.length === 1 ? statusArray[0] : statusArray.length === 0 ? 'all' : null;
       });
@@ -164,6 +170,8 @@ export class InventoryPage implements OnInit {
 
   selectedStatus: string | null = 'all';
   selectedMovementType: ProductType | null = null;
+  selectedDate: Date | null = null;
+  today: Date = new Date();
 
   readonly typeOptions = [
     { label: 'All Types', value: null },
@@ -186,6 +194,14 @@ export class InventoryPage implements OnInit {
   // ── Navigation helpers ─────────────────────────────────────────────────
   applyFilters(overrides: Record<string, unknown> = {}): void {
     const currentParams = this.route.snapshot.queryParams;
+    
+    // Format date specifically as YYYY-MM-DD to avoid timezone offset issues in URL
+    let dateStr = null;
+    if (this.selectedDate) {
+       const offset = this.selectedDate.getTimezoneOffset();
+       const localDate = new Date(this.selectedDate.getTime() - (offset*60*1000));
+       dateStr = localDate.toISOString().split('T')[0];
+    }
 
     this.router.navigate([], {
       relativeTo: this.route,
@@ -195,11 +211,17 @@ export class InventoryPage implements OnInit {
         sub_category_id: currentParams['sub_category_id'] || null,
         status: this.selectedStatus && this.selectedStatus !== 'all' ? [this.selectedStatus] : null,
         movement_type: this.selectedMovementType || null,
+        date: dateStr,
         page: 1,
         ...overrides,
       },
       queryParamsHandling: 'merge',
     });
+  }
+
+  onDateChange(event: Date | null): void {
+    this.selectedDate = event;
+    this.applyFilters();
   }
 
   onInventorySearch(event: AutoCompleteCompleteEvent): void {

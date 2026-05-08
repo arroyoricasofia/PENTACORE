@@ -161,7 +161,7 @@ export default class CustomerOrderReleasesController {
         z
           .string()
           .regex(/^PO-\d+$/, 'Invalid tracking ID format')
-          .transform((val) => Number(val.replace('SO-', ''))),
+          .transform((val) => Number(val.replace('ORD-', ''))),
         z
           .string()
           .regex(/^\d+$/, 'Invalid tracking ID format')

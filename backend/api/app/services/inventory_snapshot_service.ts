@@ -1,4 +1,4 @@
-﻿import { DateTime } from 'luxon'
+import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import InventorySnapshot from '#models/inventory_snapshot'
@@ -135,6 +135,7 @@ export default class InventorySnapshotService {
 
     const snapshot = await InventorySnapshot.query()
       .where('warehouse_id', warehouseId)
+      .where('snapshot_date', dateString)
       .where('time', request.time ?? InventoryReportTime.CLOSING)
       .orderBy('time', 'desc')
       .firstOrFail()

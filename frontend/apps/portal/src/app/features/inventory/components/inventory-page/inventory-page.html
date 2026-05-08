@@ -18,6 +18,17 @@
     </p-inputgroup>
   </div>
   <div class="inventoryFilters">
+    <p-datepicker
+      [(ngModel)]="selectedDate"
+      (ngModelChange)="onDateChange($event)"
+      [showIcon]="true"
+      dateFormat="yy-mm-dd"
+      placeholder="Select date"
+      [maxDate]="today"
+      styleClass="w-full"
+      [showClear]="true"
+      appendTo="body"
+    />
     <p-select
       [options]="typeOptions"
       [(ngModel)]="selectedMovementType"

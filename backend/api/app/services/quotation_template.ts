@@ -15,7 +15,7 @@ export function generateQuotationHtml(order: CustomerOrder): string {
     ? DateTime.fromISO(order.createdAt.toString()).toFormat('dd-MMM-yy').toUpperCase()
     : DateTime.now().toFormat('dd-MMM-yy').toUpperCase()
 
-  const trackingId = order.trackingId || `SO-${String(order.trackingIdNumber).padStart(6, '0')}`
+  const trackingId = order.trackingId || `ORD-${String(order.trackingIdNumber).padStart(6, '0')}`
 
   const subtotal = Number.parseFloat(order.subtotal || '0')
   const discountTotal = Number.parseFloat(order.discountTotal || '0')

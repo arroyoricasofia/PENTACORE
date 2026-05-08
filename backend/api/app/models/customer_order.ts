@@ -49,7 +49,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
 
   @computed({ serializeAs: 'trackingId' })
   get trackingId(): string {
-    return `SO-${String(this.trackingIdNumber).padStart(6, '0')}`
+    return `ORD-${String(this.trackingIdNumber).padStart(6, '0')}`
   }
 
   @manyToMany(() => Variation, {
