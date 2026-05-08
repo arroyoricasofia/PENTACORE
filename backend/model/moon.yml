@@ -7,6 +7,16 @@ project:
   description: 'LightBGM AI model API service'
 
 tasks:
+  start:
+    command: 'uvicorn'
+    args: 'main:app --reload --port 8000'
+    deps:
+      - venv
+      - install
+    options:
+      runInCI: false
+      cache: false
+
   init:
     command: 'noop'
     deps:

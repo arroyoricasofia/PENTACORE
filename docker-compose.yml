@@ -12,6 +12,16 @@ services:
     depends_on:
       - api
       - store
+      - model
+    restart: unless-stopped
+
+  model:
+    build:
+      context: ./backend/model      # path to your python service
+      dockerfile: Dockerfile
+    expose:
+      - "8000"
+    env_file: .env
     restart: unless-stopped
 
   certbot:
@@ -27,6 +37,7 @@ services:
       -d api.pentacore.app
       -d portal.pentacore.app
       -d internal.pentacore.app
+      -d model.pentacore.app
       --email mjmmacaba@gmail.com
       --agree-tos --non-interactive"
     restart: "no"

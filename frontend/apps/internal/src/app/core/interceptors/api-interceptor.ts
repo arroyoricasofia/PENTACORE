@@ -6,6 +6,13 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req); // already absolute — skip prefixing
   }
 
+  if (req.url.startsWith('model:')) {
+    return next(req.clone({
+      url: `${environment.modelUrl}/${req.url.slice('model:'.length)}`,
+      withCredentials: true
+    }));
+  }
+
   return next(
     req.clone({
       url: `${environment.apiUrl}/${req.url}`,

@@ -42,6 +42,7 @@ export class LoginPage implements OnInit{
 
   loading = signal(false);
   serverError = signal<string | null>(null);
+  oauthError = signal<{ provider: string; message: string } | null>(null);
 
   form: FormGroup<{
     email: FormControl<string>;
@@ -73,6 +74,7 @@ export class LoginPage implements OnInit{
 
     this.loading.set(true);
     this.serverError.set(null);
+    this.oauthError.set(null);
 
     this.auth.login(this.form.getRawValue()).subscribe({
       next: (res) => {
@@ -92,6 +94,16 @@ export class LoginPage implements OnInit{
 
       error: (err) => {
         this.loading.set(false);
+        const code: string | undefined = err.error?.code;
+
+        // Specific handling for OAuth-only accounts
+        if (code === 'E_OAUTH_ACCOUNT') {
+          const provider: string = err.error?.provider ?? 'social';
+          const message: string = err.error?.error ?? 'This account uses social login.';
+          this.oauthError.set({ provider, message });
+          return;
+        }
+
         const serverMessage = err.error?.error || err.error?.message;
         const debugInfo = err.error?.debug;
         const detail =

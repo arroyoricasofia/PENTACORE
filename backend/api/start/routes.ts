@@ -40,6 +40,13 @@ router
   })
   .use(throttle)
 
+// Password reset (public — user has no session yet)
+router
+  .get('/auth/reset-password-email/:email', [controllers.Auth, 'sendResetPasswordEmail'])
+  .use(authThrottle)
+router.get('/auth/validate-reset-token', [controllers.Auth, 'validateResetToken']).use(throttle)
+router.patch('/auth/reset-password', [controllers.Auth, 'resetPassword']).use(authThrottle)
+
 // Webhooks (public)
 
 router

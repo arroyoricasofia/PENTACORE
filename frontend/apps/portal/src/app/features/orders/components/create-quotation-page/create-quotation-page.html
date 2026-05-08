@@ -412,7 +412,7 @@
   [(visible)]="showCreateCustomerDialog" 
   (customerCreated)="onCustomerSelected($event); searchModal.addCreatedCustomer($event)" 
 />
-<app-select-items [visible]="showItemsDialog()" (visibleChange)="showItemsDialog.set($event)" [warehouseId]="form.value.warehouseId" (itemAdded)="onItemAdded($event)" />
+<app-select-items [visible]="showItemsDialog()" (visibleChange)="showItemsDialog.set($event)" [warehouseId]="form.value.warehouseId" (itemsAdded)="onItemsAdded($event)" />
 
 <app-search-guest-customer-modal
   #searchModal

@@ -24,6 +24,94 @@
   flex-direction: column;
 }
 
+/* ── Session Tray ── */
+.session-tray {
+  border-bottom: 1px solid #dbeafe;
+  background: #eff6ff;
+}
+
+.session-tray-header {
+  display: flex;
+  align-items: center;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid #dbeafe;
+}
+
+.session-tray-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1d4ed8;
+
+  i {
+    font-size: 0.85rem;
+  }
+}
+
+.session-tray-list {
+  max-height: 140px;
+  overflow-y: auto;
+  padding: 0.35rem 0;
+}
+
+.session-tray-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 1.25rem;
+  font-size: 0.8rem;
+  color: #1e3a5f;
+  transition: background 0.12s;
+
+  &:hover {
+    background: #dbeafe;
+  }
+
+  .tray-desc {
+    flex: 1;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tray-qty {
+    min-width: 3.5rem;
+    text-align: right;
+    color: #3b82f6;
+    font-weight: 600;
+  }
+
+  .tray-price {
+    min-width: 6rem;
+    text-align: right;
+    font-weight: 700;
+    color: #083d77;
+  }
+
+  .tray-remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.2rem 0.35rem;
+    border-radius: 4px;
+    color: #9ca3af;
+    transition: color 0.15s, background 0.15s;
+    line-height: 1;
+
+    &:hover {
+      color: #dc2626;
+      background: #fee2e2;
+    }
+
+    i {
+      font-size: 0.7rem;
+    }
+  }
+}
+
 /* ── Search ── */
 .modalSearch {
   padding: 1rem 1rem 0;
@@ -37,7 +125,7 @@
 /* ── Table ── */
 .tableWrapper {
   overflow-y: auto;
-  max-height: 380px;
+  max-height: 340px;
   border-top: 1px solid #e5e7eb;
 }
 
@@ -67,9 +155,16 @@
   .tableRow {
     border-bottom: 1px solid #f3f4f6;
     transition: background 0.15s;
+    cursor: pointer;
 
     &:last-child {
       border-bottom: none;
+    }
+
+    &:hover,
+    &:focus {
+      background: #eff6ff;
+      outline: none;
     }
 
     td {
@@ -327,9 +422,9 @@
 /* ── Footer ── */
 .modalFooter {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
-  padding: 1rem 1.25rem;
+  padding: 0.875rem 1.25rem;
   gap: 0.75rem;
   background: #f8fafc;
 }

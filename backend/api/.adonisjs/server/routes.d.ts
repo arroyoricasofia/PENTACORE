@@ -17,6 +17,9 @@ export type ScannedRoutes = {
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.verify_email': { paramsTuple?: []; params?: {} }
     'auth.resend_verification_email': { paramsTuple?: []; params?: {} }
+    'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
+    'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
+    'auth.reset_password': { paramsTuple?: []; params?: {} }
     'xendit_webhooks.receive': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
@@ -281,6 +284,8 @@ export type ScannedRoutes = {
     'event_stream': { paramsTuple?: []; params?: {} }
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.verify_email': { paramsTuple?: []; params?: {} }
+    'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
+    'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
@@ -378,6 +383,8 @@ export type ScannedRoutes = {
     'event_stream': { paramsTuple?: []; params?: {} }
     'auth.status': { paramsTuple?: []; params?: {} }
     'auth.verify_email': { paramsTuple?: []; params?: {} }
+    'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
+    'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
@@ -531,6 +538,7 @@ export type ScannedRoutes = {
     'facebook_pages.store': { paramsTuple?: []; params?: {} }
   }
   PATCH: {
+    'auth.reset_password': { paramsTuple?: []; params?: {} }
     'auth.change_password': { paramsTuple?: []; params?: {} }
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.update_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }

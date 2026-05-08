@@ -404,19 +404,17 @@ export class CreateQuotationPage implements OnInit {
     );
   }
 
-  onItemAdded(item: SelectedItem) {
-    this.items.update(prev => [
-      ...prev,
-      {
-        variationId: item.variationId,
-        qty: item.qty,
-        description: item.description,
-        unit: 'pcs',
-        unitPrice: item.unitPrice,
-        discountPrice: 0,
-        supply: item.supply,
-      },
-    ]);
+  onItemsAdded(items: SelectedItem[]) {
+    const mapped = items.map((item) => ({
+      variationId: item.variationId,
+      qty: item.qty,
+      description: item.description,
+      unit: 'pcs',
+      unitPrice: item.unitPrice,
+      discountPrice: 0,
+      supply: item.supply,
+    }));
+    this.items.update((prev) => [...prev, ...mapped]);
   }
 
   removeItem(index: number) {

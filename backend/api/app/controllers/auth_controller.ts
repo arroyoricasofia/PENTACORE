@@ -82,6 +82,25 @@ export default class AuthController {
     }
 
     try {
+      // Pre-check: detect OAuth-only accounts before verifyCredentials touches the null password column.
+      // verifyCredentials would throw a low-level hashing error for null passwords, so we intercept early.
+      const existingUser = await User.findBy('email', validateRequest.data.email)
+      if (existingUser && existingUser.password === null) {
+        const oauthProvider = await existingUser.related('providers').query().first()
+        if (oauthProvider) {
+          logger.warn('Customer attempted password login on OAuth-only account', {
+            email: validateRequest.data.email,
+            provider: oauthProvider.providerName,
+          })
+          return response.badRequest({
+            message: 'Login failed',
+            error: `This account was created using ${oauthProvider.providerName} login. Please continue with ${oauthProvider.providerName}, or use "Forgot Password" to set a password.`,
+            code: 'E_OAUTH_ACCOUNT',
+            provider: oauthProvider.providerName,
+          })
+        }
+      }
+
       const user = await User.verifyCredentials(
         validateRequest.data.email,
         validateRequest.data.password

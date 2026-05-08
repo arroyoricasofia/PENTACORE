@@ -1,24 +1,35 @@
 import { Component, inject, OnInit } from '@angular/core';
-import {AuthApiService} from '../../services/auth-api';
-import {ActivatedRoute, Router} from '@angular/router';
+import { AuthApiService } from '../../services/auth-api';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { PasswordModule } from 'primeng/password';
+import { Message } from 'primeng/message';
+import { ProgressSpinner } from 'primeng/progressspinner';
+import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-reset-password-page',
-  imports: [],
+  imports: [RouterModule, ButtonModule, PasswordModule, Message, ProgressSpinner, FormsModule],
   templateUrl: './reset-password-page.html',
   styleUrl: './reset-password-page.scss',
 })
-export class ResetPasswordPage implements OnInit  {
+export class ResetPasswordPage implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private authApi = inject(AuthApiService);
   private messageService = inject(MessageService);
+  private titleService = inject(Title);
 
   token = '';
   tokenState: 'validating' | 'valid' | 'invalid' | 'expired' = 'validating';
   isSubmitting = false;
   submitted = false;
+
+  constructor() {
+    this.titleService.setTitle('Reset Password');
+  }
 
   ngOnInit() {
     this.token = this.route.snapshot.queryParamMap.get('token')!;

@@ -1,26 +1,59 @@
 <p-toast />
 <p-dialog
   [(visible)]="visible"
-  (onHide)="visibleChange.emit(false)"
+  (onHide)="close()"
   [modal]="true"
   [closable]="true"
   [draggable]="false"
-  [style]="{ width: '760px' }"
+  [style]="{ width: '820px' }"
   styleClass="selectItemsDialog"
-  header="Search Items"
+  header="Add Items to Quotation"
 >
   <div class="modal-body">
+
+    <!-- ── Session Tray (shown when items are staged) ── -->
+    @if (stagedItems().length > 0) {
+      <div class="session-tray" role="region" aria-label="Staged items">
+        <div class="session-tray-header">
+          <span class="session-tray-title">
+            <i class="pi pi-shopping-cart"></i>
+            Selection&nbsp;&mdash;&nbsp;{{ stagedItems().length }} item{{ stagedItems().length !== 1 ? 's' : '' }} staged
+          </span>
+        </div>
+        <div class="session-tray-list">
+          @for (item of stagedItems(); track $index; let i = $index) {
+            <div class="session-tray-row">
+              <span class="tray-desc">{{ item.description }}</span>
+              <span class="tray-qty">× {{ item.qty }}</span>
+              <span class="tray-price">₱ {{ item.total | number: '1.2-2' }}</span>
+              <button
+                class="tray-remove"
+                type="button"
+                (click)="removeStagedItem(i)"
+                [attr.aria-label]="'Remove ' + item.description"
+              >
+                <i class="pi pi-times"></i>
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ── Search View ── -->
     @if (!selectedInventory) {
       <div class="modalSearch">
         <p-inputgroup styleClass="p-inputtext-sm">
           <p-inputgroup-addon>
             <p-button icon="pi pi-search" variant="text" />
           </p-inputgroup-addon>
-          <input 
-            pInputText 
-            (input)="onSearch($event)" 
-            placeholder="Search items by name or SKU..." 
+          <input
+            #searchInput
+            pInputText
+            (input)="onSearch($event)"
+            placeholder="Search items by name or SKU..."
             class="w-full searchInput"
+            [value]="searchQuery"
           />
         </p-inputgroup>
       </div>
@@ -54,7 +87,14 @@
               </tr>
             } @else {
               @for (inv of searchResults; track inv.id) {
-                <tr class="tableRow cursor-pointer hover:bg-gray-50" (click)="selectResult(inv)">
+                <tr
+                  class="tableRow"
+                  (click)="selectResult(inv)"
+                  (keydown.enter)="selectResult(inv)"
+                  tabindex="0"
+                  role="button"
+                  [attr.aria-label]="'Select ' + inv.variation?.name"
+                >
                   <td class="colProduct">
                     <p class="itemName">{{ inv.variation?.name }}</p>
                     <p class="itemSku">{{ inv.variation?.sku }}</p>
@@ -69,10 +109,12 @@
           </tbody>
         </table>
       </div>
+
     } @else {
-      <!-- Selected Item View -->
+
+      <!-- ── Detail / Configure View ── -->
       <div class="backBtnRow mb-4">
-        <p-button icon="pi pi-arrow-left" label="Back to Search" [text]="true" size="small" (click)="selectedInventory = null"></p-button>
+        <p-button icon="pi pi-arrow-left" label="Back to Search" [text]="true" size="small" (click)="selectedInventory = null" />
       </div>
 
       <div class="product-info-card">
@@ -98,6 +140,9 @@
             class="stock-card usable"
             [class.active]="selectedSupply === SupplyTypeEnum.GOOD"
             tabindex="0"
+            role="radio"
+            [attr.aria-checked]="selectedSupply === SupplyTypeEnum.GOOD"
+            aria-label="Usable stock"
             (click)="selectSupply(SupplyTypeEnum.GOOD)"
             (keydown.enter)="selectSupply(SupplyTypeEnum.GOOD)"
           >
@@ -112,6 +157,9 @@
             class="stock-card semi-damaged"
             [class.active]="selectedSupply === SupplyTypeEnum.SEMI_DAMAGED"
             tabindex="0"
+            role="radio"
+            [attr.aria-checked]="selectedSupply === SupplyTypeEnum.SEMI_DAMAGED"
+            aria-label="Semi-damaged stock"
             (click)="selectSupply(SupplyTypeEnum.SEMI_DAMAGED)"
             (keydown.enter)="selectSupply(SupplyTypeEnum.SEMI_DAMAGED)"
           >
@@ -126,6 +174,9 @@
             class="stock-card damaged"
             [class.active]="selectedSupply === SupplyTypeEnum.DAMAGED"
             tabindex="0"
+            role="radio"
+            [attr.aria-checked]="selectedSupply === SupplyTypeEnum.DAMAGED"
+            aria-label="Damaged stock"
             (click)="selectSupply(SupplyTypeEnum.DAMAGED)"
             (keydown.enter)="selectSupply(SupplyTypeEnum.DAMAGED)"
           >
@@ -170,13 +221,33 @@
         <span class="total-label">Total Amount</span>
         <span class="total-value">₱ {{ total | number: '1.2-2' }}</span>
       </div>
+
     } <!-- End of @else (selectedInventory) -->
   </div>
 
   <ng-template pTemplate="footer">
     <div class="modalFooter">
-      <p-button label="Cancel" [text]="true" (click)="visible = false; visibleChange.emit(false)" />
-      <p-button label="Add Item to Quotation" severity="primary" (click)="addToQuotation()" [disabled]="!selectedInventory || !quantity || quantity <= 0" />
+      <p-button label="Cancel" [text]="true" severity="secondary" (click)="close()" />
+
+      @if (selectedInventory) {
+        <!-- Detail view: only action is adding the item to the staged list -->
+        <p-button
+          label="Add to List"
+          icon="pi pi-plus"
+          severity="primary"
+          [disabled]="!canStage"
+          (click)="stageItem()"
+        />
+      } @else {
+        <!-- Search/list view: confirm all staged items and close -->
+        <p-button
+          [label]="stagedItems().length > 0 ? 'Confirm ' + stagedItems().length + ' Item(s)' : 'Confirm Items'"
+          icon="pi pi-check"
+          severity="primary"
+          [disabled]="stagedItems().length === 0"
+          (click)="finishAndAddAll()"
+        />
+      }
     </div>
   </ng-template>
 </p-dialog>

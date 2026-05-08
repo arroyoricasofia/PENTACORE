@@ -1,5 +1,16 @@
 import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, Input, Output, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  inject,
+  OnInit,
+  ChangeDetectorRef,
+  signal,
+  ElementRef,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -52,19 +63,23 @@ export class SelectItems implements OnInit {
   private inventoryApi = inject(InventoryApiService);
   private cdr = inject(ChangeDetectorRef);
 
+  @ViewChild('searchInput') searchInputRef!: ElementRef<HTMLInputElement>;
+
   ngOnInit(): void {
-    this.searchSubject.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    ).subscribe(query => {
-      this.loadInventory(query);
-    });
+    this.searchSubject
+      .pipe(debounceTime(300), distinctUntilChanged())
+      .subscribe((query) => {
+        this.loadInventory(query);
+      });
   }
 
   @Input() warehouseId: string | null = null;
   private _visible = false;
-  @Input() 
-  get visible() { return this._visible; }
+
+  @Input()
+  get visible() {
+    return this._visible;
+  }
   set visible(val: boolean) {
     this._visible = val;
     if (val) {
@@ -73,25 +88,29 @@ export class SelectItems implements OnInit {
       this.reset();
     }
   }
+
   @Output() visibleChange = new EventEmitter<boolean>();
-  @Output() itemAdded = new EventEmitter<SelectedItem>();
+  /** Emits the full batch of staged items when the user confirms the session. */
+  @Output() itemsAdded = new EventEmitter<SelectedItem[]>();
 
   private messageService = inject(MessageService);
 
   searchQuery = '';
   private searchSubject = new Subject<string>();
-  
+
   searchResults: Inventory[] = [];
   loading = false;
   hasSearched = false;
-  
-  selectedInventory: Inventory | null = null;
 
+  selectedInventory: Inventory | null = null;
   selectedSupply: SupplyType | null = null;
   SupplyTypeEnum = SupplyType;
   quantity: number | null = null;
   price: number | null = null;
   total = 0;
+
+  /** Items accumulated in the current selection session. */
+  readonly stagedItems = signal<SelectedItem[]>([]);
 
   onSearch(event: Event) {
     const target = event.target as HTMLInputElement;
@@ -101,24 +120,31 @@ export class SelectItems implements OnInit {
 
   loadInventory(query = '') {
     this.loading = true;
-    this.inventoryApi.getAll(this.warehouseId, { query, page: 1, page_size: 50, time: InventoryReportTime.END_OF_DAY, include_all: false }).subscribe({
-      next: (res) => {
-        // Use setTimeout to move the update to the next tick, avoiding NG0100
-        setTimeout(() => {
-          this.searchResults = res.data;
-          this.loading = false;
-          this.hasSearched = true;
-          this.cdr.markForCheck();
-        });
-      },
-      error: () => {
-        setTimeout(() => {
-          this.loading = false;
-          this.hasSearched = true;
-          this.cdr.markForCheck();
-        });
-      }
-    });
+    this.inventoryApi
+      .getAll(this.warehouseId, {
+        query,
+        page: 1,
+        page_size: 50,
+        time: InventoryReportTime.END_OF_DAY,
+        include_all: false,
+      })
+      .subscribe({
+        next: (res) => {
+          setTimeout(() => {
+            this.searchResults = res.data;
+            this.loading = false;
+            this.hasSearched = true;
+            this.cdr.markForCheck();
+          });
+        },
+        error: () => {
+          setTimeout(() => {
+            this.loading = false;
+            this.hasSearched = true;
+            this.cdr.markForCheck();
+          });
+        },
+      });
   }
 
   selectResult(inventory: Inventory) {
@@ -132,9 +158,9 @@ export class SelectItems implements OnInit {
   selectSupply(type: SupplyType) {
     this.selectedSupply = type;
     if (type === SupplyType.GOOD && this.selectedInventory?.variation) {
-       this.price = this.selectedInventory.variation.price;
+      this.price = this.selectedInventory.variation.price;
     } else {
-       this.price = null;
+      this.price = null;
     }
     this.calculateTotal();
   }
@@ -143,7 +169,8 @@ export class SelectItems implements OnInit {
     this.total = (this.quantity ?? 0) * (this.price ?? 0);
   }
 
-  addToQuotation() {
+  /** Validates and stages the current item, then returns to the search view. */
+  stageItem() {
     if (!this.selectedInventory) {
       this.messageService.add({
         severity: 'warn',
@@ -172,18 +199,53 @@ export class SelectItems implements OnInit {
       return;
     }
 
-    const supplyLabel = this.selectedSupply === SupplyType.GOOD ? 'Good' :
-                      this.selectedSupply === SupplyType.SEMI_DAMAGED ? 'Semi-Damaged' : 'Damaged';
+    const supplyLabel =
+      this.selectedSupply === SupplyType.GOOD
+        ? 'Good'
+        : this.selectedSupply === SupplyType.SEMI_DAMAGED
+          ? 'Semi-Damaged'
+          : 'Damaged';
 
-    this.itemAdded.emit({
+    const staged: SelectedItem = {
       variationId: this.selectedInventory.variationId,
       description: `${this.selectedInventory.variation?.name} (${supplyLabel})`,
       qty: this.quantity,
       unitPrice: this.price,
       supply: this.selectedSupply,
       total: this.total,
+    };
+
+    this.stagedItems.update((prev) => [...prev, staged]);
+
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Added to Selection',
+      detail: `${this.selectedInventory.variation?.name} has been staged. Search for another item or confirm.`,
+      life: 2500,
     });
 
+    // Return to search view so the user can pick the next item immediately.
+    this.selectedInventory = null;
+    this.selectedSupply = null;
+    this.quantity = null;
+    this.price = null;
+    this.total = 0;
+
+    setTimeout(() => this.searchInputRef?.nativeElement?.focus(), 100);
+  }
+
+  removeStagedItem(index: number) {
+    this.stagedItems.update((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  /** Emits all staged items to the parent and closes the modal. */
+  finishAndAddAll() {
+    if (this.stagedItems().length === 0) return;
+    this.itemsAdded.emit(this.stagedItems());
+    this.close();
+  }
+
+  close() {
     this.visible = false;
     this.visibleChange.emit(false);
     this.reset();
@@ -198,5 +260,16 @@ export class SelectItems implements OnInit {
     this.searchQuery = '';
     this.searchResults = [];
     this.hasSearched = false;
+    this.stagedItems.set([]);
+  }
+
+  get canStage(): boolean {
+    return (
+      !!this.selectedInventory &&
+      !!this.selectedSupply &&
+      !!this.quantity &&
+      (this.quantity ?? 0) > 0 &&
+      this.price !== null
+    );
   }
 }

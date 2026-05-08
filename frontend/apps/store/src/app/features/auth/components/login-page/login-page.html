@@ -16,7 +16,7 @@
         <span>Welcome to PentaCore</span>
       </div>
 
-      <div class="social-stack">
+      <div class="social-stack" [class.social-stack--highlighted]="oauthError()">
         <button pButton class="social-btn-full" (click)="auth.loginWithProvider('facebook')">
           <i class="pi pi-facebook"></i>
           <span>Continue with Facebook</span>
@@ -27,6 +27,17 @@
           <span>Continue with Google</span>
         </button>
       </div>
+
+      @if (oauthError()) {
+        <div class="oauth-error-banner" role="alert">
+          <i class="pi pi-info-circle"></i>
+          <div>
+            <strong>Social account detected</strong>
+            <p>{{ oauthError()!.message }}</p>
+            <a routerLink="/auth/forgot-password" class="oauth-reset-link">Set a password instead →</a>
+          </div>
+        </div>
+      }
 
       <div class="form-stack">
         <form [formGroup]="form" (ngSubmit)="onLogin()">
@@ -75,6 +86,9 @@
             @if (serverError()) {
               <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
             }
+            <div class="forgot-password-link">
+              <a routerLink="/auth/forgot-password">Forgot password?</a>
+            </div>
           </div>
 
           <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()" [disabled]="loading()" />

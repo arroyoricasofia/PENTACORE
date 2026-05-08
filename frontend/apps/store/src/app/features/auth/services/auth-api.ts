@@ -79,9 +79,8 @@ export class AuthApiService {
     return this.http.get<null>(`auth/reset-password-email/${email}`)
   }
 
-  resetPassword(email: string, token: string): Observable<null> {
-    const httpParams = createParams({email: email, token: token});
-    return this.http.patch<null>('auth/reset-password', { params: httpParams })
+  resetPassword(token: string, password: string): Observable<null> {
+    return this.http.patch<null>('auth/reset-password', { token, password });
   }
 
   validateResetToken(token: string): Observable<null> {
