@@ -10,10 +10,14 @@
     </div>
     @if (authService.hasPermission(PermissionAction.ORDER_READ) || authService.hasPermission(PermissionAction.QUOTATION_READ)) {
       <p-button
-        label="Export to CSV"
-        icon="pi pi-download"
+        label="Download PDF"
+        icon="pi pi-file-pdf"
         [outlined]="true"
-        (click)="exportToCsv()"
+        severity="secondary"
+        [loading]="downloadingPdf"
+        (click)="downloadPdf()"
+        id="btn-download-quotation-pdf"
+        aria-label="Download quotation as PDF"
       />
     }
   </div>
@@ -78,7 +82,7 @@
     <div class="info-list">
       <div class="info-row">
         <span class="label">Company Name:</span>
-        <span class="value">{{ order.customer?.email }}</span>
+        <span class="value">{{ order.customer?.customerProfile?.companyName || 'N/A' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Client Name:</span>
@@ -181,13 +185,13 @@
     <p>Please upload the payment proof for this quotation.</p>
     <div class="field">
       <span class="font-semibold block mb-2">Payment Proof Image</span>
-      <p-fileupload 
-        mode="basic" 
-        chooseLabel="Choose Image" 
+      <p-fileupload
+        mode="basic"
+        chooseLabel="Choose Image"
         chooseIcon="pi pi-image"
-        accept="image/*" 
-        [maxFileSize]="5000000" 
-        (onSelect)="onFileSelected($event)" 
+        accept="image/*"
+        [maxFileSize]="5000000"
+        (onSelect)="onFileSelected($event)"
       />
       @if (selectedFile) {
         <div class="mt-2 text-sm text-green-600">

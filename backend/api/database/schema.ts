@@ -556,6 +556,7 @@ export class CustomerOrderSchema extends BaseModel {
     'customerCouponId',
     'couponCode',
     'isDirectCheckout',
+    'pdfPath',
     'createdAt',
     'updatedAt',
     'paymentMethodType',
@@ -598,6 +599,8 @@ export class CustomerOrderSchema extends BaseModel {
   declare couponCode: string | null
   @column()
   declare isDirectCheckout: boolean
+  @column()
+  declare pdfPath: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

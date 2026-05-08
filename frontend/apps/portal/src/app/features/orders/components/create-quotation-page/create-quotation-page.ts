@@ -83,7 +83,7 @@ export class CreateQuotationPage implements OnInit {
   cities = signal<PsgcCityMunicipality[]>([]);
   isLoadingProvinces = signal(false);
   isLoadingCities = signal(false);
-  
+
   socialPlatformOptions = Object.values(SocialPlatform).map(val => ({
     label: val.charAt(0).toUpperCase() + val.slice(1),
     value: val,
@@ -93,11 +93,11 @@ export class CreateQuotationPage implements OnInit {
   getSocialIcon(platform: SocialPlatform): string {
     switch (platform) {
       case SocialPlatform.FACEBOOK: return 'pi-facebook';
-      case SocialPlatform.INSTAGRAM: return 'pi-instagram';
       case SocialPlatform.LINKEDIN: return 'pi-linkedin';
-      case SocialPlatform.TWITTER: return 'pi-twitter-x';
       case SocialPlatform.WHATSAPP: return 'pi-whatsapp';
       case SocialPlatform.TELEGRAM: return 'pi-telegram';
+      case SocialPlatform.VIBER: return 'pi-viber';
+      case SocialPlatform.INSTAGRAM: return 'pi-instagram';
       case SocialPlatform.WEBSITE: return 'pi-globe';
       default: return 'pi-link';
     }

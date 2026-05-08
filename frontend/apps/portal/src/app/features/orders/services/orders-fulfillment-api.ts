@@ -54,7 +54,7 @@ export class OrdersFulfillmentApiService {
           }
         }
 
-        return warehouses.map(w => ({
+        return (warehouses || []).map(w => ({
           ...w,
           address: w.address as PortalAddress | null,
           stockItems: stockMap.get(w.id) || []

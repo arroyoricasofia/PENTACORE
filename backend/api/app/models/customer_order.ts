@@ -36,6 +36,9 @@ export default class CustomerOrder extends CustomerOrderSchema {
   @column()
   declare isDirectCheckout: boolean
 
+  @column()
+  declare pdfPath: string | null
+
   @computed({ serializeAs: 'status' })
   get status(): CustomerOrderStatus | null {
     if (!this.statusHistory || this.statusHistory.length === 0) return null

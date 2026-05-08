@@ -23,6 +23,10 @@ import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/valid
 import { DateTime } from 'luxon'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import puppeteer from 'puppeteer'
+import drive from '@adonisjs/drive/services/main'
+import { buffer as streamToBuffer } from 'node:stream/consumers'
+import { generateQuotationHtml } from '#services/quotation_template'
 
 @inject()
 export class QuotationsService {
@@ -231,6 +235,11 @@ export class QuotationsService {
         })
       }
 
+      // Background PDF pre-generation (fire-and-forget)
+      this.downloadQuotationPdf(order.id).catch((err) => {
+        logger.error('Failed to pre-generate PDF for quotation %s: %o', order.id, err)
+      })
+
       return order
     } catch (error: unknown) {
       const parsedError = toError(error)
@@ -242,6 +251,98 @@ export class QuotationsService {
         request,
       })
       throw error
+    }
+  }
+
+  private isPdfBuffer(value: Buffer): boolean {
+    if (!value.length) return false
+    return value.subarray(0, 4).toString('utf8') === '%PDF'
+  }
+
+  async downloadQuotationPdf(
+    orderId: string
+  ): Promise<{ pdfBuffer: Buffer; quotationName: string }> {
+    logger.info('Processing download request for quotation ID: %s', orderId)
+
+    const order = await CustomerOrder.query()
+      .where('id', orderId)
+      .preload('customer', (q) => {
+        q.preload('customerProfile')
+      })
+      .preload('items', (q) => {
+        q.preload('variation', (v) => {
+          v.preload('product')
+        })
+      })
+      .preload('statusHistory')
+      .firstOrFail()
+
+    const quotationName = order.trackingId || `quotation-${orderId}`
+
+    // 1. Serve existing stored PDF if valid
+    if (order.pdfPath) {
+      try {
+        const exists = await drive.use('fs').exists(order.pdfPath)
+        if (exists) {
+          logger.info('Serving existing PDF from storage for quotation ID: %s', orderId)
+          const pdfStream = await drive.use('fs').getStream(order.pdfPath)
+          const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
+          if (this.isPdfBuffer(pdfBuffer)) {
+            return { pdfBuffer, quotationName }
+          }
+          logger.warn('Stored PDF is invalid/corrupt for quotation ID: %s. Regenerating.', orderId)
+        } else {
+          logger.warn(
+            'PDF path exists in DB but file not found on disk for quotation ID: %s',
+            orderId
+          )
+        }
+      } catch (err) {
+        logger.error('Error reading PDF from storage for quotation ID: %s', orderId, err)
+      }
+    }
+
+    // 2. Generate new PDF
+    logger.info('Generating new PDF for quotation ID: %s', orderId)
+    const pdfBuffer = await this.generateQuotationBuffer(order)
+
+    // 3. Persist to storage
+    try {
+      const fileName = `quotations/pdfs/${quotationName}_${DateTime.now().toMillis()}.pdf`
+      await drive.use('fs').put(fileName, pdfBuffer)
+      order.pdfPath = fileName
+      await order.save()
+      logger.info('Saved generated PDF to storage: %s', fileName)
+    } catch (err) {
+      logger.error('Failed to save generated PDF to storage for quotation ID: %s', orderId, err)
+    }
+
+    return { pdfBuffer, quotationName }
+  }
+
+  private async generateQuotationBuffer(order: CustomerOrder): Promise<Buffer> {
+    const htmlContent = generateQuotationHtml(order)
+
+    const browser = await puppeteer.launch({
+      headless: true,
+      channel: 'chrome',
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    })
+
+    try {
+      const page = await browser.newPage()
+      await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
+
+      const pdfBuffer = await page.pdf({
+        format: 'A4',
+        landscape: false,
+        printBackground: true,
+      })
+
+      logger.info('Successfully generated PDF buffer for quotation ID: %s', order.id)
+      return Buffer.from(pdfBuffer)
+    } finally {
+      await browser.close()
     }
   }
 

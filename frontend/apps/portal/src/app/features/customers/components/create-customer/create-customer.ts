@@ -171,13 +171,7 @@ export class CreateCustomer implements OnInit {
           life: 4000,
         });
 
-        this.customerCreated.emit({
-          id: user.id,
-          firstName: user.firstName || '',
-          lastName: user.lastName || '',
-          email: user.email,
-          contactNo: user.contactNo,
-        });
+        this.customerCreated.emit(user as unknown as GuestCustomerIndexResponse);
 
         this.resetForm();
       },

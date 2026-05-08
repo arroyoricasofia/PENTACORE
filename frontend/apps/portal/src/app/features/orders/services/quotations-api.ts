@@ -32,4 +32,8 @@ export class QuotationsApiService {
     formData.append('proofImage', file);
     return this.http.patch<{ data: CustomerOrder }>(`${this.base}/${id}/confirm`, formData);
   }
+
+  downloadPdf(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/${id}/pdf`, { responseType: 'blob' });
+  }
 }

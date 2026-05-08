@@ -138,7 +138,7 @@ export class FulfillmentMethodModal implements OnChanges {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    const variationIds = this.items.map(item => item.variationId);
+    const variationIds = (this.items || []).map(item => item.variationId);
 
     this.fulfillmentApi.getWarehousesWithStock(variationIds).subscribe({
       next: (res) => {
@@ -262,8 +262,7 @@ export class FulfillmentMethodModal implements OnChanges {
     let hasNotCarried = false;
     let hasOutOfStock = false;
 
-    // Determine state for each item
-    this.items.forEach(item => {
+    (this.items || []).forEach(item => {
       const stock = warehouse.stockItems.find(s => Number(s.variationId) === Number(item.variationId));
       const requested = item.qty || 0;
       
@@ -323,7 +322,7 @@ export class FulfillmentMethodModal implements OnChanges {
   }
 
   getStockItems(warehouse: WarehouseWithStock) {
-    return this.items.map(item => {
+    return (this.items || []).map(item => {
       const stock = warehouse.stockItems.find(s => Number(s.variationId) === Number(item.variationId));
       const requestedQty = item.qty || 0;
 

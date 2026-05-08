@@ -92,4 +92,29 @@ export default class QuotationsController {
     logger.trace('QuotationsController confirm succeeded', { orderId: order.id })
     return response.ok({ data: order })
   }
+
+  async downloadPdf({ logger, params, response, bouncer }: HttpContext) {
+    logger.trace('QuotationsController downloadPdf called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_READ)
+    const validateId = UuidSchema.safeParse(params)
+
+    if (!validateId.success) {
+      return response.badRequest(validateId.error)
+    }
+
+    const { pdfBuffer, quotationName } = await this.quotations.downloadQuotationPdf(
+      validateId.data.id
+    )
+
+    logger.trace('QuotationsController downloadPdf serving PDF', {
+      quotationName,
+      bytes: pdfBuffer.length,
+    })
+
+    response.header('Content-Type', 'application/pdf')
+    response.header('Content-Disposition', `attachment; filename="${quotationName}.pdf"`)
+    response.header('Content-Length', String(pdfBuffer.length))
+    response.header('Cache-Control', 'no-store')
+    return response.send(pdfBuffer)
+  }
 }

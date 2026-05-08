@@ -6,7 +6,7 @@
   .p-dialog-header {
     padding: 1.5rem 1.5rem 1rem;
     border-bottom: 1px solid #f1f5f9;
-    
+
     .p-dialog-title {
       font-size: 1.25rem;
       font-weight: 600;
@@ -17,8 +17,10 @@
   .modal-body {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem; 
-    .method-tabs {
+    gap: 1.25rem;
+  }
+
+  .method-tabs {
       display: flex;
       margin-bottom: 0.5rem;
 
@@ -87,6 +89,26 @@
     }
 
     // ── Selection List ────────────────────────
+    .warehouse-scroll {
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 0.5rem;
+
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+      &::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      &::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+      }
+      &::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+    }
+
     .selection-list {
       display: flex;
       flex-direction: column;
@@ -97,7 +119,7 @@
     .selection-card,
     .address-card {
       display: flex;
-      flex-direction: row; 
+      flex-direction: row;
       align-items: flex-start;
       gap: 1.25rem;
       padding: 1rem;
@@ -126,7 +148,7 @@
         cursor: not-allowed;
         background: #f1f5f9;
         border-color: #e2e8f0;
-        
+
         &:hover {
           transform: none;
           box-shadow: none;
@@ -140,7 +162,7 @@
 
     .card-radio {
       flex-shrink: 0;
-      padding-top: 0.25rem; 
+      padding-top: 0.25rem;
 
       .p-radiobutton .p-radiobutton-box {
         border-width: 2px;
@@ -179,7 +201,7 @@
         display: flex;
         align-items: center;
         gap: 0.4rem;
-        
+
         &::before {
           content: '\e966'; // pi-map-marker
           font-family: 'primeicons';
@@ -310,26 +332,25 @@
       }
     }
 
-    .empty-state {
-      text-align: center;
-      padding: 3rem 1.5rem;
-      background: #ffffff;
-      border-radius: 12px;
-      border: 2px dashed #e2e8f0;
-      color: #94a3b8;
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    background: #ffffff;
+    border-radius: 12px;
+    border: 2px dashed #e2e8f0;
+    color: #94a3b8;
 
-      .pi {
-        font-size: 2.5rem;
-        display: block;
-        margin-bottom: 1rem;
-        opacity: 0.2;
-      }
+    .pi {
+      font-size: 2.5rem;
+      display: block;
+      margin-bottom: 1rem;
+      opacity: 0.2;
+    }
 
-      p {
-        font-size: 0.95rem;
-        font-weight: 500;
-        margin: 0;
-      }
+    p {
+      font-size: 0.95rem;
+      font-weight: 500;
+      margin: 0;
     }
   }
 

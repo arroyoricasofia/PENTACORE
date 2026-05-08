@@ -102,7 +102,7 @@ export class CustomerOrdersService {
         })
       })
       .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
-      .preload('customer')
+      .preload('customer', (q) => q.preload('customerProfile'))
       .orderBy('created_at', 'desc')
 
     if (request.userId) {
@@ -645,7 +645,7 @@ export class CustomerOrdersService {
         .preload('warehouse')
         .preload('customerCoupon')
         .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
-        .preload('customer')
+        .preload('customer', (q) => q.preload('customerProfile'))
         .preload('items', (itemsQuery) => {
           itemsQuery.preload('variation', (variationQuery) => {
             variationQuery.preload('image')

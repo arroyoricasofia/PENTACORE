@@ -44,8 +44,12 @@ export class WarehouseApiService {
 
   getForFulfillment(): Observable<Warehouse[]> {
     return this.http
-      .get<{ data: Warehouse[] }>(`${this.base}/for-fulfillment`)
-      .pipe(map((res) => res.data));
+      .get<WarehouseListResponse>(`${this.base}/for-fulfillment`)
+      .pipe(map((res) => {
+        if (Array.isArray(res)) return res;
+        if (res && 'data' in res && Array.isArray(res.data)) return res.data;
+        return [];
+      }));
   }
 
   getById(id: string): Observable<{ warehouse: Warehouse; staff: User[] }> {

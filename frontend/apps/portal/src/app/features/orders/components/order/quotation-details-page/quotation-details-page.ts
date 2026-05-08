@@ -76,6 +76,7 @@ export class QuotationDetailsPage implements OnInit {
   Number = Number;
 
   items: MappedOrderItem[] = [];
+  downloadingPdf = false;
 
   getStatusClass(status: string): string {
     switch (status) {
@@ -172,6 +173,36 @@ export class QuotationDetailsPage implements OnInit {
 
   exportToCsv(): void {
     alert('Exporting order details to CSV...');
+  }
+
+  downloadPdf(): void {
+    if (!this.orderId) return;
+
+    this.downloadingPdf = true;
+    this.quotationsApi.downloadPdf(this.orderId).subscribe({
+      next: (blob) => {
+        const trackingId = this.order?.trackingId || this.orderId || 'quotation';
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `${trackingId}.pdf`;
+        anchor.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+        this.downloadingPdf = false;
+      },
+      error: (err) => {
+        console.error('Failed to download quotation PDF', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Download Failed',
+          detail: 'Could not download the quotation PDF. Please try again.',
+        });
+        this.downloadingPdf = false;
+      },
+    });
   }
 
   cancelOrder(): void {
