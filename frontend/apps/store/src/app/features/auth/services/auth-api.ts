@@ -76,7 +76,8 @@ export class AuthApiService {
   }
 
   sendResetPasswordEmail(email: string): Observable<null> {
-    return this.http.get<null>(`auth/reset-password-email/${email}`)
+    const httpParams = createParams({ frontendUrl: window.location.origin });
+    return this.http.get<null>(`auth/reset-password-email/${email}`, { params: httpParams });
   }
 
   resetPassword(token: string, password: string): Observable<null> {

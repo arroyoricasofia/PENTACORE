@@ -228,8 +228,13 @@ export class AuthService {
     }
   }
 
-  async sendResetPasswordEmail(email: string) {
-    const user = await User.findByOrFail('email', email)
+  async sendResetPasswordEmail(email: string, frontendUrl?: string) {
+    const user = await User.findBy('email', email)
+
+    if (!user) {
+      logger.info('Password reset requested for non-existent email', { email })
+      return // Silently succeed to prevent email enumeration
+    }
 
     const token = string.generateRandom(64)
     const expiresAt = DateTime.now().plus({ hours: 1 })
@@ -238,7 +243,7 @@ export class AuthService {
     user.passwordResetTokenExpiresAt = expiresAt
     await user.save()
 
-    const resetUrl = `${env.get('FRONTEND_URL')}/reset-password?token=${token}`
+    const resetUrl = `${frontendUrl || env.get('FRONTEND_URL')}/auth/reset-password?token=${token}`
 
     await mail.send((message) => {
       message

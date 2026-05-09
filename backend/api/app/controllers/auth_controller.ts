@@ -459,7 +459,7 @@ export default class AuthController {
     }
   }
 
-  async sendResetPasswordEmail({ logger, params, response }: HttpContext) {
+  async sendResetPasswordEmail({ logger, params, request, response }: HttpContext) {
     logger.info('Sending change password email to user', params.email)
     const validateEmail = z.email().safeParse(params.email)
 
@@ -471,7 +471,8 @@ export default class AuthController {
       })
     }
 
-    await this.users.sendResetPasswordEmail(validateEmail.data)
+    const frontendUrl = (request.input('frontendUrl') as string) || undefined
+    await this.users.sendResetPasswordEmail(validateEmail.data, frontendUrl)
     logger.info('Successfully sent change password email to user', validateEmail.data)
     return response.noContent()
   }
