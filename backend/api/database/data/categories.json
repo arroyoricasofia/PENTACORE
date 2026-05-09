@@ -106,6 +106,7 @@
   {
     "name": "Edgeband",
     "measurement": "meters",
+    "increment": 10,
     "subCategories": [{ "name": "PVC" }, { "name": "PETG" }, { "name": "HPL" }, { "name": "UV" }],
     "attributes": [
       {

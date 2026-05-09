@@ -12,7 +12,11 @@ export default class CategorySeeder extends BaseSeeder {
     for (const cat of categoriesData) {
       const category = await Category.updateOrCreate(
         { name: cat.name },
-        { name: cat.name, measurement: cat.measurement as ProductUnit }
+        {
+          name: cat.name,
+          measurement: cat.measurement as ProductUnit,
+          increment: (cat as { increment?: number }).increment ?? null,
+        }
       )
 
       // Seed SubCategories
