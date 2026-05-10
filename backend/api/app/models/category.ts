@@ -32,7 +32,7 @@ export default class Category extends BaseModel {
   declare path: string
 
   @column()
-  declare increment: number | null
+  declare increment: number
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime

@@ -15,7 +15,7 @@ export default class CategorySeeder extends BaseSeeder {
         {
           name: cat.name,
           measurement: cat.measurement as ProductUnit,
-          increment: (cat as { increment?: number }).increment ?? null,
+          increment: (cat as { increment?: number }).increment ?? 1,
         }
       )
 

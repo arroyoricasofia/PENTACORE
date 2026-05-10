@@ -309,7 +309,7 @@ export class CategorySchema extends BaseModel {
   @column()
   declare path: string | null
   @column()
-  declare increment: number | null
+  declare increment: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
