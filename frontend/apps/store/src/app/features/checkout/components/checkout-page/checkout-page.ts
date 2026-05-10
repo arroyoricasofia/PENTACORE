@@ -18,7 +18,7 @@ import { SelectModule } from 'primeng/select';
 import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { Address, CustomerOrder, CustomerCouponWithDetails, CustomerOrderStatus, DeliveryMethod, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, VirtualAccountChannelCode, Warehouse, WarehouseItemStatus } from '@pentacore/models';
+import { Address, CustomerOrder, CustomerCouponWithDetails, CustomerOrderStatus, DeliveryMethod, DirectDebitChannelCode, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, Warehouse, WarehouseItemStatus } from '@pentacore/models';
 import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
@@ -29,6 +29,7 @@ export interface XenditPaymentChannel {
   type: PaymentMethodType;
   icon: string;
   maxLimit?: number;
+  minLimit?: number;
 }
 
 export interface UserInfo {
@@ -158,6 +159,19 @@ export class CheckoutPage implements OnInit {
       }
     });
   }
+
+  isPaymentCode = computed(() => {
+    const url = this.lastOrder()?.paymentUrl || this.lastOrder()?.payment_url;
+    return url?.startsWith('CODE:');
+  });
+
+  paymentCode = computed(() => {
+    const url = this.lastOrder()?.paymentUrl || this.lastOrder()?.payment_url;
+    if (url?.startsWith('CODE:')) {
+      return url.substring(5);
+    }
+    return null;
+  });
 
   protected cartStore = inject(CartStore);
   protected checkoutStore = inject(CheckoutStore);
@@ -355,6 +369,9 @@ export class CheckoutPage implements OnInit {
       if (channel.type === PaymentMethodType.PENTACORE_WALLET) {
         return 'Insufficient wallet balance for this purchase.';
       }
+      if (channel.minLimit && this.total() < channel.minLimit) {
+        return `Order amount must be at least ₱${channel.minLimit.toFixed(2)} for this method.`;
+      }
       return 'Payment amount exceeds maximum limit for this channel.';
     }
     return null;
@@ -390,25 +407,19 @@ export class CheckoutPage implements OnInit {
       type: PaymentMethodType.OVER_THE_COUNTER,
       icon: 'pi pi-building',
       channels: [
-        { label: '7-Eleven', code: OverTheCounterChannelCode.SEVEN_ELEVEN, type: PaymentMethodType.OVER_THE_COUNTER, icon: '7eleven', maxLimit: 50000 },
-        { label: 'Cebuana', code: OverTheCounterChannelCode.CEBUANA, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'cebuana', maxLimit: 30000 },
-        { label: 'Palawan', code: OverTheCounterChannelCode.PALAWAN, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'palawan', maxLimit: 20000 },
-        { label: 'MLhuillier', code: OverTheCounterChannelCode.MLHUILLIER, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'mlhuillier', maxLimit: 150000 },
-        { label: 'ECPay', code: OverTheCounterChannelCode.ECPAY, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'ecpay', maxLimit: 50000 },
-        { label: 'LBC', code: OverTheCounterChannelCode.LBC, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'lbc', maxLimit: 300000 },
+        { label: '7-Eleven', code: OverTheCounterChannelCode.SEVEN_ELEVEN, type: PaymentMethodType.OVER_THE_COUNTER, icon: '7eleven', maxLimit: 50000, minLimit: 50 },
+        { label: 'Cebuana', code: OverTheCounterChannelCode.CEBUANA, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'cebuana', maxLimit: 30000, minLimit: 50 },
+        { label: 'LBC', code: OverTheCounterChannelCode.LBC, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'lbc', maxLimit: 300000, minLimit: 50 },
       ]
     },
     {
       label: 'Bank Transfer',
-      type: PaymentMethodType.VIRTUAL_ACCOUNT,
+      type: PaymentMethodType.DIRECT_DEBIT,
       icon: 'pi pi-building-columns',
       channels: [
-        { label: 'BDO', code: VirtualAccountChannelCode.BDO, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'bdo' },
-        { label: 'BPI', code: VirtualAccountChannelCode.BPI, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'bpi' },
-        { label: 'UnionBank', code: VirtualAccountChannelCode.UNIONBANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'unionbank' },
-        { label: 'Metrobank', code: VirtualAccountChannelCode.METROBANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'metrobank' },
-        { label: 'RCBC', code: VirtualAccountChannelCode.RCBC, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'rcbc' },
-        { label: 'Security Bank', code: VirtualAccountChannelCode.SECURITY_BANK, type: PaymentMethodType.VIRTUAL_ACCOUNT, icon: 'security_bank' },
+        { label: 'BPI', code: DirectDebitChannelCode.BPI, type: PaymentMethodType.DIRECT_DEBIT, icon: 'bpi', minLimit: 50 },
+        { label: 'UnionBank', code: DirectDebitChannelCode.UNIONBANK, type: PaymentMethodType.DIRECT_DEBIT, icon: 'unionbank', minLimit: 50 },
+        { label: 'RCBC', code: DirectDebitChannelCode.RCBC, type: PaymentMethodType.DIRECT_DEBIT, icon: 'rcbc', minLimit: 50 },
       ]
     },
     {
@@ -617,6 +628,14 @@ export class CheckoutPage implements OnInit {
     this.location.back();
   }
 
+  openInstructions() {
+    const order = this.lastOrder();
+    const url = order?.paymentUrl || order?.payment_url;
+    if (url && isPlatformBrowser(this.platformId)) {
+      window.open(url, '_blank');
+    }
+  }
+
   onChangeFulfillment() {
     this.showFulfillmentDialog.set(true);
   }
@@ -795,22 +814,28 @@ export class CheckoutPage implements OnInit {
   }
 
   isChannelDisabled(ch: XenditPaymentChannel): boolean {
-    // Wallet: disabled if balance is insufficient
     if (ch.type === PaymentMethodType.PENTACORE_WALLET) {
       return this.total() > this.walletBalance();
     }
-    if (!ch.maxLimit) return false;
-    return this.total() > ch.maxLimit;
+    const total = this.total();
+    if (ch.minLimit && total < ch.minLimit) return true;
+    if (ch.maxLimit && total > ch.maxLimit) return true;
+    return false;
   }
 
   getChannelTooltip(ch: XenditPaymentChannel): string {
-    if (ch.type === PaymentMethodType.PENTACORE_WALLET && this.isChannelDisabled(ch)) {
-      return `Insufficient wallet balance. You have ₱${this.walletBalance().toLocaleString()} but the total is ₱${this.total().toLocaleString()}.`;
+    if (ch.type === PaymentMethodType.PENTACORE_WALLET) {
+      if (this.total() > this.walletBalance()) return 'Insufficient wallet balance.';
+      return 'Use your available balance.';
     }
-    if (this.isChannelDisabled(ch)) {
-        return `This method supports up to ₱${(ch.maxLimit || 0).toLocaleString()}. Your total is ₱${this.total().toLocaleString()}.`;
+    const total = this.total();
+    if (ch.minLimit && total < ch.minLimit) {
+      return `Minimum order of ₱${ch.minLimit.toFixed(2)} required.`;
     }
-    return '';
+    if (ch.maxLimit && total > ch.maxLimit) {
+      return `Maximum limit of ₱${ch.maxLimit.toLocaleString()} reached.`;
+    }
+    return `Pay via ${ch.label}`;
   }
 
   resetCheckoutStatus() {
@@ -1125,8 +1150,13 @@ export class CheckoutPage implements OnInit {
       next: (response) => {
         const order = this.extractOrderPayload(response);
         this.lastOrder.set(order);
-        if (order && this.isOrderPaymentConfirmed(order)) {
-          // Payment confirmed by backend — only now show the success screen.
+
+        const isDeferred =
+          order?.paymentMethodType === PaymentMethodType.OVER_THE_COUNTER ||
+          order?.paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT;
+
+        if (order && (this.isOrderPaymentConfirmed(order) || isDeferred)) {
+          // Payment confirmed by backend OR it's a deferred method (OTC/VA)
           if (this.authService.isLoggedIn()) {
             this.cartStore.loadItems();
           }

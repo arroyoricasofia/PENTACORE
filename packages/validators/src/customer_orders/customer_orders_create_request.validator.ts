@@ -18,13 +18,13 @@ export const CustomerOrderCreateRequestSchema = z.object({
   billingAddress: z.string().optional(),
   customerEmail: z.preprocess((val) => (val === '' ? undefined : val), z.string().email().optional()),
   customerPhone: z.preprocess((val) => (val === '' ? undefined : val), z.string().optional()),
-  shippingMethod: z.enum(DeliveryMethod),
+  shippingMethod: z.nativeEnum(DeliveryMethod),
   customerCouponId: z.coerce.number().positive().optional(),
   items: z.array(z.object({
     variationId: z.coerce.number().positive(),
     quantity: z.coerce.number().positive()
   })).min(1),
-  paymentMethodType: z.enum(PaymentMethodType).optional(),
+  paymentMethodType: z.nativeEnum(PaymentMethodType).optional(),
   channelCode: z.string().optional(),
   isDirectCheckout: z.boolean().optional(),
 }).refine(

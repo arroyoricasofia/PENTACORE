@@ -8,6 +8,7 @@ export interface CustomerOrderResponse {
   id: string;
   trackingId?: string;
   paymentUrl?: string | null;
+  payment_url?: string | null;
   totalAmount?: string;
   shippingMethod?: string;
 }

@@ -46,7 +46,34 @@
           </p-button>
         }
       </div>
+
     </div>
+
+    @if (isPendingPayment) {
+      <div class="pending-payment-banner mb-4" role="alert">
+        <div class="banner-content">
+          <i class="pi pi-clock"></i>
+          <div class="banner-text">
+            <strong>Payment Pending</strong>
+            <span>This order is awaiting payment. Complete your payment to proceed.</span>
+            @if (isPaymentCode) {
+              <div class="mt-2 text-xl font-bold tracking-widest">{{ paymentCode }}</div>
+              <div class="text-sm opacity-80">Please present this code to the cashier.</div>
+            }
+          </div>
+        </div>
+        @if (showPayNow) {
+          <p-button
+            label="Pay Now"
+            icon="pi pi-external-link"
+            severity="warn"
+            [rounded]="true"
+            (onClick)="openPaymentUrl()"
+            aria-label="Open payment page in a new tab"
+          />
+        }
+      </div>
+    }
 
     @for (item of order.items; track item.id) {
       <div class="info-card product-card">
@@ -91,7 +118,7 @@
 
       <div class="info-group">
         <h3>Mode of Payment</h3>
-        <p>{{ order.shippingMethod || 'Standard Payment' }}</p>
+        <p>{{ paymentChannelLabel }}</p>
       </div>
 
       <div class="info-group">
@@ -144,7 +171,7 @@
           <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
         </div>
 
-        <p class="paid-by">{{ order.shippingMethod }}</p>
+        <p class="paid-by">{{ paymentChannelLabel }}</p>
       </div>
     </div>
   } @else {

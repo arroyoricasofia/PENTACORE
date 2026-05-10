@@ -1,6 +1,6 @@
 export enum DirectDebitChannelCode {
-  BDO = 'BDO',
+  BDO = 'BDO_EPAY',
   BPI = 'BPI',
-  UNIONBANK = 'UNIONBANK',
+  UNIONBANK = 'UBP',
   RCBC = 'RCBC',
 }

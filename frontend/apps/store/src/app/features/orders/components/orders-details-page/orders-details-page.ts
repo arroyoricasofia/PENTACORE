@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { Component, inject, OnInit, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -26,6 +26,7 @@ export class OrdersDetailsPage implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
+  private platformId = inject(PLATFORM_ID);
 
   order: CustomerOrder | null = null;
   loading = true;
@@ -175,5 +176,70 @@ export class OrdersDetailsPage implements OnInit {
       const price = item.variation?.price || 0;
       return acc + (price * item.quantity);
     }, 0);
+  }
+
+  get isPendingPayment(): boolean {
+    return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT;
+  }
+
+  get showPayNow(): boolean {
+    return this.isPendingPayment && !!this.order?.paymentUrl && !this.isPaymentCode;
+  }
+
+  get isPaymentCode(): boolean {
+    return !!this.order?.paymentUrl?.startsWith('CODE:');
+  }
+
+  get paymentCode(): string | null {
+    if (this.isPaymentCode) {
+      return this.order!.paymentUrl!.substring(5);
+    }
+    return null;
+  }
+
+  get paymentChannelLabel(): string {
+    if (!this.order) return 'Standard Payment';
+    const type = this.order.paymentMethodType;
+    const channel = this.order.channelCode;
+
+    if (type === 'PENTACORE_WALLET') return 'PentaCore Wallet';
+
+    const channelLabels: Record<string, string> = {
+      'GCASH': 'GCash',
+      'MAYA': 'Maya',
+      'GRABPAY': 'GrabPay',
+      'SHOPEEPAY': 'ShopeePay',
+      '7ELEVEN': '7-Eleven',
+      'CEBUANA': 'Cebuana',
+      'LBC': 'LBC',
+      'PALAWAN': 'Palawan',
+      'MLHUILLIER': 'MLhuillier',
+      'ECPAY': 'ECPay',
+      'BPI': 'BPI',
+      'BDO': 'BDO',
+      'UNIONBANK': 'UnionBank',
+      'RCBC': 'RCBC',
+      'METROBANK': 'Metrobank',
+    };
+
+    const typeLabels: Record<string, string> = {
+      'EWALLET': 'E-Wallet',
+      'OVER_THE_COUNTER': 'Over-the-Counter',
+      'DIRECT_DEBIT': 'Bank Transfer',
+      'VIRTUAL_ACCOUNT': 'Bank Transfer',
+      'CARD': 'Credit/Debit Card',
+      'QR_CODE': 'QR Code',
+    };
+
+    const channelName = channel ? channelLabels[channel] || channel : null;
+    const typeName = type ? typeLabels[type] || type : 'Payment';
+
+    return channelName ? `${channelName} (${typeName})` : typeName;
+  }
+
+  openPaymentUrl(): void {
+    if (this.order?.paymentUrl && isPlatformBrowser(this.platformId)) {
+      window.open(this.order.paymentUrl, '_blank', 'noopener,noreferrer');
+    }
   }
 }

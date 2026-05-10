@@ -21,19 +21,19 @@ export default class CustomerOrder extends CustomerOrderSchema {
     }
   }
 
-  @column()
+  @column({ serializeAs: 'paymentMethodType' })
   declare paymentMethodType: string | null
 
-  @column()
+  @column({ serializeAs: 'channelCode' })
   declare channelCode: string | null
 
-  @column()
+  @column({ serializeAs: 'xenditId' })
   declare xenditId: string | null
 
-  @column()
+  @column({ serializeAs: 'paymentUrl' })
   declare paymentUrl: string | null
 
-  @column()
+  @column({ serializeAs: 'isDirectCheckout' })
   declare isDirectCheckout: boolean
 
   @column()

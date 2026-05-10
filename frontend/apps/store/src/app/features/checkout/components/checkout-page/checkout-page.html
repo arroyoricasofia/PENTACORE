@@ -461,7 +461,11 @@
         </div>
         <h1 class="status-title">Order Successful!</h1>
         <p class="status-message">
-          Thank you for shopping with us. Your order has been placed and is now being processed.
+          @if (isPaymentCode()) {
+            Thank you for shopping with us. Your order has been placed! <strong>Please complete your payment using the code below</strong> to start processing.
+          } @else {
+            Thank you for shopping with us. Your order has been placed and is now being processed.
+          }
         </p>
 
         <div class="order-summary-box">
@@ -480,6 +484,25 @@
             </div>
           }
         </div>
+
+        @if (lastOrder()?.paymentUrl || $any(lastOrder())?.payment_url) {
+          <div class="instructions-box mt-3 p-3 border-round surface-100 text-center">
+            @if (isPaymentCode()) {
+              <p class="text-sm mb-2 font-medium">Please pay using this code:</p>
+              <div class="text-2xl font-bold text-primary mb-2 tracking-widest">{{ paymentCode() }}</div>
+            } @else {
+              <p class="text-sm mb-2 font-medium">To complete your payment, please follow the instructions below:</p>
+              <p-button
+                label="View Payment Instructions"
+                icon="pi pi-external-link"
+                [text]="false"
+                [rounded]="true"
+                severity="info"
+                (click)="openInstructions()"
+              />
+            }
+          </div>
+        }
 
         <div class="status-actions">
           <p-button

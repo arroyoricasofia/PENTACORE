@@ -185,4 +185,20 @@ export class PaymentsService {
 
     return result
   }
+
+  async getPaymentRequest(paymentRequestId: string) {
+    const { PaymentRequest } = xenditClient
+    try {
+      const result = await PaymentRequest.getPaymentRequestByID({
+        paymentRequestId: paymentRequestId,
+      })
+      return result
+    } catch (error) {
+      paymentLogger.error(
+        { error, paymentRequestId },
+        'Failed to fetch payment request from Xendit'
+      )
+      return null
+    }
+  }
 }

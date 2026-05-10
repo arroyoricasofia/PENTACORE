@@ -420,10 +420,10 @@ export const CheckoutStore = signalStore(
                             patchState(store, { isSubmitting: false, error: null });
                             // If Xendit returned a payment URL, redirect the browser to the payment gateway.
                             const order = extractOrderResponse(res);
-                            const paymentUrl = order?.paymentUrl;
-                            if (paymentUrl && isPlatformBrowser(platformId)) {
+                            const paymentUrl = order?.paymentUrl || order?.payment_url;
+                            if (paymentUrl && !paymentUrl.startsWith('CODE:') && isPlatformBrowser(platformId)) {
                                 window.location.href = paymentUrl;
-                            } else if (!paymentUrl) {
+                            } else {
                                 router.navigate(['/checkout'], { queryParams: { status: 'success', orderId: order.id } });
                             }
                         },

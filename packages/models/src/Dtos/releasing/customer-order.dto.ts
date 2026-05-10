@@ -31,4 +31,8 @@ export interface CustomerOrder {
     releaseForms: ReleaseForm[] | null
     queue: WarehouseReleaseQueueDto[] | null
     paymentApprovals?: { status: string; createdAt: string; metadata?: any }[] | null
+    paymentUrl?: string | null
+    payment_url?: string | null
+    paymentMethodType?: string | null
+    channelCode?: string | null
 }

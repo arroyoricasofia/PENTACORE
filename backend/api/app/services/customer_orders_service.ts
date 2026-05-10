@@ -9,6 +9,7 @@ import Coupon from '#models/coupon'
 import Variation from '#models/variation'
 import StocksService from '#services/stocks_service'
 import FulfillmentService from '#services/fulfillment_service'
+import PaymentApprovalsService from '#services/payment_approvals_service'
 import { PaymentsService } from '#services/payments_service'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
 import Warehouse from '#models/warehouse'
@@ -38,6 +39,7 @@ import {
   CustomerOrderUpdateRequest,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
+const paymentLogger = logger.use('payments')
 import User from '#models/user'
 import env from '#start/env'
 import AuditService from '#services/audit_service'
@@ -50,7 +52,8 @@ export class CustomerOrdersService {
     protected fulfillment: FulfillmentService,
     protected payments: PaymentsService,
     protected cartItems: CustomerCartItemsService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected paymentApprovals: PaymentApprovalsService
   ) {}
 
   private readonly paymentApprovalRequiredStatuses: ReadonlySet<CustomerOrderStatus> = new Set([
@@ -438,6 +441,8 @@ export class CustomerOrdersService {
             type: PaymentMethodType.OVER_THE_COUNTER,
             reusability: PaymentMethodReusability.ONE_TIME_USE,
             overTheCounter: {
+              amount: totalAmount,
+              customerName: customerDisplayName,
               channelCode: data.channelCode as OverTheCounterChannelCode,
               channelProperties: {
                 customerName: customerDisplayName,
@@ -507,22 +512,59 @@ export class CustomerOrdersService {
         // Robustly extract the payment/redirect URL from the Xendit response.
         // Xendit returns different structures depending on the channel:
         //  - E-Wallets & Direct Debit: an `actions` array with REDIRECT_CUSTOMER or AUTH
-        //  - Virtual Accounts & OTC: a `actions` array with PRESENT_TO_CUSTOMER, or
-        //    a hosted instructions page URL
+        //  - Virtual Accounts & OTC: an `actions` array with PRESENT_TO_CUSTOMER
+        //  - All types may include a top-level `checkout_url` for a hosted payment page
+        //
+        // IMPORTANT: payment_code (OTC) and account_number (VA) are NOT navigable
+        // URLs — they should never be stored in paymentUrl. Only actual HTTP(S) URLs
+        // should be stored so the frontend can redirect or open them.
         const xenditAny = xenditResult as any
+
+        logger.info('Raw Xendit response fields for URL extraction', {
+          orderId: createdOrder.id,
+          hasActions: Boolean(xenditAny.actions),
+          actionsCount: xenditAny.actions?.length ?? 0,
+          actions: xenditAny.actions?.map((a: any) => ({
+            action: a.action,
+            urlType: typeof a.url,
+          })),
+          hasCheckoutUrl: Boolean(xenditAny.checkout_url),
+          checkoutUrl: xenditAny.checkout_url ?? null,
+          paymentMethodType,
+        })
+
+        const actions = xenditAny.actions ?? xenditAny.Actions ?? []
         const actionUrl: string | null =
-          xenditAny.actions?.find((a: any) => a.action === 'REDIRECT_CUSTOMER')?.url ??
-          xenditAny.actions?.find((a: any) => a.action === 'AUTH')?.url ??
-          xenditAny.actions?.find((a: any) => typeof a.url === 'string')?.url ??
+          actions.find((a: any) => a.action === 'REDIRECT_CUSTOMER')?.url ??
+          actions.find((a: any) => a.action === 'AUTH')?.url ??
+          actions.find((a: any) => a.action === 'PRESENT_TO_CUSTOMER')?.url ??
+          actions.find((a: any) => typeof a.url === 'string')?.url ??
           null
 
-        const channelCheckoutUrl: string | null =
+        const checkoutUrlRaw = xenditAny.checkoutUrl ?? xenditAny.checkout_url ?? null
+
+        const ewalletDesktopUrl: string | null =
+          xenditAny.paymentMethod?.ewallet?.channelProperties?.desktopWebCheckoutUrl ??
           xenditAny.payment_method?.ewallet?.channel_properties?.desktop_web_checkout_url ??
-          xenditAny.payment_method?.over_the_counter?.channel_properties?.payment_code ??
-          xenditAny.payment_method?.virtual_account?.channel_properties?.account_number ??
           null
 
-        const checkoutUrl = actionUrl ?? xenditAny.checkout_url ?? channelCheckoutUrl ?? null
+        const otcCode =
+          xenditAny.paymentMethod?.overTheCounter?.channelProperties?.paymentCode ??
+          xenditAny.payment_method?.over_the_counter?.channel_properties?.payment_code ??
+          null
+
+        const vaCode =
+          xenditAny.paymentMethod?.virtualAccount?.channelProperties?.virtualAccountNumber ??
+          xenditAny.payment_method?.virtual_account?.channel_properties?.virtual_account_number ??
+          null
+
+        let checkoutUrl = actionUrl ?? checkoutUrlRaw ?? ewalletDesktopUrl ?? null
+
+        if (!checkoutUrl && otcCode) {
+          checkoutUrl = `CODE:${otcCode}`
+        } else if (!checkoutUrl && vaCode) {
+          checkoutUrl = `CODE:${vaCode}`
+        }
 
         // Update the order with the Xendit payment ID and checkout URL (still inside trx)
         await createdOrder
@@ -661,6 +703,16 @@ export class CustomerOrdersService {
       }
 
       const order = await query.firstOrFail()
+
+      // If order is pending payment and has a Xendit ID, try to sync its status.
+      // This is helpful for local development where webhooks can't reach localhost,
+      // and as a fallback in production if webhooks are delayed.
+      if (order.status === CustomerOrderStatus.PENDING_PAYMENT && order.xenditId) {
+        await this.syncWithXendit(order)
+        // Reload relations if sync might have added an approval
+        await order.load('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
+        await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+      }
 
       logger.info('Customer order details fetched successfully')
       return order
@@ -1106,5 +1158,52 @@ export class CustomerOrdersService {
     })
 
     return winner.warehouseId
+  }
+
+  /**
+   * Proactively fetches the latest status from Xendit and updates the order/approvals if needed.
+   */
+  private async syncWithXendit(order: CustomerOrder) {
+    if (!order.xenditId) return
+
+    paymentLogger.info({ orderId: order.id, xenditId: order.xenditId }, 'Syncing order with Xendit')
+
+    const xenditPayment = await this.payments.getPaymentRequest(order.xenditId)
+    if (!xenditPayment) return
+
+    paymentLogger.info(
+      { orderId: order.id, xenditStatus: xenditPayment.status },
+      'Xendit sync response'
+    )
+
+    if (xenditPayment.status === 'SUCCEEDED') {
+      // Check if approval already exists
+      const existing = await PaymentApproval.query()
+        .where('targetType', PaymentApprovalType.CUSTOMER_ORDER_PAYMENT)
+        .where('targetId', order.id)
+        .first()
+
+      if (!existing) {
+        paymentLogger.info(
+          { orderId: order.id },
+          'Sync found successful payment, creating approval'
+        )
+        await PaymentApproval.create({
+          targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+          targetId: order.id,
+          status: PaymentApprovalStatus.PENDING,
+          requestedByUserId: order.userId ?? null,
+          metadata: {
+            source: 'xendit_sync',
+            xenditReferenceId: xenditPayment.referenceId,
+            xenditPaymentId: xenditPayment.id,
+            amount: xenditPayment.amount,
+            currency: xenditPayment.currency,
+            paymentMethod: order.paymentMethodType ?? 'UNKNOWN',
+            channel: order.channelCode ?? null,
+          },
+        })
+      }
+    }
   }
 }
