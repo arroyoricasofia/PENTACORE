@@ -408,6 +408,9 @@ export class CouponSchema extends BaseModel {
     'minimumPurchaseAmount',
     'maximumDiscount',
     'isPrivate',
+    'totalRedemptions',
+    'totalSavings',
+    'revenueGenerated',
     'createdAt',
     'updatedAt',
     'status',
@@ -434,6 +437,12 @@ export class CouponSchema extends BaseModel {
   declare maximumDiscount: string | null
   @column()
   declare isPrivate: boolean
+  @column()
+  declare totalRedemptions: number
+  @column()
+  declare totalSavings: string
+  @column()
+  declare revenueGenerated: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

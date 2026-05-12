@@ -30,6 +30,7 @@ export class OrdersDetailsPage implements OnInit {
 
   order: CustomerOrder | null = null;
   loading = true;
+  regenerating = false;
 
   ngOnInit() {
     this.titleService.setTitle('Order Details');
@@ -44,8 +45,10 @@ export class OrdersDetailsPage implements OnInit {
   fetchOrderDetails(id: string) {
     this.loading = true;
     this.ordersApi.getOrder(id).subscribe({
-      next: (order) => {
-        this.order = order;
+      next: (res: unknown) => {
+        // Handle both direct payload and { data: ... } envelope
+        const payload = res as { data?: CustomerOrder };
+        this.order = payload?.data ?? (res as CustomerOrder);
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -70,7 +73,10 @@ export class OrdersDetailsPage implements OnInit {
 
     const timeline = [];
 
-    const placed = findStatus(CustomerOrderStatus.PENDING);
+    const placed =
+      findStatus(CustomerOrderStatus.PENDING) ||
+      findStatus(CustomerOrderStatus.PENDING_PAYMENT) ||
+      findStatus(CustomerOrderStatus.AWAITING_STOCK);
     if (placed) timeline.push({ label: 'Placed on', value: this.formatDate(placed.createdAt) });
 
     const shipped = findStatus(CustomerOrderStatus.FOR_DELIVERY);
@@ -178,8 +184,27 @@ export class OrdersDetailsPage implements OnInit {
     }, 0);
   }
 
+  get isOrderPaymentConfirmed(): boolean {
+    if (!this.order) return false;
+    const raw = this.order as unknown as Record<string, unknown>;
+    const isPaymentApproved = Boolean(raw['isPaymentApproved'] ?? raw['is_payment_approved']);
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as unknown[] | undefined;
+
+    if (isPaymentApproved) return true;
+    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) return true;
+
+    return (
+      this.order.status !== CustomerOrderStatus.PENDING_PAYMENT &&
+      this.order.status !== CustomerOrderStatus.PENDING
+    );
+  }
+
   get isPendingPayment(): boolean {
-    return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT;
+    return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed;
+  }
+
+  get isForPaymentApproval(): boolean {
+    return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && this.isOrderPaymentConfirmed;
   }
 
   get showPayNow(): boolean {
@@ -235,6 +260,68 @@ export class OrdersDetailsPage implements OnInit {
     const typeName = type ? typeLabels[type] || type : 'Payment';
 
     return channelName ? `${channelName} (${typeName})` : typeName;
+  }
+
+  copyCode(): void {
+    if (!this.paymentCode) return;
+    const code = this.paymentCode;
+    if (isPlatformBrowser(this.platformId) && navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Copied!',
+          detail: `Payment code ${code} copied to clipboard.`,
+          life: 3000,
+        });
+      });
+    } else {
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Payment Code',
+        detail: `Your payment code is: ${code}`,
+        life: 8000,
+      });
+    }
+  }
+
+  regenerateCode(): void {
+    if (!this.order || this.regenerating) return;
+
+    this.confirmationService.confirm({
+      header: 'Regenerate Payment Code',
+      message: 'Your previous code may have expired. Generate a new one? This will invalidate any existing code.',
+      icon: 'pi pi-refresh',
+      acceptLabel: 'Regenerate',
+      rejectLabel: 'Cancel',
+      accept: () => {
+        this.regenerating = true;
+        this.cdr.markForCheck();
+        this.ordersApi.regeneratePaymentCode(this.order!.id).subscribe({
+          next: (res: unknown) => {
+            const payload = res as { data?: CustomerOrder };
+            this.order = payload?.data ?? (res as CustomerOrder);
+            this.regenerating = false;
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Code Regenerated',
+              detail: 'A new payment code has been generated. Please use this new code.',
+              life: 6000,
+            });
+            this.cdr.markForCheck();
+          },
+          error: (err: unknown) => {
+            this.regenerating = false;
+            const apiError = err as { error?: { message?: string } };
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Regeneration Failed',
+              detail: apiError.error?.message || 'Could not regenerate the payment code. Please try again.',
+            });
+            this.cdr.markForCheck();
+          },
+        });
+      },
+    });
   }
 
   openPaymentUrl(): void {

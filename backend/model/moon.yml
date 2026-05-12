@@ -27,7 +27,7 @@ tasks:
       cache: false
 
   install:
-    command: '.venv/Scripts/pip install -r requirements.txt'
+    command: 'python -m pip install -r requirements.txt'
     options:
       runInCI: false
       cache: false

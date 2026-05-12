@@ -321,6 +321,10 @@ router
       controllers.CustomerOrders,
       'confirmCancelRequest',
     ])
+    router.post('customer-orders/:id/regenerate-payment-code', [
+      controllers.CustomerOrders,
+      'regeneratePaymentCode',
+    ])
 
     // Customer Coupons
     router.get('customer/coupons/active', [controllers.CustomerCoupons, 'getActive'])

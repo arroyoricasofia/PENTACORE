@@ -121,14 +121,27 @@ export class OrdersPage implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  getStatusBucket(
-    status: CustomerOrderStatus | null
-  ): string {
+  private isOrderPaymentConfirmed(order: CustomerOrder): boolean {
+    const raw = order as unknown as Record<string, unknown>;
+    const isPaymentApproved = Boolean(raw['isPaymentApproved'] ?? raw['is_payment_approved']);
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as unknown[] | undefined;
+
+    if (isPaymentApproved) return true;
+    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) return true;
+
+    return (
+      order.status !== CustomerOrderStatus.PENDING_PAYMENT &&
+      order.status !== CustomerOrderStatus.PENDING
+    );
+  }
+
+  getStatusBucket(order: CustomerOrder): string {
+    const status = order.status;
     if (!status) return 'Ongoing';
 
     switch (status) {
       case CustomerOrderStatus.PENDING_PAYMENT:
-        return 'For Payment Approval';
+        return this.isOrderPaymentConfirmed(order) ? 'For Payment Approval' : 'Awaiting Payment';
       case CustomerOrderStatus.PENDING:
         return 'Pending';
       case CustomerOrderStatus.AWAITING_STOCK:
@@ -166,6 +179,7 @@ export class OrdersPage implements OnInit {
       'Received': 'received',
       'Delivered': 'received',
       'For Payment Approval': 'pending-payment',
+      'Awaiting Payment': 'pending-payment',
       'Pending': 'pending',
       'Awaiting Stock': 'awaiting-stock',
       'Partially Ready (Pickup)': 'partially-ready',

@@ -40,6 +40,7 @@ globalThis.ResizeObserver = class ResizeObserver {
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root: Element | Document | null = null;
   readonly rootMargin = '0px';
+  readonly scrollMargin = '0px';
   readonly thresholds: number[] = [];
 
   constructor(

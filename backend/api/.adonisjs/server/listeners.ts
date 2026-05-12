@@ -4,5 +4,6 @@
  */
 
 export const listeners = {
+  CouponUsageTrackerListener: () => import('#listeners/coupon_usage_tracker_listener'),
   PhysicalCountVarianceListener: () => import('#listeners/physical_count_variance_listener'),
 }

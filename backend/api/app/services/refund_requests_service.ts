@@ -30,6 +30,7 @@ import {
   RefundRequestConfirmReturnRequest,
   RefundRequestConfirmPayoutRequest,
 } from '@pentacore/validators'
+import emitter from '@adonisjs/core/services/emitter'
 const paymentLogger = logger.use('payments')
 
 @inject()
@@ -771,6 +772,8 @@ export class RefundRequestsService {
           ctx,
         })
       }
+
+      await emitter.emit('refund:payout_confirmed', refundRequest)
 
       return this.formatPayload(refundRequest) as RefundRequest
     } catch (error) {

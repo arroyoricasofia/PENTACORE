@@ -1,33 +1,35 @@
 {
-  "include": ["src/**/*"],
+  "include": [
+    "src/**/*"
+  ],
   "files": [],
   "references": [
     {
-      "path": "backend/api"
+      "path": "./backend/api"
+    },
+    {
+      "path": "./frontend/apps/internal"
+    },
+    {
+      "path": "./frontend/apps/portal"
+    },
+    {
+      "path": "./frontend/apps/store"
+    },
+    {
+      "path": "./frontend/libs/ui"
+    },
+    {
+      "path": "./packages/models"
+    },
+    {
+      "path": "./packages/utils"
+    },
+    {
+      "path": "./packages/validators"
     },
     {
       "path": "frontend"
-    },
-    {
-      "path": "frontend/apps/internal"
-    },
-    {
-      "path": "frontend/apps/portal"
-    },
-    {
-      "path": "frontend/apps/store"
-    },
-    {
-      "path": "frontend/libs/ui"
-    },
-    {
-      "path": "packages/models"
-    },
-    {
-      "path": "packages/utils"
-    },
-    {
-      "path": "packages/validators"
     }
   ],
   "compilerOptions": {
@@ -40,14 +42,30 @@
     "strict": true,
     "target": "esnext",
     "paths": {
-      "@pentacore/models": ["./packages/models/dist"],
-      "@pentacore/models/*": ["./packages/models/dist/*"],
-      "@pentacore/utils": ["./packages/utils/dist"],
-      "@pentacore/utils/*": ["./packages/utils/dist/*"],
-      "@pentacore/validators": ["./packages/validators/dist"],
-      "@pentacore/validators/*": ["./packages/validators/dist/*"],
-      "@pentacore/ui": ["./frontend/dist/ui"],
-      "@pentacore/ui/*": ["./frontend/dist/ui/*"]
+      "@pentacore/models": [
+        "./packages/models/dist"
+      ],
+      "@pentacore/models/*": [
+        "./packages/models/dist/*"
+      ],
+      "@pentacore/utils": [
+        "./packages/utils/dist"
+      ],
+      "@pentacore/utils/*": [
+        "./packages/utils/dist/*"
+      ],
+      "@pentacore/validators": [
+        "./packages/validators/dist"
+      ],
+      "@pentacore/validators/*": [
+        "./packages/validators/dist/*"
+      ],
+      "@pentacore/ui": [
+        "./frontend/dist/ui"
+      ],
+      "@pentacore/ui/*": [
+        "./frontend/dist/ui/*"
+      ]
     }
   }
 }

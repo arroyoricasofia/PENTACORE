@@ -35,7 +35,7 @@
   min-height: 100vh;
   padding: 0 5% 2rem;
   transition: filter 0.3s ease;
-  
+
   &.blur-content {
     filter: blur(8px);
     pointer-events: none;
@@ -294,7 +294,7 @@
     .p-select { border-color: var(--p-grey-300) !important; &.p-invalid { border-color: var(--p-red-300) !important; } }
   }
   .status-dialog {
-    .p-dialog-content { padding: 0; border-radius: 20px; overflow: hidden; }
+    .p-dialog-content { padding: 0; border-radius: 20px; overflow-y: auto; overflow-x: hidden; }
     .status-view { padding: 0; min-height: auto; background: transparent; }
     .status-card { box-shadow: none; max-width: 100%; margin: 0; border-radius: 0; padding: 2.5rem 1.5rem; }
   }

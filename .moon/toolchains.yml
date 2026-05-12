@@ -1,0 +1,13 @@
+﻿javascript: {}
+
+node:
+  version: '24.15.0'
+
+pnpm:
+  version: '10.24.0'
+
+typescript:
+  includeSharedTypes: true
+
+unstable_python:
+  version: '3.14.0'

@@ -427,8 +427,8 @@
 <p-dialog
   [visible]="statusVisible()"
   [modal]="true"
-  [closable]="checkoutStatus() !== 'verifying'"
-  [dismissableMask]="checkoutStatus() !== 'verifying'"
+  [closable]="checkoutStatus() !== 'verifying' && checkoutStatus() !== 'awaiting_payment'"
+  [dismissableMask]="checkoutStatus() !== 'verifying' && checkoutStatus() !== 'awaiting_payment'"
   [showHeader]="false"
   [style]="{width: '100%', maxWidth: '500px'}"
   (onHide)="checkoutStatus() === 'success' ? resetCheckoutStatus() : dismissFailureModal()"
@@ -448,6 +448,76 @@
         <p class="status-subtext text-500 text-sm mt-2">
           This may take up to 20 seconds.
         </p>
+      </div>
+    </div>
+  } @else if (checkoutStatus() === 'awaiting_payment') {
+    <div class="status-view success-view" role="region" aria-label="Awaiting Payment">
+      <div class="status-card">
+        <div class="status-icon-wrapper">
+          <i class="pi pi-clock" style="font-size: 3rem; color: var(--p-orange-400);"></i>
+        </div>
+        <h1 class="status-title">Awaiting Payment</h1>
+        <p class="status-message">
+          Your order has been placed. <strong>Present the code below</strong> to the cashier at
+          your chosen counter to complete payment.
+        </p>
+
+        <div class="order-summary-box">
+          @if (!lastOrder()) {
+            <div class="flex justify-content-center align-items-center" style="min-height: 60px;">
+              <p-progressSpinner styleClass="w-2rem h-2rem" strokeWidth="4" />
+            </div>
+          } @else {
+            <div class="summary-item">
+              <span>Order Reference:</span>
+              <span class="font-bold">#{{ lastOrder()?.trackingId || orderId() || 'N/A' }}</span>
+            </div>
+            <div class="summary-item">
+              <span>Amount Due:</span>
+              <span class="font-bold">&#8369; {{ lastOrder()?.totalAmount | number: '1.2-2' }}</span>
+            </div>
+          }
+        </div>
+
+        @if (isPaymentCode() && paymentCode()) {
+          <div class="instructions-box mt-3 p-3 border-round surface-100 text-center">
+            <p class="text-sm mb-2 font-medium">Present this code to the cashier:</p>
+            <div
+              id="checkout-payment-code"
+              class="text-3xl font-bold text-primary mb-3"
+              style="letter-spacing: 0.15em; word-break: break-all;"
+              role="region"
+              aria-label="Payment code"
+            >{{ paymentCode() }}</div>
+            <p-button
+              label="Copy Code"
+              icon="pi pi-copy"
+              severity="secondary"
+              [outlined]="true"
+              [rounded]="true"
+              size="small"
+              id="checkout-copy-code-btn"
+              (onClick)="copyPaymentCode()"
+            />
+          </div>
+        }
+
+        <div class="flex align-items-center justify-content-center gap-2 mt-3 text-sm text-500">
+          <p-progressSpinner styleClass="w-1rem h-1rem" strokeWidth="4" animationDuration="1.5s" />
+          <span>Waiting for payment confirmation&hellip;</span>
+        </div>
+
+        <div class="status-actions mt-3">
+          <p-button
+            label="View Order Details"
+            [routerLink]="['/account/orders', orderId(), 'details']"
+            severity="secondary"
+            [outlined]="true"
+            [rounded]="true"
+            icon="pi pi-list"
+            size="small"
+          />
+        </div>
       </div>
     </div>
   } @else if (checkoutStatus() === 'success') {
@@ -490,16 +560,6 @@
             @if (isPaymentCode()) {
               <p class="text-sm mb-2 font-medium">Please pay using this code:</p>
               <div class="text-2xl font-bold text-primary mb-2 tracking-widest">{{ paymentCode() }}</div>
-            } @else {
-              <p class="text-sm mb-2 font-medium">To complete your payment, please follow the instructions below:</p>
-              <p-button
-                label="View Payment Instructions"
-                icon="pi pi-external-link"
-                [text]="false"
-                [rounded]="true"
-                severity="info"
-                (click)="openInstructions()"
-              />
             }
           </div>
         }

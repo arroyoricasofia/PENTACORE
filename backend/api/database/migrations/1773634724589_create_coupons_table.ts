@@ -15,6 +15,9 @@ export default class extends BaseSchema {
       table.decimal('minimum_purchase_amount', 10, 2).notNullable()
       table.decimal('maximum_discount', 10, 2).nullable()
       table.boolean('is_private').notNullable().defaultTo(false)
+      table.integer('total_redemptions').notNullable().defaultTo(0)
+      table.decimal('total_savings', 12, 2).notNullable().defaultTo(0)
+      table.decimal('revenue_generated', 12, 2).notNullable().defaultTo(0)
 
       table.timestamp('created_at')
       table.timestamp('updated_at')

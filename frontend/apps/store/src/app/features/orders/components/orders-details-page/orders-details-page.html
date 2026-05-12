@@ -50,18 +50,53 @@
     </div>
 
     @if (isPendingPayment) {
-      <div class="pending-payment-banner mb-4" role="alert">
-        <div class="banner-content">
-          <i class="pi pi-clock"></i>
-          <div class="banner-text">
-            <strong>Payment Pending</strong>
-            <span>This order is awaiting payment. Complete your payment to proceed.</span>
-            @if (isPaymentCode) {
-              <div class="mt-2 text-xl font-bold tracking-widest">{{ paymentCode }}</div>
-              <div class="text-sm opacity-80">Please present this code to the cashier.</div>
-            }
+      <div class="pending-payment-banner mb-4" role="alert" aria-live="polite">
+        <div class="banner-header">
+          <i class="pi pi-clock banner-icon"></i>
+          <div>
+            <strong>Awaiting Payment</strong>
+            <span>Your order is waiting for payment. Use the code below at the cashier.</span>
           </div>
         </div>
+
+        @if (isPaymentCode && paymentCode) {
+          <div class="payment-code-block text-center mt-3">
+            <p class="text-sm mb-1 opacity-80">Present this code to complete payment:</p>
+            <div
+              id="order-details-payment-code"
+              class="payment-code-display"
+              role="region"
+              aria-label="Payment code"
+            >{{ paymentCode }}</div>
+            <div class="payment-code-actions">
+              <p-button
+                label="Copy Code"
+                icon="pi pi-copy"
+                severity="secondary"
+                [outlined]="true"
+                [rounded]="true"
+                size="small"
+                id="order-details-copy-code-btn"
+                (onClick)="copyCode()"
+              />
+              <p-button
+                label="Regenerate Code"
+                icon="pi pi-refresh"
+                severity="warn"
+                [outlined]="true"
+                [rounded]="true"
+                size="small"
+                [loading]="regenerating"
+                id="order-details-regen-btn"
+                (onClick)="regenerateCode()"
+              />
+            </div>
+            <p class="text-xs mt-2 opacity-60">
+              Payment codes expire after 24 hours. If your code has expired, click "Regenerate Code" to get a new one.
+            </p>
+          </div>
+        }
+
         @if (showPayNow) {
           <p-button
             label="Pay Now"
@@ -70,10 +105,24 @@
             [rounded]="true"
             (onClick)="openPaymentUrl()"
             aria-label="Open payment page in a new tab"
+            class="mt-2"
           />
         }
       </div>
     }
+
+    @if (isForPaymentApproval) {
+      <div class="pending-payment-banner mb-4" role="alert" aria-live="polite" style="background: color-mix(in srgb, var(--p-blue-100) 40%, transparent); border-color: var(--p-blue-400);">
+        <div class="banner-header">
+          <i class="pi pi-check-circle banner-icon" style="color: var(--p-blue-700);"></i>
+          <div>
+            <strong style="color: var(--p-blue-900);">For Payment Approval</strong>
+            <span style="color: var(--p-blue-800);">We have received your payment. Please wait while our staff verifies and approves it.</span>
+          </div>
+        </div>
+      </div>
+    }
+
 
     @for (item of order.items; track item.id) {
       <div class="info-card product-card">

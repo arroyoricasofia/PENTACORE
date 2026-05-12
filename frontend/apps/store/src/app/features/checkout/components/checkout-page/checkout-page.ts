@@ -112,10 +112,11 @@ export class CheckoutPage implements OnInit {
   private platformId = inject(PLATFORM_ID);
   private confirmationService = inject(ConfirmationService);
 
-  checkoutStatus = signal<'verifying' | 'success' | 'failure' | 'cancel' | null>(null);
+  checkoutStatus = signal<'verifying' | 'awaiting_payment' | 'success' | 'failure' | 'cancel' | null>(null);
   orderId = signal<string | null>(null);
   statusVisible = computed(() => this.checkoutStatus() !== null);
   private readonly autoCancelledFailureOrders = new Set<string>();
+  private awaitingPaymentPollTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
     this.titleService.setTitle('Checkout');
@@ -633,6 +634,28 @@ export class CheckoutPage implements OnInit {
     const url = order?.paymentUrl || order?.payment_url;
     if (url && isPlatformBrowser(this.platformId)) {
       window.open(url, '_blank');
+    }
+  }
+
+  copyPaymentCode() {
+    const code = this.paymentCode();
+    if (!code) return;
+    if (isPlatformBrowser(this.platformId) && navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Copied!',
+          detail: `Payment code ${code} copied to clipboard.`,
+          life: 3000,
+        });
+      });
+    } else {
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Payment Code',
+        detail: `Your payment code is: ${code}`,
+        life: 8000,
+      });
     }
   }
 
@@ -1155,15 +1178,29 @@ export class CheckoutPage implements OnInit {
           order?.paymentMethodType === PaymentMethodType.OVER_THE_COUNTER ||
           order?.paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT;
 
-        if (order && (this.isOrderPaymentConfirmed(order) || isDeferred)) {
-          // Payment confirmed by backend OR it's a deferred method (OTC/VA)
+        if (order && this.isOrderPaymentConfirmed(order)) {
+          // Webhook has already landed and payment is confirmed.
           if (this.authService.isLoggedIn()) {
             this.cartStore.loadItems();
           }
           this.clearCheckoutPreferences();
+          // Stop any awaiting_payment polling if we were in that state
+          if (this.awaitingPaymentPollTimer) {
+            clearTimeout(this.awaitingPaymentPollTimer);
+            this.awaitingPaymentPollTimer = null;
+          }
           this.checkoutStatus.set('success');
+        } else if (order && isDeferred) {
+          // OTC / VA: show the code and poll in the background for the webhook.
+          this.clearCheckoutPreferences();
+          if (this.authService.isLoggedIn()) {
+            // Cart was already cleared by the backend at order-creation time.
+            this.cartStore.loadItems();
+          }
+          this.checkoutStatus.set('awaiting_payment');
+          this.pollForPaymentConfirmation(orderId);
         } else if (attempts < 9) {
-          // Poll up to 10 times (20 seconds total) to give the webhook time to arrive.
+          // Poll up to 10 times (20 seconds total) for e-wallet webhook.
           this.validationTimer = setTimeout(() => {
             this.validateSuccessfulCheckout(orderId, attempts + 1);
           }, 2000);
@@ -1191,6 +1228,39 @@ export class CheckoutPage implements OnInit {
         }
       },
     });
+  }
+
+  /**
+   * After showing the payment code to the user, polls the backend every 10 seconds
+   * to check if the Xendit webhook has arrived and the payment has been confirmed.
+   * Transitions to 'success' when confirmed.
+   */
+  private pollForPaymentConfirmation(orderId: string): void {
+    if (this.awaitingPaymentPollTimer) {
+      clearTimeout(this.awaitingPaymentPollTimer);
+    }
+    this.awaitingPaymentPollTimer = setTimeout(() => {
+      this.ordersApi.getOrder(orderId).subscribe({
+        next: (response) => {
+          const order = this.extractOrderPayload(response);
+          if (order) this.lastOrder.set(order);
+          if (order && this.isOrderPaymentConfirmed(order)) {
+            this.awaitingPaymentPollTimer = null;
+            if (this.authService.isLoggedIn()) {
+              this.cartStore.loadItems();
+            }
+            this.checkoutStatus.set('success');
+          } else {
+            // Continue polling — the customer may still be at the counter.
+            this.pollForPaymentConfirmation(orderId);
+          }
+        },
+        error: () => {
+          // Retry silently on network error.
+          this.pollForPaymentConfirmation(orderId);
+        },
+      });
+    }, 10_000); // poll every 10 seconds
   }
 
   private extractOrderPayload(input: unknown): CustomerOrder | null {

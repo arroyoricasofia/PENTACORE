@@ -3,7 +3,8 @@ import { Exception } from '@adonisjs/core/exceptions'
 import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
-import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import emitter from '@adonisjs/core/services/emitter'
+import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import CustomerOrder from '#models/customer_order'
 import CustomerProfile from '#models/customer_profile'
 import PaymentApproval from '#models/payment_approval'
@@ -218,6 +219,8 @@ export default class PaymentApprovalsService {
       order.isPaymentApproved = true
       await order.save()
       paymentLogger.info({ orderId: order.id }, 'Order payment marked as approved')
+
+      await emitter.emit('order:payment_approved', order)
 
       // Remove the ordered items from the customer's cart now that payment is confirmed.
       // We only do this for cart-based orders (not direct/Buy Now checkouts).

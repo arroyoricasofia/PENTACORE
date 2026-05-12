@@ -172,13 +172,67 @@ export class CouponsService {
 
   async getCoupon(id: string) {
     logger.info('Retrieving coupon', { id })
-    return await Coupon.query()
+    const coupon = await Coupon.query()
       .where('id', id)
       .preload('percentageCoupon')
       .preload('valueCoupon')
       .preload('products')
       .preload('categories')
       .firstOrFail()
+
+    const activeUsersQuery = await db
+      .from('customer_coupons')
+      .join('users', 'customer_coupons.customer_id', '=', 'users.id')
+      .where('customer_coupons.coupon_id', id)
+      .where('customer_coupons.is_active', true)
+      .select(
+        'users.id',
+        'users.first_name as firstName',
+        'users.last_name as lastName',
+        'users.email',
+        'customer_coupons.created_at as dateRedeemed',
+        'customer_coupons.expires_at as expiryDate'
+      )
+
+    const activeUsers = activeUsersQuery.map((u) => ({
+      id: u.id,
+      name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
+      email: u.email,
+      dateRedeemed: u.dateRedeemed,
+      expiryDate: u.expiryDate || 'No expiry',
+    }))
+
+    const usageHistoryQuery = await db
+      .from('customer_orders')
+      .join('customer_coupons', 'customer_orders.customer_coupon_id', '=', 'customer_coupons.id')
+      .join('users', 'customer_orders.user_id', '=', 'users.id')
+      .where('customer_coupons.coupon_id', id)
+      .where('customer_orders.is_payment_approved', true) // Assuming usages count on approved
+      .select(
+        'customer_orders.id as orderId',
+        'users.first_name as firstName',
+        'users.last_name as lastName',
+        'users.email',
+        'customer_orders.total_amount as orderTotal',
+        'customer_orders.discount_total as discountGiven',
+        'customer_orders.created_at as dateUsed'
+      )
+      .orderBy('customer_orders.created_at', 'desc')
+
+    const usageHistory = usageHistoryQuery.map((h) => ({
+      id: h.orderId, // using orderId as a unique key for the list
+      orderId: h.orderId,
+      customerName: `${h.firstName || ''} ${h.lastName || ''}`.trim() || h.email,
+      orderTotal: Number(h.orderTotal || 0),
+      discountGiven: Number(h.discountGiven || 0),
+      dateUsed: h.dateUsed,
+    }))
+
+    const result = coupon.toJSON()
+    result.activeUsers = activeUsers
+    result.usageHistory = usageHistory
+
+    return result
   }
 
   async giveCoupon(couponId: string, request: GiveCouponRequest, actor?: User, ctx?: HttpContext) {

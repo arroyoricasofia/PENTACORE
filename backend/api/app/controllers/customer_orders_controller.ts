@@ -134,6 +134,26 @@ export default class CustomerOrdersController {
     }
   }
 
+  async regeneratePaymentCode({ logger, request, response, auth }: HttpContext) {
+    const orderId = request.param('id')
+    const userId = auth.user!.id
+    logger.trace('Customer requesting payment code regeneration:', { orderId, userId })
+
+    try {
+      const order = await this.customerOrders.regeneratePaymentCode(orderId, userId)
+      return response.ok({ data: order, message: 'Payment code regenerated successfully' })
+    } catch (error: any) {
+      if (error.name === 'E_ROW_NOT_FOUND') {
+        return response.notFound({ message: 'Order not found' })
+      }
+      logger.error('Failed to regenerate payment code', error)
+      const status: number = typeof error.status === 'number' ? error.status : 500
+      return response
+        .status(status)
+        .send({ message: error.message || 'Failed to regenerate payment code' })
+    }
+  }
+
   async cancelRequest({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
     const userId = auth.user!.id

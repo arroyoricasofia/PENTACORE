@@ -35,4 +35,8 @@ export class OrdersApiService {
   cancelOrderRequest(id: string): Observable<CustomerOrder> {
     return this.http.patch<CustomerOrder>(`${this.endpoint}/${id}/cancel-request`, {})
   }
+
+  regeneratePaymentCode(id: string): Observable<CustomerOrder> {
+    return this.http.post<CustomerOrder>(`${this.endpoint}/${id}/regenerate-payment-code`, {})
+  }
 }

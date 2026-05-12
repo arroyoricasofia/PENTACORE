@@ -653,11 +653,17 @@ export class CustomerOrdersService {
         })
       }
 
-      // 9. Cart clearing is deliberately deferred until payment is confirmed.
-      //    For Xendit/manual payments, cart items are only removed inside
-      //    PaymentApprovalsService.applyApproval once the payment is approved —
-      //    this way a failed or cancelled payment leaves the cart intact for retry.
-      //    For wallet payments the cart is cleared above (step 8, inside isWalletPayment).
+      // 9. Clear cart immediately for Xendit-based orders so the customer cannot
+      //    accidentally re-order the same items while payment is pending.
+      //    Cart items are *restored* automatically if the order expires or is cancelled.
+      //    For wallet payments the cart is already cleared above (step 8).
+      if (isXenditOrderPayment && userId && !data.isDirectCheckout) {
+        logger.info(
+          { orderId: createdOrder.id, userId },
+          'Clearing cart immediately after Xendit order creation'
+        )
+        await this.cartItems.removeItemsByVariations(userId, data.items, trx)
+      }
 
       return createdOrder
     })
@@ -949,6 +955,19 @@ export class CustomerOrdersService {
             .update({ isActive: true, orderId: null, discountAmount: null })
         }
 
+        // Restore cart items so the customer can retry the order easily
+        if (trxOrder.userId) {
+          const itemsToRestore = trxOrder.items.map((i) => ({
+            variationId: i.variationId!,
+            quantity: i.quantity!,
+          }))
+          await this.cartItems.restoreItemsByVariations(trxOrder.userId, itemsToRestore, trx)
+          logger.info(
+            { orderId: trxOrder.id, userId: trxOrder.userId },
+            'Cart items restored after PENDING_PAYMENT cancellation/expiry'
+          )
+        }
+
         return trxOrder
       }
 
@@ -974,6 +993,121 @@ export class CustomerOrdersService {
       })
     }
 
+    return order
+  }
+
+  /**
+   * Regenerates an OTC or VA payment code for an order that is still PENDING_PAYMENT.
+   * This is called when the previous Xendit payment request has expired.
+   * A new Xendit payment request is created and the order's paymentUrl is updated in-place.
+   */
+  async regeneratePaymentCode(orderId: string, userId: string): Promise<CustomerOrder> {
+    logger.info({ orderId, userId }, 'Regenerating payment code for order')
+
+    const order = await CustomerOrder.query()
+      .where('id', orderId)
+      .where('user_id', userId)
+      .preload('items', (itemsQuery) => {
+        itemsQuery.preload('variation', (variationQuery) => {
+          variationQuery.preload('image')
+          variationQuery.preload('product', (productQuery) => {
+            productQuery.preload('images')
+            productQuery.preload('thumbnail')
+          })
+        })
+      })
+      .preload('statusHistory')
+      .preload('warehouse')
+      .preload('customerCoupon')
+      .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
+      .preload('customer', (q) => q.preload('customerProfile'))
+      .firstOrFail()
+
+    if (order.status !== CustomerOrderStatus.PENDING_PAYMENT) {
+      throw new Exception('Payment code can only be regenerated for orders awaiting payment.', {
+        status: 400,
+      })
+    }
+
+    const paymentMethodType = order.paymentMethodType
+    const isOtcOrVa =
+      paymentMethodType === PaymentMethodType.OVER_THE_COUNTER ||
+      paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT
+
+    if (!isOtcOrVa || !order.channelCode) {
+      throw new Exception(
+        'Payment code regeneration is only supported for Over-the-Counter and Virtual Account orders.',
+        { status: 400 }
+      )
+    }
+
+    const user = await User.query().where('id', userId).firstOrFail()
+    const customerDisplayName =
+      `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Customer'
+    const totalAmount = Number(order.totalAmount)
+
+    let paymentMethod: Record<string, unknown>
+    if (paymentMethodType === PaymentMethodType.OVER_THE_COUNTER) {
+      paymentMethod = {
+        type: PaymentMethodType.OVER_THE_COUNTER,
+        reusability: PaymentMethodReusability.ONE_TIME_USE,
+        overTheCounter: {
+          amount: totalAmount,
+          customerName: customerDisplayName,
+          channelCode: order.channelCode as OverTheCounterChannelCode,
+          channelProperties: { customerName: customerDisplayName },
+        },
+      }
+    } else {
+      paymentMethod = {
+        type: PaymentMethodType.VIRTUAL_ACCOUNT,
+        reusability: PaymentMethodReusability.ONE_TIME_USE,
+        virtualAccount: {
+          channelCode: order.channelCode as VirtualAccountChannelCode,
+          channelProperties: { customerName: customerDisplayName },
+        },
+      }
+    }
+
+    const xenditResult = await this.payments.createPaymentRequest({
+      referenceId: `${order.id}-regen-${Date.now()}`,
+      amount: totalAmount,
+      currency: PaymentRequestCurrency.PHP,
+      description: `Order ${order.trackingId} (regenerated)`,
+      metadata: {
+        type: 'CUSTOMER_ORDER',
+        orderId: order.id,
+        userId,
+        method: paymentMethodType,
+      },
+      paymentMethod: paymentMethod as any,
+    })
+
+    const xenditAny = xenditResult as any
+    const otcCode =
+      xenditAny.paymentMethod?.overTheCounter?.channelProperties?.paymentCode ??
+      xenditAny.payment_method?.over_the_counter?.channel_properties?.payment_code ??
+      null
+    const vaCode =
+      xenditAny.paymentMethod?.virtualAccount?.channelProperties?.virtualAccountNumber ??
+      xenditAny.payment_method?.virtual_account?.channel_properties?.virtual_account_number ??
+      null
+
+    const newCode = otcCode ?? vaCode
+    if (!newCode) {
+      throw new Exception('Xendit did not return a payment code for the regenerated request.', {
+        status: 502,
+      })
+    }
+
+    order.xenditId = xenditResult.id
+    order.paymentUrl = `CODE:${newCode}`
+    await order.save()
+
+    logger.info(
+      { orderId: order.id, xenditId: xenditResult.id },
+      'Payment code regenerated successfully'
+    )
     return order
   }
 

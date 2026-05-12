@@ -144,7 +144,11 @@ export class CouponsDetailsPage implements OnInit {
 
     this.couponApi.get(id).subscribe({
       next: (res) => {
-        const data = res as unknown as ExtendedCoupon;
+        const data = res as unknown as ExtendedCoupon & {
+          activeUsers?: ActiveUser[];
+          usageHistory?: UsageHistoryEntry[];
+        };
+
         this.coupon = {
           ...res,
           status: data.status || 'Active',
@@ -165,6 +169,10 @@ export class CouponsDetailsPage implements OnInit {
               }
             : null,
         } as ExtendedCoupon;
+
+        this.activeUsers = data.activeUsers || [];
+        this.usageHistory = data.usageHistory || [];
+
         this.loading = false;
         this.cdr.detectChanges();
       },
