@@ -22,7 +22,10 @@
         <div class="product-info">
           <h2>{{ product.name }}</h2>
           <p class="base-price">
-            Php {{ (selectedVariation?.price ?? product.defaultVariation?.price ?? 0) | number: '1.2-2' }}/ea
+            Php
+            {{
+              selectedVariation?.price ?? product.defaultVariation?.price ?? 0 | number: '1.2-2'
+            }}/ea
           </p>
 
           @if (isSlowMoving) {
@@ -31,8 +34,15 @@
               Available for order
             </div>
           } @else {
-            <div class="availability-status" [class.out-of-stock]="(selectedVariation?.maxStockQuantity ?? 0) <= 0">
-              <i class="pi" [class.pi-check-circle]="(selectedVariation?.maxStockQuantity ?? 0) > 0" [class.pi-times-circle]="(selectedVariation?.maxStockQuantity ?? 0) <= 0"></i>
+            <div
+              class="availability-status"
+              [class.out-of-stock]="(selectedVariation?.maxStockQuantity ?? 0) <= 0"
+            >
+              <i
+                class="pi"
+                [class.pi-check-circle]="(selectedVariation?.maxStockQuantity ?? 0) > 0"
+                [class.pi-times-circle]="(selectedVariation?.maxStockQuantity ?? 0) <= 0"
+              ></i>
               @if ((selectedVariation?.maxStockQuantity ?? 0) > 0) {
                 {{ selectedVariation?.maxStockQuantity }} items available
               } @else {
@@ -94,7 +104,9 @@
       <hr class="divider" />
 
       <div class="subtotal-row">
-        <span class="subtotal-label">Subtotal ({{ quantity }} {{ quantity === 1 ? 'item' : 'items' }})</span>
+        <span class="subtotal-label"
+          >Subtotal ({{ quantity }} {{ quantity === 1 ? 'item' : 'items' }})</span
+        >
         <div class="subtotal-amount">
           <span>₱ {{ subtotal | number: '1.2-2' }}</span>
           <small>Taxes excluded. Discounts and shipping calculated at checkout.</small>
@@ -102,20 +114,20 @@
       </div>
 
       <div class="action-buttons">
-        <p-button
-          label="Add to Cart"
-          icon="pi pi-shopping-cart"
-          [outlined]="true"
-          severity="secondary"
-          (click)="onAddToCart()"
-        />
-        <p-button
-          label="Buy Now"
-          severity="primary"
-          (click)="onProceedToCheckout()"
-        />
-      </div>
+        @if (mode === 'add-to-cart') {
+          <p-button
+            label="Add to Cart"
+            icon="pi pi-shopping-cart"
+            [outlined]="true"
+            severity="secondary"
+            (click)="onAddToCart()"
+          />
+        }
 
+        @if (mode === 'buy-now') {
+          <p-button label="Buy Now" severity="primary" (click)="onProceedToCheckout()" />
+        }
+      </div>
     </div>
   }
 </p-dialog>

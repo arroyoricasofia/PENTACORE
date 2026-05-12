@@ -10,12 +10,12 @@ import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TabsModule } from 'primeng/tabs';
 import { SkeletonModule } from 'primeng/skeleton';
-
 import { ProductStore } from '../../store/product.store';
 import { FluidModule } from 'primeng/fluid';
 import { CartStore } from '../../../cart/store/cart.store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 @Component({
   selector: 'app-product-page',
@@ -44,6 +44,7 @@ export class ProductPage implements OnInit {
   private authService = inject(AuthService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  readonly getImageUrl = getImageUrl;
 
   selectedImage = '';
 
@@ -70,7 +71,7 @@ export class ProductPage implements OnInit {
         severity: 'warn',
         summary: 'Authentication Required',
         detail: 'You must be registered and logged in to add an item to the cart.',
-        life: 4000
+        life: 4000,
       });
       this.router.navigate(['/auth/login']);
       return;
@@ -82,7 +83,7 @@ export class ProductPage implements OnInit {
         severity: 'error',
         summary: 'Error',
         detail: 'Please select all required options.',
-        life: 4000
+        life: 4000,
       });
       return;
     }
@@ -98,7 +99,7 @@ export class ProductPage implements OnInit {
         severity: 'warn',
         summary: 'Authentication Required',
         detail: 'You must be registered and logged in to checkout an item.',
-        life: 4000
+        life: 4000,
       });
       this.router.navigate(['/auth/login']);
       return;
@@ -111,7 +112,7 @@ export class ProductPage implements OnInit {
         severity: 'error',
         summary: 'Error',
         detail: 'Please select all required options.',
-        life: 4000
+        life: 4000,
       });
       return;
     }
@@ -121,7 +122,7 @@ export class ProductPage implements OnInit {
         severity: 'error',
         summary: 'Error',
         detail: 'Item is out of stock!',
-        life: 4000
+        life: 4000,
       });
       return;
     }
@@ -144,10 +145,11 @@ export class ProductPage implements OnInit {
               image: product.images?.[0] || '',
               price: variation.price ?? 0,
               qty: quantity,
-              specs: variation.attributeValues?.map((av) => ({
-                label: av.attribute?.name || 'Attribute',
-                val: av.value,
-              })) ?? [],
+              specs:
+                variation.attributeValues?.map(av => ({
+                  label: av.attribute?.name || 'Attribute',
+                  val: av.value,
+                })) ?? [],
             },
           },
         });

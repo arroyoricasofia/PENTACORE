@@ -138,7 +138,7 @@
   }
   .main-image-container {
     width: 100%;
-    height: 400px;
+    height: 500px;
     border: 1px solid var(--p-grey-50);
     border-radius: 8px;
     background: var(--p-white-50);
@@ -150,7 +150,7 @@
     .fit-image {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
     }
 
@@ -234,12 +234,12 @@
 
   .edging-labels {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr 0.8fr; 
+    grid-template-columns: 2fr 1fr 1fr 1fr 0.8fr;
     font-weight: bold;
     font-size: 0.8rem;
     color: var(--p-grey-500);
     margin-bottom: 0.5rem;
-    padding-left: 2.5rem; 
+    padding-left: 2.5rem;
 
     @media (max-width: 768px) {
       display: none;
@@ -248,7 +248,7 @@
 
   .edging-controls {
     display: grid;
-    grid-template-columns: auto 2fr 1fr 1fr 1fr 0.8fr; 
+    grid-template-columns: auto 2fr 1fr 1fr 1fr 0.8fr;
     align-items: center;
     gap: 1rem;
 
@@ -278,18 +278,28 @@
     }
 
     .stock-info {
-        font-weight: 600;
-        font-size: 16px;
-        @media (max-width: 768px) {
-          &::before { content: "Stock: "; font-weight: normal; font-size: 0.8rem; color: var(--p-grey-500); }
+      font-weight: 600;
+      font-size: 16px;
+      @media (max-width: 768px) {
+        &::before {
+          content: 'Stock: ';
+          font-weight: normal;
+          font-size: 0.8rem;
+          color: var(--p-grey-500);
         }
+      }
     }
-    
+
     .final-cost {
       font-weight: 600;
       font-size: 16px;
       @media (max-width: 768px) {
-        &::before { content: "Cost: "; font-weight: normal; font-size: 0.8rem; color: var(--p-grey-500); }
+        &::before {
+          content: 'Cost: ';
+          font-weight: normal;
+          font-size: 0.8rem;
+          color: var(--p-grey-500);
+        }
       }
     }
   }
@@ -366,14 +376,30 @@
   margin-bottom: 1rem;
 }
 
-.mb-2 { margin-bottom: 0.5rem; }
-.mb-3 { margin-bottom: 0.75rem; }
-.mb-4 { margin-bottom: 1rem; }
-.mt-3 { margin-top: 0.75rem; }
-.flex { display: flex; }
-.align-items-center { align-items: center; }
-.gap-2 { gap: 0.5rem; }
-.gap-3 { gap: 0.75rem; }
+.mb-2 {
+  margin-bottom: 0.5rem;
+}
+.mb-3 {
+  margin-bottom: 0.75rem;
+}
+.mb-4 {
+  margin-bottom: 1rem;
+}
+.mt-3 {
+  margin-top: 0.75rem;
+}
+.flex {
+  display: flex;
+}
+.align-items-center {
+  align-items: center;
+}
+.gap-2 {
+  gap: 0.5rem;
+}
+.gap-3 {
+  gap: 0.75rem;
+}
 
 @media (max-width: 900px) {
   .product-container {

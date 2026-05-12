@@ -71,13 +71,17 @@
               [attr.aria-label]="'View image ' + ($index + 1)"
               [attr.aria-pressed]="(selectedImage || p.images[0]) === img"
             >
-              <img [src]="img" alt="thumbnail" />
+              <img [src]="getImageUrl(img)" alt="thumbnail" />
             </div>
           }
         </div>
         <div class="main-image-container">
           @if (selectedImage || p.images[0]) {
-            <img [src]="selectedImage || p.images[0]" alt="Main Product" class="fit-image" />
+            <img
+              [src]="getImageUrl(selectedImage || p.images[0])"
+              alt="Main Product"
+              class="fit-image"
+            />
           } @else {
             <div class="no-image-placeholder">
               <i class="pi pi-image"></i>

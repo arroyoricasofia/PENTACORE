@@ -8,7 +8,7 @@
     "images": [
       {
         "key": "oak-edgeband",
-        "imageUrl": "https://m.media-amazon.com/images/I/81L8hx0FwUL._AC_SX679_.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/oak/oak edgeband.jpg",
         "order": 1
       }
     ],
@@ -32,11 +32,21 @@
     "category": "Edgeband",
     "subCategory": "PVC",
     "description": "Premium Marino finish edgebanding.",
+    "images": [
+      {
+        "key": "marino-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/marino/marino edgeband.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "marino-edgeband",
     "variations": [
       {
         "name": "EDGEBAND MARINO 1mm/22mm",
         "sku": "EB-MAR-1/22",
         "price": 18,
+        "srp": 25,
+        "imageKey": "marino-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -52,7 +62,7 @@
     "images": [
       {
         "key": "ash-edgeband",
-        "imageUrl": "https://cdn.cemah.net/wp-content/uploads/sites/53/2017/07/ash-wood-veneer-edgebanding-768x768.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/ash/ash edgeband.jpg",
         "order": 1
       }
     ],
@@ -79,7 +89,7 @@
     "images": [
       {
         "key": "walnut-edgeband",
-        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2021/11/LX/MG/WG/34292341/walnut-pvc-edge-band-500x500.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/walnut/walnut edgeband.webp",
         "order": 1
       }
     ],
@@ -106,7 +116,7 @@
     "images": [
       {
         "key": "acacia-edgeband",
-        "imageUrl": "https://down-ph.img.susercontent.com/file/96874f8c34441bdb9b9912ea71c51110_tn",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/acacia/acacia edgeband.jpg",
         "order": 1
       }
     ],
@@ -116,6 +126,8 @@
         "name": "EDGEBAND ACACIA 1mm/22mm",
         "sku": "EB-ACAC-1/22",
         "price": 18,
+        "srp": 25,
+        "imageKey": "acacia-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -131,7 +143,7 @@
     "images": [
       {
         "key": "astana-edgeband",
-        "imageUrl": "https://plazaboard.co.za/wp-content/uploads/2020/06/23.png",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/astana/astana edgeband.jpg",
         "order": 1
       }
     ],
@@ -158,7 +170,7 @@
     "images": [
       {
         "key": "beaumont-edgeband",
-        "imageUrl": "https://www.worldclasslaminate.com.ph/cdn/shop/products/beaumontoak_384d2a70-dc4b-4486-a747-eb18e42d9dd2_720x.jpg?v=1639120852",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/beaumont/beaumont edgeband.jpg",
         "order": 1
       }
     ],
@@ -185,13 +197,8 @@
     "images": [
       {
         "key": "black-walnut-edgeband",
-        "imageUrl": "https://m.media-amazon.com/images/I/61xf6UBfwjL._SX522_.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/black walnut/black walnut edgeband.jpg",
         "order": 1
-      },
-      {
-        "key": "black-walnut-edgeband-2",
-        "imageUrl": "https://static.richelieu.com/documents/docsGr/116/846/4/1168464/1301568_700.jpg",
-        "order": 2
       }
     ],
     "thumbnailImageKey": "black-walnut-edgeband",
@@ -201,7 +208,7 @@
         "sku": "EB-BWAL-1/22",
         "price": 18,
         "srp": 25,
-        "imageKey": "black-walnut-edgeband-2",
+        "imageKey": "black-walnut-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -217,7 +224,7 @@
     "images": [
       {
         "key": "teak-edgeband",
-        "imageUrl": "https://m.media-amazon.com/images/I/81AtYZXQ2-L._AC_UF1000,1000_QL80_.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/teak/teak edgeband.jpg",
         "order": 1
       }
     ],
@@ -244,7 +251,7 @@
     "images": [
       {
         "key": "mahogany-edgeband",
-        "imageUrl": "https://cdn.cemah.net/wp-content/uploads/sites/53/2017/07/mahogany-wood-veneer-edgebanding-768x768.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/mahogany/mahogany edgeband.jpg",
         "order": 1
       }
     ],
@@ -271,7 +278,7 @@
     "images": [
       {
         "key": "pear-edgeband",
-        "imageUrl": "https://ramsindustries.com/wp-content/uploads/2024/08/WF467_Pelee_Island_Pear_Arauco_Prism.jpeg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/pear/pear edgeband.jpeg",
         "order": 1
       }
     ],
@@ -298,7 +305,7 @@
     "images": [
       {
         "key": "colorado-edgeband",
-        "imageUrl": "https://rosi.bg/storage/Catalog/ComplexProduct/12088/conversions/img0-image.webp",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/colorado/colorado.jpg",
         "order": 1
       }
     ],
@@ -325,7 +332,7 @@
     "images": [
       {
         "key": "elm-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/515Wx515H-WF474-Endless-Elm-1200x1200.jpg?v=1754631629",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/elm/elm edgeband.jpg",
         "order": 1
       }
     ],
@@ -352,7 +359,7 @@
     "images": [
       {
         "key": "vienna-edgeband",
-        "imageUrl": "https://www.edleuro.com/wp-content/uploads/2021/02/EWP-1646M-Vienna-Ash.png",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/vienna/vienna edgeband.png",
         "order": 1
       }
     ],
@@ -379,12 +386,12 @@
     "images": [
       {
         "key": "white-ash-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/WhiteAsh.webp?v=1753297985&width=1080",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/white ash/white ash edgeband 1.jpg",
         "order": 1
       },
       {
         "key": "white-ash-edgeband-2",
-        "imageUrl": "https://www.woodline.lt/images/uploader/ba/648x864.g/balto-uosio-briauna-1.jpg?v=1739215677",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/white ash/white ash edgeband 2.jpg",
         "order": 2
       }
     ],
@@ -411,7 +418,7 @@
     "images": [
       {
         "key": "white-oak-edgeband",
-        "imageUrl": "https://www.plywoodcompany.com/m/Edgebanding%2FAWO-White-Oak-web.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/white oak/white oak edgeband.jpg",
         "order": 1
       }
     ],
@@ -421,6 +428,8 @@
         "name": "EDGEBAND WHITE OAK 1mm/22mm",
         "sku": "EB-WHITE OAK-1/22",
         "price": 18,
+        "srp": 25,
+        "imageKey": "white-oak-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -428,31 +437,26 @@
     ]
   },
   {
-    "name": "Ashwood Edgeband",
+    "name": "Ash wood-grain Edgeband",
     "type": "slow moving",
     "category": "Edgeband",
     "subCategory": "PVC",
-    "description": "Premium Ashwood wood-grain finish edgebanding.",
+    "description": "Premium Ash wood-grain finish edgebanding.",
     "images": [
       {
-        "key": "ashwood-edgeband",
-        "imageUrl": "https://m.media-amazon.com/images/I/61+FG5fc9XL._SL1500_.jpg",
+        "key": "ash-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/ash/ash edgeband.jpg",
         "order": 1
-      },
-      {
-        "key": "ashwood-edgeband-2",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/Formica_Ashwood_Bone.webp?v=1752185921&width=1080",
-        "order": 2
       }
     ],
-    "thumbnailImageKey": "ashwood-edgeband",
+    "thumbnailImageKey": "ash-edgeband",
     "variations": [
       {
-        "name": "EDGEBAND ASHWOOD 1mm/22mm",
-        "sku": "EB-ASHWOOD-1/22",
+        "name": "EDGEBAND ASH WOOD 1mm/22mm",
+        "sku": "EB-ASH WOOD-1/22",
         "price": 18,
         "srp": 25,
-        "imageKey": "ashwood-edgeband-2",
+        "imageKey": "ash-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -468,7 +472,7 @@
     "images": [
       {
         "key": "abisko-edgeband",
-        "imageUrl": "https://www.framatech.com/cdn/shop/products/K0iUta2WTqRdjWqDRgFb.jpg?v=1684161971",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/abisko/abisko edgeband.jpg",
         "order": 1
       }
     ],
@@ -495,7 +499,7 @@
     "images": [
       {
         "key": "cedar-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/Formica_Raw_Cedar.webp?v=1752186063",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/cedar/cedar edgeband.jpg",
         "order": 1
       }
     ],
@@ -522,7 +526,7 @@
     "images": [
       {
         "key": "cherry-brown-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/funder-4604-Gordon-Cherry.webp?v=1721948938&width=1080",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/cherry brown/cherry brown edgeband.jpg",
         "order": 1
       }
     ],
@@ -549,7 +553,7 @@
     "images": [
       {
         "key": "black-oak-edgeband",
-        "imageUrl": "https://m.media-amazon.com/images/I/71R+6upsCgL.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/black oak/black oak.jpg",
         "order": 1
       }
     ],
@@ -576,7 +580,7 @@
     "images": [
       {
         "key": "brown-wood-edgeband",
-        "imageUrl": "https://m.media-amazon.com/images/I/71R+6upsCgL.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/brown wood/brown wood edgeband.jpg",
         "order": 1
       }
     ],
@@ -603,13 +607,8 @@
     "images": [
       {
         "key": "grey-oak-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/pvc-decorative-edging-grey-oak-pannellis-oneskin.webp?v=1701726489",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/grey oak/grey oak edgeband.jpg",
         "order": 1
-      },
-      {
-        "key": "grey-oak-edgeband-2",
-        "imageUrl": "https://cadymarketing.com/wp-content/uploads/2016/09/Smoked-Oak-275x250.png",
-        "order": 2
       }
     ],
     "thumbnailImageKey": "grey-oak-edgeband",
@@ -619,7 +618,7 @@
         "sku": "EB-GREY OAK-1/22",
         "price": 18,
         "srp": 25,
-        "imageKey": "grey-oak-edgeband-2",
+        "imageKey": "grey-oak-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -635,13 +634,8 @@
     "images": [
       {
         "key": "birch-edgeband",
-        "imageUrl": "https://www.bord.com.au/cdn/shop/files/BirchMultiLayer.png?v=1711688404&width=1946",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/birch/birch edgeband.jpg",
         "order": 1
-      },
-      {
-        "key": "birch-edgeband-2",
-        "imageUrl": "https://www.bord.com.au/cdn/shop/products/birch-m-plex-edging-bord-products.jpg?v=1711688402&width=1946",
-        "order": 2
       }
     ],
     "thumbnailImageKey": "birch-edgeband",
@@ -651,7 +645,7 @@
         "sku": "EB-BIRCH-1/22",
         "price": 18,
         "srp": 25,
-        "imageKey": "birch-edgeband-2",
+        "imageKey": "birch-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -664,11 +658,21 @@
     "category": "Edgeband",
     "subCategory": "PVC",
     "description": "Premium Basswood wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "basswood-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/basswood/basswood edgeband.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "basswood-edgeband",
     "variations": [
       {
         "name": "EDGEBAND BASSWOOD 1mm/22mm",
         "sku": "EB-BASSWOOD-1/22",
         "price": 18,
+        "srp": 25,
+        "imageKey": "basswood-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -684,7 +688,7 @@
     "images": [
       {
         "key": "samara-edgeband",
-        "imageUrl": "https://materialdepot-images-hbh2cjbvbtfmanhx.z02.azurefd.net/V000829/237p-samara-oak-rehau-edgebands/237p-samara-oak-22x2-mm-matte-upvc-d-cor-edge-band-series-2-mm/1.png?width=600",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/samara/samara edgeband.jpg",
         "order": 1
       }
     ],
@@ -711,7 +715,7 @@
     "images": [
       {
         "key": "wallis-plum-edgeband",
-        "imageUrl": "https://www.worldclasslaminate.com.ph/cdn/shop/products/wallisplum_0e8c96e9-53ee-4b30-9f29-f9261436ee77.jpg?v=1638783033",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/wallis plum/wallis plum.jpg",
         "order": 1
       }
     ],
@@ -735,11 +739,21 @@
     "category": "Edgeband",
     "subCategory": "PVC",
     "description": "Premium Grandis Teak wood-grain finish edgebanding.",
+    "images": [
+      {
+        "key": "grandis-teak-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/grandis teak/grandis teak edgeband.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "grandis-teak-edgeband",
     "variations": [
       {
         "name": "EDGEBAND GRANDIS TEAK 1mm/22mm",
         "sku": "EB-GRANDIS TEAK-1/22",
         "price": 18,
+        "srp": 25,
+        "imageKey": "grandis-teak-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -755,12 +769,12 @@
     "images": [
       {
         "key": "sand-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/edge-banding-match-Kronospan-Sand-Grange-Oak-K356.webp?v=1701293562",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/sand/sand thumbnail.jpg",
         "order": 1
       },
       {
         "key": "sand-edgeband-2",
-        "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRemdr9a5JN8xTAavAtMW_rHMpJzM-NM6xWog&s",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/sand/sand.jpg",
         "order": 2
       }
     ],
@@ -787,12 +801,12 @@
     "images": [
       {
         "key": "dark-gray-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/6014-hg-dark-grey-edge-banding.webp?v=1700253974",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/dark gray/dark gray thumbnail.jpg",
         "order": 1
       },
       {
         "key": "dark-gray-edgeband-2",
-        "imageUrl": "https://tenbuildph.com/wp-content/uploads/2023/06/tx013-edited-768x768.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/dark gray/dark gray.jpg",
         "order": 2
       }
     ],
@@ -819,13 +833,8 @@
     "images": [
       {
         "key": "light-gray-edgeband",
-        "imageUrl": "https://www.aaainteriorhomedeco.com/wp-content/uploads/2023/12/01b-2.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/light gray/light gray.jpg",
         "order": 1
-      },
-      {
-        "key": "light-gray-edgeband-2",
-        "imageUrl": "https://tenbuildph.com/wp-content/uploads/2023/07/uv991-edited.jpg",
-        "order": 2
       }
     ],
     "thumbnailImageKey": "light-gray-edgeband",
@@ -835,7 +844,7 @@
         "sku": "EB-LIGHT GRAY-1/22",
         "price": 15,
         "srp": 20,
-        "imageKey": "light-gray-edgeband-2",
+        "imageKey": "light-gray-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -851,7 +860,7 @@
     "images": [
       {
         "key": "white-edgeband",
-        "imageUrl": "https://edgebandingsupply.com/cdn/shop/products/ezgif-7-f2b6f776cff4_800x.jpg?v=1577019775",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/white/white edgeband.jpg",
         "order": 1
       }
     ],
@@ -878,7 +887,7 @@
     "images": [
       {
         "key": "ash-gray-edgeband",
-        "imageUrl": "https://i.ebayimg.com/images/g/GUcAAOSwNnRYmm-Y/s-l400.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/gray ash/gray ash edgeband.jpg",
         "order": 1
       }
     ],
@@ -905,7 +914,7 @@
     "images": [
       {
         "key": "milkyway-edgeband",
-        "imageUrl": "https://wurthlac.com/_next/image?url=https%3A%2F%2Fxcart.wurthlac.com%2Fimages%2FD%2F9298-MilkyWay.png&w=1920&q=75",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/milkyway/milkyway edgeband.jpg",
         "order": 1
       }
     ],
@@ -929,11 +938,21 @@
     "category": "Edgeband",
     "subCategory": "PVC",
     "description": "Premium Sand Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "sand-gray-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/gray sand/gray sand edgeband.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "sand-gray-edgeband",
     "variations": [
       {
         "name": "EDGEBAND SAND GRAY 1mm/22mm",
         "sku": "EB-SAND GRAY-1/22",
         "price": 15,
+        "srp": 20,
+        "imageKey": "sand-gray-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -949,7 +968,7 @@
     "images": [
       {
         "key": "black-edgeband",
-        "imageUrl": "https://manilafurniturehardware.ph/wp-content/uploads/2025/02/Screenshot-2025-02-21-104516.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/black/black edgeband.jpg",
         "order": 1
       }
     ],
@@ -976,7 +995,7 @@
     "images": [
       {
         "key": "dark-brown-edgeband",
-        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2021/5/WC/JT/FV/3486777/dark-brown-3017-500x500.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/dark brown/dark brown.jpg",
         "order": 1
       }
     ],
@@ -1000,11 +1019,21 @@
     "category": "Edgeband",
     "subCategory": "PVC",
     "description": "Premium Dark Shadow finish edgebanding.",
+    "images": [
+      {
+        "key": "dark-shadow-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/dark shadow/dark shadow.png",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "dark-shadow-edgeband",
     "variations": [
       {
         "name": "EDGEBAND DARK SHADOW 1mm/22mm",
         "sku": "EB-DARK SHADOW-1/22",
         "price": 15,
+        "srp": 20,
+        "imageKey": "dark-shadow-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -1020,7 +1049,7 @@
     "images": [
       {
         "key": "cool-white-edgeband",
-        "imageUrl": "https://winnecinc.com/cdn/shop/files/971001-PVCEdgeBandingTape_2_600x.jpg?v=1683229170",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/cool white/cool white edgeband.jpg",
         "order": 1
       }
     ],
@@ -1066,23 +1095,6 @@
     ]
   },
   {
-    "name": "Fabric Edgeband",
-    "type": "slow moving",
-    "category": "Edgeband",
-    "subCategory": "PVC",
-    "description": "Premium Fabric finish edgebanding.",
-    "variations": [
-      {
-        "name": "EDGEBAND FABRIC 1mm/22mm",
-        "sku": "EB-FABRIC-1/22",
-        "price": 15,
-        "attributes": {
-          "Size": "1mm/22mm"
-        }
-      }
-    ]
-  },
-  {
     "name": "Almond Edgeband",
     "type": "slow moving",
     "category": "Edgeband",
@@ -1091,7 +1103,7 @@
     "images": [
       {
         "key": "almond-edgeband",
-        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2021/5/OT/JT/JH/3486777/almond-3060-500x500.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/almond/almond edgeband.jpg",
         "order": 1
       }
     ],
@@ -1110,26 +1122,26 @@
     ]
   },
   {
-    "name": "Hazelnut Edgeband",
+    "name": "Hazel Edgeband",
     "type": "slow moving",
     "category": "Edgeband",
     "subCategory": "PVC",
-    "description": "Premium Hazelnut finish edgebanding.",
+    "description": "Premium Hazel finish edgebanding.",
     "images": [
       {
-        "key": "hazelnut-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/Kronospan_K449_Hazelnut.webp?v=1725116147",
+        "key": "hazel-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/hazel/hazel edgeband.jpg",
         "order": 1
       }
     ],
-    "thumbnailImageKey": "hazelnut-edgeband",
+    "thumbnailImageKey": "hazel-edgeband",
     "variations": [
       {
-        "name": "EDGEBAND HAZELNUT 1mm/22mm",
-        "sku": "EB-HAZELNUT-1/22",
+        "name": "EDGEBAND HAZEL 1mm/22mm",
+        "sku": "EB-HAZEL-1/22",
         "price": 15,
         "srp": 20,
-        "imageKey": "hazelnut-edgeband",
+        "imageKey": "hazel-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -1145,12 +1157,12 @@
     "images": [
       {
         "key": "snow-white-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/Kronospan-SnowWhite8685-edgebanding.png?v=1686334874&width=1080",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/snow white/snow white thumbnail.jpg",
         "order": 1
       },
       {
         "key": "snow-white-edgeband-2",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/AGT-3012_1200x.png?v=1706738158",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/snow white/snow white 2.jpg",
         "order": 2
       }
     ],
@@ -1177,7 +1189,7 @@
     "images": [
       {
         "key": "warm-white-edgeband",
-        "imageUrl": "https://www.dorbypanels.com/cdn/shop/files/SM2103.jpg?v=1695045076&width=800",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/warm white/warm white edgeband.jpg",
         "order": 1
       }
     ],
@@ -1204,7 +1216,7 @@
     "images": [
       {
         "key": "fabric-cream-edgeband",
-        "imageUrl": "https://tenbuildph.com/wp-content/uploads/2023/06/TX-9005-.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/fabric cream/fabric cream edgeband.jpg",
         "order": 1
       }
     ],
@@ -1231,12 +1243,11 @@
     "images": [
       {
         "key": "fabric-white-edgeband",
-        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2023/7/324818383/KF/WF/JL/180837360/22mm-fabric-white-edge-band-tape.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/fabric white/fabric white edgeband.jpg",
         "order": 1
       }
     ],
     "thumbnailImageKey": "fabric-white-edgeband",
-
     "variations": [
       {
         "name": "EDGEBAND FABRIC WHITE 1mm/22mm",
@@ -1259,7 +1270,7 @@
     "images": [
       {
         "key": "medium-gray-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/PVC-edgebanding-Egger-H3197-Medium-Grey-Fineline.webp?v=1703276715&width=1080",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/medium gray/medium gray.png",
         "order": 1
       }
     ],
@@ -1287,7 +1298,7 @@
     "images": [
       {
         "key": "metallic-grey-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/Ultrapan-Silver-Metallic-edgeband_affd08dd-5b55-4cd7-a9d2-8534ae43d0f8.webp?v=1752507955&width=1080",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/metallic gray/metallic gray edgeband.jpg",
         "order": 1
       }
     ],
@@ -1311,11 +1322,21 @@
     "category": "Edgeband",
     "subCategory": "PVC",
     "description": "Premium Shadow finish edgebanding.",
+    "images": [
+      {
+        "key": "shadow-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/shadow/shadow edgeband.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "shadow-edgeband",
     "variations": [
       {
         "name": "EDGEBAND SHADOW 1mm/22mm",
         "sku": "EB-SHADOW-1/22",
         "price": 15,
+        "srp": 20,
+        "imageKey": "shadow-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -1328,11 +1349,21 @@
     "category": "Edgeband",
     "subCategory": "PVC",
     "description": "Premium Rhino Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "rhino-gray-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/rhino gray/rhino gray.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "rhino-gray-edgeband",
     "variations": [
       {
         "name": "EDGEBAND RHINO GRAY 1mm/22mm",
         "sku": "EB-RHINO GRAY-1/22",
         "price": 15,
+        "srp": 20,
+        "imageKey": "rhino-gray-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -1348,7 +1379,7 @@
     "images": [
       {
         "key": "pale-brown-edgeband",
-        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2024/12/474557543/UT/WS/CP/149810626/wooden-shade-edge-band-500x500.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/pale brown/pale brown edgeband.jpg",
         "order": 1
       }
     ],
@@ -1375,7 +1406,7 @@
     "images": [
       {
         "key": "cashew-edgeband",
-        "imageUrl": "https://www.framatech.com/cdn/shop/files/bXlOFrWD0fwoaimiho1D.jpg?v=1713892470",
+        "imageUrl": "/uploads/products/edgebands/pvc/woodgrains/cashew/cashew edgeband.jpg",
         "order": 1
       }
     ],
@@ -1399,11 +1430,21 @@
     "category": "Edgeband",
     "subCategory": "PVC",
     "description": "Premium Terracotta finish edgebanding.",
+    "images": [
+      {
+        "key": "terracotta-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/terracotta/terracotta edgeband.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "terracotta-edgeband",
     "variations": [
       {
         "name": "EDGEBAND TERRCOTTA 1mm/22mm",
         "sku": "EB-TERRCOTTA-1/22",
         "price": 15,
+        "srp": 20,
+        "imageKey": "terracotta-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -1419,7 +1460,7 @@
     "images": [
       {
         "key": "paper-white-edgeband",
-        "imageUrl": "https://www.aaainteriorhomedeco.com/wp-content/uploads/2023/12/03b.jpg",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/paper white/paper white edgeband.jpg",
         "order": 1
       }
     ],
@@ -1438,6 +1479,33 @@
     ]
   },
   {
+    "name": "Gray Edgeband",
+    "type": "slow moving",
+    "category": "Edgeband",
+    "subCategory": "PVC",
+    "description": "Premium Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "gray-edgeband",
+        "imageUrl": "/uploads/products/edgebands/pvc/solid colors/gray/gray edgeband.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "gray-edgeband",
+    "variations": [
+      {
+        "name": "EDGEBAND GRAY 1mm/22mm",
+        "sku": "EB-GRAY-1/22",
+        "price": 15,
+        "srp": 20,
+        "imageKey": "gray-edgeband",
+        "attributes": {
+          "Size": "1mm/22mm"
+        }
+      }
+    ]
+  },
+  {
     "name": "PETG White Edgeband",
     "type": "fast moving",
     "category": "Edgeband",
@@ -1446,7 +1514,7 @@
     "images": [
       {
         "key": "petg-white-edgeband",
-        "imageUrl": "https://winnecinc.com/cdn/shop/files/C9710002-ABSHighGlossWhitePVCEdgebandingTape_600x.jpg?v=1704746070",
+        "imageUrl": "/uploads/products/edgebands/petg/petg white/petg white edgeband.jpg",
         "order": 1
       }
     ],
@@ -1473,7 +1541,7 @@
     "images": [
       {
         "key": "petg-mocha-edgeband",
-        "imageUrl": "https://trademaster.au/cdn/shop/products/Untitled-6_67b68c0a-e697-4b63-bf33-6b00865312c1.jpg?v=1661994466",
+        "imageUrl": "/uploads/products/edgebands/petg/petg mocha/petg mocha.jpg",
         "order": 1
       }
     ],
@@ -1497,11 +1565,21 @@
     "category": "Edgeband",
     "subCategory": "PETG",
     "description": "Premium PETG Light Beige finish edgebanding.",
+    "images": [
+      {
+        "key": "petg-light-beige-edgeband",
+        "imageUrl": "/uploads/products/edgebands/petg/petg light beige/petg light beige.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "petg-light-beige-edgeband",
     "variations": [
       {
         "name": "EDGEBAND PETG Light Beige 1mm/22mm",
         "sku": "EB-PETG LB-1/22",
         "price": 23,
+        "srp": 30,
+        "imageKey": "petg-light-beige-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -1517,7 +1595,7 @@
     "images": [
       {
         "key": "petg-light-grey-edgeband",
-        "imageUrl": "https://www.aaainteriorhomedeco.com/wp-content/uploads/2023/12/01c-2.jpg",
+        "imageUrl": "/uploads/products/edgebands/petg/petg light gray/petg light gray edgeband.jpg",
         "order": 1
       }
     ],
@@ -1544,7 +1622,7 @@
     "images": [
       {
         "key": "petg-black-edgeband",
-        "imageUrl": "https://mihhome.com/img/wood-images/1511683739-high-gloss.jpg",
+        "imageUrl": "/uploads/products/edgebands/petg/petg black/petg black edgeband.jpg",
         "order": 1
       }
     ],
@@ -1568,11 +1646,21 @@
     "category": "Edgeband",
     "subCategory": "PETG",
     "description": "Premium PETG Dark Gray finish edgebanding.",
+    "images": [
+      {
+        "key": "petg-dark-gray-edgeband",
+        "imageUrl": "/uploads/products/edgebands/petg/petg dark gray/petg dark gray.jpg",
+        "order": 1
+      }
+    ],
+    "thumbnailImageKey": "petg-dark-gray-edgeband",
     "variations": [
       {
         "name": "EDGEBAND PETG Dark Gray 1mm/22mm",
         "sku": "EB-PETG DG-1/22",
         "price": 23,
+        "srp": 30,
+        "imageKey": "petg-dark-gray-edgeband",
         "attributes": {
           "Size": "1mm/22mm"
         }
@@ -1588,7 +1676,7 @@
     "images": [
       {
         "key": "marble-gray-edgeband",
-        "imageUrl": "https://5.imimg.com/data5/SELLER/Default/2024/4/412711579/FU/YL/PI/33137218/marble-edge-band-tapes.jpg",
+        "imageUrl": "/uploads/products/edgebands/uv/marble gray/marble gray edgeband.jpg",
         "order": 1
       }
     ],
@@ -1615,7 +1703,7 @@
     "images": [
       {
         "key": "uv-light-gray-edgeband",
-        "imageUrl": "https://www.aaainteriorhomedeco.com/wp-content/uploads/2023/12/07a.jpg",
+        "imageUrl": "/uploads/products/edgebands/uv/light gray/uv light gray.jpg",
         "order": 1
       }
     ],
@@ -1642,7 +1730,7 @@
     "images": [
       {
         "key": "uv-gray-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/formica-gull-grey-9242-58.webp?v=1752186121",
+        "imageUrl": "/uploads/products/edgebands/uv/gray/uv gray.jpg",
         "order": 1
       }
     ],
@@ -1669,7 +1757,7 @@
     "images": [
       {
         "key": "hpl-white-edgeband",
-        "imageUrl": "https://www.ctedgeband.com/cdn/shop/files/edgebanding-matcheggerw1050-st7-coastal-white-ct10007s-7851964.jpg?v=1771686919&width=1200",
+        "imageUrl": "/uploads/products/edgebands/hpl/white/hpl white edgeband.jpg",
         "order": 1
       }
     ],
@@ -1696,7 +1784,7 @@
     "images": [
       {
         "key": "hpl-light-gray-edgeband",
-        "imageUrl": "https://lotostrading.com/image/cache/catalog/2024/17L/201/17.201_1-703x703.jpg.webp",
+        "imageUrl": "/uploads/products/edgebands/hpl/light gray/hpl light gray.jpg",
         "order": 1
       }
     ],
@@ -1714,7 +1802,7 @@
       }
     ]
   },
-  {
+  { 
     "name": "HPL Gray Edgeband",
     "type": "slow moving",
     "category": "Edgeband",
@@ -1723,7 +1811,7 @@
     "images": [
       {
         "key": "hpl-gray-edgeband",
-        "imageUrl": "https://ledgeband.com/cdn/shop/files/Wilsonart_D381-60_Fashion_Grey.webp?v=1752776572",
+        "imageUrl": "/uploads/products/edgebands/hpl/gray/hpl gray.jpg",
         "order": 1
       }
     ],

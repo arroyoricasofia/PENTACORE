@@ -1,7 +1,6 @@
 <div class="page-container">
   @if (store.loading() && !store.initialized()) {
-     <div class="skeleton-state">
-
+    <div class="skeleton-state">
       <section class="hero-section">
         <div class="hero-image">
           <p-skeleton width="100%" height="100%" borderRadius="12px" class="hero-skeleton" />
@@ -9,12 +8,14 @@
       </section>
 
       <main class="main-layout">
-
         <aside class="sidebar">
           <div class="sidebar-header">
             <p-skeleton width="8rem" height="1.5rem" />
           </div>
-          <div class="category-menu" style="padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+          <div
+            class="category-menu"
+            style="padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem"
+          >
             @for (_ of skeletonItems; track $index) {
               <p-skeleton width="100%" height="2.5rem" borderRadius="4px" />
             }
@@ -35,13 +36,17 @@
             </div>
           }
         </div>
-
       </main>
     </div>
   } @else if (store.error()) {
     <div class="error-container">
       <p-message severity="error">{{ store.error() }}</p-message>
-      <p-button label="Retry" icon="pi pi-refresh" (onClick)="store.load(store.loadTrigger)" [rounded]="true" />
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        (onClick)="store.load(store.loadTrigger)"
+        [rounded]="true"
+      />
     </div>
   } @else {
     <div class="content-fade-in">
@@ -70,7 +75,7 @@
         <aside class="sidebar">
           <div class="sidebar-header desktop-header">
             <h3>Categories</h3>
-            <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()"/>
+            <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()" />
           </div>
           <div
             class="mobile-category-toggle"
@@ -81,15 +86,12 @@
             [attr.aria-expanded]="isCategoryDropdownOpen"
           >
             <h3>Categories</h3>
-            <i
-              class="pi pi-chevron-down toggle-icon"
-              [class.rotated]="isCategoryDropdownOpen"
-            ></i>
+            <i class="pi pi-chevron-down toggle-icon" [class.rotated]="isCategoryDropdownOpen"></i>
           </div>
 
           @if (isCategoryDropdownOpen) {
             <div class="mobile-reset-btn">
-              <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()"/>
+              <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()" />
             </div>
           }
 
@@ -106,14 +108,17 @@
                 >
                   <span>{{ cat.name }}</span>
                   @if (cat.subCategories && cat.subCategories.length > 0) {
-                    <i class="pi"
-                       [class.pi-angle-down]="store.category() === cat.slug"
-                       [class.pi-angle-right]="store.category() !== cat.slug"
+                    <i
+                      class="pi"
+                      [class.pi-angle-down]="store.category() === cat.slug"
+                      [class.pi-angle-right]="store.category() !== cat.slug"
                     ></i>
                   }
                 </div>
 
-                @if (store.category() === cat.slug && cat.subCategories && cat.subCategories.length > 0) {
+                @if (
+                  store.category() === cat.slug && cat.subCategories && cat.subCategories.length > 0
+                ) {
                   <div class="submenu">
                     @for (sub of cat.subCategories; track sub.id) {
                       <div
@@ -135,7 +140,6 @@
         </aside>
 
         <div class="product-grid">
-
           @for (product of store.fastProducts(); track product.id) {
             <div
               class="product-card"
@@ -146,7 +150,11 @@
             >
               <div class="product-image">
                 @if (product.thumbnail?.imageUrl) {
-                   <img [src]="getImageUrl(product.thumbnail?.imageUrl)" [alt]="product.name" loading="lazy" />
+                  <img
+                    [src]="getImageUrl(product.thumbnail?.imageUrl)"
+                    [alt]="product.name"
+                    loading="lazy"
+                  />
                 } @else {
                   <div class="no-image-placeholder">
                     <i class="pi pi-image"></i>
@@ -164,10 +172,15 @@
                       >SRP: <s>Php {{ product.defaultVariation!.srp | number: '1.2-2' }}</s></span
                     >
                   }
-                  <span class="price">Php {{ (product.defaultVariation?.price ?? 0) | number: '1.2-2' }}</span>
+                  <span class="price"
+                    >Php {{ product.defaultVariation?.price ?? 0 | number: '1.2-2' }}</span
+                  >
                 </div>
 
-                <div class="stock-display" [class.out-of-stock]="(product.activeVariations ?? 0) === 0">
+                <div
+                  class="stock-display"
+                  [class.out-of-stock]="(product.activeVariations ?? 0) === 0"
+                >
                   <i
                     class="pi"
                     [class.pi-check-circle]="(product.activeVariations ?? 0) > 0"
@@ -187,17 +200,16 @@
                     [outlined]="true"
                     size="small"
                     icon="pi pi-shopping-cart"
-                    (onClick)="openVariantModal(product); $event.stopPropagation()"
+                    (onClick)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
                   />
                   <p-button
                     label="Buy Now"
                     severity="primary"
                     size="small"
                     icon="pi pi-bolt"
-                    (onClick)="openVariantModal(product); $event.stopPropagation()"
+                    (onClick)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
                   />
                 </div>
-
               </div>
             </div>
           } @empty {
@@ -216,7 +228,10 @@
                 <i class="pi pi-calendar-clock mto-icon"></i>
                 <div class="mto-header-text">
                   <h3>Available to Order</h3>
-                  <p>These items are made or sourced upon request. Place an order and we'll have it ready for you.</p>
+                  <p>
+                    These items are made or sourced upon request. Place an order and we'll have it
+                    ready for you.
+                  </p>
                 </div>
               </div>
             </div>
@@ -231,7 +246,11 @@
               >
                 <div class="product-image">
                   @if (product.thumbnail?.imageUrl) {
-                    <img [src]="getImageUrl(product.thumbnail?.imageUrl)" [alt]="product.name" loading="lazy" />
+                    <img
+                      [src]="getImageUrl(product.thumbnail?.imageUrl)"
+                      [alt]="product.name"
+                      loading="lazy"
+                    />
                   } @else {
                     <div class="no-image-placeholder">
                       <i class="pi pi-image"></i>
@@ -249,7 +268,9 @@
                         >SRP: <s>Php {{ product.defaultVariation!.srp | number: '1.2-2' }}</s></span
                       >
                     }
-                    <span class="price">Php {{ (product.defaultVariation?.price ?? 0) | number: '1.2-2' }}</span>
+                    <span class="price"
+                      >Php {{ product.defaultVariation?.price ?? 0 | number: '1.2-2' }}</span
+                    >
                   </div>
 
                   <!-- MTO: Always show 'Available for order' instead of stock -->
@@ -264,17 +285,16 @@
                       [outlined]="true"
                       size="small"
                       icon="pi pi-shopping-cart"
-                      (onClick)="openVariantModal(product); $event.stopPropagation()"
+                      (onClick)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
                     />
                     <p-button
                       label="Buy Now"
                       severity="primary"
                       size="small"
                       icon="pi pi-bolt"
-                      (onClick)="openVariantModal(product); $event.stopPropagation()"
+                      (onClick)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
                     />
                   </div>
-
                 </div>
               </div>
             }
@@ -285,7 +305,9 @@
             class="scroll-sentinel"
             appInfiniteScroll
             (appInfiniteScroll)="store.loadMore()"
-            [scrollDisabled]="store.loading() || (store.meta()?.currentPage ?? 1) >= (store.meta()?.lastPage ?? 1)"
+            [scrollDisabled]="
+              store.loading() || (store.meta()?.currentPage ?? 1) >= (store.meta()?.lastPage ?? 1)
+            "
           >
             @if (store.loading() && store.isAppending()) {
               <div class="append-loading">
@@ -294,7 +316,6 @@
               </div>
             }
           </div>
-
         </div>
       </main>
 
@@ -305,6 +326,7 @@
         (visibleChange)="isModalVisible.set($event)"
         (proceedToCheckout)="proceedToCheckout($event)"
         [product]="selectedProduct()"
+        [mode]="modalMode()"
       />
     </div>
   }

@@ -13,11 +13,13 @@ import { Category, SubCategory, Product, ProductType } from '@pentacore/models';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
-import { ChooseOptionsModal, DirectCheckoutItem } from '../choose-options-modal/choose-options-modal';
+import {
+  ChooseOptionsModal,
+  DirectCheckoutItem,
+} from '../choose-options-modal/choose-options-modal';
 import { ShopFooter } from '../shop-page/shop-footer';
 import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
 import { getImageUrl } from '../../../../core/services/get-image-url';
-
 
 @Component({
   selector: 'app-home-page',
@@ -32,7 +34,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
     MessageModule,
     ChooseOptionsModal,
     ShopFooter,
-    InfiniteScrollDirective
+    InfiniteScrollDirective,
   ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
@@ -49,10 +51,9 @@ export class HomePage implements OnInit {
   private messageService = inject(MessageService);
 
   isCategoryDropdownOpen = false;
-
   isModalVisible = signal(false);
   selectedProduct = signal<Product | null>(null);
-
+  modalMode = signal<'add-to-cart' | 'buy-now'>('add-to-cart');
   categories = signal<Category[]>([]);
   showcaseImages: string[] = [
     'https://koala.sh/api/image/v2-7zasf-p6zip.jpg?width=1344&height=768&dream',
@@ -74,7 +75,7 @@ export class HomePage implements OnInit {
 
   loadCategories() {
     this.categoryApi.getCategories().subscribe({
-      next: (categories) => {
+      next: categories => {
         this.categories.set(categories);
       },
       error: () => {
@@ -83,7 +84,7 @@ export class HomePage implements OnInit {
           summary: 'Categories Unavailable',
           detail: 'Unable to load product categories right now. Please try again.',
         });
-      }
+      },
     });
   }
 
@@ -107,9 +108,11 @@ export class HomePage implements OnInit {
     this.router.navigate(['/product', product.slug]);
   }
 
-  openVariantModal(product: Product) {
+  openVariantModal(product: Product, mode: 'add-to-cart' | 'buy-now') {
+    this.modalMode.set(mode);
+
     this.shopApi.getProduct(product.slug).subscribe({
-      next: (fullProduct) => {
+      next: fullProduct => {
         this.selectedProduct.set(fullProduct);
         this.isModalVisible.set(true);
       },

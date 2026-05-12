@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, OnChanges, Output, inject, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  inject,
+  SimpleChanges,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -21,22 +29,19 @@ export interface DirectCheckoutItem {
   specs: { label: string; val: string }[];
 }
 
+export type ChooseOptionsMode = 'add-to-cart' | 'buy-now';
+
 @Component({
   selector: 'app-choose-options-modal',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DialogModule,
-    ButtonModule,
-    InputNumberModule,
-  ],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, InputNumberModule],
   templateUrl: './choose-options-modal.html',
   styleUrl: './choose-options-modal.scss',
 })
 export class ChooseOptionsModal implements OnChanges {
   @Input() visible = false;
   @Input() product: Product | null = null;
+  @Input() mode: ChooseOptionsMode = 'add-to-cart';
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() addedToCart = new EventEmitter<void>();
   @Output() proceedToCheckout = new EventEmitter<DirectCheckoutItem>();
@@ -77,7 +82,9 @@ export class ChooseOptionsModal implements OnChanges {
   }
 
   get subtotal(): number {
-    return (this.selectedVariation?.price ?? this.product?.defaultVariation?.price ?? 0) * this.quantity;
+    return (
+      (this.selectedVariation?.price ?? this.product?.defaultVariation?.price ?? 0) * this.quantity
+    );
   }
 
   get isSlowMoving(): boolean {
@@ -85,9 +92,15 @@ export class ChooseOptionsModal implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if ((changes['product'] && this.product) || (changes['visible']?.currentValue === true && this.product)) {
+    if (
+      (changes['product'] && this.product) ||
+      (changes['visible']?.currentValue === true && this.product)
+    ) {
       const defaultId = this.product.defaultVariation?.id;
-      this.selectedVariation = this.product.variations?.find(v => v.id === defaultId) ?? this.product.variations?.[0] ?? null;
+      this.selectedVariation =
+        this.product.variations?.find(v => v.id === defaultId) ??
+        this.product.variations?.[0] ??
+        null;
       this.quantity = this.product.increment ?? 1;
     }
   }
@@ -95,7 +108,11 @@ export class ChooseOptionsModal implements OnChanges {
   getAttributeValues(key: string): string[] {
     if (!this.product?.variations) return [];
     const values = this.product.variations
-      .map(v => v.attributeValues?.find(av => av.attribute?.name.toLowerCase() === key.toLowerCase())?.value)
+      .map(
+        v =>
+          v.attributeValues?.find(av => av.attribute?.name.toLowerCase() === key.toLowerCase())
+            ?.value
+      )
       .filter((v): v is string => !!v);
     return [...new Set(values)];
   }
@@ -103,7 +120,9 @@ export class ChooseOptionsModal implements OnChanges {
   selectByAttribute(key: string, value: string) {
     if (!this.product?.variations) return;
     const match = this.product.variations.find(v => {
-      const val = v.attributeValues?.find(av => av.attribute?.name.toLowerCase() === key.toLowerCase())?.value;
+      const val = v.attributeValues?.find(
+        av => av.attribute?.name.toLowerCase() === key.toLowerCase()
+      )?.value;
       return val === value;
     });
     if (match) this.selectedVariation = match;
@@ -111,7 +130,9 @@ export class ChooseOptionsModal implements OnChanges {
 
   isSelectedAttribute(key: string, value: string): boolean {
     if (!this.selectedVariation) return false;
-    const val = this.selectedVariation.attributeValues?.find(av => av.attribute?.name.toLowerCase() === key.toLowerCase())?.value;
+    const val = this.selectedVariation.attributeValues?.find(
+      av => av.attribute?.name.toLowerCase() === key.toLowerCase()
+    )?.value;
     return val === value;
   }
 
@@ -130,7 +151,7 @@ export class ChooseOptionsModal implements OnChanges {
         severity: 'warn',
         summary: 'Authentication Required',
         detail: 'You must be registered and logged in to add an item to the cart.',
-        life: 4000
+        life: 4000,
       });
       void this.router.navigate(['/auth/login']);
       return;
@@ -154,7 +175,7 @@ export class ChooseOptionsModal implements OnChanges {
         severity: 'warn',
         summary: 'Authentication Required',
         detail: 'You must be registered and logged in to checkout an item.',
-        life: 4000
+        life: 4000,
       });
       void this.router.navigate(['/auth/login']);
       return;
@@ -184,10 +205,11 @@ export class ChooseOptionsModal implements OnChanges {
       image: this.product.thumbnail?.imageUrl || '',
       price: this.selectedVariation.price ?? this.product.defaultVariation?.price ?? 0,
       qty: this.quantity,
-      specs: this.selectedVariation.attributeValues?.map((av) => ({
-        label: av.attribute?.name || 'Attribute',
-        val: av.value,
-      })) ?? [],
+      specs:
+        this.selectedVariation.attributeValues?.map(av => ({
+          label: av.attribute?.name || 'Attribute',
+          val: av.value,
+        })) ?? [],
     };
 
     this.confirmationService.confirm({
@@ -207,5 +229,3 @@ export class ChooseOptionsModal implements OnChanges {
     this.visibleChange.emit(false);
   }
 }
-
-
