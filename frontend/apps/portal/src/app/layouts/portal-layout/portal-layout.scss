@@ -14,7 +14,7 @@ $md: 768px;
     width: 100%;
     height: 100%;
     background-color: var(--pc-overlay-dark);
-    z-index: 999;
+    z-index: 1500; // Above sidebar z-index if needed or slightly below
     opacity: 0;
     visibility: hidden;
     transition: all 0.3s ease-in-out;
@@ -34,7 +34,7 @@ $md: 768px;
 .main-content {
   flex-grow: 1;
   margin-top: 55px;
-  margin-left: 210px; // match .sidebar width
+  margin-left: 200px; // match .sidebar width
   transition: all 0.3s ease-in-out;
   background-color: transparent;
   overflow-y: auto;
@@ -47,17 +47,14 @@ $md: 768px;
   }
 
   &-inner {
-    padding: 2rem;
+    padding: clamp(1rem, 3vw, 2rem);
     max-width: 1200px;
     margin: 0 auto;
-
-    @media (max-width: $md) {
-      padding: 1rem;
-    }
+    width: 100%;
   }
 
   &-expanded {
-    margin-left: 70px; // align with collapsed sidebar width
+    margin-left: 50px; // align with collapsed sidebar width
 
     @media (max-width: $md) {
       margin-left: 0; 
@@ -68,34 +65,39 @@ $md: 768px;
 .toggle-btn {
   position: absolute;
   top: 0.5rem;
-  left: 210px; // Default position when sidebar is expanded
+  left: 200px;
   background-color: transparent;
   border: none;
-  color: #000;
+  color: var(--p-black-50);
   padding: 0.5rem 0.75rem;
   cursor: pointer;
-  z-index: 1001;
-  transition: all 0.3s ease;
+  z-index: 2001;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
   @media (max-width: $md) {
-    left: 280px !important; // Align with expanded drawer width
+    left: 1rem !important; // Toggle button on left for mobile drawer
     top: 0.75rem;
     background-color: var(--p-white-50);
     border-radius: var(--p-border-radius-lg);
     box-shadow: var(--pc-surface-shadow-sm);
-  }
-
-  &:hover {
-    background-color: var(--p-blue-600);
-    color: #fff;
-    border-radius: var(--p-border-radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    
+    &:not(.sidebar-collapsed) {
+       left: calc(240px + 1rem) !important; // Move outside drawer when open
+       background-color: var(--p-white-50);
+    }
   }
 
   &.sidebar-collapsed {
-    left: 60px; // Position when sidebar is collapsed
+    left: 50px;
 
     @media (max-width: $md) {
-      left: 1rem !important; // Position when drawer is hidden
+      left: 1rem !important;
     }
   }
 }

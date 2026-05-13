@@ -74,11 +74,12 @@
 }
 
 .warehouseSelect {
+  width: 280px;
+
   :deep(.p-select) {
     border-radius: 8px;
     border-color: #d1d5db;
     font-size: 0.875rem;
-    min-width: 180px;
   }
 }
 

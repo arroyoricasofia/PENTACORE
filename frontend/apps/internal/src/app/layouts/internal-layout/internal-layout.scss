@@ -1,48 +1,104 @@
+$md: 768px;
+
 .layout {
   display: flex;
   height: 100vh;
   overflow: hidden;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--pc-overlay-dark);
+    z-index: 1500;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease-in-out;
+  }
+
+  // Mobile Drawer Backdrop: Visible when NOT collapsed (Expanded state)
+  &:not(:has(.sidebar-collapsed)) {
+    @media (max-width: $md) {
+      &::before {
+        opacity: 1;
+        visibility: visible;
+      }
+    }
+  }
 }
 
 .main-content {
   flex-grow: 1;
   margin-top: 55px;
-  margin-left: 210px;
+  margin-left: 200px; // match .sidebar width
   transition: all 0.3s ease-in-out;
   background-color: transparent;
   overflow-y: auto;
+  padding-right: 0.5rem;
+
+  @media (max-width: $md) {
+    margin-left: 0 !important;
+    margin-top: 60px;
+    padding-right: 0;
+  }
 
   &-inner {
-    padding: 2rem;
+    padding: clamp(1rem, 3vw, 2rem);
     max-width: 1200px;
     margin: 0 auto;
+    width: 100%;
   }
 
   &-expanded {
-    margin-left: 70px;
+    margin-left: 50px; // align with collapsed sidebar width
+
+    @media (max-width: $md) {
+      margin-left: 0; 
+    }
   }
 }
 
 .toggle-btn {
   position: absolute;
   top: 0.5rem;
-  left: 210px; // Default position when sidebar is expanded
+  left: 200px;
   background-color: transparent;
   border: none;
-  color: #000;
+  color: var(--p-black-50);
   padding: 0.5rem 0.75rem;
   cursor: pointer;
-  z-index: 1001;
-  transition: all 0.3s ease;
+  z-index: 2001;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
-  &:hover {
-    background-color: var(--p-blue-600);
-    color: #fff;
+  @media (max-width: $md) {
+    left: 1rem !important;
+    top: 0.75rem;
+    background-color: var(--p-white-50);
     border-radius: var(--p-border-radius-lg);
+    box-shadow: var(--pc-surface-shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    
+    &:not(.sidebar-collapsed) {
+       left: calc(240px + 1rem) !important;
+       background-color: var(--p-white-50);
+    }
   }
 
   &.sidebar-collapsed {
-    left: 60px; // Position when sidebar is collapsed
+    left: 50px;
+
+    @media (max-width: $md) {
+      left: 1rem !important;
+    }
   }
 }
 
@@ -53,7 +109,11 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-left: auto; // Push to the right
+
+  @media (max-width: $md) {
+    right: 1rem;
+    top: 0.75rem;
+  }
 
   button {
     background-color: transparent;
@@ -64,6 +124,11 @@
     cursor: pointer;
     border-radius: var(--p-border-radius-md);
     transition: all 0.2s ease;
+
+    @media (max-width: $md) {
+      background-color: var(--p-white-50);
+      box-shadow: var(--pc-surface-shadow-sm);
+    }
 
     &:hover {
       background-color: var(--p-blue-600);

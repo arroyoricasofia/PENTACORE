@@ -30,10 +30,10 @@ $md: 768px;
   }
 
   .searchContainer {
-    min-width: 500px;
+    flex: 1;
+    min-width: 0;
 
     @media (max-width: $md) {
-      min-width: auto;
       width: 100%;
     }
 

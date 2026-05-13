@@ -30,10 +30,10 @@ $md: 768px;
   }
 
   .searchContainer {
-    min-width: 500px;
+    flex: 1;
+    min-width: 0;
 
     @media (max-width: $md) {
-      min-width: auto;
       width: 100%;
     }
 
@@ -68,7 +68,7 @@ $md: 768px;
 
     .p-datatable-table {
       table-layout: auto !important;
-      min-width: 800px;
+      min-width: 100%;
     }
 
     .p-datatable-thead > tr > th {

@@ -13,8 +13,9 @@
 html,
 body {
   max-width: 100%;
-  overflow-x: hidden;
+  min-height: 100%;
   background: var(--store-page-surface);
+  margin: 0;
 }
 
 body {
@@ -55,10 +56,69 @@ p-iconfield {
 .p-dialog,
 .p-drawer,
 .p-overlaypanel {
-  max-width: calc(100vw - 1rem);
+  max-width: calc(100vw - 2rem);
+  
+  @media (max-width: 640px) {
+    max-width: calc(100vw - 1rem);
+    margin: 0.5rem;
+  }
 }
 
-@media (max-width: 768px) {
+/* Global PrimeNG Component Responsiveness */
+::ng-deep {
+  .p-toast {
+    width: auto !important;
+    max-width: 90vw !important;
+    left: 5vw !important;
+    right: 5vw !important;
+  }
+
+  .p-confirmdialog {
+    width: auto !important;
+    max-width: 90vw !important;
+    margin: 0 1rem;
+
+    .p-dialog-content {
+      padding: 1.5rem !important;
+    }
+    
+    .p-dialog-footer {
+      padding: 1rem !important;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+
+      .p-button {
+        width: 100%;
+        margin: 0 !important;
+      }
+    }
+  }
+}
+
+/* Responsive Breakpoints */
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
+
+@media (max-width: $breakpoint-sm) {
+  :root {
+    --store-shell-inline: 0.75rem;
+    --store-gap-sm: 0.5rem;
+    --store-gap-md: 0.75rem;
+  }
+
+  html {
+    font-size: 14px;
+  }
+
+  .card-content {
+    padding: 0.75rem;
+  }
+}
+
+@media (max-width: $breakpoint-md) {
   .page-header,
   .header-section,
   .header-nav,
@@ -69,6 +129,16 @@ p-iconfield {
     flex-wrap: wrap;
     gap: var(--store-gap-sm);
   }
+  
+  .desktop-only {
+    display: none !important;
+  }
+}
+
+@media (min-width: 769px) {
+  .mobile-only {
+    display: none !important;
+  }
 }
 
 @media (max-width: 480px) {
@@ -77,11 +147,13 @@ p-iconfield {
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    gap: 0.5rem;
   }
 
   .modal-footer > *,
   .dialog-footer > * {
     width: 100%;
+    margin: 0 !important;
   }
 }
 

@@ -21,13 +21,19 @@
             [(ngModel)]="selectedWarehouse"
             optionLabel="label"
             optionValue="value"
+            placeholder="Select warehouse..."
             class="warehouseSelect"
+            [fluid]="true"
             [invalid]="isWarehouseInvalid"
           >
             <ng-template #selectedItem let-item>
               <div class="warehouseItem">
-                <i class="pi pi-building"></i>
-                <span>{{ item?.label }}</span>
+                @if (item) {
+                  <i class="pi pi-building"></i>
+                  <span>{{ item.label }}</span>
+                } @else {
+                  <span>Select warehouse...</span>
+                }
               </div>
             </ng-template>
           </p-select>

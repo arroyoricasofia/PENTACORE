@@ -17,8 +17,13 @@ $md: 768px;
   flex-direction: column;
 
   @media (max-width: $md) {
-    width: 280px;
-    transform: translateX(0); // Visible by default on mobile (Expanded state)
+    width: 240px;
+    
+    @media (max-width: 360px) {
+      width: 200px;
+    }
+
+    transform: translateX(0);
     box-shadow: 5px 0 15px rgba(0, 0, 0, 0.3);
     z-index: 2000;
 

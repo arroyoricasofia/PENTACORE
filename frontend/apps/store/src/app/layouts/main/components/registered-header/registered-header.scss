@@ -1,15 +1,8 @@
 nav {
-  //.nav-links {
-  //  display: flex;
-  //  justify-content: flex-end;
-  //  align-items: flex-end;
-  //  background-color: var(--p-blue-600);
-  //  color: var(--p-white-50);
-  //
-  //  a {
-  //    padding: 0.2rem 1rem;
-  //  }
-  //}
+  position: sticky;
+  top: 0;
+  z-index: 100;
+
   .search-container {
     display: grid;
     grid-template-columns: 1fr minmax(100px, 500px) 1fr;
@@ -17,16 +10,13 @@ nav {
     justify-content: space-between;
     gap: 1rem;
     position: relative;
-    padding-inline: 0.5rem;
+    padding: 0.75rem 5%;
+    background: var(--p-white-50);
 
     @media (max-width: 960px) {
-      grid-template-columns: 1fr 1fr;
-      padding: 0.75rem 0.5rem;
-      gap: 0.5rem;
-    }
-
-    @media (max-width: 640px) {
-      grid-template-columns: 1fr;
+      grid-template-columns: 1fr auto;
+      padding: 0.5rem 1rem;
+      gap: 0.25rem;
     }
 
     .company-name {
@@ -34,46 +24,28 @@ nav {
       display: flex;
       align-items: center;
       font-family: var(--main-font);
-      font-size: 28px;
+      font-size: clamp(1.2rem, 4vw, 1.75rem);
       font-weight: 700;
       color: var(--p-blue-600);
       gap: 0.5rem;
-      margin: 0 1rem;
       cursor: pointer;
 
-      @media (max-width: 960px) {
-        font-size: 22px;
-        img { width: 40px; }
-      }
-
-      @media (max-width: 640px) {
-        justify-content: center;
-        margin-bottom: 0.5rem;
-      }
-
       img {
-        width: 50px;
+        width: clamp(32px, 5vw, 48px);
       }
     }
 
     .search {
       grid-column: 2;
       display: flex;
-      flex-wrap: wrap;
-      padding: 1rem;
       width: 100%;
       max-width: 500px;
-      min-width: 100px;
 
       @media (max-width: 960px) {
         grid-column: 1 / span 2;
-        padding: 0.5rem;
+        grid-row: 2;
         max-width: 100%;
-      }
-
-      @media (max-width: 640px) {
-        grid-column: 1;
-        padding: 0.5rem 1rem;
+        padding: 0.25rem 0 0.5rem;
       }
 
       p-iconfield {
@@ -81,6 +53,7 @@ nav {
 
         input {
           width: 100%;
+          border-radius: 20px !important;
         }
       }
     }
@@ -89,20 +62,12 @@ nav {
       grid-column: 3;
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.75rem;
       justify-content: flex-end;
 
       @media (max-width: 960px) {
         grid-column: 2;
         grid-row: 1;
-      }
-
-      @media (max-width: 640px) {
-        grid-column: 1;
-        grid-row: 1;
-        position: absolute;
-        right: 1rem;
-        top: 0.75rem;
       }
     }
 
@@ -119,43 +84,15 @@ nav {
     }
 
     i {
-      font-size: x-large;
+      font-size: 1.5rem;
       color: var(--p-blue-600);
-      margin: 0 1rem;
+      padding: 0.5rem;
+      border-radius: 50%;
+      transition: background 0.2s;
+
+      &:hover {
+        background: var(--p-blue-50);
+      }
     }
-  }
-}
-
-nav .search-container .company-name,
-nav .search-container .search,
-nav .search-container .icon-group {
-  min-width: 0;
-}
-
-@media (max-width: 640px) {
-  nav .search-container .company-name {
-    justify-content: flex-start;
-    margin: 0 4.5rem 0.5rem 0.5rem;
-  }
-
-  nav .search-container .search {
-    padding: 0.5rem 0.5rem 0.75rem;
-  }
-
-  nav .search-container .icon-group {
-    right: 0.5rem;
-    top: 0.5rem;
-    gap: 0.25rem;
-  }
-
-  nav .search-container i {
-    margin: 0 0.35rem;
-  }
-}
-
-@media (max-width: 420px) {
-  nav .search-container .company-name {
-    font-size: 1.05rem;
-    margin-right: 4rem;
   }
 }

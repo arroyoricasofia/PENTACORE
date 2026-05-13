@@ -1,0 +1,49 @@
+<p-dialog
+  [visible]="isVisible"
+  [modal]="true"
+  [closable]="true"
+  [dismissableMask]="true"
+  [showHeader]="false"
+  [style]="{width: '100%', maxWidth: '500px'}"
+  (onHide)="dismissFailureModal()"
+  styleClass="status-dialog"
+>
+  <div class="status-view failure-view">
+    <div class="status-card">
+      <div class="modal-close-wrapper">
+        <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary" (click)="dismissFailureModal()" aria-label="Close" />
+      </div>
+      <div class="status-icon-wrapper">
+        <i class="pi pi-exclamation-triangle failure-icon"></i>
+      </div>
+      <h1 class="status-title">
+        {{ checkoutStatus() === 'cancel' ? 'Payment Cancelled' : 'Payment Failed' }}
+      </h1>
+      <p class="status-message">
+        @if (checkoutStatus() === 'cancel') {
+          You have cancelled the payment process. If you encountered an issue, please try a different payment method.
+        } @else {
+          We were unable to verify your payment. Please check your account or try again with a different payment method.
+        }
+      </p>
+
+      <div class="status-actions">
+        <p-button
+          label="Try Again"
+          (click)="dismissFailureModal()"
+          severity="primary"
+          [rounded]="true"
+          icon="pi pi-refresh"
+        />
+        <p-button
+          label="Back to Cart"
+          routerLink="/cart"
+          [outlined]="true"
+          severity="secondary"
+          [rounded]="true"
+          icon="pi pi-shopping-cart"
+        />
+      </div>
+    </div>
+  </div>
+</p-dialog>

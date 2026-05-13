@@ -1,18 +1,14 @@
-/* Global Hide Scrollbar */
+/* Global Scrollbar */
 :host {
   display: block;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
 }
 
 .page-container {
   background-color: var(--p-blue-50);
-  min-height: 100vh;
-  justify-content: center;
-  overflow-x: hidden; // Critical to prevent horizontal scroll on mobile
+  padding: 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 
   .main-wrapper {
     width: 100%;

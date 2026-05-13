@@ -45,7 +45,11 @@
 .main-layout {
   display: grid;
   grid-template-columns: 2fr 1fr;
-  gap: 15px;
+  gap: 20px;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 // Card & Input styles now come from global styles.scss
@@ -213,11 +217,31 @@
 }
 
 .payment-type-tab {
-  flex: 1; min-width: max-content; padding: 0.75rem 1rem; border: none; background: transparent;
+  flex: 1; min-width: max-content; padding: 0.75rem 1rem; border: 1px solid transparent; background: transparent;
   border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--p-grey-600); cursor: pointer;
   transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
   &:hover { background: var(--pc-blue-700-tint-5); color: var(--p-blue-600); }
-  &.active { background: var(--p-white-50); color: var(--p-blue-600); box-shadow: var(--pc-surface-shadow-sm); border: 1px solid var(--p-grey-200); }
+  &.active { background: var(--p-white-50); color: var(--p-blue-600); box-shadow: var(--pc-surface-shadow-sm); border-color: var(--p-grey-200); }
+}
+
+.payment-cash-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--p-blue-50);
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--p-blue-100);
+  font-size: 0.85rem;
+  color: var(--p-blue-800);
+  line-height: 1.4;
+
+  &.wallet-info {
+    background: var(--p-green-50);
+    border-color: var(--p-green-100);
+    color: var(--p-green-800);
+    .pi { color: var(--p-green-600); }
+  }
 }
 
 .payment-channel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 1rem; }

@@ -1,7 +1,20 @@
 :host {
   display: block;
-  height: calc(100vh - 70px);
-  overflow: hidden;
+  min-height: calc(100vh - 4.5rem);
+  overflow-y: auto;
+
+  @media (max-width: 960px) {
+    min-height: calc(100vh - 3.5rem);
+  }
+}
+
+::ng-deep {
+  html, body {
+    overflow-y: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
 }
 
 .login-layout {
@@ -9,10 +22,11 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   box-sizing: border-box;
   background-color: var(--p-blue-50); 
-  padding: 0;
+  padding: 2rem 1rem;
+  overflow-y: auto;
 }
 .brand-section {
   flex: 1;
@@ -135,8 +149,8 @@
 }
 
 .forgot-password-link {
-  text-align: right;
-  margin-top: 6px;
+  text-align: center;
+  margin-top: 1rem;
 
   a {
     font-size: 0.82rem;
@@ -230,8 +244,8 @@
 .form-stack {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  margin-bottom: 15px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .input-wrapper {
@@ -266,16 +280,28 @@
   gap: 8px;
 }
 
-.terms {
+.rememberMeRow {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 15px;
+  margin-bottom: 1rem;
   margin-left: 5px;
-  .remember-text {
+  margin-top: 0.75rem;
+
+  label {
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--p-grey-600); 
+    color: var(--p-grey-600);
+    cursor: pointer;
+  }
+}
+
+::ng-deep {
+  .login-btn {
+    width: 100%;
+    justify-content: center;
+    font-weight: 600;
+    padding: 0.6rem 1.25rem;
   }
 }
 
@@ -314,15 +340,14 @@
 }
 @media screen and (max-width: 768px) {
   :host {
-    height: auto;
-    overflow: auto;
+    overflow: hidden;
   }
   .login-layout {
     flex-direction: column;
-    padding-top: 70px;
-    height: auto;
-    min-height: 100vh;
-    overflow: visible;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    min-height: 100%;
+    overflow-y: auto;
   }
 
   .brand-section {

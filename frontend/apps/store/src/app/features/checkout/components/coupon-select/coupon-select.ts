@@ -7,3 +7,4 @@ import { Component } from '@angular/core';
   styleUrl: './coupon-select.scss',
 })
 export class CouponSelect {}
+

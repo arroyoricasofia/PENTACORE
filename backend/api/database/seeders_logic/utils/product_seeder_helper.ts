@@ -49,6 +49,7 @@ export class ProductSeederHelper {
           categoryId: category.id,
           subCategoryId: subCategory?.id ?? null,
           type: item.type || 'fast moving',
+          increment: item.increment ?? 1,
         }
       )
 

@@ -86,12 +86,13 @@
             @if (serverError()) {
               <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
             }
-            <div class="forgot-password-link">
-              <a routerLink="/auth/forgot-password">Forgot password?</a>
-            </div>
           </div>
 
-          <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()" [disabled]="loading()" />
+          <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()" [disabled]="loading()" styleClass="login-btn" />
+
+          <div class="forgot-password-link">
+            <a routerLink="/auth/forgot-password">Forgot password?</a>
+          </div>
         </form>
       </div>
       <div class="login-link">Don't have an account? <a routerLink="../register">Register</a></div>

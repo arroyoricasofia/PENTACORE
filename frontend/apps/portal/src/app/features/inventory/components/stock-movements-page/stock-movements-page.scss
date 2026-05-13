@@ -6,14 +6,34 @@
   border-radius: var(--p-border-radius-sm);
   padding-right: var(--p-padding-md);
 
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
+
   .searchContainer {
-    min-width: 800px;
+    min-width: 0;
+
+    @media (max-width: 1024px) {
+      min-width: 500px;
+    }
+
+    @media (max-width: 768px) {
+      min-width: auto;
+      width: 100%;
+    }
   }
 
   .inventoryFilters {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+
+    @media (max-width: 768px) {
+      justify-content: flex-end;
+    }
   }
 }
 
@@ -41,6 +61,11 @@
   display: flex;
   gap: 1rem;
   margin-top: 0.5rem;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
 }
 
 .startDateContainer,
@@ -71,6 +96,18 @@
 
 .movementTableContainer {
   margin-top: var(--p-margin-md);
+
+  ::ng-deep {
+    .p-datatable-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .p-datatable-table {
+      table-layout: auto !important;
+      min-width: 100%;
+    }
+  }
 }
 
 .loadingContainer {

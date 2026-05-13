@@ -30,14 +30,14 @@ $xl: 1280px;
   flex-wrap: wrap;
   gap: 1rem;
   
-  @include mobile {
+  @include screen(sm) {
     flex-direction: column;
     align-items: stretch;
     padding: var(--p-padding-md);
   }
 
   .searchContainer {
-    @include mobile {
+    @include screen(sm) {
       min-width: auto !important;
       width: 100% !important;
     }
@@ -57,23 +57,29 @@ $xl: 1280px;
 
     .p-datatable-table {
       table-layout: auto !important;
-      min-width: 800px;
+      min-width: 100%;
+    }
+    
+    @include mobile {
+       .p-datatable-thead > tr > th {
+         white-space: nowrap;
+       }
     }
   }
 }
 
 // Utility classes
 .mobile-only {
-  display: none;
+  display: none !important;
   @include mobile {
-    display: block;
+    display: block !important;
   }
 }
 
 .desktop-only {
-  display: block;
+  display: block !important;
   @include mobile {
-    display: none;
+    display: none !important;
   }
 }
 
@@ -83,18 +89,29 @@ $xl: 1280px;
   
   &.cols-2 {
     grid-template-columns: repeat(2, 1fr);
-    @include mobile { grid-template-columns: 1fr; }
+    @include screen(md) { grid-template-columns: 1fr; }
   }
   
   &.cols-3 {
     grid-template-columns: repeat(3, 1fr);
     @include screen(lg) { grid-template-columns: repeat(2, 1fr); }
-    @include mobile { grid-template-columns: 1fr; }
+    @include screen(md) { grid-template-columns: 1fr; }
   }
   
   &.cols-4 {
     grid-template-columns: repeat(4, 1fr);
     @include screen(lg) { grid-template-columns: repeat(2, 1fr); }
-    @include mobile { grid-template-columns: 1fr; }
+    @include screen(md) { grid-template-columns: 1fr; }
+  }
+}
+
+// Fix for PrimeNG Dialogs on mobile
+::ng-deep .p-dialog {
+  max-width: calc(100vw - 2rem) !important;
+  
+  @include screen(sm) {
+    max-width: calc(100vw - 1rem) !important;
+    width: 95vw !important;
+    margin: 0.5rem;
   }
 }

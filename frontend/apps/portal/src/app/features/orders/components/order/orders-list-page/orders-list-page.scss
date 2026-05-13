@@ -41,7 +41,7 @@ $md: 768px;
   }
 
   .searchContainer {
-    min-width: 800px;
+    min-width: 0;
 
     @media (max-width: $md) {
       min-width: auto;

@@ -1,6 +1,32 @@
 @use './tailwind.css';
 @use 'primeicons/primeicons.css';
 
+html {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  width: 100%;
+  overflow-y: scroll; // Keep scrollbar gutter to prevent layout shift
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  width: 100%;
+}
+
+// Fix PrimeNG scrollbar hiding jump
+body.p-overflow-hidden {
+  padding-right: 0 !important;
+}
+
+// Breakpoints
+$sm: 640px;
+$md: 768px;
+$lg: 1024px;
+$xl: 1280px;
+
 @layer theme {
   :root {
     --main-font: 'Inter', sans-serif;
@@ -26,6 +52,102 @@
 }
 
 @layer components {
+  // PrimeUI Responsive Overrides
+  .p-datatable {
+    @media screen and (max-width: $md) {
+      &:not(.p-datatable-no-stack) {
+        .p-datatable-thead {
+          display: none;
+        }
+
+        .p-datatable-tbody > tr {
+          display: flex;
+          flex-direction: column;
+          border: 1px solid var(--p-grey-100);
+          margin-bottom: 1rem;
+          border-radius: var(--p-border-radius-md);
+          background: var(--p-white-50);
+
+          > td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+            border: none;
+            border-bottom: 1px solid var(--p-grey-50);
+
+            &:last-child {
+              border-bottom: none;
+            }
+
+            &::before {
+              content: attr(data-label); // Fallback if p-column-title is not used
+              font-weight: 700;
+              margin-right: 1rem;
+              color: var(--p-grey-600);
+              display: none;
+            }
+
+            .p-column-title {
+              display: inline-block;
+              font-weight: 700;
+              margin-right: 1rem;
+              color: var(--p-grey-600);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Dialog responsiveness
+  .p-dialog {
+    @media screen and (max-width: $md) {
+      width: 95vw !important;
+      max-width: 95vw !important;
+      max-height: 90vh;
+      
+      .p-dialog-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        
+        .p-button {
+          margin: 0 !important;
+          width: 100%;
+          justify-content: center;
+        }
+      }
+    }
+  }
+
+  // Toast responsiveness
+  .p-toast {
+    @media screen and (max-width: $sm) {
+      width: calc(100vw - 2rem) !important;
+      left: 1rem !important;
+      right: 1rem !important;
+    }
+
+    @media screen and (max-width: 360px) {
+      width: calc(100vw - 1rem) !important;
+      left: 0.5rem !important;
+      right: 0.5rem !important;
+    }
+  }
+
+  // Fluid inputs on mobile
+  @media screen and (max-width: $sm) {
+    .p-inputtext, .p-dropdown, .p-multiselect, .p-calendar, .p-password, .p-inputnumber {
+      width: 100% !important;
+    }
+    
+    .p-button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
   .p-badge.badge-green {
     background-color: var(--p-green-50) !important;
     color: var(--p-green-100) !important;

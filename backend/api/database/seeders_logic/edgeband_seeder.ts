@@ -4,6 +4,10 @@ import edgebandsData from '../data/products/edgebands.json' with { type: 'json' 
 
 export default class EdgebandSeeder extends BaseSeeder {
   async run() {
-    await ProductSeederHelper.seed(edgebandsData)
+    const dataWithIncrement = edgebandsData.map((item) => ({
+      ...item,
+      increment: 10,
+    }))
+    await ProductSeederHelper.seed(dataWithIncrement)
   }
 }

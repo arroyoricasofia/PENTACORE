@@ -38,6 +38,11 @@
   gap: 2rem;
   margin-bottom: 3rem;
   align-items: start;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
 }
 
 .viewer-count {

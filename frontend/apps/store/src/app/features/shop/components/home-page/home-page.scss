@@ -85,20 +85,20 @@
 .hero-section {
   display: block;
   background-color: var(--p-blue-50);
-  padding: 0 8%;
+  padding: 1rem 8%;
   margin-bottom: 2rem;
 
   @media (max-width: 992px) {
-    padding: 0 4%;
+    padding: 1rem 4%;
   }
 
   @media (max-width: 768px) {
-    padding: 0 2%;
+    padding: 0.5rem 2%;
     margin-bottom: 1.5rem;
   }
 
   @media (max-width: 480px) {
-    padding: 0 1%;
+    padding: 0;
     margin-bottom: 1rem;
   }
 
@@ -108,6 +108,11 @@
     overflow: hidden;
     border-radius: 12px;
     box-shadow: var(--pc-surface-shadow-md);
+
+    @media (max-width: 480px) {
+      border-radius: 0;
+      box-shadow: none;
+    }
 
     ::ng-deep .p-carousel {
       width: 100%;
@@ -191,12 +196,19 @@
       display: none;
       align-items: center;
       justify-content: space-between;
-      padding: 0.75rem 1rem;
+      padding: 0.875rem 1.25rem;
       background: var(--p-white-50);
-      border: 1px solid var(--p-grey-100);
-      border-radius: var(--p-border-radius-sm);
+      border: 1px solid var(--p-grey-200);
+      border-radius: 12px;
       cursor: pointer;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.75rem;
+      box-shadow: var(--pc-surface-shadow-sm);
+      transition: all 0.2s ease;
+
+      &:active {
+        transform: scale(0.98);
+        background-color: var(--p-blue-50);
+      }
 
       @media (max-width: 992px) {
         display: flex;
@@ -206,11 +218,15 @@
 
       h3 {
         margin: 0;
-        font-size: 1rem;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--p-blue-700);
       }
 
       .toggle-icon {
-        transition: transform 0.3s ease;
+        font-size: 0.9rem;
+        color: var(--p-blue-500);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         &.rotated {
           transform: rotate(180deg);
         }
@@ -293,14 +309,21 @@
   .product-card {
     display: flex;
     gap: 1.5rem;
-    padding-bottom: 1.5rem;
+    padding: 1rem;
     border-bottom: 1px solid var(--p-grey-100);
+    background: var(--p-white-50);
+    border-radius: var(--p-border-radius-md);
 
     @media (max-width: 768px) {
       flex-direction: row;
       gap: 1rem;
       align-items: center;
-      padding: 1rem 0;
+      padding: 0.75rem;
+    }
+
+    @media (max-width: 540px) {
+      flex-direction: column;
+      align-items: stretch;
     }
 
     cursor: pointer;

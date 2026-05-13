@@ -19,8 +19,24 @@
   padding-right: var(--p-padding-md);
   margin-bottom: var(--p-margin-md);
 
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--p-padding-md);
+    gap: 1rem;
+  }
+
   .searchContainer {
-    min-width: 800px;
+    min-width: 0;
+
+    @media (max-width: 1024px) {
+      min-width: 500px;
+    }
+
+    @media (max-width: 768px) {
+      min-width: auto;
+      width: 100%;
+    }
 
     p-inputtext {
       width: 100%;
@@ -31,11 +47,25 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+
+    @media (max-width: 768px) {
+      justify-content: flex-end;
+    }
   }
 }
 
 .auditLogsTableContainer {
   ::ng-deep {
+    .p-datatable-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .p-datatable-table {
+      table-layout: auto !important;
+      min-width: 100%;
+    }
+
     .p-datatable {
       font-size: 0.875rem;
     }

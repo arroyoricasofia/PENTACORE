@@ -77,7 +77,7 @@ $md: 768px;
 
     .p-datatable-table {
       table-layout: auto !important;
-      min-width: 800px; // Ensure table doesn't squish too much, forces scroll
+      min-width: 100%; // Ensure table doesn't squish too much, forces scroll
       width: 100% !important;
     }
 

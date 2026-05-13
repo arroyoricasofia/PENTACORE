@@ -22,13 +22,9 @@
   border: 1px solid var(--p-grey-100);
   border-radius: 12px;
   padding: 1.25rem 0;
-  position: sticky;
-  top: 1.5rem;
-  overflow: hidden;
 
   @media (max-width: 992px) {
     width: 100%;
-    position: static;
   }
 }
 
