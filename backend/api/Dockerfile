@@ -1,5 +1,6 @@
 # ── Base image with pnpm + moon ──────────────────────────────────────────────
 FROM node:24-alpine AS base
+RUN apk add --no-cache bash
 RUN corepack enable && corepack prepare pnpm@10.24.0 --activate
 RUN npm install -g @moonrepo/cli
 
@@ -19,7 +20,6 @@ RUN pnpm install --frozen-lockfile
 
 # Build shared packages in dependency order
 RUN moon run models:build \
-    && pnpm --filter @pentacore/validators install @pentacore/models \
     && moon run validators:build \
     && moon run utils:build
 
