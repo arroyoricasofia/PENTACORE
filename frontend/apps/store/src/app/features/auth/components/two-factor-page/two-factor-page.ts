@@ -59,7 +59,7 @@ export class TwoFactorPage implements OnInit {
     if (this.codeForm.invalid) return;
     this.loading.set(true);
     this.auth.twoFactorChallenge(this.codeForm.getRawValue().code).subscribe({
-      next: () => { this.loading.set(false); this.router.navigate(['account']); },
+      next: () => { this.loading.set(false); this.router.navigate(['/']); },
       error: (err) => { this.loading.set(false); this.serverError.set(err.error?.message || 'Invalid code. Please try again.'); },
     });
   }
@@ -69,7 +69,7 @@ export class TwoFactorPage implements OnInit {
     if (this.recoveryForm.invalid) return;
     this.loading.set(true);
     this.auth.twoFactorChallengeWithRecovery(this.recoveryForm.getRawValue().recoveryCode).subscribe({
-      next: () => { this.loading.set(false); this.router.navigate(['account']); },
+      next: () => { this.loading.set(false); this.router.navigate(['/']); },
       error: (err) => { this.loading.set(false); this.serverError.set(err.error?.message || 'Invalid recovery code.'); },
     });
   }

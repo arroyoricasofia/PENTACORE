@@ -82,14 +82,14 @@ export class LoginPage implements OnInit{
         if ('requiresTwoFactor' in res && res.requiresTwoFactor) {
           this.router.navigate(['/auth/two-factor']);
         } else {
-          this.router.navigate(['account']);
+          this.router.navigate(['/']);
         }
         this.messageService.add({
           severity: 'success',
           summary: 'Login Successful',
           detail: 'Welcome back to PentaCore.',
         });
-        void this.router.navigate(['account']);
+        void this.router.navigate(['/']);
       },
 
       error: (err) => {

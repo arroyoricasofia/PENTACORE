@@ -172,8 +172,25 @@ export class OrdersDetailsPage implements OnInit {
     return this.order?.status === CustomerOrderStatus.COMPLETED;
   }
 
+  private static readonly REFUND_WINDOW_DAYS = 7;
+
+  private get refundEligibleDate(): Date | null {
+    if (!this.order?.statusHistory) return null;
+    const allowedStatuses = [CustomerOrderStatus.DELIVERED, CustomerOrderStatus.COMPLETED];
+    const entry = this.order.statusHistory
+      .filter((h) => allowedStatuses.includes(h.status as CustomerOrderStatus))
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+      .at(0);
+    return entry ? new Date(entry.createdAt) : null;
+  }
+
   get showRefundReturn(): boolean {
-    return this.order?.status === CustomerOrderStatus.COMPLETED;
+    if (this.order?.status !== CustomerOrderStatus.COMPLETED) return false;
+    const eligibleDate = this.refundEligibleDate;
+    if (!eligibleDate) return false;
+    const msPerDay = 1000 * 60 * 60 * 24;
+    const elapsed = (Date.now() - eligibleDate.getTime()) / msPerDay;
+    return elapsed <= OrdersDetailsPage.REFUND_WINDOW_DAYS;
   }
 
   get totalAmount(): number {

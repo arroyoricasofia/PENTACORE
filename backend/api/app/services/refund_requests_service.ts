@@ -233,6 +233,22 @@ export class RefundRequestsService {
       throw new Error(`Order ${request.orderId} cannot be refunded: status is ${order.status}`)
     }
 
+    // Enforce 7-day refund window from the time the order was delivered or completed
+    const refundWindowDays = 7
+    const eligibleHistoryEntry = order.statusHistory
+      .filter((h) => allowedStatuses.includes(h.status as CustomerOrderStatus))
+      .sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0))
+      .at(0)
+
+    if (eligibleHistoryEntry?.createdAt) {
+      const daysSinceEligible = DateTime.now().diff(eligibleHistoryEntry.createdAt, 'days').days
+      if (daysSinceEligible > refundWindowDays) {
+        throw new Error(
+          `Refund window has expired. Refund requests must be submitted within ${refundWindowDays} days of delivery.`
+        )
+      }
+    }
+
     try {
       const refundRequest = await RefundRequest.create(
         {

@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 import {UserType, WarehouseScope} from "@pentacore/models";
 
 export const CreateEmployeeRequestSchema = z.discriminatedUnion('scope', [
@@ -7,7 +7,7 @@ export const CreateEmployeeRequestSchema = z.discriminatedUnion('scope', [
         lastName: z.string(),
         role: z.coerce.number(),
         scope: z.literal(WarehouseScope.ALL),
-        email: z.email(),
+        email: z.string().email().endsWith('@gmail.com', { message: 'Only @gmail.com emails are accepted' }),
     }),
     z.object({
         firstName: z.string(),
@@ -15,7 +15,7 @@ export const CreateEmployeeRequestSchema = z.discriminatedUnion('scope', [
         role: z.coerce.number(),
         scope: z.literal(WarehouseScope.SPECIFIC),
         warehouses: z.uuid().array(),
-        email: z.email(),
+        email: z.string().email().endsWith('@gmail.com', { message: 'Only @gmail.com emails are accepted' }),
     }),
 ])
 

@@ -23,7 +23,7 @@ export class ResetPasswordPage implements OnInit {
   private titleService = inject(Title);
 
   token = '';
-  tokenState: 'validating' | 'valid' | 'invalid' | 'expired' = 'validating';
+  tokenState: 'pending' | 'validating' | 'valid' | 'invalid' | 'expired' = 'pending';
   isSubmitting = false;
   submitted = false;
 
@@ -33,6 +33,13 @@ export class ResetPasswordPage implements OnInit {
 
   ngOnInit() {
     this.token = this.route.snapshot.queryParamMap.get('token')!;
+    if (!this.token) {
+      this.tokenState = 'invalid';
+    }
+  }
+
+  verifyLink(): void {
+    this.tokenState = 'validating';
     this.authApi.validateResetToken(this.token).subscribe({
       next: () => this.tokenState = 'valid',
       error: (err) => {

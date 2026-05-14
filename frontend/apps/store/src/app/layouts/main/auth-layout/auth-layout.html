@@ -65,10 +65,12 @@
   styleClass="custom-contact-dialog"
 >
   <div class="contact-content">
+    @if (auth.isLoggedIn()) {
     <div class="contact-item">
       <div class="icon-circle blue-bg"><i class="pi pi-comments"></i></div>
       <button type="button" class="action-link" (click)="onChatWithUsClick()">Chat with us</button>
     </div>
+    }
 
     <!-- <div class="contact-item">
       <div class="icon-circle blue-bg"><i class="pi pi-phone"></i></div>

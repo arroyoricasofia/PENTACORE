@@ -143,6 +143,13 @@
                     variant="simple"
                     text="Email is required"
                   />
+                } @else if (email?.touched && email?.hasError('pattern')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Only @gmail.com emails are accepted"
+                  />
                 } @else if (email?.touched && email?.hasError('email')) {
                   <p-message
                     severity="error"

@@ -100,7 +100,7 @@ export class RegisterPage implements OnInit {
           summary: 'Registration Successful',
           detail: 'Your account has been created successfully.',
         });
-        void this.router.navigate(['']);
+        void this.router.navigate(['/']);
       },
       error: (err) => {
         this.loading.set(false);
