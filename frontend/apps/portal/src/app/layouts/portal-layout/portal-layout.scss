@@ -38,19 +38,15 @@ $md: 768px;
   transition: all 0.3s ease-in-out;
   background-color: transparent;
   overflow-y: auto;
-  padding-right: 0.5rem;
-
   @media (max-width: $md) {
     margin-left: 0 !important;
     margin-top: 60px;
-    padding-right: 0;
   }
 
-  &-inner {
-    padding: clamp(1rem, 3vw, 2rem);
-    max-width: 1200px;
-    margin: 0 auto;
+  .content-inner {
+    padding: clamp(1rem, 2.5vw, 1.75rem);
     width: 100%;
+    box-sizing: border-box;
   }
 
   &-expanded {
