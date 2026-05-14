@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { AuthApiService } from '../../services/auth-api';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -21,6 +21,7 @@ export class ResetPasswordPage implements OnInit {
   private authApi = inject(AuthApiService);
   private messageService = inject(MessageService);
   private titleService = inject(Title);
+  private cdr = inject(ChangeDetectorRef);
 
   token = '';
   tokenState: 'pending' | 'validating' | 'valid' | 'invalid' | 'expired' = 'pending';
@@ -41,7 +42,10 @@ export class ResetPasswordPage implements OnInit {
   verifyLink(): void {
     this.tokenState = 'validating';
     this.authApi.validateResetToken(this.token).subscribe({
-      next: () => this.tokenState = 'valid',
+      next: () => {
+        this.tokenState = 'valid';
+        this.cdr.markForCheck();
+      },
       error: (err) => {
         this.tokenState = err.status === 410 ? 'expired' : 'invalid';
         this.messageService.add({
@@ -53,6 +57,7 @@ export class ResetPasswordPage implements OnInit {
               ? 'This password reset link has expired. Please request a new one.'
               : 'This password reset link is invalid or can no longer be used.'),
         });
+        this.cdr.markForCheck();
       }
     });
   }
@@ -70,7 +75,9 @@ export class ResetPasswordPage implements OnInit {
 
     this.isSubmitting = true;
     this.authApi.resetPassword(this.token, password).subscribe({
-      next: () => this.router.navigate(['/auth/login'], { queryParams: { toast: 'password-reset' } }),
+      next: () => {
+        this.router.navigate(['/auth/login'], { queryParams: { toast: 'password-reset' } });
+      },
       error: () => {
         this.isSubmitting = false;
         this.tokenState = 'invalid';
@@ -79,6 +86,7 @@ export class ResetPasswordPage implements OnInit {
           summary: 'Password Reset Failed',
           detail: 'We could not reset your password. Please request a new reset link and try again.',
         });
+        this.cdr.markForCheck();
       }
     });
   }

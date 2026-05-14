@@ -3,13 +3,9 @@
    ========================================= */
 :host {
   display: block;
-  padding-top: 4.5rem;
+  padding-top: 60px;
   min-height: 100vh;
   box-sizing: border-box;
-
-  @media (max-width: 960px) {
-    padding-top: 3rem;
-  }
 }
 
 .navbar-fixed {
