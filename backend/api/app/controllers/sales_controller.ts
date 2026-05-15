@@ -17,7 +17,7 @@ export default class SalesController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid sales index params', validateRequest.error.message)
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -36,7 +36,7 @@ export default class SalesController {
   async summary({ request, response, auth, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
-    if (!validateRequest.success) return response.badRequest(validateRequest.error)
+    if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
 
     const user = auth.user!
     await user.load('warehouses')
@@ -48,7 +48,7 @@ export default class SalesController {
   async timeSeries({ request, response, auth, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
-    if (!validateRequest.success) return response.badRequest(validateRequest.error)
+    if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
 
     const user = auth.user!
     await user.load('warehouses')
@@ -60,7 +60,7 @@ export default class SalesController {
   async performance({ request, response, auth, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
     const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
-    if (!validateRequest.success) return response.badRequest(validateRequest.error)
+    if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
 
     const user = auth.user!
     await user.load('warehouses')

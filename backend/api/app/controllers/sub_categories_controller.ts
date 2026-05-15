@@ -40,7 +40,7 @@ export default class SubCategoriesController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid request body: %o', request.body())
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -80,7 +80,7 @@ export default class SubCategoriesController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid request body: %o', request.body())
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

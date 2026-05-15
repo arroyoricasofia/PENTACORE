@@ -66,8 +66,11 @@ export default class WarehousesController {
     const validateRequest = WarehouseCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for WarehousesController store', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid parameters for WarehousesController store',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     logger.trace('Creating warehouse address')
@@ -109,8 +112,11 @@ export default class WarehousesController {
 
     const validateRequest = WarehouseUpdateRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for WarehousesController update', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid parameters for WarehousesController update',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     let address = null
@@ -192,8 +198,11 @@ export default class WarehousesController {
 
     const validateRequest = WarehouseStaffRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for WarehousesController update', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid parameters for WarehousesController update',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

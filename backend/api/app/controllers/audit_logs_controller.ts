@@ -17,7 +17,7 @@ export default class AuditLogsController {
 
     if (!validateParams.success) {
       logger.warn({ error: validateParams.error.message }, 'Invalid audit log index request')
-      return response.badRequest(validateParams.error)
+      return response.badRequest(validateParams.error.message)
     }
 
     const logs = await this.auditLogs.index(validateParams.data.page, validateParams.data.pageSize)
@@ -32,7 +32,7 @@ export default class AuditLogsController {
 
     if (!validateParams.success) {
       logger.warn({ error: validateParams.error.message }, 'Invalid audit log request')
-      return response.badRequest(validateParams.error)
+      return response.badRequest(validateParams.error.message)
     }
 
     const log = await this.auditLogs.show(validateParams.data)
@@ -47,7 +47,7 @@ export default class AuditLogsController {
 
     if (!validateParams.success) {
       logger.warn({ error: validateParams.error.message }, 'Invalid audit log destroy request')
-      return response.badRequest(validateParams.error)
+      return response.badRequest(validateParams.error.message)
     }
 
     await this.auditLogs.delete(validateParams.data)

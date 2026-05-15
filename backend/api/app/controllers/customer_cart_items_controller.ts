@@ -21,7 +21,7 @@ export default class CustomerCartItemsController {
     const validateRequest = AddCartItemsRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid add cart item request: %o', validateRequest.error)
+      logger.warn('Invalid add cart item request: %o', validateRequest.error.message)
       return response.badRequest({
         message: 'Invalid request data',
         errors: validateRequest.error,

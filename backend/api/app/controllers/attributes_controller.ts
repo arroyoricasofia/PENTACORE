@@ -19,13 +19,13 @@ export default class AttributesController {
     const validateId = z.coerce.number().positive().safeParse(params.category_id)
 
     if (!validateRequest.success) {
-      logger.warn(validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     if (!validateId.success) {
-      logger.warn(validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn(validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
     logger.trace(validateRequest.data)
 
@@ -39,11 +39,11 @@ export default class AttributesController {
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateRequest.success) {
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     if (!validateId.success) {
-      return response.badRequest(validateId.error)
+      return response.badRequest(validateId.error.message)
     }
 
     const attribute = await this.attributes.updateAttribute(validateId.data, validateRequest.data)
@@ -55,7 +55,7 @@ export default class AttributesController {
     const validateId = z.coerce.number().safeParse(params.id)
 
     if (!validateId.success) {
-      return response.badRequest(validateId.error)
+      return response.badRequest(validateId.error.message)
     }
 
     await this.attributes.deleteAttribute(validateId.data)

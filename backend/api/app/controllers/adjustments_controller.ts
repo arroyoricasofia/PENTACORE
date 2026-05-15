@@ -21,7 +21,7 @@ export default class AdjustmentsController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid adjustment index request', { request, response })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const user = auth.user!
@@ -45,7 +45,7 @@ export default class AdjustmentsController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid adjustment create request', { request, response })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

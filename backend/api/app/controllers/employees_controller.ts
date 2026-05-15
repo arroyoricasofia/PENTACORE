@@ -20,8 +20,8 @@ export default class EmployeesController {
     const validateRequest = EmployeeIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('invalid employee index request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('invalid employee index request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const employees = await this.employees.employeesIndex(validateRequest.data)
@@ -45,8 +45,8 @@ export default class EmployeesController {
     const validateRequest = CreateEmployeeRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid create employee request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid create employee request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     return await this.employees.createEmployee(validateRequest.data)
@@ -64,8 +64,8 @@ export default class EmployeesController {
     }
 
     if (!validateRequest.success) {
-      logger.error('invalid update employee request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.error('invalid update employee request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const employee = await this.employees.updateEmployee(validateId.data, validateRequest.data)
@@ -118,8 +118,8 @@ export default class EmployeesController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('invalid update warehouse scope request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('invalid update warehouse scope request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const employee = await this.employees.updateWarehousePermission(

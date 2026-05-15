@@ -14,8 +14,11 @@ export default class NotificationsController {
     const validateRequest = NotificationsIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for NotificationsController index', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid parameters for NotificationsController index',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     const result = await this.notifications.index(user.id, validateRequest.data)

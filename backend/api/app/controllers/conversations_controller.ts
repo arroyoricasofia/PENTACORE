@@ -20,7 +20,7 @@ export default class ConversationController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid conversation index request', { request, response })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -60,7 +60,7 @@ export default class ConversationController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid conversation create request', { request, response })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

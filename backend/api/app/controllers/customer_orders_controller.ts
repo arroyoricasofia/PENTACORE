@@ -22,8 +22,8 @@ export default class CustomerOrdersController {
     const validateRequest = CustomerOrderIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid customer order index request params:', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid customer order index request params:', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     await user.load('warehouses')
@@ -50,7 +50,7 @@ export default class CustomerOrdersController {
 
     if (!validateRequest.success) {
       logger.warn(`Invalid customer order create payload ${validateRequest.error}`)
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const user = auth?.user
@@ -116,7 +116,7 @@ export default class CustomerOrdersController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid customer order update params', validateRequest.error.message)
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

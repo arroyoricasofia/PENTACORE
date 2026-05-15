@@ -18,8 +18,11 @@ export default class CustomerSocialsController {
     const validateRequest = CustomerSocialCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for CustomerSocialsController store', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid parameters for CustomerSocialsController store',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     const userId = auth.user?.id

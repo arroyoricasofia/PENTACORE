@@ -15,8 +15,8 @@ export default class AttributeValuesController {
     const validateAttributeId = z.coerce.number().safeParse(params.attribute_id)
 
     if (!validateAttributeId.success) {
-      logger.warn('Invalid attribute_id: %o', validateAttributeId.error)
-      return response.badRequest(validateAttributeId.error)
+      logger.warn('Invalid attribute_id: %o', validateAttributeId.error.message)
+      return response.badRequest(validateAttributeId.error.message)
     }
 
     const attributeValues = await this.attributeValue.getAttributeValuesByAttributeId(
@@ -32,13 +32,13 @@ export default class AttributeValuesController {
     const validateRequest = z.string().array().safeParse(request.body())
 
     if (!validateAttributeId.success) {
-      logger.warn('Invalid attribute_id: %o', validateAttributeId.error)
-      return response.badRequest(validateAttributeId.error)
+      logger.warn('Invalid attribute_id: %o', validateAttributeId.error.message)
+      return response.badRequest(validateAttributeId.error.message)
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid request body: %o', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid request body: %o', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const createdAttributeValues = await this.attributeValue.createAttributeValues(
@@ -55,13 +55,13 @@ export default class AttributeValuesController {
     const validateRequest = z.string().safeParse(request.body())
 
     if (!validateId.success) {
-      logger.warn('Invalid id: %o', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Invalid id: %o', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid request body: %o', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid request body: %o', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const updatedAttributeValue = await this.attributeValue.updateAttributeValue(
@@ -77,8 +77,8 @@ export default class AttributeValuesController {
     const validateId = z.coerce.number().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.warn('Invalid id: %o', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Invalid id: %o', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     await this.attributeValue.removeAttributeValue(validateId.data)

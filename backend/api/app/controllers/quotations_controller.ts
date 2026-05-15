@@ -20,8 +20,11 @@ export default class QuotationsController {
     const validateRequest = QuotationCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for QuotationsController store', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid parameters for QuotationsController store',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     const order = await this.quotations.store(validateRequest.data)

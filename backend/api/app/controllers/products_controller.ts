@@ -245,8 +245,8 @@ export default class ProductsController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Failed to validate update return policy', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Failed to validate update return policy', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const returnPolicyInput =
@@ -272,8 +272,8 @@ export default class ProductsController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Failed to validate update increment body', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Failed to validate update increment body', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const product = await this.products.updateProductIncrement(

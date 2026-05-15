@@ -14,7 +14,7 @@ export default class AttachmentController {
 
     if (!validateMessageId.success) {
       logger.warn('Invalid message ID', { params, error: validateMessageId.error })
-      return response.badRequest(validateMessageId.error)
+      return response.badRequest(validateMessageId.error.message)
     }
 
     const messageId = validateMessageId.data

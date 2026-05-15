@@ -22,8 +22,8 @@ export default class CustomerOrderReleasesController {
     const validateRequest = CustomerOrderReleaseIndexSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('invalid customer order release index request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('invalid customer order release index request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const releases = await this.customerOrderReleases.index(validateRequest.data)
@@ -128,7 +128,7 @@ export default class CustomerOrderReleasesController {
         `invalid create release form request ${validateRequest.error.message}`,
         validateRequest.error
       )
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const imageFiles = request.files('images', {

@@ -68,7 +68,7 @@ export default class PurchaseRequisitionsController {
       logger.warn('Purchase requisitions index request validation failed', {
         issues: validateRequest.error.issues,
       })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     logger.trace('Purchase requisitions index request validated', {
@@ -150,7 +150,7 @@ export default class PurchaseRequisitionsController {
         userId: auth.user?.id,
         issues: validateRequest.error.issues,
       })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     logger.trace('Purchase requisition store request validated', {
@@ -213,7 +213,7 @@ export default class PurchaseRequisitionsController {
         id: validateId.data,
         issues: validateRequest.error.issues,
       })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     logger.trace('Purchase requisition update request validated', {

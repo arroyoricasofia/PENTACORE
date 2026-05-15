@@ -32,8 +32,11 @@ export default class InventoryOrderItemsController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid request data for adding item to inventory order', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid request data for adding item to inventory order',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -65,8 +68,11 @@ export default class InventoryOrderItemsController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid request data for updating inventory order item', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid request data for updating inventory order item',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

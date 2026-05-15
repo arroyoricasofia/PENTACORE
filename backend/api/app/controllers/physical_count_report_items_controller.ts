@@ -29,8 +29,11 @@ export default class PhysicalCountReportItemsController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid update physical count report item request body', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid update physical count report item request body',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

@@ -89,8 +89,8 @@ export default class VariationsController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid request body: %o', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid request body: %o', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -131,7 +131,7 @@ export default class VariationsController {
     }
 
     if (!validateRequest.success) {
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -295,8 +295,8 @@ export default class VariationsController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid request body: %o', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid request body: %o', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -363,8 +363,8 @@ export default class VariationsController {
       .safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid variation IDs provided', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid variation IDs provided', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const variations = await this.variations.getStocks(
@@ -379,8 +379,8 @@ export default class VariationsController {
     const validateRequest = WarehouseAvailabilityRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid request body for pickupAvailability', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid request body for pickupAvailability', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const data = await this.variations.getPickupAvailability(validateRequest.data.items)

@@ -327,7 +327,7 @@ export class CreateAccountModal implements OnChanges {
     return this.fb.group({
       firstName: ['', [Validators.required, Validators.minLength(2)]],
       lastName: ['', [Validators.required, Validators.minLength(1)]],
-      email: ['', [Validators.required, Validators.email]],
+      email: ['', [Validators.required, Validators.email, Validators.pattern(/^[a-zA-Z0-9._%+-]+@gmail\.com$/i)]],
       assignedRole: [null, Validators.required],
       warehouseScope: ['all', Validators.required],
       warehouseAccess: [[]],

@@ -24,8 +24,8 @@ export default class PurchaseOrdersController {
     const validateRequest = PurchaseOrderCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid purchase order creation request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid purchase order creation request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -65,8 +65,8 @@ export default class PurchaseOrdersController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid purchase order update request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid purchase order update request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -105,8 +105,8 @@ export default class PurchaseOrdersController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid purchase order items update request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid purchase order items update request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -159,8 +159,8 @@ export default class PurchaseOrdersController {
     const validateRequest = ConfirmPurchaseOrderRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid purchase order confirmation request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid purchase order confirmation request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

@@ -58,7 +58,7 @@ export default class PhysicalCountReportsController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid physical count report create request', { request, response })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     await bouncer
@@ -100,7 +100,7 @@ export default class PhysicalCountReportsController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid query parameters for physical count report show', { params })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

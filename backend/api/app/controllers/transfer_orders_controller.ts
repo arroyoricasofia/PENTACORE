@@ -22,8 +22,8 @@ export default class TransferOrdersController {
     const validateRequest = TransferOrderCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid transfer order creation request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid transfer order creation request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -55,8 +55,8 @@ export default class TransferOrdersController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid transfer order details update request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid transfer order details update request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -92,8 +92,8 @@ export default class TransferOrdersController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid transfer order items update request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid transfer order items update request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -131,8 +131,8 @@ export default class TransferOrdersController {
     const validateRequest = ConfirmTransferOrderRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid transfer order confirmation request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid transfer order confirmation request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

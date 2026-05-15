@@ -28,7 +28,7 @@ export default class RefundRequestsController {
     const validateRequest = RefundRequestIndexSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const filters = validateRequest.data
@@ -76,7 +76,7 @@ export default class RefundRequestsController {
     const validateRequest = RefundRequestCreateSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const refundRequest = await this.service.store(validateRequest.data, auth.user!.id)

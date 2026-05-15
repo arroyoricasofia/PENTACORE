@@ -16,8 +16,8 @@ export default class InventoryOrdersController {
     const validateRequest = InventoryOrderIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid inventory order index request parameters', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid inventory order index request parameters', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const user = auth.user!

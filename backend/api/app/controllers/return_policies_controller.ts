@@ -24,8 +24,8 @@ export default class ReturnPoliciesController {
     const validateRequest = ReturnPolicyCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Validation failed for return policy creation: %o', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Validation failed for return policy creation: %o', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const policy = await this.returnPolicies.createPolicy(validateRequest.data)
@@ -58,7 +58,7 @@ export default class ReturnPoliciesController {
 
     const validateRequest = ReturnPolicyUpdateRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const policy = await this.returnPolicies.updatePolicy(validateId, validateRequest.data)

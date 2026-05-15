@@ -54,7 +54,7 @@ export default class FacebookPagesController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid Facebook page create request', { error: validateRequest.error })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -81,7 +81,7 @@ export default class FacebookPagesController {
 
     if (!validateRequest.success) {
       logger.warn('Invalid Facebook page update request', { error: validateRequest.error })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

@@ -35,7 +35,7 @@ export default class SystemAdminsController {
 
     if (!validateRequest.success) {
       logger.warn({ error: validateRequest.error.message }, 'Invalid create system admin request')
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const result = await this.systemAdmins.store(validateRequest.data)

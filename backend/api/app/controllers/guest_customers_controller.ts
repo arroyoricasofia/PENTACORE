@@ -20,8 +20,11 @@ export default class GuestCustomersController {
     const validateRequest = GuestCustomerIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for GuestCustomersController index', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid parameters for GuestCustomersController index',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     const result = await this.guestCustomers.index(validateRequest.data)
@@ -38,7 +41,7 @@ export default class GuestCustomersController {
       logger.warn('Invalid parameters for GuestCustomersController store', {
         errors: validateRequest.error.message,
       })
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {

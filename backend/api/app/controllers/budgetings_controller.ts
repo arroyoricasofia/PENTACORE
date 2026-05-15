@@ -16,8 +16,8 @@ export default class BudgetingsController {
     const validateRequest = BudgetingIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid budgeting index request parameters', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid budgeting index request parameters', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const budgetings = await this.Budgeting.budgetingIndex(validateRequest.data)
@@ -30,8 +30,8 @@ export default class BudgetingsController {
     const validateRequest = BudgetingRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid budgeting creation request parameters', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid budgeting creation request parameters', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -50,8 +50,8 @@ export default class BudgetingsController {
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.warn('Invalid budgeting ID provided', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Invalid budgeting ID provided', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     const budgetingDetails = await this.Budgeting.getBudgeting(params.id)
@@ -74,13 +74,13 @@ export default class BudgetingsController {
     const validateRequest = BudgetingRequestSchema.safeParse(request.body())
 
     if (!validateId.success) {
-      logger.warn('Invalid budgeting ID provided', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Invalid budgeting ID provided', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid budgeting update request parameters', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid budgeting update request parameters', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -102,8 +102,8 @@ export default class BudgetingsController {
     const validateId = z.coerce.number().positive().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.warn('Invalid budgeting ID provided', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Invalid budgeting ID provided', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     try {

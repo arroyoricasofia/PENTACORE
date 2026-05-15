@@ -125,14 +125,17 @@
             </div>
 
             <div class="dialog-field">
-              <label for="empEmail">Email Address @if (!isEditMode) { <span class="required">*</span> }</label>
+              <label for="empEmail">
+                Email Address @if (!isEditMode) { <span class="required">*</span> }
+                <small style="display: block; color: var(--text-color-secondary); font-weight: normal; margin-top: 0.25rem;">Google Account (@gmail.com)</small>
+              </label>
               <div class="input-wrapper">
                 <input
                   id="empEmail"
                   pInputText
                   type="email"
                   formControlName="email"
-                  placeholder="Enter email address"
+                  placeholder="Enter a Gmail address"
                   class="w-full"
                   [class.ng-invalid]="email?.invalid && email?.touched"
                 />
@@ -142,6 +145,13 @@
                     size="small"
                     variant="simple"
                     text="Email is required"
+                  />
+                } @else if (email?.touched && email?.hasError('pattern')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    text="Only @gmail.com addresses are allowed"
                   />
                 } @else if (email?.touched && email?.hasError('email')) {
                   <p-message

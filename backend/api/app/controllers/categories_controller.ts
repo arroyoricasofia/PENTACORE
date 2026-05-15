@@ -23,10 +23,10 @@ export default class CategoriesController {
     const validateRequest = CategoryCreateRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Failed to validate category creation request', validateRequest.error)
-      logger.warn(validateRequest.error)
+      logger.warn('Failed to validate category creation request', validateRequest.error.message)
+      logger.warn(validateRequest.error.message)
       logger.warn(request.body())
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -55,8 +55,8 @@ export default class CategoriesController {
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {
-      logger.warn('Failed to validate category ID', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Failed to validate category ID', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     const category = await this.categories.fetchCategory(validateId.data)
@@ -70,13 +70,13 @@ export default class CategoriesController {
     const validateRequest = z.string().min(1).safeParse(request.body().name)
 
     if (!validateId.success) {
-      logger.warn('Failed to validate update name', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Failed to validate update name', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     if (!validateRequest.success) {
       logger.warn('Failed to validate update name', validateId.error)
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const category = await this.categories.updateCategoryName(validateId.data, validateRequest.data)
@@ -94,13 +94,16 @@ export default class CategoriesController {
       .safeParse(request.body())
 
     if (!validateId.success) {
-      logger.warn('Failed to validate category update measurement: category ID', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn(
+        'Failed to validate category update measurement: category ID',
+        validateId.error.message
+      )
+      return response.badRequest(validateId.error.message)
     }
 
     if (!validateRequest.success) {
       logger.warn('Failed to validate category update measurement: measurement', validateId.error)
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const category = await this.categories.updateCategoryUnit(
@@ -116,8 +119,8 @@ export default class CategoriesController {
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {
-      logger.warn('Failed to validate delete category ID', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Failed to validate delete category ID', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     await this.categories.deleteCategory(validateId.data)
@@ -130,8 +133,8 @@ export default class CategoriesController {
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
 
     if (!validateId.success) {
-      logger.warn('Failed to validate restore category ID', validateId.error)
-      return response.badRequest(validateId.error)
+      logger.warn('Failed to validate restore category ID', validateId.error.message)
+      return response.badRequest(validateId.error.message)
     }
 
     await this.categories.restoreCategory(validateId.data)
@@ -143,8 +146,8 @@ export default class CategoriesController {
     const validateSlug = z.string().safeParse(params.slug)
 
     if (!validateSlug.success) {
-      logger.warn('Failed to validate category ID', validateSlug.error)
-      return response.badRequest(validateSlug.error)
+      logger.warn('Failed to validate category ID', validateSlug.error.message)
+      return response.badRequest(validateSlug.error.message)
     }
 
     const category = await this.categories.fetchCategory(validateSlug.data)

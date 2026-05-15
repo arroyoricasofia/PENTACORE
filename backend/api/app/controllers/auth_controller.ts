@@ -28,7 +28,7 @@ export default class AuthController {
     const validateRequest = RegisterRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid register request', validateRequest.error)
+      logger.error('Invalid register request', validateRequest.error.message)
       return response.badRequest({
         message: 'Invalid register request',
         errors: validateRequest.error.issues,
@@ -74,7 +74,7 @@ export default class AuthController {
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid login request', validateRequest.error)
+      logger.error('Invalid login request', validateRequest.error.message)
       return response.badRequest({
         message: 'Invalid login request',
         errors: validateRequest.error.issues,
@@ -162,7 +162,7 @@ export default class AuthController {
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid login request', validateRequest.error)
+      logger.warn('Invalid login request', validateRequest.error.message)
       return response.badRequest({
         message: 'Invalid login request',
         errors: validateRequest.error.issues,
@@ -218,7 +218,7 @@ export default class AuthController {
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid login request', validateRequest.error)
+      logger.warn('Invalid login request', validateRequest.error.message)
       return response.badRequest({
         message: 'Invalid login request',
         errors: validateRequest.error.issues,
@@ -309,7 +309,7 @@ export default class AuthController {
     const validateParams = z.enum(PROVIDER).safeParse(params.provider)
 
     if (!validateParams.success) {
-      logger.error('Invalid provider', validateParams.error)
+      logger.error('Invalid provider', validateParams.error.message)
       return response.badRequest({
         message: 'Invalid provider',
         errors: validateParams.error.issues,
@@ -324,7 +324,7 @@ export default class AuthController {
     const validateParams = z.enum(PROVIDER).safeParse(params.provider)
 
     if (!validateParams.success) {
-      logger.error('Invalid provider', validateParams.error)
+      logger.error('Invalid provider', validateParams.error.message)
       return response.badRequest({
         message: 'Invalid provider',
         errors: validateParams.error.issues,
@@ -442,7 +442,7 @@ export default class AuthController {
     const validateRequest = ChangePasswordRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.error('Invalid change password request', validateRequest.error)
+      logger.error('Invalid change password request', validateRequest.error.message)
       return response.badRequest({
         message: 'Invalid change password',
         errors: validateRequest.error.issues,
@@ -464,7 +464,7 @@ export default class AuthController {
     const validateEmail = z.email().safeParse(params.email)
 
     if (!validateEmail.success) {
-      logger.warn('Invalid email format for password reset', validateEmail.error)
+      logger.warn('Invalid email format for password reset', validateEmail.error.message)
       return response.badRequest({
         message: 'Invalid email format for password reset',
         errors: validateEmail.error.issues,
@@ -524,7 +524,7 @@ export default class AuthController {
     const validateId = z.uuid().safeParse(params.id)
 
     if (!validateId.success) {
-      logger.warn('Invalid user ID format for restore', validateId.error)
+      logger.warn('Invalid user ID format for restore', validateId.error.message)
       return response.badRequest({
         message: 'Invalid user ID format for restore',
         errors: validateId.error.issues,
@@ -610,8 +610,8 @@ export default class AuthController {
     const validateRequest = twoFactorChallengeSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid 2FA challenge request', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid 2FA challenge request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const { code, recoveryCode } = validateRequest.data
@@ -668,8 +668,8 @@ export default class AuthController {
     const validateRequest = twoFactorCodeSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid ', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid ', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const { code } = validateRequest.data
@@ -692,8 +692,8 @@ export default class AuthController {
     const validateRequest = twoFactorCodeSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid ', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid ', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const { code } = validateRequest.data

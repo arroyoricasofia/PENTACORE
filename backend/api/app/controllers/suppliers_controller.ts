@@ -44,8 +44,8 @@ export default class SuppliersController {
     const validateRequest = CreateSupplierRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for SuppliersController store', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid parameters for SuppliersController store', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const supplier = await this.suppliers.createSupplier(validateRequest.data)
@@ -80,9 +80,12 @@ export default class SuppliersController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid parameters for SuppliersController update (body)', validateRequest.error)
+      logger.warn(
+        'Invalid parameters for SuppliersController update (body)',
+        validateRequest.error.message
+      )
 
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const supplier = await this.suppliers.updateSupplier(validateId.data.id, validateRequest.data)

@@ -20,7 +20,7 @@ export default class CouponsController {
     const validateRequest = PageRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid coupon index request', validateRequest.error)
+      logger.warn('Invalid coupon index request', validateRequest.error.message)
       return response.badRequest(validateRequest.error.message)
     }
 
@@ -40,7 +40,7 @@ export default class CouponsController {
     const validateRequest = CreateCouponRequestSchema.safeParse(request.body())
 
     if (!validateRequest.success) {
-      logger.warn('Invalid create coupon request', validateRequest.error)
+      logger.warn('Invalid create coupon request', validateRequest.error.message)
       return response.badRequest(validateRequest.error.message)
     }
 

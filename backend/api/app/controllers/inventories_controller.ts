@@ -28,8 +28,8 @@ export default class InventoriesController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid inventory index request parameters', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn('Invalid inventory index request parameters', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
     }
 
     const user = auth.user!
@@ -116,8 +116,11 @@ export default class InventoriesController {
     }
 
     if (!validateRequest.success) {
-      logger.warn('Invalid request body for updating inventory threshold', validateRequest.error)
-      return response.badRequest(validateRequest.error)
+      logger.warn(
+        'Invalid request body for updating inventory threshold',
+        validateRequest.error.message
+      )
+      return response.badRequest(validateRequest.error.message)
     }
 
     const variation = await this.inventories.updateThreshold(

@@ -28,7 +28,7 @@ export default class PaymentApprovalsController {
         { userId: user.id, issues: validateRequest.error.issues },
         'Payment approvals index validation failed'
       )
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
@@ -67,7 +67,7 @@ export default class PaymentApprovalsController {
         { userId: user.id, approvalId: id, issues: validateRequest.error.issues },
         'Payment approval decision validation failed'
       )
-      return response.badRequest(validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
     }
 
     try {
