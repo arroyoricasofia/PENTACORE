@@ -63,7 +63,7 @@
       @for (item of refundRequests; track item.id) {
         <div class="request-card">
           <div class="card-content">
-            <img [src]="item.items?.[0]?.orderItem?.variation?.product?.thumbnail?.imageUrl || 'assets/placeholder-product.png'" 
+            <img [src]="getImageUrl(item.items?.[0]?.orderItem?.variation?.product?.thumbnail?.imageUrl)" 
                  class="product-image" 
                  alt="Product" />
             <div class="details">

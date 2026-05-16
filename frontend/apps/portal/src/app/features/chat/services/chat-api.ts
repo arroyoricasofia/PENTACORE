@@ -19,9 +19,9 @@ interface ConversationPageResponse {
   data: ConversationDto[];
 }
 
-interface MessagePageResponse {
-  meta: Meta;
-  data: MessageDto[];
+interface MessageCursorResponse {
+  messages: MessageDto[];
+  hasMore: boolean;
 }
 
 @Injectable({
@@ -64,14 +64,20 @@ export class ChatApiService {
 
   // ─── Messages ───────────────────────────────────────────────
 
+  /**
+   * Fetches the latest 50 messages. If `before` (a message ID) is provided,
+   * fetches the 50 messages immediately older than that message.
+   * Returned in chronological order (oldest first).
+   */
   getMessages(
     conversationId: string,
-    page = 1
-  ): Observable<{ messages: MessageDto[]; meta: Meta }> {
-    const httpParams = createParams({ page });
+    before?: string
+  ): Observable<MessageCursorResponse> {
+    const params: Record<string, string> = {};
+    if (before) params['before'] = before;
+
     return this.http
-      .get<MessagePageResponse>(`${this.base}/${conversationId}/messages`, { params: httpParams })
-      .pipe(map(res => ({ messages: res.data, meta: res.meta })));
+      .get<MessageCursorResponse>(`${this.base}/${conversationId}/messages`, { params });
   }
 
   sendMessage(

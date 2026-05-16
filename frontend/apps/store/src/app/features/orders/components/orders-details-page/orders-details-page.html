@@ -128,7 +128,7 @@
       <div class="info-card product-card">
         <div class="product-content">
           <img 
-            [src]="item.variation?.image?.imageUrl || item.variation?.product?.thumbnail?.imageUrl || item.variation?.product?.images?.[0]?.imageUrl || 'assets/images/placeholder.png'" 
+            [src]="getItemImage(item)" 
             alt="Product Image" 
             class="product-img" 
             (error)="$any($event.target).src = 'assets/images/placeholder.png'"

@@ -49,23 +49,50 @@ export default class MessagesService {
     return { conversationId, markedCount: updated[0] }
   }
 
-  async list(conversationId: string, page: number) {
-    logger.info('Fetching messages for conversation %s, page %d', conversationId, page)
+  async list(conversationId: string, before?: string) {
+    logger.info(
+      'Fetching messages for conversation %s (cursor before: %s)',
+      conversationId,
+      before ?? 'none'
+    )
 
     const query = Message.query()
       .where('conversation_id', conversationId)
       .preload('sender')
       .preload('attachments')
-      .orderBy('created_at', 'asc')
+      .orderBy('created_at', 'desc')
+      .limit(50 + 1)
 
-    const paginated = await query.paginate(page, 50)
+    if (before) {
+      const cursorMessage = await Message.query()
+        .where('id', before)
+        .where('conversation_id', conversationId)
+        .select('created_at')
+        .first()
+
+      if (cursorMessage) {
+        query.where('created_at', '<', cursorMessage.createdAt.toSQL()!)
+      }
+    }
+
+    const rows = await query
+
+    const hasMore = rows.length > 50
+    const messages = rows.slice(0, 50)
+
+    messages.reverse()
 
     logger.info(
-      'Successfully fetched %d messages for conversation %s',
-      paginated.total,
-      conversationId
+      'Fetched %d messages for conversation %s (hasMore: %s)',
+      messages.length,
+      conversationId,
+      hasMore
     )
-    return paginated.toJSON()
+
+    return {
+      messages: messages.map((m) => m.toJSON()),
+      hasMore,
+    }
   }
 
   async create(
@@ -74,7 +101,6 @@ export default class MessagesService {
     request: CreateMessageRequest,
     files?: MultipartFile[]
   ) {
-    // Check if conversation is blocked
     const conversation = await Conversation.find(conversationId)
     if (conversation?.isBlocked) {
       logger.warn('Message rejected: conversation %s is blocked', conversationId)

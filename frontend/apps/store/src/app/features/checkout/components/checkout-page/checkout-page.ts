@@ -22,6 +22,7 @@ import { Address, CustomerOrder, CustomerCouponWithDetails, CustomerOrderStatus,
 import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 export interface XenditPaymentChannel {
   label: string;
@@ -311,7 +312,7 @@ export class CheckoutPage implements OnInit {
 
   fulfillmentStatusLabel = computed(() => {
     const status = this.selectedWarehouseStatus();
-    if (!status || status.isFullyStocked) return 'Ready for Pickup';
+    if (!status || status.isFullyStocked) return 'For Pickup';
     if (status.requiresBackorder) return 'Includes Backorder';
     if (status.hasRestrictedItems) return 'Some Items Unavailable Here';
     return 'Incomplete';
@@ -360,6 +361,8 @@ export class CheckoutPage implements OnInit {
 
   validationMessage = computed(() => {
     if (this.checkoutStore.isSavingAddress()) return 'Please wait while your address is being saved.';
+    if (!this.userEmail()?.trim()) return 'Please provide an email address.';
+    if (!this.userPhone()?.trim()) return 'Please provide a phone number.';
     if (!this.userAddress()?.trim()) return 'Please enter a shipping address.';
     if (this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && !this.checkoutStore.selectedWarehouse()) {
         return 'Please select a warehouse for pickup.';
@@ -500,6 +503,7 @@ export class CheckoutPage implements OnInit {
       return [{
         id: 0,
         ...directItem,
+        image: getImageUrl(directItem.image)
       }];
     }
 
@@ -511,7 +515,7 @@ export class CheckoutPage implements OnInit {
         categoryId: item.categoryId,
         variationId: item.variationId,
         name: item.name,
-        image: item.imageUrl || '',
+        image: getImageUrl(item.imageUrl || ''),
         price: item.price,
         qty: item.quantity,
         specs: item.specs.map((spec) => ({ label: spec.label, val: spec.value })),

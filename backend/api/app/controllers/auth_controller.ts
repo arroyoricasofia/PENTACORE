@@ -151,8 +151,7 @@ export default class AuthController {
         message: 'Login failed',
         error: parsedError.message,
         code: parsedError.code,
-        debug:
-          'Confirm your email and password. Customers must use an account created via the Store registration.',
+        debug: 'Incorrect email or password.',
       })
     }
   }

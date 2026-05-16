@@ -19,7 +19,7 @@
               <div class="user-name mb-3">{{ userName() }}</div>
 
               <div class="input-group mb-3">
-                <label for="company">Company Name</label>
+                <label for="company">Company Name <span class="text-400 font-normal ml-1">(Optional)</span></label>
                 <input
                   id="company"
                   pInputText
@@ -40,7 +40,7 @@
               </div>
 
               <div class="input-group mb-3">
-                <label for="saved-address">Saved Addresses</label>
+                <label for="saved-address">Saved Addresses <span class="text-red-500">*</span></label>
                 <p-select
                   id="saved-address"
                   [options]="addressOptions()"
@@ -179,11 +179,11 @@
 
               <div class="contact-info flex gap-4 mb-4">
                 <div class="input-group flex-1">
-                  <label for="email">Email</label>
+                  <label for="email">Email <span class="text-red-500">*</span></label>
                   <input id="email" pInputText type="email" [ngModel]="userEmail()" (ngModelChange)="userEmail.set($event)" placeholder="Email"/>
                 </div>
                 <div class="input-group flex-1">
-                  <label for="phone">Phone</label>
+                  <label for="phone">Phone <span class="text-red-500">*</span></label>
                   <input id="phone" pInputText type="tel" [ngModel]="userPhone()" (ngModelChange)="userPhone.set($event)" placeholder="Phone"/>
                 </div>
               </div>
@@ -438,7 +438,7 @@
     <div class="status-view verifying-view" role="status" aria-live="polite" aria-label="Verifying your payment, please wait">
       <div class="status-card">
         <div class="status-icon-wrapper">
-          <p-progressSpinner styleClass="w-4rem h-4rem" strokeWidth="3" animationDuration=".8s" />
+          <p-progressSpinner class="w-4rem h-4rem" strokeWidth="3" animationDuration=".8s" />
         </div>
         <h1 class="status-title">Verifying Payment&hellip;</h1>
         <p class="status-message">
@@ -465,7 +465,7 @@
         <div class="order-summary-box">
           @if (!lastOrder()) {
             <div class="flex justify-content-center align-items-center" style="min-height: 60px;">
-              <p-progressSpinner styleClass="w-2rem h-2rem" strokeWidth="4" />
+              <p-progressSpinner class="w-2rem h-2rem" strokeWidth="4" />
             </div>
           } @else {
             <div class="summary-item">
@@ -503,7 +503,7 @@
         }
 
         <div class="flex align-items-center justify-content-center gap-2 mt-3 text-sm text-500">
-          <p-progressSpinner styleClass="w-1rem h-1rem" strokeWidth="4" animationDuration="1.5s" />
+          <p-progressSpinner class="w-1rem h-1rem" strokeWidth="4" animationDuration="1.5s" />
           <span>Waiting for payment confirmation&hellip;</span>
         </div>
 
@@ -532,16 +532,16 @@
         <h1 class="status-title">Order Successful!</h1>
         <p class="status-message">
           @if (isPaymentCode()) {
-            Thank you for shopping with us. Your order has been placed! <strong>Please complete your payment using the code below</strong> to start processing.
+            Thank you for shopping with us. Your order has been placed! <strong>Please complete your payment using the code below</strong> to proceed.
           } @else {
-            Thank you for shopping with us. Your order has been placed and is now being processed.
+            Thank you for shopping with us. Your order has been placed and is now awaiting for approval.
           }
         </p>
 
         <div class="order-summary-box">
           @if (!lastOrder()) {
             <div class="flex justify-content-center align-items-center" style="min-height: 60px;">
-              <p-progressSpinner styleClass="w-2rem h-2rem" strokeWidth="4" />
+              <p-progressSpinner class="w-2rem h-2rem" strokeWidth="4" />
             </div>
           } @else {
             <div class="summary-item">
@@ -762,7 +762,7 @@
     <div class="dialog-inner">
         @if (checkoutStore.isLoadingCoupons()) {
             <div class="flex justify-content-center py-5">
-                <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" animationDuration=".5s" />
+                <p-progressSpinner class="w-3rem h-3rem" strokeWidth="4" animationDuration=".5s" />
             </div>
         } @else if (checkoutStore.activeCoupons().length === 0) {
             <div class="text-center py-5">

@@ -3,6 +3,8 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { AttributeValue, RefundRequestItem, RefundRequestStatus, Warehouse } from '@pentacore/models';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+
 
 import { ReturnsContainerPage } from '../returns-container-page/returns-container-page';
 
@@ -18,6 +20,8 @@ export class ReturnsDetailsPage implements OnInit {
   public parent = inject(ReturnsContainerPage);
   // Re-map the signal for easier access in template
   refundRequest = this.parent.refundRequest;
+  protected getImageUrl = getImageUrl;
+
 
   ngOnInit() {
     this.titleService.setTitle('Return Details');

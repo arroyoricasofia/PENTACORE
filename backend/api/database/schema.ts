@@ -963,7 +963,7 @@ export class MessageSchema extends BaseModel {
   @column()
   declare channelMessageId: string | null
   @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
+  declare createdAt: DateTime
   @column()
   declare isRead: boolean
   @column.dateTime()

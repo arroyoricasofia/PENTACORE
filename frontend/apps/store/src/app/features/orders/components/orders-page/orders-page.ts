@@ -14,6 +14,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 @Component({
   selector: 'app-orders-page',
@@ -164,11 +165,11 @@ export class OrdersPage implements OnInit {
       case CustomerOrderStatus.FAILED_TRANSIT:
         return 'Cancelled';
       case CustomerOrderStatus.FOR_PICKUP:
-        return 'Ready for Pickup';
+        return 'For Pickup';
       case CustomerOrderStatus.RETURNED:
         return 'Refunded';
       case CustomerOrderStatus.FOR_RETURN:
-        return 'Request for Refund';
+        return 'Requested Refund';
       default:
         return 'Unknown';
     }
@@ -190,7 +191,7 @@ export class OrdersPage implements OnInit {
       'Cancelled': 'cancelled',
       'Refunded': 'refunded',
       'Request for Refund': 'request-refund',
-      'Ready for Pickup': 'ready-pickup',
+      'For Pickup': 'ready-pickup',
     };
     return map[label] || 'ongoing';
   }
@@ -214,17 +215,17 @@ export class OrdersPage implements OnInit {
       const firstItem = items[0];
       // Try variation image first
       if (firstItem.variation?.image?.imageUrl) {
-        return firstItem.variation.image.imageUrl;
+        return getImageUrl(firstItem.variation.image.imageUrl);
       }
       // Try product thumbnail second
       if (firstItem.variation?.product?.thumbnail?.imageUrl) {
-        return firstItem.variation.product.thumbnail.imageUrl;
+        return getImageUrl(firstItem.variation.product.thumbnail.imageUrl);
       }
       // Fallback to first product image
       const image = firstItem.variation?.product?.images?.[0]?.imageUrl;
-      if (image) return image;
+      if (image) return getImageUrl(image);
     }
-    return 'https://placehold.co/80x80?text=IMG';
+    return getImageUrl(undefined);
   }
 
   onViewDetails(order: CustomerOrder): void {

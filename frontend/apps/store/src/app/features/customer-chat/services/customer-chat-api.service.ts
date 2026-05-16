@@ -1,14 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import type { ConversationDto, MessageDto, Meta } from '@pentacore/models';
-import { Observable, map } from 'rxjs';
+import type { ConversationDto, MessageDto } from '@pentacore/models';
+import { Observable } from 'rxjs';
 
 type ActiveConversationResponse = ConversationDto | { blocked: true };
-
-interface MessagePageResponse {
-  meta: Meta;
-  data: MessageDto[];
-}
 
 @Injectable({
   providedIn: 'root',
@@ -20,15 +15,20 @@ export class CustomerChatApiService {
     return this.http.get<ActiveConversationResponse>('conversations/my-active');
   }
 
+  /**
+   * Fetches the latest 50 messages. If `before` (a message ID) is provided,
+   * fetches the 50 messages immediately older than that message.
+   * Returned in chronological order (oldest first).
+   */
   getMessages(
     conversationId: string,
-    page = 1
-  ): Observable<{ messages: MessageDto[]; meta: Meta }> {
+    before?: string
+  ): Observable<{ messages: MessageDto[]; hasMore: boolean }> {
+    const params: Record<string, string> = {};
+    if (before) params['before'] = before;
+
     return this.http
-      .get<MessagePageResponse>(`conversations/${conversationId}/messages`, {
-        params: { page: page.toString() },
-      })
-      .pipe(map((res) => ({ messages: res.data, meta: res.meta })));
+      .get<{ messages: MessageDto[]; hasMore: boolean }>(`conversations/${conversationId}/messages`, { params });
   }
 
   sendMessage(

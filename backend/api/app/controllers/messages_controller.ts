@@ -14,21 +14,32 @@ export default class MessageController {
     await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
     logger.trace('Retrieving messages index', { params, request })
     const validateConversationId = z.uuid().safeParse(params.conversation_id)
-    const validatePage = z.coerce.number().int().positive().safeParse(request.input('page', 1))
+
+    const rawBefore = request.input('before', undefined)
+    const validateBefore =
+      rawBefore !== undefined
+        ? z.uuid().safeParse(rawBefore)
+        : { success: true as const, data: undefined }
 
     if (!validateConversationId.success) {
       logger.warn('Invalid conversation ID', { params, error: validateConversationId.error })
       return response.badRequest(validateConversationId.error)
     }
 
-    if (!validatePage.success) {
-      logger.warn('Invalid page number', { request, error: validatePage.error })
-      return response.badRequest(validatePage.error)
+    if (!validateBefore.success) {
+      logger.warn('Invalid before cursor', {
+        rawBefore,
+        error: (validateBefore as { error: unknown }).error,
+      })
+      return response.badRequest({ message: 'Invalid before cursor — must be a valid UUID' })
     }
 
     try {
-      const result = await this.messages.list(validateConversationId.data, validatePage.data)
-      logger.info('Successfully retrieved messages index', { total: result.meta.total })
+      const result = await this.messages.list(validateConversationId.data, validateBefore.data)
+      logger.info('Successfully retrieved messages', {
+        count: result.messages.length,
+        hasMore: result.hasMore,
+      })
       return response.ok({ data: result })
     } catch (error) {
       logger.error('Unable to retrieve messages index', error)

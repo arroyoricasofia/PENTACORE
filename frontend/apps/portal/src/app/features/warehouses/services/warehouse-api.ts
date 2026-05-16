@@ -7,7 +7,7 @@ import {
   WarehouseUpdateRequest,
 } from '@pentacore/validators';
 import { Warehouse, User, Meta } from '@pentacore/models';
-import { map, Observable, tap } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
 export interface WarehousePageResponse {
@@ -29,7 +29,6 @@ export class WarehouseApiService {
     return this.http
       .get<WarehouseListResponse>(this.base, { params: httpParams })
       .pipe(
-        tap((res) => console.log('WarehouseApiService: getAll response', res)),
         map((res) => {
           if (Array.isArray(res)) {
             return res;

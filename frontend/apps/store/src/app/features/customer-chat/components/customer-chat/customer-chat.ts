@@ -21,7 +21,6 @@ import { Subscription } from 'rxjs';
 import {
   type ConversationDto,
   type MessageDto,
-  type Meta,
   MessageDirection,
 } from '@pentacore/models';
 import { CustomerChatApiService } from '../../services/customer-chat-api.service';
@@ -75,7 +74,9 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
   conversation: ConversationDto | null = null;
   messages: MessageDto[] = [];
-  messagesMeta: Meta | null = null;
+  /** ID of the oldest message in the current view — used as the cursor for loading older messages. */
+  private oldestMessageId: string | undefined = undefined;
+  hasMore = false;
   unreadCount = 0;
   newMessage = '';
   selectedFiles: File[] = [];
@@ -83,7 +84,6 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   private transmitSub: Subscription | null = null;
   private activeChannel: string | null = null;
   private shouldScrollToBottom = false;
-  private currentPage = 1;
   isLoadingOlderMessages = false;
   private lastHandledOpenRequestId = 0;
 
@@ -147,7 +147,8 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
           this.isBlocked = true;
           this.conversation = null;
           this.messages = [];
-          this.messagesMeta = null;
+          this.hasMore = false;
+          this.oldestMessageId = undefined;
           this.isLoading = false;
           this.cdr.detectChanges();
           return;
@@ -175,12 +176,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     });
   }
 
+  /** Initial load — fetches the latest 50 messages (no cursor). */
   private loadMessages(conversationId: string): void {
-    this.chatApi.getMessages(conversationId, 1).subscribe({
+    this.chatApi.getMessages(conversationId).subscribe({
       next: (res) => {
-        this.messages = Array.isArray(res.messages) ? res.messages : [];
-        this.messagesMeta = res.meta;
-        this.currentPage = 1;
+        this.messages = res.messages;
+        this.hasMore = res.hasMore;
+        this.oldestMessageId = res.messages[0]?.id;
         this.shouldScrollToBottom = true;
         this.cdr.detectChanges();
       },
@@ -194,24 +196,20 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     });
   }
 
-  get hasMoreMessages(): boolean {
-    if (!this.messagesMeta) return false;
-    return this.currentPage < this.messagesMeta.lastPage;
-  }
-
+  /** Loads the next batch of older messages using the current oldest message as the cursor. */
   loadPreviousMessages(): void {
-    if (!this.conversation || !this.hasMoreMessages || this.isLoadingOlderMessages) return;
+    if (!this.conversation || !this.hasMore || this.isLoadingOlderMessages || !this.oldestMessageId) return;
 
     this.isLoadingOlderMessages = true;
     const previousScrollHeight = this.chatBody?.nativeElement?.scrollHeight ?? 0;
-    this.currentPage++;
+    const cursorId = this.oldestMessageId;
 
-    this.chatApi.getMessages(this.conversation.id, this.currentPage).subscribe({
+    this.chatApi.getMessages(this.conversation.id, cursorId).subscribe({
       next: (res) => {
-        const previous = Array.isArray(this.messages) ? this.messages : [];
-        const olderMessages = Array.isArray(res.messages) ? res.messages : [];
-        this.messages = [...olderMessages, ...previous];
-        this.messagesMeta = res.meta;
+        this.messages = [...res.messages, ...this.messages];
+        this.hasMore = res.hasMore;
+        // Update cursor to the oldest message now in view
+        this.oldestMessageId = res.messages[0]?.id ?? this.oldestMessageId;
         this.isLoadingOlderMessages = false;
         this.cdr.detectChanges();
 
@@ -225,7 +223,6 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
       error: (err) => {
         console.error('Failed to load older messages', err);
         this.isLoadingOlderMessages = false;
-        this.currentPage--;
         this.messageService.add({
           severity: 'error',
           summary: 'Messages Unavailable',

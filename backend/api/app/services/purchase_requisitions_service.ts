@@ -445,11 +445,17 @@ export default class PurchaseRequisitionsService {
   private async generateRequisitionBuffer(requisition: PurchaseRequisition): Promise<Buffer> {
     const htmlContent = generatePurchaseRequisitionHtml(requisition)
 
-    const browser = await puppeteer.launch({
+    const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
-      channel: 'chrome',
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    })
+    }
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+      launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
+    } else {
+      launchOptions.channel = 'chrome'
+    }
+
+    const browser = await puppeteer.launch(launchOptions)
 
     try {
       const page = await browser.newPage()

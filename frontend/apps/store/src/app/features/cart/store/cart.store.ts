@@ -15,6 +15,7 @@ import { CartItem as CartItemDto } from '@pentacore/models';
 import { AddCartItemsRequest } from '@pentacore/validators';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
 import { MessageService } from 'primeng/api';
+import { getImageUrl } from '../../../core/services/get-image-url';
 
 export interface CartItem {
   id: number;
@@ -56,7 +57,7 @@ function mapDtoToUi(dto: CartItemDto): CartItem {
     price: dto.variation?.price || 0,
     quantity: dto.quantity,
     increment: dto.variation?.product?.increment ?? 1,
-    imageUrl: dto.variation?.image?.imageUrl || 'assets/images/placeholder.jpg',
+    imageUrl: getImageUrl(dto.variation?.image?.imageUrl),
     selected: dto.checked,
     specs:
       dto.variation?.attributeValues?.map(

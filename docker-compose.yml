@@ -9,6 +9,7 @@ services:
     volumes:
       - certbot-www:/var/www/certbot
       - certbot-certs:/etc/letsencrypt
+      - api-uploads:/var/www/uploads
     depends_on:
       - api
       - store
@@ -66,6 +67,8 @@ services:
       - NODE_ENV=production
       - HOST=0.0.0.0
     restart: unless-stopped
+    volumes:
+      - api-uploads:/app/backend/api/build/uploads
 
   api-db-init:
     build:
@@ -82,3 +85,4 @@ services:
 volumes:
   certbot-www:
   certbot-certs:
+  api-uploads:

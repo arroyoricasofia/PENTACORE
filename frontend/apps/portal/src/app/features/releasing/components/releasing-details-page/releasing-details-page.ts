@@ -43,6 +43,7 @@ interface ReleasingItem {
   releasedAlready: number;
   releaseQuantity: number | null;
   selected: boolean;
+  uom: string;
 }
 
 interface UploadedImage {
@@ -182,7 +183,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
           this.buildReceiptMenuItems();
           this.selectedWarehouseId = order.warehouseId;
 
-          if (this.selectedWarehouseId && this.warehouseOptions.length) {
+          if (this.selectedWarehouseId && this.warehouseOptions.length && this.hasListWarehouseFilter) {
              this.loadWarehouseStaff(this.selectedWarehouseId);
           }
 
@@ -206,6 +207,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
             releasedAlready: item.releasedQuantity || 0,
             releaseQuantity: null,
             selected: false,
+            uom: item.variation?.product?.category?.measurement || 'units',
           }));
 
           this.isLoading = false;
@@ -392,10 +394,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     if (!this.activeQueueEntry) return;
 
     this.confirmationService.confirm({
-      header: 'Begin Processing',
-      message: 'Start processing this queued release order now?',
+      header: 'Set for Dispatch',
+      message: 'Start processing this order for dispatch?',
       icon: 'pi pi-play-circle',
-      acceptLabel: 'Start Processing',
+      acceptLabel: 'Confirm',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-primary',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
@@ -408,7 +410,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
               this.messageService.add({
                 severity: 'success',
                 summary: 'Processing Started',
-                detail: 'Order is now in the processing state.',
+                detail: 'Order is now ready for dispatch.',
               });
               if (this.orderId) this.loadOrderDetails(this.orderId);
             },
@@ -599,11 +601,20 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   get totalReleasing(): string {
     const selected = this.selectedItems;
-    const totalUnits = selected.reduce(
-      (sum, i) => sum + (i.releaseQuantity || 0),
-      0,
-    );
-    return `${selected.length} Items, ${totalUnits} Units`;
+    if (selected.length === 0) return '0 Items';
+
+    const byUom = selected.reduce((acc, item) => {
+      const uom = (item.uom || 'units').toLowerCase();
+      acc[uom] = (acc[uom] || 0) + (item.releaseQuantity || 0);
+      return acc;
+    }, {} as Record<string, number>);
+
+    const uomStrings = Object.entries(byUom).map(([uom, qty]) => {
+      const capitalized = uom.charAt(0).toUpperCase() + uom.slice(1);
+      return `${qty} ${capitalized}`;
+    });
+
+    return `${selected.length} Items (${uomStrings.join(', ')})`;
   }
 
   onCancel(): void {

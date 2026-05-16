@@ -70,6 +70,11 @@ export class CategoryDetailsPage implements OnInit {
 
   readonly PermissionAction = PermissionAction;
 
+  // Add a helper method to safely evaluate NONE instead of exporting the enum directly
+  isMeasurementNone(measurement?: string | Measurement | null): boolean {
+    return !measurement || measurement === Measurement.NONE || measurement === 'none';
+  }
+
   isLoading = true;
   skeletonItems = Array(3);
 
@@ -113,6 +118,12 @@ export class CategoryDetailsPage implements OnInit {
   getFormattedValue(rawValue: string, measurement: Measurement | string): string {
     const abbr = MeasurementAbbreviations[measurement as string];
     return abbr ? `${rawValue} ${abbr}` : rawValue;
+  }
+
+  getMeasurementLabel(measurement: string): string {
+    if (!measurement || measurement === Measurement.NONE) return 'None';
+    const option = this.measurementOptions.find(o => o.value === measurement);
+    return option ? option.label : measurement;
   }
 
   ngOnInit(): void {

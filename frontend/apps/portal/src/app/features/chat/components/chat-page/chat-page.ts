@@ -101,7 +101,9 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private activeChannel: string | null = null;
   private readonly GLOBAL_CHANNEL = 'admin/conversations/events';
   private shouldScrollToBottom = false;
-  private currentPage = 1;
+  /** ID of the oldest message currently in the view — used as the cursor for "load more". */
+  private oldestMessageId: string | undefined = undefined;
+  hasMore = false;
   isLoadingOlderMessages = false;
 
   readonly ConversationChannel = ConversationChannel;
@@ -113,7 +115,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   activeMenuConversation: ConversationDto | null = null;
 
   // Cache previously loaded messages for immediate display
-  messagesCache = new Map<string, { messages: MessageDto[]; meta: Meta | null; page: number }>();
+  messagesCache = new Map<string, { messages: MessageDto[]; hasMore: boolean; oldestId: string | undefined }>();
 
   ngOnInit(): void {
     this.titleService.setTitle('Chat | Pentacore');
@@ -164,12 +166,12 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   selectConversation(conversation: ConversationDto): void {
     if (this.selectedConversation?.id === conversation.id) return;
 
-    // Cache the current conversation state before leaving
+    // Cache current conversation before switching
     if (this.selectedConversation) {
       this.messagesCache.set(this.selectedConversation.id, {
         messages: this.messages,
-        meta: this.messagesMeta,
-        page: this.currentPage
+        hasMore: this.hasMore,
+        oldestId: this.oldestMessageId,
       });
     }
 
@@ -182,16 +184,16 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
       // Immediate load from cache (Stale-While-Revalidate)
       const cached = this.messagesCache.get(conversation.id)!;
       this.messages = cached.messages;
-      this.messagesMeta = cached.meta;
-      this.currentPage = cached.page;
+      this.hasMore = cached.hasMore;
+      this.oldestMessageId = cached.oldestId;
       this.shouldScrollToBottom = true;
-      this.loadMessages(conversation.id, 1, true); // Silent background fetch
+      this.loadMessages(conversation.id, undefined, true); // Silent background fetch
     } else {
       // First time loading - show skeletons
       this.messages = [];
-      this.messagesMeta = null;
-      this.currentPage = 1;
-      this.loadMessages(conversation.id, 1, false);
+      this.hasMore = false;
+      this.oldestMessageId = undefined;
+      this.loadMessages(conversation.id, undefined, false);
     }
 
     this.subscribeToChannel(conversation.id);
@@ -231,24 +233,28 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
   // ── Messages ───────────────────────────────────────────────
 
-  loadMessages(conversationId: string, page = 1, silent = false): void {
+  loadMessages(conversationId: string, before?: string, silent = false): void {
     if (!silent) {
       this.isLoadingMessages = true;
     }
 
-    this.chatApi.getMessages(conversationId, page).subscribe({
+    this.chatApi.getMessages(conversationId, before).subscribe({
       next: (res) => {
         if (this.selectedConversation?.id === conversationId) {
-          if (page === 1) {
-            // Only update messages array directly if loading page 1
-            // Also be careful not to trigger a re-render if deep equal, but for now simple overwrite is fine
-            // We want to retain any unread messages we received over SSE since the request began
-            // The simplest approach is to just keep the new list and append SSE payloads
-            const previousCount = this.messages.length;
-            this.messages = res.messages;
-            this.messagesMeta = res.meta;
-
-            if (!silent || this.messages.length > previousCount) {
+          if (!before) {
+            if (silent && this.messages.length > 0) {
+              const existingIds = new Set(this.messages.map(m => m.id));
+              const newMessages = res.messages.filter(m => !existingIds.has(m.id));
+              
+              if (newMessages.length > 0) {
+                this.messages = [...this.messages, ...newMessages];
+                this.shouldScrollToBottom = true;
+              }
+            } else {
+              // Fresh load — replace the list and scroll to the bottom
+              this.messages = res.messages;
+              this.hasMore = res.hasMore;
+              this.oldestMessageId = res.messages[0]?.id;
               this.shouldScrollToBottom = true;
             }
           }
@@ -257,13 +263,13 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
           }
           this.cdr.detectChanges();
         } else {
-          // If the user already switched away, update the cache for when they return
-          if (page === 1) {
+          // User switched away — update cache
+          if (!before) {
             const cached = this.messagesCache.get(conversationId);
             this.messagesCache.set(conversationId, {
               messages: res.messages,
-              meta: res.meta,
-              page: cached ? cached.page : 1
+              hasMore: res.hasMore,
+              oldestId: cached?.oldestId ?? res.messages[0]?.id,
             });
           }
         }
@@ -286,21 +292,22 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   get hasMoreMessages(): boolean {
-    if (!this.messagesMeta) return false;
-    return this.currentPage < this.messagesMeta.lastPage;
+    return this.hasMore;
   }
 
   loadPreviousMessages(): void {
-    if (!this.selectedConversation || !this.hasMoreMessages || this.isLoadingOlderMessages) return;
+    if (!this.selectedConversation || !this.hasMore || this.isLoadingOlderMessages || !this.oldestMessageId) return;
 
     this.isLoadingOlderMessages = true;
     const previousScrollHeight = this.messageContainer?.nativeElement?.scrollHeight ?? 0;
-    this.currentPage++;
+    const cursorId = this.oldestMessageId;
 
-    this.chatApi.getMessages(this.selectedConversation.id, this.currentPage).subscribe({
+    this.chatApi.getMessages(this.selectedConversation.id, cursorId).subscribe({
       next: (res) => {
         this.messages = [...res.messages, ...this.messages];
-        this.messagesMeta = res.meta;
+        this.hasMore = res.hasMore;
+        // Advance cursor to the oldest message now in view
+        this.oldestMessageId = res.messages[0]?.id ?? this.oldestMessageId;
         this.isLoadingOlderMessages = false;
         this.cdr.detectChanges();
 
@@ -315,7 +322,6 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
       error: (err) => {
         console.error('Failed to load older messages', err);
         this.isLoadingOlderMessages = false;
-        this.currentPage--;
         this.cdr.detectChanges();
       },
     });

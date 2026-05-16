@@ -5,9 +5,10 @@ import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
-import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
+import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 @Component({
   selector: 'app-orders-details-page',
@@ -345,5 +346,10 @@ export class OrdersDetailsPage implements OnInit {
     if (this.order?.paymentUrl && isPlatformBrowser(this.platformId)) {
       window.open(this.order.paymentUrl, '_blank', 'noopener,noreferrer');
     }
+  }
+
+  getItemImage(item: CustomerOrderItem): string {
+    const path = item.variation?.image?.imageUrl || item.variation?.product?.thumbnail?.imageUrl || item.variation?.product?.images?.[0]?.imageUrl;
+    return getImageUrl(path);
   }
 }

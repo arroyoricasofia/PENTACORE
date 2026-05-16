@@ -4,6 +4,7 @@
 .releasingDetailsPage, .section, .historyCard, .historyItem, .releasingCard, .releasingItemInfo, .confirmationItems, .addImageContent, .loadingState { display: flex; flex-direction: column; }
 
 .header, .sectionHeaderRow, .sectionTitleGroup, .orderInfoActions, .detailItem, .historyHeader, .releasingActions, .warehouseItem, .releasingQty, .confirmationRow, .warningBanner, .formFooter { display: flex; align-items: center; }
+.releasingCardTop { display: flex; flex-direction: row; align-items: flex-start; gap: 0.6rem; }
 
 .section, .historyCard, .itemsReleasedBox, .releasingCard, .historyPhotoWrapper { border: 1px solid var(--p-grey-100); }
 .section, .historyCard, .receiptBtn :deep(.p-splitbutton-defaultbutton), .receiptBtn :deep(.p-splitbutton-menubutton) { background: var(--p-white-50); }
@@ -48,6 +49,7 @@
 .customerName { margin: 0 0 var(--p-margin-xs); }
 .orderNumber { margin: 0 0 var(--p-margin-xl); }
 .orderDetailsGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 2rem; }
+.detailItem { gap: 0.35rem; }
 .detailLabel { white-space: nowrap; }
 
 .historyCard { padding: 0.875rem var(--p-padding-xl); }
@@ -86,7 +88,7 @@
 .totalQty { font-weight: 700; }
 
 .releaseImagesLabel { color: #374151; margin: 0.25rem 0 0.4rem; font-weight: 600; font-size: 0.82rem; }
-.uploadedImagesRow { align-items: flex-start; }
+.uploadedImagesRow { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; }
 .uploadedThumb { width: 90px; height: 90px; background: var(--p-grey-100); position: relative; overflow: hidden; border: 1px solid #d1d5db; }
 .uploadedThumb .removeImgBtn { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 10px; }
 .uploadedThumb .removeImgBtn:hover { background: rgba(220,38,38,.8); }
@@ -95,7 +97,7 @@
 .addImageBox:hover { border-color: #6b7280; color: #6b7280; }
 .addImageBox.disabled { opacity: .5; cursor: not-allowed; background: #f9fafb; pointer-events: none; }
 
-.addImageContent { gap: 0.25rem; justify-content: center; }
+.addImageContent { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; }
 .addImageContent i { font-size: 1.5rem; }
 .addImageContent span { font-size: 0.7rem; font-weight: 500; }
 

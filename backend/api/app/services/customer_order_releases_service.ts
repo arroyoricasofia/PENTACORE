@@ -8,11 +8,13 @@ import {
   CustomerOrderStatus,
   WarehouseReleaseQueueStatus,
   SupplyType,
+  StockMovementTransaction,
+  StockMovementReference,
   type WarehouseReleaseQueueDto,
 } from '@pentacore/models'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
-import WarehouseStock from '#models/warehouse_stock'
 import ReleaseForm from '#models/release_form'
+import StocksService from '#services/stocks_service'
 import ReleaseItem from '#models/release_item'
 import OrderStatusHistory from '#models/order_status_history'
 import db from '@adonisjs/lucid/services/db'
@@ -33,7 +35,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 export class CustomerOrderReleasesService {
   constructor(
     protected notifications: NotificationsService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected stocks: StocksService
   ) {}
 
   private isPdfBuffer(value: Buffer): boolean {
@@ -203,16 +206,6 @@ export class CustomerOrderReleasesService {
       throw new Exception('Order ID does not match the provided warehouse ID')
     }
 
-    const requestedItemIds = Object.keys(request.items).map(Number)
-    const orderItemsToRelease = order.items.filter((i) => requestedItemIds.includes(i.id))
-    const variationIds = orderItemsToRelease
-      .map((i) => i.variationId)
-      .filter((id): id is number => id !== null)
-
-    const stocks = await WarehouseStock.query()
-      .where('warehouse_id', request.warehouseId)
-      .whereIn('variation_id', variationIds)
-
     const result = await db.transaction(async (trx) => {
       logger.info('Starting transaction for creating release form for order ID: %s', order.id)
 
@@ -288,24 +281,31 @@ export class CustomerOrderReleasesService {
         orderItem.useTransaction(trx)
         await orderItem.save()
 
-        const stock = stocks.find((s) => s.variationId === orderItem.variationId)
-        if (!stock) {
-          throw new Exception(
-            `Stock not found for Variation ID ${orderItem.variationId} in Warehouse ${request.warehouseId}`
-          )
+        if (orderItem.variationId === null) {
+          throw new Exception(`Order item ${orderItem.id} has no variation ID`)
         }
 
-        stock.useTransaction(trx)
+        // Reduce on-hand stock and write a movement record via StocksService.
+        // Negative quantity = stock leaving the warehouse (sale/release).
+        await this.stocks.updateStock(
+          request.warehouseId,
+          orderItem.variationId,
+          -releaseQty,
+          (orderItem.supply as SupplyType) ?? SupplyType.GOOD,
+          StockMovementTransaction.SALE,
+          StockMovementReference.SalesOrder,
+          releaseForm.id,
+          trx
+        )
 
-        if (orderItem.supply === SupplyType.GOOD) {
-          stock.reserved -= releaseQty
-        } else if (orderItem.supply === SupplyType.SEMI_DAMAGED) {
-          stock.semiDamaged -= releaseQty
-        } else if (orderItem.supply === SupplyType.DAMAGED) {
-          stock.damaged -= releaseQty
-        }
-
-        await stock.save()
+        // Release the reservation that was placed when the order was allocated.
+        await this.stocks.unreserveStock(
+          request.warehouseId,
+          orderItem.variationId,
+          releaseQty,
+          trx,
+          { allowPartial: true }
+        )
 
         const formItem = new ReleaseItem()
         formItem.releaseFormId = releaseForm.id
@@ -315,11 +315,10 @@ export class CustomerOrderReleasesService {
         await formItem.save()
 
         logger.info(
-          'Added %d quantity of item %d to release form %s and updated stock %d',
+          'Added %d quantity of item %d to release form %s',
           releaseQty,
           itemId,
-          releaseForm.id,
-          stock.id
+          releaseForm.id
         )
       }
 
@@ -451,7 +450,9 @@ export class CustomerOrderReleasesService {
       })
       .preload('items', (itemsQuery) => {
         itemsQuery.preload('variation', (variationQuery) => {
-          variationQuery.preload('product')
+          variationQuery.preload('product', (productQuery) => {
+            productQuery.preload('category')
+          })
         })
       })
       .preload('statusHistory')
@@ -460,10 +461,13 @@ export class CustomerOrderReleasesService {
       .preload('releaseForms', (releaseQuery) => {
         releaseQuery
           .preload('releaser')
+          .preload('checker')
           .preload('items', (itemQuery) => {
             itemQuery.preload('orderItem', (orderItemQuery) => {
               orderItemQuery.preload('variation', (variationQuery) => {
-                variationQuery.preload('product')
+                variationQuery.preload('product', (productQuery) => {
+                  productQuery.preload('category')
+                })
               })
             })
           })
@@ -550,11 +554,17 @@ export class CustomerOrderReleasesService {
   private async generateReleaseFormBuffer(releaseForm: ReleaseForm): Promise<Buffer> {
     const htmlContent = generateReleaseFormHtml(releaseForm)
 
-    const browser = await puppeteer.launch({
+    const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
-      channel: 'chrome',
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    })
+    }
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+      launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
+    } else {
+      launchOptions.channel = 'chrome'
+    }
+
+    const browser = await puppeteer.launch(launchOptions)
 
     try {
       const page = await browser.newPage()

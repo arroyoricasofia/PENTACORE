@@ -13,7 +13,7 @@ export default class extends BaseSchema {
       table.text('body').nullable()
       table.enum('direction', Object.values(MessageDirection)).notNullable()
       table.string('channel_message_id').nullable()
-      table.timestamp('created_at')
+      table.timestamp('created_at').notNullable()
 
       table.index('conversation_id')
     })

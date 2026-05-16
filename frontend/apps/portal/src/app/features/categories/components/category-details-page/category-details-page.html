@@ -22,6 +22,10 @@
           <p-skeleton width="50%" height="2.5rem" borderRadius="6px" />
         </div>
         <div class="basicInfoField">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" />
+        </div>
+        <div class="basicInfoField">
           <p-skeleton width="7rem" height="0.9rem" />
           <p-skeleton width="10rem" height="0.8rem" />
           <div style="display: flex; gap: 0.5rem; margin-bottom: 0.25rem">
@@ -120,6 +124,16 @@
             </div>
           }
         </div>
+
+        <!-- Measurement -->
+        @if (!isMeasurementNone(category.measurement)) {
+          <div class="basicInfoField">
+            <p class="fieldLabel">Measurement</p>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem;">
+              <p-tag [value]="getMeasurementLabel(category.measurement)" severity="secondary" [rounded]="true" styleClass="text-xs" />
+            </div>
+          </div>
+        }
 
         <!-- Subcategories -->
         <div class="basicInfoField">
@@ -297,7 +311,9 @@
                   } @else {
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
                       <span style="font-weight: 500; font-size: 1rem;">{{ attribute.name }}</span>
-                      <span class="variationUnit">{{ attribute.measurement }}</span>
+                      @if (!isMeasurementNone(attribute.measurement)) {
+                        <p-tag [value]="getMeasurementLabel(attribute.measurement)" severity="secondary" [rounded]="true" styleClass="text-xs" />
+                      }
                     </div>
                     @if (authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
                       <div class="attribute-actions">

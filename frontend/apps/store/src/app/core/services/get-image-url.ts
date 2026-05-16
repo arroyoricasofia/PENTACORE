@@ -1,8 +1,12 @@
 import {environment} from '../../../environments/environment';
 
-export function getImageUrl(path: string | undefined): string {
-  if (!path) return 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG';
+export function getImageUrl(path: string | undefined | null): string {
+  if (!path) return 'assets/images/placeholder.png';
   if (path.startsWith('http://') || path.startsWith('https://')) {
+    return path;
+  }
+
+  if (path.startsWith('assets/')) {
     return path;
   }
 

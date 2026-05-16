@@ -10,6 +10,8 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { CartStore } from '@cart-store';
 import { AuthService } from '../../../../core/services/auth-service';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+
 
 export interface WishlistVariant {
   id: string;
@@ -89,6 +91,8 @@ export class WishlistPage implements OnInit {
   private messageService = inject(MessageService);
   private cartStore = inject(CartStore);
   private authService = inject(AuthService);
+  protected getImageUrl = getImageUrl;
+
 
   // ─── Select All ───────────────────────────────────────────────────────────
   get allSelected(): boolean {
