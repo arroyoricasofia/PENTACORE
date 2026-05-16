@@ -15,6 +15,7 @@ DEST_DIR="/app/backend/api/build/uploads"
 if [ -d "$SEED_DIR" ]; then
   echo "[entrypoint] Seeding static product images into uploads volume..."
   cp -rnp "$SEED_DIR/." "$DEST_DIR/"
+  chmod -R 755 "$DEST_DIR" 2>/dev/null || true
   echo "[entrypoint] Done."
 fi
 
