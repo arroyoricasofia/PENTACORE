@@ -192,6 +192,7 @@ export class QuotationDetailsPage implements OnInit {
         document.body.removeChild(anchor);
         URL.revokeObjectURL(url);
         this.downloadingPdf = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('Failed to download quotation PDF', err);
@@ -201,6 +202,7 @@ export class QuotationDetailsPage implements OnInit {
           detail: 'Could not download the quotation PDF. Please try again.',
         });
         this.downloadingPdf = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -235,6 +237,7 @@ export class QuotationDetailsPage implements OnInit {
               detail: 'Failed to cancel order.',
             });
             this.loading = false;
+            this.cdr.markForCheck();
           }
         });
       },

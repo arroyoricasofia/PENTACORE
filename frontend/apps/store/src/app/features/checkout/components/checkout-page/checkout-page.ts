@@ -801,7 +801,8 @@ export class CheckoutPage implements OnInit {
       message: `Place this order for Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} using ${this.getSelectedPaymentLabel()}?`,
       icon: 'pi pi-credit-card',
       acceptLabel: 'Place Order',
-      rejectLabel: 'Review Order',
+      acceptButtonProps: { severity: 'primary' },
+      rejectButtonProps: { label: 'Review Order', severity: 'secondary', text: true },
       accept: () => {
         // Snapshot the current selections so they can be restored if Xendit
         // redirects back with a failure or cancel status.

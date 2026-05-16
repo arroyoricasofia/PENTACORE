@@ -67,6 +67,11 @@ COPY --from=builder /app/backend/api/build ./backend/api/build
 # Copy internal workspace packages (workspace:* deps resolve from here)
 COPY --from=builder /app/packages/ ./packages/
 
+# Copy seeder images to a SEPARATE directory (not under the volume mount).
+# The entrypoint.sh will copy them into the uploads volume on container start,
+# using -n (no-clobber) so real user uploads are never overwritten.
+COPY --from=builder /app/backend/api/uploads ./backend/api/seed-uploads
+
 # Copy optional CA cert for SSL database connections
 COPY --from=builder /app/backend/api/certs /app/certs
 
@@ -76,9 +81,13 @@ COPY --from=builder /app/backend/api/certs /app/certs
 # when running from /app/backend/api/build/.
 RUN pnpm install --prod --no-frozen-lockfile --filter @pentacore/api...
 
+# Copy and enable the entrypoint script that seeds static files into the volume
+COPY backend/api/entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
 EXPOSE 3333
 
 # WORKDIR must be under the api package so Node walks up through
 # backend/api/node_modules when resolving imports.
 WORKDIR /app/backend/api/build
-CMD ["node", "bin/server.js"]
+CMD ["/app/entrypoint.sh"]
