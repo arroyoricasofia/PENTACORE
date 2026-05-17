@@ -867,19 +867,14 @@ export class CheckoutPage implements OnInit {
   }
 
   resetCheckoutStatus() {
-    // Success path only — navigate to order history and clear any saved retry snapshot.
     this.clearCheckoutPreferences();
     this.checkoutStatus.set(null);
     this.orderId.set(null);
-    this.router.navigate(['/account/orders']);
+    this.location.replaceState('/checkout');
+    void this.router.navigate(['/account/orders'], { replaceUrl: true });
   }
 
   dismissFailureModal() {
-    // Failure / cancel path — close the modal and keep the user on the checkout
-    // page so they can pick a different payment method and try again.
-    // Use replaceState to strip ?status=failure&orderId=xxx from the URL without
-    // triggering a navigation, so the queryParams subscription cannot re-show
-    // the failure modal on back-button or route re-activation.
     this.checkoutStatus.set(null);
     this.orderId.set(null);
     this.location.replaceState('/checkout');
