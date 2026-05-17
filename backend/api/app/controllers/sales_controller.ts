@@ -85,4 +85,19 @@ export default class SalesController {
     )
     return response.ok(sales.stockoutRisk)
   }
+
+  async forecast({ request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
+
+    // Extract features from the request body
+    const body = request.body()
+    const features = body.features || []
+
+    try {
+      const predictions = await this.sales.getForecast(features)
+      return response.ok({ predictions })
+    } catch (error) {
+      return response.internalServerError({ message: 'Failed to generate forecast' })
+    }
+  }
 }

@@ -75,11 +75,11 @@
 
     <!-- Bottom Section -->
     <div class="bottom-grid">
-      <!-- Product Performance -->
+      <!-- Products -->
       <div class="product-performance-card">
         <p-card>
           <div class="section-header">
-            <h2 class="section-title">Product Performance</h2>
+            <h2 class="section-title">Products</h2>
           </div>
 
           <!-- Tabs -->
@@ -96,28 +96,24 @@
           </div>
 
           <!-- Table -->
-          <p-table [value]="products()" [showCurrentPageReport]="false" styleClass="performance-table" [rows]="rowsPerPage" [paginator]="false">
+          <p-table [value]="paginatedProducts()" [showCurrentPageReport]="false" styleClass="performance-table" [rows]="rowsPerPage" [paginator]="false" selectionMode="single" dataKey="sku" (onRowSelect)="onProductSelect($event)">
             <ng-template pTemplate="header">
               <tr>
-                <th>Rank</th>
                 <th>SKU</th>
                 <th>Product Name</th>
-                <th>CM Ratio</th>
-                <th>GMROI</th>
+                <th>Next Week Demand</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-product>
-              <tr>
-                <td class="rank-cell">{{ product.rank }}</td>
+              <tr [pSelectableRow]="product">
                 <td class="sku-cell">{{ product.sku }}</td>
                 <td class="name-cell">{{ product.productName }}</td>
-                <td class="cm-cell">{{ product.cmRatio }}</td>
-                <td class="gmroi-cell">{{ product.gmroi }}</td>
+                <td class="demand-cell">{{ product.nextWeekDemand !== undefined ? product.nextWeekDemand : '...' }}</td>
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="5" class="text-center py-4">No data available</td>
+                <td colspan="3" class="text-center py-4">No data available</td>
               </tr>
             </ng-template>
           </p-table>
@@ -126,7 +122,7 @@
           <p-paginator
             [rows]="rowsPerPage"
             [totalRecords]="totalRecords"
-            [first]="currentPage * rowsPerPage"
+            [first]="currentPage() * rowsPerPage"
             (onPageChange)="onPageChange($event)"
             [showCurrentPageReport]="false"
             [showPageLinks]="true"
@@ -140,34 +136,43 @@
       <div class="forecast-card">
         <p-card>
           <div class="section-header">
-            <h2 class="section-title">Sales Forecasting</h2>
+            <h2 class="section-title">Demand Forecast</h2>
           </div>
 
-          <div class="chart-legend forecast-legend">
-            <div class="legend-item">
-              <span class="legend-line solid blue"></span>
-              <span class="legend-text">Forecast Sales</span>
-            </div>
-            <div class="legend-item">
-              <span class="legend-line dashed gray"></span>
-              <span class="legend-text">Confidence Range</span>
-            </div>
-          </div>
-
-          <!-- Alert -->
-          <div class="stockout-alert">
-            <div class="alert-header">
-              <i class="pi pi-exclamation-triangle alert-icon"></i>
-              <span class="alert-title">Inventory Risk Alerts</span>
-            </div>
-            <ul class="alert-list">
-              @for (risk of stockoutRisks(); track risk.sku) {
-                <li>{{ risk.name }} ({{ risk.sku }}) inventory will deplete in {{ risk.daysLeft }} days</li>
-              } @empty {
-                <li>No critical stockout risks identified.</li>
+          @if (selectedProduct(); as product) {
+            @if (isLoadingForecast()) {
+              <div class="empty-state" style="padding: 3rem 1rem; text-align: center; color: #6b7280;">
+                <i class="pi pi-spin pi-spinner" style="font-size: 2rem; margin-bottom: 1rem; color: #3B82F6;"></i>
+                <p>Generating forecast...</p>
+              </div>
+            } @else if (forecastChartData) {
+              <div style="position: relative; height: 300px; width: 100%; margin-bottom: 1.5rem;">
+                <p-chart type="line" [data]="forecastChartData" [options]="forecastChartOptions" height="100%"></p-chart>
+              </div>
+              
+              <!-- Status message -->
+              @if (product.nextWeekDemand !== undefined) {
+                <div class="stock-status" [ngClass]="(product.totalStock || 0) >= product.nextWeekDemand ? 'sufficient' : 'insufficient'">
+                  <i class="pi" [ngClass]="(product.totalStock || 0) >= product.nextWeekDemand ? 'pi-check-circle' : 'pi-exclamation-triangle'" style="font-size: 1.5rem"></i>
+                  <div>
+                    <h4>{{ (product.totalStock || 0) >= product.nextWeekDemand ? 'Sufficient Stock' : 'Stockout Risk' }}</h4>
+                    <p>
+                      Current inventory ({{ product.totalStock || 0 }}) is 
+                      {{ (product.totalStock || 0) >= product.nextWeekDemand ? 'sufficient to cover' : 'insufficient to cover' }}
+                      the forecasted demand ({{ product.nextWeekDemand }}).
+                    </p>
+                  </div>
+                </div>
               }
-            </ul>
-          </div>
+            }
+          } @else {
+            <div class="empty-state" style="padding: 3rem 1rem; text-align: center; color: #6b7280;">
+              <i class="pi pi-chart-line" style="font-size: 2rem; margin-bottom: 1rem; color: #9ca3af;"></i>
+              <p>Please select a product from the table to view its forecast.</p>
+            </div>
+          }
+
+
         </p-card>
       </div>
     </div>

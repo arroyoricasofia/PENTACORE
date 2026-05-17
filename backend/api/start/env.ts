@@ -90,4 +90,5 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   ROOT_EMAIL: Env.schema.string(),
   ROOT_PASSWORD: Env.schema.string(),
+  MODEL_API_URL: Env.schema.string.optional(),
 })

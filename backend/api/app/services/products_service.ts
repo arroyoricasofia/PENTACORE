@@ -173,7 +173,10 @@ export default class ProductsService {
       })
       .preload('defaultVariation', (variationQuery) => {
         variationQuery.withScopes((s) => s.ignoreDeleted())
-        variationQuery.select('id', 'productId', 'price', 'srp', 'isAvailable', 'forReview')
+        variationQuery.select('id', 'productId', 'sku', 'price', 'srp', 'isAvailable', 'forReview')
+        variationQuery.preload('stocks', (stocksQuery) => {
+          stocksQuery.select('good', 'variationId')
+        })
       })
       .preload('thumbnail', (thumbnailQuery) => {
         thumbnailQuery.select('id', 'order', 'imageUrl', 'productId')
@@ -312,7 +315,10 @@ export default class ProductsService {
       })
       .preload('defaultVariation', (variationQuery) => {
         variationQuery.withScopes((s) => s.ignoreDeleted())
-        variationQuery.select('id', 'productId', 'price', 'srp', 'isAvailable', 'forReview')
+        variationQuery.select('id', 'productId', 'sku', 'price', 'srp', 'isAvailable', 'forReview')
+        variationQuery.preload('stocks', (stocksQuery) => {
+          stocksQuery.select('good', 'variationId')
+        })
       })
       .preload('images', (q) => {
         q.orderBy('order', 'asc')

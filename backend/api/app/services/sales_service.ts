@@ -4,6 +4,7 @@ import type User from '#models/user'
 import { type SalesIndexRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
+import env from '#start/env'
 
 export class SalesService {
   private readonly excludedStatuses = [
@@ -269,6 +270,30 @@ export class SalesService {
         .slice(0, 5)
     } catch (error) {
       logger.error({ err: error }, 'SalesService.getStockoutRisk: Error')
+      throw error
+    }
+  }
+
+  async getForecast(features: any[]) {
+    try {
+      const modelApiUrl = env.get('MODEL_API_URL', 'http://localhost:8000')
+
+      const response = await fetch(`${modelApiUrl}/predict`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ features }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Model API responded with status: ${response.status}`)
+      }
+
+      const data = (await response.json()) as { predictions: number[][] }
+      return data.predictions
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getForecast: Error calling model API')
       throw error
     }
   }

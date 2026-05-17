@@ -465,6 +465,7 @@ router
     router.get('/sales/time-series', [controllers.Sales, 'timeSeries'])
     router.get('/sales/performance', [controllers.Sales, 'performance'])
     router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
+    router.post('/sales/forecast', [controllers.Sales, 'forecast'])
   })
   .use([middleware.auth(), middleware.twoFactor()])
   .use(throttle)

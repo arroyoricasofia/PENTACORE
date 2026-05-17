@@ -279,6 +279,7 @@ export type ScannedRoutes = {
     'sales.time_series': { paramsTuple?: []; params?: {} }
     'sales.performance': { paramsTuple?: []; params?: {} }
     'sales.stockout_risk': { paramsTuple?: []; params?: {} }
+    'sales.forecast': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -538,6 +539,7 @@ export type ScannedRoutes = {
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
     'facebook_pages.store': { paramsTuple?: []; params?: {} }
+    'sales.forecast': { paramsTuple?: []; params?: {} }
   }
   PATCH: {
     'auth.reset_password': { paramsTuple?: []; params?: {} }

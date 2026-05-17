@@ -35,4 +35,8 @@ export class SalesApiService {
   getStockoutRisk(): Observable<StockoutRisk[]> {
     return this.http.get<StockoutRisk[]>(`${this.base}/stockout-risk`);
   }
+
+  getForecast(payload: { features: Record<string, number>[] }): Observable<{ predictions: number[][] }> {
+    return this.http.post<{ predictions: number[][] }>(`${this.base}/forecast`, payload);
+  }
 }

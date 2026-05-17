@@ -275,6 +275,9 @@ $md: 768px;
 
   &.active {
     font-weight: 600;
+    border-color: var(--p-blue-500);
+    color: var(--p-blue-700);
+    background: #eff6ff;
   }
 }
 
@@ -298,6 +301,11 @@ $md: 768px;
         background: #f8fafc;
       }
 
+      &.p-highlight {
+        background: var(--p-blue-50) !important;
+        color: var(--p-blue-900) !important;
+      }
+
       > td {
         border: none;
         border-bottom: 1px solid #f1f5f9;
@@ -312,12 +320,6 @@ $md: 768px;
   }
 }
 
-.rank-cell {
-  font-weight: 600;
-  color: var(--p-grey-600) !important;
-  width: 48px;
-}
-
 .sku-cell {
   font-family: 'Courier New', monospace;
   font-size: 0.75rem !important;
@@ -329,10 +331,13 @@ $md: 768px;
   font-weight: 500;
 }
 
-.cm-cell,
-.gmroi-cell {
+.demand-cell {
   font-weight: 600;
-  text-align: right;
+  color: var(--p-grey-800);
+}
+
+.risk-cell {
+  text-align: center;
 }
 
 // ─── Pagination ───────────────────────────────────────────────────────────────
@@ -485,5 +490,38 @@ $md: 768px;
       color: var(--p-white-50);
       font-weight: 600;
     }
+  }
+}
+
+.stock-status {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-top: 1.5rem;
+  
+  &.sufficient {
+    background-color: #f0fdf4;
+    color: #166534;
+    
+    i { color: #22c55e; }
+  }
+  
+  &.insufficient {
+    background-color: #fef2f2;
+    color: #991b1b;
+    
+    i { color: #ef4444; }
+  }
+  
+  h4 {
+    margin: 0 0 0.25rem 0;
+    font-weight: 600;
+  }
+  
+  p {
+    margin: 0;
+    font-size: 0.875rem;
   }
 }

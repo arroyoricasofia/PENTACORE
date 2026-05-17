@@ -8,6 +8,7 @@ import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { SalesApiService } from '../../services/sales-api';
+import { ProductApiService } from '../../../products/services/product-api';
 
 // Mock Canvas getContext
 if (typeof HTMLCanvasElement !== 'undefined') {
@@ -51,11 +52,19 @@ describe('SalesPage', () => {
     })),
   };
 
+  const productApiMock = {
+    getAll: vi.fn().mockReturnValue(of({
+      products: [],
+      meta: { total: 0, page: 1, lastPage: 1, perPage: 10 }
+    })),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SalesPage],
       providers: [
         { provide: SalesApiService, useValue: salesApiMock },
+        { provide: ProductApiService, useValue: productApiMock },
         provideNoopAnimations(),
         Title
       ],
