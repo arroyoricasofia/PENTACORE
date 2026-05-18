@@ -32,7 +32,9 @@ async def lifespan(app: FastAPI):
         latest_features_path = feature_files[-1]
         
         try:
-            model = lgb.Booster(model_file=latest_model_path)
+            with open(latest_model_path, "r", encoding="utf-8") as f:
+                model_str = f.read().replace("\r\n", "\n")
+            model = lgb.Booster(model_str=model_str)
             with open(latest_features_path, "rb") as f:
                 feature_cols = pickle.load(f)
             print(f"Loaded latest model: {os.path.basename(latest_model_path)}")
