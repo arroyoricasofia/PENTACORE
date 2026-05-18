@@ -39,40 +39,6 @@
       }
     </div>
 
-    <!-- Revenue Trend -->
-    <div class="section-card revenue-trend-card">
-      <p-card>
-        <div class="section-header">
-          <h2 class="section-title">Revenue Trend</h2>
-        </div>
-        <div class="chart-area">
-          <div class="comparison-toggle">
-            <span class="toggle-label">Show Comparison</span>
-            <p-toggleswitch [(ngModel)]="showComparison"> </p-toggleswitch>
-          </div>
-          
-          <div class="chart-container" style="height: 300px">
-            @if (revenueChartData) {
-              <p-chart type="line" [data]="revenueChartData" [options]="revenueChartOptions"></p-chart>
-            } @else {
-              <div class="empty-chart">No data available for the selected range</div>
-            }
-          </div>
-
-          <div class="chart-legend">
-            <div class="legend-item">
-              <span class="legend-line solid"></span>
-              <span class="legend-text">Current Period</span>
-            </div>
-            <div class="legend-item">
-              <span class="legend-line dashed"></span>
-              <span class="legend-text">Prior Period</span>
-            </div>
-          </div>
-        </div>
-      </p-card>
-    </div>
-
     <!-- Bottom Section -->
     <div class="bottom-grid">
       <!-- Products -->
@@ -149,7 +115,7 @@
               <div style="position: relative; height: 300px; width: 100%; margin-bottom: 1.5rem;">
                 <p-chart type="line" [data]="forecastChartData" [options]="forecastChartOptions" height="100%"></p-chart>
               </div>
-              
+
               <!-- Status message -->
               @if (product.nextWeekDemand !== undefined) {
                 <div class="stock-status" [ngClass]="(product.totalStock || 0) >= product.nextWeekDemand ? 'sufficient' : 'insufficient'">
@@ -157,7 +123,7 @@
                   <div>
                     <h4>{{ (product.totalStock || 0) >= product.nextWeekDemand ? 'Sufficient Stock' : 'Stockout Risk' }}</h4>
                     <p>
-                      Current inventory ({{ product.totalStock || 0 }}) is 
+                      Current inventory ({{ product.totalStock || 0 }}) is
                       {{ (product.totalStock || 0) >= product.nextWeekDemand ? 'sufficient to cover' : 'insufficient to cover' }}
                       the forecasted demand ({{ product.nextWeekDemand }}).
                     </p>

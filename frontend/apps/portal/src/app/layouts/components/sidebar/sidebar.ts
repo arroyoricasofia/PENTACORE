@@ -92,12 +92,6 @@ export class Sidebar {
           routerLink: '/warehouses',
           permission: PermissionAction.WAREHOUSE_READ,
         },
-        {
-          label: 'Sales',
-          icon: 'pi pi-fw pi-chart-line',
-          routerLink: '/sales',
-          permission: PermissionAction.SALES_READ,
-        },
       ],
     },
     {
@@ -141,6 +135,12 @@ export class Sidebar {
           icon: 'pi pi-fw pi-gift',
           routerLink: '/promotions',
           permission: PermissionAction.COUPON_READ,
+        },
+        {
+          label: 'Sales',
+          icon: 'pi pi-fw pi-chart-line',
+          routerLink: '/sales',
+          permission: PermissionAction.SALES_READ,
         },
       ],
     },
