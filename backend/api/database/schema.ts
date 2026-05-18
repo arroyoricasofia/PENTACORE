@@ -561,6 +561,7 @@ export class CustomerOrderSchema extends BaseModel {
     'subtotal',
     'discountTotal',
     'shippingAmount',
+    'vatAmount',
     'shippingMethod',
     'customerCouponId',
     'couponCode',
@@ -600,6 +601,8 @@ export class CustomerOrderSchema extends BaseModel {
   declare discountTotal: string | null
   @column()
   declare shippingAmount: string | null
+  @column()
+  declare vatAmount: string | null
   @column()
   declare shippingMethod: string
   @column()

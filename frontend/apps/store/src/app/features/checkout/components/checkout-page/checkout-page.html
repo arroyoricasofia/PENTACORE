@@ -379,6 +379,10 @@
               <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
             </div>
             <div class="summary-row">
+              <span>VAT (12%)</span>
+              <span class="val">₱ {{ vatAmount() | number: '1.2-2' }}</span>
+            </div>
+            <div class="summary-row">
               <span>Delivery Charge</span>
               <span class="val">₱ {{ fulfillment().charge | number: '1.2-2' }}</span>
             </div>

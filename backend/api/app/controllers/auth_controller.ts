@@ -356,6 +356,7 @@ export default class AuthController {
         firstName,
         lastName,
         isEmailVerified: providerUser.emailVerificationState === 'verified',
+        emailVerifiedAt: providerUser.emailVerificationState === 'verified' ? DateTime.now() : null,
         userType: UserType.CUSTOMER,
         password: null,
         contactNo: null,

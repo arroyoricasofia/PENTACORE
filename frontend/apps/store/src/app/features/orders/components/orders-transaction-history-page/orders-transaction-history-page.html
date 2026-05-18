@@ -140,8 +140,8 @@
                 </div>
               }
               <div class="summary-row">
-                <span class="label">Estimated Tax</span>
-                <span class="value">{{ 0 | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                <span class="label">VAT (12%)</span>
+                <span class="value">{{ (order.vatAmount ? +order.vatAmount : 0) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
               </div>
               <hr class="divider">
               <div class="summary-row total">

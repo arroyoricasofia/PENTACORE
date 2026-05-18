@@ -379,7 +379,7 @@
             <div class="formFooter">
               <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
               @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                <p-button label="Confirm Release" severity="primary" size="large" (onClick)="onConfirmRelease()" [disabled]="isConfirmDisabled" />
+                <p-button label="Confirm Release" severity="primary" size="large" (onClick)="onConfirmRelease()" [loading]="isReleasing" [disabled]="isConfirmDisabled || isReleasing" />
               }
             </div>
           } @else if (isInQueue) {

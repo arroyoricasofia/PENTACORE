@@ -19,6 +19,7 @@ export default class extends BaseSchema {
       table.decimal('subtotal', 10, 2).notNullable()
       table.decimal('discount_total', 10, 2).nullable()
       table.decimal('shipping_amount', 10, 2).nullable()
+      table.decimal('vat_amount', 10, 2).nullable().defaultTo(0)
       table.enum('shipping_method', Object.values(DeliveryMethod)).notNullable()
       table.integer('customer_coupon_id').references('customer_coupons.id').nullable()
       table.string('coupon_code').nullable()

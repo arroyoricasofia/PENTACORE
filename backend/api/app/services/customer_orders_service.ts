@@ -154,11 +154,6 @@ export class CustomerOrdersService {
         'Customer orders fetched successfully'
       )
 
-      // ── Post-fetch Xendit sync ───────────────────────────────────────────
-      // For any PENDING_PAYMENT orders that have a xenditId but no
-      // PaymentApproval yet, proactively check Xendit to close the gap where
-      // older orders were never synced via the callback page.
-      // We do this in parallel — one Xendit call per stale order on the page.
       const staleOrders = orders
         .all()
         .filter(
@@ -368,7 +363,10 @@ export class CustomerOrdersService {
         paymentMethodType !== undefined && XENDIT_PAYMENT_TYPES.has(paymentMethodType)
       const isWalletPayment = paymentMethodType === PaymentMethodType.PENTACORE_WALLET
 
-      const totalAmount = Number((subtotal - discountTotal).toFixed(2)) // + shippingAmount if any
+      const VAT_RATE = 0.12
+      const taxableAmount = subtotal - discountTotal
+      const vatAmount = Number((taxableAmount * VAT_RATE).toFixed(2))
+      const totalAmount = Number((taxableAmount + vatAmount).toFixed(2)) // + shippingAmount if any
       const createdOrder = await CustomerOrder.create(
         {
           userId,
@@ -380,6 +378,7 @@ export class CustomerOrdersService {
           shippingMethod: data.shippingMethod,
           subtotal: subtotal.toFixed(2),
           discountTotal: discountTotal.toFixed(2),
+          vatAmount: vatAmount.toFixed(2),
           totalAmount: totalAmount.toFixed(2),
           customerCouponId: data.customerCouponId,
           couponCode,

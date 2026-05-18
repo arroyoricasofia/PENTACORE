@@ -109,6 +109,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   warehouseStaff: User[] = [];
   selectedCheckerId: string | null = null;
+  isReleasing = false;
 
   /** Active queue entry for this order (if any) */
   activeQueueEntry: WarehouseReleaseQueueDto | null = null;
@@ -662,8 +663,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
         const images = this.releaseImages.map(img => img.file);
 
+        this.isReleasing = true;
         this.apiService.store(dto, images).subscribe({
           next: () => {
+            this.isReleasing = false;
             this.messageService.add({
               severity: 'success',
               summary: 'Released',
@@ -674,6 +677,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
             if (this.orderId) this.loadOrderDetails(this.orderId);
           },
           error: () => {
+            this.isReleasing = false;
             this.messageService.add({
               severity: 'error',
               summary: 'Error',

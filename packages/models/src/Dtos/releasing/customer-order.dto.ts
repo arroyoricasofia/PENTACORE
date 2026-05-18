@@ -14,6 +14,7 @@ export interface CustomerOrder {
     subtotal?: string
     discountTotal?: string
     shippingAmount?: string
+    vatAmount?: string
     totalAmount?: string
     statusHistory?: { status: string; createdAt: string }[]
     warehouseId: string | null

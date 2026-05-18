@@ -143,8 +143,6 @@ export class CheckoutPage implements OnInit {
       const orderId = params['orderId'];
       const recovered = params['recovered'];
 
-      // Bounced back from the /checkout/callback trampoline after a failed/cancelled payment.
-      // Restore checkout preferences so the user can try again seamlessly.
       if (recovered === 'true' && isPlatformBrowser(this.platformId)) {
         this.restoreCheckoutPreferences();
         this.location.replaceState('/checkout');
@@ -301,6 +299,11 @@ export class CheckoutPage implements OnInit {
     return discount;
   });
 
+  vatAmount = computed(() => {
+    const taxable = this.subtotal() - this.discountAmount();
+    return taxable > 0 ? Number((taxable * 0.12).toFixed(2)) : 0;
+  });
+
   fulfillment = computed<FulfillmentMethod>(() => {
     const method = this.checkoutStore.fulfillmentMethod();
     return {
@@ -311,7 +314,7 @@ export class CheckoutPage implements OnInit {
   });
 
   total = computed(() => {
-    return this.subtotal() - this.discountAmount() + this.fulfillment().charge;
+    return this.subtotal() - this.discountAmount() + this.vatAmount() + this.fulfillment().charge;
   });
 
   hasFulfillmentIssues = computed(() => {
