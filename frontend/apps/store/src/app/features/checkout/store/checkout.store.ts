@@ -422,7 +422,7 @@ export const CheckoutStore = signalStore(
                             const order = extractOrderResponse(res);
                             const paymentUrl = order?.paymentUrl || order?.payment_url;
                             if (paymentUrl && !paymentUrl.startsWith('CODE:') && isPlatformBrowser(platformId)) {
-                                window.location.href = paymentUrl;
+                                window.location.replace(paymentUrl);
                             } else {
                                 router.navigate(['/checkout'], { queryParams: { status: 'success', orderId: order.id } });
                             }

@@ -12,7 +12,11 @@ describe('OrdersDetailsPage', () => {
   let fixture: ComponentFixture<OrdersDetailsPage>;
 
   const mockActivatedRoute = {
-    params: of({ order_id: '123' })
+    params: of({ order_id: '123' }),
+    snapshot: {
+      params: { order_id: '123' },
+      queryParams: {}
+    }
   };
 
   const mockRouter = {

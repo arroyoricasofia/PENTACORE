@@ -11,6 +11,7 @@ import { ToastModule } from 'primeng/toast';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { ReturnsApiService } from '../../../returns/services/returns-api.service';
 import { CustomerOrder, RefundType } from '@pentacore/models';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 @Component({
   selector: 'app-orders-request-return-page',
@@ -38,6 +39,7 @@ export class OrdersRequestReturnPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
+  protected getImageUrl = getImageUrl;
 
   returnForm!: FormGroup;
   order: CustomerOrder | null = null;
@@ -70,6 +72,7 @@ export class OrdersRequestReturnPage implements OnInit {
       requestType: ['Full Refund', Validators.required],
       reason: [null, Validators.required],
       description: [''],
+      refundMethod: ['xendit', Validators.required],
       imageFile: [null],
     });
   }
@@ -100,7 +103,11 @@ export class OrdersRequestReturnPage implements OnInit {
   }
 
   get refundAmount(): number {
-    return Number(this.order?.totalAmount || 0);
+    if (!this.order) return 0;
+    const total = Number(this.order.totalAmount || 0);
+    const shipping = Number(this.order.shippingAmount || 0);
+    const isWallet = this.returnForm.get('refundMethod')?.value === 'wallet';
+    return isWallet ? Math.max(0, total - shipping) : total;
   }
 
   onFileSelected(event: Event) {
@@ -129,6 +136,7 @@ export class OrdersRequestReturnPage implements OnInit {
     const payload = {
       orderId: this.order.id,
       refundType: RefundType.FULL,
+      refundMethod: formValue.refundMethod as 'wallet' | 'xendit',
       reason: `${formValue.reason}${formValue.description ? ': ' + formValue.description : ''}`,
       items: items,
     };

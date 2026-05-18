@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
-import { CommonModule, isPlatformBrowser, Location } from '@angular/common';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef, PLATFORM_ID, effect, untracked } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -9,6 +9,7 @@ import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacor
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-orders-details-page',
@@ -18,9 +19,8 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
   templateUrl: './orders-details-page.html',
   styleUrl: './orders-details-page.scss',
 })
-export class OrdersDetailsPage implements OnInit {
+export class OrdersDetailsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
-  private location = inject(Location);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private ordersApi = inject(OrdersApiService);
@@ -28,19 +28,63 @@ export class OrdersDetailsPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
+  private authService = inject(AuthService);
 
   order: CustomerOrder | null = null;
   loading = true;
   regenerating = false;
 
-  ngOnInit() {
-    this.titleService.setTitle('Order Details');
-    this.route.params.subscribe((params) => {
-      const orderId = params['order_id'];
-      if (orderId) {
-        this.fetchOrderDetails(orderId);
+  /** Stored so we can remove it in ngOnDestroy. */
+  private popstateGuard: (() => void) | null = null;
+
+  constructor() {
+    // Wait for auth to fully initialize (CSRF + /auth/status) before fetching.
+    // This prevents a race where the component fires its API call before the
+    // session cookie / CSRF token is ready, which causes a spurious 401 flash.
+    effect(() => {
+      if (this.authService.initialAppLoaded()) {
+        untracked(() => {
+          const orderId = this.route.snapshot.params['order_id'];
+          if (orderId) this.fetchOrderDetails(orderId);
+        });
       }
     });
+  }
+
+  ngOnInit() {
+    this.titleService.setTitle('Order Details');
+
+    // Detect a successful payment return from the /checkout/callback trampoline.
+    if (isPlatformBrowser(this.platformId)) {
+      const qp = this.route.snapshot.queryParams;
+      if (qp['paymentSuccess'] === 'true') {
+        // 1. Show success toast
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Payment Confirmed!',
+          detail: 'Your order has been placed and payment was received.',
+          life: 6000,
+        });
+
+        // 2. Clean the URL — remove ?paymentSuccess=true without re-navigating.
+        //    Use window.history directly (NOT Angular's Location.replaceState) to
+        //    avoid triggering Angular's router, which would cause route.params to
+        //    re-emit and fire a second fetchOrderDetails call.
+        window.history.replaceState(null, '', this.router.url.split('?')[0]);
+
+        // 3. Clear checkout session preferences (the trampoline already did this
+        //    but do it here too as a safety net)
+        sessionStorage.removeItem('pentacore_checkout_prefs');
+
+        // 4. Guard browser back so it can't return to the stale Xendit payment page.
+        //    The in-page back button uses router.navigate instead, so this only
+        //    catches the native browser back button.
+        history.pushState({ pentacorePaymentGuard: true }, '', window.location.href);
+        this.popstateGuard = () =>
+          history.pushState({ pentacorePaymentGuard: true }, '', window.location.href);
+        window.addEventListener('popstate', this.popstateGuard);
+      }
+    }
   }
 
   fetchOrderDetails(id: string) {
@@ -162,7 +206,13 @@ export class OrdersDetailsPage implements OnInit {
   }
 
   navigateToPreviousPage() {
-    this.location.back();
+    void this.router.navigate(['/account/orders']);
+  }
+
+  ngOnDestroy(): void {
+    if (this.popstateGuard) {
+      window.removeEventListener('popstate', this.popstateGuard);
+    }
   }
 
   get showConfirmReceipt(): boolean {
@@ -195,34 +245,104 @@ export class OrdersDetailsPage implements OnInit {
   }
 
   get totalAmount(): number {
-    if (!this.order?.items) return 0;
+    if (!this.order) return 0;
+    // Prefer the stored totalAmount on the order (already includes discount)
+    const orderTotal = (this.order as unknown as Record<string, unknown>)['totalAmount'];
+    if (orderTotal !== undefined && orderTotal !== null) {
+      return Number(orderTotal);
+    }
+    // Fallback: sum unit prices from items (saved at order-creation time)
+    if (!this.order.items) return 0;
     return this.order.items.reduce((acc, item) => {
-      const price = item.variation?.price || 0;
-      return acc + (price * item.quantity);
+      const unitPrice = (item as unknown as Record<string, unknown>)['unitPrice'];
+      const price = unitPrice !== undefined ? Number(unitPrice) : (item.variation?.price || 0);
+      return acc + price * (item.quantity || 0);
     }, 0);
   }
 
   get isOrderPaymentConfirmed(): boolean {
     if (!this.order) return false;
     const raw = this.order as unknown as Record<string, unknown>;
-    const isPaymentApproved = Boolean(raw['isPaymentApproved'] ?? raw['is_payment_approved']);
+    // Prefer explicit approval flags over status inference
+    if (raw['isPaymentApproved'] ?? raw['is_payment_approved']) return true;
     const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as unknown[] | undefined;
-
-    if (isPaymentApproved) return true;
     if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) return true;
-
-    return (
-      this.order.status !== CustomerOrderStatus.PENDING_PAYMENT &&
-      this.order.status !== CustomerOrderStatus.PENDING
-    );
+    return false;
   }
 
+  /** Order is waiting for customer to pay — no approval evidence yet. */
   get isPendingPayment(): boolean {
     return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed;
   }
 
+  /** Payment was submitted (e.g. proof uploaded / Xendit webhook) and staff needs to approve. */
   get isForPaymentApproval(): boolean {
     return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && this.isOrderPaymentConfirmed;
+  }
+
+  get isAwaitingStock(): boolean {
+    return this.order?.status === CustomerOrderStatus.AWAITING_STOCK;
+  }
+
+  get isPartiallyReadyForPickup(): boolean {
+    return this.order?.status === CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP;
+  }
+
+  get isPartiallyReadyForDelivery(): boolean {
+    return this.order?.status === CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY;
+  }
+
+  get isForPickup(): boolean {
+    return this.order?.status === CustomerOrderStatus.FOR_PICKUP;
+  }
+
+  get isForDelivery(): boolean {
+    return this.order?.status === CustomerOrderStatus.FOR_DELIVERY;
+  }
+
+  get isInTransit(): boolean {
+    return this.order?.status === CustomerOrderStatus.IN_TRANSIT;
+  }
+
+  get isFailedTransit(): boolean {
+    return this.order?.status === CustomerOrderStatus.FAILED_TRANSIT;
+  }
+
+  get isDelivered(): boolean {
+    return this.order?.status === CustomerOrderStatus.DELIVERED;
+  }
+
+  get isCompleted(): boolean {
+    return this.order?.status === CustomerOrderStatus.COMPLETED;
+  }
+
+  get isPartiallyCompleted(): boolean {
+    return this.order?.status === CustomerOrderStatus.PARTIALLY_COMPLETED;
+  }
+
+  get isCancelRequested(): boolean {
+    return this.order?.status === CustomerOrderStatus.CANCEL_REQUESTED;
+  }
+
+  get isCancelled(): boolean {
+    return this.order?.status === CustomerOrderStatus.CANCELLED;
+  }
+
+  get isForReturn(): boolean {
+    return this.order?.status === CustomerOrderStatus.FOR_RETURN;
+  }
+
+  get isReturned(): boolean {
+    return this.order?.status === CustomerOrderStatus.RETURNED;
+  }
+
+  get isPartiallyReturned(): boolean {
+    return this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED;
+  }
+
+  /** Customer can request cancellation while order is pending payment (unpaid). */
+  get showCancelOrder(): boolean {
+    return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed;
   }
 
   get showPayNow(): boolean {

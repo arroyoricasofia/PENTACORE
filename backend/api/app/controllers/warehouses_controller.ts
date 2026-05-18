@@ -5,6 +5,7 @@ import {
   UuidSchema,
   WarehouseCreateRequestSchema,
   WarehouseIndexParamsSchema,
+  WarehouseShowParamsSchema,
   WarehouseStaffRequestSchema,
   WarehouseUpdateRequestSchema,
   type AddressDto,
@@ -87,16 +88,26 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async show({ logger, params, response, bouncer }: HttpContext) {
+  async show({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController show called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
     const validateId = UuidSchema.safeParse(params)
+    const validateParams = WarehouseShowParamsSchema.safeParse(request.qs())
+
     if (!validateId.success) {
       logger.warn('Invalid parameters for WarehousesController show', validateId.error)
       return response.badRequest(validateId.error)
     }
 
-    const warehouse = await this.warehouses.getWarehouseById(params.id)
+    if (!validateParams.success) {
+      logger.warn('Invalid parameters for WarehousesController show', validateParams.error)
+      return response.badRequest(validateParams.error)
+    }
+
+    const warehouse = await this.warehouses.getWarehouseById(
+      validateId.data.id,
+      validateParams.data.includeAllScope
+    )
     return response.ok({ data: warehouse })
   }
 

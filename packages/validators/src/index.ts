@@ -72,6 +72,7 @@ export * from './inventory_order/inventory_order_index_request.validator.js'
 
 // warehouse
 export * from './warehouse/warehouse_index_params.validator.js'
+export * from './warehouse/warehouse_show_params.validator.js'
 export * from './warehouse/warehouse_create_request.validator.js'
 export * from './warehouse/warehouse_staff_request.validator.js'
 export * from './warehouse/warehouse_update_request.validator.js'

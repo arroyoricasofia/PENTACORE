@@ -249,6 +249,63 @@
     color: var(--p-grey-500) !important;
     cursor: not-allowed !important;
   }
+
+  // ── Refund Method Selection ─────────────────────────────────────
+  .refund-method-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .method-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 2px solid var(--p-grey-100);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+
+    &.selected {
+      border-color: var(--p-blue-600);
+      background: var(--p-blue-50, #eff6ff);
+    }
+
+    .method-icon {
+      font-size: 1.5rem;
+      color: var(--p-blue-600);
+      min-width: 28px;
+    }
+
+    .method-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      .method-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      .method-sub {
+        font-size: 0.78rem;
+        color: var(--p-grey-500);
+      }
+    }
+  }
+
+  .method-notice {
+    margin-top: 8px;
+    padding: 10px 14px;
+    background: var(--p-blue-100);
+    border: 1px solid var(--p-blue-300, #93c5fd);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    color: var(--p-blue-700, #1d4ed8);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  // ────────────────────────────────────────────────────────────────
 }
 
 @media (max-width: 768px) {

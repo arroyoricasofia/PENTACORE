@@ -141,6 +141,16 @@ export class CheckoutPage implements OnInit {
     this.route.queryParams.subscribe((params) => {
       const status = params['status'];
       const orderId = params['orderId'];
+      const recovered = params['recovered'];
+
+      // Bounced back from the /checkout/callback trampoline after a failed/cancelled payment.
+      // Restore checkout preferences so the user can try again seamlessly.
+      if (recovered === 'true' && isPlatformBrowser(this.platformId)) {
+        this.restoreCheckoutPreferences();
+        this.location.replaceState('/checkout');
+        this.checkoutStatus.set('failure');
+        return;
+      }
 
       if (orderId) {
         this.orderId.set(orderId);
@@ -870,6 +880,8 @@ export class CheckoutPage implements OnInit {
     this.clearCheckoutPreferences();
     this.checkoutStatus.set(null);
     this.orderId.set(null);
+    // Strip the ?status=success URL from history, then replace the entry with
+    // /account/orders so the confirmation screen cannot be reached via back button.
     this.location.replaceState('/checkout');
     void this.router.navigate(['/account/orders'], { replaceUrl: true });
   }

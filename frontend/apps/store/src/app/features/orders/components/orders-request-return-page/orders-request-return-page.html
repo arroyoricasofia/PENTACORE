@@ -68,9 +68,9 @@
               <div class="product-box">
                 <img
                   [src]="
-                    item.variation?.image?.imageUrl ||
+                    getImageUrl(item.variation?.image?.imageUrl ||
                     item.variation?.product?.thumbnail?.imageUrl ||
-                    item.variation?.product?.images?.[0]?.imageUrl ||
+                    item.variation?.product?.images?.[0]?.imageUrl) ||
                     'https://placehold.co/80x80?text=IMG'
                   "
                   alt="product"
@@ -87,6 +87,34 @@
               </div>
             }
           </div>
+        </section>
+
+        <section class="field">
+          <p class="field-label">Refund Method <span class="required">*</span></p>
+          <div class="refund-method-options">
+            <label class="method-card" [class.selected]="returnForm.get('refundMethod')?.value === 'xendit'">
+              <input type="radio" formControlName="refundMethod" value="xendit" hidden />
+              <i class="pi pi-credit-card method-icon"></i>
+              <div class="method-info">
+                <span class="method-title">Original Payment Method</span>
+                <span class="method-sub">Refunded via your original payment channel (e.g. GCash, Card)</span>
+              </div>
+            </label>
+            <label class="method-card" [class.selected]="returnForm.get('refundMethod')?.value === 'wallet'">
+              <input type="radio" formControlName="refundMethod" value="wallet" hidden />
+              <i class="pi pi-wallet method-icon"></i>
+              <div class="method-info">
+                <span class="method-title">Pentacore E-Wallet</span>
+                <span class="method-sub">Credited instantly to your in-app wallet</span>
+              </div>
+            </label>
+          </div>
+          @if (returnForm.get('refundMethod')?.value === 'wallet') {
+            <div class="method-notice">
+              <i class="pi pi-info-circle"></i>
+              Delivery fees are non-refundable when using E-Wallet credit.
+            </div>
+          }
         </section>
 
         <section class="field">

@@ -6,7 +6,7 @@ import {
 import logger from '@adonisjs/core/services/logger'
 import Warehouse from '#models/warehouse'
 import User from '#models/user'
-import { UserType, ProductType } from '@pentacore/models'
+import { UserType, ProductType, WarehouseScope } from '@pentacore/models'
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import StocksService from '#services/stocks_service'
@@ -139,8 +139,8 @@ export default class WarehousesService {
     }
   }
 
-  async getWarehouseById(id: string) {
-    logger.info('WarehousesService getWarehouseById called', { id })
+  async getWarehouseById(id: string, includeAllScope = false) {
+    logger.info('WarehousesService getWarehouseById called', { id, includeAllScope })
     const warehouse = await Warehouse.query()
       .where('id', id)
       .preload('address', (query) => {
@@ -150,16 +150,38 @@ export default class WarehousesService {
 
     logger.info('warehouse retrieved', { warehouseId: warehouse.id })
 
-    const staff = await warehouse
+    const specificStaff = await warehouse
       .related('users')
       .query()
       .withScopes((scopes) => scopes.ignoreDeleted)
+      .where('user_type', UserType.EMPLOYEE)
       .select('id', 'firstName', 'lastName', 'email', 'userType')
       .preload('roles')
 
-    logger.info('warehouse staff retrieved', { count: staff.length })
+    let combinedStaff = specificStaff
 
-    return { warehouse: warehouse, staff: staff }
+    if (includeAllScope) {
+      const specificIds = specificStaff.map((s) => s.id)
+
+      const allScopeQuery = User.query()
+        .withScopes((scopes) => scopes.ignoreDeleted)
+        .where('user_type', UserType.EMPLOYEE)
+        .where('warehouse_scope', WarehouseScope.ALL)
+        .whereNotIn('user_type', [UserType.ROOT, UserType.SYSTEM_ADMIN])
+        .select('id', 'firstName', 'lastName', 'email', 'userType')
+        .preload('roles')
+
+      if (specificIds.length > 0) {
+        allScopeQuery.whereNotIn('id', specificIds)
+      }
+
+      const allScopeStaff = await allScopeQuery
+      combinedStaff = [...specificStaff, ...allScopeStaff]
+    }
+
+    logger.info('warehouse staff retrieved', { count: combinedStaff.length })
+
+    return { warehouse, staff: combinedStaff }
   }
 
   async getWarehousesForFulfillment() {

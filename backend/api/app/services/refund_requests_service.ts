@@ -79,17 +79,44 @@ export class RefundRequestsService {
         : undefined,
       customer: refund.customer ? { ...refund.customer } : undefined,
       items: refund.items
-        ? refund.items.map((item: any) => ({
-            ...item,
-            id: Number(item.id),
-            refundRequestId: Number(item.refund_request_id || item.refundRequestId),
-            orderItemId: Number(item.order_item_id || item.orderItemId),
-            refundAmount: item.refund_amount || item.refundAmount,
-            condition: item.condition,
-            isRestocked: item.is_restocked ?? item.isRestocked ?? false,
-            createdAt: item.created_at || item.createdAt,
-            updatedAt: item.updated_at || item.updatedAt,
-          }))
+        ? refund.items.map((item: any) => {
+            const rawOrderItem = item.orderItem ?? item.order_item ?? null
+            let orderItem: any = null
+            if (rawOrderItem) {
+              const rawVariation = rawOrderItem.variation ?? null
+              let variation: any = null
+              if (rawVariation) {
+                const rawProduct = rawVariation.product ?? null
+                variation = {
+                  ...rawVariation,
+                  image: rawVariation.image ?? null,
+                  product: rawProduct
+                    ? {
+                        ...rawProduct,
+                        thumbnail: rawProduct.thumbnail ?? null,
+                        images: rawProduct.images ?? [],
+                      }
+                    : null,
+                }
+              }
+              orderItem = {
+                ...rawOrderItem,
+                variation,
+              }
+            }
+            return {
+              ...item,
+              id: Number(item.id),
+              refundRequestId: Number(item.refund_request_id || item.refundRequestId),
+              orderItemId: Number(item.order_item_id || item.orderItemId),
+              refundAmount: item.refund_amount || item.refundAmount,
+              condition: item.condition,
+              isRestocked: item.is_restocked ?? item.isRestocked ?? false,
+              createdAt: item.created_at || item.createdAt,
+              updatedAt: item.updated_at || item.updatedAt,
+              orderItem,
+            }
+          })
         : undefined,
     }
   }
@@ -127,6 +154,17 @@ export class RefundRequestsService {
       .preload('order', (q) => q.preload('statusHistory'))
       .preload('customer')
       .preload('reviewer')
+      .preload('items', (q) =>
+        q.preload('orderItem', (oi) =>
+          oi.preload('variation', (v) =>
+            v
+              .preload('image', (iq) => iq.select('id', 'imageUrl'))
+              .preload('product', (p) =>
+                p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
+              )
+          )
+        )
+      )
 
     if (request.orderId) {
       query.where('order_id', request.orderId)
@@ -255,6 +293,7 @@ export class RefundRequestsService {
           orderId: order.id,
           customerId,
           refundType: request.refundType,
+          refundMethod: request.refundMethod,
           status: RefundRequestStatus.PENDING,
           reason: request.reason,
           totalRefund: '0',
@@ -268,9 +307,13 @@ export class RefundRequestsService {
           'id',
           request.items.map((i) => i.orderItemId)
         )
-
-      // Calculate refund amount proportionally from the order total paid
       const orderTotalAmount = Number(order.totalAmount ?? 0)
+      const shippingAmount = Number(order.shippingAmount ?? 0)
+      const baseRefundAmount =
+        request.refundMethod === 'wallet'
+          ? Math.max(0, orderTotalAmount - shippingAmount)
+          : orderTotalAmount
+
       const orderItemsTotal = orderItems.reduce(
         (sum, oi) => sum + Number(oi.unitPrice) * oi.quantity,
         0
@@ -287,12 +330,11 @@ export class RefundRequestsService {
           )
         }
 
-        // Proportional refund: item's share of total paid (accounts for discounts/coupons)
         const itemLineTotal = Number(orderItem.unitPrice) * orderItem.quantity
         const proportion = orderItemsTotal > 0 ? itemLineTotal / orderItemsTotal : 0
         const refundAmount =
           orderItemsTotal > 0
-            ? (orderTotalAmount * proportion * item.quantity) / orderItem.quantity
+            ? (baseRefundAmount * proportion * item.quantity) / orderItem.quantity
             : Number(orderItem.unitPrice) * item.quantity
 
         return {

@@ -43,7 +43,7 @@
       @for (item of req.items; track item.id) {
         <div class="refund-item-row">
           <img
-            [src]="getImageUrl(item.orderItem?.variation?.image?.imageUrl || item.orderItem?.variation?.product?.thumbnail?.imageUrl)"
+            [src]="getImageUrl(item.orderItem?.variation?.image?.imageUrl || item.orderItem?.variation?.product?.thumbnail?.imageUrl || item.orderItem?.variation?.product?.images?.[0]?.imageUrl)"
             [alt]="item.orderItem?.variation?.product?.name"
             class="item-image"
             onerror="this.src='https://placehold.co/60x60?text=IMG'"

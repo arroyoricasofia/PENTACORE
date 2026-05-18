@@ -1,0 +1,24 @@
+<div class="callback-container">
+  <div class="callback-card" [class.failing]="isFailing()">
+    <div class="spinner-wrapper">
+      @if (!isFailing()) {
+        <div class="callback-spinner"></div>
+      } @else {
+        <div class="fail-icon">
+          <i class="pi pi-exclamation-circle"></i>
+        </div>
+      }
+    </div>
+
+    <h1 class="callback-title">{{ statusMessage() }}</h1>
+    <p class="callback-sub">Please wait — do not close or refresh this page.</p>
+
+    <div class="progress-bar-track">
+      <div
+        class="progress-bar-fill"
+        [class.fail-fill]="isFailing()"
+        [style.width.%]="progress()"
+      ></div>
+    </div>
+  </div>
+</div>

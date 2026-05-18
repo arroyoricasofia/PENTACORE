@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import {
   WarehouseCreateRequest,
   WarehouseIndexParams,
@@ -51,8 +51,9 @@ export class WarehouseApiService {
       }));
   }
 
-  getById(id: string): Observable<{ warehouse: Warehouse; staff: User[] }> {
-    return this.http.get<{ warehouse: Warehouse; staff: User[] }>(`${this.base}/${id}`);
+  getById(id: string, includeAllScope = false): Observable<{ warehouse: Warehouse; staff: User[] }> {
+    const params = includeAllScope ? new HttpParams().set('includeAllScope', 'true') : undefined;
+    return this.http.get<{ warehouse: Warehouse; staff: User[] }>(`${this.base}/${id}`, { params });
   }
 
   create(dto: WarehouseCreateRequest): Observable<Warehouse> {

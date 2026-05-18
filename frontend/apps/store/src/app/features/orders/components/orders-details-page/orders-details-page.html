@@ -25,37 +25,40 @@
           severity="secondary"
           [rounded]="true"
           (onClick)="onViewHistory()"
-        >
-        </p-button>
-        
+        />
+
         @if (showConfirmReceipt) {
-          <p-button 
-            label="Confirm Receipt" 
-            severity="success" 
-            [rounded]="true" 
-            (onClick)="onConfirmReceipt()">
-          </p-button>
+          <p-button
+            label="Confirm Receipt"
+            severity="success"
+            [rounded]="true"
+            icon="pi pi-check"
+            (onClick)="onConfirmReceipt()"
+          />
         }
 
         @if (showBuyAgain) {
-          <p-button 
-            label="Buy Again" 
-            severity="primary" 
-            [rounded]="true" 
-            (onClick)="onBuyAgain()">
-          </p-button>
+          <p-button
+            label="Buy Again"
+            severity="primary"
+            [rounded]="true"
+            icon="pi pi-shopping-bag"
+            (onClick)="onBuyAgain()"
+          />
         }
       </div>
-
     </div>
 
+    <!-- ══════════════ STATUS BANNERS ══════════════ -->
+
+    <!-- Awaiting Payment (unpaid, no proof yet) -->
     @if (isPendingPayment) {
-      <div class="pending-payment-banner mb-4" role="alert" aria-live="polite">
-        <div class="banner-header">
+      <div class="status-banner banner-yellow mb-4" role="alert">
+        <div class="banner-body">
           <i class="pi pi-clock banner-icon"></i>
           <div>
             <strong>Awaiting Payment</strong>
-            <span>Your order is waiting for payment. Use the code below at the cashier.</span>
+            <span>Your order is waiting for payment. Use the code or link below to complete it.</span>
           </div>
         </div>
 
@@ -92,7 +95,7 @@
               />
             </div>
             <p class="text-xs mt-2 opacity-60">
-              Payment codes expire after 24 hours. If your code has expired, click "Regenerate Code" to get a new one.
+              Payment codes expire after 24 hours. If expired, click "Regenerate Code".
             </p>
           </div>
         }
@@ -111,26 +114,223 @@
       </div>
     }
 
+    <!-- For Payment Approval (payment submitted, staff reviewing) -->
     @if (isForPaymentApproval) {
-      <div class="pending-payment-banner mb-4" role="alert" aria-live="polite" style="background: color-mix(in srgb, var(--p-blue-100) 40%, transparent); border-color: var(--p-blue-400);">
-        <div class="banner-header">
-          <i class="pi pi-check-circle banner-icon" style="color: var(--p-blue-700);"></i>
+      <div class="status-banner banner-blue mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-check-circle banner-icon"></i>
           <div>
-            <strong style="color: var(--p-blue-900);">For Payment Approval</strong>
-            <span style="color: var(--p-blue-800);">We have received your payment. Please wait while our staff verifies and approves it.</span>
+            <strong>For Payment Approval</strong>
+            <span>We've received your payment. Please wait while our staff verifies and approves it.</span>
           </div>
         </div>
       </div>
     }
 
+    <!-- Awaiting Stock -->
+    @if (isAwaitingStock) {
+      <div class="status-banner banner-orange mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-box banner-icon"></i>
+          <div>
+            <strong>Awaiting Stock</strong>
+            <span>Payment confirmed! We are preparing your items and allocating stock.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Partially Ready for Pickup -->
+    @if (isPartiallyReadyForPickup) {
+      <div class="status-banner banner-orange mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-hourglass banner-icon"></i>
+          <div>
+            <strong>Partially Ready for Pickup</strong>
+            <span>Some items are ready. The rest are being prepared — we'll notify you when everything is set.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Partially Ready for Delivery -->
+    @if (isPartiallyReadyForDelivery) {
+      <div class="status-banner banner-orange mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-hourglass banner-icon"></i>
+          <div>
+            <strong>Partially Ready for Delivery</strong>
+            <span>Some items are ready to ship. Remaining items are still being prepared.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- For Pickup -->
+    @if (isForPickup) {
+      <div class="status-banner banner-green mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-map-marker banner-icon"></i>
+          <div>
+            <strong>Ready for Pickup</strong>
+            <span>Your order is ready at the warehouse. Please bring a valid ID when collecting.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- For Delivery -->
+    @if (isForDelivery) {
+      <div class="status-banner banner-blue mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-send banner-icon"></i>
+          <div>
+            <strong>Out for Delivery</strong>
+            <span>Your order has been dispatched and is on its way to you.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- In Transit -->
+    @if (isInTransit) {
+      <div class="status-banner banner-blue mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-truck banner-icon"></i>
+          <div>
+            <strong>In Transit</strong>
+            <span>Your order is currently in transit. Expected to arrive soon.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Failed Transit -->
+    @if (isFailedTransit) {
+      <div class="status-banner banner-red mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-exclamation-triangle banner-icon"></i>
+          <div>
+            <strong>Delivery Failed</strong>
+            <span>We were unable to deliver your order. Please contact support to arrange a re-delivery or pickup.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Delivered -->
+    @if (isDelivered) {
+      <div class="status-banner banner-green mb-4" role="status">
+        <div class="banner-body">
+          <i class="pi pi-check-circle banner-icon"></i>
+          <div>
+            <strong>Delivered</strong>
+            <span>Your order has been delivered! Please confirm receipt below if everything is in order.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Completed -->
+    @if (isCompleted) {
+      <div class="status-banner banner-green mb-4" role="status">
+        <div class="banner-body">
+          <i class="pi pi-verified banner-icon"></i>
+          <div>
+            <strong>Order Completed</strong>
+            <span>This order has been completed. Thank you for shopping with us!</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Partially Completed -->
+    @if (isPartiallyCompleted) {
+      <div class="status-banner banner-orange mb-4" role="status">
+        <div class="banner-body">
+          <i class="pi pi-exclamation-circle banner-icon"></i>
+          <div>
+            <strong>Partially Completed</strong>
+            <span>Some items in this order have been completed. Others are still being processed.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Cancel Requested -->
+    @if (isCancelRequested) {
+      <div class="status-banner banner-orange mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-clock banner-icon"></i>
+          <div>
+            <strong>Cancellation Requested</strong>
+            <span>Your cancellation request has been submitted. Our staff will review it shortly.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Cancelled -->
+    @if (isCancelled) {
+      <div class="status-banner banner-red mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-times-circle banner-icon"></i>
+          <div>
+            <strong>Order Cancelled</strong>
+            <span>This order has been cancelled. Any payments made will be refunded according to our policy.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- For Return -->
+    @if (isForReturn) {
+      <div class="status-banner banner-purple mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-replay banner-icon"></i>
+          <div>
+            <strong>Return In Progress</strong>
+            <span>A return request has been submitted for this order. Our team is reviewing it.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Returned -->
+    @if (isReturned) {
+      <div class="status-banner banner-purple mb-4" role="status">
+        <div class="banner-body">
+          <i class="pi pi-check-circle banner-icon"></i>
+          <div>
+            <strong>Returned</strong>
+            <span>All items in this order have been returned and processed.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Partially Returned -->
+    @if (isPartiallyReturned) {
+      <div class="status-banner banner-purple mb-4" role="status">
+        <div class="banner-body">
+          <i class="pi pi-info-circle banner-icon"></i>
+          <div>
+            <strong>Partially Returned</strong>
+            <span>Some items have been returned. The remaining items are still active.</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ══════════════ ITEMS ══════════════ -->
 
     @for (item of order.items; track item.id) {
       <div class="info-card product-card">
         <div class="product-content">
-          <img 
-            [src]="getItemImage(item)" 
-            alt="Product Image" 
-            class="product-img" 
+          <img
+            [src]="getItemImage(item)"
+            alt="Product Image"
+            class="product-img"
             (error)="$any($event.target).src = 'assets/images/placeholder.png'"
           />
 
@@ -159,6 +359,8 @@
       </div>
     }
 
+    <!-- ══════════════ ORDER INFO ══════════════ -->
+
     <div class="info-card order-info-card">
       <div class="info-group">
         <h3>Order ID</h3>
@@ -180,6 +382,8 @@
       </div>
     </div>
 
+    <!-- ══════════════ BOTTOM: CUSTOMER + SUMMARY ══════════════ -->
+
     <div class="bottom-section">
       <div class="info-card customer-card">
         <h3>Customer Information</h3>
@@ -196,19 +400,18 @@
         <h3>Total Summary</h3>
 
         <div class="summary-row">
-          <span>Subtotal</span>
-          <!-- Assuming subtotal logic is needed if not in DTO, or use order props -->
+          <span>Total (VAT Included)</span>
           <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
         </div>
 
         <hr class="divider" />
 
         @if (showRefundReturn) {
-          <div class="refund-action" style="margin-bottom: 1rem;">
-            <p-button 
-              label="Request Refund/Return" 
-              [link]="true" 
-              severity="danger" 
+          <div class="refund-action" style="margin-bottom: 0.5rem;">
+            <p-button
+              label="Request Refund / Return"
+              [link]="true"
+              severity="danger"
               (onClick)="onRequestRefund()"
               class="p-0"
             />
@@ -216,7 +419,7 @@
         }
 
         <div class="summary-row total-row">
-          <span>Total (Vat Included)</span>
+          <span>Amount Due</span>
           <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
         </div>
 

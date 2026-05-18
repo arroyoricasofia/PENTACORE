@@ -124,16 +124,10 @@ export class OrdersPage implements OnInit {
 
   private isOrderPaymentConfirmed(order: CustomerOrder): boolean {
     const raw = order as unknown as Record<string, unknown>;
-    const isPaymentApproved = Boolean(raw['isPaymentApproved'] ?? raw['is_payment_approved']);
+    // Only trust explicit approval evidence — never infer from status alone.
+    if (raw['isPaymentApproved'] ?? raw['is_payment_approved']) return true;
     const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as unknown[] | undefined;
-
-    if (isPaymentApproved) return true;
-    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) return true;
-
-    return (
-      order.status !== CustomerOrderStatus.PENDING_PAYMENT &&
-      order.status !== CustomerOrderStatus.PENDING
-    );
+    return Array.isArray(paymentApprovals) && paymentApprovals.length > 0;
   }
 
   getStatusBucket(order: CustomerOrder): string {

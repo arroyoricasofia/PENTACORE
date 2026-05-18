@@ -153,6 +153,36 @@ export class CustomerOrdersService {
         { count: orders.length, meta: orders.getMeta() },
         'Customer orders fetched successfully'
       )
+
+      // ── Post-fetch Xendit sync ───────────────────────────────────────────
+      // For any PENDING_PAYMENT orders that have a xenditId but no
+      // PaymentApproval yet, proactively check Xendit to close the gap where
+      // older orders were never synced via the callback page.
+      // We do this in parallel — one Xendit call per stale order on the page.
+      const staleOrders = orders
+        .all()
+        .filter(
+          (o) =>
+            o.status === CustomerOrderStatus.PENDING_PAYMENT &&
+            o.xenditId &&
+            (!o.paymentApprovals || o.paymentApprovals.length === 0)
+        )
+
+      if (staleOrders.length > 0) {
+        paymentLogger.info(
+          { count: staleOrders.length },
+          'Syncing stale PENDING_PAYMENT orders with Xendit during index'
+        )
+        await Promise.allSettled(staleOrders.map((o) => this.syncWithXendit(o)))
+
+        // Reload paymentApprovals for only the orders that were synced
+        await Promise.allSettled(
+          staleOrders.map((o) =>
+            o.load('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
+          )
+        )
+      }
+
       return orders
     } catch (error) {
       logger.error({ error }, 'Error fetching customer orders')
@@ -430,9 +460,9 @@ export class CustomerOrdersService {
             ewallet: {
               channelCode: data.channelCode as EWalletChannelCode,
               channelProperties: {
-                successReturnUrl: `${frontendUrl}/checkout?status=success&orderId=${createdOrder.id}`,
-                failureReturnUrl: `${frontendUrl}/checkout?status=failure&orderId=${createdOrder.id}`,
-                cancelReturnUrl: `${frontendUrl}/checkout?status=cancel&orderId=${createdOrder.id}`,
+                successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
+                failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
+                cancelReturnUrl: `${frontendUrl}/checkout/callback?status=cancel&orderId=${createdOrder.id}`,
               },
             },
           }
@@ -467,8 +497,8 @@ export class CustomerOrdersService {
             directDebit: {
               channelCode: data.channelCode as DirectDebitChannelCode,
               channelProperties: {
-                successReturnUrl: `${frontendUrl}/checkout?status=success&orderId=${createdOrder.id}`,
-                failureReturnUrl: `${frontendUrl}/checkout?status=failure&orderId=${createdOrder.id}`,
+                successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
+                failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
               },
             },
           }
@@ -486,8 +516,8 @@ export class CustomerOrdersService {
             reusability: PaymentMethodReusability.ONE_TIME_USE,
             card: {
               channelProperties: {
-                successReturnUrl: `${frontendUrl}/checkout?status=success&orderId=${createdOrder.id}`,
-                failureReturnUrl: `${frontendUrl}/checkout?status=failure&orderId=${createdOrder.id}`,
+                successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
+                failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
               },
             },
           }
