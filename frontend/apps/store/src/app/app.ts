@@ -1,8 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
+import { ConfirmationService } from 'primeng/api';
 
 @Component({
   selector: 'app-root',
@@ -12,4 +13,22 @@ import { ToastModule } from 'primeng/toast';
 })
 export class App {
   protected readonly title = signal('store');
+
+  constructor() {
+    const confirmationService = inject(ConfirmationService);
+    const originalConfirm = confirmationService.confirm.bind(confirmationService);
+
+    confirmationService.confirm = (confirmation: import('primeng/api').Confirmation) => {
+      originalConfirm({
+        acceptButtonStyleClass: undefined,
+        rejectButtonStyleClass: undefined,
+        acceptButtonProps: undefined,
+        rejectButtonProps: undefined,
+        acceptLabel: 'Yes',
+        rejectLabel: 'No',
+        ...confirmation,
+      });
+      return confirmationService;
+    };
+  }
 }
