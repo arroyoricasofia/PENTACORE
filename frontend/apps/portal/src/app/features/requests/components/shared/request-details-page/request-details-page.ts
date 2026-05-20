@@ -19,6 +19,7 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { RefundsStore } from '../../../store/refunds.store';
 import { RefundRequestStatus, RefundType, SupplyType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import { getImageUrl } from '../../../../../core/services/get-image-url';
 import type { ConfirmReturnItem } from '../../../services/refunds-api.service';
 
 @Component({
@@ -39,7 +40,7 @@ import type { ConfirmReturnItem } from '../../../services/refunds-api.service';
     InputTextModule,
     RadioButtonModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './request-details-page.html',
   styleUrl: './request-details-page.scss',
 })
@@ -52,6 +53,7 @@ export class RequestDetailsPage implements OnInit {
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly getImageUrl = getImageUrl;
 
   readonly store = inject(RefundsStore);
 

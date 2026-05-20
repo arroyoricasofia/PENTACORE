@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 
 import { ProductDetailsPage } from './product-details-page';
 import { ProductDetailStore } from '../../store/product-detail.store';
+import { ConfirmationService } from 'primeng/api';
 
 describe('ProductDetailsPage', () => {
   let component: ProductDetailsPage;
@@ -23,7 +24,7 @@ describe('ProductDetailsPage', () => {
 
     await TestBed.configureTestingModule({
       imports: [ProductDetailsPage],
-      providers: [provideRouter([]), provideHttpClient(), ProductDetailStore],
+      providers: [provideRouter([]), provideHttpClient(), ProductDetailStore, ConfirmationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ProductDetailsPage);

@@ -28,7 +28,7 @@ import { GuestCustomerIndexResponse, User, Psgc, PsgcCityMunicipality } from '@p
     MessageModule,
     ConfirmDialogModule,
   ],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './create-customer.html',
   styleUrl: './create-customer.scss',
 })

@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 
 import { PurchaseOrderDetailsPage } from './purchase-order-details-page';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
+import { ConfirmationService } from 'primeng/api';
 
 describe('PurchaseOrderDetailsPage', () => {
   let component: PurchaseOrderDetailsPage;
@@ -26,6 +27,7 @@ describe('PurchaseOrderDetailsPage', () => {
             cancelRequisition: () => of(void 0),
           },
         },
+        ConfirmationService,
       ],
     }).compileComponents();
 

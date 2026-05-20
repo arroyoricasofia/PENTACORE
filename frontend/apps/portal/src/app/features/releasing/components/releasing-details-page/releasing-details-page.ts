@@ -71,7 +71,7 @@ interface UploadedImage {
     MessageModule,
     SkeletonModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './releasing-details-page.html',
   styleUrl: './releasing-details-page.scss',
 })

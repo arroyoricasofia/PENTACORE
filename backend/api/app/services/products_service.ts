@@ -137,6 +137,9 @@ export default class ProductsService {
         })
       }
 
+      await product.load('category', (categoryQuery) => {
+        categoryQuery.select('id', 'measurement')
+      })
       return product
     } catch (error) {
       logger.error('Error creating product', {
@@ -159,7 +162,8 @@ export default class ProductsService {
         'categoryId',
         'subCategoryId',
         'defaultVariationId',
-        'thumbnailImageId'
+        'thumbnailImageId',
+        'increment'
       )
       .withScopes((scopes) => scopes.ignoreDeleted())
       .whereHas('category', (categoryQuery) => {
@@ -169,7 +173,7 @@ export default class ProductsService {
         subCategoryQuery.select('id', 'name', 'slug')
       })
       .preload('category', (categoryQuery) => {
-        categoryQuery.select('id', 'name', 'slug')
+        categoryQuery.select('id', 'name', 'slug', 'measurement')
       })
       .preload('defaultVariation', (variationQuery) => {
         variationQuery.withScopes((s) => s.ignoreDeleted())
@@ -324,7 +328,7 @@ export default class ProductsService {
         q.orderBy('order', 'asc')
       })
       .preload('category', (categoryQuery) => {
-        categoryQuery.select('id', 'name', 'slug')
+        categoryQuery.select('id', 'name', 'slug', 'measurement')
         categoryQuery.preload('subCategories', (subCategoryQuery) => {
           subCategoryQuery.select('id', 'name', 'slug')
         })
@@ -436,6 +440,9 @@ export default class ProductsService {
         })
       }
 
+      await product.load('category', (categoryQuery) => {
+        categoryQuery.select('id', 'measurement')
+      })
       return product.serialize()
     } catch (error) {
       await trx.rollback()
@@ -490,6 +497,9 @@ export default class ProductsService {
         })
       }
 
+      await product.load('category', (categoryQuery) => {
+        categoryQuery.select('id', 'measurement')
+      })
       return product.serialize()
     } catch (error) {
       await trx.rollback()
@@ -680,6 +690,9 @@ export default class ProductsService {
       })
     }
 
+    await product.load('category', (categoryQuery) => {
+      categoryQuery.select('id', 'measurement')
+    })
     return product
   }
 }

@@ -44,7 +44,7 @@
       <p-button
         label="Retry"
         icon="pi pi-refresh"
-        (onClick)="store.load(store.loadTrigger)"
+        (click)="store.load(store.loadTrigger)"
         [rounded]="true"
       />
     </div>
@@ -169,11 +169,11 @@
                 <div class="pricing">
                   @if (product.defaultVariation?.srp) {
                     <span class="srp"
-                      >SRP: <s>Php {{ product.defaultVariation!.srp | number: '1.2-2' }}</s></span
+                      >SRP: <s>Php {{ ((product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)) | number: '1.2-2' }}</s></span
                     >
                   }
                   <span class="price"
-                    >Php {{ product.defaultVariation?.price ?? 0 | number: '1.2-2' }}</span
+                    >Php {{ ((product.defaultVariation?.price ?? 0) * (product.increment ?? 1)) | number: '1.2-2' }}/{{ product.measurement | formatMeasurement: (product.increment ?? 1) }}</span
                   >
                 </div>
 
@@ -200,14 +200,14 @@
                     [outlined]="true"
                     size="small"
                     icon="pi pi-shopping-cart"
-                    (onClick)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
+                    (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
                   />
                   <p-button
                     label="Buy Now"
                     severity="primary"
                     size="small"
                     icon="pi pi-bolt"
-                    (onClick)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
+                    (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
                   />
                 </div>
               </div>
@@ -265,11 +265,11 @@
                   <div class="pricing">
                     @if (product.defaultVariation?.srp) {
                       <span class="srp"
-                        >SRP: <s>Php {{ product.defaultVariation!.srp | number: '1.2-2' }}</s></span
+                        >SRP: <s>Php {{ ((product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)) | number: '1.2-2' }}</s></span
                       >
                     }
                     <span class="price"
-                      >Php {{ product.defaultVariation?.price ?? 0 | number: '1.2-2' }}</span
+                      >Php {{ ((product.defaultVariation?.price ?? 0) * (product.increment ?? 1)) | number: '1.2-2' }}/{{ product.measurement | formatMeasurement: (product.increment ?? 1) }}</span
                     >
                   </div>
 
@@ -285,14 +285,14 @@
                       [outlined]="true"
                       size="small"
                       icon="pi pi-shopping-cart"
-                      (onClick)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
+                      (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
                     />
                     <p-button
                       label="Buy Now"
                       severity="primary"
                       size="small"
                       icon="pi pi-bolt"
-                      (onClick)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
+                      (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
                     />
                   </div>
                 </div>

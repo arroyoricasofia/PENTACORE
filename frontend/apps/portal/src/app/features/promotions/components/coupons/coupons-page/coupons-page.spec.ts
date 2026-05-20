@@ -6,6 +6,7 @@ import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { CouponApiService } from '../../../services/coupon-api';
 import { ChangeDetectorRef } from '@angular/core';
+import { ConfirmationService } from 'primeng/api';
 
 describe('CouponsPage', () => {
   let component: CouponsPage;
@@ -24,7 +25,8 @@ describe('CouponsPage', () => {
       providers: [
         { provide: CouponApiService, useValue: couponApiMock },
         Title,
-        ChangeDetectorRef
+        ChangeDetectorRef,
+        ConfirmationService
       ]
     }).compileComponents();
 

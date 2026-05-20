@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { EventsApiService } from '../../../services/events-api';
 import { of } from 'rxjs';
+import { ConfirmationService } from 'primeng/api';
 
 describe('EventDetailsPage', () => {
   let component: EventDetailsPage;
@@ -30,6 +31,7 @@ describe('EventDetailsPage', () => {
             },
           },
         },
+        ConfirmationService,
       ],
     }).compileComponents();
 

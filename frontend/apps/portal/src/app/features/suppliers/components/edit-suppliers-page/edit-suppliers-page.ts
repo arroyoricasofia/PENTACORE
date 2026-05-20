@@ -33,7 +33,7 @@ import { Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
     SelectModule,
     ToastModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './edit-suppliers-page.html',
   styleUrl: './edit-suppliers-page.scss',
 })

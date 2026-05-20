@@ -57,7 +57,7 @@
     <div class="error-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem;">
       <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
       <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">{{ apiError }}</p>
-      <p-button label="Go Back to Releasing Queue" icon="pi pi-arrow-left" (onClick)="navigateToRelease()" />
+      <p-button label="Go Back to Releasing Queue" icon="pi pi-arrow-left" (click)="navigateToRelease()" />
     </div>
   } @else if (order) {
     @if (authService.hasWarehouseScope(order.warehouseId)) {
@@ -84,7 +84,7 @@
                         severity="danger"
                         size="small"
                         icon="pi pi-times"
-                        (onClick)="onRemoveFromQueue()"
+                        (click)="onRemoveFromQueue()"
                       />
                     }
                     @if (activeQueueEntry?.status === 'waiting' && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
@@ -93,7 +93,7 @@
                         severity="success"
                         size="small"
                         icon="pi pi-play"
-                        (onClick)="onBeginProcessing()"
+                        (click)="onBeginProcessing()"
                       />
                     }
                   </div>
@@ -103,7 +103,7 @@
                       label="Add to Release Queue"
                       size="small"
                       icon="pi pi-plus"
-                      (onClick)="onAddToQueue()"
+                      (click)="onAddToQueue()"
                     />
                   </div>
                 }
@@ -197,7 +197,7 @@
                     [text]="true"
                     size="small"
                     severity="secondary"
-                    (onClick)="toggleHistoryImages(history.id)"
+                    (click)="toggleHistoryImages(history.id)"
                   />
                 </div>
               }
@@ -244,10 +244,10 @@
                     severity="secondary"
                     [outlined]="true"
                     size="small"
-                    (onClick)="deselectAll()"
+                    (click)="deselectAll()"
                     [disabled]="!canRelease"
                   />
-                  <p-button label="Select All" severity="primary" size="small" (onClick)="selectAll()" [disabled]="!canRelease" />
+                  <p-button label="Select All" severity="primary" size="small" (click)="selectAll()" [disabled]="!canRelease" />
                 }
               </div>
             }
@@ -377,9 +377,9 @@
 
             <!-- Footer Actions -->
             <div class="formFooter">
-              <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+              <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="onCancel()" />
               @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                <p-button label="Confirm Release" severity="primary" size="large" (onClick)="onConfirmRelease()" [loading]="isReleasing" [disabled]="isConfirmDisabled || isReleasing" />
+                <p-button label="Confirm Release" severity="primary" size="large" (click)="onConfirmRelease()" [loading]="isReleasing" [disabled]="isConfirmDisabled || isReleasing" />
               }
             </div>
           } @else if (isInQueue) {
@@ -405,7 +405,7 @@
               icon="pi pi-arrow-left"
               severity="secondary"
               [outlined]="true"
-              (onClick)="navigateToRelease()"
+              (click)="navigateToRelease()"
             />
           </div>
         }
@@ -428,7 +428,7 @@
         <p style="color: var(--p-text-secondary-color); max-width: 400px;">
           You do not have permission to access release forms for the <strong>{{ order.warehouse?.name || 'assigned' }}</strong> warehouse.
         </p>
-        <p-button label="Go Back to Releasing Queue" icon="pi pi-arrow-left" (onClick)="navigateToRelease()" />
+        <p-button label="Go Back to Releasing Queue" icon="pi pi-arrow-left" (click)="navigateToRelease()" />
       </div>
     }
   }

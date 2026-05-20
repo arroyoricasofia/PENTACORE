@@ -103,7 +103,9 @@
             {{ store.currentStock() }} items available
           </p>
         }
-        <h2 class="price-tag">Php {{ store.unitPrice() | number: '1.2-2' }}</h2>
+        <h2 class="price-tag">
+          Php {{ (store.unitPrice() * store.productIncrement()) | number: '1.2-2' }}/{{ store.product()?.measurement | formatMeasurement: store.productIncrement() }}
+        </h2>
 
         <div class="selection-area">
           @for (attr of p.attributes; track attr.name) {
@@ -150,10 +152,10 @@
             label="Add to Cart"
             icon="pi pi-shopping-cart"
             severity="secondary"
-            (onClick)="addToCart()"
+            (click)="addToCart()"
             [rounded]="true"
           />
-          <p-button label="Buy now" severity="primary" [rounded]="true" (onClick)="buyNow()" />
+          <p-button label="Buy now" severity="primary" [rounded]="true" (click)="buyNow()" />
         </div>
       </div>
     </div>

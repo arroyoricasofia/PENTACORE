@@ -64,7 +64,7 @@ interface VariationAttribute {
     SkeletonModule,
     ToastModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './create-category.html',
   styleUrl: './create-category.scss',
 })

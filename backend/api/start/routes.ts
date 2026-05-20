@@ -365,6 +365,8 @@ router
       .resource('refund-requests', controllers.RefundRequests)
       .apiOnly()
       .only(['index', 'show', 'store', 'update', 'destroy'])
+    router.post('refund-requests/upload', [controllers.RefundRequests, 'uploadImage'])
+
     router.patch('refund-requests/:id/approve', [controllers.RefundRequests, 'approve'])
     router.patch('refund-requests/:id/confirm-return', [
       controllers.RefundRequests,

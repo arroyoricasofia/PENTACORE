@@ -40,7 +40,7 @@ export type AppCategory = Category & {
     ToastModule,
     MenuModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './categories-page.html',
   styleUrl: './categories-page.scss',
 })

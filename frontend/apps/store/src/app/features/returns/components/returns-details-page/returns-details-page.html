@@ -68,16 +68,17 @@
       </div>
     }
 
-    <!-- Hide Images as backend doesn't support attachments for RefundRequest yet -->
-    <!-- 
-    <div class="section-card">
-      <h3 class="section-subheading">Images</h3>
-      <div class="images-grid">
-        @for (img of images; track img) {
-          <img [src]="getImageUrl(img)" class="refund-image" alt="Refund image" />
-        }
+    @if (req.images && req.images.length > 0) {
+      <div class="divider"></div>
+      <div class="section-card">
+        <h3 class="section-subheading">Evidence Images</h3>
+        <div class="images-grid">
+          @for (img of req.images; track img) {
+            <img [src]="getImageUrl(img)" class="refund-image" alt="Refund image" />
+          }
+        </div>
       </div>
-    </div> -->
+    }
   } @else {
     <div class="loading-wrapper">
       <p>Loading return details...</p>

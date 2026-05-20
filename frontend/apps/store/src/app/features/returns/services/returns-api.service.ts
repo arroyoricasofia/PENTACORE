@@ -30,7 +30,14 @@ export class ReturnsApiService {
     return this.http.post<RefundRequest>(this.endpoint, payload);
   }
 
+  uploadImage(file: File): Observable<{ url: string }> {
+    const formData = new FormData();
+    formData.append('image', file);
+    return this.http.post<{ url: string }>(`${this.endpoint}/upload`, formData);
+  }
+
   cancelReturn(id: number): Observable<void> {
+
     return this.http.delete<void>(`${this.endpoint}/${id}`);
   }
 }

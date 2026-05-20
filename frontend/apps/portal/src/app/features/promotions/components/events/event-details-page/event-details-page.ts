@@ -41,7 +41,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
   selector: 'app-event-details-page',
   standalone: true,
   imports: [CommonModule, ButtonModule, ConfirmDialogModule, ToastModule],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './event-details-page.html',
   styleUrls: ['./event-details-page.scss'],
 })

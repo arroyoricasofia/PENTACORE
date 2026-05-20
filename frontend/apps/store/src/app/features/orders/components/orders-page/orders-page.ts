@@ -3,8 +3,6 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
-import { ToastModule } from 'primeng/toast';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { OrdersApiService, CustomerOrderIndexRequestRaw } from '../../services/orders-api.service';
@@ -19,8 +17,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 @Component({
   selector: 'app-orders-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule, SkeletonModule, RouterModule, PaginatorModule, SelectModule, FormsModule],
-  providers: [ConfirmationService, MessageService],
+  imports: [CommonModule, ButtonModule, SkeletonModule, RouterModule, PaginatorModule, SelectModule, FormsModule],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
 })

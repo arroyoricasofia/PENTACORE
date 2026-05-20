@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { Product as BackendProduct, ProductType } from '@pentacore/models';
+import { Product as BackendProduct, ProductType, Measurement } from '@pentacore/models';
 
 export interface ProductAttribute {
   name: string;
@@ -21,6 +21,7 @@ export interface ProductDetailResponse {
   id: number;
   name: string;
   type?: ProductType;
+  measurement?: Measurement | null;
   images: string[];
   stock: number;
   price: number;
@@ -89,6 +90,7 @@ export class ProductsApi {
           id: p.id,
           name: p.name,
           type: p.type,
+          measurement: p.measurement,
           images,
           stock: totalStock,
           price: p.defaultVariation?.price || 0,

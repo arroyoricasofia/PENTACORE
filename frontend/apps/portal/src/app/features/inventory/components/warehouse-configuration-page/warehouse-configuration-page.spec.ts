@@ -13,6 +13,7 @@ import { CategoriesApiService } from '../../../categories/services/categories-ap
 import { AuthService } from '../../../../core/services/auth-service';
 import { vi } from 'vitest';
 import { of } from 'rxjs';
+import { ConfirmationService } from 'primeng/api';
 
 describe('WarehouseConfigurationPage', () => {
   let component: WarehouseConfigurationPage;
@@ -67,6 +68,7 @@ describe('WarehouseConfigurationPage', () => {
         { provide: InventoryApiService, useValue: { getAll: () => of({ data: [], meta: {}, summary: {} }) } },
         { provide: CategoriesApiService, useValue: { getAll: () => of([]) } },
         { provide: AuthService, useValue: { isWarehouseRestricted: signal(false), allowedWarehouseIds: signal([]) } },
+        ConfirmationService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

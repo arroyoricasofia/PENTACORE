@@ -51,7 +51,7 @@ import {AttributeCreateRequest} from '@pentacore/validators';
     ToastModule,
     Card,
   ],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './category-details-page.html',
   styleUrl: './category-details-page.scss',
 })

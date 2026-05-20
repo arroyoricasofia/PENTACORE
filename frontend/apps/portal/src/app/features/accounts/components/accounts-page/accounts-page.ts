@@ -46,7 +46,7 @@ import { AuthService } from '../../../../core/services/auth-service';
     ConfirmDialogModule,
     AccountsFilterModal,
   ],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './accounts-page.html',
   styleUrl: './accounts-page.scss',
 })

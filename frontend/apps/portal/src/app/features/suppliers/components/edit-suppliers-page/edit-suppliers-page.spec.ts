@@ -6,6 +6,7 @@ import { EditSuppliersPage } from './edit-suppliers-page';
 import { SupplierApiService } from '../../services/supplier-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import { ConfirmationService } from 'primeng/api';
 
 describe('EditSuppliersPage', () => {
   let component: EditSuppliersPage;
@@ -42,6 +43,7 @@ describe('EditSuppliersPage', () => {
         { provide: SupplierApiService, useValue: supplierApiMock },
         { provide: AddressApiService, useValue: addressApiMock },
         { provide: AuthService, useValue: authServiceMock },
+        ConfirmationService,
       ],
     }).compileComponents();
 

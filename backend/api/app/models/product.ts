@@ -78,6 +78,11 @@ export default class Product extends BaseModel {
     return Number(this.$extras.activeVariations) > 0
   }
 
+  @computed()
+  get measurement(): string | null {
+    return this.category?.measurement ?? null
+  }
+
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')
   })

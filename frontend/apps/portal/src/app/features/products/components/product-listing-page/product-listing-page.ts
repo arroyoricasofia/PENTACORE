@@ -48,7 +48,7 @@ interface PriceEdit {
     CheckboxModule,
     ReturnPolicyListModal,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './product-listing-page.html',
   styleUrl: './product-listing-page.scss',
 })

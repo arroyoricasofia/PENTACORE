@@ -25,7 +25,7 @@ import { AuthService } from '../../../../core/services/auth-service';
     SkeletonModule,
     TooltipModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './facebook-pages.html',
   styleUrl: './facebook-pages.scss',
 })

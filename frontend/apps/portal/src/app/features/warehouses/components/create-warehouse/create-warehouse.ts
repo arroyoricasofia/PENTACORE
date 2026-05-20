@@ -30,7 +30,7 @@ import { AuthService } from '../../../../core/services/auth-service';
     ConfirmDialogModule,
     ToastModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './create-warehouse.html',
   styleUrl: './create-warehouse.scss',
 })

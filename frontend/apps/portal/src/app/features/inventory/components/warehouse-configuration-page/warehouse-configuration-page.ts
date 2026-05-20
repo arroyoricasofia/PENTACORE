@@ -47,7 +47,7 @@ interface FilterCategory {
     MessageModule,
     SkeletonModule,
   ],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './warehouse-configuration-page.html',
   styleUrl: './warehouse-configuration-page.scss',
 })

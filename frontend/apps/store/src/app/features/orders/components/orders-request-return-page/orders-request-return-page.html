@@ -1,5 +1,3 @@
-<p-toast></p-toast>
-
 <div class="returns-container" [formGroup]="returnForm">
   <h1>Return Request</h1>
 
@@ -137,24 +135,50 @@
           ></textarea>
         </section>
 
-        @if (false) {
-          <section class="field">
-            <label for="imageFile">Images</label>
-            <div
-              class="upload-zone"
-              (click)="fileInp.click()"
-              (keydown.enter)="fileInp.click()"
-              (keydown.space)="fileInp.click()"
-              role="button"
-              tabindex="0"
-              aria-label="Upload image"
-            >
-              <input type="file" id="imageFile" #fileInp (change)="onFileSelected($event)" hidden />
-              <span class="icon">↑</span>
-              <span>{{ returnForm.get('imageFile')?.value?.name || 'Upload' }}</span>
+        <section class="field">
+          <p>Images (up to 8)</p>
+          <div class="evidence-upload-container">
+            <div class="images-preview-grid">
+              @for (img of uploadedImages; track img; let idx = $index) {
+                <div class="preview-card">
+                  <img [src]="getImageUrl(img)" alt="preview" />
+                  <button type="button" class="btn-remove-img" (click)="removeImage(idx)" aria-label="Remove image">
+                    <i class="pi pi-times"></i>
+                  </button>
+                </div>
+              }
+              @if (uploadedImages.length < 8) {
+                <div
+                  class="upload-trigger-box"
+                  [class.uploading]="uploading"
+                  (click)="fileInp.click()"
+                  (keydown.enter)="fileInp.click()"
+                  (keydown.space)="fileInp.click()"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Add photo"
+                >
+                  <input
+                    type="file"
+                    #fileInp
+                    (change)="onFilesSelected($event)"
+                    accept="image/*"
+                    multiple
+                    hidden
+                  />
+                  @if (uploading) {
+                    <i class="pi pi-spin pi-spinner upload-icon"></i>
+                    <span class="upload-text">Uploading...</span>
+                  } @else {
+                    <i class="pi pi-camera upload-icon"></i>
+                    <span class="upload-text">Add Photo</span>
+                    <span class="upload-count">({{ uploadedImages.length }}/8)</span>
+                  }
+                </div>
+              }
             </div>
-          </section>
-        }
+          </div>
+        </section>
       </main>
 
       <aside class="summary-card">

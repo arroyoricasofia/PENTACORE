@@ -64,7 +64,7 @@ interface ConfirmItem {
     SelectModule,
     SelectFromInventoryModal,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './purchase-order-confirm-page.html',
   styleUrl: './purchase-order-confirm-page.scss',
 })

@@ -56,7 +56,7 @@ interface AdjustmentItem {
     ConfirmDialogModule,
     ToastModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './create-adjustments.html',
   styleUrl: './create-adjustments.scss',
 })

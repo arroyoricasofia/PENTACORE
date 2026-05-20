@@ -6,16 +6,13 @@ import { ButtonModule } from 'primeng/button';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
-import { ToastModule } from 'primeng/toast';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-orders-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule],
-  providers: [MessageService, ConfirmationService],
+  imports: [CommonModule, ButtonModule],
   templateUrl: './orders-details-page.html',
   styleUrl: './orders-details-page.scss',
 })

@@ -198,6 +198,7 @@ export type ScannedRoutes = {
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'refund_requests.upload_image': { paramsTuple?: []; params?: {} }
     'refund_requests.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.confirm_return': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -525,6 +526,7 @@ export type ScannedRoutes = {
     'releasing.store': { paramsTuple?: []; params?: {} }
     'customer_order_releases.add_to_queue': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'warehouse_id': ParamValue} }
     'refund_requests.store': { paramsTuple?: []; params?: {} }
+    'refund_requests.upload_image': { paramsTuple?: []; params?: {} }
     'refund_requests.items.store': { paramsTuple: [ParamValue]; params: {'refund_request_id': ParamValue} }
     'wallets.top_up': { paramsTuple?: []; params?: {} }
     'wallets.withdraw': { paramsTuple?: []; params?: {} }

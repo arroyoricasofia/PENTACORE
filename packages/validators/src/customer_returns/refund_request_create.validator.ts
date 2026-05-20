@@ -10,6 +10,8 @@ export const RefundRequestCreateSchema = z.object({
     quantity: z.coerce.number().positive(),
   })).min(1),
   refundMethod: z.enum(['wallet', 'xendit']).optional(),
+  images: z.array(z.string()).max(8).optional(),
 })
+
 
 export type RefundRequestCreateRequest = z.infer<typeof RefundRequestCreateSchema>

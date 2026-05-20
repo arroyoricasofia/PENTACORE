@@ -5,6 +5,7 @@ import { EventsOngoingPage } from './events-ongoing-page';
 import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { EventsApiService } from '../../../services/events-api';
+import { ConfirmationService } from 'primeng/api';
 
 describe('EventsOngoingPage', () => {
   let component: EventsOngoingPage;
@@ -20,7 +21,8 @@ describe('EventsOngoingPage', () => {
       imports: [EventsOngoingPage],
       providers: [
         { provide: EventsApiService, useValue: eventsApiMock },
-        Title
+        Title,
+        ConfirmationService
       ]
     }).compileComponents();
 

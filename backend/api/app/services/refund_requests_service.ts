@@ -297,6 +297,7 @@ export class RefundRequestsService {
           status: RefundRequestStatus.PENDING,
           reason: request.reason,
           totalRefund: '0',
+          images: request.images ?? null,
         },
         { client: trx }
       )

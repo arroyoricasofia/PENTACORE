@@ -65,7 +65,7 @@ interface QuotationItem {
     SearchGuestCustomerModal,
     FulfillmentMethodModal,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './create-quotation-page.html',
   styleUrl: './create-quotation-page.scss',
 })

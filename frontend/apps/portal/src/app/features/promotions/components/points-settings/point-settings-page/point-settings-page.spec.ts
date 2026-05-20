@@ -5,6 +5,7 @@ import { PointSettingsPage } from './point-settings-page';
 import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { PointsSettingsApiService } from '../../../services/points-settings-api';
+import { ConfirmationService } from 'primeng/api';
 
 describe('PointSettingsPage', () => {
   let component: PointSettingsPage;
@@ -21,7 +22,8 @@ describe('PointSettingsPage', () => {
       imports: [PointSettingsPage],
       providers: [
         { provide: PointsSettingsApiService, useValue: pointSettingsApiMock },
-        Title
+        Title,
+        ConfirmationService
       ]
     }).compileComponents();
 

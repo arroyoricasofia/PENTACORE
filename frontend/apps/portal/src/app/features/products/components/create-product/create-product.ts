@@ -42,7 +42,7 @@ export interface ProductVariation {
     ToastModule,
     MessageModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './create-product.html',
   styleUrl: './create-product.scss',
 })

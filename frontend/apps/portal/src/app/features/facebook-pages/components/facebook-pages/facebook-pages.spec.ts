@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { FacebookPages } from './facebook-pages';
+import { ConfirmationService } from 'primeng/api';
 
 describe('FacebookPages', () => {
   let component: FacebookPages;
@@ -16,6 +17,7 @@ describe('FacebookPages', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
+        ConfirmationService,
       ]
     }).compileComponents();
 

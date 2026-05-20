@@ -38,7 +38,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
     MessageModule,
     CouponsFilterModal,
   ],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './coupons-page.html',
   styleUrl: './coupons-page.scss',
 })

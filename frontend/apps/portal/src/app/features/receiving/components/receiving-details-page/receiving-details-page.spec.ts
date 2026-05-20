@@ -10,6 +10,7 @@ import { WarehouseApiService } from '../../../warehouses/services/warehouse-api'
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
 import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { InventoryOrderType, InventoryOrderStatus } from '@pentacore/models';
+import { ConfirmationService } from 'primeng/api';
 
 describe('ReceivingDetailsPage', () => {
   let component: ReceivingDetailsPage;
@@ -48,6 +49,7 @@ describe('ReceivingDetailsPage', () => {
         { provide: WarehouseApiService, useValue: mockWarehouseApi },
         { provide: PurchaseOrderApiService, useValue: mockPurchaseOrderApi },
         { provide: TransferOrderApiService, useValue: mockTransferOrderApi },
+        ConfirmationService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

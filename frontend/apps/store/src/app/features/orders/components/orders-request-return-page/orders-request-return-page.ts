@@ -7,7 +7,6 @@ import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ToastModule } from 'primeng/toast';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { ReturnsApiService } from '../../../returns/services/returns-api.service';
 import { CustomerOrder, RefundType } from '@pentacore/models';
@@ -22,9 +21,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
     CardModule,
     DividerModule,
     ButtonModule,
-    ToastModule,
   ],
-  providers: [MessageService],
   templateUrl: './orders-request-return-page.html',
   styleUrl: './orders-request-return-page.scss',
 })
@@ -45,6 +42,8 @@ export class OrdersRequestReturnPage implements OnInit {
   order: CustomerOrder | null = null;
   loading = true;
   submitting = false;
+  uploadedImages: string[] = [];
+  uploading = false;
 
   reasons = [
     { label: 'Damaged Item', value: 'damaged' },
@@ -73,7 +72,6 @@ export class OrdersRequestReturnPage implements OnInit {
       reason: [null, Validators.required],
       description: [''],
       refundMethod: ['xendit', Validators.required],
-      imageFile: [null],
     });
   }
 
@@ -110,9 +108,83 @@ export class OrdersRequestReturnPage implements OnInit {
     return isWallet ? Math.max(0, total - shipping) : total;
   }
 
-  onFileSelected(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) this.returnForm.patchValue({ imageFile: file });
+  onFilesSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = input.files;
+    if (!files || files.length === 0) return;
+
+    const remainingSlots = 8 - this.uploadedImages.length;
+    if (remainingSlots <= 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Limit Reached',
+        detail: 'You can upload a maximum of 8 images.',
+      });
+      return;
+    }
+
+    let filesToUpload = Array.from(files);
+    if (filesToUpload.length > remainingSlots) {
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Limit Warning',
+        detail: `Only the first ${remainingSlots} selected image(s) will be uploaded.`,
+      });
+      filesToUpload = filesToUpload.slice(0, remainingSlots);
+    }
+
+    this.uploading = true;
+    this.cdr.markForCheck();
+
+    let uploadedCount = 0;
+    const totalFiles = filesToUpload.length;
+
+    filesToUpload.forEach((file) => {
+      if (file.size > 5 * 1024 * 1024) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'File Too Large',
+          detail: `${file.name} exceeds the 5MB size limit.`,
+        });
+        uploadedCount++;
+        if (uploadedCount === totalFiles) {
+          this.uploading = false;
+          this.cdr.markForCheck();
+        }
+        return;
+      }
+
+      this.returnsApi.uploadImage(file).subscribe({
+        next: (res) => {
+          this.uploadedImages.push(res.url);
+          uploadedCount++;
+          if (uploadedCount === totalFiles) {
+            this.uploading = false;
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          console.error('Failed to upload image', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Upload Failed',
+            detail: `Failed to upload ${file.name}.`,
+          });
+          uploadedCount++;
+          if (uploadedCount === totalFiles) {
+            this.uploading = false;
+          }
+          this.cdr.markForCheck();
+        },
+      });
+    });
+
+    input.value = '';
+  }
+
+  removeImage(index: number) {
+    this.uploadedImages.splice(index, 1);
+    this.cdr.markForCheck();
   }
 
   submitRequest() {
@@ -139,7 +211,9 @@ export class OrdersRequestReturnPage implements OnInit {
       refundMethod: formValue.refundMethod as 'wallet' | 'xendit',
       reason: `${formValue.reason}${formValue.description ? ': ' + formValue.description : ''}`,
       items: items,
+      images: this.uploadedImages.length > 0 ? this.uploadedImages : undefined,
     };
+
 
     this.confirmationService.confirm({
       header: 'Submit Return Request',

@@ -1,6 +1,3 @@
-<p-toast />
-
-
 <div class="page-wrapper">
   <div class="page-header">
     <h1 class="page-title">Order History {{ !loading ? '(' + totalCount + ')' : '' }}</h1>
@@ -78,7 +75,7 @@
               [outlined]="true"
               severity="secondary"
               [rounded]="true"
-              (onClick)="onViewDetails(order)"
+              (click)="onViewDetails(order)"
             />
 
             @if (order.status === 'delivered') {
@@ -86,7 +83,7 @@
                 label="Order Received"
                 severity="primary"
                 [rounded]="true"
-                (onClick)="onOrderReceived(order)"
+                (click)="onOrderReceived(order)"
               />
             }
           </div>

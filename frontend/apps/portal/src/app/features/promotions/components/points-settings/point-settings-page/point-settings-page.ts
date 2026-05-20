@@ -36,7 +36,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
     ConfirmDialogModule,
     ToastModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './point-settings-page.html',
   styleUrl: './point-settings-page.scss',
 })

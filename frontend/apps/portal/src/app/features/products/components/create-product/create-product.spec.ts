@@ -10,6 +10,7 @@ import { of } from 'rxjs';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { CategoriesApiService } from '../../../categories/services/categories-api';
 import { ProductApiService } from '../../services/product-api';
+import { ConfirmationService } from 'primeng/api';
 
 describe('CreateProduct', () => {
   let component: CreateProduct;
@@ -38,7 +39,8 @@ describe('CreateProduct', () => {
         },
         { provide: CategoriesApiService, useValue: categoriesApiMock },
         { provide: ProductApiService, useValue: productApiMock },
-        Title
+        Title,
+        ConfirmationService
       ]
     })
       .overrideTemplate(CreateProduct, '<div></div>')

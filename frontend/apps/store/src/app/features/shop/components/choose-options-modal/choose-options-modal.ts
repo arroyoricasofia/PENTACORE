@@ -18,6 +18,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 
 export interface DirectCheckoutItem {
   productId: number;
@@ -34,7 +35,7 @@ export type ChooseOptionsMode = 'add-to-cart' | 'buy-now';
 @Component({
   selector: 'app-choose-options-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, InputNumberModule],
+  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, InputNumberModule, FormatMeasurementPipe],
   templateUrl: './choose-options-modal.html',
   styleUrl: './choose-options-modal.scss',
 })

@@ -7,6 +7,7 @@ import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import { ConfirmationService } from 'primeng/api';
 
 describe('CreateWarehouse', () => {
   let component: CreateWarehouse;
@@ -52,6 +53,7 @@ describe('CreateWarehouse', () => {
         { provide: WarehouseApiService, useValue: warehouseApiMock },
         { provide: AddressApiService, useValue: addressApiMock },
         { provide: AuthService, useValue: authServiceMock },
+        ConfirmationService,
       ],
     })
       .overrideTemplate(CreateWarehouse, '<div></div>')

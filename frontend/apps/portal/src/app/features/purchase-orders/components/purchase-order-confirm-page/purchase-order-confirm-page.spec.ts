@@ -7,6 +7,7 @@ import { PurchaseRequisitionsApiService } from '../../services/purchase-requisit
 import { PurchaseOrderApiService } from '../../../receiving/services/purchase-order-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { ConfirmationService } from 'primeng/api';
 
 describe('PurchaseOrderConfirmPage', () => {
   let component: PurchaseOrderConfirmPage;
@@ -29,6 +30,7 @@ describe('PurchaseOrderConfirmPage', () => {
           useValue: { get: () => of({ good: 0, semiDamaged: 0, damaged: 0, reserved: 0 }) },
         },
         { provide: WarehouseApiService, useValue: { getAll: () => of([]) } },
+        ConfirmationService,
       ],
     }).compileComponents();
 

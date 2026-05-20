@@ -12,6 +12,8 @@ import {
 import { z } from 'zod'
 import { UserType, PermissionAction } from '@pentacore/models'
 import UnifiedPolicy from '#policies/unified_policy'
+import drive from '@adonisjs/drive/services/main'
+import { randomUUID } from 'node:crypto'
 const paymentLogger = logger.use('payments')
 
 @inject()
@@ -212,5 +214,27 @@ export default class RefundRequestsController {
 
     const result = await this.service.markAsUnderReview(id.data)
     return response.ok({ data: result })
+  }
+
+  async uploadImage({ request, response }: HttpContext) {
+    paymentLogger.trace({}, 'RefundRequestsController uploadImage called')
+    const image = request.file('image', {
+      size: '5mb',
+      extnames: ['jpg', 'png', 'jpeg', 'webp'],
+    })
+
+    if (!image) {
+      return response.badRequest({ message: 'Image file is required' })
+    }
+
+    if (!image.isValid) {
+      return response.badRequest({ message: image.errors })
+    }
+
+    const fileName = `refund-requests/${randomUUID()}.${image.extname}`
+    await image.moveToDisk(fileName)
+
+    const imageUrl = await drive.use('fs').getUrl(fileName)
+    return response.created({ url: imageUrl })
   }
 }

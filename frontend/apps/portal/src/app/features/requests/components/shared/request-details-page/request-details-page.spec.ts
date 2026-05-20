@@ -6,6 +6,7 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RefundsStore } from '../../../store/refunds.store';
+import { ConfirmationService } from 'primeng/api';
 
 describe('RequestDetailsPage', () => {
   let component: RequestDetailsPage;
@@ -19,7 +20,8 @@ describe('RequestDetailsPage', () => {
         provideAnimationsAsync('noop'),
         provideHttpClient(),
         provideHttpClientTesting(),
-        RefundsStore
+        RefundsStore,
+        ConfirmationService
       ],
     }).compileComponents();
 

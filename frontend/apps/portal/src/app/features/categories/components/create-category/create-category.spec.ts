@@ -4,6 +4,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 
 import { CreateCategory } from './create-category';
+import { ConfirmationService } from 'primeng/api';
 
 describe('CreateCategory', () => {
   let component: CreateCategory;
@@ -12,6 +13,7 @@ describe('CreateCategory', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CreateCategory, ReactiveFormsModule, RouterTestingModule, NoopAnimationsModule],
+      providers: [ConfirmationService],
     })
       .overrideTemplate(CreateCategory, '<div></div>')
       .compileComponents();

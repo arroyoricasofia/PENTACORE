@@ -13,7 +13,6 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { WalletApiService } from '../../services/wallet-api';
 import {
@@ -39,10 +38,8 @@ export interface TopUpPaymentChannel {
     DialogModule,
     ButtonModule,
     InputNumberModule,
-    ToastModule,
     TooltipModule,
   ],
-  providers: [MessageService],
   templateUrl: './wallet-cash-in-page.html',
   styleUrl: './wallet-cash-in-page.scss',
 })

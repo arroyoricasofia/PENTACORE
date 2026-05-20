@@ -6,8 +6,6 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { FormsModule } from '@angular/forms';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
 import { CartStore } from '@cart-store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
@@ -42,10 +40,7 @@ export interface WishlistProduct {
     FormsModule,
     ButtonModule,
     CheckboxModule,
-    ConfirmDialogModule,
-    ToastModule,
   ],
-  providers: [ConfirmationService, MessageService],
   templateUrl: './wishlist-page.html',
   styleUrl: './wishlist-page.scss',
 })

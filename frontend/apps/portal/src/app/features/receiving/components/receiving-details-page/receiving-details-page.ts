@@ -95,7 +95,7 @@ interface Totals {
     SelectFromInventoryModal,
     ConfirmDialogModule,
   ],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './receiving-details-page.html',
   styleUrl: './receiving-details-page.scss',
 })

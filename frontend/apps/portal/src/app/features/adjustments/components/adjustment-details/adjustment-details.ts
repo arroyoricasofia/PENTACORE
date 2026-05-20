@@ -85,7 +85,7 @@ function getSupplyLabel(value: string): string {
   selector: 'app-adjustment-details',
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonModule, TableModule, TextareaModule, ProgressSpinnerModule, ToastModule, ConfirmDialogModule, MessageModule, SkeletonModule],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './adjustment-details.html',
   styleUrl: './adjustment-details.scss',
 })

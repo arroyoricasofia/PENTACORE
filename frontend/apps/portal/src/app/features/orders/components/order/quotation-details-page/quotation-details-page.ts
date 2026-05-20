@@ -44,7 +44,7 @@ interface MappedOrderItem {
   selector: 'app-quotation-details-page',
   standalone: true,
   imports: [CommonModule, ButtonModule, TableModule, ConfirmDialogModule, ToastModule, MessageModule, DialogModule, FileUploadModule],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './quotation-details-page.html',
   styleUrl: './quotation-details-page.scss',
 })

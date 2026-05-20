@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AdjustmentDetails } from './adjustment-details';
 import { provideRouter } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
 
 describe('AdjustmentDetails', () => {
   let component: AdjustmentDetails;
@@ -10,7 +11,7 @@ describe('AdjustmentDetails', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AdjustmentDetails],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), ConfirmationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdjustmentDetails);

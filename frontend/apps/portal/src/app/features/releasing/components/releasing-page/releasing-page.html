@@ -80,7 +80,7 @@
         <p-button
           icon="pi pi-external-link"
           label="Open Public Queue"
-          (onClick)="onOpenPublicQueue()"
+          (click)="onOpenPublicQueue()"
           severity="primary"
           size="small"
           class="publicQueueBtn"
@@ -130,14 +130,14 @@
                         label="Process Release"
                         size="small"
                         class="yellowBtn"
-                        (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                        (click)="onViewDetailsById(item.customerOrderTrackingId.toString())"
                       />
                     } @else if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
                       <p-button
                         label="View Details"
                         size="small"
                         severity="secondary"
-                        (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                        (click)="onViewDetailsById(item.customerOrderTrackingId.toString())"
                       />
                     }
                   </div>
@@ -184,7 +184,7 @@
                       label="View Details"
                       size="small"
                       severity="secondary"
-                      (onClick)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                      (click)="onViewDetailsById(item.customerOrderTrackingId.toString())"
                     />
                   }
                 </div>
@@ -275,7 +275,7 @@
                         label="Add to Release Queue"
                         size="small"
                         class="yellowBtn"
-                        (onClick)="onAddToQueue(order.trackingIdNumber)"
+                        (click)="onAddToQueue(order.trackingIdNumber)"
                       />
                     }
                     @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
@@ -283,7 +283,7 @@
                         label="View Details"
                         size="small"
                         severity="secondary"
-                        (onClick)="onViewDetails(order)"
+                        (click)="onViewDetails(order)"
                       />
                     }
                   </div>
@@ -384,7 +384,7 @@
                     label="Add to Release Queue"
                     size="small"
                     class="yellowBtn"
-                    (onClick)="onAddToQueue(order.trackingIdNumber)"
+                    (click)="onAddToQueue(order.trackingIdNumber)"
                   />
                 }
                 @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
@@ -392,7 +392,7 @@
                     label="Details"
                     size="small"
                     class="yellowBtn"
-                    (onClick)="onViewDetails(order)"
+                    (click)="onViewDetails(order)"
                   />
                 }
               </div>

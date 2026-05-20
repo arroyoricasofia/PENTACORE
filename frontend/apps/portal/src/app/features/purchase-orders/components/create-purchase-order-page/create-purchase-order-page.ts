@@ -67,7 +67,7 @@ interface RequisitionItem {
     SelectFromNeededModal,
     SelectFromInventoryModal,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './create-purchase-order-page.html',
   styleUrl: './create-purchase-order-page.scss',
 })

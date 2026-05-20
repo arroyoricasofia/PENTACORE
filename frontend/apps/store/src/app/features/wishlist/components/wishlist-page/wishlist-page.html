@@ -1,10 +1,7 @@
-<p-toast />
-
-
 <div class="page-wrapper">
   <!-- ── Header ──────────────────────────────────────────────────────────── -->
   <div class="page-header">
-    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="goBack()" />
     <h1 class="page-title">Wishlist</h1>
   </div>
 
@@ -70,14 +67,14 @@
               iconPos="right"
               [outlined]="true"
               severity="secondary"
-              (onClick)="toggleVariants(product)"
+              (click)="toggleVariants(product)"
             />
             <p-button
               icon="pi pi-eye"
               [rounded]="true"
               [outlined]="true"
               severity="secondary"
-              (onClick)="onViewDetails(product)"
+              (click)="onViewDetails(product)"
             />
           </div>
         </div>
@@ -119,7 +116,7 @@
                   <p-button
                     label="Add to Cart"
                     severity="primary"
-                    (onClick)="onAddToCart(variant)"
+                    (click)="onAddToCart(variant)"
                   />
                   <span class="variant-price">Php {{ variant.price | number: '1.2-2' }}</span>
                 </div>

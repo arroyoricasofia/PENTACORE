@@ -96,6 +96,27 @@
             </div>
           </div>
 
+          <!-- Evidence Images -->
+          @if (request.images && request.images.length > 0) {
+            <div class="card">
+              <div class="headerContainer">
+                <h2 class="header">Evidence Images</h2>
+              </div>
+              <div class="infoContainer" style="padding: 1rem;">
+                <div class="image-grid">
+                  @for (img of request.images; track img) {
+                    <div class="image-placeholder">
+                      <a [href]="getImageUrl(img)" target="_blank">
+                        <img [src]="getImageUrl(img)" alt="Evidence" />
+                      </a>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+
+
           <!-- Return Tracking (shown when available) -->
           @if (request.returnTrackingNumber || request.returnCourier) {
             <div class="card">

@@ -35,7 +35,7 @@ interface VariantEditDraft {
     ConfirmDialogModule,
     MenuModule,
   ],
-  providers: [ConfirmationService],
+  providers: [],
   templateUrl: './product-details-page.html',
   styleUrl: './product-details-page.scss',
 })

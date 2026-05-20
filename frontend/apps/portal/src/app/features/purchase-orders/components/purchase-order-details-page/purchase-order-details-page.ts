@@ -33,7 +33,7 @@ interface DisplayItem {
     SkeletonModule,
     ConfirmDialogModule,
   ],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './purchase-order-details-page.html',
   styleUrl: './purchase-order-details-page.scss',
 })

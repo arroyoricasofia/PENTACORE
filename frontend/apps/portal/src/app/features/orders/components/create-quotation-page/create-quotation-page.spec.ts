@@ -8,6 +8,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { GuestCustomersApiService } from '../../../customers/services/guest-customers-api';
 import { of } from 'rxjs';
 import { signal } from '@angular/core';
+import { ConfirmationService } from 'primeng/api';
 
 describe('CreateQuotationPage', () => {
   let component: CreateQuotationPage;
@@ -37,6 +38,7 @@ describe('CreateQuotationPage', () => {
         { provide: QuotationsApiService, useValue: quotationsApiMock },
         { provide: AuthService, useValue: authServiceMock },
         { provide: GuestCustomersApiService, useValue: guestCustomersApiMock },
+        ConfirmationService,
       ]
     })
       .overrideComponent(CreateQuotationPage, {

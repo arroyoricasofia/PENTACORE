@@ -15,7 +15,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
   selector: 'app-product-images-page',
   standalone: true,
   imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule, TooltipModule],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './product-images-page.html',
   styleUrl: './product-images-page.scss',
 })

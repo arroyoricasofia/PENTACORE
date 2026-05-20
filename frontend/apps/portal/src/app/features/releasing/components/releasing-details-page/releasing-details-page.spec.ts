@@ -6,6 +6,7 @@ import { ReleasingDetailsPage } from './releasing-details-page';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { ConfirmationService } from 'primeng/api';
 
 describe('ReleasingDetailsPage', () => {
   let component: ReleasingDetailsPage;
@@ -53,6 +54,7 @@ describe('ReleasingDetailsPage', () => {
         },
         { provide: ReleasingApiService, useValue: releasingApiMock },
         { provide: WarehouseApiService, useValue: warehouseApiMock },
+        ConfirmationService,
       ],
     }).compileComponents();
 

@@ -32,7 +32,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
     InputGroupAddonModule,
     InputNumberModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './exchange-details-page.html',
   styleUrl: './exchange-details-page.scss',
 })

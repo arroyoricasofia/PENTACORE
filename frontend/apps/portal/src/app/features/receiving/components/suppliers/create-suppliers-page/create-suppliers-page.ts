@@ -30,7 +30,7 @@ import { HttpErrorResponse } from '@angular/common/http';
     ToastModule,
     SelectModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './create-suppliers-page.html',
   styleUrl: './create-suppliers-page.scss',
 })

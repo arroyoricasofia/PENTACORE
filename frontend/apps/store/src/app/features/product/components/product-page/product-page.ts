@@ -12,10 +12,11 @@ import { TabsModule } from 'primeng/tabs';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ProductStore } from '../../store/product.store';
 import { FluidModule } from 'primeng/fluid';
-import { CartStore } from '../../../cart/store/cart.store';
+import { CartStore } from '@cart-store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 
 @Component({
   selector: 'app-product-page',
@@ -31,6 +32,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
     TabsModule,
     FluidModule,
     SkeletonModule,
+    FormatMeasurementPipe,
   ],
   templateUrl: './product-page.html',
   styleUrl: './product-page.scss',
@@ -59,10 +61,6 @@ export class ProductPage implements OnInit {
 
   setMainImage(img: string) {
     this.selectedImage = img;
-  }
-
-  selectAttribute(name: string, value: string) {
-    this.store.setAttribute(name, value);
   }
 
   addToCart() {

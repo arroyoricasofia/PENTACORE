@@ -20,6 +20,7 @@ import {
 import { ShopFooter } from '../shop-page/shop-footer';
 import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 
 @Component({
   selector: 'app-home-page',
@@ -35,6 +36,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
     ChooseOptionsModal,
     ShopFooter,
     InfiniteScrollDirective,
+    FormatMeasurementPipe,
   ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',

@@ -23,7 +23,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
     InputNumberModule,
     ConfirmDialogModule,
   ],
-  providers: [ConfirmationService],
+  providers: [],
   templateUrl: './point-earnings-config-page.html',
   styleUrl: './point-earnings-config-page.scss',
 })

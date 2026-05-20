@@ -4,8 +4,6 @@ import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { RefundRequest, RefundRequestStatus } from '@pentacore/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
 import { ReturnsTabs } from '../returns-tabs/returns-tabs';
 import { ReturnsApiService } from '../../services/returns-api.service';
 
@@ -14,10 +12,7 @@ import { ReturnsApiService } from '../../services/returns-api.service';
   standalone: true,
   imports: [RouterOutlet, CommonModule,
     ButtonModule,
-    ConfirmDialogModule,
-    ToastModule,
     ReturnsTabs],
-  providers: [ConfirmationService, MessageService],
   templateUrl: './returns-container-page.html',
   styleUrl: './returns-container-page.scss',
 })

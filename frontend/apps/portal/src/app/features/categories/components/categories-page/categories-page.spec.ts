@@ -6,6 +6,7 @@ import { CategoriesPage } from './categories-page';
 import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { CategoriesApiService } from '../../services/categories-api';
+import { ConfirmationService } from 'primeng/api';
 
 describe('CategoriesPage', () => {
   let component: CategoriesPage;
@@ -21,7 +22,8 @@ describe('CategoriesPage', () => {
       imports: [CategoriesPage, RouterTestingModule],
       providers: [
         { provide: CategoriesApiService, useValue: categoriesApiMock },
-        Title
+        Title,
+        ConfirmationService
       ]
     }).compileComponents();
 

@@ -62,7 +62,7 @@ import { AuthService } from '../../../../core/services/auth-service';
     Tooltip,
     NgOptimizedImage,
   ],
-  providers: [ConfirmationService, MessageService, ProductsStore],
+  providers: [MessageService, ProductsStore],
   templateUrl: './products-page.html',
   styleUrl: './products-page.scss',
 })

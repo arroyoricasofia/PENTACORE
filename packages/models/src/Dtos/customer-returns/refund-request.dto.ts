@@ -27,5 +27,7 @@ export interface RefundRequest {
   reviewer: User | null
   items: RefundRequestItem[] | null
   notes: string | null
+  images: string[] | null
 }
+
 

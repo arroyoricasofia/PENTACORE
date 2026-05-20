@@ -27,7 +27,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
     ToastModule,
     MessageModule,
   ],
-  providers: [ConfirmationService, MessageService],
+  providers: [MessageService],
   templateUrl: './events-history-page.html',
   styleUrl: './events-history-page.scss',
 })

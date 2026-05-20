@@ -5,6 +5,7 @@ import { EventsHistoryPage } from './events-history-page';
 import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { EventsApiService } from '../../../services/events-api';
+import { ConfirmationService } from 'primeng/api';
 
 describe('EventsHistoryPage', () => {
   let component: EventsHistoryPage;
@@ -20,7 +21,8 @@ describe('EventsHistoryPage', () => {
       imports: [EventsHistoryPage],
       providers: [
         { provide: EventsApiService, useValue: eventsApiMock },
-        Title
+        Title,
+        ConfirmationService
       ]
     }).compileComponents();
 
