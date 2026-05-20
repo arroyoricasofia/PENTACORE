@@ -5,8 +5,6 @@ import { FormsModule } from '@angular/forms';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
 import { Role, Permission, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { RolesApiService } from '../../services/roles-api';
@@ -26,8 +24,6 @@ import { RolesStore, PermissionGroup } from '../../store/roles.store';
   imports: [
     CommonModule,
     FormsModule,
-    ConfirmDialogModule,
-    ToastModule,
     ButtonModule,
     CreateRoles,
     SkeletonModule,
@@ -37,7 +33,6 @@ import { RolesStore, PermissionGroup } from '../../store/roles.store';
     InputTextModule,
     MessageModule,
   ],
-  providers: [ConfirmationService, MessageService],
   templateUrl: './roles-page.html',
   styleUrl: './roles-page.scss',
 })

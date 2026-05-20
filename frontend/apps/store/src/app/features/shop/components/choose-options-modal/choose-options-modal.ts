@@ -218,6 +218,7 @@ export class ChooseOptionsModal implements OnChanges {
       message: `Continue to checkout with ${this.quantity} ${this.quantity === 1 ? 'item' : 'items'} of ${this.product.name}?`,
       icon: 'pi pi-shopping-bag',
       acceptLabel: 'Proceed',
+      rejectLabel: 'Cancel',
       rejectButtonProps: { label: 'Cancel', severity: 'secondary', text: true },
       accept: () => {
         this.proceedToCheckout.emit(item);

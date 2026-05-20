@@ -6,7 +6,6 @@ import { Pipe, PipeTransform } from '@angular/core';
 })
 export class FormatMeasurementPipe implements PipeTransform {
   transform(unit: string | null | undefined, increment: number | string | null | undefined = 1): string {
-    console.log('[FormatMeasurementPipe] input:', { unit, increment });
     if (!unit) return 'ea';
 
     // Trim whitespace and replace underscores with spaces
@@ -21,7 +20,6 @@ export class FormatMeasurementPipe implements PipeTransform {
     } else {
       result = this.singularize(cleanUnit);
     }
-    console.log('[FormatMeasurementPipe] output:', result);
     return result;
   }
 

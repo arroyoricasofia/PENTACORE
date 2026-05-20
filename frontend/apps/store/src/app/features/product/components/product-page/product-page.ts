@@ -132,6 +132,7 @@ export class ProductPage implements OnInit {
       message: `Continue to checkout with ${quantity} ${quantity === 1 ? 'item' : 'items'} of ${product.name}?`,
       icon: 'pi pi-shopping-bag',
       acceptLabel: 'Proceed',
+      rejectLabel: 'Cancel',
       rejectButtonProps: { label: 'Cancel', severity: 'secondary', text: true },
       accept: () => {
         void this.router.navigate(['/checkout'], {

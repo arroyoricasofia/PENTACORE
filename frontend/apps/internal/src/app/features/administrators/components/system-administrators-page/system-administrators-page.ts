@@ -8,8 +8,6 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
 import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
@@ -31,8 +29,6 @@ import { User } from '@pentacore/models';
     InputTextModule,
     MenuModule,
     TagModule,
-    ToastModule,
-    ConfirmDialogModule,
     InputGroupModule,
     InputGroupAddonModule,
     AutoCompleteModule,
@@ -40,7 +36,6 @@ import { User } from '@pentacore/models';
     MessageModule,
     AddSystemAdministratorDialog,
   ],
-  providers: [MessageService, ConfirmationService],
   templateUrl: './system-administrators-page.html',
   styleUrl: './system-administrators-page.scss',
 })

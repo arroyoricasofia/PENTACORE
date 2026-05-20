@@ -39,6 +39,11 @@ export class Sidebar {
       icon: 'pi pi-fw pi-shield',
       children: [
         {
+          label: 'System Administrators',
+          icon: 'pi pi-fw pi-user-plus',
+          routerLink: '/administrators',
+        },
+        {
           label: 'Performance Monitoring',
           icon: 'pi pi-fw pi-chart-line',
           routerLink: '/monitoring',

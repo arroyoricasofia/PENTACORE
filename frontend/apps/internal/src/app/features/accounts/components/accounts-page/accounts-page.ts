@@ -15,9 +15,7 @@ import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocompl
 import { TablePageEvent } from 'primeng/table';
 import { FormsModule } from '@angular/forms';
 import { AddEmployeeDialog, EmployeeData } from '../add-employee-dialog/add-employee-dialog';
-import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { AccountsFilterModal, AccountFilter } from '../accounts-filter-modal/accounts-filter-modal';
 import { AccountsStore } from '../../store/accounts.store';
 import { User } from '@pentacore/models';
@@ -39,12 +37,9 @@ import { User } from '@pentacore/models';
     AutoCompleteModule,
     FormsModule,
     AddEmployeeDialog,
-    ToastModule,
     MessageModule,
-    ConfirmDialogModule,
     AccountsFilterModal,
   ],
-  providers: [MessageService, ConfirmationService],
   templateUrl: './accounts-page.html',
   styleUrl: './accounts-page.scss',
 })

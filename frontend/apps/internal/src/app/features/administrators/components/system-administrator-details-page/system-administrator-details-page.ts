@@ -3,8 +3,6 @@ import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { ToastModule } from 'primeng/toast';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SkeletonModule } from 'primeng/skeleton';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
@@ -17,13 +15,10 @@ import { SystemAdminsStore } from '../../store/system-admins.store';
   imports: [
     CommonModule,
     ButtonModule,
-    ToastModule,
-    ConfirmDialogModule,
     SkeletonModule,
     DialogModule,
     MessageModule,
   ],
-  providers: [MessageService, ConfirmationService],
   templateUrl: './system-administrator-details-page.html',
   styleUrl: './system-administrator-details-page.scss',
 })

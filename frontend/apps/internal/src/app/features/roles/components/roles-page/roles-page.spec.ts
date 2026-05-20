@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { RolesPage } from './roles-page';
 
 describe('RolesPage', () => {
@@ -15,7 +16,9 @@ describe('RolesPage', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideNoopAnimations()
+        provideNoopAnimations(),
+        ConfirmationService,
+        MessageService,
       ],
     }).compileComponents();
 

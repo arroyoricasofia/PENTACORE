@@ -8,8 +8,7 @@ import {provideHttpClient, withInterceptors, withXsrfConfiguration} from '@angul
 import {apiInterceptor} from './core/interceptors/api-interceptor';
 import {apiResponseInterceptor} from './core/interceptors/api-response-interceptor';
 import {AuthService} from './core/services/auth-service';
-
-;
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -23,6 +22,8 @@ export const appConfig: ApplicationConfig = {
       },
     }),
     provideBrowserGlobalErrorListeners(),
+    MessageService,
+    ConfirmationService,
     provideRouter(
       routes,
       withComponentInputBinding(),

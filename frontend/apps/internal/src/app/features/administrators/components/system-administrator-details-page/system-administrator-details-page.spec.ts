@@ -3,6 +3,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { Title } from '@angular/platform-browser';
 import { signal } from '@angular/core';
 
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { SystemAdministratorDetailsPage } from './system-administrator-details-page';
 import { SystemAdminsStore } from '../../store/system-admins.store';
 
@@ -27,7 +28,9 @@ describe('SystemAdministratorDetailsPage', () => {
       imports: [SystemAdministratorDetailsPage, RouterTestingModule],
       providers: [
         Title,
-        { provide: SystemAdminsStore, useValue: mockStore }
+        { provide: SystemAdminsStore, useValue: mockStore },
+        ConfirmationService,
+        MessageService,
       ]
     }).compileComponents();
 
