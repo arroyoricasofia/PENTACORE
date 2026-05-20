@@ -274,7 +274,7 @@ export const ProductDetailStore = signalStore(
             productInfo: {
               ...current,
               variations: current.variations?.map((v) =>
-                v.id === variationId ? { ...v, image } : v
+                v.id === variationId ? { ...v, image, imageId } : v
               ) ?? [],
             },
           });
@@ -295,7 +295,7 @@ export const ProductDetailStore = signalStore(
             productInfo: {
               ...current,
               variations: current.variations?.map((v) =>
-                v.id === variationId ? { ...v, image: null } : v
+                v.id === variationId ? { ...v, image: null, imageId: null } : v
               ) ?? [],
             },
           });

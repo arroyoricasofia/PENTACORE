@@ -347,6 +347,15 @@ export class ProductListingPage implements OnInit {
     });
   }
 
+  getVariantImageUrl(variant: Variation): string {
+    const fallback = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG';
+    if (variant.image?.imageUrl) return this.getImageUrl(variant.image.imageUrl);
+    if (variant.imageId == null) return fallback;
+    const product = this.store.productInfo();
+    const found = (product?.images ?? []).find(img => img.id === variant.imageId);
+    return found ? this.getImageUrl(found.imageUrl) : fallback;
+  }
+
   setAsDefaultVariation(variationId: number): void {
     if (this.settingDefaultVariation) return;
 

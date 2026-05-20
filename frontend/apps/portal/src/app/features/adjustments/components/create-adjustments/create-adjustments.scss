@@ -110,6 +110,10 @@
   }
 }
 
+.formColFull {
+  flex: 1 1 100%;
+}
+
 .fieldGroup {
   display: flex;
   flex-direction: column;

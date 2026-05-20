@@ -267,7 +267,7 @@
               tooltipPosition="right"
             >
               <img
-                [src]="getImageUrl(variant.image?.imageUrl)"
+                [src]="getVariantImageUrl(variant)"
                 [alt]="variant.sku"
                 class="variantImg"
                 onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
@@ -677,7 +677,7 @@
           <div
             class="cursor-pointer overflow-hidden rounded border-2 border-transparent hover:border-primary transition-colors"
             style="aspect-ratio: 1; border-radius: 6px; overflow: hidden; border: 2px solid transparent; cursor: pointer;"
-            [style.borderColor]="selectedVariantForImage?.image?.id === img.id ? 'var(--p-primary-color)' : 'transparent'"
+            [style.borderColor]="selectedVariantForImage?.imageId === img.id || selectedVariantForImage?.image?.id === img.id ? 'var(--p-primary-color)' : 'transparent'"
             (click)="assignImageToVariant(img.id)"
             role="button"
             (keydown.enter)="assignImageToVariant(img.id)"
@@ -700,7 +700,7 @@
     }
 
     <div class="flex justify-end gap-2 mt-4" style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
-      @if (selectedVariantForImage?.image) {
+      @if (selectedVariantForImage?.imageId || selectedVariantForImage?.image) {
         <p-button
           label="Remove Assignment"
           severity="danger"
