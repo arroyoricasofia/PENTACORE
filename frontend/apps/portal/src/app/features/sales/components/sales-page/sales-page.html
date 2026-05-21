@@ -14,8 +14,15 @@
       @for (card of kpiCards(); track card.title) {
         <div class="kpi-card">
           <p-card>
-            <div class="kpi-content">
+            <div class="kpi-card-header">
               <span class="kpi-title">{{ card.title }}</span>
+              @if (card.icon) {
+                <div class="kpi-icon-wrapper" [style.background]="card.iconBg" [style.color]="card.iconColor">
+                  <i [class]="card.icon"></i>
+                </div>
+              }
+            </div>
+            <div class="kpi-card-body">
               <div class="kpi-value">{{ card.value }}</div>
               <div
                 class="kpi-change"
@@ -28,10 +35,9 @@
                     [class.pi-arrow-down]="card.change < 0"
                     [class.pi-arrow-up]="card.change > 0"
                   ></i>
-                  {{ card.change | number: '1.1-1' | slice: 1 }}% {{ card.changeLabel }}
-                } @else {
-                  <span class="no-change">-- {{ card.changeLabel }}</span>
+                  <span>{{ card.change | number: '1.1-1' | slice: 1 }}%</span>
                 }
+                <span class="change-label">{{ card.changeLabel }}</span>
               </div>
             </div>
           </p-card>
@@ -67,19 +73,39 @@
               <tr>
                 <th>SKU</th>
                 <th>Product Name</th>
+                <th>Current Stock</th>
                 <th>Next Week Demand</th>
+                <th>Trend</th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-product>
               <tr [pSelectableRow]="product">
                 <td class="sku-cell">{{ product.sku }}</td>
                 <td class="name-cell">{{ product.productName }}</td>
+                <td class="stock-cell">{{ product.totalStock }}</td>
                 <td class="demand-cell">{{ product.nextWeekDemand !== undefined ? product.nextWeekDemand : '...' }}</td>
+                <td class="trend-cell">
+                  @if (product.mockTrendScore > 15) {
+                    <span class="trend-badge positive">
+                      <i class="pi pi-arrow-up"></i>
+                      {{ product.mockTrendScore }}%
+                    </span>
+                  } @else if (product.mockTrendScore < -15) {
+                    <span class="trend-badge negative">
+                      <i class="pi pi-arrow-down"></i>
+                      {{ -product.mockTrendScore }}%
+                    </span>
+                  } @else {
+                    <span class="trend-badge neutral">
+                      Stable
+                    </span>
+                  }
+                </td>
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="3" class="text-center py-4">No data available</td>
+                <td colspan="5" class="text-center py-4">No data available</td>
               </tr>
             </ng-template>
           </p-table>

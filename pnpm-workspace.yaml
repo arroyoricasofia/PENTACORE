@@ -2,7 +2,7 @@ packages:
   - packages/**
   - frontend/**
   - backend/**
-  - docs/
+  - docs/**
   - '!**/test/**'
   - '!**/tests/**'
 

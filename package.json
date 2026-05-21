@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "pnpm": {
     "overrides": {
-      "axios": "1.14.0"
+      "axios": "1.14.0",
+      "react": "19.2.6",
+      "react-dom": "19.2.6"
     }
   },
   "devDependencies": {

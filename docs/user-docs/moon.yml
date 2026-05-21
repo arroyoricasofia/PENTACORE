@@ -1,0 +1,27 @@
+layer: 'application'
+language: 'markdown'
+stack: 'frontend'
+
+project:
+  name: 'user-docs'
+  description: 'Pentacore system user documentation'
+
+tasks:
+  dev:
+      command: "pnpm start"
+      options:
+        runInCI: false
+
+  build:
+    command: "pnpm build"
+    options:
+      runInCI: false
+
+  serve:
+    command: "pnpm serve"
+    options:
+      runInCI: false
+
+tags:
+  - 'documentation'
+  - 'docs'

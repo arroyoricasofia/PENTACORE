@@ -20,6 +20,7 @@ projects:
   api: 'backend/api'
   model: 'backend/model'
 
-  docs: 'docs'
+  dev-docs: 'docs/developer-docs'
+  user-docs: 'docs/user-docs'
 
 

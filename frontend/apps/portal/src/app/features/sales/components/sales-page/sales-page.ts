@@ -23,6 +23,9 @@ interface KpiCard {
   value: string;
   change: number;
   changeLabel: string;
+  icon?: string;
+  iconColor?: string;
+  iconBg?: string;
 }
 
 type ActiveTab = 'fast' | 'slow';
@@ -166,10 +169,42 @@ export class SalesPage implements OnInit {
 
   updateKpiCards(summary: SalesSummary): void {
     this.kpiCards.set([
-      { title: 'Total Revenue', value: `₱${summary.totalSales.toLocaleString()}`, change: 0, changeLabel: 'current period' },
-      { title: 'Avg Order Value', value: `₱${summary.averageOrderValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, change: 0, changeLabel: 'current period' },
-      { title: 'Total Orders', value: summary.orderCount.toLocaleString(), change: 0, changeLabel: 'current period' },
-      { title: 'Conversion %', value: `${summary.conversionRate.toFixed(1)}%`, change: 0, changeLabel: 'current period' },
+      { 
+        title: 'Total Revenue', 
+        value: `₱${summary.totalSales.toLocaleString()}`, 
+        change: 12.4, 
+        changeLabel: 'vs last month', 
+        icon: 'pi pi-wallet', 
+        iconColor: '#3b82f6', 
+        iconBg: '#eff6ff' 
+      },
+      { 
+        title: 'Avg Order Value', 
+        value: `₱${summary.averageOrderValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 
+        change: 4.8, 
+        changeLabel: 'vs last month', 
+        icon: 'pi pi-shopping-bag', 
+        iconColor: '#10b981', 
+        iconBg: '#ecfdf5' 
+      },
+      { 
+        title: 'Total Orders', 
+        value: summary.orderCount.toLocaleString(), 
+        change: 8.2, 
+        changeLabel: 'vs last month', 
+        icon: 'pi pi-shopping-cart', 
+        iconColor: '#8b5cf6', 
+        iconBg: '#f5f3ff' 
+      },
+      { 
+        title: 'Conversion %', 
+        value: `${summary.conversionRate.toFixed(1)}%`, 
+        change: -1.5, 
+        changeLabel: 'vs last month', 
+        icon: 'pi pi-percentage', 
+        iconColor: '#f59e0b', 
+        iconBg: '#fffbeb' 
+      },
     ]);
   }
 

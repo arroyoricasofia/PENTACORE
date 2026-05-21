@@ -2,7 +2,10 @@ $md: 768px;
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
 .sales-dashboard {
-  min-height: 100vh;
+  min-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
   box-sizing: border-box;
 }
 
@@ -67,12 +70,18 @@ $md: 768px;
 
 .kpi-card {
   ::ng-deep .p-card {
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--p-grey-50);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s ease-in-out;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    }
 
     .p-card-body {
-      padding: 1.25rem 1.5rem;
+      padding: 1.25rem;
     }
     .p-card-content {
       padding: 0;
@@ -80,36 +89,52 @@ $md: 768px;
   }
 }
 
-.kpi-content {
+.kpi-card-header {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
 }
 
 .kpi-title {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--p-grey-600);
-  text-align: center;
+  color: var(--p-grey-500);
   letter-spacing: 0.01em;
 }
 
+.kpi-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  
+  i {
+    font-size: 1.1rem;
+  }
+}
+
+.kpi-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
 .kpi-value {
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-weight: 700;
-  text-align: center;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin: 0.25rem 0;
+  color: var(--p-grey-900);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .kpi-change {
   font-size: 0.75rem;
   font-weight: 500;
-  text-align: center;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 0.2rem;
 
   &.negative {
@@ -122,22 +147,37 @@ $md: 768px;
   .pi {
     font-size: 0.7rem;
   }
+  
+  .change-label {
+    color: var(--p-grey-400);
+  }
 }
 
 // ─── Shared Card Styles ───────────────────────────────────────────────────────
 .section-card,
 .product-performance-card,
 .forecast-card {
+  height: 100%;
+
   ::ng-deep .p-card {
-    border-radius: 10px;
+    height: 100%;
+    border-radius: 12px;
     border: 1px solid var(--p-grey-50);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
 
     .p-card-body {
       padding: 1.25rem 1.5rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
     }
     .p-card-content {
       padding: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
     }
   }
 }
@@ -149,101 +189,16 @@ $md: 768px;
   letter-spacing: -0.01em;
 }
 
-// ─── Revenue Trend ────────────────────────────────────────────────────────────
-.revenue-trend-card {
-  margin-bottom: 1.25rem;
-}
 
-.chart-area {
-  position: relative;
-}
-
-.comparison-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  margin-bottom: 0.75rem;
-}
-
-.toggle-label {
-  font-size: 0.8125rem;
-  color: var(--p-grey-600);
-  font-weight: 500;
-}
-
-.chart-container {
-  width: 100%;
-  height: 220px;
-
-  ::ng-deep canvas {
-    max-height: 200px;
-  }
-}
-
-.chart-legend {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
-  margin-top: 0.75rem;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.legend-line {
-  display: inline-block;
-  height: 2px;
-  width: 28px;
-  border-radius: 2px;
-
-  &.solid {
-    background: var(--p-blue-700);
-  }
-
-  &.dashed {
-    background: repeating-linear-gradient(
-      90deg,
-      #94a3b8 0,
-      #94a3b8 5px,
-      transparent 5px,
-      transparent 9px
-    );
-  }
-
-  &.blue {
-    background: var(--p-blue-700);
-  }
-
-  &.gray {
-    background: repeating-linear-gradient(
-      90deg,
-      #94a3b8 0,
-      #94a3b8 5px,
-      transparent 5px,
-      transparent 9px
-    );
-  }
-}
-
-.legend-text {
-  font-size: 0.8rem;
-  color: var(--p-grey-600);
-  font-weight: 500;
-}
 
 // ─── Bottom Grid ──────────────────────────────────────────────────────────────
 .bottom-grid {
   display: grid;
   grid-template-columns: 1fr 420px;
   gap: 1.25rem;
-  align-items: start;
+  align-items: stretch;
 
-  @media (max-width: 960px) {
+  @media (max-width: 1024px) {
     grid-template-columns: 1fr;
   }
 }
@@ -331,120 +286,50 @@ $md: 768px;
   font-weight: 500;
 }
 
+.stock-cell {
+  font-weight: 500;
+  color: var(--p-grey-600);
+}
+
 .demand-cell {
   font-weight: 600;
   color: var(--p-grey-800);
+}
+
+.trend-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  
+  &.positive {
+    background: #ecfdf5;
+    color: #10b981;
+  }
+  
+  &.negative {
+    background: #fef2f2;
+    color: #ef4444;
+  }
+  
+  &.neutral {
+    background: #f3f4f6;
+    color: #9ca3af;
+  }
+
+  i {
+    font-size: 0.65rem;
+  }
 }
 
 .risk-cell {
   text-align: center;
 }
 
-// ─── Pagination ───────────────────────────────────────────────────────────────
-.table-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--p-grey-50);
-}
 
-.nav-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: var(--p-grey-600) !important;
-  font-size: 0.8125rem !important;
-  background: transparent !important;
-  border: none !important;
-  cursor: pointer;
-  font-family: inherit;
-  padding: 0.375rem 0.5rem;
-  border-radius: 6px;
-
-  &:hover {
-    background: #f1f5f9 !important;
-  }
-}
-
-.page-numbers {
-  display: flex;
-  gap: 0.25rem;
-}
-
-// ─── Forecast Chart ───────────────────────────────────────────────────────────
-.forecast-chart-container {
-  height: 200px;
-  margin-bottom: 0.5rem;
-}
-
-.forecast-legend {
-  justify-content: flex-start;
-  margin-bottom: 1rem;
-}
-
-// ─── Stockout Alert ───────────────────────────────────────────────────────────
-.stockout-alert {
-  background: var(--p-red-50);
-  border: 1px solid var(--p-red-200);
-  border-radius: 8px;
-  padding: 0.875rem 1rem;
-  margin-top: 0.5rem;
-}
-
-.alert-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.alert-icon {
-  color: var(--p-red-300);
-  font-size: 0.875rem;
-}
-
-.alert-title {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--p-red-100);
-}
-
-.alert-list {
-  margin: 0;
-  padding-left: 1.25rem;
-  list-style: disc;
-
-  li {
-    font-size: 0.8rem;
-    color: var(--p-red-100);
-    line-height: 1.5;
-  }
-}
-
-// ─── PrimeNG Input Switch Override ────────────────────────────────────────────
-::ng-deep .p-inputswitch {
-  width: 40px;
-  height: 22px;
-
-  &.p-inputswitch-checked .p-inputswitch-slider {
-    background: var(--p-blue-500);
-  }
-
-  .p-inputswitch-slider {
-    border-radius: 11px;
-
-    &::before {
-      width: 16px;
-      height: 16px;
-      top: 3px;
-      left: 3px;
-      border-radius: 50%;
-    }
-  }
-}
 
 // ─── Paginator ────────────────────────────────────────────────────────────────
 ::ng-deep .p-paginator {

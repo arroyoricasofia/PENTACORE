@@ -8,6 +8,9 @@
       "path": "./backend/api"
     },
     {
+      "path": "./docs/user-docs"
+    },
+    {
       "path": "./frontend/apps/internal"
     },
     {

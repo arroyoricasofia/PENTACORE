@@ -3,8 +3,8 @@ language: 'markdown'
 stack: 'frontend'
 
 project:
-  name: 'docs'
-  description: 'Pentacore system documentation'
+  name: 'developer-docs'
+  description: 'Pentacore system developer documentation'
 
 tasks:
   dev:

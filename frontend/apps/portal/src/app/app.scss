@@ -1,0 +1,7 @@
+/* Ensure the root host element fills the viewport so the layout
+   height chain (html → body → app-root → .layout) is complete. */
+:host {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
