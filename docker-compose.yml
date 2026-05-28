@@ -38,7 +38,8 @@ services:
       -d api.pentacore.app
       -d portal.pentacore.app
       -d internal.pentacore.app
-      -d model.pentacore.app
+      -d manual.pentacore.app
+      --expand
       --email mjmmacaba@gmail.com
       --agree-tos --non-interactive"
     restart: "no"

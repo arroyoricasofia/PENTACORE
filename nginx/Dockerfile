@@ -37,10 +37,15 @@ FROM deps AS build-portal
 WORKDIR /app
 RUN moon run portal:build
 
+FROM deps AS build-user-docs
+WORKDIR /app
+RUN moon run user-docs:build
+
 # ── Final nginx image ────────────────────────────────────────────────────────────────
 FROM nginx:alpine
 COPY --from=build-internal /app/frontend/dist/internal/browser /var/www/internal
 COPY --from=build-portal   /app/frontend/dist/portal/browser   /var/www/portal
+COPY --from=build-user-docs   /app/docs/user-docs/build   /var/www/user-docs
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 
 RUN mkdir -p /var/www/certbot

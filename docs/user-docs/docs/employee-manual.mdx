@@ -1,0 +1,291 @@
+---
+sidebar_position: 3
+title: Employee Manual
+---
+
+# Employee Manual
+
+## System overview
+Pentacore includes three web apps:
+- **Storefront:** customer-facing commerce experience.
+- **Employee Portal:** day-to-day operations for sales, inventory, and customer management.
+- **Internal Admin Console:** system administration and platform oversight.
+
+The platform is backed by an API service and a separate model/analytics service, which power inventory, orders, and reporting.
+
+## Access and security
+1. Open the **Employee Portal** link provided by your administrator.
+2. Enter your email and password.
+
+<figure>
+  <img src={require('./img/account-management/login-03.png').default} alt="Employee portal login form" />
+  <figcaption align="center"><i>Figure 1: Employee portal login form.</i></figcaption>
+</figure>
+
+3. Complete email verification or two-factor authentication if required.
+
+<figure>
+  <img src={require('./img/account-management/login-04.png').default} alt="Email verification page" />
+  <figcaption align="center"><i>Figure 2: Email verification page.</i></figcaption>
+</figure>
+
+4. The portal shows only the modules you have permission to access.
+
+For system administration tasks, sign in to the **Internal Admin Console** using the same authentication flow.
+
+## Employee Portal: daily operations
+### Navigation basics
+1. Use the left navigation to switch modules.
+
+<figure>
+  <img src={require('./img/navigation/nav-01.png').default} alt="Navigation menu" />
+  <figcaption align="center"><i>Figure 3: Navigation menu.</i></figcaption>
+</figure>
+
+2. You may expand modules to see more options by clicking the arrow down icon placed next to the module name.
+
+<figure>
+  <img src={require('./img/navigation/nav-02.png').default} alt="Expanded navigation menu" />
+  <figcaption align="center"><i>Figure 4: Expanded navigation menu.</i></figcaption>
+</figure>
+
+### Dashboard
+1. Open **Dashboard** to view high-level activity.
+
+<figure>
+  <img src={require('./img/navigation/dashboard-01.png').default} alt="Dashboard" />
+  <figcaption align="center"><i>Figure 5: Dashboard.</i></figcaption>
+</figure>
+
+### Orders
+#### View and filter orders
+1. Go to **Store → Orders**.
+2. Filter by status, date range, or search by order number.
+3. Select an order to view items, totals, and status history.
+
+<figure>
+  <img src={require('./img/order-management/order-01.png').default} alt="View Customer Orders" />
+  <figcaption align="center"><i>Figure 6: View customer orders.</i></figcaption>
+</figure>
+
+#### Update order status
+1. Open the order details page.
+2. Select the next status based on your workflow.
+3. Save changes and verify the update in the order timeline.
+
+### Payment approvals
+1. Go to **Store → Payment Approvals**.
+2. Click **Details** to review the payment request.
+
+<figure>
+  <img src={require('./img/order-management/payment-01.png').default} alt="Payment details" />
+  <figcaption align="center"><i>Figure 7: Payment details.</i></figcaption>
+</figure>
+
+3. Approve or reject the request by clicking the **Approve** or **Reject** button found in the top right corner of the page.
+
+<figure>
+  <img src={require('./img/order-management/payment-02.png').default} alt="Approve or Reject Payment" />
+  <figcaption align="center"><i>Figure 8: Approve or reject payment.</i></figcaption>
+</figure>
+
+4. Save and verify the updated approval status.
+
+### Inventory
+#### Check stock levels
+1. Open **Inventory**.
+2. Filter by warehouse or category.
+3. Review on-hand, available, and reserved quantities.
+
+<figure>
+  <img src={require('./img/inventory-management/inventory-01.png').default} alt="Stock levels" />
+  <figcaption align="center"><i>Figure 9: Stock levels.</i></figcaption>
+</figure>
+
+#### Review movements
+1. Open **Movements** inside Inventory.
+2. Filter by date range, item, or warehouse.
+3. Open a movement to review source, destination, and reference.
+
+#### Configure inventory settings
+1. Go to **Warehouse Configuration** inside Inventory.
+2. Select the warehouse you want to configure.
+3. Update the low stock level, critical stock level, and status of a product in the warehouse.
+
+<figure>
+  <img src={require('./img/inventory-management/config-01.png').default} alt="Warehouse Configuration" />
+  <figcaption align="center"><i>Figure 10: Warehouse Configuration.</i></figcaption>
+</figure>
+
+4. Save changes.
+
+### Receiving
+1. Open **Receiving**.
+2. Select **Add New** to start a receiving record.
+3. Select the receiving warehouse and fill up the required order details.
+4. Add the items to be received.
+5. Click **Confirm Transfer** once everything is verified.
+
+<figure>
+  <img src={require('./img/inventory-management/receiving-01.png').default} alt="Receiving" />
+  <figcaption align="center"><i>Figure 11: Receiving.</i></figcaption>
+</figure>
+
+### Releasing
+1. Go to **Release Forms**.
+2. Click the **View Details** button of the order set for release.
+3. Review the items and details to be released.
+4. Click **Confirm Release**.
+
+### Warehouses
+#### Create a warehouse
+1. Go to **Warehouses**.
+2. Click **Add Warehouse**.
+
+<figure>
+  <img src={require('./img/warehouse-management/warehouse-01.png').default} alt="Add Warehouse" />
+  <figcaption align="center"><i>Figure 12: Add Warehouse.</i></figcaption>
+</figure>
+
+3. Update name, status, address, and staffs.
+4. Click **Save** to add the new warehouse to the list.
+
+<figure>
+  <img src={require('./img/warehouse-management/warehouse-02.png').default} alt="Warehouse Details" />
+  <figcaption align="center"><i>Figure 13: Warehouse details.</i></figcaption>
+</figure>
+
+### Stock adjustments
+1. Go to **Adjustments**.
+2. Click **Create New Adjustment**.
+
+<figure>
+  <img src={require('./img/inventory-management/adjustments-01.png').default} alt="Create Adjustment" />
+  <figcaption align="center"><i>Figure 14: Create New Adjustment.</i></figcaption>
+</figure>
+
+3. Fill up the required adjustment details.
+4. Choose the item to be adjusted and set the adjustment amount.
+5. Once confirmed, click the **Create Request** button.
+
+<figure>
+  <img src={require('./img/inventory-management/adjustments-02.png').default} alt="Create Adjustment" />
+  <figcaption align="center"><i>Figure 15: Create New Adjustment.</i></figcaption>
+</figure>
+
+### Sales
+1. Go to **Store → Sales** to review sales performance.
+2. Filter by date range to compare trends.
+
+<figure>
+  <img src={require('./img/support/sales-01.png').default} alt="View Sales Performance" />
+  <figcaption align="center"><i>Figure 16: View Sales Performance.</i></figcaption>
+</figure>
+
+### Products
+#### Create a product
+1. Go to **Inventory → Products**.
+2. Click on **Create Product**.
+
+<figure>
+  <img src={require('./img/products/products-01.png').default} alt="Create Product" />
+  <figcaption align="center"><i>Figure 17: Create Product.</i></figcaption>
+</figure>
+
+3. Enter the basic information about the product such as its name, category, and subcategory if applicable.
+4. Add variants and define the attributes for each variant.
+5. Click **Submit** to save the product.
+
+<figure>
+  <img src={require('./img/products/products-02.png').default} alt="Create Product" />
+  <figcaption align="center"><i>Figure 18: Create Product.</i></figcaption>
+</figure>
+
+### Categories
+1. Go to **Inventory → Categories**.
+2. Click on **Create Category**.
+
+<figure>
+  <img src={require('./img/products/category-01.png').default} alt="Create Category" />
+  <figcaption align="center"><i>Figure 18: Create Category.</i></figcaption>
+</figure>
+
+3. Provide the required basic information about the category to be added.
+4. Add attributes and default values by clicking on the **Add Attribute** button. This allows you to add specific characteristics for each variant.
+5. Click **Create Category** to save.
+
+<figure>
+  <img src={require('./img/products/category-02.png').default} alt="Create Category" />
+  <figcaption align="center"><i>Figure 19: Create Category.</i></figcaption>
+</figure>
+
+### Purchase orders
+1. Go to **Inventory → Ordering**.
+2. Click **Create Purchase Order**.
+
+<figure>
+  <img src={require('./img/inventory-management/po-01.png').default} alt="Create Category" />
+  <figcaption align="center"><i>Figure 20: Create Purchase Order.</i></figcaption>
+</figure>
+
+3. Select the warehouse requesting for a purchase order.
+4. Choose items to be ordered.
+5. Confirm the PO after approval.
+
+<figure>
+  <img src={require('./img/inventory-management/po-02.png').default} alt="Create Category" />
+  <figcaption align="center"><i>Figure 21: Create Purchase Order.</i></figcaption>
+</figure>
+
+### Promotions
+#### Coupons
+1. Go to **Store → Promotions**.
+2. Click **Create New Coupon**.
+
+<figure>
+  <img src={require('./img/support/promo-01.png').default} alt="Create Coupon" />
+  <figcaption align="center"><i>Figure 22: Create Coupon.</i></figcaption>
+</figure>
+
+3. Fill up the required details for the coupon.
+4. Click **Save Coupon** to create the new coupon.
+
+<figure>
+  <img src={require('./img/support/promo-02.png').default} alt="Create Coupon" />
+  <figcaption align="center"><i>Figure 22: Create Coupon.</i></figcaption>
+</figure>
+
+### Requests
+#### Refunds
+1. Go to **Store → Customer Request**.
+2. Click the eye icon that appears on the right side of the refund request.
+
+<figure>
+  <img src={require('./img/support/request-01.png').default} alt="View Request" />
+  <figcaption align="center"><i>Figure 23: View Request.</i></figcaption>
+</figure>
+
+3. Review the order and reason.
+4. Approve, reject, or request more information.
+
+### Customers
+1. Go to **Store → Customers**.
+2. Search by name, email, or customer ID.
+3. Review profile details and order history.
+4. Add notes or update contact details if permitted.
+
+<figure>
+  <img src={require('./img/account-management/customer-01.png').default} alt="View Customers" />
+  <figcaption align="center"><i>Figure 24: View Customers.</i></figcaption>
+</figure>
+
+### Communications
+#### In-app chat
+1. Go to **Communication → Chat**.
+2. Select a user or thread.
+3. Send a message and track responses.
+
+<figure>
+  <img src={require('./img/support/comms-01.png').default} alt="View Chat" />
+  <figcaption align="center"><i>Figure 25: View Chat.</i></figcaption>
+</figure>
