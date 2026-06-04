@@ -100,10 +100,7 @@
           <td class="skuCell">{{ movement.variation?.sku ?? '—' }}</td>
           <td>{{ movement.warehouse?.name ?? '—' }}</td>
           <td>
-            <p-tag
-              [value]="movement.transactionType | titlecase"
-              [severity]="'secondary'"
-            />
+            <p-tag [value]="movement.transactionType | titlecase" [severity]="'secondary'" />
           </td>
           <td class="numberCell">{{ movement.previousQuantity }}</td>
           <td class="numberCell">{{ movement.newQuantity }}</td>
@@ -126,9 +123,15 @@
               <td><p-skeleton width="70%" height="1.2rem" /></td>
               <td><p-skeleton width="90%" height="1.2rem" /></td>
               <td><p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" /></td>
-              <td class="text-center"><p-skeleton width="2rem" height="1.2rem" styleClass="mx-auto" /></td>
-              <td class="text-center"><p-skeleton width="2rem" height="1.2rem" styleClass="mx-auto" /></td>
-              <td class="text-center"><p-skeleton width="3rem" height="1.2rem" styleClass="mx-auto" /></td>
+              <td class="text-center">
+                <p-skeleton width="2rem" height="1.2rem" styleClass="mx-auto" />
+              </td>
+              <td class="text-center">
+                <p-skeleton width="2rem" height="1.2rem" styleClass="mx-auto" />
+              </td>
+              <td class="text-center">
+                <p-skeleton width="3rem" height="1.2rem" styleClass="mx-auto" />
+              </td>
             </tr>
           }
         } @else {

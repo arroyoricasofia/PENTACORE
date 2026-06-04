@@ -1,144 +1,125 @@
 <p-dialog
   [visible]="visible"
   (visibleChange)="onClose()"
-  [modal]="true"
-  [style]="{ width: '700px' }"
   header="Select Items for Adjustment"
-  draggable="false"
-  resizable="false"
-  styleClass="adjustmentDialog"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '760px' }"
+  styleClass="selectItemsDialog"
 >
-  <div class="dialogContent">
-    <div class="searchRow">
-      <div class="searchField">
-        <p-inputGroup>
-          <p-inputGroupAddon>
-            <i class="pi pi-search"></i>
-          </p-inputGroupAddon>
-          <p-autocomplete
-            [(ngModel)]="searchQuery"
-            [suggestions]="searchSuggestions"
-            (completeMethod)="onSearch($event)"
-            (onSelect)="onSearchSelect()"
-            (onClear)="onSearchClear()"
-            placeholder="Search by product name or SKU"
-            [dropdown]="false"
-            styleClass="w-full"
-            [inputStyle]="{ width: '100%', borderLeft: 'none' }"
+  <!-- Search -->
+  <div class="modalSearch">
+    <p-inputgroup class="p-inputtext-sm">
+      <p-inputgroup-addon>
+        <p-button icon="pi pi-search" variant="text" />
+      </p-inputgroup-addon>
+      <p-autocomplete
+        [(ngModel)]="searchQuery"
+        [suggestions]="searchSuggestions"
+        (completeMethod)="onSearch($event)"
+        (onSelect)="onSearchSelect()"
+        (onClear)="onSearchClear()"
+        [showClear]="true"
+        placeholder="Search by product name or SKU"
+        [fluid]="true"
+        appendTo="body"
+      />
+    </p-inputgroup>
+  </div>
+
+  <!-- Filters Row -->
+  <div class="filtersRow">
+    <!-- Status Filter Tabs -->
+    <div class="statusTabs">
+      @for (tab of statusTabs; track tab.value) {
+        <button
+          class="statusTab"
+          [class.activeTab]="activeStatus === tab.value"
+          (click)="setStatus(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    <!-- Supply Type Group -->
+    <div class="supplyTypeGroup">
+      @for (opt of supplyTypeOptions; track opt.value) {
+        <div class="supplyTypeItem">
+          <p-radiobutton
+            [inputId]="opt.value"
+            [value]="opt.value"
+            [(ngModel)]="selectedSupplyType"
+            (ngModelChange)="applyFilters()"
           />
-        </p-inputGroup>
-      </div>
-    </div>
-
-    <div class="tabsRow">
-      <div class="statusTabs">
-        @for (tab of statusTabs; track tab.value) {
-          <button
-            class="tabBtn"
-            [class.activeTab]="activeStatus === tab.value"
-            (click)="setStatus(tab.value)"
-          >
-            {{ tab.label }}
-          </button>
-        }
-      </div>
-
-      <div class="supplyTypeGroup">
-        @for (opt of supplyTypeOptions; track opt.value) {
-          <div class="supplyTypeItem">
-            <p-radiobutton
-              [inputId]="opt.value"
-              [value]="opt.value"
-              [(ngModel)]="selectedSupplyType"
-            />
-            <label [for]="opt.value">{{ opt.label }}</label>
-          </div>
-        }
-      </div>
-    </div>
-
-    <div class="itemsTableContainer">
-      <table class="itemsTable">
-        <thead>
-          <tr>
-            <th class="colCheck"></th>
-            <th class="colProduct">Product</th>
-            <th class="colStock">Current Stock</th>
-            <th class="colStatus">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (loading) {
-            @for (i of [1,2,3,4,5]; track i) {
-              <tr>
-                <td class="colCheck"><p-skeleton width="1.25rem" height="1.25rem" /></td>
-                <td class="colProduct">
-                  <div class="productCell">
-                    <p-skeleton width="12rem" height="1rem" styleClass="mb-1" />
-                    <p-skeleton width="8rem" height="0.875rem" />
-                  </div>
-                </td>
-                <td class="colStock text-center">
-                  <p-skeleton width="3rem" height="1.1rem" styleClass="mx-auto" />
-                </td>
-                <td class="colStatus">
-                  <p-skeleton width="5rem" height="1.5rem" borderRadius="16px" />
-                </td>
-              </tr>
-            }
-          } @else if (filteredItems.length === 0) {
-            <tr>
-              <td colspan="4" class="emptyRow">No items found matching your criteria.</td>
-            </tr>
-          } @else {
-            @for (item of filteredItems; track item.id) {
-              <tr [class.rowSelected]="item.selected">
-                <td class="colCheck">
-                  <p-checkbox [(ngModel)]="item.selected" [binary]="true" (onChange)="onItemSelect()" />
-                </td>
-                <td class="colProduct">
-                  <div class="productCell">
-                    <span class="productName">{{ item.productName }}</span>
-                    <span class="productMeta">{{ item.variant }} • {{ item.sku }}</span>
-                  </div>
-                </td>
-                <td class="colStock text-center">
-                  <span class="stockVal">{{ getDisplayStock(item) }}</span>
-                  <span class="stockUnit">{{ item.unit }}</span>
-                </td>
-                <td class="colStatus">
-                  <span class="statusChip" [ngClass]="getStatusClass(item.status)">
-                    {{ item.status }}
-                  </span>
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-
-      @if (totalRecords > pageSize) {
-        <p-paginator
-          [rows]="pageSize"
-          [totalRecords]="totalRecords"
-          [first]="(page - 1) * pageSize"
-          (onPageChange)="onPageChange($event)"
-          [showCurrentPageReport]="true"
-          currentPageReportTemplate="{first} - {last} of {totalRecords}"
-          [rowsPerPageOptions]="[10, 20, 50]"
-          styleClass="inventoryPaginator"
-        />
+          <label [for]="opt.value">{{ opt.label }}</label>
+        </div>
       }
     </div>
   </div>
 
+  <!-- Table -->
+  <div class="tableWrapper" (scroll)="onTableScroll($event)">
+    <table class="inventoryTable">
+      <thead>
+        <tr class="tableHeader">
+          <th class="checkCol"></th>
+          <th class="colProduct">Product</th>
+          <th class="colStock">Current Stock</th>
+          <th class="colStatus">Status</th>
+          <th class="colUnit">Unit</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading) {
+          <tr>
+            <td colspan="5" class="emptyState">
+              <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+              <p>Loading inventory...</p>
+            </td>
+          </tr>
+        } @else if (filteredItems.length === 0) {
+          <tr>
+            <td colspan="5" class="emptyState">No items found.</td>
+          </tr>
+        } @else {
+          @for (item of filteredItems; track item.id) {
+            <tr class="tableRow" [class.rowSelected]="item.selected">
+              <td class="checkCol">
+                <p-checkbox
+                  [(ngModel)]="item.selected"
+                  [binary]="true"
+                  (onChange)="onItemSelect()"
+                />
+              </td>
+              <td class="colProduct">
+                <p class="itemName">{{ item.productName }}</p>
+                <p class="itemVariant">{{ item.variant }}</p>
+                <p class="itemSku">{{ item.sku }}</p>
+              </td>
+              <td class="colStock">{{ getDisplayStock(item) }}</td>
+              <td class="colStatus">
+                <span class="statusText" [ngClass]="getStatusClass(item.status)">
+                  {{ getStatusLabel(item.status) }}
+                </span>
+              </td>
+              <td class="colUnit">{{ item.unit }}</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (isLoadingMore) {
+    <div class="loadMoreHint" aria-live="polite">Loading more items...</div>
+  }
+
+  <!-- Footer -->
   <ng-template #footer>
-    <div class="dialogFooter">
-      @if (selectedCount > 0) {
-        <span class="selectedCount">
-          {{ selectedCount }} item{{ selectedCount > 1 ? 's' : '' }} selected
-        </span>
-      }
+    <div class="modalFooter">
+      <span class="selectedCount">{{ selectedCount }} item{{ selectedCount !== 1 ? 's' : '' }} selected</span>
       <div class="footerActions">
         <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="onClose()" />
         <p-button

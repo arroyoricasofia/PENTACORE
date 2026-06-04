@@ -17,7 +17,11 @@
             <div class="kpi-card-header">
               <span class="kpi-title">{{ card.title }}</span>
               @if (card.icon) {
-                <div class="kpi-icon-wrapper" [style.background]="card.iconBg" [style.color]="card.iconColor">
+                <div
+                  class="kpi-icon-wrapper"
+                  [style.background]="card.iconBg"
+                  [style.color]="card.iconColor"
+                >
                   <i [class]="card.icon"></i>
                 </div>
               }
@@ -68,7 +72,16 @@
           </div>
 
           <!-- Table -->
-          <p-table [value]="paginatedProducts()" [showCurrentPageReport]="false" styleClass="performance-table" [rows]="rowsPerPage" [paginator]="false" selectionMode="single" dataKey="sku" (onRowSelect)="onProductSelect($event)">
+          <p-table
+            [value]="paginatedProducts()"
+            [showCurrentPageReport]="false"
+            styleClass="performance-table"
+            [rows]="rowsPerPage"
+            [paginator]="false"
+            selectionMode="single"
+            dataKey="sku"
+            (onRowSelect)="onProductSelect($event)"
+          >
             <ng-template pTemplate="header">
               <tr>
                 <th>SKU</th>
@@ -83,7 +96,9 @@
                 <td class="sku-cell">{{ product.sku }}</td>
                 <td class="name-cell">{{ product.productName }}</td>
                 <td class="stock-cell">{{ product.totalStock }}</td>
-                <td class="demand-cell">{{ product.nextWeekDemand !== undefined ? product.nextWeekDemand : '...' }}</td>
+                <td class="demand-cell">
+                  {{ product.nextWeekDemand !== undefined ? product.nextWeekDemand : '...' }}
+                </td>
                 <td class="trend-cell">
                   @if (product.mockTrendScore > 15) {
                     <span class="trend-badge positive">
@@ -96,9 +111,7 @@
                       {{ -product.mockTrendScore }}%
                     </span>
                   } @else {
-                    <span class="trend-badge neutral">
-                      Stable
-                    </span>
+                    <span class="trend-badge neutral"> Stable </span>
                   }
                 </td>
               </tr>
@@ -133,24 +146,60 @@
 
           @if (selectedProduct(); as product) {
             @if (isLoadingForecast()) {
-              <div class="empty-state" style="padding: 3rem 1rem; text-align: center; color: #6b7280;">
-                <i class="pi pi-spin pi-spinner" style="font-size: 2rem; margin-bottom: 1rem; color: #3B82F6;"></i>
+              <div
+                class="empty-state"
+                style="padding: 3rem 1rem; text-align: center; color: #6b7280"
+              >
+                <i
+                  class="pi pi-spin pi-spinner"
+                  style="font-size: 2rem; margin-bottom: 1rem; color: #3b82f6"
+                ></i>
                 <p>Generating forecast...</p>
               </div>
             } @else if (forecastChartData) {
-              <div style="position: relative; height: 300px; width: 100%; margin-bottom: 1.5rem;">
-                <p-chart type="line" [data]="forecastChartData" [options]="forecastChartOptions" height="100%"></p-chart>
+              <div style="position: relative; height: 300px; width: 100%; margin-bottom: 1.5rem">
+                <p-chart
+                  type="line"
+                  [data]="forecastChartData"
+                  [options]="forecastChartOptions"
+                  height="100%"
+                ></p-chart>
               </div>
 
               <!-- Status message -->
               @if (product.nextWeekDemand !== undefined) {
-                <div class="stock-status" [ngClass]="(product.totalStock || 0) >= product.nextWeekDemand ? 'sufficient' : 'insufficient'">
-                  <i class="pi" [ngClass]="(product.totalStock || 0) >= product.nextWeekDemand ? 'pi-check-circle' : 'pi-exclamation-triangle'" style="font-size: 1.5rem"></i>
+                <div
+                  class="stock-status"
+                  [ngClass]="
+                    (product.totalStock || 0) >= product.nextWeekDemand
+                      ? 'sufficient'
+                      : 'insufficient'
+                  "
+                >
+                  <i
+                    class="pi"
+                    [ngClass]="
+                      (product.totalStock || 0) >= product.nextWeekDemand
+                        ? 'pi-check-circle'
+                        : 'pi-exclamation-triangle'
+                    "
+                    style="font-size: 1.5rem"
+                  ></i>
                   <div>
-                    <h4>{{ (product.totalStock || 0) >= product.nextWeekDemand ? 'Sufficient Stock' : 'Stockout Risk' }}</h4>
+                    <h4>
+                      {{
+                        (product.totalStock || 0) >= product.nextWeekDemand
+                          ? 'Sufficient Stock'
+                          : 'Stockout Risk'
+                      }}
+                    </h4>
                     <p>
                       Current inventory ({{ product.totalStock || 0 }}) is
-                      {{ (product.totalStock || 0) >= product.nextWeekDemand ? 'sufficient to cover' : 'insufficient to cover' }}
+                      {{
+                        (product.totalStock || 0) >= product.nextWeekDemand
+                          ? 'sufficient to cover'
+                          : 'insufficient to cover'
+                      }}
                       the forecasted demand ({{ product.nextWeekDemand }}).
                     </p>
                   </div>
@@ -158,21 +207,33 @@
               }
             }
           } @else {
-            <div class="empty-state" style="padding: 3rem 1rem; text-align: center; color: #6b7280;">
-              <i class="pi pi-chart-line" style="font-size: 2rem; margin-bottom: 1rem; color: #9ca3af;"></i>
+            <div class="empty-state" style="padding: 3rem 1rem; text-align: center; color: #6b7280">
+              <i
+                class="pi pi-chart-line"
+                style="font-size: 2rem; margin-bottom: 1rem; color: #9ca3af"
+              ></i>
               <p>Please select a product from the table to view its forecast.</p>
             </div>
           }
-
-
         </p-card>
       </div>
     </div>
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view sales analytics.</p>
+  <div
+    class="empty-state"
+    style="
+      padding: 3rem;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view sales analytics.</p>
   </div>
 }

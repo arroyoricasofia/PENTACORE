@@ -135,12 +135,12 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     this.warehouseApi
       .getAll()
       .pipe(takeUntil(this.destroy$))
-      .subscribe((warehouses) => {
+      .subscribe(warehouses => {
         this.warehouseOptions = warehouses;
         this.cdr.detectChanges();
 
         if (this.selectedWarehouseId) {
-          this.loadWarehouseStaff(this.selectedWarehouseId)
+          this.loadWarehouseStaff(this.selectedWarehouseId);
         }
       });
   }
@@ -159,10 +159,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       .getById(warehouseId, true)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (res) => {
+        next: res => {
           this.warehouseStaff = res.staff || [];
           this.cdr.detectChanges();
-        }
+        },
       });
   }
 
@@ -178,27 +178,31 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       .getOrderReleases(id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (order) => {
+        next: order => {
           this.order = order;
           this.releaseHistory = order.releaseForms || [];
           this.buildReceiptMenuItems();
           this.selectedWarehouseId = order.warehouseId;
 
-          if (this.selectedWarehouseId && this.warehouseOptions.length && this.hasListWarehouseFilter) {
-             this.loadWarehouseStaff(this.selectedWarehouseId);
+          if (
+            this.selectedWarehouseId &&
+            this.warehouseOptions.length &&
+            this.hasListWarehouseFilter
+          ) {
+            this.loadWarehouseStaff(this.selectedWarehouseId);
           }
 
           // Determine active queue entry
           const queueEntries = order.queue || [];
           this.activeQueueEntry =
             queueEntries.find(
-              (q) =>
+              q =>
                 q.status === WarehouseReleaseQueueStatus.WAITING ||
-                q.status === WarehouseReleaseQueueStatus.PROCESSING,
+                q.status === WarehouseReleaseQueueStatus.PROCESSING
             ) ?? null;
 
           // Map items to releasing items
-          this.releasingItems = (order.items || []).map((item) => ({
+          this.releasingItems = (order.items || []).map(item => ({
             id: item.id,
             variationId: item.variationId,
             productName: item.variation?.product?.name || 'Unknown',
@@ -230,6 +234,17 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   // ── Status Helpers ───────────────────────────────────────
+  get isRefundOrCancelled(): boolean {
+    const blocked = new Set([
+      CustomerOrderStatus.CANCEL_REQUESTED,
+      CustomerOrderStatus.CANCELLED,
+      CustomerOrderStatus.FOR_RETURN,
+      CustomerOrderStatus.RETURNED,
+      CustomerOrderStatus.PARTIALLY_RETURNED,
+    ]);
+    return !!this.order?.status && blocked.has(this.order.status as CustomerOrderStatus);
+  }
+
   getStatusLabel(): string {
     if (!this.order?.status) return 'Unknown';
     switch (this.order.status) {
@@ -247,6 +262,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         return 'Cancel Requested';
       case CustomerOrderStatus.FOR_RETURN:
         return 'For Return';
+      case CustomerOrderStatus.RETURNED:
+        return 'Returned';
+      case CustomerOrderStatus.PARTIALLY_RETURNED:
+        return 'Partially Returned';
       default:
         return this.order.status;
     }
@@ -254,10 +273,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   getStatusStyle(): Record<string, string> {
     const status = this.order?.status;
-    if (
-      status === CustomerOrderStatus.FOR_PICKUP ||
-      status === CustomerOrderStatus.FOR_DELIVERY
-    ) {
+    if (status === CustomerOrderStatus.FOR_PICKUP || status === CustomerOrderStatus.FOR_DELIVERY) {
       return {
         backgroundColor: '#dcfce7',
         color: '#15803d',
@@ -273,6 +289,23 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         backgroundColor: '#dbeafe',
         color: '#1d4ed8',
         border: '1.5px solid #93c5fd',
+        borderRadius: '1rem',
+        fontSize: '0.78rem',
+        fontWeight: '500',
+        padding: '0.25rem 0.75rem',
+      };
+    }
+    if (
+      status === CustomerOrderStatus.CANCEL_REQUESTED ||
+      status === CustomerOrderStatus.CANCELLED ||
+      status === CustomerOrderStatus.FOR_RETURN ||
+      status === CustomerOrderStatus.RETURNED ||
+      status === CustomerOrderStatus.PARTIALLY_RETURNED
+    ) {
+      return {
+        backgroundColor: '#fef2f2',
+        color: '#b91c1c',
+        border: '1.5px solid #fecaca',
         borderRadius: '1rem',
         fontSize: '0.78rem',
         fontWeight: '500',
@@ -298,7 +331,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   get isFullyReleased(): boolean {
-    return this.releasingItems.every((i) => i.releasedAlready >= i.totalUnits);
+    return this.releasingItems.every(i => i.releasedAlready >= i.totalUnits);
   }
 
   get isInQueue(): boolean {
@@ -430,7 +463,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   // ── Receipt ──────────────────────────────────────────────
   private buildReceiptMenuItems(): void {
     this.receiptMenuItemsMap = {};
-    this.releaseHistory.forEach((h) => {
+    this.releaseHistory.forEach(h => {
       this.receiptMenuItemsMap[h.id] = [
         {
           label: 'Download',
@@ -460,10 +493,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   onDownloadReceipt(releaseId: string): void {
-    const history = this.releaseHistory.find((h) => h.id === releaseId);
+    const history = this.releaseHistory.find(h => h.id === releaseId);
     const fileName = history?.releaseName || `Release-${releaseId}`;
 
-    this.apiService.downloadPdf(releaseId).subscribe((blob) => {
+    this.apiService.downloadPdf(releaseId).subscribe(blob => {
       if (!blob.size) {
         this.messageService.add({
           severity: 'error',
@@ -473,7 +506,8 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         return;
       }
 
-      const fileBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      const fileBlob =
+        blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
       const url = window.URL.createObjectURL(fileBlob);
       const a = document.createElement('a');
       a.href = url;
@@ -486,71 +520,75 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   onPrintReceipt(releaseId: string): void {
-    this.apiService.downloadPdf(releaseId).subscribe((blob) => {
-      if (!blob.size) {
+    this.apiService.downloadPdf(releaseId).subscribe(
+      blob => {
+        if (!blob.size) {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Invalid File',
+            detail: 'The release form file is empty and cannot be printed.',
+          });
+          return;
+        }
+
+        const fileBlob =
+          blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+        const url = window.URL.createObjectURL(fileBlob);
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        iframe.src = url;
+        document.body.appendChild(iframe);
+
+        let cleanedUp = false;
+        const cleanup = () => {
+          if (cleanedUp) {
+            return;
+          }
+          cleanedUp = true;
+
+          if (iframe.parentNode) {
+            document.body.removeChild(iframe);
+          }
+          window.URL.revokeObjectURL(url);
+        };
+
+        iframe.onload = () => {
+          const frameWindow = iframe.contentWindow;
+          if (!frameWindow) {
+            cleanup();
+            return;
+          }
+
+          // Cleanup only after print lifecycle events; avoid killing iframe early.
+          frameWindow.addEventListener('afterprint', cleanup, { once: true });
+          frameWindow.addEventListener('pagehide', cleanup, { once: true });
+
+          // Delay slightly so PDF renderer can finish painting before print is called.
+          setTimeout(() => {
+            frameWindow.focus();
+            frameWindow.print();
+          }, 250);
+        };
+
+        // Final safety fallback in case browser never emits print lifecycle events.
+        setTimeout(cleanup, 120000);
+      },
+      () => {
         this.messageService.add({
           severity: 'error',
-          summary: 'Invalid File',
-          detail: 'The release form file is empty and cannot be printed.',
+          summary: 'Error',
+          detail: 'Failed to retrieve release form PDF for printing.',
         });
-        return;
       }
-
-      const fileBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(fileBlob);
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      iframe.src = url;
-      document.body.appendChild(iframe);
-
-      let cleanedUp = false;
-      const cleanup = () => {
-        if (cleanedUp) {
-          return;
-        }
-        cleanedUp = true;
-
-        if (iframe.parentNode) {
-          document.body.removeChild(iframe);
-        }
-        window.URL.revokeObjectURL(url);
-      };
-
-      iframe.onload = () => {
-        const frameWindow = iframe.contentWindow;
-        if (!frameWindow) {
-          cleanup();
-          return;
-        }
-
-        // Cleanup only after print lifecycle events; avoid killing iframe early.
-        frameWindow.addEventListener('afterprint', cleanup, { once: true });
-        frameWindow.addEventListener('pagehide', cleanup, { once: true });
-
-        // Delay slightly so PDF renderer can finish painting before print is called.
-        setTimeout(() => {
-          frameWindow.focus();
-          frameWindow.print();
-        }, 250);
-      };
-
-      // Final safety fallback in case browser never emits print lifecycle events.
-      setTimeout(cleanup, 120000);
-    }, () => {
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'Failed to retrieve release form PDF for printing.',
-      });
-    });
+    );
   }
 
   // ── Item Selection ───────────────────────────────────────
   selectAll(): void {
-    this.releasingItems.forEach((item) => {
+    this.releasingItems.forEach(item => {
       if (item.totalUnits > item.releasedAlready) {
         item.selected = true;
         item.releaseQuantity = item.totalUnits - item.releasedAlready;
@@ -559,7 +597,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   deselectAll(): void {
-    this.releasingItems.forEach((item) => {
+    this.releasingItems.forEach(item => {
       item.selected = false;
       item.releaseQuantity = null;
     });
@@ -577,7 +615,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   onReleaseImageUpload(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files) return;
-    Array.from(input.files).forEach((file) => {
+    Array.from(input.files).forEach(file => {
       this.releaseImages.push({ file, preview: URL.createObjectURL(file) });
     });
     input.value = '';
@@ -595,20 +633,21 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   // ── Confirmation ─────────────────────────────────────────
   get selectedItems(): ReleasingItem[] {
-    return this.releasingItems.filter(
-      (i) => i.selected && (i.releaseQuantity || 0) > 0,
-    );
+    return this.releasingItems.filter(i => i.selected && (i.releaseQuantity || 0) > 0);
   }
 
   get totalReleasing(): string {
     const selected = this.selectedItems;
     if (selected.length === 0) return '0 Items';
 
-    const byUom = selected.reduce((acc, item) => {
-      const uom = (item.uom || 'units').toLowerCase();
-      acc[uom] = (acc[uom] || 0) + (item.releaseQuantity || 0);
-      return acc;
-    }, {} as Record<string, number>);
+    const byUom = selected.reduce(
+      (acc, item) => {
+        const uom = (item.uom || 'units').toLowerCase();
+        acc[uom] = (acc[uom] || 0) + (item.releaseQuantity || 0);
+        return acc;
+      },
+      {} as Record<string, number>
+    );
 
     const uomStrings = Object.entries(byUom).map(([uom, qty]) => {
       const capitalized = uom.charAt(0).toUpperCase() + uom.slice(1);
@@ -620,7 +659,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   onCancel(): void {
     this.router.navigate(['/releasing'], {
-      queryParams: this.route.snapshot.queryParams
+      queryParams: this.route.snapshot.queryParams,
     });
   }
 
@@ -650,7 +689,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
         const items: Record<string, number> = {};
-        selected.forEach((i) => {
+        selected.forEach(i => {
           items[String(i.id)] = i.releaseQuantity || 0;
         });
 
@@ -691,7 +730,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   navigateToRelease(): void {
     this.router.navigate(['/releasing'], {
-      queryParams: this.route.snapshot.queryParams
+      queryParams: this.route.snapshot.queryParams,
     });
   }
 }

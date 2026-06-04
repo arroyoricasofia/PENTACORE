@@ -1,10 +1,19 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import { InventoryOrderIndexRequestSchema } from '@pentacore/validators'
+import {
+  InventoryOrderIndexRequestSchema,
+  ConfirmPurchaseOrderRequestSchema,
+} from '@pentacore/validators'
 import InventoryOrdersService from '#services/inventory_orders_service'
 import { z } from 'zod'
 import UnifiedPolicy from '#policies/unified_policy'
-import { PermissionAction } from '@pentacore/models'
+import {
+  PermissionAction,
+  StockMovementTransaction,
+  StockMovementReference,
+  InventoryOrderType,
+} from '@pentacore/models'
+import InventoryOrder from '#models/inventory_order'
 
 @inject()
 export default class InventoryOrdersController {
@@ -73,6 +82,54 @@ export default class InventoryOrdersController {
     } catch (error) {
       logger.error('Error cancelling inventory order', error)
       return response.internalServerError({ message: 'Failed to cancel inventory order' })
+    }
+  }
+
+  async confirm({ logger, auth, params, request, response, bouncer }: HttpContext) {
+    logger.trace('Confirming inventory order with request data', {
+      orderId: params.id,
+      body: request.body(),
+    })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid inventory order ID provided for confirmation', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const inventoryOrder = await InventoryOrder.findOrFail(validateId.data)
+    if (inventoryOrder.type === InventoryOrderType.RETURN) {
+      await inventoryOrder.load('refundRequest')
+    }
+
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', inventoryOrder.warehouseId, PermissionAction.RECEIVING_MANAGE)
+
+    const validateRequest = ConfirmPurchaseOrderRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid confirmation request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    try {
+      await this.inventoryOrders.confirmInventoryOrder(
+        validateId.data,
+        auth.user!.id,
+        validateRequest.data.items,
+        StockMovementTransaction.RETURN,
+        StockMovementReference.ReturnOrder,
+        inventoryOrder.refundRequest ? inventoryOrder.refundRequest.id.toString() : validateId.data,
+        validateRequest.data.staff,
+        validateRequest.data.note,
+        validateRequest.data.warehouseId
+      )
+      logger.trace('Return order confirmed successfully')
+      return response.ok({ message: 'Return order confirmed successfully' })
+    } catch (error) {
+      logger.error('Error confirming return order', error)
+      return response.internalServerError({ message: 'Failed to confirm return order' })
     }
   }
 }

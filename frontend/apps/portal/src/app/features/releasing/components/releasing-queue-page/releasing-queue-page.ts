@@ -62,7 +62,7 @@ export class ReleasingQueuePage implements OnInit, OnDestroy {
   }
 
   splitOrders(): void {
-    this.queueOrders = this.allOrders.filter((o) => o.status === 'queue');
-    this.processingOrders = this.allOrders.filter((o) => o.status === 'processing');
+    this.queueOrders = this.allOrders.filter(o => o.status === 'queue');
+    this.processingOrders = this.allOrders.filter(o => o.status === 'processing');
   }
 }

@@ -29,7 +29,7 @@ export class SupplierApiService {
   }
 
   getNames(): Observable<{ data: { id: string; name: string }[] }> {
-    return this.http.get<{ data: { id: string; name: string }[] }>(`${this.base}/names`)
+    return this.http.get<{ data: { id: string; name: string }[] }>(`${this.base}/names`);
   }
 
   get(id: string): Observable<Supplier> {

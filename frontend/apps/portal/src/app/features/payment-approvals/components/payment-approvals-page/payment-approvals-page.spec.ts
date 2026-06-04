@@ -26,7 +26,6 @@ describe('PaymentApprovalsPage', () => {
       ],
     }).compileComponents();
 
-
     fixture = TestBed.createComponent(PaymentApprovalsPage);
     component = fixture.componentInstance;
     await fixture.whenStable();

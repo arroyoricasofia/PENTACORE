@@ -65,9 +65,15 @@ describe('WarehouseConfigurationPage', () => {
         provideNoopAnimations(),
         { provide: InventoryStore, useValue: inventoryStoreMock },
         { provide: CategoriesStore, useValue: categoriesStoreMock },
-        { provide: InventoryApiService, useValue: { getAll: () => of({ data: [], meta: {}, summary: {} }) } },
+        {
+          provide: InventoryApiService,
+          useValue: { getAll: () => of({ data: [], meta: {}, summary: {} }) },
+        },
         { provide: CategoriesApiService, useValue: { getAll: () => of([]) } },
-        { provide: AuthService, useValue: { isWarehouseRestricted: signal(false), allowedWarehouseIds: signal([]) } },
+        {
+          provide: AuthService,
+          useValue: { isWarehouseRestricted: signal(false), allowedWarehouseIds: signal([]) },
+        },
         ConfirmationService,
       ],
       schemas: [NO_ERRORS_SCHEMA],

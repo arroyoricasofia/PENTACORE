@@ -6,4 +6,6 @@ export enum RefundRequestStatus {
   AWAITING_PAYOUT = 'awaiting_payout',
   REJECTED = 'rejected',
   COMPLETED = 'completed',
+  CANCELLED = 'cancelled',
+  EXPIRED = 'expired',
 }

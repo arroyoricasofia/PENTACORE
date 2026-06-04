@@ -62,14 +62,16 @@
       </ng-template>
 
       <ng-template #body let-admin>
-        <tr (click)="navigateToDetails(admin.id)" style="cursor: pointer;">
+        <tr (click)="navigateToDetails(admin.id)" style="cursor: pointer">
           <td>
-            {{ (admin.firstName || admin.lastName)
+            {{
+              admin.firstName || admin.lastName
                 ? ((admin.firstName ?? '') + ' ' + (admin.lastName ?? '')).trim()
-                : '—' }}
+                : '—'
+            }}
           </td>
           <td>{{ admin.email }}</td>
-          <td>{{ (admin.createdAt | date:'yyyy-MM-dd') || '—' }}</td>
+          <td>{{ (admin.createdAt | date: 'yyyy-MM-dd') || '—' }}</td>
           <td class="action-col">
             <p-button
               icon="pi pi-ellipsis-v"
@@ -96,10 +98,7 @@
 </div>
 
 <!-- Add Administrator Dialog -->
-<app-add-system-administrator-dialog
-  [(visible)]="showAddDialog"
-  (created)="onAdminCreated()"
-/>
+<app-add-system-administrator-dialog [(visible)]="showAddDialog" (created)="onAdminCreated()" />
 
 <!-- Generated Password Dialog -->
 <p-dialog
@@ -111,8 +110,8 @@
 >
   <div class="passwordReveal">
     <p class="passwordNote">
-      Please copy the temporary password below and share it with the new administrator.
-      It will not be shown again.
+      Please copy the temporary password below and share it with the new administrator. It will not
+      be shown again.
     </p>
     <div class="passwordBox">
       <code class="passwordValue">{{ store.generatedPassword() }}</code>

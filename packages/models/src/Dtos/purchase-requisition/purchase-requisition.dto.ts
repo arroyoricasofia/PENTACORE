@@ -25,6 +25,6 @@ export interface PurchaseRequisitionItem {
   variation?: {
     id: number
     sku: string | null
-    product?: { id: number; name: string } | null
+    product?: { id: number; name: string; measurement?: string | null } | null
   } | null
 }

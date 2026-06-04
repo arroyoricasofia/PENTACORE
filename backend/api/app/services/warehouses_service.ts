@@ -24,7 +24,11 @@ export default class WarehousesService {
 
   async getWarehouses(params?: WarehouseIndexParams) {
     logger.info('WarehousesService getWarehouses called')
-    const warehouses = Warehouse.query().withScopes((scopes) => scopes.ignoreDeleted)
+    const warehouses = Warehouse.query()
+      .withScopes((scopes) => scopes.ignoreDeleted)
+      .withCount('releaseForms', (query) => {
+        query.as('releases_count')
+      })
 
     if (params?.query) {
       warehouses.whereILike('name', `%${params.query}%`)
@@ -44,7 +48,13 @@ export default class WarehousesService {
 
     const records = await warehouses
     logger.info('warehouses retrieved', { count: records.length })
-    return records.map((warehouse) => warehouse.serialize())
+    return records.map((warehouse) => {
+      const data = warehouse.serialize()
+      return {
+        ...data,
+        releases_count: Number(warehouse.$extras.releases_count || 0),
+      }
+    })
   }
 
   async createWarehouse(

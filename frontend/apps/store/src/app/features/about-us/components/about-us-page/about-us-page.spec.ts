@@ -12,7 +12,6 @@ describe('AboutUsPage', () => {
       providers: [provideRouter([])],
     }).compileComponents();
 
-
     fixture = TestBed.createComponent(AboutUsPage);
     component = fixture.componentInstance;
     await fixture.whenStable();

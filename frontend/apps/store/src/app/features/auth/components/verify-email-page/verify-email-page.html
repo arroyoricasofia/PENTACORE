@@ -11,54 +11,64 @@
       @switch (state()) {
         @case ('idle') {
           <div class="card-header">
-            <i class="pi pi-envelope verify-icon" style="font-size: 1.5rem; color: var(--p-blue-600);"></i>
+            <i
+              class="pi pi-envelope verify-icon"
+              style="font-size: 1.5rem; color: var(--p-blue-600)"
+            ></i>
             <span>Verify Your Email</span>
           </div>
-          <p class="verify-desc">Click the button below to confirm your email address and finish securing your account.</p>
-          <div class="create-btn" style="margin-top: 1.5rem;">
+          <p class="verify-desc">
+            Click the button below to confirm your email address and finish securing your account.
+          </p>
+          <div class="create-btn" style="margin-top: 1.5rem">
             <p-button label="Verify My Email" (click)="verifyEmail()" />
           </div>
         }
         @case ('verifying') {
           <div class="card-header">
-            <i class="pi pi-spin pi-spinner" style="font-size: 1.25rem;"></i>
+            <i class="pi pi-spin pi-spinner" style="font-size: 1.25rem"></i>
             <span>Verifying Email…</span>
           </div>
           <p class="verify-desc">Please wait a moment.</p>
         }
         @case ('success') {
           <div class="card-header">
-            <i class="pi pi-check-circle verify-icon success" style="font-size: 1.5rem; color: #16a34a;"></i>
+            <i
+              class="pi pi-check-circle verify-icon success"
+              style="font-size: 1.5rem; color: #16a34a"
+            ></i>
             <span>Email Verified!</span>
           </div>
           <p class="verify-desc">
             Your email address has been confirmed. You can now enjoy all features of your account.
           </p>
-          <div class="create-btn" style="margin-top: 1rem;">
+          <div class="create-btn" style="margin-top: 1rem">
             <p-button label="Go to Homepage" (click)="goHome()" />
           </div>
         }
         @case ('expired') {
           <div class="card-header">
-            <i class="pi pi-clock verify-icon" style="font-size: 1.5rem; color: #d97706;"></i>
+            <i class="pi pi-clock verify-icon" style="font-size: 1.5rem; color: #d97706"></i>
             <span>Link Expired</span>
           </div>
           <p class="verify-desc">
-            This verification link has expired. Log in to your account and click "Send Verification Email" to get a new link.
+            This verification link has expired. Log in to your account and click "Send Verification
+            Email" to get a new link.
           </p>
-          <div class="create-btn" style="margin-top: 1rem;">
+          <div class="create-btn" style="margin-top: 1rem">
             <p-button label="Log In" (click)="goToLogin()" />
           </div>
         }
         @case ('invalid') {
           <div class="card-header">
-            <i class="pi pi-times-circle" style="font-size: 1.5rem; color: #dc2626;"></i>
+            <i class="pi pi-times-circle" style="font-size: 1.5rem; color: #dc2626"></i>
             <span>Invalid Link</span>
           </div>
           <p class="verify-desc">
-            This verification link is not valid or has already been used. If you need a new link, please log in to your account.
+            This verification link is not valid or has already been used. If you need a new link,
+            please log in to your account.
           </p>
-          <div class="create-btn" style="margin-top: 1rem;">
+          <div class="create-btn" style="margin-top: 1rem">
             <p-button label="Log In" (click)="goToLogin()" />
           </div>
         }

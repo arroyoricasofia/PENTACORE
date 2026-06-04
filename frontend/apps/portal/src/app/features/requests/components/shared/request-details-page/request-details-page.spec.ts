@@ -12,16 +12,35 @@ describe('RequestDetailsPage', () => {
   let component: RequestDetailsPage;
   let fixture: ComponentFixture<RequestDetailsPage>;
 
+  beforeAll(() => {
+    // Mock EventSource for JSDOM
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (globalThis as any).EventSource = class {
+      onopen = null;
+      onerror = null;
+      onmessage = null;
+      close() {
+        // Mock implementation
+      }
+      addEventListener() {
+        // Mock implementation
+      }
+      removeEventListener() {
+        // Mock implementation
+      }
+    };
+  });
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [RequestDetailsPage],
       providers: [
-        provideRouter([]), 
+        provideRouter([]),
         provideAnimationsAsync('noop'),
         provideHttpClient(),
         provideHttpClientTesting(),
         RefundsStore,
-        ConfirmationService
+        ConfirmationService,
       ],
     }).compileComponents();
 

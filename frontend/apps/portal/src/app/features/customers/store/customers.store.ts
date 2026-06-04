@@ -1,19 +1,8 @@
 import { computed, inject } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, pipe, switchMap, tap } from 'rxjs';
 import { CustomersApiService, CustomerListItem } from '../services/customers-api';
 import { Meta, UserType } from '@pentacore/models';
 
@@ -41,7 +30,7 @@ export const CustomersStore = signalStore(
   { providedIn: 'root' },
   withState<CustomersState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     apiParams: computed(() => ({
       page: store.page(),
       query: store.query() || undefined,
@@ -63,7 +52,7 @@ export const CustomersStore = signalStore(
         switchMap(() =>
           api.getAll(store.apiParams()).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 patchState(store, {
                   customers: response.customers,
                   meta: response.meta,

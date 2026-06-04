@@ -15,25 +15,25 @@ describe('OrdersDetailsPage', () => {
     params: of({ order_id: '123' }),
     snapshot: {
       params: { order_id: '123' },
-      queryParams: {}
-    }
+      queryParams: {},
+    },
   };
 
   const mockRouter = {
-    navigate: vi.fn()
+    navigate: vi.fn(),
   };
 
   const mockOrdersApiService = {
     getOrder: vi.fn().mockReturnValue(of({})),
-    updateOrderStatus: vi.fn().mockReturnValue(of({}))
+    updateOrderStatus: vi.fn().mockReturnValue(of({})),
   };
 
   const mockMessageService = {
-    add: vi.fn()
+    add: vi.fn(),
   };
 
   const mockConfirmationService = {
-    confirm: vi.fn()
+    confirm: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -45,8 +45,8 @@ describe('OrdersDetailsPage', () => {
         { provide: Router, useValue: mockRouter },
         { provide: OrdersApiService, useValue: mockOrdersApiService },
         { provide: MessageService, useValue: mockMessageService },
-        { provide: ConfirmationService, useValue: mockConfirmationService }
-      ]
+        { provide: ConfirmationService, useValue: mockConfirmationService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(OrdersDetailsPage);

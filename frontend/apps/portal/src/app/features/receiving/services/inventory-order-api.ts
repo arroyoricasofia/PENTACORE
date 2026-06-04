@@ -46,7 +46,11 @@ export class InventoryOrderApiService {
     return this.http.post<InventoryOrderItem>(`${this.base}/${orderId}/items`, dto);
   }
 
-  updateItem(orderId: string, id: string, dto: UpdateInventoryOrderItemRequest): Observable<InventoryOrderItem> {
+  updateItem(
+    orderId: string,
+    id: string,
+    dto: UpdateInventoryOrderItemRequest
+  ): Observable<InventoryOrderItem> {
     return this.http.patch<InventoryOrderItem>(`${this.base}/${orderId}/items/${id}`, dto);
   }
 
@@ -56,21 +60,37 @@ export class InventoryOrderApiService {
 
   // ─── Purchase Order Edit ───────────────────────────────────────────────────
 
-  updatePurchaseOrder(inventoryOrderId: string, dto: UpdatePurchaseOrderRequest): Observable<InventoryOrder> {
+  updatePurchaseOrder(
+    inventoryOrderId: string,
+    dto: UpdatePurchaseOrderRequest
+  ): Observable<InventoryOrder> {
     return this.http.put<InventoryOrder>(`purchase-orders/${inventoryOrderId}`, dto);
   }
 
-  updatePurchaseOrderItems(inventoryOrderId: string, dto: UpdateTransferOrderItemsRequest): Observable<InventoryOrder> {
+  updatePurchaseOrderItems(
+    inventoryOrderId: string,
+    dto: UpdateTransferOrderItemsRequest
+  ): Observable<InventoryOrder> {
     return this.http.patch<InventoryOrder>(`purchase-orders/${inventoryOrderId}/items`, dto);
   }
 
   // ─── Transfer Order Edit ───────────────────────────────────────────────────
 
-  updateTransferOrderDetails(inventoryOrderId: string, dto: UpdateTransferOrderDetailsRequest): Observable<InventoryOrder> {
+  updateTransferOrderDetails(
+    inventoryOrderId: string,
+    dto: UpdateTransferOrderDetailsRequest
+  ): Observable<InventoryOrder> {
     return this.http.put<InventoryOrder>(`transfer-orders/${inventoryOrderId}`, dto);
   }
 
-  updateTransferOrderItems(inventoryOrderId: string, dto: UpdateTransferOrderItemsRequest): Observable<InventoryOrder> {
+  updateTransferOrderItems(
+    inventoryOrderId: string,
+    dto: UpdateTransferOrderItemsRequest
+  ): Observable<InventoryOrder> {
     return this.http.patch<InventoryOrder>(`transfer-orders/${inventoryOrderId}/items`, dto);
+  }
+
+  confirmReturnOrder(inventoryOrderId: string, dto: Record<string, unknown>): Observable<void> {
+    return this.http.post<void>(`return-orders/${inventoryOrderId}/confirm`, dto);
   }
 }

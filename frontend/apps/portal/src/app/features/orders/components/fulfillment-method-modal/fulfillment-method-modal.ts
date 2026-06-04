@@ -23,14 +23,17 @@ import { InputIconModule } from 'primeng/inputicon';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { TagModule } from 'primeng/tag';
-import { OrdersFulfillmentApiService, WarehouseWithStock, PortalAddress } from '../../services/orders-fulfillment-api';
+import {
+  OrdersFulfillmentApiService,
+  WarehouseWithStock,
+  PortalAddress,
+} from '../../services/orders-fulfillment-api';
 import { WarehouseStock, WarehouseItemStatus } from '@pentacore/models';
 import { DividerModule } from 'primeng/divider';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
-
 
 export type FulfillmentMethod = 'pickup' | 'delivery';
 
@@ -68,8 +71,15 @@ export interface FulfillmentSelection {
 export class FulfillmentMethodModal implements OnChanges {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
-  @Input() items: { variationId: number; qty: number | null; description?: string; supply?: string }[] = [];
-  customAddress = input<{ addressLine: string; cityMunicipality: string; province: string } | null>(null);
+  @Input() items: {
+    variationId: number;
+    qty: number | null;
+    description?: string;
+    supply?: string;
+  }[] = [];
+  customAddress = input<{ addressLine: string; cityMunicipality: string; province: string } | null>(
+    null
+  );
   @Input() customerId?: string | null;
   @Input() defaultWarehouseId: string | null = null;
   @Output() selectionApplied = new EventEmitter<FulfillmentSelection>();
@@ -86,11 +96,11 @@ export class FulfillmentMethodModal implements OnChanges {
 
   fulfillmentOptions = [
     { label: 'Warehouse Pickup', value: 'pickup', icon: 'pi pi-building' },
-    { label: 'Company Delivery', value: 'delivery', icon: 'pi pi-truck' }
+    { label: 'Company Delivery', value: 'delivery', icon: 'pi pi-truck' },
   ];
 
   warehouses = signal<WarehouseWithStock[]>([]);
-  
+
   addresses = signal<PortalAddress[]>([]);
 
   displayAddresses = computed(() => {
@@ -100,11 +110,11 @@ export class FulfillmentMethodModal implements OnChanges {
       const { addressLine, cityMunicipality, province } = formVal;
       if (addressLine || cityMunicipality || province) {
         list.unshift({
-          id: -1 as unknown as PortalAddress["id"],
+          id: -1 as unknown as PortalAddress['id'],
           addressLine: addressLine || '',
           cityMunicipality: cityMunicipality || '',
           province: province || '',
-          isTemporary: true
+          isTemporary: true,
         } as unknown as PortalAddress & { isTemporary?: boolean });
       }
     }
@@ -115,13 +125,12 @@ export class FulfillmentMethodModal implements OnChanges {
     const query = this.searchQuery().toLowerCase();
     const list = this.warehouses();
     if (!query) return list;
-    return list.filter(w => 
-      w.name.toLowerCase().includes(query) || 
-      w.address?.cityMunicipality?.toLowerCase().includes(query)
+    return list.filter(
+      w =>
+        w.name.toLowerCase().includes(query) ||
+        w.address?.cityMunicipality?.toLowerCase().includes(query)
     );
   });
-
-
 
   ngOnChanges(changes: SimpleChanges): void {
     // Reload all data every time the modal opens.
@@ -141,16 +150,16 @@ export class FulfillmentMethodModal implements OnChanges {
     const variationIds = (this.items || []).map(item => item.variationId);
 
     this.fulfillmentApi.getWarehousesWithStock(variationIds).subscribe({
-      next: (res) => {
+      next: res => {
         this.warehouses.set(res);
         this.loading.set(false);
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('[FulfillmentMethodModal] Failed to load warehouses:', err);
         this.errorMessage.set(err.error?.message || err.message || 'Failed to load warehouses');
         this.loading.set(false);
-      }
+      },
     });
   }
 
@@ -159,29 +168,31 @@ export class FulfillmentMethodModal implements OnChanges {
     this.errorMessage.set(null);
 
     if (!this.customerId) {
-        this.addresses.set([]);
-        this.loading.set(false);
-        this.cdr.detectChanges();
-        return;
+      this.addresses.set([]);
+      this.loading.set(false);
+      this.cdr.detectChanges();
+      return;
     }
 
     this.fulfillmentApi.getDeliveryAddresses(this.customerId).subscribe({
-      next: (res) => {
+      next: res => {
         this.addresses.set(res);
         this.loading.set(false);
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('[FulfillmentMethodModal] Failed to load addresses:', err);
         if (err.status === 404) {
           this.addresses.set([]);
           this.errorMessage.set(null);
         } else {
-          this.errorMessage.set(err.error?.message || err.message || 'Failed to load shipping addresses');
+          this.errorMessage.set(
+            err.error?.message || err.message || 'Failed to load shipping addresses'
+          );
         }
         this.loading.set(false);
         this.cdr.detectChanges();
-      }
+      },
     });
   }
 
@@ -208,7 +219,12 @@ export class FulfillmentMethodModal implements OnChanges {
       label = warehouse?.name || '';
     } else {
       const addr = this.displayAddresses().find(a => a.id.toString() === id);
-      label = addr ? `${addr.addressLine}, ${addr.cityMunicipality}, ${addr.province}`.replace(/(^[,\s]+)|([,\s]+$)/g, '') : '';
+      label = addr
+        ? `${addr.addressLine}, ${addr.cityMunicipality}, ${addr.province}`.replace(
+            /(^[,\s]+)|([,\s]+$)/g,
+            ''
+          )
+        : '';
     }
 
     this.selectionApplied.emit({
@@ -240,20 +256,20 @@ export class FulfillmentMethodModal implements OnChanges {
   // Real stock status derivation
   getStockStatus(warehouse: WarehouseWithStock) {
     if (this.items.length === 0) {
-      return { 
-        label: 'Items Not Selected', 
-        severity: 'secondary' as const, 
+      return {
+        label: 'Items Not Selected',
+        severity: 'secondary' as const,
         color: '#64748b',
-        bg: '#f1f5f9'
+        bg: '#f1f5f9',
       };
     }
 
     if (!warehouse.isActive) {
-      return { 
-        label: 'Closed / Inactive', 
-        severity: 'danger' as const, 
+      return {
+        label: 'Closed / Inactive',
+        severity: 'danger' as const,
         color: '#ef4444',
-        bg: '#fef2f2'
+        bg: '#fef2f2',
       };
     }
 
@@ -263,9 +279,11 @@ export class FulfillmentMethodModal implements OnChanges {
     let hasOutOfStock = false;
 
     (this.items || []).forEach(item => {
-      const stock = warehouse.stockItems.find(s => Number(s.variationId) === Number(item.variationId));
+      const stock = warehouse.stockItems.find(
+        s => Number(s.variationId) === Number(item.variationId)
+      );
       const requested = item.qty || 0;
-      
+
       // No stock record at all → item was never assigned to this warehouse
       if (!stock || !stock.isActive) {
         fullyStocked = false;
@@ -284,46 +302,48 @@ export class FulfillmentMethodModal implements OnChanges {
     });
 
     if (fullyStocked) {
-      return { 
-        label: 'Ready for Pickup', 
-        severity: 'success' as const, 
+      return {
+        label: 'Ready for Pickup',
+        severity: 'success' as const,
         color: '#22c55e',
-        bg: '#f0fdf4'
+        bg: '#f0fdf4',
       };
     } else if (!hasAnyAvailable && !hasNotCarried && hasOutOfStock) {
-      return { 
-        label: 'Backorder Required', 
-        severity: 'warn' as const, 
+      return {
+        label: 'Backorder Required',
+        severity: 'warn' as const,
         color: '#eab308',
-        bg: '#fefce8'
+        bg: '#fefce8',
       };
     } else if (hasNotCarried && !hasOutOfStock && !hasAnyAvailable) {
-      return { 
-        label: 'Unavailable', 
-        severity: 'danger' as const, 
+      return {
+        label: 'Unavailable',
+        severity: 'danger' as const,
         color: '#ef4444',
-        bg: '#fef2f2'
+        bg: '#fef2f2',
       };
     } else if (hasNotCarried) {
-      return { 
-        label: 'Items Not Available Here', 
-        severity: 'restricted' as const, 
+      return {
+        label: 'Items Not Available Here',
+        severity: 'restricted' as const,
         color: '#c2410c',
-        bg: '#fff7ed'
+        bg: '#fff7ed',
       };
     } else {
-      return { 
-        label: 'Partial Stock', 
-        severity: 'warn' as const, 
+      return {
+        label: 'Partial Stock',
+        severity: 'warn' as const,
         color: '#eab308',
-        bg: '#fefce8'
+        bg: '#fefce8',
       };
     }
   }
 
   getStockItems(warehouse: WarehouseWithStock) {
     return (this.items || []).map(item => {
-      const stock = warehouse.stockItems.find(s => Number(s.variationId) === Number(item.variationId));
+      const stock = warehouse.stockItems.find(
+        s => Number(s.variationId) === Number(item.variationId)
+      );
       const requestedQty = item.qty || 0;
 
       // No stock record or deactivated → not carried at this warehouse at all
@@ -337,9 +357,10 @@ export class FulfillmentMethodModal implements OnChanges {
       }
 
       const available = this.getAvailableStock(stock, item);
-      const itemStatus = available >= requestedQty
-        ? WarehouseItemStatus.AVAILABLE
-        : WarehouseItemStatus.OUT_OF_STOCK;
+      const itemStatus =
+        available >= requestedQty
+          ? WarehouseItemStatus.AVAILABLE
+          : WarehouseItemStatus.OUT_OF_STOCK;
 
       return {
         name: item.description || `Item ${item.variationId}`,
@@ -350,7 +371,10 @@ export class FulfillmentMethodModal implements OnChanges {
     });
   }
 
-  private getAvailableStock(stock: WarehouseStock | undefined, item: { variationId: number; qty: number | null; supply?: string }): number {
+  private getAvailableStock(
+    stock: WarehouseStock | undefined,
+    item: { variationId: number; qty: number | null; supply?: string }
+  ): number {
     if (!stock) return 0;
 
     if (item.supply === 'damaged') {

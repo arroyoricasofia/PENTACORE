@@ -23,7 +23,7 @@
   border-bottom: 2px solid var(--p-grey-100);
   margin-bottom: 1.25rem;
   padding-right: 1.5rem; /* Indent the dropdown slightly from the far right edge */
-  
+
   .headerControls {
     display: flex;
     align-items: center;
@@ -65,7 +65,9 @@
     text-decoration: none;
     border-bottom: 2px solid transparent;
     margin-bottom: -2px;
-    transition: color 0.15s, border-color 0.15s;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
     white-space: nowrap;
 
     &:hover {

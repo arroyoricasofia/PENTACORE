@@ -12,32 +12,35 @@ import { ProductApiService } from '../../../products/services/product-api';
 
 // Mock Canvas getContext
 if (typeof HTMLCanvasElement !== 'undefined') {
-  HTMLCanvasElement.prototype.getContext = vi.fn().mockImplementation(() => ({
-    fillRect: vi.fn(),
-    clearRect: vi.fn(),
-    getImageData: vi.fn(),
-    putImageData: vi.fn(),
-    createImageData: vi.fn(),
-    setTransform: vi.fn(),
-    drawImage: vi.fn(),
-    save: vi.fn(),
-    fillText: vi.fn(),
-    restore: vi.fn(),
-    beginPath: vi.fn(),
-    moveTo: vi.fn(),
-    lineTo: vi.fn(),
-    closePath: vi.fn(),
-    stroke: vi.fn(),
-    translate: vi.fn(),
-    scale: vi.fn(),
-    rotate: vi.fn(),
-    arc: vi.fn(),
-    fill: vi.fn(),
-    measureText: vi.fn(() => ({ width: 0 })),
-    transform: vi.fn(),
-    rect: vi.fn(),
-    clip: vi.fn(),
-  } as unknown as CanvasRenderingContext2D));
+  HTMLCanvasElement.prototype.getContext = vi.fn().mockImplementation(
+    () =>
+      ({
+        fillRect: vi.fn(),
+        clearRect: vi.fn(),
+        getImageData: vi.fn(),
+        putImageData: vi.fn(),
+        createImageData: vi.fn(),
+        setTransform: vi.fn(),
+        drawImage: vi.fn(),
+        save: vi.fn(),
+        fillText: vi.fn(),
+        restore: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        closePath: vi.fn(),
+        stroke: vi.fn(),
+        translate: vi.fn(),
+        scale: vi.fn(),
+        rotate: vi.fn(),
+        arc: vi.fn(),
+        fill: vi.fn(),
+        measureText: vi.fn(() => ({ width: 0 })),
+        transform: vi.fn(),
+        rect: vi.fn(),
+        clip: vi.fn(),
+      }) as unknown as CanvasRenderingContext2D
+  );
 }
 
 describe('SalesPage', () => {
@@ -45,18 +48,22 @@ describe('SalesPage', () => {
   let fixture: ComponentFixture<SalesPage>;
 
   const salesApiMock = {
-    getSales: vi.fn().mockReturnValue(of({
-      summary: { totalSales: 0, averageOrderValue: 0, orderCount: 0, conversionRate: 0 },
-      stockoutRisk: [],
-      timeSeries: []
-    })),
+    getSales: vi.fn().mockReturnValue(
+      of({
+        summary: { totalSales: 0, averageOrderValue: 0, orderCount: 0, conversionRate: 0 },
+        stockoutRisk: [],
+        timeSeries: [],
+      })
+    ),
   };
 
   const productApiMock = {
-    getAll: vi.fn().mockReturnValue(of({
-      products: [],
-      meta: { total: 0, page: 1, lastPage: 1, perPage: 10 }
-    })),
+    getAll: vi.fn().mockReturnValue(
+      of({
+        products: [],
+        meta: { total: 0, page: 1, lastPage: 1, perPage: 10 },
+      })
+    ),
   };
 
   beforeEach(async () => {
@@ -66,7 +73,7 @@ describe('SalesPage', () => {
         { provide: SalesApiService, useValue: salesApiMock },
         { provide: ProductApiService, useValue: productApiMock },
         provideNoopAnimations(),
-        Title
+        Title,
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

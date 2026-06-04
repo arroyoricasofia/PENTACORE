@@ -9,13 +9,7 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { ShopApi } from '../services/shop-api';
 import { Product, Meta, ProductStatus, ProductType } from '@pentacore/models';
 import { ProductIndexParamsRaw } from '@pentacore/validators';
@@ -54,32 +48,37 @@ export const ProductsStore = signalStore(
   { providedIn: 'root' },
   withState<ProductsState>(initialState),
 
-  withComputed((store) => ({
-    apiParams: computed((): ProductIndexParamsRaw => ({
-      page: store.page() ?? 1,
-      query: store.query() || undefined,
-      category: store.category() ?? undefined,
-      sub_category: store.subCategory() ?? undefined,
-      page_size: store.pageSize() ?? 10,
-      status: store.status()?.length ? store.status() : undefined,
-    })),
+  withComputed(store => ({
+    apiParams: computed(
+      (): ProductIndexParamsRaw => ({
+        page: store.page() ?? 1,
+        query: store.query() || undefined,
+        category: store.category() ?? undefined,
+        sub_category: store.subCategory() ?? undefined,
+        page_size: store.pageSize() ?? 10,
+        status: store.status()?.length ? store.status() : undefined,
+      })
+    ),
 
     hasProducts: computed(() => store.products().length > 0),
     totalRecords: computed(() => store.meta()?.total ?? 0),
     // Treat null/undefined type as fast moving (in-stock, on-shelf items)
-    fastProducts: computed(() => store.products().filter(p => p.type == null || p.type === ProductType.FAST)),
+    fastProducts: computed(() =>
+      store.products().filter(p => p.type == null || p.type === ProductType.FAST)
+    ),
     slowProducts: computed(() => store.products().filter(p => p.type === ProductType.SLOW)),
   })),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     loadTrigger: computed(() => ({
-      params: store.apiParams()
+      params: store.apiParams(),
     })),
   })),
 
   withMethods((store, api = inject(ShopApi), injector = inject(Injector)) => ({
     setQuery: (query: string) => patchState(store, { query, page: 1 }),
-    setCategory: (category: string | null) => patchState(store, { category, subCategory: null, page: 1 }),
+    setCategory: (category: string | null) =>
+      patchState(store, { category, subCategory: null, page: 1 }),
     setSubCategory: (subCategory: string | null) => patchState(store, { subCategory, page: 1 }),
     setPage: (page: number) => patchState(store, { page }),
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
@@ -100,7 +99,7 @@ export const ProductsStore = signalStore(
         switchMap(({ params }) =>
           api.getAll(params).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 const products = store.isAppending()
                   ? [...store.products(), ...(response.products ?? [])]
                   : (response.products ?? []);
@@ -114,9 +113,13 @@ export const ProductsStore = signalStore(
                   error: null,
                 });
               },
-              error: (err) => {
+              error: err => {
                 console.error('[ProductsStore] API error:', err);
-                patchState(store, { loading: false, initialized: true, error: 'Failed to load products. Please try again.' });
+                patchState(store, {
+                  loading: false,
+                  initialized: true,
+                  error: 'Failed to load products. Please try again.',
+                });
               },
             })
           )
@@ -128,6 +131,6 @@ export const ProductsStore = signalStore(
   withHooks({
     onInit(store) {
       store.load(store.loadTrigger);
-    }
+    },
   })
 );

@@ -55,7 +55,9 @@
           <i class="pi pi-clock banner-icon"></i>
           <div>
             <strong>Awaiting Payment</strong>
-            <span>Your order is waiting for payment. Use the code or link below to complete it.</span>
+            <span
+              >Your order is waiting for payment. Use the code or link below to complete it.</span
+            >
           </div>
         </div>
 
@@ -67,7 +69,9 @@
               class="payment-code-display"
               role="region"
               aria-label="Payment code"
-            >{{ paymentCode }}</div>
+            >
+              {{ paymentCode }}
+            </div>
             <div class="payment-code-actions">
               <p-button
                 label="Copy Code"
@@ -118,7 +122,10 @@
           <i class="pi pi-check-circle banner-icon"></i>
           <div>
             <strong>For Payment Approval</strong>
-            <span>We've received your payment. Please wait while our staff verifies and approves it.</span>
+            <span
+              >We've received your payment. Please wait while our staff verifies and approves
+              it.</span
+            >
           </div>
         </div>
       </div>
@@ -144,7 +151,10 @@
           <i class="pi pi-hourglass banner-icon"></i>
           <div>
             <strong>Partially Ready for Pickup</strong>
-            <span>Some items are ready. The rest are being prepared — we'll notify you when everything is set.</span>
+            <span
+              >Some items are ready. The rest are being prepared — we'll notify you when everything
+              is set.</span
+            >
           </div>
         </div>
       </div>
@@ -170,7 +180,7 @@
           <i class="pi pi-map-marker banner-icon"></i>
           <div>
             <strong>Ready for Pickup</strong>
-            <span>Your order is ready at the warehouse. Please bring a valid ID when collecting.</span>
+            <span>Your order is ready at the warehouse.</span>
           </div>
         </div>
       </div>
@@ -209,7 +219,10 @@
           <i class="pi pi-exclamation-triangle banner-icon"></i>
           <div>
             <strong>Delivery Failed</strong>
-            <span>We were unable to deliver your order. Please contact support to arrange a re-delivery or pickup.</span>
+            <span
+              >We were unable to deliver your order. Please contact support to arrange a re-delivery
+              or pickup.</span
+            >
           </div>
         </div>
       </div>
@@ -222,7 +235,10 @@
           <i class="pi pi-check-circle banner-icon"></i>
           <div>
             <strong>Delivered</strong>
-            <span>Your order has been delivered! Please confirm receipt below if everything is in order.</span>
+            <span
+              >Your order has been delivered! Please confirm receipt below if everything is in
+              order.</span
+            >
           </div>
         </div>
       </div>
@@ -248,7 +264,9 @@
           <i class="pi pi-exclamation-circle banner-icon"></i>
           <div>
             <strong>Partially Completed</strong>
-            <span>Some items in this order have been completed. Others are still being processed.</span>
+            <span
+              >Some items in this order have been completed. Others are still being processed.</span
+            >
           </div>
         </div>
       </div>
@@ -261,7 +279,9 @@
           <i class="pi pi-clock banner-icon"></i>
           <div>
             <strong>Cancellation Requested</strong>
-            <span>Your cancellation request has been submitted. Our staff will review it shortly.</span>
+            <span
+              >Your cancellation request has been submitted. Our staff will review it shortly.</span
+            >
           </div>
         </div>
       </div>
@@ -274,7 +294,10 @@
           <i class="pi pi-times-circle banner-icon"></i>
           <div>
             <strong>Order Cancelled</strong>
-            <span>This order has been cancelled. Any payments made will be refunded according to our policy.</span>
+            <span
+              >This order has been cancelled. Any payments made will be refunded according to our
+              policy.</span
+            >
           </div>
         </div>
       </div>
@@ -287,7 +310,9 @@
           <i class="pi pi-replay banner-icon"></i>
           <div>
             <strong>Return In Progress</strong>
-            <span>A return request has been submitted for this order. Our team is reviewing it.</span>
+            <span
+              >A return request has been submitted for this order. Our team is reviewing it.</span
+            >
           </div>
         </div>
       </div>
@@ -335,7 +360,7 @@
             <div class="product-header">
               <h2>{{ item.variation?.product?.name || 'Unknown Product' }}</h2>
               <span class="price">{{
-                (item.variation?.price || 0) | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+                item.variation?.price || 0 | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
               }}</span>
             </div>
 
@@ -387,9 +412,9 @@
         <p class="customer-name">{{ order.customer?.name || 'N/A' }}</p>
         <p>{{ order.customerEmail }}</p>
         <p>{{ order.customerPhone }}</p>
-        <div class="shipping-info" style="margin-top: 1rem;">
-          <h4 style="margin: 0; font-size: 0.9rem; color: var(--p-grey-600);">Shipping Address</h4>
-          <p style="margin: 0.2rem 0; font-size: 0.875rem;">{{ order.shippingAddress }}</p>
+        <div class="shipping-info" style="margin-top: 1rem">
+          <h4 style="margin: 0; font-size: 0.9rem; color: var(--p-grey-600)">Shipping Address</h4>
+          <p style="margin: 0.2rem 0; font-size: 0.875rem">{{ order.shippingAddress }}</p>
         </div>
       </div>
 
@@ -403,8 +428,20 @@
 
         <hr class="divider" />
 
+        @if (showPreReceiptCancel) {
+          <div class="refund-action" style="margin-bottom: 0.5rem">
+            <p-button
+              label="Cancel Order"
+              [link]="true"
+              severity="danger"
+              (click)="onRequestRefund()"
+              class="p-0"
+            />
+          </div>
+        }
+
         @if (showRefundReturn) {
-          <div class="refund-action" style="margin-bottom: 0.5rem;">
+          <div class="refund-action" style="margin-bottom: 0.5rem">
             <p-button
               label="Request Refund / Return"
               [link]="true"

@@ -121,7 +121,7 @@ $md: 768px;
     overflow-x: auto;
     padding-bottom: 0.5rem;
     -webkit-overflow-scrolling: touch;
-    
+
     // Hide scrollbar but allow scrolling
     &::-webkit-scrollbar {
       display: none;
@@ -186,8 +186,9 @@ $md: 768px;
 
   @media (max-width: $md) {
     justify-content: space-between;
-    
-    .suppliersBtn, .addNewBtn {
+
+    .suppliersBtn,
+    .addNewBtn {
       flex: 1;
       :deep(.p-button) {
         width: 100%;

@@ -26,8 +26,8 @@ describe('CouponsPage', () => {
         { provide: CouponApiService, useValue: couponApiMock },
         Title,
         ChangeDetectorRef,
-        ConfirmationService
-      ]
+        ConfirmationService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CouponsPage);

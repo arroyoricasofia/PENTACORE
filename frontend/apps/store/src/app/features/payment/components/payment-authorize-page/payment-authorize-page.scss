@@ -1,0 +1,206 @@
+:host {
+  display: block;
+}
+
+.auth-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem 4rem;
+  min-height: 60vh;
+}
+
+/* ─── Auth Card ───────────────────────────────────────────────────────────── */
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--p-white-50);
+  border: 1.5px solid var(--p-blue-100);
+  border-radius: var(--p-border-radius-xl);
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+}
+
+.back-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--p-blue-500);
+  text-decoration: none;
+  margin-bottom: 1.5rem;
+  transition: color 0.15s;
+
+  &:hover {
+    color: var(--p-blue-700, #1d4ed8);
+  }
+}
+
+.auth-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--p-blue-100), var(--p-blue-200));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+
+  i {
+    font-size: 1.75rem;
+    color: var(--p-blue-600, #2563eb);
+  }
+}
+
+.auth-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--p-black-50);
+  margin: 0 0 0.5rem;
+  text-align: center;
+}
+
+.auth-subtitle {
+  font-size: 0.88rem;
+  color: var(--p-grey-500);
+  text-align: center;
+  line-height: 1.55;
+  margin: 0 0 1.75rem;
+}
+
+/* ─── OTP Input ───────────────────────────────────────────────────────────── */
+.otp-field {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+}
+
+.otp-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--p-black-50);
+}
+
+.otp-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-align: center;
+  border: 2px solid var(--p-blue-300);
+  border-radius: var(--p-border-radius-lg);
+  outline: none;
+  background: var(--p-white-50);
+  color: var(--p-black-50);
+  box-sizing: border-box;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:focus {
+    border-color: var(--p-blue-500);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  }
+
+  &::placeholder {
+    letter-spacing: normal;
+    color: var(--p-grey-300);
+    font-weight: 400;
+    font-size: 1rem;
+  }
+}
+
+/* ─── Primary Button ──────────────────────────────────────────────────────── */
+.btn-primary {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  background: var(--p-yellow-200);
+  color: var(--p-purple-200);
+  border: none;
+  border-radius: var(--p-border-radius-xl);
+  font-weight: 800;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+  margin-bottom: 1.25rem;
+
+  &:hover:not(:disabled) {
+    background: var(--p-yellow-100);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+}
+
+.otp-hint {
+  font-size: 0.78rem;
+  color: var(--p-grey-400);
+  text-align: center;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ─── Success Panel ───────────────────────────────────────────────────────── */
+.success-panel {
+  width: 100%;
+  max-width: 440px;
+  background: var(--p-white-50);
+  border: 1.5px solid #d1fae5;
+  border-radius: var(--p-border-radius-xl);
+  padding: 2.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+}
+
+.success-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+
+  i {
+    font-size: 2rem;
+    color: #065f46;
+  }
+}
+
+.success-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--p-black-50);
+  margin: 0 0 0.6rem;
+}
+
+.success-body {
+  font-size: 0.9rem;
+  color: var(--p-grey-500);
+  line-height: 1.55;
+  margin: 0 0 1.75rem;
+}

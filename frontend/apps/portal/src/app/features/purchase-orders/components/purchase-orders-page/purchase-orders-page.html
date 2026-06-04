@@ -20,10 +20,7 @@
           placeholder="Search Requisitions"
           [fluid]="true"
         />
-        <p-inputgroup-addon
-          class="clearAddon"
-          [style.display]="searchQuery ? 'flex' : 'none'"
-        >
+        <p-inputgroup-addon class="clearAddon" [style.display]="searchQuery ? 'flex' : 'none'">
           <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" size="small" />
         </p-inputgroup-addon>
       </p-inputgroup>
@@ -96,7 +93,7 @@
     @if (!paginatedOrders || paginatedOrders.length === 0) {
       <div class="emptyState">
         <i class="pi pi-inbox emptyIcon"></i>
-        <p>No purchase requisitions found.</p>
+        <p>No purchase orders found.</p>
       </div>
     }
 
@@ -122,7 +119,10 @@
 
         <!-- Actions -->
         <div class="orderActions">
-          @if (order.status === RequisitionStatus.PENDING && authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
+          @if (
+            order.status === RequisitionStatus.PENDING &&
+            authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)
+          ) {
             <p-button
               label="Review"
               severity="primary"

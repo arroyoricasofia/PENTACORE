@@ -1,11 +1,18 @@
 import { CronJob } from 'cron'
+import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import CustomerOrder from '#models/customer_order'
 import OrderStatusHistory from '#models/order_status_history'
 import CustomerCoupon from '#models/customer_coupon'
 import db from '@adonisjs/lucid/services/db'
-import { CustomerOrderStatus, PaymentMethodType } from '@pentacore/models'
+import {
+  CustomerOrderStatus,
+  PaymentMethodType,
+  PaymentApprovalStatus,
+  PaymentApprovalType,
+} from '@pentacore/models'
 import CartItem from '#models/cart_item'
+import PaymentApproval from '#models/payment_approval'
 
 const taskLogger = logger.use('app')
 
@@ -117,6 +124,40 @@ export default class ExpirePendingPaymentOrdersTask {
           'ExpirePendingPaymentOrdersTask: failed to expire order'
         )
       }
+    }
+
+    // Expire stale WALLET_CASH_IN payment approvals
+    try {
+      const pendingTopUpCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000) // 24 hours ago
+
+      const staleTopUps = await PaymentApproval.query()
+        .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
+        .where('status', PaymentApprovalStatus.PENDING)
+        .where('createdAt', '<', pendingTopUpCutoff)
+
+      if (staleTopUps.length > 0) {
+        taskLogger.info(
+          { count: staleTopUps.length },
+          'ExpirePendingPaymentOrdersTask: found stale wallet top-ups to expire'
+        )
+
+        for (const approval of staleTopUps) {
+          approval.status = PaymentApprovalStatus.REJECTED
+          approval.decisionNote = 'Auto-expired: Payment not completed within 24 hours'
+          approval.decidedAt = DateTime.now()
+          await approval.save()
+
+          taskLogger.info(
+            { approvalId: approval.id, userId: approval.requestedByUserId },
+            'ExpirePendingPaymentOrdersTask: wallet top-up auto-expired'
+          )
+        }
+      }
+    } catch (err) {
+      taskLogger.error(
+        { err },
+        'ExpirePendingPaymentOrdersTask: failed to expire stale wallet top-ups'
+      )
     }
 
     taskLogger.info('ExpirePendingPaymentOrdersTask: run complete')

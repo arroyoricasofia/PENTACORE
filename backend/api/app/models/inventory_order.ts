@@ -17,6 +17,7 @@ import PurchaseOrder from '#models/purchase_order'
 import TransferOrder from '#models/transfer_order'
 import InventoryOrderItem from '#models/inventory_order_item'
 import Warehouse from '#models/warehouse'
+import RefundRequest from '#models/refund_request'
 
 export default class InventoryOrder extends BaseModel {
   @column({ isPrimary: true })
@@ -71,6 +72,9 @@ export default class InventoryOrder extends BaseModel {
 
   @belongsTo(() => Warehouse)
   declare warehouse: BelongsTo<typeof Warehouse>
+
+  @hasOne(() => RefundRequest, { foreignKey: 'returnOrderId' })
+  declare refundRequest: HasOne<typeof RefundRequest>
 
   @manyToMany(() => Variation, {
     pivotTable: 'inventory_order_items',

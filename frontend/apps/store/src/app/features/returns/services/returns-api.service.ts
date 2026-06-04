@@ -37,7 +37,6 @@ export class ReturnsApiService {
   }
 
   cancelReturn(id: number): Observable<void> {
-
     return this.http.delete<void>(`${this.endpoint}/${id}`);
   }
 }

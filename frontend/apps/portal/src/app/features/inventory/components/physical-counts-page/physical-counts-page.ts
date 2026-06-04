@@ -119,9 +119,7 @@ export class PhysicalCountsPage implements OnInit {
   onStockSearch(event: AutoCompleteCompleteEvent): void {
     const query = event.query.toLowerCase();
     this.stockSearchSuggestions = [
-      ...new Set(
-        this.stockCount.filter((s) => s.sku.toLowerCase().includes(query)).map((s) => s.sku),
-      ),
+      ...new Set(this.stockCount.filter(s => s.sku.toLowerCase().includes(query)).map(s => s.sku)),
     ];
     this.applyStockSearch();
   }
@@ -129,7 +127,7 @@ export class PhysicalCountsPage implements OnInit {
   applyStockSearch(): void {
     const q = this.stockSearchQuery.toLowerCase();
     this.filteredStockCount = q
-      ? this.stockCount.filter((s) => s.sku.toLowerCase().includes(q))
+      ? this.stockCount.filter(s => s.sku.toLowerCase().includes(q))
       : [...this.stockCount];
   }
 
@@ -215,7 +213,7 @@ export class PhysicalCountsPage implements OnInit {
   }
 
   validateAllCounts(): void {
-    this.stockCount.forEach((count) => {
+    this.stockCount.forEach(count => {
       count.openingLocked = true;
       count.closingLocked = true;
     });

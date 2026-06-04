@@ -2,12 +2,7 @@ import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import {
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -74,7 +69,7 @@ export class EditSuppliersPage implements OnInit {
       }),
     });
 
-    this.supplierForm.get('address')?.valueChanges.subscribe((addr) => {
+    this.supplierForm.get('address')?.valueChanges.subscribe(addr => {
       const hasValue = addr.country || addr.city || addr.province || addr.addressLine;
       const addrGroup = this.supplierForm.get('address') as FormGroup;
 
@@ -107,7 +102,7 @@ export class EditSuppliersPage implements OnInit {
 
   private loadSupplier(id: string): void {
     this.supplierApi.get(id).subscribe({
-      next: (supplier) => {
+      next: supplier => {
         this.supplierForm.patchValue({
           name: supplier.name,
           phone: supplier.phoneNumber ?? '',
@@ -149,7 +144,7 @@ export class EditSuppliersPage implements OnInit {
         addressGroup.get('province')?.enable();
 
         const matchedProvince = address.province
-          ? provinces.find((p) => p.name === address.province)
+          ? provinces.find(p => p.name === address.province)
           : undefined;
         if (matchedProvince) {
           addressGroup.patchValue({ province: matchedProvince.code });
@@ -161,7 +156,7 @@ export class EditSuppliersPage implements OnInit {
               addressGroup.get('city')?.enable();
 
               const matchedCity = address.cityMunicipality
-                ? cities.find((c) => c.name === address.cityMunicipality)
+                ? cities.find(c => c.name === address.cityMunicipality)
                 : undefined;
               if (matchedCity) {
                 addressGroup.patchValue({ city: matchedCity.name });
@@ -241,8 +236,8 @@ export class EditSuppliersPage implements OnInit {
 
     const addr = formValue.address;
     if (addr && addr.country && addr.city && addr.province && addr.addressLine) {
-      const selectedCity = this.cities.find((c) => c.name === addr.city);
-      const selectedProvince = this.provinces.find((p) => p.code === addr.province);
+      const selectedCity = this.cities.find(c => c.name === addr.city);
+      const selectedProvince = this.provinces.find(p => p.code === addr.province);
       payload.address = {
         userId: this.authService.currentUser()?.id ?? '',
         countryId: addr.country,

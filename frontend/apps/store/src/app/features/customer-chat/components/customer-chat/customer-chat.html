@@ -1,9 +1,5 @@
 @if (!isOpen) {
-  <button
-    class="chat-fab"
-    (click)="toggleChat()"
-    aria-label="Open chat"
-  >
+  <button class="chat-fab" (click)="toggleChat()" aria-label="Open chat">
     <i class="pi pi-comment"></i>
     @if (unreadCount > 0) {
       <span class="chat-badge">{{ unreadCount }}</span>
@@ -15,11 +11,7 @@
   <div class="chat-window" role="dialog" aria-label="PentaCore Support Chat">
     <header class="chat-header">
       <strong>PentaCore Support</strong>
-      <button
-        class="chat-close"
-        (click)="closeChat()"
-        aria-label="Close chat"
-      >
+      <button class="chat-close" (click)="closeChat()" aria-label="Close chat">
         <i class="pi pi-times"></i>
       </button>
     </header>
@@ -27,10 +19,7 @@
     <div class="chat-body" #chatBody>
       @if (isLoading) {
         <div class="chat-loading">
-          <p-progressSpinner
-            strokeWidth="3"
-            [style]="{ width: '2rem', height: '2rem' }"
-          />
+          <p-progressSpinner strokeWidth="3" [style]="{ width: '2rem', height: '2rem' }" />
         </div>
       } @else {
         @if (isBlocked) {
@@ -110,33 +99,28 @@
     <!-- Composer -->
     @if (!isBlocked) {
       <footer class="chat-composer">
-      <label class="file-btn" aria-label="Attach file">
-        <i class="pi pi-paperclip"></i>
+        <label class="file-btn" aria-label="Attach file">
+          <i class="pi pi-paperclip"></i>
+          <input type="file" multiple (change)="onFileSelect($event)" hidden />
+        </label>
+
         <input
-          type="file"
-          multiple
-          (change)="onFileSelect($event)"
-          hidden
+          type="text"
+          class="chat-input"
+          placeholder="Type a message..."
+          [(ngModel)]="newMessage"
+          (keydown.enter)="sendMessage()"
+          [disabled]="isSending"
         />
-      </label>
 
-      <input
-        type="text"
-        class="chat-input"
-        placeholder="Type a message..."
-        [(ngModel)]="newMessage"
-        (keydown.enter)="sendMessage()"
-        [disabled]="isSending"
-      />
-
-      <button
-        class="send-btn"
-        (click)="sendMessage()"
-        [disabled]="isSending || (!newMessage.trim() && selectedFiles.length === 0)"
-        aria-label="Send message"
-      >
-        <i class="pi pi-send"></i>
-      </button>
+        <button
+          class="send-btn"
+          (click)="sendMessage()"
+          [disabled]="isSending || (!newMessage.trim() && selectedFiles.length === 0)"
+          aria-label="Send message"
+        >
+          <i class="pi pi-send"></i>
+        </button>
       </footer>
     }
 
@@ -146,7 +130,12 @@
         @for (file of selectedFiles; track file.name; let i = $index) {
           <span class="file-chip">
             {{ file.name }}
-            <button type="button" class="remove-file-btn" (click)="removeFile(i)" aria-label="Remove file">
+            <button
+              type="button"
+              class="remove-file-btn"
+              (click)="removeFile(i)"
+              aria-label="Remove file"
+            >
               <i class="pi pi-times"></i>
             </button>
           </span>

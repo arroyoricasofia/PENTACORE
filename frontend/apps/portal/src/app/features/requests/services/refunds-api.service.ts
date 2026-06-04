@@ -10,11 +10,12 @@ export interface ConfirmReturnItem {
 }
 
 export interface ConfirmReturnPayload {
+  warehouseId?: string;
   items: ConfirmReturnItem[];
 }
 
 export interface ConfirmPayoutPayload {
-  payoutMethod: 'wallet' | 'xendit';
+  payoutMethod: 'wallet' | 'xendit' | 'manual';
   payoutNote?: string;
 }
 
@@ -36,7 +37,7 @@ export class RefundsApiService {
     return this.http
       .get<{ meta: Meta; data: RefundRequest[] }>(this.base, { params: httpParams })
       .pipe(
-        map((res) => ({
+        map(res => ({
           refunds: res?.data || [],
           meta: res?.meta,
         }))
@@ -44,41 +45,43 @@ export class RefundsApiService {
   }
 
   get(id: number): Observable<{ data: RefundRequest }> {
-    return this.http.get<RefundRequest>(`${this.base}/${id}`).pipe(
-      map((res) => ({ data: res }))
-    );
+    return this.http.get<RefundRequest>(`${this.base}/${id}`).pipe(map(res => ({ data: res })));
+  }
+
+  create(payload: unknown): Observable<{ data: RefundRequest }> {
+    return this.http.post<RefundRequest>(this.base, payload).pipe(map(res => ({ data: res })));
   }
 
   approve(
     id: number,
-    data: { refundMethod?: string; totalRefund?: number },
+    data: { refundMethod?: string; totalRefund?: number }
   ): Observable<{ data: RefundRequest }> {
-    return this.http.patch<RefundRequest>(`${this.base}/${id}/approve`, data).pipe(
-      map((res) => ({ data: res }))
-    );
+    return this.http
+      .patch<RefundRequest>(`${this.base}/${id}/approve`, data)
+      .pipe(map(res => ({ data: res })));
   }
 
   reject(id: number, data?: { reason?: string }): Observable<{ data: RefundRequest }> {
-    return this.http.patch<RefundRequest>(`${this.base}/${id}/reject`, data ?? {}).pipe(
-      map((res) => ({ data: res }))
-    );
+    return this.http
+      .patch<RefundRequest>(`${this.base}/${id}/reject`, data ?? {})
+      .pipe(map(res => ({ data: res })));
   }
 
   confirmReturn(id: number, payload: ConfirmReturnPayload): Observable<{ data: RefundRequest }> {
-    return this.http.patch<RefundRequest>(`${this.base}/${id}/confirm-return`, payload).pipe(
-      map((res) => ({ data: res }))
-    );
+    return this.http
+      .patch<RefundRequest>(`${this.base}/${id}/confirm-return`, payload)
+      .pipe(map(res => ({ data: res })));
   }
 
   confirmPayout(id: number, payload: ConfirmPayoutPayload): Observable<{ data: RefundRequest }> {
-    return this.http.patch<RefundRequest>(`${this.base}/${id}/confirm-payout`, payload).pipe(
-      map((res) => ({ data: res }))
-    );
+    return this.http
+      .patch<RefundRequest>(`${this.base}/${id}/confirm-payout`, payload)
+      .pipe(map(res => ({ data: res })));
   }
 
   markAsUnderReview(id: number): Observable<{ data: RefundRequest }> {
-    return this.http.patch<RefundRequest>(`${this.base}/${id}/under-review`, {}).pipe(
-      map((res) => ({ data: res }))
-    );
+    return this.http
+      .patch<RefundRequest>(`${this.base}/${id}/under-review`, {})
+      .pipe(map(res => ({ data: res })));
   }
 }

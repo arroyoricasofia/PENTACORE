@@ -58,12 +58,12 @@ export class PaymentApprovalsPage implements OnInit {
   selectedStatus?: PaymentApprovalStatus;
   readonly PaymentApprovalStatus = PaymentApprovalStatus;
 
-  readonly typeOptions = Object.values(PaymentApprovalType).map((value) => ({
+  readonly typeOptions = Object.values(PaymentApprovalType).map(value => ({
     label: this.formatEnum(value),
     value,
   }));
 
-  readonly statusOptions = Object.values(PaymentApprovalStatus).map((value) => ({
+  readonly statusOptions = Object.values(PaymentApprovalStatus).map(value => ({
     label: this.formatEnum(value),
     value,
   }));
@@ -92,7 +92,7 @@ export class PaymentApprovalsPage implements OnInit {
         })
       )
       .subscribe({
-        next: (res) => {
+        next: res => {
           this.approvals = Array.isArray(res?.data) ? res.data : [];
           this.total = Number(res?.meta?.total ?? this.approvals.length);
           this.cdr.detectChanges();
@@ -123,7 +123,6 @@ export class PaymentApprovalsPage implements OnInit {
 
     this.load();
   }
-
 
   applyFilters() {
     this.first = 0;
@@ -169,7 +168,10 @@ export class PaymentApprovalsPage implements OnInit {
     }
   }
 
-  private decide(id: string, decision: PaymentApprovalStatus.APPROVED | PaymentApprovalStatus.REJECTED) {
+  private decide(
+    id: string,
+    decision: PaymentApprovalStatus.APPROVED | PaymentApprovalStatus.REJECTED
+  ) {
     this.loading = true;
     this.api
       .decide(id, { decision })
@@ -183,7 +185,8 @@ export class PaymentApprovalsPage implements OnInit {
         next: () => {
           this.messageService.add({
             severity: decision === PaymentApprovalStatus.APPROVED ? 'success' : 'warn',
-            summary: decision === PaymentApprovalStatus.APPROVED ? 'Payment Approved' : 'Payment Rejected',
+            summary:
+              decision === PaymentApprovalStatus.APPROVED ? 'Payment Approved' : 'Payment Rejected',
             detail:
               decision === PaymentApprovalStatus.APPROVED
                 ? 'The payment approval request was approved successfully.'
@@ -206,7 +209,7 @@ export class PaymentApprovalsPage implements OnInit {
   public formatEnum(value: string): string {
     return value
       .split('_')
-      .map((chunk) => chunk[0].toUpperCase() + chunk.slice(1))
+      .map(chunk => chunk[0].toUpperCase() + chunk.slice(1))
       .join(' ');
   }
 }

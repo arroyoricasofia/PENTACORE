@@ -1,7 +1,9 @@
 <div class="returns-container" [formGroup]="returnForm">
-  <h1>Return Request</h1>
+  <h1>{{ isPreReceipt ? 'Cancel Order' : 'Return Request' }}</h1>
 
-  <div class="policy-banner"><i class="pi pi-info-circle"></i> Return Policy</div>
+  @if (!isPreReceipt) {
+    <div class="policy-banner"><i class="pi pi-info-circle"></i> Return Policy</div>
+  }
 
   @if (loading) {
     <div class="loading-overlay">
@@ -29,7 +31,7 @@
   @if (!loading && order) {
     <div class="layout-grid">
       <main class="form-card">
-        <h2>Return Request Form</h2>
+        <h2>{{ isPreReceipt ? 'Cancellation Request Form' : 'Return Request Form' }}</h2>
 
         <section class="field">
           <fieldset>
@@ -58,7 +60,11 @@
         <section class="field">
           <p class="field-label">
             {{
-              currentType === 'Item Change' ? 'Products to be Changed' : 'Products to be Refunded'
+              currentType === 'Item Change'
+                ? 'Products to be Changed'
+                : isPreReceipt
+                  ? 'Products to be Cancelled & Refunded'
+                  : 'Products to be Refunded'
             }}
           </p>
           <div class="product-list-container">
@@ -66,10 +72,11 @@
               <div class="product-box">
                 <img
                   [src]="
-                    getImageUrl(item.variation?.image?.imageUrl ||
-                    item.variation?.product?.thumbnail?.imageUrl ||
-                    item.variation?.product?.images?.[0]?.imageUrl) ||
-                    'https://placehold.co/80x80?text=IMG'
+                    getImageUrl(
+                      item.variation?.image?.imageUrl ||
+                        item.variation?.product?.thumbnail?.imageUrl ||
+                        item.variation?.product?.images?.[0]?.imageUrl
+                    ) || 'https://placehold.co/80x80?text=IMG'
                   "
                   alt="product"
                   (error)="$any($event.target).src = 'https://placehold.co/80x80?text=IMG'"
@@ -90,15 +97,25 @@
         <section class="field">
           <p class="field-label">Refund Method <span class="required">*</span></p>
           <div class="refund-method-options">
-            <label class="method-card" [class.selected]="returnForm.get('refundMethod')?.value === 'xendit'">
-              <input type="radio" formControlName="refundMethod" value="xendit" hidden />
-              <i class="pi pi-credit-card method-icon"></i>
-              <div class="method-info">
-                <span class="method-title">Original Payment Method</span>
-                <span class="method-sub">Refunded via your original payment channel (e.g. GCash, Card)</span>
-              </div>
-            </label>
-            <label class="method-card" [class.selected]="returnForm.get('refundMethod')?.value === 'wallet'">
+            @if (order.paymentMethodType !== 'PENTACORE_WALLET') {
+              <label
+                class="method-card"
+                [class.selected]="returnForm.get('refundMethod')?.value === 'xendit'"
+              >
+                <input type="radio" formControlName="refundMethod" value="xendit" hidden />
+                <i class="pi pi-credit-card method-icon"></i>
+                <div class="method-info">
+                  <span class="method-title">Original Payment Method</span>
+                  <span class="method-sub"
+                    >Refunded via your original payment channel (e.g. GCash, Card)</span
+                  >
+                </div>
+              </label>
+            }
+            <label
+              class="method-card"
+              [class.selected]="returnForm.get('refundMethod')?.value === 'wallet'"
+            >
               <input type="radio" formControlName="refundMethod" value="wallet" hidden />
               <i class="pi pi-wallet method-icon"></i>
               <div class="method-info">
@@ -107,6 +124,7 @@
               </div>
             </label>
           </div>
+
           @if (returnForm.get('refundMethod')?.value === 'wallet') {
             <div class="method-notice">
               <i class="pi pi-info-circle"></i>
@@ -119,7 +137,7 @@
           <label for="reason">Reason for Request <span class="required">*</span></label>
           <select id="reason" formControlName="reason" class="themed-input">
             <option [ngValue]="null" disabled>Select a reason</option>
-            @for (r of reasons; track r.value) {
+            @for (r of reasonsList; track r.value) {
               <option [value]="r.value">{{ r.label }}</option>
             }
           </select>
@@ -142,7 +160,12 @@
               @for (img of uploadedImages; track img; let idx = $index) {
                 <div class="preview-card">
                   <img [src]="getImageUrl(img)" alt="preview" />
-                  <button type="button" class="btn-remove-img" (click)="removeImage(idx)" aria-label="Remove image">
+                  <button
+                    type="button"
+                    class="btn-remove-img"
+                    (click)="removeImage(idx)"
+                    aria-label="Remove image"
+                  >
                     <i class="pi pi-times"></i>
                   </button>
                 </div>
@@ -208,9 +231,13 @@
           severity="primary"
           [disabled]="returnForm.invalid || submitting"
           (click)="submitRequest()"
-          label="{{ submitting ? 'Submitting...' : 'Submit Request' }}"
+          label="{{
+            submitting ? 'Submitting...' : isPreReceipt ? 'Submit Cancellation' : 'Submit Request'
+          }}"
         />
-        <p class="disclaimer">By submitting, you agree to our return policy.</p>
+        @if (!isPreReceipt) {
+          <p class="disclaimer">By submitting, you agree to our return policy.</p>
+        }
       </aside>
     </div>
   }

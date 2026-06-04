@@ -37,7 +37,7 @@
       <div class="staffList">
         @for (i of [1, 2]; track i) {
           <div class="staffCard">
-            <div class="staffCardTop" style="width: 100%;">
+            <div class="staffCardTop" style="width: 100%">
               <p-skeleton width="60%" height="1.5rem" />
               <p-skeleton width="4rem" height="1.5rem" borderRadius="1rem" />
             </div>
@@ -47,7 +47,17 @@
       </div>
     </div>
   } @else if (apiError) {
-    <div class="error-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem;">
+    <div
+      class="error-container"
+      style="
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 4rem;
+        gap: 1rem;
+      "
+    >
       <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: #dc2626"></i>
       <p style="font-size: 1.2rem; color: #4b5563">{{ apiError }}</p>
       <p-button label="Go Back to Warehouses" icon="pi pi-arrow-left" (onClick)="onBack()" />
@@ -144,10 +154,10 @@
         </div>
       </div>
     } @else {
-      <div class="empty-state" style="padding: 3rem; text-align: center;">
-        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-        <p style="color: #6b7280;">You do not have permission to view warehouse details.</p>
+      <div class="empty-state" style="padding: 3rem; text-align: center">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+        <p style="color: #6b7280">You do not have permission to view warehouse details.</p>
         <p-button label="Go Back to Warehouses" icon="pi pi-arrow-left" (onClick)="onBack()" />
       </div>
     }

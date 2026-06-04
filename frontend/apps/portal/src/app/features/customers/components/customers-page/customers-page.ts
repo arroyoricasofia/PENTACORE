@@ -60,8 +60,8 @@ export class CustomersPage implements OnInit {
 
   constructor() {
     effect(() => {
-        this.store.setQuery(this.searchValue());
-        this.store.load();
+      this.store.setQuery(this.searchValue());
+      this.store.load();
     });
   }
 
@@ -72,21 +72,21 @@ export class CustomersPage implements OnInit {
   get filteredCustomers() {
     const customers = this.store.customers() || [];
     return customers.map(c => ({
-        id: c.id,
-        name: `${c.firstName} ${c.lastName}`,
-        type: c.userType === UserType.CUSTOMER ? 'Registered' : 'Guest',
-        email: c.email,
-        lastOnline: c.lastLoginAt ? this.datePipe.transform(c.lastLoginAt, 'MMMM d, y') : 'Never',
-        orders: c.ordersCount ?? 0
+      id: c.id,
+      name: `${c.firstName} ${c.lastName}`,
+      type: c.userType === UserType.CUSTOMER ? 'Registered' : 'Guest',
+      email: c.email,
+      lastOnline: c.lastLoginAt ? this.datePipe.transform(c.lastLoginAt, 'MMMM d, y') : 'Never',
+      orders: c.ordersCount ?? 0,
     }));
   }
 
   onTabChange() {
     let types: UserType[] = [];
     if (this.selectedFilter === 'Registered') {
-        types = [UserType.CUSTOMER];
+      types = [UserType.CUSTOMER];
     } else if (this.selectedFilter === 'Guest') {
-        types = [UserType.GUEST_CUSTOMER];
+      types = [UserType.GUEST_CUSTOMER];
     }
     this.store.setTypeFilter(types);
     this.store.load();

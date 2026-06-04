@@ -79,6 +79,7 @@ export class PaymentsService {
       referenceId,
       amount,
       paymentMethod,
+      paymentMethodId,
       customerId,
       description,
       metadata,
@@ -91,7 +92,8 @@ export class PaymentsService {
         referenceId,
         amount,
         currency,
-        paymentMethodType: paymentMethod.type,
+        paymentMethodType: paymentMethod?.type,
+        paymentMethodId,
         paymentMethod,
         metadata,
         hasCustomerId: Boolean(customerId),
@@ -110,7 +112,8 @@ export class PaymentsService {
       ...(description ? { description } : {}),
       ...(metadata ? { metadata } : {}),
       ...(items?.length ? { items } : {}),
-      paymentMethod: paymentMethod as PaymentMethodParameters,
+      ...(paymentMethod ? { paymentMethod: paymentMethod as PaymentMethodParameters } : {}),
+      ...(paymentMethodId ? { paymentMethodId } : {}),
     }
 
     paymentLogger.info({ request: paymentRequestData }, 'Xendit Payment Request Payload')
@@ -152,6 +155,7 @@ export class PaymentsService {
     }
   }
 
+  // Create refund using Xendit API
   async createRefund(request: CreateRefundRequest, actor?: User, ctx?: HttpContext) {
     const { Refund } = xenditClient
 
@@ -166,10 +170,28 @@ export class PaymentsService {
 
     paymentLogger.info({ request: refundData }, 'Xendit Create Refund Payload')
 
-    const result = await Refund.createRefund({
-      idempotencyKey: request.referenceId,
-      data: refundData,
-    })
+    let result: Awaited<ReturnType<typeof Refund.createRefund>>
+    try {
+      result = await Refund.createRefund({
+        idempotencyKey: request.referenceId,
+        data: refundData,
+      })
+    } catch (error: any) {
+      const xenditError = error.rawResponse ?? error.response?.data ?? error
+      paymentLogger.error(
+        {
+          referenceId: request.referenceId,
+          paymentRequestId: request.paymentRequestId,
+          refundData,
+          xenditError,
+          statusCode: error.status ?? error.statusCode ?? 'unknown',
+          errorCode: xenditError?.error_code ?? xenditError?.errorCode ?? 'unknown',
+          errorMessage: xenditError?.message ?? xenditError?.errorMessage ?? error.message,
+        },
+        'Xendit Create Refund failed'
+      )
+      throw error
+    }
 
     paymentLogger.info({ response: result }, 'Xendit Create Refund Success Response')
 

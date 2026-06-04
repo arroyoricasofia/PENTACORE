@@ -1,7 +1,7 @@
-﻿export enum RefundReason {
-  FRAUDULENT = 'fraudulent',
-  DUPLICATE = 'duplicate',
-  REQUESTED_BY_CUSTOMER = 'requested_by_customer',
-  CANCELLATION = 'cancellation',
-  OTHERS = 'others',
-}
+export enum RefundReason {
+  FRAUDULENT = 'FRAUDULENT',
+  DUPLICATE = 'DUPLICATE',
+  REQUESTED_BY_CUSTOMER = 'REQUESTED_BY_CUSTOMER',
+  CANCELLATION = 'CANCELLATION',
+  OTHERS = 'OTHERS',
+}

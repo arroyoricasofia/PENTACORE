@@ -12,11 +12,11 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
-  // Gracefully handle Server-Side Rendering (SSR). If not on a browser, 
+  // Gracefully handle Server-Side Rendering (SSR). If not on a browser,
   // allow the route to render instead of forcing an immediate 302 redirect.
   // The actual auth check will be enforced once the browser hydrates.
   if (!isPlatformBrowser(platformId)) {
-    return true; 
+    return true;
   }
 
   return router.createUrlTree(['/auth/login']);

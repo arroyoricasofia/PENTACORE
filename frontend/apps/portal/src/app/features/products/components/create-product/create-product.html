@@ -22,8 +22,10 @@
 
         <!-- Product Name -->
         <div class="form-field full-width">
-          <label class="field-label" for="productName">Product Name <span class="text-red-500">*</span></label>
-          <div style="position: relative;">
+          <label class="field-label" for="productName"
+            >Product Name <span class="text-red-500">*</span></label
+          >
+          <div style="position: relative">
             <input
               id="productName"
               type="text"
@@ -36,11 +38,22 @@
               (ngModelChange)="onNameChange($event)"
             />
             @if (isCheckingName) {
-              <i class="pi pi-spin pi-spinner" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--p-grey-400);"></i>
+              <i
+                class="pi pi-spin pi-spinner"
+                style="
+                  position: absolute;
+                  right: 10px;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  color: var(--p-grey-400);
+                "
+              ></i>
             }
           </div>
           @if (productExists) {
-            <small class="p-error block mt-1 text-red-500">A product with this name already exists.</small>
+            <small class="p-error block mt-1 text-red-500"
+              >A product with this name already exists.</small
+            >
           }
         </div>
 
@@ -101,7 +114,8 @@
 
       @if (selectedCategory && categoryAttributes.length === 0) {
         <div class="text-color-secondary mt-3">
-          This category has no configurable attributes. A default variation will be created automatically.
+          This category has no configurable attributes. A default variation will be created
+          automatically.
         </div>
       } @else {
         <p-table [value]="variations" [tableStyle]="{ 'min-width': '50rem' }">
@@ -139,7 +153,9 @@
                       @if (variation.attrValues[attr.id] !== undefined) {
                         <div class="attrChipRow">
                           <span class="attrLabel">{{ attr.name }}</span>
-                          <span class="attrChip">{{ getAttributeLabel(attr.id, variation.attrValues[attr.id]) }}</span>
+                          <span class="attrChip">{{
+                            getAttributeLabel(attr.id, variation.attrValues[attr.id])
+                          }}</span>
                         </div>
                       }
                     }
@@ -154,46 +170,46 @@
               <td>
                 <div class="flex align-items-center gap-2">
                   @if (editingVariationId === variation.id) {
-                  <ng-container>
-                    <p-button
-                      icon="pi pi-check"
-                      severity="success"
-                      [text]="true"
-                      pTooltip="Save"
-                      tooltipPosition="top"
-                      (onClick)="saveEditVariation(variation)"
-                      [disabled]="!isEditDirty() || isEditDuplicate()"
-                    />
-                    <p-button
-                      icon="pi pi-times"
-                      [text]="true"
-                      [plain]="true"
-                      pTooltip="Cancel"
-                      tooltipPosition="top"
-                      (onClick)="cancelEditVariation()"
-                    />
-                  </ng-container>
+                    <ng-container>
+                      <p-button
+                        icon="pi pi-check"
+                        severity="success"
+                        [text]="true"
+                        pTooltip="Save"
+                        tooltipPosition="top"
+                        (onClick)="saveEditVariation(variation)"
+                        [disabled]="!isEditDirty() || isEditDuplicate()"
+                      />
+                      <p-button
+                        icon="pi pi-times"
+                        [text]="true"
+                        [plain]="true"
+                        pTooltip="Cancel"
+                        tooltipPosition="top"
+                        (onClick)="cancelEditVariation()"
+                      />
+                    </ng-container>
                   }
-                  @if (editingVariationId !== variation.id){
-                  <ng-container>
-                    <p-button
-                      [text]="true"
-                      icon="pi pi-pencil"
-                      pTooltip="Edit"
-                      tooltipPosition="top"
-                      (onClick)="startEditVariation(variation)"
-                      [disabled]="editingVariationId !== null || isAddingVariation"
-                    />
-                    <p-button
-                      [text]="true"
-                      icon="pi pi-trash"
-                      severity="danger"
-                      pTooltip="Delete"
-                      tooltipPosition="top"
-                      (onClick)="removeVariation(variation.id)"
-                      [disabled]="editingVariationId !== null || isAddingVariation"
-                    />
-                  </ng-container>
+                  @if (editingVariationId !== variation.id) {
+                    <ng-container>
+                      <p-button
+                        [text]="true"
+                        icon="pi pi-pencil"
+                        pTooltip="Edit"
+                        tooltipPosition="top"
+                        (onClick)="startEditVariation(variation)"
+                        [disabled]="editingVariationId !== null || isAddingVariation"
+                      />
+                      <p-button
+                        [text]="true"
+                        icon="pi pi-trash"
+                        severity="danger"
+                        pTooltip="Delete"
+                        tooltipPosition="top"
+                        (onClick)="removeVariation(variation.id)"
+                        [disabled]="editingVariationId !== null || isAddingVariation"
+                      />
+                    </ng-container>
                   }
                 </div>
               </td>
@@ -220,7 +236,9 @@
                       </div>
                     }
                     @if (categoryAttributes.length === 0) {
-                      <span class="text-color-secondary text-sm">No attributes for this category.</span>
+                      <span class="text-color-secondary text-sm"
+                        >No attributes for this category.</span
+                      >
                     }
                   </div>
                 </td>
@@ -284,10 +302,16 @@
 
     <!-- ── Footer ─────────────────────────────────────────────── -->
     <div class="footer-bar">
-      <p-button [outlined]="true" label="Cancel" class="" (click)="onCancel()" [disabled]="isSubmitting" />
+      <p-button
+        [outlined]="true"
+        label="Cancel"
+        class=""
+        (click)="onCancel()"
+        [disabled]="isSubmitting"
+      />
       <p-button
         severity="primary"
-        [label]="isEditMode ? 'Save Changes' : (isSubmitting ? 'Creating...' : 'Submit')"
+        [label]="isEditMode ? 'Save Changes' : isSubmitting ? 'Creating...' : 'Submit'"
         [disabled]="isInvalidForSubmit() || isSubmitting"
         [icon]="isSubmitting ? 'pi pi-spinner pi-spin' : undefined"
         (click)="onCreateAndContinue()"
@@ -295,5 +319,3 @@
     </div>
   </div>
 </div>
-
-

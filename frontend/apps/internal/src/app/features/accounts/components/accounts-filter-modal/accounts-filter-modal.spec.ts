@@ -12,11 +12,7 @@ describe('AccountsFilterModal', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AccountsFilterModal],
-      providers: [
-        provideNoopAnimations(),
-        provideHttpClient(),
-        provideHttpClientTesting()
-      ],
+      providers: [provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting()],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 

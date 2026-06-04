@@ -1,21 +1,9 @@
 import { computed, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { CouponApiService } from '../../../services/coupon-api';
 import { Coupon, Meta } from '@pentacore/models';
 import { PageRequest } from '@pentacore/validators';
@@ -43,12 +31,14 @@ const initialState: CouponState = {
 export const CouponStore = signalStore(
   withState<CouponState>(initialState),
 
-  withComputed((store) => ({
-    loadParams: computed((): PageRequest => ({
-      page: store.page() ?? 1,
-      pageSize: store.pageSize() ?? 20,
-      query: store.query() || undefined,
-    })),
+  withComputed(store => ({
+    loadParams: computed(
+      (): PageRequest => ({
+        page: store.page() ?? 1,
+        pageSize: store.pageSize() ?? 20,
+        query: store.query() || undefined,
+      })
+    ),
 
     hasItems: computed(() => store.items().length > 0),
     totalRecords: computed(() => store.meta()?.total ?? 0),
@@ -72,10 +62,10 @@ export const CouponStore = signalStore(
         debounceTime(300),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
         tap(() => patchState(store, { loading: true, error: null })),
-        switchMap((params) =>
+        switchMap(params =>
           api.getAll(params).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 patchState(store, {
                   items: response.coupons,
                   meta: response.meta,
@@ -97,7 +87,7 @@ export const CouponStore = signalStore(
   withMethods((store, api = inject(CouponApiService)) => ({
     delete: rxMethod<string | number>(
       pipe(
-        switchMap((id) =>
+        switchMap(id =>
           api.delete(id).pipe(
             tapResponse({
               next: () => {

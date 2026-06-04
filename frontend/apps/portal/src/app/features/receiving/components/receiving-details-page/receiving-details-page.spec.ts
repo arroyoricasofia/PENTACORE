@@ -18,14 +18,15 @@ describe('ReceivingDetailsPage', () => {
 
   beforeEach(async () => {
     const mockInventoryOrderApi = {
-      get: () => of({
-        id: '1',
-        type: InventoryOrderType.PURCHASE,
-        status: InventoryOrderStatus.PENDING,
-        warehouseId: 'w-1',
-        name: 'PO-1',
-        items: []
-      }),
+      get: () =>
+        of({
+          id: '1',
+          type: InventoryOrderType.PURCHASE,
+          status: InventoryOrderStatus.PENDING,
+          warehouseId: 'w-1',
+          name: 'PO-1',
+          items: [],
+        }),
     };
 
     const mockWarehouseApi = {

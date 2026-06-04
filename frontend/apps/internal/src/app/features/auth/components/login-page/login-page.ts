@@ -3,7 +3,13 @@ import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { AuthService } from '../../../../core/services/auth-service';
 import { AuthApiService } from '../../services/auth-api';
 import { Message } from 'primeng/message';
@@ -73,25 +79,23 @@ export class LoginPage implements OnInit {
     this.serverError.set(null);
 
     const { email, password, rememberMe } = this.form.getRawValue();
-    this.auth
-      .login({ email, password, rememberMe })
-      .subscribe({
-        next: (res) => {
-          this.loading.set(false);
-          if ('requiresEmailVerification' in res && res.requiresEmailVerification) {
-            this.pendingEmail.set(email);
-            this.view.set('check-inbox');
-          } else if ('requiresTwoFactor' in res && res.requiresTwoFactor) {
-            this.router.navigate(['two-factor']);
-          } else {
-            this.router.navigate(['dashboard']);
-          }
-        },
-        error: (err: HttpErrorResponse) => {
-          this.loading.set(false);
-          this.serverError.set(err.error?.message || 'An error occurred, please try again');
-        },
-      });
+    this.auth.login({ email, password, rememberMe }).subscribe({
+      next: res => {
+        this.loading.set(false);
+        if ('requiresEmailVerification' in res && res.requiresEmailVerification) {
+          this.pendingEmail.set(email);
+          this.view.set('check-inbox');
+        } else if ('requiresTwoFactor' in res && res.requiresTwoFactor) {
+          this.router.navigate(['two-factor']);
+        } else {
+          this.router.navigate(['dashboard']);
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.loading.set(false);
+        this.serverError.set(err.error?.message || 'An error occurred, please try again');
+      },
+    });
   }
 
   onResend(): void {

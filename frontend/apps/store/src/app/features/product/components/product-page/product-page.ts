@@ -43,7 +43,7 @@ export class ProductPage implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private cartStore = inject(CartStore);
-  private authService = inject(AuthService);
+  protected authService = inject(AuthService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   readonly getImageUrl = getImageUrl;

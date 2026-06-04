@@ -1,11 +1,7 @@
 <div class="login-layout">
   <div class="brand-section">
     <div class="brand-content">
-      <img
-        src="/pentacore-icon-blue-3x.png"
-        alt="Pentacore Logo"
-        class="main-logo"
-      />
+      <img src="/pentacore-icon-blue-3x.png" alt="Pentacore Logo" class="main-logo" />
       <h1>Pentacore</h1>
     </div>
   </div>
@@ -13,11 +9,11 @@
   <div class="form-section">
     <div class="login-card">
       <div class="card-header">
-        <i class="pi pi-shield" style="font-size: 1.25rem;"></i>
+        <i class="pi pi-shield" style="font-size: 1.25rem"></i>
         <span>Two-Factor Authentication</span>
       </div>
 
-      <div class="mb-4 text-center text-sm" style="color: var(--p-grey-500); margin-bottom: 1.5rem;">
+      <div class="mb-4 text-center text-sm" style="color: var(--p-grey-500); margin-bottom: 1.5rem">
         @if (!useRecoveryCode()) {
           Enter the 6-digit code from your authenticator app to continue.
         } @else {
@@ -49,12 +45,15 @@
             />
             @if (codeControl.touched && codeControl.hasError('required')) {
               <span class="p-error">Code is required</span>
-            } @else if (codeControl.touched && (codeControl.hasError('minlength') || codeControl.hasError('maxlength'))) {
+            } @else if (
+              codeControl.touched &&
+              (codeControl.hasError('minlength') || codeControl.hasError('maxlength'))
+            ) {
               <span class="p-error">Code must be exactly 6 digits</span>
             }
           </div>
 
-          <div class="create-btn" style="margin-top: 0.5rem;">
+          <div class="create-btn" style="margin-top: 0.5rem">
             <p-button label="Verify" type="submit" [loading]="loading()" [disabled]="loading()" />
           </div>
         </form>
@@ -75,15 +74,24 @@
             }
           </div>
 
-          <div class="create-btn" style="margin-top: 0.5rem;">
-            <p-button label="Verify Recovery Code" type="submit" [loading]="loading()" [disabled]="loading()" />
+          <div class="create-btn" style="margin-top: 0.5rem">
+            <p-button
+              label="Verify Recovery Code"
+              type="submit"
+              [loading]="loading()"
+              [disabled]="loading()"
+            />
           </div>
         </form>
       }
 
-      <div class="login-link" style="margin-top: 1rem;">
+      <div class="login-link" style="margin-top: 1rem">
         <a (click)="toggleMode()" (keyup.enter)="toggleMode()" tabindex="0">
-          {{ useRecoveryCode() ? 'Use authenticator code instead' : 'Lost your device? Use a recovery code' }}
+          {{
+            useRecoveryCode()
+              ? 'Use authenticator code instead'
+              : 'Lost your device? Use a recovery code'
+          }}
         </a>
       </div>
     </div>

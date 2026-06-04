@@ -12,7 +12,7 @@ describe('CheckoutCallbackPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CheckoutCallbackPage, HttpClientTestingModule],
-      providers: [provideRouter([]), MessageService]
+      providers: [provideRouter([]), MessageService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CheckoutCallbackPage);

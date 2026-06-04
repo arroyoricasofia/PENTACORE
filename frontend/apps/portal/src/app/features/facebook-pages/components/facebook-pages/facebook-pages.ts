@@ -50,12 +50,16 @@ export class FacebookPages implements OnInit {
   loadPages() {
     this.isLoading.set(true);
     this.api.getAll().subscribe({
-      next: (data) => {
+      next: data => {
         this.pages.set(data);
         this.isLoading.set(false);
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load Facebook Pages.' });
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load Facebook Pages.',
+        });
         this.isLoading.set(false);
       },
     });
@@ -80,15 +84,22 @@ export class FacebookPages implements OnInit {
       accept: () => {
         this.api.delete(page.id).subscribe({
           next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Deleted', detail: 'Facebook page has been removed.' });
-            this.pages.update(pages => pages.filter((p) => p.id !== page.id));
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Deleted',
+              detail: 'Facebook page has been removed.',
+            });
+            this.pages.update(pages => pages.filter(p => p.id !== page.id));
           },
           error: () => {
-            this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to delete Facebook page.' });
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to delete Facebook page.',
+            });
           },
         });
       },
     });
   }
 }
-

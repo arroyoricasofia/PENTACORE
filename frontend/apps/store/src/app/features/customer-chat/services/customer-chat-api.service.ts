@@ -27,15 +27,13 @@ export class CustomerChatApiService {
     const params: Record<string, string> = {};
     if (before) params['before'] = before;
 
-    return this.http
-      .get<{ messages: MessageDto[]; hasMore: boolean }>(`conversations/${conversationId}/messages`, { params });
+    return this.http.get<{ messages: MessageDto[]; hasMore: boolean }>(
+      `conversations/${conversationId}/messages`,
+      { params }
+    );
   }
 
-  sendMessage(
-    conversationId: string,
-    body: string,
-    files?: File[]
-  ): Observable<MessageDto> {
+  sendMessage(conversationId: string, body: string, files?: File[]): Observable<MessageDto> {
     const formData = new FormData();
     if (body.trim()) {
       formData.append('body', body.trim());
@@ -47,24 +45,14 @@ export class CustomerChatApiService {
       }
     }
 
-    return this.http.post<MessageDto>(
-      `conversations/${conversationId}/messages`,
-      formData
-    );
+    return this.http.post<MessageDto>(`conversations/${conversationId}/messages`, formData);
   }
 
   markAsRead(conversationId: string): Observable<unknown> {
-    return this.http.patch(
-      `conversations/${conversationId}/messages/read`,
-      {}
-    );
+    return this.http.patch(`conversations/${conversationId}/messages/read`, {});
   }
 
-  getStream(
-    conversationId: string
-  ): Observable<{ channel: string }> {
-    return this.http.get<{ channel: string }>(
-      `conversations/${conversationId}/stream`
-    );
+  getStream(conversationId: string): Observable<{ channel: string }> {
+    return this.http.get<{ channel: string }>(`conversations/${conversationId}/stream`);
   }
 }

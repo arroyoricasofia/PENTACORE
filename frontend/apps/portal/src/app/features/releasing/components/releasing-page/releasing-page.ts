@@ -1,5 +1,13 @@
 import { Title } from '@angular/platform-browser';
-import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit, AfterViewInit, NgZone } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  AfterViewInit,
+  NgZone,
+} from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -18,7 +26,14 @@ import { MessageModule } from 'primeng/message';
 import { MessageService } from 'primeng/api';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { CustomerOrder, CustomerOrderStatus, Meta, WarehouseReleaseQueueDto, WarehouseReleaseQueueStatus, PermissionAction } from '@pentacore/models';
+import {
+  CustomerOrder,
+  CustomerOrderStatus,
+  Meta,
+  WarehouseReleaseQueueDto,
+  WarehouseReleaseQueueStatus,
+  PermissionAction,
+} from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
 
@@ -104,7 +119,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     if (params['tab']) this.activeTab = params['tab'] as typeof this.activeTab;
     if (params['page']) this.currentPage = Number(params['page']);
     if (params['query']) this.searchQuery = params['query'];
-    
+
     if (this.selectedWarehouseId) {
       this.startQueueStream();
     }
@@ -117,10 +132,10 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
         warehouseId: this.selectedWarehouseId,
         tab: this.activeTab,
         page: this.currentPage,
-        query: this.searchQuery || null
+        query: this.searchQuery || null,
       },
       queryParamsHandling: 'merge',
-      replaceUrl: true
+      replaceUrl: true,
     });
   }
 
@@ -138,14 +153,15 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   loadWarehouses(): void {
     this.ngZone.run(() => {
-      this.warehouseApi.getAll()
+      this.warehouseApi
+        .getAll()
         .pipe(takeUntil(this.destroy$))
         .subscribe({
-          next: (warehouses) => {
+          next: warehouses => {
             const isRestricted = this.authService.isWarehouseRestricted();
             const allowedIds = this.authService.allowedWarehouseIds() || [];
-            
-            const filtered = isRestricted 
+
+            const filtered = isRestricted
               ? warehouses.filter(w => allowedIds.includes(w.id))
               : warehouses;
 
@@ -155,10 +171,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
             }));
 
             if (filtered.length > 1) {
-              this.warehouseOptions = [
-                { label: 'All Warehouses', value: null },
-                ...options,
-              ];
+              this.warehouseOptions = [{ label: 'All Warehouses', value: null }, ...options];
             } else {
               this.warehouseOptions = options;
               if (filtered.length === 1 && !this.selectedWarehouseId) {
@@ -169,7 +182,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
             }
             this.cdr.detectChanges();
           },
-          error: (err) => console.error('Error loading warehouses:', err),
+          error: err => console.error('Error loading warehouses:', err),
         });
     });
   }
@@ -190,16 +203,17 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
       this.loading = true;
       this.cdr.detectChanges(); // Force "dimmed" state immediately
 
-      this.apiService.getAll(requestParams)
+      this.apiService
+        .getAll(requestParams)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
-          next: (res) => {
+          next: res => {
             this.allOrders = res.releasing;
             this.applyMeta(res.meta);
             this.loading = false;
             this.cdr.detectChanges();
           },
-          error: (err) => {
+          error: err => {
             this.loading = false;
             this.apiError = 'Unable to load orders. Please try again or check the request filters.';
             console.error('Error loading releasing orders:', err);
@@ -243,14 +257,16 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     this.refreshCurrentOrders();
   }
 
+  onRefresh(): void {
+    this.refreshCurrentOrders();
+    this.refreshQueue();
+  }
+
   private refreshCurrentOrders(): void {
     if (this.activeTab === 'ALL') {
       this.loadOrders();
     } else if (this.activeTab === 'FOR_RELEASE') {
-      this.loadOrders([
-        CustomerOrderStatus.FOR_PICKUP,
-        CustomerOrderStatus.FOR_DELIVERY,
-      ]);
+      this.loadOrders([CustomerOrderStatus.FOR_PICKUP, CustomerOrderStatus.FOR_DELIVERY]);
     } else if (this.activeTab === 'COMPLETED') {
       this.loadOrders([
         CustomerOrderStatus.COMPLETED,
@@ -259,6 +275,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
         CustomerOrderStatus.CANCEL_REQUESTED,
         CustomerOrderStatus.FOR_RETURN,
         CustomerOrderStatus.RETURNED,
+        CustomerOrderStatus.PARTIALLY_RETURNED,
         CustomerOrderStatus.IN_TRANSIT,
         CustomerOrderStatus.FAILED_TRANSIT,
         CustomerOrderStatus.PARTIALLY_COMPLETED,
@@ -270,7 +287,11 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   get activeQueuedTrackingIds(): Set<number> {
     return new Set(
       this.queue
-        .filter(q => q.status === WarehouseReleaseQueueStatus.PROCESSING || q.status === WarehouseReleaseQueueStatus.WAITING)
+        .filter(
+          q =>
+            q.status === WarehouseReleaseQueueStatus.PROCESSING ||
+            q.status === WarehouseReleaseQueueStatus.WAITING
+        )
         .map(q => q.customerOrderTrackingId)
     );
   }
@@ -290,22 +311,24 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
     if (this.selectedWarehouseId) {
       // First, get the initial state instantly via HTTP
-      this.apiService.getQueue(this.selectedWarehouseId)
+      this.apiService
+        .getQueue(this.selectedWarehouseId)
         .pipe(takeUntil(this.queueStop$), takeUntil(this.destroy$))
-        .subscribe((queue) => {
+        .subscribe(queue => {
           this.updateQueueState(queue);
         });
 
       // Then subscribe to the real-time stream
-      this.apiService.getQueueStream(this.selectedWarehouseId)
+      this.apiService
+        .getQueueStream(this.selectedWarehouseId)
         .pipe(takeUntil(this.queueStop$), takeUntil(this.destroy$))
         .subscribe({
-          next: (queue) => {
+          next: queue => {
             this.ngZone.run(() => {
               this.updateQueueState(queue);
             });
           },
-          error: (err) => {
+          error: err => {
             this.ngZone.run(() => {
               console.error('Queue Stream Error:', err);
               this.cdr.detectChanges();
@@ -324,9 +347,10 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   private refreshQueue(): void {
     if (this.selectedWarehouseId) {
-      this.apiService.getQueue(this.selectedWarehouseId)
+      this.apiService
+        .getQueue(this.selectedWarehouseId)
         .pipe(takeUntil(this.destroy$))
-        .subscribe((queue) => {
+        .subscribe(queue => {
           this.ngZone.run(() => {
             this.updateQueueState(queue);
           });
@@ -364,13 +388,14 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   onProcessRelease(order: CustomerOrder): void {
     this.router.navigate(['/releasing', order.id], {
-      queryParams: this.route.snapshot.queryParams
+      queryParams: this.route.snapshot.queryParams,
     });
   }
 
   onAddToQueue(trackingId: number): void {
     if (this.selectedWarehouseId) {
-      this.apiService.addToQueue(trackingId, this.selectedWarehouseId)
+      this.apiService
+        .addToQueue(trackingId, this.selectedWarehouseId)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: () => {
@@ -383,7 +408,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
             this.refreshQueue();
             this.refreshCurrentOrders();
           },
-          error: (err) => {
+          error: err => {
             console.error('Error adding to queue:', err);
             this.messageService.add({
               severity: 'error',
@@ -391,15 +416,14 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
               detail: 'Please try again later.',
               life: 4000,
             });
-          }
+          },
         });
     }
   }
 
-
-
   onBeginProcessing(queueId: number): void {
-    this.apiService.beginProcessing(queueId)
+    this.apiService
+      .beginProcessing(queueId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
@@ -411,12 +435,13 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
           });
           this.refreshQueue();
         },
-        error: (err) => console.error('Error starting processing:', err),
+        error: err => console.error('Error starting processing:', err),
       });
   }
 
   onCancelQueue(queueId: number): void {
-    this.apiService.cancelQueue(queueId)
+    this.apiService
+      .cancelQueue(queueId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
@@ -429,19 +454,19 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
           this.refreshQueue();
           this.refreshCurrentOrders(); // Re-show in bottom list
         },
-        error: (err) => console.error('Error cancelling queue:', err),
+        error: err => console.error('Error cancelling queue:', err),
       });
   }
 
   onViewDetails(order: CustomerOrder): void {
     this.router.navigate(['/releasing', order.id], {
-      queryParams: this.route.snapshot.queryParams
+      queryParams: this.route.snapshot.queryParams,
     });
   }
 
   onViewDetailsById(id: string): void {
     this.router.navigate(['/releasing', id], {
-      queryParams: this.route.snapshot.queryParams
+      queryParams: this.route.snapshot.queryParams,
     });
   }
 
@@ -466,6 +491,15 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     if (!status) return 'Unknown';
     if (status === CustomerOrderStatus.FOR_PICKUP) return 'For Pickup';
     if (status === CustomerOrderStatus.FOR_DELIVERY) return 'For Delivery';
+    if (status === CustomerOrderStatus.CANCEL_REQUESTED) return 'Cancel Requested';
+    if (status === CustomerOrderStatus.CANCELLED) return 'Cancelled';
+    if (status === CustomerOrderStatus.FOR_RETURN) return 'For Return';
+    if (status === CustomerOrderStatus.RETURNED) return 'Returned';
+    if (status === CustomerOrderStatus.PARTIALLY_RETURNED) return 'Partially Returned';
+    if (status === CustomerOrderStatus.PARTIALLY_COMPLETED) return 'Partially Completed';
+    if (status === CustomerOrderStatus.IN_TRANSIT) return 'In Transit';
+    if (status === CustomerOrderStatus.DELIVERED) return 'Delivered';
+    if (status === CustomerOrderStatus.FAILED_TRANSIT) return 'Failed Transit';
     return 'Completed';
   }
 
@@ -476,6 +510,16 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     }
     if (status === CustomerOrderStatus.PENDING || status === CustomerOrderStatus.PENDING_PAYMENT) {
       return 'status-pending';
+    }
+    if (
+      status === CustomerOrderStatus.CANCEL_REQUESTED ||
+      status === CustomerOrderStatus.CANCELLED ||
+      status === CustomerOrderStatus.FOR_RETURN ||
+      status === CustomerOrderStatus.RETURNED ||
+      status === CustomerOrderStatus.PARTIALLY_RETURNED ||
+      status === CustomerOrderStatus.FAILED_TRANSIT
+    ) {
+      return 'status-cancelled';
     }
     return 'status-completed';
   }
@@ -488,7 +532,16 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     if (status === CustomerOrderStatus.PENDING || status === CustomerOrderStatus.PENDING_PAYMENT) {
       return 'dot-blue';
     }
+    if (
+      status === CustomerOrderStatus.CANCEL_REQUESTED ||
+      status === CustomerOrderStatus.CANCELLED ||
+      status === CustomerOrderStatus.FOR_RETURN ||
+      status === CustomerOrderStatus.RETURNED ||
+      status === CustomerOrderStatus.PARTIALLY_RETURNED ||
+      status === CustomerOrderStatus.FAILED_TRANSIT
+    ) {
+      return 'dot-red';
+    }
     return 'dot-green';
   }
-
 }

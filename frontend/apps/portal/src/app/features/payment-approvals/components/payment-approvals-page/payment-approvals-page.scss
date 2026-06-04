@@ -5,33 +5,23 @@ $md: 768px;
   display: block;
 }
 
-.paymentApprovalsPage {
-  min-height: 100vh;
+.page-container {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  padding: 1.5rem 2rem;
-  background-color: var(--p-blue-50);
-
-  @media (max-width: $md) {
-    padding: 1rem;
-  }
 }
 
 .page-head {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  margin-bottom: 0.5rem;
 
-  h1 {
+  .page-title {
     margin: 0;
-    font-size: 1.75rem;
-    font-weight: 700;
+    font-size: 22px;
+    font-weight: 600;
     color: var(--p-black-50);
-
-    @media (max-width: $md) {
-      font-size: 1.5rem;
-    }
   }
 
   .subtitle {

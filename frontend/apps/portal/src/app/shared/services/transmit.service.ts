@@ -22,7 +22,7 @@ export class TransmitService implements OnDestroy {
     // Reuse existing subscription if already active
     if (this.activeSubscriptions.has(channel)) {
       const existing = this.activeSubscriptions.get(channel)!;
-      existing.onMessage<T>((message) => {
+      existing.onMessage<T>(message => {
         subject.next(message);
       });
       return subject.asObservable();
@@ -30,7 +30,7 @@ export class TransmitService implements OnDestroy {
 
     const subscription = this.transmit.subscription(channel);
 
-    subscription.onMessage<T>((message) => {
+    subscription.onMessage<T>(message => {
       subject.next(message);
     });
 

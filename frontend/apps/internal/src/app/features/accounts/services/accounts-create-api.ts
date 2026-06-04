@@ -38,7 +38,6 @@ export interface CreateAccountResponse extends User {
   password: string;
 }
 
-
 @Injectable({
   providedIn: 'root',
 })
@@ -72,4 +71,3 @@ export class AccountsCreateApi {
     return this.http.patch<CreateAccountResponse>(`${this.base}/${id}`, body);
   }
 }
-

@@ -66,13 +66,13 @@ export class AccountsApiService {
   getAccounts(request?: GetAccountsRequest): Observable<GetAccountsResponse> {
     let params = new HttpParams();
     if (request) {
-      if (request.page)   params = params.set('page',   String(request.page));
-      if (request.limit)  params = params.set('limit',  String(request.limit));
+      if (request.page) params = params.set('page', String(request.page));
+      if (request.limit) params = params.set('limit', String(request.limit));
       if (request.search) params = params.set('search', request.search);
       if (request.status) params = params.set('status', request.status);
 
       if (request.role && request.role.length) {
-        request.role.forEach((r) => {
+        request.role.forEach(r => {
           params = params.append('role[]', String(r));
         });
       }
@@ -80,14 +80,14 @@ export class AccountsApiService {
         params = params.set('scope', request.scope);
       }
       if (request.scope === 'specific' && 'warehouses' in request) {
-        request.warehouses?.forEach((w) => {
+        request.warehouses?.forEach(w => {
           params = params.append('warehouses[]', w);
         });
       }
     }
 
     return this.http.get<RawGetAccountsResponse>('employees', { params }).pipe(
-      map((res) => {
+      map(res => {
         return {
           meta: res.meta,
           data: (res.data ?? []).map((user: RawUser) => this.mapUser(user)),
@@ -97,11 +97,13 @@ export class AccountsApiService {
   }
 
   create(dto: CreateEmployeeRequest): Observable<User> {
-    return this.http.post<RawUser>(this.base, dto).pipe(map((user) => this.mapUser(user)));
+    return this.http.post<RawUser>(this.base, dto).pipe(map(user => this.mapUser(user)));
   }
 
   updateAccount(id: string, data: Partial<User>): Observable<User> {
-    return this.http.patch<RawUser>(`${this.base}/${id}`, data).pipe(map((user) => this.mapUser(user)));
+    return this.http
+      .patch<RawUser>(`${this.base}/${id}`, data)
+      .pipe(map(user => this.mapUser(user)));
   }
 
   setActive(id: string): Observable<void> {
@@ -117,11 +119,18 @@ export class AccountsApiService {
   }
 
   updateRole(id: string, roleId: number): Observable<User> {
-    return this.http.patch<RawUser>(`${this.base}/${id}/update-role/${roleId}`, {}).pipe(map((user) => this.mapUser(user)));
+    return this.http
+      .patch<RawUser>(`${this.base}/${id}/update-role/${roleId}`, {})
+      .pipe(map(user => this.mapUser(user)));
   }
 
-  updateWarehousePermission(id: string, dto: { scope: WarehouseScope; warehouses: string[] }): Observable<User> {
-    return this.http.patch<RawUser>(`${this.base}/${id}/update-warehouse-permission`, dto).pipe(map((user) => this.mapUser(user)));
+  updateWarehousePermission(
+    id: string,
+    dto: { scope: WarehouseScope; warehouses: string[] }
+  ): Observable<User> {
+    return this.http
+      .patch<RawUser>(`${this.base}/${id}/update-warehouse-permission`, dto)
+      .pipe(map(user => this.mapUser(user)));
   }
 
   private mapUser(user: RawUser): User {
@@ -136,7 +145,7 @@ export class AccountsApiService {
         ...(r as unknown as Role),
         roleName: r.role_name ?? r.roleName ?? '',
       })),
-      warehouseAccess: (user.warehouses ?? []).map((w) => w.id),
+      warehouseAccess: (user.warehouses ?? []).map(w => w.id),
       isActive: !!(user.is_active ?? user.isActive),
       createdAt: user.created_at ?? user.createdAt ?? null,
       lastLoginAt: user.last_login_at ?? user.lastLogin_At ?? user.lastLoginAt ?? null,

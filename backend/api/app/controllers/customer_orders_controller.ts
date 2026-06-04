@@ -108,7 +108,9 @@ export default class CustomerOrdersController {
     if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
       await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
     }
-    const role = user.userType === UserType.EMPLOYEE ? 'employee' : 'customer'
+    const isCustomerRole =
+      user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER
+    const role = isCustomerRole ? 'customer' : 'employee'
 
     logger.trace({ orderId, role }, 'Received request to update customer order')
 

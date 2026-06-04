@@ -1,40 +1,25 @@
-<div class="detailsPage">
-  <div class="page-head">
-    <button
-      pButton
-      [text]="true"
-      [rounded]="true"
-      (click)="backToList()"
-      ariaLabel="Back to payment approvals"
-    >
-      <i class="pi pi-angle-left" pButtonIcon></i>
-    </button>
-    <h1>Payment Approval Details</h1>
+<div class="page-container">
+  <div class="page-header-row">
+    <div class="pageTitle">
+      <p-button [text]="true" [rounded]="true" icon="pi pi-angle-left" (click)="backToList()" />
+      <p>Payment Approval Details</p>
+    </div>
 
-    @if (approval?.status === PaymentApprovalStatus.PENDING && authService.hasPermission(PermissionAction.PAYMENT_APPROVAL_MANAGE)) {
-      <div class="ml-auto flex gap-3">
-        <button
-          pButton
-          severity="success"
-          [loading]="loading"
-          (click)="approve()"
-        >
+    @if (
+      approval?.status === PaymentApprovalStatus.PENDING &&
+      authService.hasPermission(PermissionAction.PAYMENT_APPROVAL_MANAGE)
+    ) {
+      <div class="header-actions">
+        <button pButton severity="success" [loading]="loading" (click)="approve()">
           <i class="pi pi-check" pButtonIcon></i>
           <span pButtonLabel>Approve</span>
         </button>
-        <button
-          pButton
-          severity="danger"
-          [outlined]="true"
-          [loading]="loading"
-          (click)="reject()"
-        >
+        <button pButton severity="danger" [outlined]="true" [loading]="loading" (click)="reject()">
           <i class="pi pi-times" pButtonIcon></i>
           <span pButtonLabel>Reject</span>
         </button>
       </div>
     }
-
   </div>
 
   @if (approval) {
@@ -58,7 +43,9 @@
 
         <div class="row">
           <span class="label">Target Type</span>
-          <span class="value font-semibold text-slate-800">{{ formatEnum(approval.targetType) }}</span>
+          <span class="value font-semibold text-slate-800">{{
+            formatEnum(approval.targetType)
+          }}</span>
         </div>
         <div class="row">
           <span class="label">Target Reference</span>
@@ -72,33 +59,81 @@
           <span class="label">Amount</span>
           <span class="value">
             @if ($any(approval.metadata)?.amount !== null) {
-              <span class="font-bold text-primary">₱ {{ $any(approval.metadata).amount | number: '1.2-2' }}</span>
+              <span class="font-bold text-primary"
+                >₱ {{ $any(approval.metadata).amount | number: '1.2-2' }}</span
+              >
             } @else {
               <span class="text-slate-400 italic">-</span>
             }
           </span>
         </div>
-        <div class="row">
-          <span class="label">Payment Method</span>
-          <span class="value">
-            @if ($any(approval.metadata)?.paymentMethod) {
-              <span class="font-semibold">{{ formatEnum($any(approval.metadata).paymentMethod) }}</span>
+        @if ($any(approval.metadata)?.paymentMethod) {
+          <div class="row">
+            <span class="label">Payment Method</span>
+            <span class="value">
+              <span class="font-semibold">{{
+                formatEnum($any(approval.metadata).paymentMethod)
+              }}</span>
               @if ($any(approval.metadata).channel) {
                 <span class="text-slate-500"> ({{ $any(approval.metadata).channel }})</span>
               }
-            } @else {
-              <span class="text-slate-400 italic">-</span>
-            }
-          </span>
-        </div>
+            </span>
+          </div>
+        }
+
+        @if ($any(approval.metadata)?.xenditPaymentId) {
+          <div class="row">
+            <span class="label">Xendit Payment ID</span>
+            <span class="value">
+              <a
+                href="https://dashboard.xendit.co/payment-requests/{{
+                  $any(approval.metadata).xenditPaymentId
+                }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="reference-code text-primary underline"
+              >
+                {{ $any(approval.metadata).xenditPaymentId }}
+                <i class="pi pi-external-link text-xs ml-1" style="font-size: 0.75rem"></i>
+              </a>
+            </span>
+          </div>
+        }
+
+        @if ($any(approval.metadata)?.xenditReferenceId || $any(approval.metadata)?.referenceId) {
+          <div class="row">
+            <span class="label">Xendit Reference ID</span>
+            <span class="value">
+              <span class="reference-code">{{
+                $any(approval.metadata).xenditReferenceId || $any(approval.metadata).referenceId
+              }}</span>
+            </span>
+          </div>
+        }
 
         <!-- Payment Proof Info -->
         @if ($any(approval.metadata)?.proofUrl) {
           <div class="row items-start">
             <span class="label">Payment Proof</span>
             <span class="value">
-              <a [href]="getProofUrl($any(approval.metadata).proofUrl)" target="_blank" rel="noopener noreferrer" class="block mt-2">
-                <img [src]="getProofUrl($any(approval.metadata).proofUrl)" alt="Payment Proof" style="max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 4px; border: 1px solid var(--p-grey-200); cursor: pointer;" />
+              <a
+                [href]="getProofUrl($any(approval.metadata).proofUrl)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block mt-2"
+              >
+                <img
+                  [src]="getProofUrl($any(approval.metadata).proofUrl)"
+                  alt="Payment Proof"
+                  style="
+                    max-width: 100%;
+                    max-height: 400px;
+                    object-fit: contain;
+                    border-radius: 4px;
+                    border: 1px solid var(--p-grey-200);
+                    cursor: pointer;
+                  "
+                />
               </a>
             </span>
           </div>
@@ -109,7 +144,9 @@
           <span class="label">Requested By</span>
           <span class="value">
             @if (approval.requestedBy) {
-              <span class="font-semibold">{{ approval.requestedBy.firstName }} {{ approval.requestedBy.lastName }}</span>
+              <span class="font-semibold"
+                >{{ approval.requestedBy.firstName }} {{ approval.requestedBy.lastName }}</span
+              >
             } @else {
               <span class="text-slate-400 italic">System / Auto-generated</span>
             }
@@ -117,7 +154,9 @@
         </div>
         <div class="row">
           <span class="label">Requested At</span>
-          <span class="value text-slate-600">{{ approval.createdAt | date: 'MMM d, y, h:mm a' }}</span>
+          <span class="value text-slate-600">{{
+            approval.createdAt | date: 'MMM d, y, h:mm a'
+          }}</span>
         </div>
 
         <!-- Process Info -->
@@ -125,7 +164,9 @@
           <span class="label">Decided By</span>
           <span class="value">
             @if (approval.decidedBy) {
-              <span class="font-semibold">{{ approval.decidedBy.firstName }} {{ approval.decidedBy.lastName }}</span>
+              <span class="font-semibold"
+                >{{ approval.decidedBy.firstName }} {{ approval.decidedBy.lastName }}</span
+              >
             } @else {
               <span class="text-slate-400 italic">Pending Review</span>
             }
@@ -139,22 +180,23 @@
         </div>
       </div>
     } @else {
-      <div class="empty-state" style="padding: 3rem; text-align: center;">
-        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-        <p style="color: #6b7280;">You do not have permission to view payment approval details.</p>
+      <div class="empty-state" style="padding: 3rem; text-align: center">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+        <p style="color: #6b7280">You do not have permission to view payment approval details.</p>
       </div>
     }
   } @else {
     <div class="hint">
-      <p>No approval context was provided. Please open this page from the <b>Payment Approvals</b> dashboard.</p>
+      <p>
+        No approval context was provided. Please open this page from the
+        <b>Payment Approvals</b> dashboard.
+      </p>
       @if (approvalId) {
-        <p class="mt-2">Reference ID: <code>{{ approvalId }}</code></p>
+        <p class="mt-2">
+          Reference ID: <code>{{ approvalId }}</code>
+        </p>
       }
     </div>
   }
-
-  
 </div>
-
-

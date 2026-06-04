@@ -27,6 +27,7 @@ export const CustomerOrderCreateRequestSchema = z.object({
   paymentMethodType: z.nativeEnum(PaymentMethodType).optional(),
   channelCode: z.string().optional(),
   isDirectCheckout: z.boolean().optional(),
+  customerPaymentMethodId: z.coerce.number().optional(),
 }).refine(
   (data) => {
     // warehouseId is required for PICKUP orders
@@ -41,6 +42,9 @@ export const CustomerOrderCreateRequestSchema = z.object({
   }
 ).refine(
   (data) => {
+    if (data.customerPaymentMethodId) {
+      return true
+    }
     if (data.paymentMethodType && DIGITAL_PAYMENT_TYPES.has(data.paymentMethodType)) {
       return Boolean(data.channelCode?.trim())
     }

@@ -50,7 +50,9 @@
             <div class="order-info">
               <span
                 class="order-name"
-                [class.underlined]="bucket !== 'Received' && bucket !== 'Cancelled' && bucket !== 'Refunded'"
+                [class.underlined]="
+                  bucket !== 'Received' && bucket !== 'Cancelled' && bucket !== 'Refunded'
+                "
                 role="button"
                 tabindex="0"
                 (click)="onViewDetails(order)"

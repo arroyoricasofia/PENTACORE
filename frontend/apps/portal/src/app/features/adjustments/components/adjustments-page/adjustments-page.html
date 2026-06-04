@@ -83,7 +83,7 @@
     <!-- Loading State (Skeleton) -->
     @if (isLoading() && displayedAdjustments().length === 0) {
       <div class="ordersList">
-        @for (i of [1,2,3,4,5]; track i) {
+        @for (i of [1, 2, 3, 4, 5]; track i) {
           <div class="orderCard skeletonCard">
             <div class="orderRow">
               <div class="orderInfo">
@@ -111,7 +111,10 @@
 
     <!-- Orders List -->
     @if (displayedAdjustments().length > 0 || !isLoading()) {
-      <div class="ordersList" [class.listLoading]="isLoading() && displayedAdjustments().length > 0">
+      <div
+        class="ordersList"
+        [class.listLoading]="isLoading() && displayedAdjustments().length > 0"
+      >
         @if (displayedAdjustments().length === 0) {
           <div class="emptyState">
             <i class="pi pi-inbox emptyIcon"></i>
@@ -198,9 +201,9 @@
     }
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view adjustments.</p>
+  <div class="empty-state" style="padding: 3rem; text-align: center">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view adjustments.</p>
   </div>
 }

@@ -1,7 +1,11 @@
 <div class="page-container">
   @if (isLoading) {
     <div class="loading-container">
-      <i class="pi pi-spin pi-spinner" style="font-size: 2rem" aria-label="Loading supplier details"></i>
+      <i
+        class="pi pi-spin pi-spinner"
+        style="font-size: 2rem"
+        aria-label="Loading supplier details"
+      ></i>
       <p>Loading supplier details…</p>
     </div>
   } @else {
@@ -17,11 +21,7 @@
           (click)="onCancel()"
           [disabled]="isSubmitting"
         ></p-button>
-        <p-button
-          label="Save Changes"
-          (click)="onSubmit()"
-          [loading]="isSubmitting"
-        ></p-button>
+        <p-button label="Save Changes" (click)="onSubmit()" [loading]="isSubmitting"></p-button>
       </div>
     </div>
 
@@ -98,7 +98,10 @@
               (onChange)="onCountryChange($event.value)"
               ariaLabelledBy="editCountryLabel"
             ></p-select>
-            @if (supplierForm.get('address.country')?.invalid && supplierForm.get('address.country')?.touched) {
+            @if (
+              supplierForm.get('address.country')?.invalid &&
+              supplierForm.get('address.country')?.touched
+            ) {
               <small class="p-error block mt-1">Country is required.</small>
             }
           </div>
@@ -117,7 +120,10 @@
               (onChange)="onProvinceChange($event.value)"
               ariaLabelledBy="editProvinceLabel"
             ></p-select>
-            @if (supplierForm.get('address.province')?.invalid && supplierForm.get('address.province')?.touched) {
+            @if (
+              supplierForm.get('address.province')?.invalid &&
+              supplierForm.get('address.province')?.touched
+            ) {
               <small class="p-error block mt-1">Province is required.</small>
             }
           </div>
@@ -135,7 +141,9 @@
               [filter]="true"
               ariaLabelledBy="editCityLabel"
             ></p-select>
-            @if (supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched) {
+            @if (
+              supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched
+            ) {
               <small class="p-error block mt-1">City is required.</small>
             }
           </div>
@@ -149,7 +157,10 @@
               formControlName="addressLine"
               placeholder="123 Corporate Blvd, Suite 400"
             />
-            @if (supplierForm.get('address.addressLine')?.invalid && supplierForm.get('address.addressLine')?.touched) {
+            @if (
+              supplierForm.get('address.addressLine')?.invalid &&
+              supplierForm.get('address.addressLine')?.touched
+            ) {
               <small class="p-error block mt-1">Street address is required.</small>
             }
           </div>
@@ -160,4 +171,3 @@
 </div>
 
 <p-toast></p-toast>
-

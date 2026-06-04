@@ -1,0 +1,119 @@
+<p-dialog
+  header="Delivery & Warehouse"
+  [(visible)]="visible"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '100%', maxWidth: '580px' }"
+>
+  <div class="dialog-inner">
+    <span class="section-label">1. Choose Delivery Method</span>
+    <div class="selection-grid mb-5">
+      <div
+        class="selection-card"
+        [class.active]="checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY"
+        tabindex="0"
+        (click)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)"
+        (keydown.enter)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)"
+        (keydown.space)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)"
+      >
+        <div class="icon-wrapper">
+          <i class="pi pi-truck"></i>
+        </div>
+        <div class="card-info">
+          <p class="card-title">Company Delivery</p>
+          <p class="card-desc">Direct to your doorstep. Safe & reliable transport.</p>
+        </div>
+        <span class="price-tag paid">₱ 150.00</span>
+        <div class="check-badge"><i class="pi pi-check"></i></div>
+      </div>
+
+      <div
+        class="selection-card"
+        [class.active]="checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP"
+        tabindex="0"
+        (click)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)"
+        (keydown.enter)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)"
+        (keydown.space)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)"
+      >
+        <div class="icon-wrapper">
+          <i class="pi pi-map"></i>
+        </div>
+        <div class="card-info">
+          <p class="card-title">Store Pickup</p>
+          <p class="card-desc">Collect from our warehouse. Fast & convenient.</p>
+        </div>
+        <span class="price-tag free">FREE</span>
+        <div class="check-badge"><i class="pi pi-check"></i></div>
+      </div>
+    </div>
+
+    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP) {
+      <span class="section-label">2. Select Warehouse Location</span>
+
+      <div class="warehouse-selection-container relative" style="min-height: 200px">
+        @if (checkoutStore.isLoading()) {
+          <div class="loading-overlay flex justify-content-center align-items-center py-5">
+            <p-progressSpinner
+              class="w-3rem h-3rem"
+              strokeWidth="4"
+              fill="var(--surface-ground)"
+              animationDuration=".5s"
+            />
+          </div>
+        }
+
+        <div class="warehouse-grid mt-2" [class.opacity-50]="checkoutStore.isLoading()">
+          @for (item of checkoutStore.warehousesWithStockStatus(); track item.warehouse.id) {
+            <div
+              class="warehouse-card"
+              [class.active]="checkoutStore.selectedWarehouse()?.id === item.warehouse.id"
+              [class.insufficient]="item.requiresBackorder"
+              [class.restricted]="item.hasRestrictedItems"
+              [class.unavailable]="item.isUnavailable"
+              tabindex="0"
+              (click)="selectWarehouse(item.warehouse)"
+              (keydown.enter)="selectWarehouse(item.warehouse)"
+              (keydown.space)="selectWarehouse(item.warehouse)"
+              [pTooltip]="getWarehouseTooltip(item)"
+              tooltipPosition="top"
+            >
+              <div class="card-info">
+                <div class="warehouse-name text-truncate" [title]="item.warehouse.name">
+                  {{ item.warehouse.name }}
+                </div>
+                <span class="warehouse-status-badge" [class]="getWarehouseStatusClass(item)">
+                  @if (item.isFullyStocked) {
+                    <i class="pi pi-check-circle"></i>
+                  } @else if (item.requiresBackorder && !item.hasRestrictedItems) {
+                    <i class="pi pi-clock"></i>
+                  } @else if (item.hasRestrictedItems) {
+                    <i class="pi pi-ban"></i>
+                  } @else {
+                    <i class="pi pi-times-circle"></i>
+                  }
+                  {{ getWarehouseStatusLabel(item) }}
+                </span>
+              </div>
+              <div class="warehouse-sub text-truncate">
+                <i class="pi pi-map-marker"></i>
+                {{ item.warehouse.address?.cityMunicipality }}
+              </div>
+
+              <div class="check-badge mini"><i class="pi pi-check"></i></div>
+            </div>
+          }
+        </div>
+        @if (checkoutStore.warehousesWithStockStatus().length === 0 && !checkoutStore.isLoading()) {
+          <div class="text-center p-5 text-500 border-2 border-dashed surface-border border-round">
+            <i class="pi pi-inbox text-4xl mb-3 block opacity-50"></i>
+            <div class="font-bold text-900 mb-1">No Fulfillment Locations Found</div>
+            <p class="text-sm line-height-3">
+              We couldn't find any warehouses that can fulfill these items. Try adjusting your cart
+              or quantities.
+            </p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</p-dialog>

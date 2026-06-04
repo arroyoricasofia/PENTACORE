@@ -1,10 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { AccessContext, Sso, User } from '@pentacore/models';
-import {
-  ChangePasswordRequest,
-  LoginRequest,
-} from '@pentacore/validators';
+import { ChangePasswordRequest, LoginRequest } from '@pentacore/validators';
 import { Observable } from 'rxjs';
 
 export interface LoginResponse {
@@ -26,7 +23,10 @@ export interface EmailVerificationRequiredResponse {
   user?: never;
 }
 
-export type AuthLoginResponse = LoginResponse | TwoFactorRequiredResponse | EmailVerificationRequiredResponse;
+export type AuthLoginResponse =
+  | LoginResponse
+  | TwoFactorRequiredResponse
+  | EmailVerificationRequiredResponse;
 
 @Injectable({
   providedIn: 'root',
@@ -35,9 +35,9 @@ export class AuthApiService {
   private http = inject(HttpClient);
 
   login(dto: LoginRequest): Observable<AuthLoginResponse> {
-    return this.http.post<AuthLoginResponse>('employee/login', { 
+    return this.http.post<AuthLoginResponse>('employee/login', {
       ...dto,
-      frontendUrl: window.location.origin
+      frontendUrl: window.location.origin,
     });
   }
 
@@ -69,8 +69,16 @@ export class AuthApiService {
     return this.http.get<User & { accessContext: AccessContext }>('me');
   }
 
-  status(): Observable<{ authenticated: boolean; user: User | null; accessContext: AccessContext | null }> {
-    return this.http.get<{ authenticated: boolean; user: User | null; accessContext: AccessContext | null }>('auth/status')
+  status(): Observable<{
+    authenticated: boolean;
+    user: User | null;
+    accessContext: AccessContext | null;
+  }> {
+    return this.http.get<{
+      authenticated: boolean;
+      user: User | null;
+      accessContext: AccessContext | null;
+    }>('auth/status');
   }
 
   getCsrfToken() {
@@ -86,9 +94,9 @@ export class AuthApiService {
   }
 
   resendVerification(email: string): Observable<void> {
-    return this.http.post<void>('auth/resend-verification', { 
+    return this.http.post<void>('auth/resend-verification', {
       email,
-      frontendUrl: window.location.origin 
+      frontendUrl: window.location.origin,
     });
   }
 

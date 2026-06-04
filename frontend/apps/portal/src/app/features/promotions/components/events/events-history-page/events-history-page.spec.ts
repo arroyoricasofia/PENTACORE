@@ -22,8 +22,8 @@ describe('EventsHistoryPage', () => {
       providers: [
         { provide: EventsApiService, useValue: eventsApiMock },
         Title,
-        ConfirmationService
-      ]
+        ConfirmationService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EventsHistoryPage);

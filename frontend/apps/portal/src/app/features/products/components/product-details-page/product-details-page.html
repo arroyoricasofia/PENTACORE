@@ -9,7 +9,6 @@
 }
 
 @if (!loading && product) {
-
   <!-- Product Info Card -->
   <div class="section infoCard">
     <div class="sectionHeader">
@@ -94,13 +93,13 @@
     <!-- Image Gallery: show all images; mark the thumbnail with a border -->
     @if ((product.images ?? []).length > 0) {
       <div class="imageGallery">
-        @for (img of (product.images ?? []); track img.id) {
+        @for (img of product.images ?? []; track img.id) {
           <img
             [src]="getImageUrl(img.imageUrl)"
             [alt]="product.name"
             [class.thumbnailImg]="img.id === product.thumbnailImageId"
             [class.galleryImg]="img.id !== product.thumbnailImageId"
-            onerror="this.src='https://placehold.co/80x80/e5e7eb/9ca3af?text=IMG'"
+            onerror="this.src = 'https://placehold.co/80x80/e5e7eb/9ca3af?text=IMG'"
           />
         }
       </div>
@@ -175,7 +174,6 @@
 
       <ng-template #body let-variant>
         <tr [class.row--editing]="isEditing(variant)">
-
           <!-- Image -->
           <td>
             <div class="variantImgWrapper">
@@ -183,7 +181,7 @@
                 [src]="getImageUrl(getVariantImageUrl(variant))"
                 [alt]="variant.sku"
                 class="variantImg"
-                onerror="this.src='https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
+                onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
               />
             </div>
           </td>
@@ -234,8 +232,10 @@
           <!-- Status: always static -->
           <td>
             <p-tag
-              [value]="(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))"
-              [style]="getStatusStyle(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))"
+              [value]="variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive')"
+              [style]="
+                getStatusStyle(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))
+              "
             />
           </td>
 
@@ -263,7 +263,10 @@
                   class="row-action-btn"
                 />
               } @else {
-                @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE) || authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+                @if (
+                  authService.hasPermission(PermissionAction.PRODUCT_UPDATE) ||
+                  authService.hasPermission(PermissionAction.PRODUCT_DELETE)
+                ) {
                   <p-button
                     icon="pi pi-ellipsis-v"
                     [text]="true"
@@ -286,7 +289,6 @@
       @if (isAddingVariation) {
         <ng-template #footer>
           <tr class="row--editing">
-
             <!-- Image placeholder -->
             <td>
               <div class="variantImgWrapper">
@@ -370,6 +372,5 @@
     <span>Product not found.</span>
   </div>
 }
-
 
 <p-menu #varMenu [popup]="true" [model]="variationMenuOptions"></p-menu>

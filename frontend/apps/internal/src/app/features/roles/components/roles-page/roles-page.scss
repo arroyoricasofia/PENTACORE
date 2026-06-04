@@ -1,5 +1,4 @@
 .roles-page {
-
   .page-header {
     margin-bottom: var(--p-margin-md);
   }
@@ -55,8 +54,10 @@
         cursor: pointer;
         transition: background 0.2s;
 
-        &:last-child { border-bottom: none; }
-        
+        &:last-child {
+          border-bottom: none;
+        }
+
         &.skeleton-item {
           pointer-events: none;
           padding: 15px 20px;
@@ -66,8 +67,15 @@
           background-color: var(--p-blue-200);
         }
 
-        h3 { margin: 0 0 5px 0; font-size: 16px; }
-        p { margin: 0 0 8px 0; font-size: 13px; color: var(--p-grey-600); }
+        h3 {
+          margin: 0 0 5px 0;
+          font-size: 16px;
+        }
+        p {
+          margin: 0 0 8px 0;
+          font-size: 13px;
+          color: var(--p-grey-600);
+        }
         .user-count {
           font-size: 12px;
           color: var(--p-grey-500);
@@ -117,8 +125,15 @@
       align-items: flex-start;
       margin-bottom: 20px;
 
-      h2 { margin: 0 0 5px 0; font-size: 22px; }
-      p { margin: 0; color: var(--p-grey-600); font-size: 14px; }
+      h2 {
+        margin: 0 0 5px 0;
+        font-size: 22px;
+      }
+      p {
+        margin: 0;
+        color: var(--p-grey-600);
+        font-size: 14px;
+      }
 
       .header-actions {
         display: flex;
@@ -132,8 +147,12 @@
           cursor: pointer;
           color: var(--p-grey-600);
 
-          &.danger { color: var(--p-red-200); }
-          &:hover { background: #f9f9f9; }
+          &.danger {
+            color: var(--p-red-200);
+          }
+          &:hover {
+            background: #f9f9f9;
+          }
         }
       }
     }
@@ -144,8 +163,15 @@
       padding: 15px 20px;
       margin-bottom: 25px;
 
-      h3 { font-size: 15px; margin: 0 0 5px 0; }
-      .description { font-size: 13px; color: var(--p-grey-500); margin-bottom: 20px; }
+      h3 {
+        font-size: 15px;
+        margin: 0 0 5px 0;
+      }
+      .description {
+        font-size: 13px;
+        color: var(--p-grey-500);
+        margin-bottom: 20px;
+      }
 
       .module-access-grid {
         display: grid;
@@ -163,9 +189,11 @@
           transition: all 0.2s;
 
           &.enabled {
-              background: #f0f7ff;
-              border-color: var(--p-blue-400);
-              .module-info i { color: var(--p-blue-600); }
+            background: #f0f7ff;
+            border-color: var(--p-blue-400);
+            .module-info i {
+              color: var(--p-blue-600);
+            }
           }
 
           .module-info {
@@ -175,14 +203,14 @@
             font-size: 14px;
             font-weight: 500;
 
-            i { 
-              font-size: 1.1rem; 
-              color: var(--p-grey-500); 
+            i {
+              font-size: 1.1rem;
+              color: var(--p-grey-500);
               transition: color 0.2s;
             }
           }
 
-          input[type="checkbox"] {
+          input[type='checkbox'] {
             width: 16px;
             height: 16px;
             cursor: pointer;
@@ -197,7 +225,10 @@
       padding: 15px 20px;
       margin-bottom: 30px;
 
-      h3 { font-size: 15px; margin: 0 0 15px 0; }
+      h3 {
+        font-size: 15px;
+        margin: 0 0 15px 0;
+      }
 
       .radio-label {
         display: flex;
@@ -206,13 +237,21 @@
         margin-bottom: 15px;
         cursor: pointer;
 
-        input[type="radio"] { margin-top: 4px; }
+        input[type='radio'] {
+          margin-top: 4px;
+        }
 
         .label-text {
           display: flex;
           flex-direction: column;
-          strong { font-size: 14px; }
-          span { font-size: 12px; color: var(--p-grey-600); margin-top: 2px; }
+          strong {
+            font-size: 14px;
+          }
+          span {
+            font-size: 12px;
+            color: var(--p-grey-600);
+            margin-top: 2px;
+          }
         }
       }
 
@@ -239,7 +278,10 @@
         align-items: center;
         margin-bottom: 15px;
 
-        h3 { font-size: 16px; margin: 0; }
+        h3 {
+          font-size: 16px;
+          margin: 0;
+        }
 
         .permission-actions {
           display: flex;
@@ -252,7 +294,9 @@
             border-radius: 4px;
             font-size: 13px;
             cursor: pointer;
-            &:hover { background: #f9f9f9; }
+            &:hover {
+              background: #f9f9f9;
+            }
           }
         }
       }

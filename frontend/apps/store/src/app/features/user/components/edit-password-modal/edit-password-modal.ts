@@ -124,12 +124,13 @@ export class EditPasswordModal implements OnChanges {
         this.passwordChanged.emit();
         this.onClose();
       },
-      error: (err) => {
+      error: err => {
         this.loading.set(false);
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
-          detail: err.error?.message || 'Failed to change password. Please check your current password.',
+          detail:
+            err.error?.message || 'Failed to change password. Please check your current password.',
         });
         console.error('Password change failed', err);
       },

@@ -26,11 +26,7 @@ describe('StockMovementsPage', () => {
 
     await TestBed.configureTestingModule({
       imports: [StockMovementsPage],
-      providers: [
-        provideRouter([]),
-        provideNoopAnimations(),
-        Title,
-      ],
+      providers: [provideRouter([]), provideNoopAnimations(), Title],
       schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(StockMovementsPage, {

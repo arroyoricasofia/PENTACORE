@@ -23,8 +23,8 @@ describe('PointSettingsPage', () => {
       providers: [
         { provide: PointsSettingsApiService, useValue: pointSettingsApiMock },
         Title,
-        ConfirmationService
-      ]
+        ConfirmationService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PointSettingsPage);

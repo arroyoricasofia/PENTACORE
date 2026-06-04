@@ -2,10 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { CustomerOrder, Meta } from '@pentacore/models';
-import {
-  CustomerOrderIndexRequestRaw,
-  CustomerOrderUpdateRequest,
-} from '@pentacore/validators';
+import { CustomerOrderIndexRequestRaw, CustomerOrderUpdateRequest } from '@pentacore/validators';
 import { createParams } from '../../../shared/utils/create-params';
 
 @Injectable({
@@ -29,14 +26,23 @@ export class CustomerOrdersApiService {
   }
 
   cancelRequest(id: string): Observable<{ data: CustomerOrder; message: string }> {
-    return this.http.patch<{ data: CustomerOrder; message: string }>(`${this.base}/${id}/cancel-request`, {});
+    return this.http.patch<{ data: CustomerOrder; message: string }>(
+      `${this.base}/${id}/cancel-request`,
+      {}
+    );
   }
 
   approveCancelRequest(id: string): Observable<{ data: CustomerOrder; message: string }> {
-    return this.http.patch<{ data: CustomerOrder; message: string }>(`${this.base}/${id}/approve-cancel-request`, {});
+    return this.http.patch<{ data: CustomerOrder; message: string }>(
+      `${this.base}/${id}/approve-cancel-request`,
+      {}
+    );
   }
 
   confirmCancelRequest(id: string): Observable<{ data: CustomerOrder; message: string }> {
-    return this.http.patch<{ data: CustomerOrder; message: string }>(`${this.base}/${id}/confirm-cancel-request`, {});
+    return this.http.patch<{ data: CustomerOrder; message: string }>(
+      `${this.base}/${id}/confirm-cancel-request`,
+      {}
+    );
   }
 }

@@ -113,8 +113,8 @@ export class PurchaseOrderConfirmPage implements OnInit {
     this.warehouseApi
       .getAll()
       .pipe(take(1))
-      .subscribe((warehouses) => {
-        this.warehouseOptions = warehouses.map((w) => ({
+      .subscribe(warehouses => {
+        this.warehouseOptions = warehouses.map(w => ({
           label: w.name,
           value: w.id as string,
         }));
@@ -139,7 +139,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
         })
       )
       .subscribe({
-        next: (requisition) => {
+        next: requisition => {
           this.requisition = requisition;
           this.selectedWarehouseId = requisition.warehouseId;
 
@@ -154,7 +154,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
           this.refreshAllStocks();
           this.cdr.detectChanges();
         },
-        error: (err) => {
+        error: err => {
           const detail =
             err?.name === 'TimeoutError'
               ? 'The request timed out.'
@@ -173,7 +173,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
       return;
     }
 
-    this.items = this.requisition.items.map((item) => ({
+    this.items = this.requisition.items.map(item => ({
       rowId: this.createRowId(),
       variationId: item.variationId,
       productName: item.variation?.product?.name || 'Unknown Product',
@@ -181,7 +181,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
       sku: item.variation?.sku || 'N/A',
       requestedAmount: item.amount,
       amount: item.amount,
-      unit: 'Units',
+      unit: item.variation?.product?.measurement || 'pcs',
       destinationStock: { good: 0, semiDamaged: 0, damaged: 0, reserved: 0 },
     }));
   }
@@ -201,7 +201,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
-    this.addItemsWithRules(selected, (item) => {
+    this.addItemsWithRules(selected, item => {
       return {
         rowId: this.createRowId(),
         variationId: item.variationId || Number(item.id),
@@ -225,7 +225,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
     selected: readonly InventoryItem[],
     toItem: (source: InventoryItem) => ConfirmItem
   ): void {
-    const existingKeys = new Set(this.items.map((item) => this.buildItemKey(item.variationId)));
+    const existingKeys = new Set(this.items.map(item => this.buildItemKey(item.variationId)));
     const newItems: ConfirmItem[] = [];
 
     for (const selectedItem of selected) {
@@ -261,7 +261,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.items = this.items.filter((item) => item.rowId !== rowId);
+        this.items = this.items.filter(item => item.rowId !== rowId);
       },
     });
   }
@@ -279,9 +279,9 @@ export class PurchaseOrderConfirmPage implements OnInit {
     }
 
     const warehouseId = this.selectedWarehouseId;
-    const requests = this.items.map((item) =>
+    const requests = this.items.map(item =>
       this.inventoryApi.get(warehouseId, item.variationId).pipe(
-        map((inv) => ({
+        map(inv => ({
           variationId: item.variationId,
           stock: {
             good: inv.good,
@@ -294,9 +294,9 @@ export class PurchaseOrderConfirmPage implements OnInit {
       )
     );
 
-    forkJoin(requests).subscribe((results) => {
-      this.items = this.items.map((item) => {
-        const res = results.find((r) => r.variationId === item.variationId);
+    forkJoin(requests).subscribe(results => {
+      this.items = this.items.map(item => {
+        const res = results.find(r => r.variationId === item.variationId);
         return res ? { ...item, destinationStock: res.stock } : item;
       });
       this.cdr.detectChanges();
@@ -313,7 +313,6 @@ export class PurchaseOrderConfirmPage implements OnInit {
     return this.submitted && !this.expectedArrivalDate;
   }
 
-
   get isWarehouseInvalid(): boolean {
     return this.submitted && !this.selectedWarehouseId;
   }
@@ -328,7 +327,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
       !!this.expectedArrivalDate &&
       !!this.selectedWarehouseId &&
       this.items.length > 0 &&
-      this.items.every((i) => i.amount > 0)
+      this.items.every(i => i.amount > 0)
     );
   }
 
@@ -350,7 +349,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
         'This will create a new Purchase Order and mark this Requisition as completed. Continue?',
       header: 'Confirm Conversion',
       icon: 'pi pi-check-circle',
-      acceptLabel: 'Create Purchase Order',
+      acceptLabel: 'Confirm Purchase Order',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-primary',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
@@ -368,7 +367,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
       warehouseId: this.selectedWarehouseId as string,
       expectedDeliveryDate: this.expectedArrivalDate,
       purchaseRequisitionId: this.requisition.id,
-      items: this.items.map((i) => ({
+      items: this.items.map(i => ({
         variationId: i.variationId,
         amount: i.amount,
         supply: SupplyType.GOOD,
@@ -382,7 +381,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
           queryParams: { toast: 'purchase-order-created' },
         });
       },
-      error: (err) => {
+      error: err => {
         this.isSubmitting = false;
         this.messageService.add({
           severity: 'error',

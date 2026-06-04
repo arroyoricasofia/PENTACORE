@@ -3,6 +3,7 @@ import type { RefundType } from '../../enums/refund_type.js'
 import type { CustomerOrder } from '../releasing/customer-order.dto.js'
 import type { User } from '../user/user.dto.js'
 import type { RefundRequestItem } from './refund-request-item.dto.js'
+import type { Warehouse } from '../warehouse/warehouse.dto.js'
 
 export interface RefundRequest {
   id: number
@@ -25,9 +26,15 @@ export interface RefundRequest {
   order: CustomerOrder | null
   customer: User | null
   reviewer: User | null
+  receiver: User | null
+  payoutConfirmedByUser: User | null
+  payoutApprovedByUser?: User | null
   items: RefundRequestItem[] | null
   notes: string | null
   images: string[] | null
+  hasPendingPayoutApproval?: boolean
+  warehouseId: string | null
+  warehouse?: Warehouse | null
 }
 
 

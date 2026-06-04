@@ -31,9 +31,9 @@ describe('OrdersDashboardPage', () => {
             conversations: signal([]),
             isLoadingConversations: signal(false),
             loading: signal(false),
-          }
-        }
-      ]
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(OrdersDashboardPage);

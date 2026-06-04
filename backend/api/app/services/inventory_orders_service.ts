@@ -26,6 +26,8 @@ import InventoryOrder from '#models/inventory_order'
 import InventoryOrderItem from '#models/inventory_order_item'
 import { BatchSource } from '#services/warehouse_stock_batch_service'
 import AuditService from '#services/audit_service'
+import { NotificationsService } from '#services/notifications_service'
+import { RefundRequestsService } from '#services/refund_requests_service'
 import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
@@ -33,7 +35,9 @@ export default class InventoryOrdersService {
   constructor(
     protected stocks: StocksService,
     protected fulfillment: FulfillmentService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected notifications: NotificationsService,
+    protected refundRequests: RefundRequestsService
   ) {}
   async inventoryOrdersIndex(request: InventoryOrderIndexRequest, user: User) {
     logger.info('Fetching inventory orders with filters:', { ...request, userId: user.id })
@@ -296,6 +300,7 @@ export default class InventoryOrdersService {
     referenceId: string,
     staff?: string[],
     note?: string,
+    warehouseId?: string,
     transaction?: TransactionClientContract,
     actor?: User,
     ctx?: HttpContext
@@ -326,15 +331,19 @@ export default class InventoryOrdersService {
     try {
       if (order.type === InventoryOrderType.PURCHASE) {
         await order.load('purchaseOrder')
-      } else {
+      } else if (order.type === InventoryOrderType.TRANSFER) {
         await order.load('transferOrder')
+      } else if (order.type === InventoryOrderType.RETURN) {
+        await order.load('refundRequest')
       }
       await order.load('items')
 
       const source: BatchSource =
         order.type === InventoryOrderType.PURCHASE
           ? { supplierId: null }
-          : { sourceWarehouseId: order.transferOrder.fromWarehouseId }
+          : order.type === InventoryOrderType.TRANSFER
+            ? { sourceWarehouseId: order.transferOrder.fromWarehouseId }
+            : { supplierId: null }
 
       logger.info('Inventory order confirm loaded source context', {
         inventoryOrderId,
@@ -370,6 +379,9 @@ export default class InventoryOrdersService {
       }
       if (staff && staff.length > 0) {
         await order.useTransaction(trx).related('staff').sync(staff, false)
+      }
+      if (warehouseId) {
+        order.useTransaction(trx).warehouseId = warehouseId
       }
       order.useTransaction(trx).verifiedBy = userId
       order.useTransaction(trx).completedAt = DateTime.now()
@@ -525,6 +537,16 @@ export default class InventoryOrdersService {
       order.useTransaction(trx).status = InventoryOrderStatus.COMPLETED
       await order.save()
 
+      if (order.type === InventoryOrderType.RETURN) {
+        await this.refundRequests.confirmRefundReturn(
+          order.id,
+          expectedItems,
+          userId,
+          order.warehouseId!,
+          trx
+        )
+      }
+
       if (ownsTransaction) {
         logger.info('Inventory order confirm committing owned transaction', { inventoryOrderId })
         await trx.commit()
@@ -588,7 +610,9 @@ export default class InventoryOrdersService {
       await order.load('warehouse')
       await order.load('items', (itemsQuery) => {
         itemsQuery.preload('variation', (vQuery) => {
-          vQuery.preload('product')
+          vQuery.preload('product', (pQuery) => {
+            pQuery.preload('category')
+          })
         })
       })
 

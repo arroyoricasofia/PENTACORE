@@ -1,31 +1,31 @@
 .error-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 80vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 80vh;
 }
 
 .error-content {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    height: 80vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 80vh;
 }
 
 .error-code {
-    font-size: 5rem;
-    font-weight: bold;
-    color: var(--p-blue-700);
+  font-size: 5rem;
+  font-weight: bold;
+  color: var(--p-blue-700);
 }
 
 .error-title {
-    font-size: 2rem;
-    font-weight: bold;
-    color: var(--p-blue-700);
+  font-size: 2rem;
+  font-weight: bold;
+  color: var(--p-blue-700);
 }
 
 .error-message {
-    font-size: 1.5rem;
-    color: var(--p-blue-700);
+  font-size: 1.5rem;
+  color: var(--p-blue-700);
 }

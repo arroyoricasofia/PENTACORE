@@ -13,7 +13,7 @@ $md: 768px;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
-  
+
   @media (max-width: $md) {
     flex-direction: column;
     align-items: flex-start;
@@ -114,10 +114,18 @@ $md: 768px;
   }
 }
 
-.colName { width: 30%; }
-.colPhone { width: 25%; }
-.colEmail { width: 30%; }
-.colAction { width: 15%; }
+.colName {
+  width: 30%;
+}
+.colPhone {
+  width: 25%;
+}
+.colEmail {
+  width: 30%;
+}
+.colAction {
+  width: 15%;
+}
 
 // ── Edit Button ────────────────────────────────────────────
 .editBtn {

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const RefundRequestConfirmPayoutSchema = z.object({
-  payoutMethod: z.enum(['wallet', 'xendit']),
+  payoutMethod: z.enum(['wallet', 'xendit', 'manual']),
   payoutNote: z.string().max(500).optional(),
 })
 

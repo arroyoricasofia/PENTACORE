@@ -2,30 +2,53 @@
   <p-toast />
 
   @if (loading) {
-  <div class="page-header" style="margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem;">
-    <p-skeleton shape="circle" size="3rem" />
-    <p-skeleton width="15rem" height="2.5rem" />
-  </div>
-
-  <div class="card">
-    <div class="card-header" style="display: flex; gap: 1rem; margin-bottom: 2rem;">
-      <p-skeleton width="10rem" height="2rem" />
-      <p-skeleton width="5rem" height="2rem" borderRadius="1rem" />
+    <div
+      class="page-header"
+      style="margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem"
+    >
+      <p-skeleton shape="circle" size="3rem" />
+      <p-skeleton width="15rem" height="2.5rem" />
     </div>
 
-    <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
-      @for (i of [1, 2, 3]; track i) {
-        <div class="stat-card" style="display: flex; flex-direction: column; gap: 0.75rem; padding: 1.5rem; border: 1px solid var(--p-content-border-color); border-radius: var(--p-content-border-radius);">
-          <p-skeleton width="40%" height="1rem" />
-          <p-skeleton width="60%" height="2rem" />
-          <p-skeleton width="30%" height="1rem" />
-        </div>
-      }
+    <div class="card">
+      <div class="card-header" style="display: flex; gap: 1rem; margin-bottom: 2rem">
+        <p-skeleton width="10rem" height="2rem" />
+        <p-skeleton width="5rem" height="2rem" borderRadius="1rem" />
+      </div>
+
+      <div
+        class="stats-grid"
+        style="
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          gap: 1.5rem;
+        "
+      >
+        @for (i of [1, 2, 3]; track i) {
+          <div
+            class="stat-card"
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 0.75rem;
+              padding: 1.5rem;
+              border: 1px solid var(--p-content-border-color);
+              border-radius: var(--p-content-border-radius);
+            "
+          >
+            <p-skeleton width="40%" height="1rem" />
+            <p-skeleton width="60%" height="2rem" />
+            <p-skeleton width="30%" height="1rem" />
+          </div>
+        }
+      </div>
     </div>
-  </div>
   } @else if (coupon) {
-    <div class="page-header" style="justify-content: space-between; display: flex; align-items: center; width: 100%;">
-      <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <div
+      class="page-header"
+      style="justify-content: space-between; display: flex; align-items: center; width: 100%"
+    >
+      <div style="display: flex; align-items: center; gap: 0.5rem">
         <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
         <h1 class="page-title">Coupon Information</h1>
         @if (coupon.isPrivate) {
@@ -35,11 +58,11 @@
             icon="pi pi-eye-slash"
             pTooltip="This coupon is private — hidden from public and can only be given to specific customers by admins."
             tooltipPosition="bottom"
-            style="cursor: default;"
+            style="cursor: default"
           />
         }
       </div>
-      <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <div style="display: flex; gap: 0.75rem; align-items: center">
         @if (authService.hasPermission(PermissionAction.COUPON_MANAGE)) {
           <p-button
             label="Give to Customer"
@@ -48,7 +71,14 @@
             size="small"
             (onClick)="openGiveModal()"
           />
-          <p-button label="Edit" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="goToEdit()" />
+          <p-button
+            label="Edit"
+            icon="pi pi-pencil"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="goToEdit()"
+          />
         }
       </div>
     </div>
@@ -71,12 +101,12 @@
           </div>
           <div class="stat-card">
             <span class="stat-label">Total Savings</span>
-            <span class="stat-value">₱{{ (coupon.totalSavings || 0) | number: '1.2-2' }}</span>
+            <span class="stat-value">₱{{ coupon.totalSavings || 0 | number: '1.2-2' }}</span>
             <span class="stat-trend">↑ {{ coupon.totalSavingsTrend || '0% vs prev' }}</span>
           </div>
           <div class="stat-card">
             <span class="stat-label">Revenue Generated</span>
-            <span class="stat-value">₱{{ (coupon.revenueGenerated || 0) | number: '1.2-2' }}</span>
+            <span class="stat-value">₱{{ coupon.revenueGenerated || 0 | number: '1.2-2' }}</span>
             <span class="stat-trend">↑ {{ coupon.revenueGeneratedTrend || '0% vs prev' }}</span>
           </div>
         </div>
@@ -88,8 +118,13 @@
         </div>
         <div class="config-grid">
           <span><strong>Coupon Type:</strong> {{ coupon.couponType }}</span>
-          <span><strong>Minimum Purchase Value:</strong> ₱{{ (coupon.minimumPurchaseAmount || 0) | number: '1.2-2' }}</span>
-          <span><strong>Discount Value:</strong>
+          <span
+            ><strong>Minimum Purchase Value:</strong> ₱{{
+              coupon.minimumPurchaseAmount || 0 | number: '1.2-2'
+            }}</span
+          >
+          <span
+            ><strong>Discount Value:</strong>
             {{
               coupon.percentageCoupon
                 ? coupon.percentageCoupon.percentage * 100 + '%'
@@ -102,9 +137,10 @@
           <span>
             <strong>Validity:</strong>
             @if (coupon.validityStart || coupon.validityEnd) {
-              {{ coupon.validityStart | date : 'MM/dd/yyyy' }} - {{ coupon.validityEnd | date : 'MM/dd/yyyy' }}
+              {{ coupon.validityStart | date: 'MM/dd/yyyy' }} -
+              {{ coupon.validityEnd | date: 'MM/dd/yyyy' }}
             } @else {
-              <span style="color: #10b981; font-weight: 600;">No expiry</span>
+              <span style="color: #10b981; font-weight: 600">No expiry</span>
             }
           </span>
           <span><strong>Product:</strong> {{ coupon.product || 'All' }}</span>
@@ -172,31 +208,31 @@
         </p-table>
       </div>
     } @else {
-      <div class="empty-state" style="padding: 3rem; text-align: center;">
-        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-        <p style="color: #6b7280;">You do not have permission to view coupon details.</p>
+      <div class="empty-state" style="padding: 3rem; text-align: center">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+        <p style="color: #6b7280">You do not have permission to view coupon details.</p>
         <p-button label="Go Back to Coupons" icon="pi pi-arrow-left" (onClick)="goBack()" />
       </div>
     }
   } @else {
-  <div
-    class="error-container"
-    style="
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 4rem;
-      gap: 1rem;
-    "
-  >
-    <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
-    <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">
-      Unable to load coupon details.
-    </p>
-    <p-button label="Go Back to Coupons" icon="pi pi-arrow-left" (onClick)="goBack()" />
-  </div>
+    <div
+      class="error-container"
+      style="
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 4rem;
+        gap: 1rem;
+      "
+    >
+      <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
+      <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">
+        Unable to load coupon details.
+      </p>
+      <p-button label="Go Back to Coupons" icon="pi pi-arrow-left" (onClick)="goBack()" />
+    </div>
   }
 </div>
 
@@ -208,14 +244,27 @@
   [style]="{ width: '480px' }"
   [draggable]="false"
 >
-  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 0;">
-
-    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.75rem 1rem; display: flex; gap: 0.75rem; align-items: flex-start;">
-      <i class="pi pi-ticket" style="color: #10b981; margin-top: 2px;"></i>
+  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 0">
+    <div
+      style="
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-start;
+      "
+    >
+      <i class="pi pi-ticket" style="color: #10b981; margin-top: 2px"></i>
       <div>
-        <strong style="font-size: 0.85rem;">{{ coupon?.code }}</strong>
-        <p style="font-size: 0.8rem; color: #6b7280; margin: 0.2rem 0 0;">
-          @if (coupon?.isPrivate) { Private coupon } @else { Public coupon }
+        <strong style="font-size: 0.85rem">{{ coupon?.code }}</strong>
+        <p style="font-size: 0.8rem; color: #6b7280; margin: 0.2rem 0 0">
+          @if (coupon?.isPrivate) {
+            Private coupon
+          } @else {
+            Public coupon
+          }
           &nbsp;•&nbsp;
           @if (coupon?.validityEnd) {
             Expires {{ coupon?.validityEnd | date: 'MM/dd/yyyy' }}
@@ -227,8 +276,11 @@
     </div>
 
     <div>
-      <label for="giveCustomerSearch" style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem;">
-        Customer <span style="color: #ef4444;">*</span>
+      <label
+        for="giveCustomerSearch"
+        style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem"
+      >
+        Customer <span style="color: #ef4444">*</span>
       </label>
       <p-autocomplete
         inputId="giveCustomerSearch"
@@ -242,17 +294,20 @@
         [inputStyle]="{ width: '100%' }"
       >
         <ng-template #item let-customer>
-          <div style="display: flex; flex-direction: column; gap: 2px;">
-            <span style="font-weight: 600; font-size: 0.875rem;">{{ customer.label }}</span>
-            <span style="font-size: 0.775rem; color: #6b7280;">{{ customer.email }}</span>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-weight: 600; font-size: 0.875rem">{{ customer.label }}</span>
+            <span style="font-size: 0.775rem; color: #6b7280">{{ customer.email }}</span>
           </div>
         </ng-template>
       </p-autocomplete>
     </div>
 
     <div>
-      <label for="giveQuantity" style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem;">
-        Number of Copies <span style="color: #ef4444;">*</span>
+      <label
+        for="giveQuantity"
+        style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem"
+      >
+        Number of Copies <span style="color: #ef4444">*</span>
       </label>
       <p-inputnumber
         inputId="giveQuantity"
@@ -263,14 +318,20 @@
         [useGrouping]="false"
         [style]="{ width: '100%' }"
       />
-      <span style="font-size: 0.775rem; color: #6b7280; margin-top: 0.35rem; display: block;">
+      <span style="font-size: 0.775rem; color: #6b7280; margin-top: 0.35rem; display: block">
         The customer will receive this many separate, usable coupon instances.
       </span>
     </div>
   </div>
 
   <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="showGiveModal = false" [disabled]="giving()" />
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="showGiveModal = false"
+      [disabled]="giving()"
+    />
     <p-button
       label="Give Coupon"
       icon="pi pi-gift"

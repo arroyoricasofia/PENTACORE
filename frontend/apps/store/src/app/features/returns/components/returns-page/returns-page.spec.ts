@@ -13,7 +13,7 @@ describe('ReturnsPage', () => {
   let fixture: ComponentFixture<ReturnsPage>;
 
   const mockReturnsApi = {
-    getReturns: () => of({ data: [], meta: { total: 0, currentPage: 1, lastPage: 1 } })
+    getReturns: () => of({ data: [], meta: { total: 0, currentPage: 1, lastPage: 1 } }),
   };
 
   beforeEach(async () => {

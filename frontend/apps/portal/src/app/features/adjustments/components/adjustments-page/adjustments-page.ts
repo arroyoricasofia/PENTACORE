@@ -16,10 +16,24 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SkeletonModule } from 'primeng/skeleton';
-import { Adjustment, AdjustmentStatus, Meta, User, Warehouse, PermissionAction } from '@pentacore/models';
+import {
+  Adjustment,
+  AdjustmentStatus,
+  Meta,
+  User,
+  Warehouse,
+  PermissionAction,
+} from '@pentacore/models';
 import { AdjustmentIndexRequestRaw } from '@pentacore/validators';
 import { Subject, merge, of } from 'rxjs';
-import { debounceTime, distinctUntilChanged, takeUntil, tap, switchMap, catchError } from 'rxjs/operators';
+import {
+  debounceTime,
+  distinctUntilChanged,
+  takeUntil,
+  tap,
+  switchMap,
+  catchError,
+} from 'rxjs/operators';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -35,11 +49,16 @@ interface StatusTab {
 /** Map AdjustmentStatus values to user-friendly tab labels */
 function getStatusTabLabel(status: AdjustmentStatus): string {
   switch (status) {
-    case AdjustmentStatus.PENDING: return 'For Approval';
-    case AdjustmentStatus.APPROVED: return 'Approved';
-    case AdjustmentStatus.REJECTED: return 'Rejected';
-    case AdjustmentStatus.CANCELLED: return 'Cancelled';
-    default: return status;
+    case AdjustmentStatus.PENDING:
+      return 'For Approval';
+    case AdjustmentStatus.APPROVED:
+      return 'Approved';
+    case AdjustmentStatus.REJECTED:
+      return 'Rejected';
+    case AdjustmentStatus.CANCELLED:
+      return 'Cancelled';
+    default:
+      return status;
   }
 }
 
@@ -107,57 +126,56 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
     this.titleService.setTitle('Adjustments | Pentacore');
     this.loadWarehouses();
 
-    /** 
+    /**
      * Unified reactive stream for loading adjustments.
      * Combines manual triggers (filters/pagination) and debounced search.
      */
-    const searchTrigger$ = this.searchSubject.pipe(
-      debounceTime(400),
-      distinctUntilChanged()
-    );
+    const searchTrigger$ = this.searchSubject.pipe(debounceTime(400), distinctUntilChanged());
 
-    merge(this.triggerLoad$, searchTrigger$).pipe(
-      tap(() => {
-        this.isLoading.set(true);
-        this.errorMessage.set(null);
+    merge(this.triggerLoad$, searchTrigger$)
+      .pipe(
+        tap(() => {
+          this.isLoading.set(true);
+          this.errorMessage.set(null);
+          this.cdr.detectChanges();
+        }),
+        switchMap(() => {
+          const params: AdjustmentIndexRequestRaw = { page: this.currentPage };
+          if (this.selectedWarehouse) params.warehouse_id = this.selectedWarehouse;
+          if (this.activeTab !== 'all') params.status = [this.activeTab as AdjustmentStatus];
+          if (this.searchQuery.trim()) params.query = this.searchQuery.trim();
+
+          return this.adjustmentApi.getAll(params).pipe(
+            catchError((err: HttpErrorResponse) => {
+              console.error('[AdjustmentsPage] load error:', err);
+              const msg = err.error?.message || err.message || 'Failed to load adjustments';
+              this.errorMessage.set(msg);
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: msg,
+                life: 4000,
+              });
+              return of({ adjustments: [] as Adjustment[], meta: null as Meta | null });
+            })
+          );
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(response => {
+        if (response && response.adjustments) {
+          this.adjustments.set(response.adjustments);
+          this.meta.set(response.meta);
+        } else {
+          this.adjustments.set([]);
+          this.meta.set(null);
+        }
+        this.displayedAdjustments.set(this.adjustments());
+        this.isLoading.set(false);
+
+        // Force change detection to ensure UI updates immediately (crucial in zone-less apps)
         this.cdr.detectChanges();
-      }),
-      switchMap(() => {
-        const params: AdjustmentIndexRequestRaw = { page: this.currentPage };
-        if (this.selectedWarehouse) params.warehouse_id = this.selectedWarehouse;
-        if (this.activeTab !== 'all') params.status = [this.activeTab as AdjustmentStatus];
-        if (this.searchQuery.trim()) params.query = this.searchQuery.trim();
-
-        return this.adjustmentApi.getAll(params).pipe(
-          catchError((err: HttpErrorResponse) => {
-            console.error('[AdjustmentsPage] load error:', err);
-            const msg = err.error?.message || err.message || 'Failed to load adjustments';
-            this.errorMessage.set(msg);
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error',
-              detail: msg,
-              life: 4000,
-            });
-            return of({ adjustments: [] as Adjustment[], meta: null as Meta | null });
-          })
-        );
-      }),
-      takeUntil(this.destroy$)
-    ).subscribe((response) => {
-      if (response && response.adjustments) {
-        this.adjustments.set(response.adjustments);
-        this.meta.set(response.meta);
-      } else {
-        this.adjustments.set([]);
-        this.meta.set(null);
-      }
-      this.displayedAdjustments.set(this.adjustments());
-      this.isLoading.set(false);
-      
-      // Force change detection to ensure UI updates immediately (crucial in zone-less apps)
-      this.cdr.detectChanges();
-    });
+      });
 
     // Initial load
     this.triggerLoad$.next();
@@ -185,8 +203,8 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
       const msg = messages[toast];
       if (msg) {
         setTimeout(() => {
-            this.messageService.add({ ...msg, life: 4000 });
-            this.cdr.detectChanges();
+          this.messageService.add({ ...msg, life: 4000 });
+          this.cdr.detectChanges();
         });
       }
       this.router.navigate([], { replaceUrl: true });
@@ -202,22 +220,17 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
   loadWarehouses(): void {
     this.warehouseApi.getAll().subscribe({
       next: (res: Warehouse[] | { data: Warehouse[] }) => {
-        const list: Warehouse[] = Array.isArray(res) ? res : res.data ?? [];
-        
+        const list: Warehouse[] = Array.isArray(res) ? res : (res.data ?? []);
+
         const isRestricted = this.authService.isWarehouseRestricted();
         const allowedIds = this.authService.allowedWarehouseIds() || [];
-        
-        const filtered = isRestricted 
-          ? list.filter(w => allowedIds.includes(w.id))
-          : list;
 
-        const options = filtered.map((w) => ({ label: w.name, value: w.id }));
-        
+        const filtered = isRestricted ? list.filter(w => allowedIds.includes(w.id)) : list;
+
+        const options = filtered.map(w => ({ label: w.name, value: w.id }));
+
         if (filtered.length > 1) {
-          this.warehouseOptions = [
-            { label: 'All Warehouses', value: '' },
-            ...options,
-          ];
+          this.warehouseOptions = [{ label: 'All Warehouses', value: '' }, ...options];
         } else {
           this.warehouseOptions = options;
           if (filtered.length === 1) {

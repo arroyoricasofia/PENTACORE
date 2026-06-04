@@ -12,11 +12,11 @@ export const entryRedirectGuard: CanActivateFn = () => {
   if (!isLoggedIn) return router.createUrlTree(['/auth/login']);
 
   if (user?.roles?.some(r => r.roleName === 'admin')) {
-    return router.createUrlTree(['/dashboard'])
+    return router.createUrlTree(['/dashboard']);
   }
 
   if (user?.roles?.some(r => r.roleName === 'staff')) {
-    return router.createUrlTree(['/orders'])
+    return router.createUrlTree(['/orders']);
   }
 
   return router.createUrlTree(['/dashboard']);

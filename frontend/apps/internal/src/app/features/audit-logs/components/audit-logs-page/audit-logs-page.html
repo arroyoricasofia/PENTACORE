@@ -57,7 +57,7 @@
         </tr>
       </ng-template>
       <ng-template #body let-log>
-        <tr (click)="openDetails(log.id)" style="cursor: pointer;">
+        <tr (click)="openDetails(log.id)" style="cursor: pointer">
           <td>{{ log.createdAt | date: 'short' }}</td>
           <td>{{ log.event }}</td>
           <td>{{ log.auditableType }}</td>

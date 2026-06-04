@@ -9,7 +9,8 @@ $mobile-breakpoint: 576px;
     padding: 1rem;
   }
 
-  .loading-state, .error-state {
+  .loading-state,
+  .error-state {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -114,46 +115,82 @@ $mobile-breakpoint: 576px;
 
   // ── Colour variants ──
   &.banner-yellow {
-    background: color-mix(in srgb, var(--p-yellow-100) 40%, transparent);
-    border-color: var(--p-yellow-400);
-    .banner-icon { color: var(--p-yellow-700); }
-    strong       { color: var(--p-yellow-900); }
-    span         { color: var(--p-yellow-800); }
+    background: color-mix(in srgb, var(--p-yellow-500) 8%, transparent);
+    border-color: color-mix(in srgb, var(--p-yellow-500) 30%, transparent);
+    .banner-icon {
+      color: var(--p-yellow-600);
+    }
+    strong {
+      color: var(--p-yellow-800);
+    }
+    span {
+      color: var(--p-text-color);
+    }
   }
   &.banner-blue {
-    background: color-mix(in srgb, var(--p-blue-100) 40%, transparent);
-    border-color: var(--p-blue-400);
-    .banner-icon { color: var(--p-blue-700); }
-    strong       { color: var(--p-blue-900); }
-    span         { color: var(--p-blue-800); }
+    background: color-mix(in srgb, var(--p-blue-500) 8%, transparent);
+    border-color: color-mix(in srgb, var(--p-blue-500) 30%, transparent);
+    .banner-icon {
+      color: var(--p-blue-600);
+    }
+    strong {
+      color: var(--p-blue-800);
+    }
+    span {
+      color: var(--p-text-color);
+    }
   }
   &.banner-green {
-    background: color-mix(in srgb, var(--p-green-100) 40%, transparent);
-    border-color: var(--p-green-400);
-    .banner-icon { color: var(--p-green-700); }
-    strong       { color: var(--p-green-900); }
-    span         { color: var(--p-green-800); }
+    background: color-mix(in srgb, var(--p-green-500) 8%, transparent);
+    border-color: color-mix(in srgb, var(--p-green-500) 30%, transparent);
+    .banner-icon {
+      color: var(--p-green-600);
+    }
+    strong {
+      color: var(--p-green-800);
+    }
+    span {
+      color: var(--p-text-color);
+    }
   }
   &.banner-orange {
-    background: color-mix(in srgb, var(--p-orange-100) 40%, transparent);
-    border-color: var(--p-orange-400);
-    .banner-icon { color: var(--p-orange-700); }
-    strong       { color: var(--p-orange-900); }
-    span         { color: var(--p-orange-800); }
+    background: color-mix(in srgb, var(--p-orange-500) 8%, transparent);
+    border-color: color-mix(in srgb, var(--p-orange-500) 30%, transparent);
+    .banner-icon {
+      color: var(--p-orange-600);
+    }
+    strong {
+      color: var(--p-orange-800);
+    }
+    span {
+      color: var(--p-text-color);
+    }
   }
   &.banner-red {
-    background: color-mix(in srgb, var(--p-red-100) 40%, transparent);
-    border-color: var(--p-red-400);
-    .banner-icon { color: var(--p-red-700); }
-    strong       { color: var(--p-red-900); }
-    span         { color: var(--p-red-800); }
+    background: color-mix(in srgb, var(--p-red-500) 8%, transparent);
+    border-color: color-mix(in srgb, var(--p-red-500) 30%, transparent);
+    .banner-icon {
+      color: var(--p-red-600);
+    }
+    strong {
+      color: var(--p-red-800);
+    }
+    span {
+      color: var(--p-text-color);
+    }
   }
   &.banner-purple {
-    background: color-mix(in srgb, var(--p-purple-100) 40%, transparent);
-    border-color: var(--p-purple-400);
-    .banner-icon { color: var(--p-purple-700); }
-    strong       { color: var(--p-purple-900); }
-    span         { color: var(--p-purple-800); }
+    background: color-mix(in srgb, var(--p-purple-500) 8%, transparent);
+    border-color: color-mix(in srgb, var(--p-purple-500) 30%, transparent);
+    .banner-icon {
+      color: var(--p-purple-600);
+    }
+    strong {
+      color: var(--p-purple-800);
+    }
+    span {
+      color: var(--p-text-color);
+    }
   }
 
   // Payment code block (used inside Awaiting Payment banner)
@@ -180,7 +217,6 @@ $mobile-breakpoint: 576px;
     }
   }
 }
-
 
 .product-content {
   display: flex;
@@ -386,7 +422,7 @@ $mobile-breakpoint: 576px;
         font-weight: 600;
         text-decoration: underline;
         color: var(--p-red-600);
-        
+
         &:hover {
           color: var(--p-red-800);
         }

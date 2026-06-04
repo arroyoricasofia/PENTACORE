@@ -15,6 +15,7 @@ export default class extends BaseSchema {
       table.uuid('customer_id').notNullable().references('id').inTable('users')
       table.string('refund_type').notNullable()
       table.string('status').notNullable().defaultTo('pending')
+      table.uuid('warehouse_id').nullable().references('id').inTable('warehouses')
       table.text('reason').notNullable()
       table.decimal('total_refund', 12, 2).nullable()
       table.string('refund_method').nullable()

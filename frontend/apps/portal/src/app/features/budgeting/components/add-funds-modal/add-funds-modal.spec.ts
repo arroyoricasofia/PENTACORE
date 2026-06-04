@@ -8,9 +8,8 @@ describe('AddFundsModal', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AddFundsModal]
-    })
-    .compileComponents();
+      imports: [AddFundsModal],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(AddFundsModal);
     component = fixture.componentInstance;

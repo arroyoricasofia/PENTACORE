@@ -1,4 +1,14 @@
-import { Component, EventEmitter, Input, Output, inject, signal, DestroyRef, ChangeDetectorRef, OnInit } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  inject,
+  signal,
+  DestroyRef,
+  ChangeDetectorRef,
+  OnInit,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -33,7 +43,6 @@ import { GuestCustomerIndexResponse, User, Psgc, PsgcCityMunicipality } from '@p
   styleUrl: './create-customer.scss',
 })
 export class CreateCustomer implements OnInit {
-
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() customerCreated = new EventEmitter<GuestCustomerIndexResponse>();
@@ -74,10 +83,11 @@ export class CreateCustomer implements OnInit {
 
   loadProvinces() {
     this.isLoadingProvinces.set(true);
-    this.addressApi.getProvinces()
+    this.addressApi
+      .getProvinces()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => {
+        next: data => {
           this.provinces.set(data);
           this.isLoadingProvinces.set(false);
         },
@@ -91,10 +101,11 @@ export class CreateCustomer implements OnInit {
     if (!province) return;
 
     this.isLoadingCities.set(true);
-    this.addressApi.getCitiesMunicipalities(province.code)
+    this.addressApi
+      .getCitiesMunicipalities(province.code)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => {
+        next: data => {
           this.cities.set(data);
           this.isLoadingCities.set(false);
           this.cdr.detectChanges();
@@ -151,42 +162,44 @@ export class CreateCustomer implements OnInit {
     const province = val.province as Psgc | null;
     const city = val.cityMunicipality as PsgcCityMunicipality | null;
 
-    this.guestApi.create({
-      firstName: val.firstName,
-      lastName: val.lastName,
-      email: email,
-      contactNo: val.contactNo || undefined,
-      companyName: val.companyName || undefined,
-      addressLine: val.addressLine || undefined,
-      cityMunicipality: city?.name || undefined,
-      province: province?.name || undefined,
-    }).subscribe({
-      next: (user: User) => {
-        this.visible = false;
-        this.visibleChange.emit(false);
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Customer Created',
-          detail: `${user.firstName || ''} ${user.lastName || ''} has been created successfully.`,
-          life: 4000,
-        });
+    this.guestApi
+      .create({
+        firstName: val.firstName,
+        lastName: val.lastName,
+        email: email,
+        contactNo: val.contactNo || undefined,
+        companyName: val.companyName || undefined,
+        addressLine: val.addressLine || undefined,
+        cityMunicipality: city?.name || undefined,
+        province: province?.name || undefined,
+      })
+      .subscribe({
+        next: (user: User) => {
+          this.visible = false;
+          this.visibleChange.emit(false);
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Customer Created',
+            detail: `${user.firstName || ''} ${user.lastName || ''} has been created successfully.`,
+            life: 4000,
+          });
 
-        this.customerCreated.emit(user as unknown as GuestCustomerIndexResponse);
+          this.customerCreated.emit(user as unknown as GuestCustomerIndexResponse);
 
-        this.resetForm();
-      },
-      error: (err) => {
-        const errorMessage = err.error?.message || err.message || 'Failed to create customer.';
-        this.errorMessage.set(errorMessage);
+          this.resetForm();
+        },
+        error: err => {
+          const errorMessage = err.error?.message || err.message || 'Failed to create customer.';
+          this.errorMessage.set(errorMessage);
 
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: errorMessage,
-          life: 6000,
-        });
-      }
-    });
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: errorMessage,
+            life: 6000,
+          });
+        },
+      });
   }
 
   resetForm() {

@@ -19,13 +19,7 @@ import { environment } from '../../../../../environments/environment';
 @Component({
   selector: 'app-payment-approval-details-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    ButtonModule,
-    MessageModule,
-    TagModule,
-    ConfirmDialogModule,
-  ],
+  imports: [CommonModule, ButtonModule, MessageModule, TagModule, ConfirmDialogModule],
   providers: [],
   templateUrl: './payment-approval-details-page.html',
   styleUrl: './payment-approval-details-page.scss',
@@ -64,14 +58,16 @@ export class PaymentApprovalDetailsPage implements OnInit {
     this.loading = true;
     this.api
       .getAll({ page: 1 }) // This is a bit inefficient for a single record but getAll with filter on ID isn't there yet.
-      // Actually, let's just use the getAll and find the one. 
+      // Actually, let's just use the getAll and find the one.
       // In a real app we'd have a getById.
-      .pipe(finalize(() => {
-        this.loading = false;
-        this.cdr.detectChanges();
-      }))
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
       .subscribe({
-        next: (res) => {
+        next: res => {
           this.approval = res.data.find(a => a.id === this.approvalId) ?? null;
           if (!this.approval) {
             this.messageService.add({
@@ -100,7 +96,8 @@ export class PaymentApprovalDetailsPage implements OnInit {
   approve() {
     if (!this.approval) return;
     this.confirmationService.confirm({
-      message: 'Are you sure you want to <b>APPROVE</b> this payment? This will update the system and cannot be reversed.',
+      message:
+        'Are you sure you want to <b>APPROVE</b> this payment? This will update the system and cannot be reversed.',
       header: 'Confirm Approval',
       icon: 'pi pi-check-circle',
       rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
@@ -112,7 +109,8 @@ export class PaymentApprovalDetailsPage implements OnInit {
   reject() {
     if (!this.approval) return;
     this.confirmationService.confirm({
-      message: 'Are you sure you want to <b>REJECT</b> this payment request? The customer will need to provide a new proof of payment.',
+      message:
+        'Are you sure you want to <b>REJECT</b> this payment request? The customer will need to provide a new proof of payment.',
       header: 'Confirm Rejection',
       icon: 'pi pi-exclamation-circle',
       rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
@@ -126,16 +124,19 @@ export class PaymentApprovalDetailsPage implements OnInit {
     this.loading = true;
     this.api
       .decide(this.approvalId, { decision })
-      .pipe(finalize(() => {
-        this.loading = false;
-        this.cdr.detectChanges();
-      }))
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
       .subscribe({
-        next: (res) => {
-          this.approval = res.data;
+        next: res => {
+          this.approval = res;
           this.messageService.add({
             severity: decision === PaymentApprovalStatus.APPROVED ? 'success' : 'warn',
-            summary: decision === PaymentApprovalStatus.APPROVED ? 'Payment Approved' : 'Payment Rejected',
+            summary:
+              decision === PaymentApprovalStatus.APPROVED ? 'Payment Approved' : 'Payment Rejected',
             detail:
               decision === PaymentApprovalStatus.APPROVED
                 ? 'The payment was approved successfully.'
@@ -169,24 +170,22 @@ export class PaymentApprovalDetailsPage implements OnInit {
     if (!value) return '-';
     return value
       .split('_')
-      .map((chunk) => chunk[0].toUpperCase() + chunk.slice(1))
+      .map(chunk => chunk[0].toUpperCase() + chunk.slice(1))
       .join(' ');
   }
 
   getProofUrl(url: unknown): string | null {
     if (!url || typeof url !== 'string') return null;
     if (url.startsWith('http')) return url;
-    
+
     let base = environment.apiUrl;
     if (base.endsWith('/api')) {
       base = base.substring(0, base.length - 4);
     } else if (base.endsWith('/api/')) {
       base = base.substring(0, base.length - 5);
     }
-    
+
     const path = url.startsWith('/') ? url : '/' + url;
     return base + path;
   }
 }
-
-

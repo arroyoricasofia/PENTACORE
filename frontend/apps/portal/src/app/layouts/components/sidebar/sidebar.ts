@@ -1,7 +1,7 @@
 import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import {AuthService} from '../../../core/services/auth-service';
+import { AuthService } from '../../../core/services/auth-service';
 import { PermissionAction, UserType } from '@pentacore/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
@@ -51,7 +51,7 @@ export class Sidebar {
           permission: PermissionAction.INVENTORY_READ,
         },
         {
-          label: 'Release Forms',
+          label: 'Releasing',
           icon: 'pi pi-fw pi-clipboard',
           routerLink: '/releasing',
           permission: PermissionAction.RELEASING_READ,
@@ -184,7 +184,7 @@ export class Sidebar {
 
   filterMenuItems(items: MenuItem[]): MenuItem[] {
     return items
-      .filter((item) => {
+      .filter(item => {
         if (item.permission && !this.auth.hasPermission(item.permission)) {
           return false;
         }
@@ -195,7 +195,7 @@ export class Sidebar {
         }
         return true;
       })
-      .map((item) => {
+      .map(item => {
         if (item.children) {
           return {
             ...item,
@@ -204,7 +204,7 @@ export class Sidebar {
         }
         return item;
       })
-      .filter((item) => {
+      .filter(item => {
         if (item.children && item.children.length === 0 && !item.routerLink) {
           return false;
         }
@@ -251,7 +251,8 @@ export class Sidebar {
             this.messageService.add({
               severity: 'warn',
               summary: 'Logout Incomplete',
-              detail: 'Your session could not be closed cleanly, but you will be redirected to login.',
+              detail:
+                'Your session could not be closed cleanly, but you will be redirected to login.',
             });
             this.router.navigate(['/auth/login']);
           },

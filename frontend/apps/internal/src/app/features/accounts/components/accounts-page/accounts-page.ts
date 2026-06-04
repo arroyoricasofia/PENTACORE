@@ -45,7 +45,7 @@ import { User } from '@pentacore/models';
 })
 export class AccountsPage implements OnInit {
   readonly store = inject(AccountsStore);
-  
+
   actionItems: MenuItem[] = [];
   searchQuery = '';
   searchSuggestions: string[] = [];
@@ -85,7 +85,7 @@ export class AccountsPage implements OnInit {
     const isActive = employee.isActive;
     const action = isActive ? 'deactivate' : 'activate';
     const actionLabel = isActive ? 'Deactivate' : 'Activate';
-    
+
     this.confirmationService.confirm({
       message: `Are you sure you want to ${action} ${employee.name}?`,
       header: `${actionLabel} Account`,
@@ -99,7 +99,7 @@ export class AccountsPage implements OnInit {
         } else {
           this.store.activate(employee.id);
         }
-        
+
         this.messageService.add({
           severity: isActive ? 'warn' : 'success',
           summary: `Account ${actionLabel}d`,

@@ -101,7 +101,9 @@ export default class PurchaseRequisitionsService {
       .where('id', id)
       .preload('items', (itemsQuery) => {
         itemsQuery.preload('variation', (variationQuery) => {
-          variationQuery.preload('product')
+          variationQuery.preload('product', (productQuery) => {
+            productQuery.preload('category')
+          })
         })
       })
       .preload('creator')
@@ -382,7 +384,9 @@ export default class PurchaseRequisitionsService {
       .where('id', requisitionId)
       .preload('items', (itemsQuery) => {
         itemsQuery.preload('variation', (variationQuery) => {
-          variationQuery.preload('product')
+          variationQuery.preload('product', (productQuery) => {
+            productQuery.preload('category')
+          })
         })
       })
       .preload('creator')

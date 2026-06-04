@@ -46,8 +46,13 @@ export class RegisteredHeader {
 
   toggleNotifications(event: Event, target: HTMLElement) {
     this.notifPopover.toggle(event, target);
-    if (this.notifications.unreadCount() > 0) {
-      this.notifications.markAllAsRead();
-    }
+  }
+
+  onPopoverShow() {
+    this.notifications.refresh(() => {
+      if (this.notifications.unreadCount() > 0) {
+        this.notifications.markAllAsRead();
+      }
+    });
   }
 }

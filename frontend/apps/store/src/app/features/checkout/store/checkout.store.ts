@@ -10,9 +10,22 @@ import {
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { map, of, pipe, switchMap, tap } from 'rxjs';
-import { CheckoutApi, type CustomerOrderResponse, type PickupAvailabilityResult } from '../services/checkout-api';
+import {
+  CheckoutApi,
+  type CustomerOrderResponse,
+  type PickupAvailabilityResult,
+} from '../services/checkout-api';
 import { UserApi } from '../../user/services/user-api/user-api';
-import { Address, CustomerCouponWithDetails, CustomerProfile, DeliveryMethod, PaymentMethod, Variation, Warehouse, WarehouseAvailabilityStatus } from '@pentacore/models';
+import {
+  Address,
+  CustomerCouponWithDetails,
+  CustomerProfile,
+  DeliveryMethod,
+  PaymentMethod,
+  Variation,
+  Warehouse,
+  WarehouseAvailabilityStatus,
+} from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Router } from '@angular/router';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
@@ -55,15 +68,29 @@ const mapCustomerProfile = (input: unknown): CustomerProfile | null => {
   return {
     id: Number(rawProfile['id']) || 0,
     userId: String(rawProfile['userId'] || rawProfile['user_id'] || ''),
-    xenditCustomerId: (rawProfile['xenditCustomerId'] || rawProfile['xendit_customer_id'] || null) as string | null,
+    xenditCustomerId: (rawProfile['xenditCustomerId'] ||
+      rawProfile['xendit_customer_id'] ||
+      null) as string | null,
     companyName: (rawProfile['companyName'] || rawProfile['company_name'] || null) as string | null,
-    defaultDeliveryMethod: (rawProfile['defaultDeliveryMethod'] || rawProfile['default_delivery_method'] || null) as DeliveryMethod | null,
-    defaultPaymentMethod: (rawProfile['defaultPaymentMethod'] || rawProfile['default_payment_method'] || null) as PaymentMethod | null,
-    defaultShippingAddressId: (rawProfile['defaultShippingAddressId'] || rawProfile['default_shipping_address_id'] || null) as string | null,
-    defaultBillingAddressId: (rawProfile['defaultBillingAddressId'] || rawProfile['default_billing_address_id'] || null) as string | null,
+    defaultDeliveryMethod: (rawProfile['defaultDeliveryMethod'] ||
+      rawProfile['default_delivery_method'] ||
+      null) as DeliveryMethod | null,
+    defaultPaymentMethod: (rawProfile['defaultPaymentMethod'] ||
+      rawProfile['default_payment_method'] ||
+      null) as PaymentMethod | null,
+    defaultShippingAddressId: (rawProfile['defaultShippingAddressId'] ||
+      rawProfile['default_shipping_address_id'] ||
+      null) as string | null,
+    defaultBillingAddressId: (rawProfile['defaultBillingAddressId'] ||
+      rawProfile['default_billing_address_id'] ||
+      null) as string | null,
     walletBalance: Number(rawProfile['walletBalance'] || rawProfile['wallet_balance'] || 0),
-    shippingAddress: (rawProfile['shippingAddress'] || rawProfile['shipping_address'] || null) as Address | null,
-    billingAddress: (rawProfile['billingAddress'] || rawProfile['billing_address'] || null) as Address | null,
+    shippingAddress: (rawProfile['shippingAddress'] ||
+      rawProfile['shipping_address'] ||
+      null) as Address | null,
+    billingAddress: (rawProfile['billingAddress'] ||
+      rawProfile['billing_address'] ||
+      null) as Address | null,
     createdAt: (rawProfile['createdAt'] || rawProfile['created_at'] || null) as string | null,
     updatedAt: (rawProfile['updatedAt'] || rawProfile['updated_at'] || null) as string | null,
   };
@@ -107,14 +134,18 @@ const initialState: CheckoutState = {
 export const CheckoutStore = signalStore(
   { providedIn: 'root' },
   withState<CheckoutState>(initialState),
-  withComputed((store) => ({
-    isLoading: computed(() =>
-        store.isLoadingAddresses() || store.isLoadingStocks() || store.isLoadingPickupAvailability() || store.isLoadingCoupons()
+  withComputed(store => ({
+    isLoading: computed(
+      () =>
+        store.isLoadingAddresses() ||
+        store.isLoadingStocks() ||
+        store.isLoadingPickupAvailability() ||
+        store.isLoadingCoupons()
     ),
     allActiveWarehouses: computed(() => {
-        if (store.pickupAvailability().length > 0) {
-            return store.pickupAvailability().map(p => p.warehouse);
-        }
+      if (store.pickupAvailability().length > 0) {
+        return store.pickupAvailability().map(p => p.warehouse);
+      }
 
       const stocks = store.variationStocks() || [];
       const warehouseMap = new Map<string, Warehouse>();
@@ -128,319 +159,371 @@ export const CheckoutStore = signalStore(
       return Array.from(warehouseMap.values());
     }),
   })),
-  withComputed((store) => ({
+  withComputed(store => ({
     suggestedWarehouse: computed(() => {
-        const variations = store.variationStocks() || [];
-        if (variations.length === 0) return null;
+      const variations = store.variationStocks() || [];
+      if (variations.length === 0) return null;
 
-        const warehouseStockTotals = new Map<string, { warehouse: Warehouse, total: number }>();
+      const warehouseStockTotals = new Map<string, { warehouse: Warehouse; total: number }>();
 
-        variations.forEach(v => {
-            v.stocks?.forEach(s => {
-                if (s.warehouse && s.warehouse.isActive) {
-                    const current = warehouseStockTotals.get(s.warehouse.id) || { warehouse: s.warehouse, total: 0 };
-                    current.total += s.good;
-                    warehouseStockTotals.set(s.warehouse.id, current);
-                }
-            });
+      variations.forEach(v => {
+        v.stocks?.forEach(s => {
+          if (s.warehouse && s.warehouse.isActive) {
+            const current = warehouseStockTotals.get(s.warehouse.id) || {
+              warehouse: s.warehouse,
+              total: 0,
+            };
+            current.total += s.good;
+            warehouseStockTotals.set(s.warehouse.id, current);
+          }
         });
+      });
 
-        const sorted = Array.from(warehouseStockTotals.values())
-            .sort((a, b) => b.total - a.total);
+      const sorted = Array.from(warehouseStockTotals.values()).sort((a, b) => b.total - a.total);
 
-
-        return sorted.length > 0 ? sorted[0].warehouse : (store.allActiveWarehouses()[0] ?? null);
+      return sorted.length > 0 ? sorted[0].warehouse : (store.allActiveWarehouses()[0] ?? null);
     }),
 
     warehousesWithStockStatus: computed(() => {
-        const pickupAvailability = store.pickupAvailability();
+      const pickupAvailability = store.pickupAvailability();
 
-        return pickupAvailability.map(p => ({
-            warehouse: p.warehouse,
-            status: p.status,
-            itemDetails: p.itemDetails,
-            // Derived booleans for template convenience
-            isFullyStocked: p.status === WarehouseAvailabilityStatus.FULL,
-            requiresBackorder: p.status === WarehouseAvailabilityStatus.PARTIAL_BACKORDER,
-            hasRestrictedItems: p.status === WarehouseAvailabilityStatus.PARTIAL_NOT_CARRIED,
-            isUnavailable: p.status === WarehouseAvailabilityStatus.NONE,
-        }));
-    })
+      return pickupAvailability.map(p => ({
+        warehouse: p.warehouse,
+        status: p.status,
+        itemDetails: p.itemDetails,
+        // Derived booleans for template convenience
+        isFullyStocked: p.status === WarehouseAvailabilityStatus.FULL,
+        requiresBackorder: p.status === WarehouseAvailabilityStatus.PARTIAL_BACKORDER,
+        hasRestrictedItems: p.status === WarehouseAvailabilityStatus.PARTIAL_NOT_CARRIED,
+        isUnavailable: p.status === WarehouseAvailabilityStatus.NONE,
+      }));
+    }),
   })),
-  withMethods((store) => ({
+  withMethods(store => ({
     setFulfillmentMethod: (method: DeliveryMethod) => {
-        patchState(store, { fulfillmentMethod: method });
-        if (method === DeliveryMethod.DELIVERY) {
-            patchState(store, { selectedWarehouse: store.suggestedWarehouse() });
-        }
+      patchState(store, { fulfillmentMethod: method });
+      if (method === DeliveryMethod.DELIVERY) {
+        patchState(store, { selectedWarehouse: store.suggestedWarehouse() });
+      }
     },
     setShippingAddress: (address: Address) => patchState(store, { shippingAddress: address }),
     setBillingAddress: (address: Address | null) => patchState(store, { billingAddress: address }),
-    setPaymentMethod: (method: PaymentMethod | null) => patchState(store, { paymentMethod: method }),
-    setSelectedWarehouse: (warehouse: Warehouse | null) => patchState(store, { selectedWarehouse: warehouse }),
+    setPaymentMethod: (method: PaymentMethod | null) =>
+      patchState(store, { paymentMethod: method }),
+    setSelectedWarehouse: (warehouse: Warehouse | null) =>
+      patchState(store, { selectedWarehouse: warehouse }),
     setSelectedCouponId: (id: number | null) => patchState(store, { selectedCustomerCouponId: id }),
     lockFulfillmentMethod: () => patchState(store, { fulfillmentMethodLocked: true }),
     unlockFulfillmentMethod: () => patchState(store, { fulfillmentMethodLocked: false }),
-    setCartItems: (items: { variationId: number, quantity: number }[]) => patchState(store, { cartItems: items }),
+    setCartItems: (items: { variationId: number; quantity: number }[]) =>
+      patchState(store, { cartItems: items }),
   })),
-  withMethods((store, checkoutApi = inject(CheckoutApi), userApi = inject(UserApi), router = inject(Router), platformId = inject(PLATFORM_ID), messageService = inject(MessageService)) => ({
-    loadAddresses: rxMethod<string>(
-      pipe(
-        tap(() => patchState(store, { isLoadingAddresses: true })),
-        switchMap((userId) =>
-          userApi.getAddresses(userId).pipe(
-            tapResponse({
-              next: (res) => {
-                const data = (((res as unknown) as Record<string, unknown>)['data'] ?? res) as Address[];
-                patchState(store, { addresses: data || [], error: null, isLoadingAddresses: false });
-              },
-              error: (err: unknown) => {
-                const detail = getErrorMessage(err, 'Unable to load your saved addresses.');
-                patchState(store, { error: detail, isLoadingAddresses: false });
-                messageService.add({
-                  severity: 'error',
-                  summary: 'Addresses Unavailable',
-                  detail,
-                });
-              },
-            })
-          )
-        )
-      )
-    ),
-    loadCustomerProfile: rxMethod<string>(
-      pipe(
-        switchMap((userId) =>
-          userApi.getCustomer(userId).pipe(
-            tapResponse({
-              next: (res) => {
-                const source = res as unknown as Record<string, unknown>;
-                const data = (source['data'] || source) as Record<string, unknown>;
-                const rawProfile = data['customerProfile'] as Record<string, unknown> | undefined;
-                const contactNo = (data['contactNo'] || data['contact_no'] || null) as string | null;
-
-                if (!rawProfile) return;
-
-                const profile = mapCustomerProfile(rawProfile);
-                if (!profile) return;
-
-                patchState(store, { 
-                  customerProfile: profile,
-                  userContactNo: contactNo
-                });
-
-                // Only apply the profile default if the component has not already locked
-                // the fulfillment method (e.g. after restoring preferences from a failed payment).
-                if (profile.defaultDeliveryMethod && !store.fulfillmentMethodLocked()) {
-                  store.setFulfillmentMethod(profile.defaultDeliveryMethod);
-                }
-              },
-              error: (err: unknown) => {
-                const detail = getErrorMessage(err, 'Unable to load your customer profile.');
-                patchState(store, { error: detail });
-                messageService.add({
-                  severity: 'error',
-                  summary: 'Profile Unavailable',
-                  detail,
-                });
-              },
-            })
-          )
-        )
-      )
-    ),
-    loadVariationStocks: rxMethod<number[]>(
-      pipe(
-        tap(() => patchState(store, { isLoadingStocks: true })),
-        switchMap((ids) =>
-          checkoutApi.getVariationStocks(ids).pipe(
-            tapResponse({
-              next: (res) => {
-                const data = (((res as unknown) as Record<string, unknown>)['data'] ?? res) as Variation[];
-                patchState(store, { variationStocks: data || [], error: null, isLoadingStocks: false });
-              },
-              error: (err: unknown) => {
-                const detail = getErrorMessage(err, 'Unable to load item stock availability.');
-                patchState(store, { error: detail, isLoadingStocks: false });
-                messageService.add({
-                  severity: 'error',
-                  summary: 'Stock Unavailable',
-                  detail,
-                });
-              },
-            })
-          )
-        )
-      )
-    ),
-    loadPickupAvailability: rxMethod<{ variationId: number, quantity: number }[]>(
-      pipe(
-        tap(() => patchState(store, { pickupAvailability: [], isLoadingPickupAvailability: true })),
-        switchMap((req) =>
-          checkoutApi.getPickupAvailability(req).pipe(
-            tapResponse({
-              next: (res) => {
-                const data = (((res as unknown) as Record<string, unknown>)['data'] ?? res) as PickupAvailabilityResult[];
-                patchState(store, { pickupAvailability: data || [], error: null, isLoadingPickupAvailability: false });
-              },
-              error: (err: unknown) => {
-                const detail = getErrorMessage(err, 'Unable to load warehouse availability.');
-                patchState(store, { error: detail, isLoadingPickupAvailability: false });
-                messageService.add({
-                  severity: 'error',
-                  summary: 'Fulfillment Unavailable',
-                  detail,
-                });
-              },
-            })
-          )
-        )
-      )
-    ),
-    setDefaultShippingAddress: rxMethod<{ userId: string; addressId: string }>(
-      pipe(
-        tap(() => patchState(store, { isSettingDefaultAddress: true, error: null })),
-        switchMap(({ userId, addressId }) =>
-          userApi.setDefaultShippingAddress(userId, addressId).pipe(
-            tapResponse({
-              next: (res) => {
-                const profile = mapCustomerProfile(res);
-                const selected = store.addresses().find((address) => address.id === addressId) ?? store.shippingAddress();
-                patchState(store, {
-                  customerProfile: profile ?? store.customerProfile(),
-                  shippingAddress: selected ?? null,
-                  error: null,
-                  isSettingDefaultAddress: false,
-                });
-                messageService.add({
-                  severity: 'success',
-                  summary: 'Default Address Updated',
-                  detail: 'Your default shipping address has been updated.',
-                });
-              },
-              error: (err: unknown) => {
-                const detail = getErrorMessage(err, 'Unable to update your default shipping address.');
-                patchState(store, {
-                  error: detail,
-                  isSettingDefaultAddress: false,
-                });
-                messageService.add({
-                  severity: 'error',
-                  summary: 'Address Update Failed',
-                  detail,
-                });
-              },
-            })
-          )
-        )
-      )
-    ),
-
-    loadActiveCoupons: rxMethod<void>(
-      pipe(
-        tap(() => patchState(store, { isLoadingCoupons: true })),
-        switchMap(() =>
-          userApi.getActiveCoupons().pipe(
-            tapResponse({
-              next: (res) => patchState(store, { activeCoupons: res || [], error: null, isLoadingCoupons: false }),
-              error: (err: unknown) => {
-                const detail = getErrorMessage(err, 'Unable to load your available coupons.');
-                patchState(store, { error: detail, isLoadingCoupons: false });
-                messageService.add({
-                  severity: 'error',
-                  summary: 'Coupons Unavailable',
-                  detail,
-                });
-              },
-            })
-          )
-        )
-      )
-    ),
-
-    createAddress: rxMethod<{ userId: string; address: Omit<import('@pentacore/validators').AddressDto, 'userId'>; setAsDefault: boolean }>(
-      pipe(
-        tap(() => patchState(store, { isSavingAddress: true, error: null })),
-        switchMap(({ userId, address, setAsDefault }) =>
-          userApi.storeAddress(userId, address).pipe(
-            switchMap((res) => {
-              if (!setAsDefault) {
-                return of({ newAddress: res, profile: null as CustomerProfile | null });
-              }
-
-              return userApi.setDefaultShippingAddress(userId, res.id).pipe(
-                map((profileRes) => ({
-                  newAddress: res,
-                  profile: mapCustomerProfile(profileRes),
-                }))
-              );
-            }),
-            tapResponse({
-              next: (res) => {
-                const newAddr = res.newAddress;
-                patchState(store, {
-                  addresses: [...store.addresses(), newAddr],
-                  shippingAddress: newAddr,
-                  customerProfile: res.profile ?? store.customerProfile(),
-                  error: null,
-                  isSavingAddress: false,
-                });
-                messageService.add({
-                  severity: 'success',
-                  summary: 'Address Saved',
-                  detail: 'Your new shipping address has been saved successfully.',
-                });
-              },
-              error: (err: unknown) => {
-                const detail = getErrorMessage(err, 'Unable to save your shipping address.');
-                patchState(store, { error: detail, isSavingAddress: false });
-                messageService.add({
-                  severity: 'error',
-                  summary: 'Address Save Failed',
-                  detail,
-                });
-              },
-            })
-          )
-        )
-      )
-    ),
-
-    placeOrder: rxMethod<CustomerOrderCreateRequest>(
+  withMethods(
+    (
+      store,
+      checkoutApi = inject(CheckoutApi),
+      userApi = inject(UserApi),
+      router = inject(Router),
+      platformId = inject(PLATFORM_ID),
+      messageService = inject(MessageService)
+    ) => ({
+      loadAddresses: rxMethod<string>(
         pipe(
-            tap(() => patchState(store, { isSubmitting: true, error: null })),
-            switchMap((payload) => {
-                const finalPayload = {
-                    ...payload,
-                    customerCouponId: store.selectedCustomerCouponId() ?? undefined
-                };
-                return checkoutApi.createOrder(finalPayload).pipe(
-                    tapResponse({
-                        next: (res) => {
-                            patchState(store, { isSubmitting: false, error: null });
-                            // If Xendit returned a payment URL, redirect the browser to the payment gateway.
-                            const order = extractOrderResponse(res);
-                            const paymentUrl = order?.paymentUrl || order?.payment_url;
-                            if (paymentUrl && !paymentUrl.startsWith('CODE:') && isPlatformBrowser(platformId)) {
-                                window.location.replace(paymentUrl);
-                            } else {
-                                router.navigate(['/checkout'], { queryParams: { status: 'success', orderId: order.id } });
-                            }
-                        },
-                        error: (err: unknown) => {
-                          const detail = getErrorMessage(err, 'Unable to place your order right now.');
-                          patchState(store, { error: detail, isSubmitting: false });
-                        }
-                    })
-                );
-            })
+          tap(() => patchState(store, { isLoadingAddresses: true })),
+          switchMap(userId =>
+            userApi.getAddresses(userId).pipe(
+              tapResponse({
+                next: res => {
+                  const data = ((res as unknown as Record<string, unknown>)['data'] ??
+                    res) as Address[];
+                  patchState(store, {
+                    addresses: data || [],
+                    error: null,
+                    isLoadingAddresses: false,
+                  });
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to load your saved addresses.');
+                  patchState(store, { error: detail, isLoadingAddresses: false });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Addresses Unavailable',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
         )
-    ),
-    reset: () => patchState(store, initialState)
-  })),
+      ),
+      loadCustomerProfile: rxMethod<string>(
+        pipe(
+          switchMap(userId =>
+            userApi.getCustomer(userId).pipe(
+              tapResponse({
+                next: res => {
+                  const source = res as unknown as Record<string, unknown>;
+                  const data = (source['data'] || source) as Record<string, unknown>;
+                  const rawProfile = data['customerProfile'] as Record<string, unknown> | undefined;
+                  const contactNo = (data['contactNo'] || data['contact_no'] || null) as
+                    | string
+                    | null;
+
+                  if (!rawProfile) return;
+
+                  const profile = mapCustomerProfile(rawProfile);
+                  if (!profile) return;
+
+                  patchState(store, {
+                    customerProfile: profile,
+                    userContactNo: contactNo,
+                  });
+
+                  // Only apply the profile default if the component has not already locked
+                  // the fulfillment method (e.g. after restoring preferences from a failed payment).
+                  if (profile.defaultDeliveryMethod && !store.fulfillmentMethodLocked()) {
+                    store.setFulfillmentMethod(profile.defaultDeliveryMethod);
+                  }
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to load your customer profile.');
+                  patchState(store, { error: detail });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Profile Unavailable',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+      loadVariationStocks: rxMethod<number[]>(
+        pipe(
+          tap(() => patchState(store, { isLoadingStocks: true })),
+          switchMap(ids =>
+            checkoutApi.getVariationStocks(ids).pipe(
+              tapResponse({
+                next: res => {
+                  const data = ((res as unknown as Record<string, unknown>)['data'] ??
+                    res) as Variation[];
+                  patchState(store, {
+                    variationStocks: data || [],
+                    error: null,
+                    isLoadingStocks: false,
+                  });
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to load item stock availability.');
+                  patchState(store, { error: detail, isLoadingStocks: false });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Stock Unavailable',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+      loadPickupAvailability: rxMethod<{ variationId: number; quantity: number }[]>(
+        pipe(
+          tap(() =>
+            patchState(store, { pickupAvailability: [], isLoadingPickupAvailability: true })
+          ),
+          switchMap(req =>
+            checkoutApi.getPickupAvailability(req).pipe(
+              tapResponse({
+                next: res => {
+                  const data = ((res as unknown as Record<string, unknown>)['data'] ??
+                    res) as PickupAvailabilityResult[];
+                  patchState(store, {
+                    pickupAvailability: data || [],
+                    error: null,
+                    isLoadingPickupAvailability: false,
+                  });
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to load warehouse availability.');
+                  patchState(store, { error: detail, isLoadingPickupAvailability: false });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Fulfillment Unavailable',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+      setDefaultShippingAddress: rxMethod<{ userId: string; addressId: string }>(
+        pipe(
+          tap(() => patchState(store, { isSettingDefaultAddress: true, error: null })),
+          switchMap(({ userId, addressId }) =>
+            userApi.setDefaultShippingAddress(userId, addressId).pipe(
+              tapResponse({
+                next: res => {
+                  const profile = mapCustomerProfile(res);
+                  const selected =
+                    store.addresses().find(address => address.id === addressId) ??
+                    store.shippingAddress();
+                  patchState(store, {
+                    customerProfile: profile ?? store.customerProfile(),
+                    shippingAddress: selected ?? null,
+                    error: null,
+                    isSettingDefaultAddress: false,
+                  });
+                  messageService.add({
+                    severity: 'success',
+                    summary: 'Default Address Updated',
+                    detail: 'Your default shipping address has been updated.',
+                  });
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(
+                    err,
+                    'Unable to update your default shipping address.'
+                  );
+                  patchState(store, {
+                    error: detail,
+                    isSettingDefaultAddress: false,
+                  });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Address Update Failed',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+
+      loadActiveCoupons: rxMethod<void>(
+        pipe(
+          tap(() => patchState(store, { isLoadingCoupons: true })),
+          switchMap(() =>
+            userApi.getActiveCoupons().pipe(
+              tapResponse({
+                next: res =>
+                  patchState(store, {
+                    activeCoupons: res || [],
+                    error: null,
+                    isLoadingCoupons: false,
+                  }),
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to load your available coupons.');
+                  patchState(store, { error: detail, isLoadingCoupons: false });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Coupons Unavailable',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+
+      createAddress: rxMethod<{
+        userId: string;
+        address: Omit<import('@pentacore/validators').AddressDto, 'userId'>;
+        setAsDefault: boolean;
+      }>(
+        pipe(
+          tap(() => patchState(store, { isSavingAddress: true, error: null })),
+          switchMap(({ userId, address, setAsDefault }) =>
+            userApi.storeAddress(userId, address).pipe(
+              switchMap(res => {
+                if (!setAsDefault) {
+                  return of({ newAddress: res, profile: null as CustomerProfile | null });
+                }
+
+                return userApi.setDefaultShippingAddress(userId, res.id).pipe(
+                  map(profileRes => ({
+                    newAddress: res,
+                    profile: mapCustomerProfile(profileRes),
+                  }))
+                );
+              }),
+              tapResponse({
+                next: res => {
+                  const newAddr = res.newAddress;
+                  patchState(store, {
+                    addresses: [...store.addresses(), newAddr],
+                    shippingAddress: newAddr,
+                    customerProfile: res.profile ?? store.customerProfile(),
+                    error: null,
+                    isSavingAddress: false,
+                  });
+                  messageService.add({
+                    severity: 'success',
+                    summary: 'Address Saved',
+                    detail: 'Your new shipping address has been saved successfully.',
+                  });
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to save your shipping address.');
+                  patchState(store, { error: detail, isSavingAddress: false });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Address Save Failed',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+
+      placeOrder: rxMethod<CustomerOrderCreateRequest>(
+        pipe(
+          tap(() => patchState(store, { isSubmitting: true, error: null })),
+          switchMap(payload => {
+            const finalPayload = {
+              ...payload,
+              customerCouponId: store.selectedCustomerCouponId() ?? undefined,
+            };
+            return checkoutApi.createOrder(finalPayload).pipe(
+              tapResponse({
+                next: res => {
+                  patchState(store, { isSubmitting: false, error: null });
+                  // If Xendit returned a payment URL, redirect the browser to the payment gateway.
+                  const order = extractOrderResponse(res);
+                  const paymentUrl = order?.paymentUrl || order?.payment_url;
+                  if (
+                    paymentUrl &&
+                    !paymentUrl.startsWith('CODE:') &&
+                    isPlatformBrowser(platformId)
+                  ) {
+                    window.location.replace(paymentUrl);
+                  } else {
+                    router.navigate(['/checkout'], {
+                      queryParams: { status: 'success', orderId: order.id },
+                    });
+                  }
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to place your order right now.');
+                  patchState(store, { error: detail, isSubmitting: false });
+                },
+              })
+            );
+          })
+        )
+      ),
+      reset: () => patchState(store, initialState),
+    })
+  ),
   withHooks({
     onInit(store, authService = inject(AuthService)) {
-      authService.authEvents.subscribe((event) => {
+      authService.authEvents.subscribe(event => {
         if (
           event.type === AuthEventType.LOGOUT ||
           event.type === AuthEventType.LOGIN ||

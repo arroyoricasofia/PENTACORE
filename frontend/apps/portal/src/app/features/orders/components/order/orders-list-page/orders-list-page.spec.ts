@@ -44,9 +44,9 @@ describe('OrdersListPage', () => {
     await TestBed.configureTestingModule({
       imports: [OrdersListPage],
       providers: [
-        provideRouter([]), 
+        provideRouter([]),
         provideAnimationsAsync('noop'),
-        { provide: CustomerOrdersStore, useValue: mockStore }
+        { provide: CustomerOrdersStore, useValue: mockStore },
       ],
     }).compileComponents();
 

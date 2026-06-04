@@ -35,7 +35,7 @@ export class CouponApiService {
 
     return this.http
       .get<CouponPageResponse>(this.base, { params: httpParams })
-      .pipe(map((res) => ({ coupons: res.data, meta: res.meta })));
+      .pipe(map(res => ({ coupons: res.data, meta: res.meta })));
   }
 
   get(id: string | number): Observable<Coupon> {
@@ -68,7 +68,10 @@ export class CouponApiService {
     return this.http.get<Coupon>(`percentage-coupons/${id}`);
   }
 
-  updatePercentageCoupon(id: string | number, dto: UpdatePercentageCouponRequest): Observable<Coupon> {
+  updatePercentageCoupon(
+    id: string | number,
+    dto: UpdatePercentageCouponRequest
+  ): Observable<Coupon> {
     return this.http.patch<Coupon>(`percentage-coupons/${id}`, dto);
   }
 }

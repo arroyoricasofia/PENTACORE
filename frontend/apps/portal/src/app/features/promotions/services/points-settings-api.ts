@@ -37,7 +37,7 @@ export class PointsSettingsApiService {
     const httpParams = createParams(params);
     return this.http
       .get<PointSettingPageResponse>(this.base, { params: httpParams })
-      .pipe(map((res) => ({ settings: res.data, meta: res.meta })));
+      .pipe(map(res => ({ settings: res.data, meta: res.meta })));
   }
 
   get(id: number): Observable<PointSettingRecord> {

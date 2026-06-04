@@ -49,7 +49,7 @@ describe('CreateReceivingPage', () => {
 
     fixture = TestBed.createComponent(CreateReceivingPage);
     component = fixture.componentInstance;
-    
+
     const confirmService = TestBed.inject(ConfirmationService);
     vi.spyOn(confirmService, 'confirm').mockImplementation((config: Confirmation) => {
       if (config.accept) config.accept();

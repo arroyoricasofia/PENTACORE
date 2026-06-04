@@ -1,0 +1,240 @@
+<p-dialog
+  [visible]="visible()"
+  [modal]="true"
+  [closable]="status() !== 'verifying' && status() !== 'awaiting_payment'"
+  [dismissableMask]="status() !== 'verifying' && status() !== 'awaiting_payment'"
+  [showHeader]="false"
+  [style]="{ width: '100%', maxWidth: '500px' }"
+  (onHide)="onHide()"
+  styleClass="status-dialog"
+>
+  @if (status() === 'verifying') {
+    <div
+      class="status-view verifying-view"
+      role="status"
+      aria-live="polite"
+      aria-label="Verifying your payment, please wait"
+    >
+      <div class="status-card">
+        <div class="status-icon-wrapper">
+          <p-progressSpinner class="w-4rem h-4rem" strokeWidth="3" animationDuration=".8s" />
+        </div>
+        <h1 class="status-title">Verifying Payment&hellip;</h1>
+        <p class="status-message">
+          Please wait while we confirm your payment with our payment processor.<br />
+          <strong>Do not close or refresh this page.</strong>
+        </p>
+        <p class="status-subtext text-500 text-sm mt-2">This may take up to 20 seconds.</p>
+      </div>
+    </div>
+  } @else if (status() === 'awaiting_payment') {
+    <div class="status-view success-view" role="region" aria-label="Awaiting Payment">
+      <div class="status-card">
+        <div class="status-icon-wrapper">
+          <i class="pi pi-clock" style="font-size: 3rem; color: var(--p-orange-400)"></i>
+        </div>
+        <h1 class="status-title">Awaiting Payment</h1>
+        <p class="status-message">
+          Your order has been placed. <strong>Present the code below</strong> to the cashier at your
+          chosen counter to complete payment.
+        </p>
+
+        <div class="order-summary-box">
+          @if (!lastOrder()) {
+            <div class="flex justify-content-center align-items-center" style="min-height: 60px">
+              <p-progressSpinner [style]="{ width: '32px', height: '32px' }" strokeWidth="4" />
+            </div>
+          } @else {
+            <div class="summary-item">
+              <span>Order Reference:</span>
+              <span class="font-bold">#{{ lastOrder()?.trackingId || orderId() || 'N/A' }}</span>
+            </div>
+            <div class="summary-item">
+              <span>Amount Due:</span>
+              <span class="font-bold"
+                >&#8369; {{ lastOrder()?.totalAmount | number: '1.2-2' }}</span
+              >
+            </div>
+          }
+        </div>
+
+        @if (isPaymentCode() && paymentCode()) {
+          <div class="instructions-box mt-3 p-3 border-round surface-100 text-center">
+            <p class="text-sm mb-2 font-medium">Present this code to the cashier:</p>
+            <div
+              id="checkout-payment-code"
+              class="text-3xl font-bold text-primary mb-3"
+              style="letter-spacing: 0.15em; word-break: break-all"
+              role="region"
+              aria-label="Payment code"
+            >
+              {{ paymentCode() }}
+            </div>
+            <p-button
+              label="Copy Code"
+              icon="pi pi-copy"
+              severity="secondary"
+              [outlined]="true"
+              [rounded]="true"
+              size="small"
+              id="checkout-copy-code-btn"
+              (click)="copyPaymentCode()"
+            />
+          </div>
+        }
+
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 1rem;
+          "
+          class="text-sm text-500"
+        >
+          <p-progressSpinner
+            [style]="{ width: '18px', height: '18px', margin: '0' }"
+            strokeWidth="4"
+            animationDuration="1.5s"
+          />
+          <span>Waiting for payment confirmation&hellip;</span>
+        </div>
+
+        <div class="status-actions mt-3">
+          <p-button
+            label="View Order Details"
+            [routerLink]="['/account/orders', orderId(), 'details']"
+            severity="secondary"
+            [outlined]="true"
+            [rounded]="true"
+            icon="pi pi-list"
+            size="small"
+          />
+        </div>
+      </div>
+    </div>
+  } @else if (status() === 'success') {
+    <div class="status-view success-view">
+      <div class="status-card">
+        <div class="modal-close-wrapper">
+          <p-button
+            icon="pi pi-times"
+            [rounded]="true"
+            [text]="true"
+            severity="secondary"
+            (click)="onHide()"
+            aria-label="Close"
+          />
+        </div>
+        <div class="status-icon-wrapper">
+          <i class="pi pi-check-circle success-icon"></i>
+        </div>
+        <h1 class="status-title">Order Successful!</h1>
+        <p class="status-message">
+          @if (isPaymentCode()) {
+            Thank you for shopping with us. Your order has been placed!
+            <strong>Please complete your payment using the code below</strong> to proceed.
+          } @else {
+            Thank you for shopping with us. Your order has been placed and is now awaiting for
+            approval.
+          }
+        </p>
+
+        <div class="order-summary-box">
+          @if (!lastOrder()) {
+            <div class="flex justify-content-center align-items-center" style="min-height: 60px">
+              <p-progressSpinner [style]="{ width: '32px', height: '32px' }" strokeWidth="4" />
+            </div>
+          } @else {
+            <div class="summary-item">
+              <span>Order Reference:</span>
+              <span class="font-bold">#{{ lastOrder()?.trackingId || orderId() || 'N/A' }}</span>
+            </div>
+            <div class="summary-item">
+              <span>Amount Paid:</span>
+              <span class="font-bold">₱ {{ lastOrder()?.totalAmount | number: '1.2-2' }}</span>
+            </div>
+          }
+        </div>
+
+        @if (lastOrder()?.paymentUrl || $any(lastOrder())?.payment_url) {
+          <div class="instructions-box mt-3 p-3 border-round surface-100 text-center">
+            @if (isPaymentCode()) {
+              <p class="text-sm mb-2 font-medium">Please pay using this code:</p>
+              <div class="text-2xl font-bold text-primary mb-2 tracking-widest">
+                {{ paymentCode() }}
+              </div>
+            }
+          </div>
+        }
+
+        <div class="status-actions">
+          <p-button
+            label="View Order Details"
+            [routerLink]="['/account/orders', orderId(), 'details']"
+            severity="primary"
+            [rounded]="true"
+            icon="pi pi-list"
+          />
+          <p-button
+            label="Continue Shopping"
+            routerLink="/"
+            [outlined]="true"
+            severity="secondary"
+            [rounded]="true"
+            icon="pi pi-shopping-bag"
+          />
+        </div>
+      </div>
+    </div>
+  } @else if (status() === 'failure' || status() === 'cancel') {
+    <div class="status-view failure-view">
+      <div class="status-card">
+        <div class="modal-close-wrapper">
+          <p-button
+            icon="pi pi-times"
+            [rounded]="true"
+            [text]="true"
+            severity="secondary"
+            (click)="onHide()"
+            aria-label="Close"
+          />
+        </div>
+        <div class="status-icon-wrapper">
+          <i class="pi pi-exclamation-triangle failure-icon"></i>
+        </div>
+        <h1 class="status-title">
+          {{ status() === 'cancel' ? 'Payment Cancelled' : 'Payment Failed' }}
+        </h1>
+        <p class="status-message">
+          @if (status() === 'cancel') {
+            You have cancelled the payment process. If you encountered an issue, please try a
+            different payment method.
+          } @else {
+            We were unable to verify your payment. Please check your account or try again with a
+            different payment method.
+          }
+        </p>
+
+        <div class="status-actions">
+          <p-button
+            label="Try Again"
+            (click)="onHide()"
+            severity="primary"
+            [rounded]="true"
+            icon="pi pi-refresh"
+          />
+          <p-button
+            label="Back to Cart"
+            routerLink="/cart"
+            [outlined]="true"
+            severity="secondary"
+            [rounded]="true"
+            icon="pi pi-shopping-cart"
+          />
+        </div>
+      </div>
+    </div>
+  }
+</p-dialog>

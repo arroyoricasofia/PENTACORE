@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import {HttpClient} from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import {
   ProductCreateRequest,
   ProductIndexParamsRaw,
@@ -7,16 +7,15 @@ import {
   ProductUpdateIncrementRequest,
   ProductUpdateReturnPolicyRequest,
 } from '@pentacore/validators';
-import {Meta, Product} from '@pentacore/models';
-import {map, Observable} from 'rxjs';
-import {createParams} from '../../../shared/utils/create-params';
+import { Meta, Product } from '@pentacore/models';
+import { map, Observable } from 'rxjs';
+import { createParams } from '../../../shared/utils/create-params';
 
 // Shape returned by AdonisJS paginate(), wrapped in the controller's { data } envelope
 interface ProductPageResponse {
-    meta: Meta;
-    data: Product[];
+  meta: Meta;
+  data: Product[];
 }
-
 
 @Injectable({
   providedIn: 'root',

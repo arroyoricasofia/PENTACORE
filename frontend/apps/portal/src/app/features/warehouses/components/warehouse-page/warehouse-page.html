@@ -5,38 +5,38 @@
     <h1 class="pageTitle">Warehouses</h1>
   </div>
 
-    <div class="warehouseToolbar">
-      <div class="searchContainer">
-        <p-inputgroup styleClass="p-inputtext-sm">
-          <p-inputgroup-addon>
-            <p-button icon="pi pi-search" variant="text" />
-          </p-inputgroup-addon>
-          <p-autocomplete
-            [(ngModel)]="searchQuery"
-            [suggestions]="searchSuggestions"
-            (completeMethod)="onSearch($event)"
-            (onSelect)="applyFilters()"
-            (onClear)="onSearchClear()"
-            [showClear]="true"
-            placeholder="Search Warehouses..."
-            [fluid]="true"
-          />
-        </p-inputgroup>
-      </div>
-      @if (authService.hasPermission(PermissionAction.WAREHOUSE_MANAGE)) {
-        <div class="warehouseFilters">
-          <p-button
-            label="Add Warehouse"
-            icon="pi pi-plus"
-            severity="primary"
-            (onClick)="onAddWarehouse()"
-          />
-        </div>
-      }
+  <div class="warehouseToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="applyFilters()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search Warehouses..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
     </div>
+    @if (authService.hasPermission(PermissionAction.WAREHOUSE_MANAGE)) {
+      <div class="warehouseFilters">
+        <p-button
+          label="Add Warehouse"
+          icon="pi pi-plus"
+          severity="primary"
+          (onClick)="onAddWarehouse()"
+        />
+      </div>
+    }
+  </div>
 
   @if (apiError) {
-    <div style="margin-bottom: 2rem;">
+    <div style="margin-bottom: 2rem">
       <p-message severity="error" size="small" variant="simple" [text]="apiError" />
     </div>
   }
@@ -103,13 +103,11 @@
         </ng-template>
       </p-table>
     } @else {
-      <div class="empty-state" style="padding: 3rem; text-align: center;">
-        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-        <p style="color: #6b7280;">You do not have permission to view the warehouse list.</p>
+      <div class="empty-state" style="padding: 3rem; text-align: center">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+        <p style="color: #6b7280">You do not have permission to view the warehouse list.</p>
       </div>
     }
   </div>
 </div>
-
-

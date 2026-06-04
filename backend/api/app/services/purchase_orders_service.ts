@@ -323,6 +323,7 @@ export default class PurchaseOrdersService {
         purchaseOrder.id.toString(),
         request.staff,
         request.note,
+        undefined,
         trx
       )
 

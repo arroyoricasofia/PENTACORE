@@ -64,8 +64,15 @@
           }
         </div>
 
-        <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()"
-                  [disabled]="loading()" styleClass="login-btn" />
+        <p-button
+          label="Login"
+          severity="primary"
+          [rounded]="true"
+          type="submit"
+          [loading]="loading()"
+          [disabled]="loading()"
+          styleClass="login-btn"
+        />
       </form>
     } @else {
       <!-- Check inbox view -->
@@ -81,7 +88,12 @@
         </p>
 
         @if (resendSuccess()) {
-          <p-message severity="success" size="small" variant="simple" text="Verification email re-sent. Please check your inbox." />
+          <p-message
+            severity="success"
+            size="small"
+            variant="simple"
+            text="Verification email re-sent. Please check your inbox."
+          />
         }
 
         <p-button
@@ -94,9 +106,7 @@
           (onClick)="onResend()"
         />
 
-        <button type="button" class="toggle-btn" (click)="backToLogin()">
-          ← Back to login
-        </button>
+        <button type="button" class="toggle-btn" (click)="backToLogin()">← Back to login</button>
       </div>
     }
   </div>

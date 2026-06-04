@@ -17,7 +17,7 @@ import { ConfirmationService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import {Measurement, MeasurementAbbreviations, ProductUnit} from '@pentacore/models';
+import { Measurement, MeasurementAbbreviations, ProductUnit } from '@pentacore/models';
 import { CategoryCreateRequest } from '@pentacore/validators';
 import { CategoriesApiService } from '../../services/categories-api';
 
@@ -91,7 +91,7 @@ export class CreateCategory implements OnInit {
 
   private cdr = inject(ChangeDetectorRef);
 
-  measurementOptions = (Object.values(Measurement) as Measurement[]).map((value) => {
+  measurementOptions = (Object.values(Measurement) as Measurement[]).map(value => {
     const key = value === Measurement.NONE ? 'none' : value;
     const abbr = MeasurementAbbreviations[value];
     const name = key.replace(/_/g, ' ').toLowerCase();
@@ -103,7 +103,7 @@ export class CreateCategory implements OnInit {
 
   productUnitOptions = productUnitOptions.map(opt => ({
     ...opt,
-    label: opt.label.toLowerCase()
+    label: opt.label.toLowerCase(),
   }));
 
   constructor() {
@@ -116,7 +116,7 @@ export class CreateCategory implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Create Category | Pentacore');
     this.categoryId = this.route.snapshot.queryParamMap.get('id');
-    this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit'
+    this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
   }
 
   loadInitialAttributes(): void {
@@ -135,14 +135,14 @@ export class CreateCategory implements OnInit {
   }
 
   removeAttribute(attributeId: string): void {
-    this.attributes = this.attributes.filter((attr) => attr.id !== attributeId);
+    this.attributes = this.attributes.filter(attr => attr.id !== attributeId);
   }
 
   addValue(attribute: VariationAttribute): void {
     const rawVal = attribute.newValue.trim();
     if (rawVal) {
       const isDuplicate = attribute.values.some(
-        (v) => v.label.toLowerCase() === rawVal.toLowerCase()
+        v => v.label.toLowerCase() === rawVal.toLowerCase()
       );
 
       if (isDuplicate) {
@@ -168,7 +168,7 @@ export class CreateCategory implements OnInit {
   }
 
   removeValue(attribute: VariationAttribute, valueId: string): void {
-    attribute.values = attribute.values.filter((val) => val.id !== valueId);
+    attribute.values = attribute.values.filter(val => val.id !== valueId);
   }
 
   addSubcategory(): void {
@@ -180,7 +180,7 @@ export class CreateCategory implements OnInit {
   }
 
   removeSubcategory(id: string): void {
-    this.subcategories = this.subcategories.filter((s) => s.id !== id);
+    this.subcategories = this.subcategories.filter(s => s.id !== id);
   }
 
   onCancel(): void {
@@ -205,7 +205,7 @@ export class CreateCategory implements OnInit {
   }
 
   get hasValidAttributes(): boolean {
-    return this.attributes.every((attr) => attr.values.length > 0);
+    return this.attributes.every(attr => attr.values.length > 0);
   }
 
   onSubmit(): void {
@@ -223,11 +223,15 @@ export class CreateCategory implements OnInit {
       const formData = {
         name: formValue.categoryName,
         measurement: formValue.measurement,
-        subCategories: this.subcategories.length > 0 ? this.subcategories.map((s) => s.name) : undefined,
-        attributes: this.attributes.length > 0 ? this.attributes.map((attr) => ({
-          attributes: { [attr.name]: attr.values.map((v) => v.label) },
-          measurement: attr.measurement,
-        })) : undefined,
+        subCategories:
+          this.subcategories.length > 0 ? this.subcategories.map(s => s.name) : undefined,
+        attributes:
+          this.attributes.length > 0
+            ? this.attributes.map(attr => ({
+                attributes: { [attr.name]: attr.values.map(v => v.label) },
+                measurement: attr.measurement,
+              }))
+            : undefined,
       };
 
       if (this.isEditMode) {

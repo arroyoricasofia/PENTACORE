@@ -1,6 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Variation, Warehouse, WarehouseItemStatus, WarehouseAvailabilityStatus } from '@pentacore/models';
+import {
+  Variation,
+  Warehouse,
+  WarehouseItemStatus,
+  WarehouseAvailabilityStatus,
+} from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Observable } from 'rxjs';
 
@@ -38,8 +43,12 @@ export class CheckoutApi {
     });
   }
 
-  getPickupAvailability(requirements: { variationId: number, quantity: number }[]): Observable<PickupAvailabilityResult[]> {
-    return this.http.post<PickupAvailabilityResult[]>(`variations/pickup-availability`, { items: requirements });
+  getPickupAvailability(
+    requirements: { variationId: number; quantity: number }[]
+  ): Observable<PickupAvailabilityResult[]> {
+    return this.http.post<PickupAvailabilityResult[]>(`variations/pickup-availability`, {
+      items: requirements,
+    });
   }
 
   createOrder(payload: CustomerOrderCreateRequest): Observable<CustomerOrderResponse> {

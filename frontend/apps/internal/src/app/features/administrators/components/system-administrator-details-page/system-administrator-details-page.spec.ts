@@ -31,7 +31,7 @@ describe('SystemAdministratorDetailsPage', () => {
         { provide: SystemAdminsStore, useValue: mockStore },
         ConfirmationService,
         MessageService,
-      ]
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SystemAdministratorDetailsPage);

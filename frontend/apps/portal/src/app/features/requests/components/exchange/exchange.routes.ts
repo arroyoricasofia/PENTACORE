@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import {ExchangeDetailsPage} from './exchange-details-page/exchange-details-page';
+import { ExchangeDetailsPage } from './exchange-details-page/exchange-details-page';
 
 export const EXCHANGE_ROUTES: Routes = [
   {

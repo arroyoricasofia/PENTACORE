@@ -24,7 +24,6 @@ export interface PaymentApprovalRecord {
   decidedBy: { firstName: string; lastName: string } | null;
 }
 
-
 @Injectable({
   providedIn: 'root',
 })
@@ -33,19 +32,14 @@ export class PaymentApprovalsApiService {
   private readonly base = 'payment-approvals';
 
   getAll(
-	params?: Partial<PaymentApprovalsIndexRequest>
+    params?: Partial<PaymentApprovalsIndexRequest>
   ): Observable<{ data: PaymentApprovalRecord[]; meta: Meta }> {
-	return this.http.get<{ data: PaymentApprovalRecord[]; meta: Meta }>(this.base, {
-	  params: createParams(params ?? {}),
-	});
+    return this.http.get<{ data: PaymentApprovalRecord[]; meta: Meta }>(this.base, {
+      params: createParams(params ?? {}),
+    });
   }
 
-  decide(
-	id: string,
-	dto: PaymentApprovalsDecisionRequest
-  ): Observable<{ data: PaymentApprovalRecord }> {
-	return this.http.patch<{ data: PaymentApprovalRecord }>(`${this.base}/${id}/decision`, dto);
+  decide(id: string, dto: PaymentApprovalsDecisionRequest): Observable<PaymentApprovalRecord> {
+    return this.http.patch<PaymentApprovalRecord>(`${this.base}/${id}/decision`, dto);
   }
 }
-
-

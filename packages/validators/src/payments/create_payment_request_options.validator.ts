@@ -97,7 +97,8 @@ const BasketItemSchema = z.object({
 export const CreatePaymentRequestOptionsSchema = z.object({
   referenceId: z.string().min(1),
   amount: z.number().positive(),
-  paymentMethod: PaymentMethodParametersSchema,
+  paymentMethod: PaymentMethodParametersSchema.optional(),
+  paymentMethodId: z.string().optional(),
   customerId: z.string().nullable().optional(),
   description: z.string().optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),

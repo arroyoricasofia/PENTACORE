@@ -1,12 +1,7 @@
 <div class="purchaseOrderDetailsPage">
   <div class="pageTitle">
-    <p-button
-      variant="text"
-      [rounded]="true"
-      icon="pi pi-angle-left"
-      (click)="navigateBack()"
-    />
-    <p>Purchase Requisition Details</p>
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="navigateBack()" />
+    <p>Purchase Order Details</p>
   </div>
 
   @if (isLoading) {
@@ -64,7 +59,9 @@
             <div class="detailRow">
               <span class="detailLabel">Proforma Invoice No:</span>
               <div class="field-wrap w-full">
-                <span class="viewValue">{{ requisition.purchaseOrder.inventoryOrder?.name || 'N/A' }}</span>
+                <span class="viewValue">{{
+                  requisition.purchaseOrder.inventoryOrder?.name || 'N/A'
+                }}</span>
               </div>
             </div>
 
@@ -73,7 +70,10 @@
               <div class="field-wrap w-full">
                 <span class="viewValue">
                   @if (requisition.purchaseOrder.inventoryOrder?.expectedDeliveryDate) {
-                    {{ requisition.purchaseOrder.inventoryOrder?.expectedDeliveryDate | date: 'MM/dd/yyyy' }}
+                    {{
+                      requisition.purchaseOrder.inventoryOrder?.expectedDeliveryDate
+                        | date: 'MM/dd/yyyy'
+                    }}
                   } @else {
                     Not specified
                   }
@@ -147,12 +147,7 @@
     </div>
 
     <div class="formFooter">
-      <p-button
-        label="Back"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="navigateBack()"
-      />
+      <p-button label="Back" severity="secondary" [outlined]="true" (onClick)="navigateBack()" />
 
       <div class="footerActions">
         <p-button
@@ -167,7 +162,7 @@
         @if (requisition.status === RequisitionStatus.PENDING) {
           @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
             <p-button
-              label="Cancel Requisition"
+              label="Cancel Order"
               icon="pi pi-times"
               severity="danger"
               [outlined]="true"
@@ -178,7 +173,7 @@
 
           @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
             <p-button
-              label="Confirm Purchase Order"
+              label="Confirm with Proformative Invoice"
               severity="primary"
               (onClick)="navigateToConfirm()"
               class="confirmBtn"
@@ -189,6 +184,5 @@
     </div>
   }
 </div>
-
 
 <p-toast />

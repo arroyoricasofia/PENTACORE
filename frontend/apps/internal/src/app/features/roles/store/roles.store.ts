@@ -1,11 +1,5 @@
 import { computed, inject } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { pipe, switchMap, tap } from 'rxjs';
@@ -32,8 +26,16 @@ const MODULE_ACCESS_KEYS: Record<string, { label: string; icon: string; key: Per
   receiving: { label: 'Receiving', icon: 'pi pi-truck', key: PermissionAction.RECEIVING_MANAGE },
   products: { label: 'Products', icon: 'pi pi-box', key: PermissionAction.PRODUCT_READ },
   categories: { label: 'Categories', icon: 'pi pi-tag', key: PermissionAction.CATEGORY_MANAGE },
-  procurement: { label: 'Procurement', icon: 'pi pi-shopping-cart', key: PermissionAction.PROCUREMENT_MANAGE },
-  payment: { label: 'Payment Approvals', icon: 'pi pi-verified', key: PermissionAction.PAYMENT_APPROVAL_MANAGE },
+  procurement: {
+    label: 'Procurement',
+    icon: 'pi pi-shopping-cart',
+    key: PermissionAction.PROCUREMENT_MANAGE,
+  },
+  payment: {
+    label: 'Payment Approvals',
+    icon: 'pi pi-verified',
+    key: PermissionAction.PAYMENT_APPROVAL_MANAGE,
+  },
   customers: { label: 'Customers', icon: 'pi pi-users', key: PermissionAction.CUSTOMER_READ },
   sales: { label: 'Sales & Orders', icon: 'pi pi-chart-line', key: PermissionAction.ORDER_READ },
 };
@@ -70,7 +72,7 @@ export const RolesStore = signalStore(
   { providedIn: 'root' },
   withState<RolesState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     filteredRoles: computed(() => {
       const allRoles = store.roles();
       const query = store.search().toLowerCase().trim();
@@ -79,9 +81,7 @@ export const RolesStore = signalStore(
 
       let filtered = allRoles;
       if (query) {
-        filtered = allRoles.filter((r) =>
-          r.roleName.toLowerCase().includes(query)
-        );
+        filtered = allRoles.filter(r => r.roleName.toLowerCase().includes(query));
       }
 
       const start = (page - 1) * pageSize;
@@ -92,21 +92,19 @@ export const RolesStore = signalStore(
       const allRoles = store.roles();
       const query = store.search().toLowerCase().trim();
       if (!query) return allRoles.length;
-      return allRoles.filter((r) =>
-        r.roleName.toLowerCase().includes(query)
-      ).length;
+      return allRoles.filter(r => r.roleName.toLowerCase().includes(query)).length;
     }),
 
     modulePermissions: computed((): ModuleAccessEntry[] => {
       const permissions = store.permissions();
-      
+
       return Object.entries(MODULE_ACCESS_KEYS).map(([_, config]) => {
         const found = permissions.find(p => p.name === config.key);
         return {
           label: config.label,
           icon: config.icon,
           permissionKey: config.key,
-          permission: found
+          permission: found,
         };
       });
     }),
@@ -114,7 +112,7 @@ export const RolesStore = signalStore(
     permissionGroups: computed((): PermissionGroup[] => {
       const permissions = store.permissions();
       const moduleKeys = Object.values(MODULE_ACCESS_KEYS).map(v => v.key as string);
-      
+
       const filteredPermissions = permissions.filter(p => !moduleKeys.includes(p.name));
       const groupMap = new Map<string, Permission[]>();
 
@@ -130,9 +128,7 @@ export const RolesStore = signalStore(
 
       return Array.from(groupMap.entries()).map(([key, perms]) => ({
         name: key,
-        displayName: key
-          .replace(/_/g, ' ')
-          .replace(/\b\w/g, (c) => c.toUpperCase()),
+        displayName: key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
         expanded: false,
         permissions: perms,
       }));
@@ -150,7 +146,7 @@ export const RolesStore = signalStore(
         switchMap(() =>
           api.getAll().pipe(
             tapResponse({
-              next: (roles) => {
+              next: roles => {
                 patchState(store, {
                   roles,
                   totalRecords: roles.length,
@@ -174,7 +170,7 @@ export const RolesStore = signalStore(
         switchMap(() =>
           api.getPermissions().pipe(
             tapResponse({
-              next: (permissions) => patchState(store, { permissions }),
+              next: permissions => patchState(store, { permissions }),
               error: (err: unknown) => console.error('Failed to load permissions', err),
             })
           )
@@ -185,10 +181,10 @@ export const RolesStore = signalStore(
     selectRole: rxMethod<number>(
       pipe(
         tap(() => patchState(store, { detailsLoading: true, detailsError: null })),
-        switchMap((id) =>
+        switchMap(id =>
           api.get(id).pipe(
             tapResponse({
-              next: (role) => {
+              next: role => {
                 patchState(store, {
                   selectedRole: role,
                   detailsLoading: false,
@@ -197,7 +193,8 @@ export const RolesStore = signalStore(
               error: (err: unknown) => {
                 patchState(store, {
                   detailsLoading: false,
-                  detailsError: (err as { message?: string }).message || 'Failed to load role details'
+                  detailsError:
+                    (err as { message?: string }).message || 'Failed to load role details',
                 });
                 console.error('Failed to load role details', err);
               },
@@ -210,13 +207,13 @@ export const RolesStore = signalStore(
     clearSelectedRole: () => patchState(store, { selectedRole: null }),
 
     updateRoleLocally: (updatedRole: Role) => {
-      const roles = store.roles().map((r) => (r.id === updatedRole.id ? updatedRole : r));
+      const roles = store.roles().map(r => (r.id === updatedRole.id ? updatedRole : r));
       patchState(store, { roles, selectedRole: updatedRole });
     },
-    
+
     removeRoleLocally: (id: number) => {
-      const roles = store.roles().filter((r) => r.id !== id);
+      const roles = store.roles().filter(r => r.id !== id);
       patchState(store, { roles, selectedRole: null, totalRecords: roles.length });
-    }
+    },
   }))
 );

@@ -4,21 +4,26 @@ router-outlet {
 
 /* Global overrides for PrimeNG Menubar to ensure white text */
 .p-menubar {
-  .p-menubaritem, .p-menubar-item-content {
+  .p-menubaritem,
+  .p-menubar-item-content {
     background-color: transparent !important;
     background: transparent !important;
   }
   .p-menubar-item-link {
     color: var(--p-white-50) !important;
     background-color: transparent !important;
-    span, .p-menuitem-icon, .p-submenu-icon {
+    span,
+    .p-menuitem-icon,
+    .p-submenu-icon {
       color: var(--p-white-50) !important;
     }
 
     &.p-menubar-item-link-active {
       background-color: var(--p-white-50) !important;
       color: var(--p-black-50) !important;
-      span, .p-menuitem-icon, .p-submenu-icon {
+      span,
+      .p-menuitem-icon,
+      .p-submenu-icon {
         color: var(--p-black-50) !important;
       }
     }

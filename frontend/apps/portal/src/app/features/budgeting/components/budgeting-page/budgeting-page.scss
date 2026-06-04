@@ -169,7 +169,9 @@ $md: 768px;
     @media (max-width: $md) {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
-      &::-webkit-scrollbar { display: none; }
+      &::-webkit-scrollbar {
+        display: none;
+      }
     }
 
     .p-tablist-tab-list {

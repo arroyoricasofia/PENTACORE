@@ -1,9 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {
-  ConfirmTransferOrderRequest,
-  TransferOrderCreateRequest,
-} from '@pentacore/validators';
+import { ConfirmTransferOrderRequest, TransferOrderCreateRequest } from '@pentacore/validators';
 import { TransferOrder } from '@pentacore/models';
 import { Observable } from 'rxjs';
 

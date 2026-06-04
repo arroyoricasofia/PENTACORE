@@ -13,7 +13,11 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { PurchaseRequisition, PurchaseRequisitionStatus, PermissionAction } from '@pentacore/models';
+import {
+  PurchaseRequisition,
+  PurchaseRequisitionStatus,
+  PermissionAction,
+} from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
 
@@ -89,15 +93,15 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
       .getAll()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (warehouses) => {
+        next: warehouses => {
           const isRestricted = this.authService.isWarehouseRestricted();
           const allowedIds = this.authService.allowedWarehouseIds() || [];
 
           const filtered = isRestricted
-            ? warehouses.filter((w) => allowedIds.includes(w.id))
+            ? warehouses.filter(w => allowedIds.includes(w.id))
             : warehouses;
 
-          const options = filtered.map((w) => ({ label: w.name, value: w.id as string }));
+          const options = filtered.map(w => ({ label: w.name, value: w.id as string }));
 
           if (filtered.length > 1) {
             this.warehouseOptions = [{ label: 'All Warehouses', value: 'all' }, ...options];
@@ -136,12 +140,12 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     this.apiService
       .getRequisitions(params)
       .pipe(takeUntil(this.destroy$))
-      .subscribe((response) => {
+      .subscribe(response => {
         this.paginatedOrders = response.data ?? [];
         this.totalRecords = response.meta?.total ?? 0;
 
         // Update tab counts - Only show for Pending
-        this.tabs = this.tabs.map((tab) => {
+        this.tabs = this.tabs.map(tab => {
           if (tab.value === 'pending') return { ...tab, count: response.pendingCount };
           return { ...tab, count: undefined };
         });
@@ -233,7 +237,10 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
 
   private showRouteToast(): void {
     const toast = this.route.snapshot.queryParamMap.get('toast');
-    const messages: Record<string, { severity: 'success' | 'info'; summary: string; detail: string }> = {
+    const messages: Record<
+      string,
+      { severity: 'success' | 'info'; summary: string; detail: string }
+    > = {
       'requisition-created': {
         severity: 'success',
         summary: 'Requisition Created',

@@ -169,11 +169,22 @@
                 <div class="pricing">
                   @if (product.defaultVariation?.srp) {
                     <span class="srp"
-                      >SRP: <s>Php {{ ((product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)) | number: '1.2-2' }}</s></span
+                      >SRP:
+                      <s
+                        >Php
+                        {{
+                          (product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)
+                            | number: '1.2-2'
+                        }}</s
+                      ></span
                     >
                   }
                   <span class="price"
-                    >Php {{ ((product.defaultVariation?.price ?? 0) * (product.increment ?? 1)) | number: '1.2-2' }}/{{ product.measurement | formatMeasurement: (product.increment ?? 1) }}</span
+                    >Php
+                    {{
+                      (product.defaultVariation?.price ?? 0) * (product.increment ?? 1)
+                        | number: '1.2-2'
+                    }}/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span
                   >
                 </div>
 
@@ -201,6 +212,7 @@
                     size="small"
                     icon="pi pi-shopping-cart"
                     (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
+                    [disabled]="!authService.hasShoppingAccess()"
                   />
                   <p-button
                     label="Buy Now"
@@ -208,6 +220,7 @@
                     size="small"
                     icon="pi pi-bolt"
                     (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
+                    [disabled]="!authService.hasShoppingAccess()"
                   />
                 </div>
               </div>
@@ -265,11 +278,22 @@
                   <div class="pricing">
                     @if (product.defaultVariation?.srp) {
                       <span class="srp"
-                        >SRP: <s>Php {{ ((product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)) | number: '1.2-2' }}</s></span
+                        >SRP:
+                        <s
+                          >Php
+                          {{
+                            (product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)
+                              | number: '1.2-2'
+                          }}</s
+                        ></span
                       >
                     }
                     <span class="price"
-                      >Php {{ ((product.defaultVariation?.price ?? 0) * (product.increment ?? 1)) | number: '1.2-2' }}/{{ product.measurement | formatMeasurement: (product.increment ?? 1) }}</span
+                      >Php
+                      {{
+                        (product.defaultVariation?.price ?? 0) * (product.increment ?? 1)
+                          | number: '1.2-2'
+                      }}/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span
                     >
                   </div>
 
@@ -286,6 +310,7 @@
                       size="small"
                       icon="pi pi-shopping-cart"
                       (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
+                      [disabled]="!authService.hasShoppingAccess()"
                     />
                     <p-button
                       label="Buy Now"
@@ -293,6 +318,7 @@
                       size="small"
                       icon="pi pi-bolt"
                       (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
+                      [disabled]="!authService.hasShoppingAccess()"
                     />
                   </div>
                 </div>

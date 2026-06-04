@@ -1,5 +1,14 @@
 import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, Input, Output, OnChanges, inject, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  OnChanges,
+  inject,
+  OnInit,
+  SimpleChanges,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -11,7 +20,13 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
-import { Inventory, InventoryReportTime, InventoryStatus, ProductType, SupplyType } from '@pentacore/models';
+import {
+  Inventory,
+  InventoryReportTime,
+  InventoryStatus,
+  ProductType,
+  SupplyType,
+} from '@pentacore/models';
 import { finalize } from 'rxjs';
 
 export interface SupplyItem {
@@ -50,7 +65,7 @@ export interface SupplyItem {
   templateUrl: './select-from-needed-modal.html',
   styleUrl: './select-from-needed-modal.scss',
 })
-export class SelectFromNeededModal implements OnChanges , OnInit {
+export class SelectFromNeededModal implements OnChanges, OnInit {
   private titleService = inject(Title);
 
   ngOnInit(): void {
@@ -110,7 +125,10 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
   get supplyTypeOptions() {
     return Object.entries(SupplyType).map(([key, value]) => ({
-      label: key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, l => l.toUpperCase()),
+      label: key
+        .replace(/_/g, ' ')
+        .toLowerCase()
+        .replace(/\b\w/g, l => l.toUpperCase()),
       value: value as string,
     }));
   }
@@ -156,7 +174,8 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
     const element = event.target as HTMLElement;
     const threshold = 64;
-    const reachedBottom = element.scrollTop + element.clientHeight >= element.scrollHeight - threshold;
+    const reachedBottom =
+      element.scrollTop + element.clientHeight >= element.scrollHeight - threshold;
     if (reachedBottom) {
       this.loadNextPage();
     }
@@ -182,17 +201,19 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
   applyFilters(): void {
     const q = this.searchQuery.toLowerCase();
 
-    this.filteredItems = this.sortByStatusPriority(this.allItems.filter(item => {
-      const matchesSearch =
-        !q ||
-        item.productName.toLowerCase().includes(q) ||
-        item.sku.toLowerCase().includes(q) ||
-        item.variant.toLowerCase().includes(q);
+    this.filteredItems = this.sortByStatusPriority(
+      this.allItems.filter(item => {
+        const matchesSearch =
+          !q ||
+          item.productName.toLowerCase().includes(q) ||
+          item.sku.toLowerCase().includes(q) ||
+          item.variant.toLowerCase().includes(q);
 
-      const matchesStatus = this.activeStatus === 'all' || item.status === this.activeStatus;
+        const matchesStatus = this.activeStatus === 'all' || item.status === this.activeStatus;
 
-      return matchesSearch && matchesStatus;
-    }));
+        return matchesSearch && matchesStatus;
+      })
+    );
 
     this.updateSelectAll();
   }
@@ -247,22 +268,28 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
       ? (this.selectedSupplyType as SupplyType)
       : SupplyType.GOOD;
 
-    const selected = this.allItems.filter(i => i.selected).map(i => ({
-      ...i,
-      variationId: Number(i.id),
-      amount: i.orderAmount ?? 0,
-      supply: selectedSupply,
-    }));
+    const selected = this.allItems
+      .filter(i => i.selected)
+      .map(i => ({
+        ...i,
+        variationId: Number(i.id),
+        amount: i.orderAmount ?? 0,
+        supply: selectedSupply,
+      }));
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
   }
 
   getDisplayStock(item: SupplyItem): number {
     switch (this.selectedSupplyType) {
-      case SupplyType.GOOD: return item.stockGood;
-      case SupplyType.SEMI_DAMAGED: return item.stockSemiDamaged;
-      case SupplyType.DAMAGED: return item.stockDamaged;
-      default: return item.currentStock;
+      case SupplyType.GOOD:
+        return item.stockGood;
+      case SupplyType.SEMI_DAMAGED:
+        return item.stockSemiDamaged;
+      case SupplyType.DAMAGED:
+        return item.stockDamaged;
+      default:
+        return item.currentStock;
     }
   }
 
@@ -316,7 +343,7 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
   private getEffectiveStatus(
     status: InventoryStatus,
-    productType: ProductType | null,
+    productType: ProductType | null
   ): InventoryStatus {
     if (productType !== ProductType.SLOW) {
       return status;
@@ -343,7 +370,10 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
       return 0;
     }
 
-    if (input.productType === ProductType.FAST && this.fastMovingPriorityStatuses.has(input.status)) {
+    if (
+      input.productType === ProductType.FAST &&
+      this.fastMovingPriorityStatuses.has(input.status)
+    ) {
       return Math.max(input.lowStockLevel - input.currentStock + 1, 0);
     }
 
@@ -352,7 +382,8 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
   private sortByStatusPriority(items: SupplyItem[]): SupplyItem[] {
     return [...items].sort((left, right) => {
-      const priorityDiff = this.getStatusPriority(left.status) - this.getStatusPriority(right.status);
+      const priorityDiff =
+        this.getStatusPriority(left.status) - this.getStatusPriority(right.status);
       if (priorityDiff !== 0) {
         return priorityDiff;
       }
@@ -363,14 +394,22 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
   private getStatusPriority(status: InventoryStatus): number {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT: return 0;
-      case InventoryStatus.OUT_OF_STOCK: return 1;
-      case InventoryStatus.CRITICAL: return 2;
-      case InventoryStatus.LOW_STOCK: return 3;
-      case InventoryStatus.IN_STOCK: return 4;
-      case InventoryStatus.UNAVAILABLE: return 5;
-      case InventoryStatus.SLOW_MOVING: return 6;
-      default: return 7;
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 0;
+      case InventoryStatus.OUT_OF_STOCK:
+        return 1;
+      case InventoryStatus.CRITICAL:
+        return 2;
+      case InventoryStatus.LOW_STOCK:
+        return 3;
+      case InventoryStatus.IN_STOCK:
+        return 4;
+      case InventoryStatus.UNAVAILABLE:
+        return 5;
+      case InventoryStatus.SLOW_MOVING:
+        return 6;
+      default:
+        return 7;
     }
   }
 
@@ -394,30 +433,30 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
         time: InventoryReportTime.CLOSING,
         include_all: false,
       })
-      .pipe(finalize(() => {
-        if (fetchVersion !== this.fetchVersion) {
-          return;
-        }
-        this.loading = false;
-        this.isLoadingMore = false;
-      }))
+      .pipe(
+        finalize(() => {
+          if (fetchVersion !== this.fetchVersion) {
+            return;
+          }
+          this.loading = false;
+          this.isLoadingMore = false;
+        })
+      )
       .subscribe({
-        next: (response) => {
+        next: response => {
           if (fetchVersion !== this.fetchVersion) {
             return;
           }
 
           const incoming = response.data
-            .map((inv) => this.toSupplyItem(inv))
-            .filter((item) => this.neededStatuses.has(item.status));
+            .map(inv => this.toSupplyItem(inv))
+            .filter(item => this.neededStatuses.has(item.status));
 
           this.currentPage = response.meta?.currentPage ?? page;
           this.lastPage = response.meta?.lastPage ?? this.currentPage;
           this.hasMore = this.currentPage < this.lastPage;
 
-          this.allItems = replaceItems
-            ? incoming
-            : this.mergeItems(this.allItems, incoming);
+          this.allItems = replaceItems ? incoming : this.mergeItems(this.allItems, incoming);
 
           this.applyFilters();
           this.updateCount();
@@ -432,7 +471,7 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
 
   private toSupplyItem(inv: Inventory): SupplyItem {
     const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
-    const rawStatus: InventoryStatus = inv.status as InventoryStatus || InventoryStatus.LOW_STOCK;
+    const rawStatus: InventoryStatus = (inv.status as InventoryStatus) || InventoryStatus.LOW_STOCK;
     const productType = inv.variation?.product?.type ?? null;
     const itemStatus = this.getEffectiveStatus(rawStatus, productType);
     const shortageAmount = available < 0 ? Math.abs(available) : 0;
@@ -456,13 +495,15 @@ export class SelectFromNeededModal implements OnChanges , OnInit {
       status: itemStatus,
       productType,
       alertLevel: inv.lowStockLevel,
-      unit: (inv.variation?.product as { unit?: string })?.unit || 'Units',
+      unit: (inv.variation?.product as { measurement?: string })?.measurement || 'pcs',
       selected: false,
     };
   }
 
   private mergeItems(existing: SupplyItem[], incoming: SupplyItem[]): SupplyItem[] {
-    const selectedByKey = new Map(existing.map((item) => [item.variationId ?? Number(item.id), item.selected]));
+    const selectedByKey = new Map(
+      existing.map(item => [item.variationId ?? Number(item.id), item.selected])
+    );
     const merged = new Map<number, SupplyItem>();
 
     for (const item of existing) {

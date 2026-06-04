@@ -1,10 +1,8 @@
 <p-toast position="top-right" />
 
-
 <div class="quotation-container">
   <div class="page-header">
     <div class="header-left">
-      <p-button [text]="true" icon="pi pi-angle-left" (click)="onBack()" [rounded]="true" />
       <h1 class="page-title">Create Quotation</h1>
     </div>
     <div class="header-right">
@@ -94,7 +92,6 @@
       <div class="section-content">
         <h2 class="section-title">Address Details</h2>
         <div class="vertical-form">
-
           <!-- Province -->
           <div class="form-group">
             <label for="province">Province:</label>
@@ -115,7 +112,9 @@
 
           <!-- City / Municipality -->
           <div class="form-group">
-            <label for="cityMunicipality">City / Municipality: <span class="required">*</span></label>
+            <label for="cityMunicipality"
+              >City / Municipality: <span class="required">*</span></label
+            >
             <p-select
               inputId="cityMunicipality"
               formControlName="cityMunicipality"
@@ -150,11 +149,9 @@
               <small class="error-msg">{{ getError('addressLine') }}</small>
             }
           </div>
-
         </div>
       </div>
     </div>
-
 
     <!-- Socials Section -->
     <div class="form-section">
@@ -180,7 +177,9 @@
                   [options]="socialPlatformOptions"
                   placeholder="Select Platform"
                   styleClass="w-full"
-                  [class.ng-invalid]="social.get('platform')?.invalid && social.get('platform')?.touched"
+                  [class.ng-invalid]="
+                    social.get('platform')?.invalid && social.get('platform')?.touched
+                  "
                 >
                   <ng-template pTemplate="selectedItem" let-selectedOption>
                     <div class="flex align-items-center gap-2">
@@ -206,7 +205,11 @@
                 />
                 @if (social.get('url')?.invalid && social.get('url')?.touched) {
                   <small class="error-msg">
-                    {{ social.get('url')?.errors?.['required'] ? 'URL is required.' : 'Enter a valid URL.' }}
+                    {{
+                      social.get('url')?.errors?.['required']
+                        ? 'URL is required.'
+                        : 'Enter a valid URL.'
+                    }}
                   </small>
                 }
               </div>
@@ -225,10 +228,12 @@
       </div>
     </div>
 
-
     <!-- Items Table -->
-    <div class="table-actions" style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem;">
-      <div class="form-group" style="width: 300px; margin-bottom: 0;">
+    <div
+      class="table-actions"
+      style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem"
+    >
+      <div class="form-group" style="width: 300px; margin-bottom: 0">
         <label for="warehouseId">Warehouse <span class="required">*</span></label>
         <p-select
           id="warehouseId"
@@ -243,15 +248,17 @@
           [class.ng-invalid]="isInvalid('warehouseId')"
         />
         @if (isInvalid('warehouseId')) {
-          <small class="error-msg" style="display: block; margin-top: 0.25rem;">{{ getError('warehouseId') }}</small>
+          <small class="error-msg" style="display: block; margin-top: 0.25rem">{{
+            getError('warehouseId')
+          }}</small>
         }
       </div>
-      <div style="padding-top: 1.5rem;">
-        <p-button 
-          label="Add Item" 
-          icon="pi pi-plus" 
-          [disabled]="!form.get('warehouseId')?.value" 
-          (click)="showItemsDialog.set(true)" 
+      <div style="padding-top: 1.5rem">
+        <p-button
+          label="Add Item"
+          icon="pi pi-plus"
+          [disabled]="!form.get('warehouseId')?.value"
+          (click)="showItemsDialog.set(true)"
         />
       </div>
     </div>
@@ -336,14 +343,24 @@
         >
         <div class="fulfillment-card">
           <div>
-            <strong>{{ form.get('shippingMethod')?.value === 'pickup' ? 'Warehouse Pickup' : 'Company Delivery' }}</strong>
+            <strong>{{
+              form.get('shippingMethod')?.value === 'pickup'
+                ? 'Warehouse Pickup'
+                : 'Company Delivery'
+            }}</strong>
             @if (form.get('shippingMethod')?.value === 'pickup') {
               <small>Pickup From: {{ getWarehouseName(form.get('warehouseId')?.value) }}</small>
             } @else {
-              <small>Delivery To: {{ form.get('addressLine')?.value || 'No Address Selected' }}</small>
+              <small
+                >Delivery To: {{ form.get('addressLine')?.value || 'No Address Selected' }}</small
+              >
             }
           </div>
-          <a href="javascript:void(0)" class="change-link" (click)="onChangeFulfillment()" (keydown.enter)="onChangeFulfillment()"
+          <a
+            href="javascript:void(0)"
+            class="change-link"
+            (click)="onChangeFulfillment()"
+            (keydown.enter)="onChangeFulfillment()"
             >Change</a
           >
         </div>
@@ -365,7 +382,9 @@
             (input)="enforceNonNegativeDeliveryCharge($event)"
           />
           @if (isInvalid('deliveryCharge')) {
-            <small class="error-msg" style="display: block; margin-top: 0.25rem;">{{ getError('deliveryCharge') }}</small>
+            <small class="error-msg" style="display: block; margin-top: 0.25rem">{{
+              getError('deliveryCharge')
+            }}</small>
           }
         </div>
       </div>
@@ -388,8 +407,10 @@
           <span class="total-value">—</span>
         </div>
         <div class="total-row">
-          <span class="total-label">ADVANCE PAYMENT</span>
-          <span class="total-value">—</span>
+          <span class="total-label">DELIVERY CHARGE</span>
+          <span class="total-value"
+            >₱ {{ form.get('deliveryCharge')?.value || 0 | number: '1.2-2' }}</span
+          >
         </div>
         <hr />
         <div class="total-row grand-total">
@@ -403,16 +424,26 @@
     <!-- Bottom Actions -->
     <div class="bottom-actions">
       <p-button label="Cancel" [outlined]="true" (click)="onCancel()" />
-      <p-button label="Create Quotation" severity="primary" (click)="onCreateQuotation()" [disabled]="!isFormReady" />
+      <p-button
+        label="Create Quotation"
+        severity="primary"
+        (click)="onCreateQuotation()"
+        [disabled]="!isFormReady"
+      />
     </div>
   </form>
 </div>
 
-<app-create-customer 
-  [(visible)]="showCreateCustomerDialog" 
-  (customerCreated)="onCustomerSelected($event); searchModal.addCreatedCustomer($event)" 
+<app-create-customer
+  [(visible)]="showCreateCustomerDialog"
+  (customerCreated)="onCustomerSelected($event); searchModal.addCreatedCustomer($event)"
 />
-<app-select-items [visible]="showItemsDialog()" (visibleChange)="showItemsDialog.set($event)" [warehouseId]="form.value.warehouseId" (itemsAdded)="onItemsAdded($event)" />
+<app-select-items
+  [visible]="showItemsDialog()"
+  (visibleChange)="showItemsDialog.set($event)"
+  [warehouseId]="form.value.warehouseId"
+  (itemsAdded)="onItemsAdded($event)"
+/>
 
 <app-search-guest-customer-modal
   #searchModal

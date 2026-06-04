@@ -58,15 +58,15 @@ describe('InventoryContainer', () => {
         Title,
       ],
     })
-    .overrideComponent(InventoryContainer, {
-      set: {
-        providers: [
-          { provide: InventoryStore, useValue: inventoryStoreMock },
-          { provide: StockMovementStore, useValue: movementStoreMock },
-        ],
-      },
-    })
-    .compileComponents();
+      .overrideComponent(InventoryContainer, {
+        set: {
+          providers: [
+            { provide: InventoryStore, useValue: inventoryStoreMock },
+            { provide: StockMovementStore, useValue: movementStoreMock },
+          ],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(InventoryContainer);
     component = fixture.componentInstance;

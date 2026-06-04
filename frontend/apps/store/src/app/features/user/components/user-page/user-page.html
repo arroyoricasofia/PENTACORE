@@ -35,7 +35,7 @@
       </div>
     </div>
 
-    <div class="page-header" style="margin-top: 2rem;">
+    <div class="page-header" style="margin-top: 2rem">
       <h2 class="page-title">Security Settings</h2>
     </div>
 
@@ -43,14 +43,20 @@
       <div class="profile-card email-verification-card">
         <div class="twofa-header">
           <div class="twofa-title-row">
-            <span class="field-label" style="font-size: 1rem; color: var(--p-black-50);">Email Verification</span>
+            <span class="field-label" style="font-size: 1rem; color: var(--p-black-50)"
+              >Email Verification</span
+            >
             <span class="twofa-status-badge">Unverified</span>
           </div>
           <p class="twofa-description">
-            Verify your email address to keep your account secure and receive important notifications.
+            Verify your email address to keep your account secure and receive important
+            notifications.
           </p>
         </div>
-        <div class="card-footer" style="padding-top: 1rem; border-top: 1px solid var(--p-grey-100); margin-top: 1rem;">
+        <div
+          class="card-footer"
+          style="padding-top: 1rem; border-top: 1px solid var(--p-grey-100); margin-top: 1rem"
+        >
           @if (!verificationSent()) {
             <p-button
               label="Send Verification Email"
@@ -59,7 +65,12 @@
               [loading]="sendingVerification()"
             />
           } @else {
-            <p-message severity="success" size="small" variant="simple" text="Verification email sent! Check your inbox." />
+            <p-message
+              severity="success"
+              size="small"
+              variant="simple"
+              text="Verification email sent! Check your inbox."
+            />
           }
         </div>
       </div>
@@ -68,19 +79,33 @@
     <div class="profile-card">
       <div class="twofa-header">
         <div class="twofa-title-row">
-          <span class="field-label" style="font-size: 1rem; color: var(--p-black-50);">Two-Factor Authentication</span>
-          <span class="twofa-status-badge" [class.enabled]="authService.currentUser()?.isTwoFactorEnabled">
+          <span class="field-label" style="font-size: 1rem; color: var(--p-black-50)"
+            >Two-Factor Authentication</span
+          >
+          <span
+            class="twofa-status-badge"
+            [class.enabled]="authService.currentUser()?.isTwoFactorEnabled"
+          >
             {{ authService.currentUser()?.isTwoFactorEnabled ? 'Enabled' : 'Disabled' }}
           </span>
         </div>
         <p class="twofa-description">
-          Add an extra layer of security to your account by requiring a code from your authenticator app when signing in.
+          Add an extra layer of security to your account by requiring a code from your authenticator
+          app when signing in.
         </p>
       </div>
 
-      <div class="card-footer" style="padding-top: 1rem; border-top: 1px solid var(--p-grey-100); margin-top: 1rem;">
+      <div
+        class="card-footer"
+        style="padding-top: 1rem; border-top: 1px solid var(--p-grey-100); margin-top: 1rem"
+      >
         @if (!authService.currentUser()?.isTwoFactorEnabled) {
-          <p-button label="Enable 2FA" severity="primary" (click)="onBeginSetup()" [loading]="twoFaLoading() && twoFaStep() === 'idle'" />
+          <p-button
+            label="Enable 2FA"
+            severity="primary"
+            (click)="onBeginSetup()"
+            [loading]="twoFaLoading() && twoFaStep() === 'idle'"
+          />
         } @else if (twoFaStep() === 'idle') {
           <p-button label="Disable 2FA" severity="danger" (click)="onShowDisable()" />
         }
@@ -93,7 +118,8 @@
       @if (twoFaStep() === 'setup-qr' && twoFaQrCode()) {
         <div class="twofa-setup-panel">
           <p class="setup-instruction">
-            <strong>Step 1:</strong> Scan this QR code with your authenticator app (e.g. Google Authenticator, Authy).
+            <strong>Step 1:</strong> Scan this QR code with your authenticator app (e.g. Google
+            Authenticator, Authy).
           </p>
           <div class="qr-wrapper">
             <img [src]="twoFaQrCode()!" alt="2FA QR Code" class="qr-image" />
@@ -112,7 +138,12 @@
               maxlength="6"
               class="otp-input"
             />
-            <p-button label="Confirm" severity="primary" (click)="onConfirmSetup()" [loading]="twoFaLoading()" />
+            <p-button
+              label="Confirm"
+              severity="primary"
+              (click)="onConfirmSetup()"
+              [loading]="twoFaLoading()"
+            />
           </div>
           @if (setupCodeControl.touched && setupCodeControl.hasError('required')) {
             <p-message severity="error" size="small" variant="simple" text="Code is required" />
@@ -122,16 +153,24 @@
 
       @if (twoFaStep() === 'recovery-codes') {
         <div class="twofa-setup-panel">
-          <p-message severity="success" size="small" variant="simple" text="Two-factor authentication has been enabled!" />
+          <p-message
+            severity="success"
+            size="small"
+            variant="simple"
+            text="Two-factor authentication has been enabled!"
+          />
           <div class="recovery-codes-warning">
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
             <p>
-              <strong>Save these recovery codes now.</strong> They will not be shown again. Each code can only be used once if you lose access to your authenticator app.
+              <strong>Save these recovery codes now.</strong> They will not be shown again. Each
+              code can only be used once if you lose access to your authenticator app.
             </p>
           </div>
           <ul class="recovery-codes-list">
             @for (code of twoFaRecoveryCodes(); track code) {
-              <li><code>{{ code }}</code></li>
+              <li>
+                <code>{{ code }}</code>
+              </li>
             }
           </ul>
           <p-button label="Done, I've saved my codes" severity="primary" (click)="onSetupDone()" />
@@ -140,7 +179,9 @@
 
       @if (twoFaStep() === 'disable') {
         <div class="twofa-setup-panel">
-          <p class="setup-instruction">Enter the 6-digit code from your authenticator app to confirm disabling 2FA.</p>
+          <p class="setup-instruction">
+            Enter the 6-digit code from your authenticator app to confirm disabling 2FA.
+          </p>
           <div class="twofa-confirm-row">
             <input
               id="disable-code"
@@ -152,7 +193,12 @@
               maxlength="6"
               class="otp-input"
             />
-            <p-button label="Confirm Disable" severity="danger" (click)="onConfirmDisable()" [loading]="twoFaLoading()" />
+            <p-button
+              label="Confirm Disable"
+              severity="danger"
+              (click)="onConfirmDisable()"
+              [loading]="twoFaLoading()"
+            />
             <p-button label="Cancel" severity="secondary" (click)="twoFaStep.set('idle')" />
           </div>
           @if (disableCodeControl.touched && disableCodeControl.hasError('required')) {

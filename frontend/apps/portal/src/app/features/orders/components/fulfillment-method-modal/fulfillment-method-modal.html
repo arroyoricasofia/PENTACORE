@@ -9,49 +9,50 @@
   [style]="{ width: '550px' }"
   header="Fulfillment Method"
 >
-
   <div class="modal-body">
     @if (errorMessage()) {
       <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-4" />
     }
 
     <!-- Method Tabs -->
-     <div class="method-tabs">
+    <div class="method-tabs">
       <p-selectButton
-      [options]="fulfillmentOptions"
-      [ngModel]="selectedMethod()"
-      (ngModelChange)="setMethod($event)"
-      [allowEmpty]="false"
-      optionLabel="label"
-      optionValue="value"
-      styleClass="fulfillment-tabs"
+        [options]="fulfillmentOptions"
+        [ngModel]="selectedMethod()"
+        (ngModelChange)="setMethod($event)"
+        [allowEmpty]="false"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="fulfillment-tabs"
       >
-      <ng-template pTemplate="item" let-item>
-        <div class="tab-item">
-          <i [class]="item.icon"></i>
-          <span>{{ item.label }}</span>
-        </div>
-      </ng-template>
-    </p-selectButton>
-     </div>
+        <ng-template pTemplate="item" let-item>
+          <div class="tab-item">
+            <i [class]="item.icon"></i>
+            <span>{{ item.label }}</span>
+          </div>
+        </ng-template>
+      </p-selectButton>
+    </div>
 
     <!-- ── Warehouse Pickup View ── -->
     @if (selectedMethod() === 'pickup') {
-
       <div class="search-container">
         <p-iconField iconPosition="left" styleClass="search-field w-full">
-        <p-inputIcon class="pi pi-search" />
-        <input
-          type="text"
-          pInputText
-          placeholder="Search warehouses..."
-          (input)="onSearch($event)"
-          class="w-full"
-        />
-      </p-iconField>
+          <p-inputIcon class="pi pi-search" />
+          <input
+            type="text"
+            pInputText
+            placeholder="Search warehouses..."
+            (input)="onSearch($event)"
+            class="w-full"
+          />
+        </p-iconField>
       </div>
 
-      <p-scrollPanel styleClass="warehouse-scroll" [style]="{ width: '100%', height: '50vh', maxHeight: '380px', minHeight: '250px' }">
+      <p-scrollPanel
+        styleClass="warehouse-scroll"
+        [style]="{ width: '100%', height: '50vh', maxHeight: '380px', minHeight: '250px' }"
+      >
         <div class="selection-list">
           @if (loading()) {
             @for (i of [1, 2, 3, 4]; track i) {
@@ -87,7 +88,11 @@
                 tabindex="0"
                 (click)="warehouse.isActive ? selectedId.set(warehouse.id) : null"
                 (keydown.enter)="warehouse.isActive ? selectedId.set(warehouse.id) : null"
-                [pTooltip]="!warehouse.isActive ? 'This warehouse is currently inactive. Please enable it in Settings to select.' : undefined"
+                [pTooltip]="
+                  !warehouse.isActive
+                    ? 'This warehouse is currently inactive. Please enable it in Settings to select.'
+                    : undefined
+                "
                 tooltipPosition="top"
               >
                 <div class="card-radio">
@@ -109,7 +114,8 @@
                       }
                     </div>
                     <div class="warehouse-location">
-                      {{ warehouse.address?.cityMunicipality }}, {{ warehouse.address?.province }}, {{ warehouse.address?.country?.name || 'Philippines' }}
+                      {{ warehouse.address?.cityMunicipality }}, {{ warehouse.address?.province }},
+                      {{ warehouse.address?.country?.name || 'Philippines' }}
                     </div>
                   </div>
 
@@ -125,7 +131,8 @@
                             </span>
                           } @else if (item.itemStatus === 'OUT_OF_STOCK') {
                             <span class="item-status out-of-stock">
-                              <i class="pi pi-clock"></i> {{ item.qty }} / {{ item.requestedQty }} (backorder)
+                              <i class="pi pi-clock"></i> {{ item.qty }} /
+                              {{ item.requestedQty }} (backorder)
                             </span>
                           } @else {
                             <span class="item-qty">{{ item.qty }} available</span>
@@ -162,7 +169,10 @@
         Shipping Addresses
       </div>
 
-      <p-scrollPanel styleClass="warehouse-scroll" [style]="{ width: '100%', height: '50vh', maxHeight: '380px', minHeight: '250px' }">
+      <p-scrollPanel
+        styleClass="warehouse-scroll"
+        [style]="{ width: '100%', height: '50vh', maxHeight: '380px', minHeight: '250px' }"
+      >
         <div class="selection-list">
           @if (loading()) {
             @for (i of [1, 2, 3, 4]; track i) {
@@ -197,7 +207,10 @@
             } @empty {
               <div class="empty-state">
                 <i class="pi pi-inbox"></i>
-                <p style="margin-bottom: 1rem;">No active shipping addresses found. Manually enter the target address inside the main order form!</p>
+                <p style="margin-bottom: 1rem">
+                  No active shipping addresses found. Manually enter the target address inside the
+                  main order form!
+                </p>
                 <p-button label="Return to Form" icon="pi pi-pencil" (click)="close()" />
               </div>
             }
@@ -205,17 +218,11 @@
         </div>
       </p-scrollPanel>
     }
-
   </div>
-  
+
   <!-- Footer -->
   <ng-template pTemplate="footer">
-    <p-button
-      label="Cancel"
-      severity="secondary"
-      [outlined]="true"
-      (click)="close()"
-    />
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="close()" />
     <p-button
       label="Apply Selection"
       icon="pi pi-check"

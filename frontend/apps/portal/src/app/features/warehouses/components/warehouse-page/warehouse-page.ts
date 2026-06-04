@@ -100,7 +100,7 @@ export class WarehousePage implements OnInit {
         this.applyFilters();
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to load warehouses:', err);
         this.apiError = 'Unable to retrieve warehouses. Please try again later.';
         this.messageService.add({
@@ -109,7 +109,7 @@ export class WarehousePage implements OnInit {
           detail: 'Unable to retrieve warehouses. Please try again later.',
         });
         this.cdr.detectChanges();
-      }
+      },
     });
   }
 
@@ -131,7 +131,7 @@ export class WarehousePage implements OnInit {
 
     // Suggest based on loaded warehouses
     const matches = new Set<string>();
-    this.warehouses.forEach((w) => {
+    this.warehouses.forEach(w => {
       if (w.name.toLowerCase().includes(q)) matches.add(w.name);
       if (w.code.toLowerCase().includes(q)) matches.add(w.code);
       if (w.address.toLowerCase().includes(q)) matches.add(w.address);
@@ -141,7 +141,7 @@ export class WarehousePage implements OnInit {
 
     // Also trigger server-side search if needed
     if (q.length > 2) {
-        this.loadWarehouses({ query: q });
+      this.loadWarehouses({ query: q });
     }
   }
 
@@ -157,7 +157,7 @@ export class WarehousePage implements OnInit {
       return;
     }
     this.filteredWarehouses = this.warehouses.filter(
-      (w) =>
+      w =>
         w.name.toLowerCase().includes(q) ||
         w.code.toLowerCase().includes(q) ||
         w.address.toLowerCase().includes(q)
@@ -178,5 +178,3 @@ export class WarehousePage implements OnInit {
     });
   }
 }
-
-

@@ -24,7 +24,10 @@ describe('CreateCouponsPage', () => {
         Title,
         {
           provide: CouponApiService,
-          useValue: { create: vi.fn().mockReturnValue(of({})), get: vi.fn().mockReturnValue(of({})) },
+          useValue: {
+            create: vi.fn().mockReturnValue(of({})),
+            get: vi.fn().mockReturnValue(of({})),
+          },
         },
         {
           provide: ProductApiService,

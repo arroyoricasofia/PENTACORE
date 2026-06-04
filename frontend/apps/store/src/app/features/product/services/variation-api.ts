@@ -24,23 +24,26 @@ export class VariationApi {
   private base = 'products';
 
   getVariation(productId: number, variationId: number): Observable<VariationDetailResponse> {
-    return this.http.get<VariationPageResponse>(`${this.base}/${productId}/variations/${variationId}`).pipe(
-      map((res) => {
-        const v = res;
-        return {
-          id: v.id,
-          productId: v.productId,
-          name: v.name || '',
-          sku: v.sku,
-          price: v.price || 0,
-          stock: 10,
-          image: v.image?.imageUrl || '',
-          attributes: v.attributeValues?.map(av => ({
-            name: av.attribute?.name || '',
-            value: av.value,
-          })) || [],
-        };
-      })
-    );
+    return this.http
+      .get<VariationPageResponse>(`${this.base}/${productId}/variations/${variationId}`)
+      .pipe(
+        map(res => {
+          const v = res;
+          return {
+            id: v.id,
+            productId: v.productId,
+            name: v.name || '',
+            sku: v.sku,
+            price: v.price || 0,
+            stock: 10,
+            image: v.image?.imageUrl || '',
+            attributes:
+              v.attributeValues?.map(av => ({
+                name: av.attribute?.name || '',
+                value: av.value,
+              })) || [],
+          };
+        })
+      );
   }
 }

@@ -1,6 +1,5 @@
 <p-toast position="top-right" />
 
-
 <p-dialog
   [(visible)]="visible"
   (onHide)="visibleChange.emit(false)"
@@ -97,7 +96,12 @@
     <div class="form-group">
       <label for="addressLine">Address Line:</label>
       <div class="input-wrapper">
-        <input id="addressLine" pInputText formControlName="addressLine" placeholder="House no., street, barangay" />
+        <input
+          id="addressLine"
+          pInputText
+          formControlName="addressLine"
+          placeholder="House no., street, barangay"
+        />
       </div>
     </div>
 
@@ -138,7 +142,6 @@
         </div>
       </div>
     </div>
-
   </form>
 
   <ng-template pTemplate="footer">

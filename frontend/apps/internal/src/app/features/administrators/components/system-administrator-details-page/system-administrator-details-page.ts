@@ -12,13 +12,7 @@ import { SystemAdminsStore } from '../../store/system-admins.store';
 @Component({
   selector: 'app-system-administrator-details-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    ButtonModule,
-    SkeletonModule,
-    DialogModule,
-    MessageModule,
-  ],
+  imports: [CommonModule, ButtonModule, SkeletonModule, DialogModule, MessageModule],
   templateUrl: './system-administrator-details-page.html',
   styleUrl: './system-administrator-details-page.scss',
 })

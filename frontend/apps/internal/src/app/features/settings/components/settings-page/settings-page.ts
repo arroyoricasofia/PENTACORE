@@ -88,7 +88,7 @@ export class SettingsPage implements OnInit {
       newPassword: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required],
     },
-    { validators: passwordMatchValidator },
+    { validators: passwordMatchValidator }
   );
 
   get currentPassword() {
@@ -145,28 +145,38 @@ export class SettingsPage implements OnInit {
   onBeginSetup(): void {
     this.twoFaLoading.set(true);
     this.twoFaError.set(null);
-    this.authService.setupTwoFactor().pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
-      next: ({ qrCodeDataUrl }) => {
-        this.twoFaQrCode.set(qrCodeDataUrl);
-        this.twoFaStep.set('setup-qr');
-      },
-      error: () => this.twoFaError.set('Failed to start 2FA setup. Please try again.'),
-    });
+    this.authService
+      .setupTwoFactor()
+      .pipe(finalize(() => this.twoFaLoading.set(false)))
+      .subscribe({
+        next: ({ qrCodeDataUrl }) => {
+          this.twoFaQrCode.set(qrCodeDataUrl);
+          this.twoFaStep.set('setup-qr');
+        },
+        error: () => this.twoFaError.set('Failed to start 2FA setup. Please try again.'),
+      });
   }
 
   onConfirmSetup(): void {
-    if (this.setupCodeControl.invalid) { this.setupCodeControl.markAsTouched(); return; }
+    if (this.setupCodeControl.invalid) {
+      this.setupCodeControl.markAsTouched();
+      return;
+    }
     this.twoFaLoading.set(true);
     this.twoFaError.set(null);
-    this.authService.confirmTwoFactorSetup(this.setupCodeControl.value!).pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
-      next: ({ recoveryCodes }) => {
-        this.twoFaRecoveryCodes.set(recoveryCodes);
-        this.twoFaStep.set('recovery-codes');
-        this.setupCodeControl.reset();
-        this.authService.checkAuth().subscribe();
-      },
-      error: (err: HttpErrorResponse) => this.twoFaError.set(err.error?.message || 'Invalid code. Please scan the QR code again.'),
-    });
+    this.authService
+      .confirmTwoFactorSetup(this.setupCodeControl.value!)
+      .pipe(finalize(() => this.twoFaLoading.set(false)))
+      .subscribe({
+        next: ({ recoveryCodes }) => {
+          this.twoFaRecoveryCodes.set(recoveryCodes);
+          this.twoFaStep.set('recovery-codes');
+          this.setupCodeControl.reset();
+          this.authService.checkAuth().subscribe();
+        },
+        error: (err: HttpErrorResponse) =>
+          this.twoFaError.set(err.error?.message || 'Invalid code. Please scan the QR code again.'),
+      });
   }
 
   onShowDisable(): void {
@@ -176,18 +186,28 @@ export class SettingsPage implements OnInit {
   }
 
   onConfirmDisable(): void {
-    if (this.disableCodeControl.invalid) { this.disableCodeControl.markAsTouched(); return; }
+    if (this.disableCodeControl.invalid) {
+      this.disableCodeControl.markAsTouched();
+      return;
+    }
     this.twoFaLoading.set(true);
     this.twoFaError.set(null);
-    this.authService.disableTwoFactor(this.disableCodeControl.value!).pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
-      next: () => {
-        this.twoFaStep.set('idle');
-        this.disableCodeControl.reset();
-        this.statusMessage.set({ severity: 'success', text: 'Two-factor authentication has been disabled.' });
-        this.authService.checkAuth().subscribe();
-      },
-      error: (err: HttpErrorResponse) => this.twoFaError.set(err.error?.message || 'Invalid code. Please try again.'),
-    });
+    this.authService
+      .disableTwoFactor(this.disableCodeControl.value!)
+      .pipe(finalize(() => this.twoFaLoading.set(false)))
+      .subscribe({
+        next: () => {
+          this.twoFaStep.set('idle');
+          this.disableCodeControl.reset();
+          this.statusMessage.set({
+            severity: 'success',
+            text: 'Two-factor authentication has been disabled.',
+          });
+          this.authService.checkAuth().subscribe();
+        },
+        error: (err: HttpErrorResponse) =>
+          this.twoFaError.set(err.error?.message || 'Invalid code. Please try again.'),
+      });
   }
 
   onSetupDone(): void {

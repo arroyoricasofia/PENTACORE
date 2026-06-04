@@ -85,11 +85,11 @@ export class AuditLogsPage implements OnInit {
         this.store
           .logs()
           .filter(
-            (log) =>
+            log =>
               log.event.toLowerCase().includes(query) ||
-              log.auditableType.toLowerCase().includes(query),
+              log.auditableType.toLowerCase().includes(query)
           )
-          .flatMap((log) => [log.event, log.auditableType]),
+          .flatMap(log => [log.event, log.auditableType])
       ),
     ];
   }

@@ -4,12 +4,19 @@
       <header class="page-header">
         <h1 class="main-title">Facebook Pages</h1>
       </header>
-    
+
       <div class="toolbar">
-        <p class="subtitle">Manage the Facebook Pages connected to your system for messaging integration.</p>
-        <p-button label="Add Page" icon="pi pi-plus" severity="primary" (click)="navigateToCreate()" />
+        <p class="subtitle">
+          Manage the Facebook Pages connected to your system for messaging integration.
+        </p>
+        <p-button
+          label="Add Page"
+          icon="pi pi-plus"
+          severity="primary"
+          (click)="navigateToCreate()"
+        />
       </div>
-    
+
       <div class="pages-list">
         @if (isLoading()) {
           @for (i of [1, 2, 3]; track i) {
@@ -28,7 +35,12 @@
           <div class="empty-state">
             <i class="pi pi-facebook empty-icon"></i>
             <p>No Facebook Pages connected yet.</p>
-            <p-button label="Add Your First Page" icon="pi pi-plus" [outlined]="true" (click)="navigateToCreate()" />
+            <p-button
+              label="Add Your First Page"
+              icon="pi pi-plus"
+              [outlined]="true"
+              (click)="navigateToCreate()"
+            />
           </div>
         } @else {
           @for (page of pages(); track page.id) {
@@ -36,12 +48,15 @@
               <div class="card-body">
                 <div class="card-header-row">
                   <h3 class="page-name">{{ page.name || 'Unnamed Page' }}</h3>
-                  <span class="status-badge" [ngClass]="page.isActive ? 'badge-active' : 'badge-inactive'">
+                  <span
+                    class="status-badge"
+                    [ngClass]="page.isActive ? 'badge-active' : 'badge-inactive'"
+                  >
                     {{ page.isActive ? 'Active' : 'Inactive' }}
                   </span>
                 </div>
                 <span class="page-id">Page ID: {{ page.pageId }}</span>
-                <span class="page-date">Added {{ page.createdAt | date:'mediumDate' }}</span>
+                <span class="page-date">Added {{ page.createdAt | date: 'mediumDate' }}</span>
               </div>
               <div class="card-actions">
                 <button
@@ -68,12 +83,22 @@
     </div>
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to manage Facebook Pages.</p>
+  <div
+    class="empty-state"
+    style="
+      padding: 3rem;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to manage Facebook Pages.</p>
   </div>
 }
 
 <p-toast />
-

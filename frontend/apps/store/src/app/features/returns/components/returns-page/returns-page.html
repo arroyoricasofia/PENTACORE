@@ -2,8 +2,13 @@
   <div class="header-section">
     <h2>Return Requests ({{ meta?.total || 0 }})</h2>
     <div class="header-actions">
-      <button pButton class="p-button-text" (click)="toggleFilters()" 
-              [class.active-filter]="showFilters()" aria-label="Toggle Filters">
+      <button
+        pButton
+        class="p-button-text"
+        (click)="toggleFilters()"
+        [class.active-filter]="showFilters()"
+        aria-label="Toggle Filters"
+      >
         <i pButtonIcon class="pi pi-filter"></i>
       </button>
     </div>
@@ -16,23 +21,46 @@
           <label for="search" class="text-sm font-semibold">Search Request or Order</label>
           <span class="p-input-icon-left w-full">
             <i class="pi pi-search"></i>
-            <input id="search" pInputText type="text" formControlName="query" 
-                   placeholder="Enter ID or tracking..." class="w-full" (keyup.enter)="onFilter()" />
+            <input
+              id="search"
+              pInputText
+              type="text"
+              formControlName="query"
+              placeholder="Enter ID or tracking..."
+              class="w-full"
+              (keyup.enter)="onFilter()"
+            />
           </span>
         </div>
-        
+
         <div class="flex flex-col gap-2">
           <label for="status" class="text-sm font-semibold">Status</label>
-          <p-select id="status" [options]="statusOptions" formControlName="status" 
-                    placeholder="Select Status" class="w-full" (onChange)="onFilter()"></p-select>
+          <p-select
+            id="status"
+            [options]="statusOptions"
+            formControlName="status"
+            placeholder="Select Status"
+            class="w-full"
+            (onChange)="onFilter()"
+          ></p-select>
         </div>
 
         <div class="flex gap-2">
-          <button pButton aria-label="Filter" class="p-button-primary p-button-sm" (click)="onFilter()">
+          <button
+            pButton
+            aria-label="Filter"
+            class="p-button-primary p-button-sm"
+            (click)="onFilter()"
+          >
             <i pButtonIcon class="pi pi-filter"></i>
             <span pButtonLabel>Filter</span>
           </button>
-          <button pButton aria-label="Clear" class="p-button-secondary p-button-sm p-button-outlined" (click)="clearFilters()">
+          <button
+            pButton
+            aria-label="Clear"
+            class="p-button-secondary p-button-sm p-button-outlined"
+            (click)="clearFilters()"
+          >
             <span pButtonLabel>Clear</span>
           </button>
         </div>
@@ -52,9 +80,16 @@
     <div class="request-list">
       @if (refundRequests.length === 0) {
         <div class="empty-state">
-          <i class="pi pi-info-circle" style="font-size: 3rem; color: #94a3b8; margin-bottom: 1rem"></i>
+          <i
+            class="pi pi-info-circle"
+            style="font-size: 3rem; color: #94a3b8; margin-bottom: 1rem"
+          ></i>
           <p>You haven't made any return requests yet.</p>
-          <button pButton class="p-button-text p-button-sm" (click)="router.navigate(['/account/orders'])">
+          <button
+            pButton
+            class="p-button-text p-button-sm"
+            (click)="router.navigate(['/account/orders'])"
+          >
             View Recent Orders
           </button>
         </div>
@@ -62,50 +97,101 @@
 
       @for (item of refundRequests; track item.id) {
         <div class="request-card">
-          <div class="card-content">
-            <img [src]="getImageUrl(item.items?.[0]?.orderItem?.variation?.image?.imageUrl || item.items?.[0]?.orderItem?.variation?.product?.thumbnail?.imageUrl || item.items?.[0]?.orderItem?.variation?.product?.images?.[0]?.imageUrl || item.images?.[0])" 
-                 class="product-image" 
-                 alt="Product" />
-            <div class="details">
-              <div class="title-row">
-                <span class="product-name">
-                  {{ item.items?.[0]?.orderItem?.variation?.product?.name || 'Multiple Items' }}
-                  @if ((item.items?.length || 0) > 1) {
-                    <small>and {{ (item.items?.length || 0) - 1 }} more</small>
-                  }
-                </span>
-                <p-tag [value]="item.status" [severity]="getStatusSeverity(item.status)"></p-tag>
+          <div class="card-content-wrapper flex flex-col w-full">
+            <div
+              class="card-header-row flex justify-between items-center w-full mb-4 pb-3 border-b border-gray-100"
+            >
+              <div class="info-row flex flex-col">
+                <span class="label font-bold text-base text-gray-800">{{ formatId(item.id) }}</span>
+                <span class="label text-sm text-gray-500"
+                  >Order: {{ item.order?.trackingId || 'N/A' }}</span
+                >
               </div>
-              <div class="info-row">
-                <span class="label">{{ formatId(item.id) }}</span>
-                <span class="label">Order: {{ item.order?.trackingId || 'N/A' }}</span>
+
+              <div class="flex items-center gap-4">
+                <span class="status-badge" [ngClass]="getStatusClass(item.status)">
+                  {{ formatStatus(item.status) }}
+                </span>
+                <div class="card-actions hidden md:block">
+                  <button
+                    pButton
+                    class="p-button-outlined custom-view-btn"
+                    (click)="viewDetails(item.id)"
+                  >
+                    View Details
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="card-actions">
-            <button pButton class="p-button-outlined custom-view-btn" (click)="viewDetails(item.id)">
-              View Details
-            </button>
+            <div class="items-list flex flex-col gap-3">
+              @if (!item.items || item.items.length === 0) {
+                <span class="text-sm text-gray-500">No items specified.</span>
+              }
+              @for (reqItem of item.items; track reqItem.id) {
+                <div class="request-item flex items-start gap-3">
+                  <img
+                    [src]="
+                      getImageUrl(
+                        reqItem.orderItem?.variation?.image?.imageUrl ||
+                          reqItem.orderItem?.variation?.product?.thumbnail?.imageUrl ||
+                          reqItem.orderItem?.variation?.product?.images?.[0]?.imageUrl
+                      )
+                    "
+                    class="item-image w-12 h-12 object-cover rounded border border-gray-200"
+                    alt="Product"
+                  />
+                  <div class="item-details flex flex-col gap-1">
+                    <span class="item-name text-sm font-semibold text-gray-800 break-words">{{
+                      reqItem.orderItem?.variation?.product?.name || 'Unknown Product'
+                    }}</span>
+                    @if (reqItem.orderItem?.variation?.name) {
+                      <span class="item-variation text-xs text-gray-500">{{
+                        reqItem.orderItem?.variation?.name
+                      }}</span>
+                    }
+                    <span class="item-quantity text-xs text-gray-600"
+                      >Qty to Refund: {{ reqItem.quantity }}</span
+                    >
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="card-actions block md:hidden mt-4 pt-3 border-t border-gray-100 w-full">
+              <button
+                pButton
+                class="p-button-outlined custom-view-btn w-full justify-center"
+                (click)="viewDetails(item.id)"
+              >
+                View Details
+              </button>
+            </div>
           </div>
         </div>
       }
     </div>
 
     @if ((meta?.lastPage || 1) > 1) {
-       <div class="pagination-footer">
-          <button pButton class="p-button-text" 
-                  [disabled]="meta?.currentPage === 1" 
-                  (click)="fetchReturns((meta?.currentPage || 1) - 1)">
-            <i pButtonIcon class="pi pi-chevron-left"></i>
-          </button>
-          <span>Page {{ meta?.currentPage }} of {{ meta?.lastPage }}</span>
-          <button pButton class="p-button-text" 
-                  [disabled]="meta?.currentPage === meta?.lastPage" 
-                  (click)="fetchReturns((meta?.currentPage || 1) + 1)">
-            <i pButtonIcon class="pi pi-chevron-right"></i>
-          </button>
-       </div>
+      <div class="pagination-footer">
+        <button
+          pButton
+          class="p-button-text"
+          [disabled]="meta?.currentPage === 1"
+          (click)="fetchReturns((meta?.currentPage || 1) - 1)"
+        >
+          <i pButtonIcon class="pi pi-chevron-left"></i>
+        </button>
+        <span>Page {{ meta?.currentPage }} of {{ meta?.lastPage }}</span>
+        <button
+          pButton
+          class="p-button-text"
+          [disabled]="meta?.currentPage === meta?.lastPage"
+          (click)="fetchReturns((meta?.currentPage || 1) + 1)"
+        >
+          <i pButtonIcon class="pi pi-chevron-right"></i>
+        </button>
+      </div>
     }
   }
 </div>

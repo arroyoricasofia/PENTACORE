@@ -1,4 +1,9 @@
-import { HttpEvent, HttpInterceptorFn, HttpResponse, HttpErrorResponse } from '@angular/common/http';
+import {
+  HttpEvent,
+  HttpInterceptorFn,
+  HttpResponse,
+  HttpErrorResponse,
+} from '@angular/common/http';
 import { catchError, map, throwError } from 'rxjs';
 import { inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
@@ -8,10 +13,7 @@ export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     map((event: HttpEvent<unknown>) => {
-      if (
-        event instanceof HttpResponse &&
-        isDataWrapped(event.body)
-      ) {
+      if (event instanceof HttpResponse && isDataWrapped(event.body)) {
         return event.clone({ body: event.body.data });
       }
       return event;
@@ -31,10 +33,5 @@ export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
 };
 
 function isDataWrapped(body: unknown): body is { data: unknown } {
-  return (
-    typeof body === 'object' &&
-    body !== null &&
-    'data' in body &&
-    !('meta' in body)
-  );
+  return typeof body === 'object' && body !== null && 'data' in body && !('meta' in body);
 }

@@ -41,17 +41,17 @@ export class NotificationsPage implements OnInit {
       .index(page, 20)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (result) => {
+        next: result => {
           const newItems = Array.isArray(result.data) ? result.data : [];
           if (page === 1) {
             this.notifications.set(newItems);
           } else {
-            this.notifications.update((list) => [...list, ...newItems]);
+            this.notifications.update(list => [...list, ...newItems]);
           }
           this.meta.set(result.meta ?? null);
           this.currentPage.set(page);
         },
-        error: (err) => {
+        error: err => {
           this.messageService.add({
             severity: 'error',
             summary: 'Notifications Unavailable',
@@ -64,8 +64,8 @@ export class NotificationsPage implements OnInit {
   onNotificationClick(notification: NotificationDto) {
     if (!notification.isRead) {
       this.state.markAsRead(notification.id);
-      this.notifications.update((list) =>
-        list.map((n) => (n.id === notification.id ? { ...n, isRead: true } : n))
+      this.notifications.update(list =>
+        list.map(n => (n.id === notification.id ? { ...n, isRead: true } : n))
       );
     }
     if (notification.actionUrl) {
@@ -75,7 +75,7 @@ export class NotificationsPage implements OnInit {
 
   markAllAsRead() {
     this.state.markAllAsRead();
-    this.notifications.update((list) => list.map((n) => ({ ...n, isRead: true })));
+    this.notifications.update(list => list.map(n => ({ ...n, isRead: true })));
   }
 
   get hasNextPage(): boolean {
@@ -86,6 +86,34 @@ export class NotificationsPage implements OnInit {
   nextPage() {
     if (this.hasNextPage) {
       this.loadPage(this.currentPage() + 1);
+    }
+  }
+
+  getNotificationIcon(type: string | null): string {
+    if (!type) return 'pi pi-bell notification-icon-default';
+
+    switch (type) {
+      case 'ORDER_PAYMENT_APPROVED':
+      case 'ORDER_COMPLETED':
+        return 'pi pi-check-circle notification-icon-success';
+      case 'ORDER_PAYMENT_REJECTED':
+      case 'WALLET_TOPUP_REJECTED':
+      case 'REFUND_REJECTED':
+        return 'pi pi-times-circle notification-icon-danger';
+      case 'REFUND_COMPLETED':
+      case 'REFUND_APPROVED':
+        return 'pi pi-wallet notification-icon-info';
+      case 'REFUND_RETURN_RECEIVED':
+        return 'pi pi-undo notification-icon-info';
+      case 'WALLET_TOPUP_APPROVED':
+        return 'pi pi-plus-circle notification-icon-success';
+      case 'ORDER_READY_PICKUP':
+      case 'ORDER_PACKED':
+      case 'ORDER_IN_TRANSIT':
+      case 'BACKORDER_FULFILLED':
+        return 'pi pi-box notification-icon-warning';
+      default:
+        return 'pi pi-bell notification-icon-default';
     }
   }
 }

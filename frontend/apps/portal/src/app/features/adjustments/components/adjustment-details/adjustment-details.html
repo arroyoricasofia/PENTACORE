@@ -12,10 +12,10 @@
     </div>
     @if (canCancel() && authService.hasPermission(PermissionAction.ADJUSTMENT_CREATE)) {
       <div class="headerRight">
-        <p-button 
-          label="Cancel Adjustment" 
-          icon="pi pi-trash" 
-          severity="danger" 
+        <p-button
+          label="Cancel Adjustment"
+          icon="pi pi-trash"
+          severity="danger"
           [outlined]="true"
           size="small"
           (onClick)="onCancel()"
@@ -54,7 +54,7 @@
       <div class="sectionHeader">
         <p-skeleton width="8rem" height="1.5rem" />
       </div>
-      <p-table [value]="[1,2,3]" styleClass="detailsTable">
+      <p-table [value]="[1, 2, 3]" styleClass="detailsTable">
         <ng-template #header>
           <tr>
             <th>Product</th>
@@ -73,10 +73,18 @@
                 <p-skeleton width="5rem" height="0.8rem" />
               </div>
             </td>
-            <td class="text-center"><p-skeleton width="6rem" height="1.5rem" styleClass="mx-auto" /></td>
-            <td class="text-center"><p-skeleton width="3rem" height="1.1rem" styleClass="mx-auto" /></td>
-            <td class="text-center"><p-skeleton width="3rem" height="1.1rem" styleClass="mx-auto" /></td>
-            <td class="text-center"><p-skeleton width="3rem" height="1.1rem" styleClass="mx-auto" /></td>
+            <td class="text-center">
+              <p-skeleton width="6rem" height="1.5rem" styleClass="mx-auto" />
+            </td>
+            <td class="text-center">
+              <p-skeleton width="3rem" height="1.1rem" styleClass="mx-auto" />
+            </td>
+            <td class="text-center">
+              <p-skeleton width="3rem" height="1.1rem" styleClass="mx-auto" />
+            </td>
+            <td class="text-center">
+              <p-skeleton width="3rem" height="1.1rem" styleClass="mx-auto" />
+            </td>
           </tr>
         </ng-template>
       </p-table>
@@ -123,7 +131,9 @@
           }
           <div class="infoBlock">
             <span class="infoLabel">Warehouse Supervisor</span>
-            <span class="infoValue">{{ getUserName(adjustment()?.supervisor || null) || 'N/A' }}</span>
+            <span class="infoValue">{{
+              getUserName(adjustment()?.supervisor || null) || 'N/A'
+            }}</span>
           </div>
         </div>
       </div>
@@ -160,17 +170,24 @@
               </td>
               @if (isPending) {
                 <td class="text-center">
-                  <span class="stockVal">{{ getItemStock(item) }}</span>
+                  <span class="stockVal"
+                    >{{ getItemStock(item) }} {{ item.product?.measurement || 'pcs' }}</span
+                  >
                 </td>
               }
               <td class="text-center">
                 <span [ngClass]="getItemQuantity(item) > 0 ? 'adjPos' : 'adjNeg'">
-                  {{ getItemQuantity(item) > 0 ? '+' + getItemQuantity(item) : getItemQuantity(item) }}
+                  {{
+                    getItemQuantity(item) > 0 ? '+' + getItemQuantity(item) : getItemQuantity(item)
+                  }}
+                  {{ item.product?.measurement || 'pcs' }}
                 </span>
               </td>
               @if (isPending) {
                 <td class="text-center">
-                  <span class="stockVal newStock">{{ getNewStock(item) }}</span>
+                  <span class="stockVal newStock"
+                    >{{ getNewStock(item) }} {{ item.product?.measurement || 'pcs' }}</span
+                  >
                 </td>
               }
             </tr>
@@ -219,9 +236,13 @@
                     [ngClass]="selectedAction === 'accept' ? 'badgeAccept' : 'badgeReject'"
                   >
                     <i
-                      [class]="selectedAction === 'accept' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+                      [class]="
+                        selectedAction === 'accept' ? 'pi pi-check-circle' : 'pi pi-times-circle'
+                      "
                     ></i>
-                    <span>Marked as {{ selectedAction === 'accept' ? 'Accepted' : 'Rejected' }}</span>
+                    <span
+                      >Marked as {{ selectedAction === 'accept' ? 'Accepted' : 'Rejected' }}</span
+                    >
                   </div>
                 }
               </div>
@@ -253,12 +274,18 @@
             >
               <div class="bannerIcon">
                 <i
-                  [class]="adjustment()?.status === 'approved' ? 'pi pi-check-circle' : 'pi pi-times-circle'"
+                  [class]="
+                    adjustment()?.status === 'approved'
+                      ? 'pi pi-check-circle'
+                      : 'pi pi-times-circle'
+                  "
                 ></i>
               </div>
               <div class="bannerInfo">
                 <span class="bannerTitle">{{
-                  adjustment()?.status === 'approved' ? 'Adjustment Approved' : 'Adjustment Rejected'
+                  adjustment()?.status === 'approved'
+                    ? 'Adjustment Approved'
+                    : 'Adjustment Rejected'
                 }}</span>
                 <span class="bannerMeta">
                   by {{ getUserName(adjustment()?.completer || null) }}
@@ -283,10 +310,10 @@
     }
   } @else {
     @if (!isLoading()) {
-      <div class="empty-state" style="padding: 3rem; text-align: center;">
-        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-        <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-        <p style="color: #6b7280;">You do not have permission to view adjustment details.</p>
+      <div class="empty-state" style="padding: 3rem; text-align: center">
+        <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+        <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+        <p style="color: #6b7280">You do not have permission to view adjustment details.</p>
         <p-button label="Go Back to Adjustments" icon="pi pi-arrow-left" (onClick)="onBack()" />
       </div>
     }
@@ -294,4 +321,3 @@
 </div>
 
 <p-toast />
-

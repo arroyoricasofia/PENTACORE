@@ -68,7 +68,8 @@ export default class RefundRequestsController {
     }
   }
 
-  async store({ auth, request, response, bouncer }: HttpContext) {
+  async store(ctx: HttpContext) {
+    const { auth, request, response, bouncer } = ctx
     paymentLogger.trace({ body: request.body() }, 'RefundRequestsController store called')
     const user = auth.user!
     if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
@@ -81,7 +82,7 @@ export default class RefundRequestsController {
       return response.badRequest(validateRequest.error.message)
     }
 
-    const refundRequest = await this.service.store(validateRequest.data, auth.user!.id)
+    const refundRequest = await this.service.store(validateRequest.data, user.id, user, ctx)
     return response.created({ data: refundRequest })
   }
 

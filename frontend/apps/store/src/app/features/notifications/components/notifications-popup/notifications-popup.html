@@ -11,7 +11,9 @@
         size="small"
         aria-label="Close"
         (click)="closePopup.emit()"
-      ><span class="p-sr-only">Close</span></button>
+      >
+        <span class="p-sr-only">Close</span>
+      </button>
     </div>
   </div>
 
@@ -50,11 +52,6 @@
   <p-divider />
 
   <div class="popup-footer">
-    <button
-      pButton
-      [text]="true"
-      size="small"
-      (click)="viewAll()"
-    >View All Notifications</button>
+    <button pButton [text]="true" size="small" (click)="viewAll()">View All Notifications</button>
   </div>
 </div>

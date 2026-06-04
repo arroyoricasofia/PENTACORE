@@ -8,10 +8,13 @@ import RefundRequestItem from '#models/refund_request_item'
 import CustomerOrderItem from '#models/customer_order_item'
 import OrderStatusHistory from '#models/order_status_history'
 import PaymentApproval from '#models/payment_approval'
+import InventoryOrder from '#models/inventory_order'
+import InventoryOrderItem from '#models/inventory_order_item'
 import StocksService from '#services/stocks_service'
 import WalletsService from '#services/wallets_service'
 import { NotificationsService } from '#services/notifications_service'
 import AuditService from '#services/audit_service'
+import { PaymentsService } from '#services/payments_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import {
@@ -22,6 +25,13 @@ import {
   StockMovementReference,
   PaymentApprovalStatus,
   PaymentApprovalType,
+  PaymentMethodType,
+  RefundReason,
+  PaymentRequestCurrency,
+  InventoryOrderType,
+  InventoryOrderStatus,
+  ReceivingType,
+  UserType,
 } from '@pentacore/models'
 import {
   RefundRequestCreateRequest,
@@ -29,6 +39,7 @@ import {
   RefundRequestIndexRequest,
   RefundRequestConfirmReturnRequest,
   RefundRequestConfirmPayoutRequest,
+  ConfirmInventoryOrderItem,
 } from '@pentacore/validators'
 import emitter from '@adonisjs/core/services/emitter'
 const paymentLogger = logger.use('payments')
@@ -39,7 +50,8 @@ export class RefundRequestsService {
     protected stocks: StocksService,
     protected notifications: NotificationsService,
     protected wallets: WalletsService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected payments: PaymentsService
   ) {}
 
   private formatPayload(model: any) {
@@ -75,9 +87,24 @@ export class RefundRequestsService {
             trackingId:
               refund.order.trackingId ||
               `ORD-${String(refund.order.tracking_id_number || '').padStart(6, '0')}`,
+            warehouse: refund.order.warehouse
+              ? typeof refund.order.warehouse.toJSON === 'function'
+                ? refund.order.warehouse.toJSON()
+                : refund.order.warehouse
+              : undefined,
           }
         : undefined,
       customer: refund.customer ? { ...refund.customer } : undefined,
+      receiver: refund.receiver ? { ...refund.receiver } : undefined,
+      payoutConfirmedByUser: refund.payoutConfirmedByUser
+        ? { ...refund.payoutConfirmedByUser }
+        : undefined,
+      warehouseId: refund.warehouse_id || refund.warehouseId || null,
+      warehouse: refund.warehouse
+        ? typeof refund.warehouse.toJSON === 'function'
+          ? refund.warehouse.toJSON()
+          : refund.warehouse
+        : undefined,
       items: refund.items
         ? refund.items.map((item: any) => {
             const rawOrderItem = item.orderItem ?? item.order_item ?? null
@@ -121,6 +148,35 @@ export class RefundRequestsService {
     }
   }
 
+  /**
+   * Re-fetches a refund request with ALL relations preloaded (warehouse, customer, items etc.)
+   * Used by mutation methods so they return the same rich payload as show().
+   */
+  private async showFull(id: number | bigint) {
+    const refundRequest = await RefundRequest.query()
+      .where('id', Number(id))
+      .preload('order', (q) => q.preload('statusHistory').preload('warehouse'))
+      .preload('customer')
+      .preload('reviewer')
+      .preload('receiver')
+      .preload('payoutConfirmedByUser')
+      .preload('warehouse')
+      .preload('items', (q) =>
+        q.preload('orderItem', (oi) =>
+          oi.preload('variation', (v) =>
+            v
+              .preload('image', (iq) => iq.select('id', 'imageUrl'))
+              .preload('product', (p) =>
+                p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
+              )
+          )
+        )
+      )
+      .firstOrFail()
+    await this.rescueOrderItems(refundRequest.items)
+    return refundRequest
+  }
+
   private async rescueOrderItems(items: RefundRequestItem[], trx?: any) {
     const missingIds = items
       .filter((item) => !item.orderItem)
@@ -151,7 +207,7 @@ export class RefundRequestsService {
   async index(request: RefundRequestIndexRequest) {
     paymentLogger.info({ request }, 'RefundRequestsService index called')
     const query = RefundRequest.query()
-      .preload('order', (q) => q.preload('statusHistory'))
+      .preload('order', (q) => q.preload('statusHistory').preload('warehouse'))
       .preload('customer')
       .preload('reviewer')
       .preload('items', (q) =>
@@ -212,20 +268,71 @@ export class RefundRequestsService {
     }
 
     const paginated = await query.orderBy('created_at', 'desc').paginate(request.page, 10)
+
+    for (const refund of paginated.all()) {
+      await this.rescueOrderItems(refund.items)
+    }
+
     const json = paginated.toJSON()
 
-    json.data = json.data.map((refund: any) => this.formatPayload(refund))
+    const refundIds = json.data.map((r: any) => String(r.id))
+    const pendingApprovals = await PaymentApproval.query()
+      .where('targetType', PaymentApprovalType.REFUND)
+      .whereIn('targetId', refundIds)
+      .where('status', PaymentApprovalStatus.PENDING)
+
+    const approvedApprovals = await PaymentApproval.query()
+      .where('targetType', PaymentApprovalType.REFUND)
+      .whereIn('targetId', refundIds)
+      .where('status', PaymentApprovalStatus.APPROVED)
+      .preload('decidedBy')
+
+    const pendingIds = new Set(pendingApprovals.map((pa) => Number(pa.targetId)))
+    const approvedMap = new Map(approvedApprovals.map((pa) => [Number(pa.targetId), pa.decidedBy]))
+
+    json.data = json.data.map((refund: any) => {
+      const formatted = this.formatPayload(refund) as any
+      formatted.hasPendingPayoutApproval = pendingIds.has(Number(formatted.id))
+      formatted.payoutApprovedByUser = approvedMap.get(Number(formatted.id))?.toJSON() ?? null
+      return formatted
+    })
 
     return json
+  }
+
+  private async enrichSinglePayload(payload: any, id: number) {
+    if (!payload) return payload
+
+    const pendingApproval = await PaymentApproval.query()
+      .where('targetType', PaymentApprovalType.REFUND)
+      .where('targetId', String(id))
+      .where('status', PaymentApprovalStatus.PENDING)
+      .first()
+
+    const approvedApproval = await PaymentApproval.query()
+      .where('targetType', PaymentApprovalType.REFUND)
+      .where('targetId', String(id))
+      .where('status', PaymentApprovalStatus.APPROVED)
+      .preload('decidedBy')
+      .first()
+
+    payload.hasPendingPayoutApproval = !!pendingApproval
+    payload.payoutApprovedByUser = approvedApproval?.decidedBy
+      ? approvedApproval.decidedBy.toJSON()
+      : null
+    return payload
   }
 
   async show(id: number, customerId?: string) {
     paymentLogger.info({ id, customerId }, 'RefundRequestsService show called')
     const query = RefundRequest.query()
       .where('id', id)
-      .preload('order', (q) => q.preload('statusHistory'))
+      .preload('order', (q) => q.preload('statusHistory').preload('warehouse'))
       .preload('customer')
       .preload('reviewer')
+      .preload('receiver')
+      .preload('payoutConfirmedByUser')
+      .preload('warehouse')
       .preload('items', (q) =>
         q.preload('orderItem', (oi) =>
           oi.preload('variation', (v) =>
@@ -245,7 +352,8 @@ export class RefundRequestsService {
     const refundRequest = await query.firstOrFail()
     await this.rescueOrderItems(refundRequest.items)
 
-    return this.formatPayload(refundRequest) as RefundRequest
+    const payload = this.formatPayload(refundRequest) as any
+    return await this.enrichSinglePayload(payload, id)
   }
 
   async store(
@@ -266,24 +374,55 @@ export class RefundRequestsService {
       .preload('items')
       .firstOrFail()
 
-    const allowedStatuses = [CustomerOrderStatus.DELIVERED, CustomerOrderStatus.COMPLETED]
-    if (!allowedStatuses.includes(order.status as CustomerOrderStatus)) {
-      throw new Error(`Order ${request.orderId} cannot be refunded: status is ${order.status}`)
-    }
+    const isPreReceipt =
+      order.status !== CustomerOrderStatus.DELIVERED &&
+      order.status !== CustomerOrderStatus.COMPLETED &&
+      order.status !== CustomerOrderStatus.CANCELLED &&
+      order.status !== CustomerOrderStatus.RETURNED &&
+      order.status !== CustomerOrderStatus.FOR_RETURN &&
+      order.status !== CustomerOrderStatus.PARTIALLY_RETURNED
 
-    // Enforce 7-day refund window from the time the order was delivered or completed
-    const refundWindowDays = 7
-    const eligibleHistoryEntry = order.statusHistory
-      .filter((h) => allowedStatuses.includes(h.status as CustomerOrderStatus))
-      .sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0))
-      .at(0)
-
-    if (eligibleHistoryEntry?.createdAt) {
-      const daysSinceEligible = DateTime.now().diff(eligibleHistoryEntry.createdAt, 'days').days
-      if (daysSinceEligible > refundWindowDays) {
+    if (isPreReceipt) {
+      if (!order.isPaymentApproved) {
         throw new Error(
-          `Refund window has expired. Refund requests must be submitted within ${refundWindowDays} days of delivery.`
+          `Order ${request.orderId} is not paid and cannot be cancelled for a refund.`
         )
+      }
+    } else {
+      const allowedStatuses = [CustomerOrderStatus.DELIVERED, CustomerOrderStatus.COMPLETED]
+      if (!allowedStatuses.includes(order.status as CustomerOrderStatus)) {
+        throw new Error(`Order ${request.orderId} cannot be refunded: status is ${order.status}`)
+      }
+
+      // Enforce 7-day refund window from the time the order was delivered or completed
+      const refundWindowDays = 7
+      const eligibleHistoryEntry = order.statusHistory
+        .filter((h) => allowedStatuses.includes(h.status as CustomerOrderStatus))
+        .sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0))
+        .at(0)
+
+      if (eligibleHistoryEntry?.createdAt) {
+        const daysSinceEligible = DateTime.now().diff(eligibleHistoryEntry.createdAt, 'days').days
+        if (daysSinceEligible > refundWindowDays) {
+          throw new Error(
+            `Refund window has expired. Refund requests must be submitted within ${refundWindowDays} days of delivery.`
+          )
+        }
+      }
+    }
+    let targetCustomerId = customerId
+    if (
+      actor &&
+      actor.userType !== UserType.CUSTOMER &&
+      actor.userType !== UserType.GUEST_CUSTOMER
+    ) {
+      if (!order.userId) {
+        throw new Error('The target order does not have an associated customer ID.')
+      }
+      targetCustomerId = order.userId
+    } else {
+      if (order.userId !== customerId) {
+        throw new Error('You are not authorized to create a refund request for this order.')
       }
     }
 
@@ -291,13 +430,14 @@ export class RefundRequestsService {
       const refundRequest = await RefundRequest.create(
         {
           orderId: order.id,
-          customerId,
+          customerId: targetCustomerId,
           refundType: request.refundType,
           refundMethod: request.refundMethod,
           status: RefundRequestStatus.PENDING,
           reason: request.reason,
           totalRefund: '0',
           images: request.images ?? null,
+          notes: request.notes ?? null,
         },
         { client: trx }
       )
@@ -358,7 +498,9 @@ export class RefundRequestsService {
       await OrderStatusHistory.create(
         {
           orderId: order.id,
-          status: CustomerOrderStatus.FOR_RETURN,
+          status: isPreReceipt
+            ? CustomerOrderStatus.CANCEL_REQUESTED
+            : CustomerOrderStatus.FOR_RETURN,
         },
         { client: trx }
       )
@@ -423,19 +565,70 @@ export class RefundRequestsService {
     return this.formatPayload(refundRequest) as RefundRequest
   }
 
-  async destroy(id: number, actor?: User, ctx?: HttpContext) {
-    paymentLogger.info({ id }, 'RefundRequestsService destroy called')
-    const refundRequest = await RefundRequest.findOrFail(id)
-    const oldValues = refundRequest.toJSON()
-
-    if (refundRequest.status !== RefundRequestStatus.PENDING) {
-      throw new Error(`Cannot delete refund request ${id}: status is ${refundRequest.status}`)
-    }
+  async destroy(id: number, actor?: User, ctx?: HttpContext, expire: boolean = false) {
+    const targetStatus = expire ? RefundRequestStatus.EXPIRED : RefundRequestStatus.CANCELLED
+    const eventName = expire ? 'refund_request.expired' : 'refund_request.cancelled'
+    paymentLogger.info({ id, expire }, `RefundRequestsService destroy called`)
 
     const trx = await db.transaction()
     try {
-      await RefundRequestItem.query({ client: trx }).where('refund_request_id', id).delete()
+      const refundRequest = await RefundRequest.query({ client: trx })
+        .where('id', id)
+        .preload('items', (q) => q.preload('orderItem'))
+        .firstOrFail()
 
+      const oldValues = refundRequest.toJSON()
+
+      const allowedStatuses = new Set([
+        RefundRequestStatus.PENDING,
+        RefundRequestStatus.UNDER_REVIEW,
+        RefundRequestStatus.AWAITING_RETURN,
+      ])
+
+      if (!allowedStatuses.has(refundRequest.status as RefundRequestStatus)) {
+        throw new Error(`Cannot cancel refund request ${id}: status is ${refundRequest.status}`)
+      }
+
+      // If the request is AWAITING_RETURN, cancel the return order and re-reserve unreleased stock
+      if (refundRequest.status === RefundRequestStatus.AWAITING_RETURN) {
+        if (refundRequest.returnOrderId) {
+          const returnOrder = await InventoryOrder.find(refundRequest.returnOrderId, {
+            client: trx,
+          })
+          if (returnOrder) {
+            returnOrder.status = InventoryOrderStatus.CANCELLED
+            await returnOrder.save()
+            paymentLogger.info(
+              { returnOrderId: returnOrder.id },
+              'Associated return inventory order cancelled'
+            )
+          }
+        }
+
+        // Restore stock reservations for unreleased items (which were unreserved on approval)
+        await refundRequest.load('order')
+        for (const item of refundRequest.items) {
+          const orderItem = item.orderItem
+          const qtyToRefund = item.quantity
+          const releasedQty = Math.min(orderItem.releasedQuantity, qtyToRefund)
+          const unreleasedQty = qtyToRefund - releasedQty
+
+          if (unreleasedQty > 0) {
+            paymentLogger.info(
+              { variationId: orderItem.variationId, quantity: unreleasedQty },
+              'Re-reserving unreleased items due to return cancellation'
+            )
+            await this.stocks.reserveStock(
+              refundRequest.order.warehouseId!,
+              orderItem.variationId!,
+              unreleasedQty,
+              trx
+            )
+          }
+        }
+      }
+
+      // Revert customer order status back to the status it was before FOR_RETURN
       const order = await CustomerOrder.query({ client: trx })
         .where('id', refundRequest.orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
@@ -457,22 +650,25 @@ export class RefundRequestsService {
         }
       }
 
-      await refundRequest.useTransaction(trx).delete()
+      // Transition the refund request status
+      refundRequest.status = targetStatus
+      await refundRequest.save()
 
       await trx.commit()
 
       if (actor) {
         await this.audit.log(actor, {
-          event: 'refund_request.deleted',
+          event: eventName,
           auditableType: 'RefundRequest',
           auditableId: refundRequest.id.toString(),
           oldValues,
+          newValues: refundRequest.toJSON(),
           ctx,
         })
       }
     } catch (error) {
       await trx.rollback()
-      paymentLogger.error(error, 'Failed to cancel refund request and reconcile order status')
+      paymentLogger.error(error, `Failed to cancel/expire refund request ${id}`)
       throw error
     }
   }
@@ -522,6 +718,37 @@ export class RefundRequestsService {
       if (data.totalRefund) refundRequest.totalRefund = data.totalRefund
       await refundRequest.useTransaction(trx).save()
 
+      if (requiresPhysicalReturn) {
+        const targetWarehouseId = refundRequest.warehouseId ?? refundRequest.order.warehouseId!
+        const returnOrder = await InventoryOrder.create(
+          {
+            type: InventoryOrderType.RETURN,
+            status: InventoryOrderStatus.PENDING,
+            expectedDeliveryDate: new Date(),
+            warehouseId: targetWarehouseId,
+            name: `RET-${refundRequest.id}-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`,
+            note: `Customer return for Refund Request #${refundRequest.id}`,
+            createdBy: employeeId,
+          },
+          { client: trx }
+        )
+
+        refundRequest.returnOrderId = returnOrder.id
+        await refundRequest.useTransaction(trx).save()
+
+        const itemsData = refundRequest.items
+          .map((item) => {
+            const releasedQty = Math.min(item.orderItem.releasedQuantity, item.quantity)
+            return {
+              variationId: item.orderItem.variationId!,
+              supply: (item.condition || SupplyType.GOOD) as SupplyType,
+              expectedAmount: releasedQty,
+            }
+          })
+          .filter((item) => item.expectedAmount > 0)
+        await returnOrder.useTransaction(trx).related('items').createMany(itemsData)
+      }
+
       // Unreserve only unreleased items (released items restocked on physical return)
       for (const item of refundRequest.items) {
         const orderItem = item.orderItem
@@ -564,8 +791,6 @@ export class RefundRequestsService {
       )
       await this.rescueOrderItems(refundRequest.items)
 
-      const result = this.formatPayload(refundRequest) as RefundRequest
-
       if (refundRequest.customerId) {
         const order = refundRequest.order
         const trackingId = order?.trackingId ?? `#${refundRequest.orderId}`
@@ -578,7 +803,7 @@ export class RefundRequestsService {
             userId: refundRequest.customerId,
             title: 'Refund Approved',
             content: notifContent,
-            actionUrl: `/orders`,
+            actionUrl: `/account/returns/${refundRequest.id}/details`,
             notificationType: 'REFUND_APPROVED',
           })
           .catch((err) =>
@@ -597,7 +822,11 @@ export class RefundRequestsService {
         })
       }
 
-      return result
+      const fullRefund = await this.showFull(refundRequest.id)
+      return await this.enrichSinglePayload(
+        this.formatPayload(fullRefund),
+        Number(refundRequest.id)
+      )
     } catch (error) {
       await trx.rollback()
       throw error
@@ -631,9 +860,13 @@ export class RefundRequestsService {
     }
 
     try {
+      // Use the provided warehouseId, or fallback to the order's release warehouse
+      const targetWarehouseId = data.warehouseId ?? refundRequest.order.warehouseId!
+
       refundRequest.status = RefundRequestStatus.AWAITING_PAYOUT
       refundRequest.receivedBy = employeeId
       refundRequest.receivedAt = DateTime.now()
+      refundRequest.warehouseId = targetWarehouseId
 
       await refundRequest.useTransaction(trx).save()
 
@@ -653,11 +886,16 @@ export class RefundRequestsService {
 
         if (releasedQty > 0) {
           paymentLogger.info(
-            { variationId: orderItem.variationId, quantity: releasedQty, condition },
+            {
+              variationId: orderItem.variationId,
+              quantity: releasedQty,
+              condition,
+              targetWarehouseId,
+            },
             'Refund return confirmation: restocking released items'
           )
           await this.stocks.updateStock(
-            refundRequest.order.warehouseId!,
+            targetWarehouseId,
             orderItem.variationId!,
             releasedQty,
             condition as SupplyType,
@@ -696,7 +934,7 @@ export class RefundRequestsService {
             userId: refundRequest.customerId,
             title: 'Return Received',
             content: `We have received your returned items for Order ${trackingId}. Your refund will be processed shortly.`,
-            actionUrl: `/orders`,
+            actionUrl: `/account/returns/${refundRequest.id}/details`,
             notificationType: 'REFUND_RETURN_RECEIVED',
           })
           .catch((err) =>
@@ -715,7 +953,11 @@ export class RefundRequestsService {
         })
       }
 
-      return this.formatPayload(refundRequest) as RefundRequest
+      const fullRefund = await this.showFull(refundRequest.id)
+      return await this.enrichSinglePayload(
+        this.formatPayload(fullRefund),
+        Number(refundRequest.id)
+      )
     } catch (error) {
       await trx.rollback()
       throw error
@@ -745,6 +987,10 @@ export class RefundRequestsService {
       )
     }
 
+    if (refundRequest.payoutConfirmedBy) {
+      throw new Error(`Payout has already been initiated for refund request ${id}`)
+    }
+
     try {
       const totalRefund = Number(refundRequest.totalRefund ?? 0)
 
@@ -764,34 +1010,45 @@ export class RefundRequestsService {
           `refund-${refundRequest.id}`,
           trx
         )
+        refundRequest.status = RefundRequestStatus.COMPLETED
       } else if (data.payoutMethod === 'xendit') {
-        // Create a payment approval record for accounting / Xendit disbursement
+        // Guard: make sure the order was not paid with Pentacore E-Wallet
+        if (refundRequest.order?.paymentMethodType === PaymentMethodType.PENTACORE_WALLET) {
+          throw new Error('Cannot select Xendit Refund for an order paid via Pentacore E-Wallet')
+        }
+
+        if (!refundRequest.order?.xenditId) {
+          throw new Error(
+            `Cannot perform Xendit Refund for order ${refundRequest.orderId}: no Xendit payment ID on record`
+          )
+        }
+
+        // Call Xendit refund API directly — no approval step needed
+        paymentLogger.info(
+          { refundRequestId: id, amount: totalRefund },
+          'Refund payout: calling Xendit createRefund directly'
+        )
+
+        await this.payments.createRefund({
+          paymentRequestId: refundRequest.order.xenditId,
+          referenceId: `refund-${refundRequest.id}-${Date.now()}`,
+          amount: totalRefund,
+          reason: RefundReason.OTHERS,
+          currency: PaymentRequestCurrency.PHP,
+        })
+        // Both in dev and production, the xendit_webhooks_service will handle refund.succeeded
+        // and set status = COMPLETED when the webhook arrives
+      } else if (data.payoutMethod === 'manual') {
         paymentLogger.info(
           {
             refundRequestId: id,
             amount: totalRefund,
           },
-          'Refund payout: creating Xendit payout approval record'
+          'Refund payout: manual / offline refund confirmed'
         )
-        await PaymentApproval.create(
-          {
-            targetType: PaymentApprovalType.REFUND,
-            targetId: String(id),
-            status: PaymentApprovalStatus.PENDING,
-            requestedByUserId: employeeId,
-            metadata: {
-              refundRequestId: id,
-              orderId: refundRequest.orderId,
-              customerId: refundRequest.customerId,
-              amount: totalRefund,
-              note: data.payoutNote ?? null,
-            },
-          },
-          { client: trx }
-        )
+        refundRequest.status = RefundRequestStatus.COMPLETED
       }
 
-      refundRequest.status = RefundRequestStatus.COMPLETED
       refundRequest.payoutConfirmedBy = employeeId
       refundRequest.payoutConfirmedAt = DateTime.now()
       refundRequest.notes = data.payoutNote ?? refundRequest.notes
@@ -799,21 +1056,24 @@ export class RefundRequestsService {
 
       await trx.commit()
 
-      // Notify customer
-      if (refundRequest.customerId) {
+      // Notify customer on completion (only for wallet/manual payout, Xendit payout is notified via the webhook success handler)
+      if (
+        (data.payoutMethod === 'wallet' || data.payoutMethod === 'manual') &&
+        refundRequest.customerId &&
+        refundRequest.status === RefundRequestStatus.COMPLETED
+      ) {
         const order = refundRequest.order
         const trackingId = order?.trackingId ?? `#${refundRequest.orderId}`
-        const payoutDetail =
+        const methodMsg =
           data.payoutMethod === 'wallet'
             ? 'The refund has been credited to your E-Wallet.'
-            : 'The refund is being processed via your original payment method.'
-
+            : 'The refund has been processed manually offline.'
         this.notifications
           .create({
             userId: refundRequest.customerId,
             title: 'Refund Completed',
-            content: `Your refund of ₱${totalRefund.toFixed(2)} for Order ${trackingId} has been processed. ${payoutDetail}`,
-            actionUrl: `/orders`,
+            content: `Your refund of ₱${totalRefund.toFixed(2)} for Order ${trackingId} has been processed. ${methodMsg}`,
+            actionUrl: `/account/returns/${refundRequest.id}/details`,
             notificationType: 'REFUND_COMPLETED',
           })
           .catch((err) =>
@@ -834,7 +1094,9 @@ export class RefundRequestsService {
 
       await emitter.emit('refund:payout_confirmed', refundRequest)
 
-      return this.formatPayload(refundRequest) as RefundRequest
+      const fullRefund = await this.showFull(refundRequest.id)
+      const payload = this.formatPayload(fullRefund) as any
+      return await this.enrichSinglePayload(payload, Number(refundRequest.id))
     } catch (error) {
       await trx.rollback()
       throw error
@@ -882,7 +1144,7 @@ export class RefundRequestsService {
           userId: refundRequest.customerId,
           title: 'Refund Rejected',
           content: `Your refund request for Order ${trackingId} has been rejected. Please review the refund notes for details.`,
-          actionUrl: `/orders`,
+          actionUrl: `/account/returns/${refundRequest.id}/details`,
           notificationType: 'REFUND_REJECTED',
         })
         .catch((err) => paymentLogger.error({ err }, 'Failed to send refund-rejected notification'))
@@ -899,7 +1161,8 @@ export class RefundRequestsService {
       })
     }
 
-    return this.formatPayload(refundRequest) as RefundRequest
+    const fullRefund = await this.showFull(refundRequest.id)
+    return await this.enrichSinglePayload(this.formatPayload(fullRefund), Number(refundRequest.id))
   }
 
   async markAsUnderReview(id: number, actor?: User, ctx?: HttpContext) {
@@ -909,7 +1172,11 @@ export class RefundRequestsService {
 
     if (refundRequest.status !== RefundRequestStatus.PENDING) {
       if (refundRequest.status === RefundRequestStatus.UNDER_REVIEW) {
-        return this.formatPayload(refundRequest) as RefundRequest
+        const fullRefund = await this.showFull(refundRequest.id)
+        return await this.enrichSinglePayload(
+          this.formatPayload(fullRefund),
+          Number(refundRequest.id)
+        )
       }
       throw new Error(
         `Cannot mark refund request ${id} as under review: status is ${refundRequest.status}`
@@ -930,7 +1197,8 @@ export class RefundRequestsService {
       })
     }
 
-    return this.formatPayload(refundRequest) as RefundRequest
+    const fullRefund = await this.showFull(refundRequest.id)
+    return await this.enrichSinglePayload(this.formatPayload(fullRefund), Number(refundRequest.id))
   }
 
   /**
@@ -945,13 +1213,117 @@ export class RefundRequestsService {
     const order = await CustomerOrder.query({ client: trx })
       .where('id', orderId)
       .preload('items')
+      .preload('statusHistory')
       .firstOrFail()
+
+    const wasDeliveredOrCompleted = order.statusHistory.some(
+      (h) =>
+        h.status === CustomerOrderStatus.DELIVERED || h.status === CustomerOrderStatus.COMPLETED
+    )
 
     const totalOrderQty = order.items.reduce((sum, i) => sum + i.quantity, 0)
     const totalRefundedQty = refundedItems.reduce((sum, i) => sum + i.quantity, 0)
 
-    return totalRefundedQty >= totalOrderQty
-      ? CustomerOrderStatus.RETURNED
-      : CustomerOrderStatus.PARTIALLY_RETURNED
+    if (totalRefundedQty >= totalOrderQty) {
+      return wasDeliveredOrCompleted ? CustomerOrderStatus.RETURNED : CustomerOrderStatus.CANCELLED
+    } else {
+      return wasDeliveredOrCompleted
+        ? CustomerOrderStatus.PARTIALLY_RETURNED
+        : CustomerOrderStatus.PARTIALLY_COMPLETED
+    }
+  }
+
+  async confirmRefundReturn(
+    returnOrderId: string,
+    expectedItems: Extract<ConfirmInventoryOrderItem, { receivingType: ReceivingType.EXPECTED }>[],
+    receivedByUserId: string,
+    warehouseId: string,
+    trx: any
+  ) {
+    paymentLogger.info(
+      { returnOrderId, receivedByUserId, warehouseId },
+      'RefundRequestsService: confirmRefundReturn called'
+    )
+    const refundRequest = await RefundRequest.query({ client: trx })
+      .where('returnOrderId', returnOrderId)
+      .preload('items', (q) => q.preload('orderItem'))
+      .firstOrFail()
+
+    refundRequest.status = RefundRequestStatus.AWAITING_PAYOUT
+    refundRequest.receivedBy = receivedByUserId
+    refundRequest.receivedAt = DateTime.now()
+    refundRequest.warehouseId = warehouseId
+    await refundRequest.useTransaction(trx).save()
+    paymentLogger.info(
+      { refundRequestId: refundRequest.id },
+      'Refund request status updated to AWAITING_PAYOUT'
+    )
+
+    const confirmedByVariationId = new Map<number, ConfirmInventoryOrderItem>()
+    for (const item of expectedItems) {
+      const orderItem = await InventoryOrderItem.findOrFail(item.itemId, { client: trx })
+      confirmedByVariationId.set(orderItem.variationId, item)
+    }
+
+    for (const item of refundRequest.items) {
+      const orderItem = item.orderItem
+      if (orderItem && orderItem.variationId) {
+        const confirmed = confirmedByVariationId.get(orderItem.variationId)
+        if (confirmed) {
+          const receivedGood = confirmed.receivedGood || 0
+          const receivedDamaged = confirmed.receivedDamaged || 0
+          const receivedSemiDamaged = confirmed.receivedSemiDamaged || 0
+          const totalReceived = receivedGood + receivedDamaged + receivedSemiDamaged
+
+          if (receivedGood > 0) {
+            item.condition = SupplyType.GOOD
+          } else if (receivedSemiDamaged > 0) {
+            item.condition = SupplyType.SEMI_DAMAGED
+          } else if (receivedDamaged > 0) {
+            item.condition = SupplyType.DAMAGED
+          }
+          item.isRestocked = totalReceived > 0
+          await item.useTransaction(trx).save()
+          paymentLogger.info(
+            {
+              refundRequestId: refundRequest.id,
+              itemId: item.id,
+              condition: item.condition,
+              isRestocked: item.isRestocked,
+            },
+            'Refund return item restocked status and condition updated'
+          )
+        }
+      }
+    }
+
+    const newOrderStatus = await this.resolveOrderReturnStatus(
+      refundRequest.orderId,
+      refundRequest.items,
+      trx
+    )
+
+    await OrderStatusHistory.create(
+      { orderId: refundRequest.orderId, status: newOrderStatus },
+      { client: trx }
+    )
+    paymentLogger.info(
+      { orderId: refundRequest.orderId, newOrderStatus },
+      'Customer order status updated on return receipt'
+    )
+
+    if (refundRequest.customerId) {
+      await refundRequest.load('order')
+      const trackingId = refundRequest.order?.trackingId ?? `#${refundRequest.orderId}`
+      this.notifications
+        .create({
+          userId: refundRequest.customerId,
+          title: 'Return Received',
+          content: `We have received your returned items for Order ${trackingId}. Your refund will be processed shortly.`,
+          actionUrl: `/account/returns/${refundRequest.id}/details`,
+          notificationType: 'REFUND_RETURN_RECEIVED',
+        })
+        .catch((err) => logger.error('Failed to send return-received notification', err))
+    }
   }
 }

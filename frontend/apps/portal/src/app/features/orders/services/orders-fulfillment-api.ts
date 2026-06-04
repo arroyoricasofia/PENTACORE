@@ -28,15 +28,26 @@ export class OrdersFulfillmentApiService {
   getWarehousesWithStock(variationIds: number[]): Observable<WarehouseWithStock[]> {
     return forkJoin({
       warehouses: this.warehouseApi.getForFulfillment(),
-      stocksData: variationIds.length > 0
-        ? this.http.get<unknown>(`variations/stock?ids=${variationIds.join(',')}&include_inactive=true`).pipe(map(res => ((res as { data?: unknown }).data ?? res) as { id: number; stocks?: (WarehouseStock & { warehouse?: { id: string } })[] }[]))
-        : of([])
+      stocksData:
+        variationIds.length > 0
+          ? this.http
+              .get<unknown>(`variations/stock?ids=${variationIds.join(',')}&include_inactive=true`)
+              .pipe(
+                map(
+                  res =>
+                    ((res as { data?: unknown }).data ?? res) as {
+                      id: number;
+                      stocks?: (WarehouseStock & { warehouse?: { id: string } })[];
+                    }[]
+                )
+              )
+          : of([]),
     }).pipe(
       map(({ warehouses, stocksData }) => {
         const stockMap = new Map<string, WarehouseStock[]>();
 
-        for (const variation of (stocksData || [])) {
-          for (const stock of (variation.stocks || [])) {
+        for (const variation of stocksData || []) {
+          for (const stock of variation.stocks || []) {
             // stock.warehouse is null for inactive warehouses (filtered by the preload).
             // Skip those records — their warehouseId FK may be stale.
             if (!stock.warehouse) continue;
@@ -49,25 +60,28 @@ export class OrdersFulfillmentApiService {
             }
             stockMap.get(warehouseId)!.push({
               ...stock,
-              variationId: variation.id
+              variationId: variation.id,
             });
           }
         }
 
-        return (warehouses || []).map(w => ({
-          ...w,
-          address: w.address as PortalAddress | null,
-          stockItems: stockMap.get(w.id) || []
-        } as WarehouseWithStock));
+        return (warehouses || []).map(
+          w =>
+            ({
+              ...w,
+              address: w.address as PortalAddress | null,
+              stockItems: stockMap.get(w.id) || [],
+            }) as WarehouseWithStock
+        );
       })
     );
   }
 
   getDeliveryAddresses(customerId: string): Observable<PortalAddress[]> {
     if (!customerId) return of([]);
-    
-    return this.http.get<{ data: PortalAddress[] }>(`customers/${customerId}/addresses`).pipe(
-      map(res => res.data)
-    );
+
+    return this.http
+      .get<{ data: PortalAddress[] }>(`customers/${customerId}/addresses`)
+      .pipe(map(res => res.data));
   }
 }

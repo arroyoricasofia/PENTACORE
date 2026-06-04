@@ -3,12 +3,11 @@ import { HttpClient } from '@angular/common/http';
 import {
   InventoryIndexRequestRaw,
   InventoryUpdateThresholdRequest,
-  StockMovementIndexRequestRaw
+  StockMovementIndexRequestRaw,
 } from '@pentacore/validators';
-import {Inventory, Meta, StockMovement} from '@pentacore/models';
+import { Inventory, Meta, StockMovement } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
-
 
 interface inventorySummary {
   inStock: number;
@@ -32,14 +31,14 @@ interface StockMovementIndexResponse {
 }
 
 interface toggleAvailabilityResponse {
-  message: string
-  isActive: boolean
+  message: string;
+  isActive: boolean;
 }
 
 interface updateThresholdResponse {
-  message: string,
-  criticalLevel: number,
-  lowStockLevel: number
+  message: string;
+  criticalLevel: number;
+  lowStockLevel: number;
 }
 
 @Injectable({
@@ -51,13 +50,17 @@ export class InventoryApiService {
   private inventoryBase = 'inventory';
 
   private url(warehouseId?: string | null, id?: number): string {
-    const base = warehouseId && warehouseId !== 'all'
-      ? `${this.warehouseBase}/${warehouseId}/inventory`
-      : this.inventoryBase;
+    const base =
+      warehouseId && warehouseId !== 'all'
+        ? `${this.warehouseBase}/${warehouseId}/inventory`
+        : this.inventoryBase;
     return id !== undefined ? `${base}/${id}` : base;
   }
 
-  getAll(warehouseId?: string | null, params?: InventoryIndexRequestRaw): Observable<InventoryIndexResponse> {
+  getAll(
+    warehouseId?: string | null,
+    params?: InventoryIndexRequestRaw
+  ): Observable<InventoryIndexResponse> {
     const httpParams = createParams(params);
     return this.http.get<InventoryIndexResponse>(this.url(warehouseId), { params: httpParams });
   }
@@ -65,7 +68,7 @@ export class InventoryApiService {
   get(warehouseId: string | null, id: number): Observable<Inventory> {
     return this.http
       .get<Inventory | Inventory[]>(this.url(warehouseId, id))
-      .pipe(map((response) => this.normalizeInventoryResponse(response, warehouseId, id)));
+      .pipe(map(response => this.normalizeInventoryResponse(response, warehouseId, id)));
   }
 
   private normalizeInventoryResponse(
@@ -86,14 +89,29 @@ export class InventoryApiService {
 
   getStockMovements(params?: StockMovementIndexRequestRaw): Observable<StockMovementIndexResponse> {
     const httpParams = createParams(params);
-    return this.http.get<StockMovementIndexResponse>(`inventory/stock-movement`, { params: httpParams });
+    return this.http.get<StockMovementIndexResponse>(`inventory/stock-movement`, {
+      params: httpParams,
+    });
   }
 
-  updateThreshold(warehouseId: string, variationId: number, dto: InventoryUpdateThresholdRequest): Observable<updateThresholdResponse> {
-    return this.http.patch<updateThresholdResponse>(`${this.url(warehouseId, variationId)}/update-threshold`, dto);
+  updateThreshold(
+    warehouseId: string,
+    variationId: number,
+    dto: InventoryUpdateThresholdRequest
+  ): Observable<updateThresholdResponse> {
+    return this.http.patch<updateThresholdResponse>(
+      `${this.url(warehouseId, variationId)}/update-threshold`,
+      dto
+    );
   }
 
-  toggleAvailability(warehouseId: string, variationId: number): Observable<toggleAvailabilityResponse> {
-    return this.http.patch<toggleAvailabilityResponse>(`${this.url(warehouseId, variationId)}/toggle-availability`, null);
+  toggleAvailability(
+    warehouseId: string,
+    variationId: number
+  ): Observable<toggleAvailabilityResponse> {
+    return this.http.patch<toggleAvailabilityResponse>(
+      `${this.url(warehouseId, variationId)}/toggle-availability`,
+      null
+    );
   }
 }

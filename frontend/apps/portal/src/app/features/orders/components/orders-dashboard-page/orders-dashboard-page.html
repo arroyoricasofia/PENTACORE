@@ -7,51 +7,128 @@
     <div class="dashboard-grid">
       <div class="main-content">
         <div class="kpi-row">
-          @if (authService.hasPermission(PermissionAction.ORDER_READ) || authService.hasPermission(PermissionAction.QUOTATION_READ)) {
+          @if (
+            authService.hasPermission(PermissionAction.ORDER_READ) ||
+            authService.hasPermission(PermissionAction.QUOTATION_READ)
+          ) {
             <div class="kpi-card">
               <div class="kpi-header">
                 <span class="kpi-title">New Orders</span>
-                <a href="javascript:void(0)" class="kpi-link" (click)="$event.preventDefault(); onView('New Orders')" (keydown.enter)="$event.preventDefault(); onView('New Orders')"
-                  >View</a>
+                <a
+                  href="javascript:void(0)"
+                  class="kpi-link"
+                  (click)="$event.preventDefault(); onView('New Orders')"
+                  (keydown.enter)="$event.preventDefault(); onView('New Orders')"
+                  >View</a
+                >
               </div>
               <div class="kpi-body">
-                <span class="kpi-number">{{ store.newOrdersCount() }}</span> <span class="kpi-label">orders</span>
+                <span class="kpi-number">{{ store.newOrdersCount() }}</span>
+                <span class="kpi-label">orders</span>
               </div>
-              <div class="kpi-trend" style="font-size: 0.75rem; margin-top: -0.25rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.2rem;">
-                <i class="pi"
-                   [class.pi-arrow-up]="store.newOrdersTrend() === 'up'"
-                   [class.pi-arrow-down]="store.newOrdersTrend() === 'down'"
-                   [class.pi-arrow-right]="store.newOrdersTrend() === 'neutral'"
-                   [ngStyle]="{'color': store.newOrdersTrend() === 'up' ? '#22c55e' : store.newOrdersTrend() === 'down' ? '#ef4444' : '#64748b', 'font-size': '0.7rem'}">
+              <div
+                class="kpi-trend"
+                style="
+                  font-size: 0.75rem;
+                  margin-top: -0.25rem;
+                  margin-bottom: 0.5rem;
+                  display: flex;
+                  align-items: center;
+                  gap: 0.2rem;
+                "
+              >
+                <i
+                  class="pi"
+                  [class.pi-arrow-up]="store.newOrdersTrend() === 'up'"
+                  [class.pi-arrow-down]="store.newOrdersTrend() === 'down'"
+                  [class.pi-arrow-right]="store.newOrdersTrend() === 'neutral'"
+                  [ngStyle]="{
+                    color:
+                      store.newOrdersTrend() === 'up'
+                        ? '#22c55e'
+                        : store.newOrdersTrend() === 'down'
+                          ? '#ef4444'
+                          : '#64748b',
+                    'font-size': '0.7rem',
+                  }"
+                >
                 </i>
-                <span [ngStyle]="{'color': store.newOrdersTrend() === 'up' ? '#22c55e' : store.newOrdersTrend() === 'down' ? '#ef4444' : '#64748b'}">
+                <span
+                  [ngStyle]="{
+                    color:
+                      store.newOrdersTrend() === 'up'
+                        ? '#22c55e'
+                        : store.newOrdersTrend() === 'down'
+                          ? '#ef4444'
+                          : '#64748b',
+                  }"
+                >
                   <b>{{ store.newOrdersDiff() }}</b> vs yesterday
                 </span>
               </div>
-              <div class="kpi-footer">Last Updated {{ store.newOrdersLastUpdated() | date:'shortTime' }}</div>
+              <div class="kpi-footer">
+                Last Updated {{ store.newOrdersLastUpdated() | date: 'shortTime' }}
+              </div>
             </div>
 
             <div class="kpi-card">
               <div class="kpi-header">
                 <span class="kpi-title">Total Orders</span>
-                <a href="javascript:void(0)" class="kpi-link" (click)="$event.preventDefault(); onView('Total Orders')" (keydown.enter)="$event.preventDefault(); onView('Total Orders')"
-                  >View</a>
+                <a
+                  href="javascript:void(0)"
+                  class="kpi-link"
+                  (click)="$event.preventDefault(); onView('Total Orders')"
+                  (keydown.enter)="$event.preventDefault(); onView('Total Orders')"
+                  >View</a
+                >
               </div>
               <div class="kpi-body">
-                <span class="kpi-number">{{ store.totalOrdersCount() }}</span> <span class="kpi-label">orders</span>
+                <span class="kpi-number">{{ store.totalOrdersCount() }}</span>
+                <span class="kpi-label">orders</span>
               </div>
-              <div class="kpi-trend" style="font-size: 0.75rem; margin-top: -0.25rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.2rem;">
-                <i class="pi"
-                   [class.pi-arrow-up]="store.totalOrdersTrend() === 'up'"
-                   [class.pi-arrow-down]="store.totalOrdersTrend() === 'down'"
-                   [class.pi-arrow-right]="store.totalOrdersTrend() === 'neutral'"
-                   [ngStyle]="{'color': store.totalOrdersTrend() === 'up' ? '#22c55e' : store.totalOrdersTrend() === 'down' ? '#ef4444' : '#64748b', 'font-size': '0.7rem'}">
+              <div
+                class="kpi-trend"
+                style="
+                  font-size: 0.75rem;
+                  margin-top: -0.25rem;
+                  margin-bottom: 0.5rem;
+                  display: flex;
+                  align-items: center;
+                  gap: 0.2rem;
+                "
+              >
+                <i
+                  class="pi"
+                  [class.pi-arrow-up]="store.totalOrdersTrend() === 'up'"
+                  [class.pi-arrow-down]="store.totalOrdersTrend() === 'down'"
+                  [class.pi-arrow-right]="store.totalOrdersTrend() === 'neutral'"
+                  [ngStyle]="{
+                    color:
+                      store.totalOrdersTrend() === 'up'
+                        ? '#22c55e'
+                        : store.totalOrdersTrend() === 'down'
+                          ? '#ef4444'
+                          : '#64748b',
+                    'font-size': '0.7rem',
+                  }"
+                >
                 </i>
-                <span [ngStyle]="{'color': store.totalOrdersTrend() === 'up' ? '#22c55e' : store.totalOrdersTrend() === 'down' ? '#ef4444' : '#64748b'}">
+                <span
+                  [ngStyle]="{
+                    color:
+                      store.totalOrdersTrend() === 'up'
+                        ? '#22c55e'
+                        : store.totalOrdersTrend() === 'down'
+                          ? '#ef4444'
+                          : '#64748b',
+                  }"
+                >
                   <b>{{ store.totalOrdersDiff() }}</b> vs yesterday
                 </span>
               </div>
-              <div class="kpi-footer">Last Updated {{ store.totalOrdersLastUpdated() | date:'shortTime' }}</div>
+              <div class="kpi-footer">
+                Last Updated {{ store.totalOrdersLastUpdated() | date: 'shortTime' }}
+              </div>
             </div>
           }
         </div>
@@ -109,7 +186,7 @@
             <h2>Ongoing Conversations</h2>
 
             @if (store.isLoadingConversations()) {
-              <div class="skeleton-list" style="display: flex; flex-direction: column; gap: 1rem;">
+              <div class="skeleton-list" style="display: flex; flex-direction: column; gap: 1rem">
                 <p-skeleton width="100%" height="2rem" />
                 <p-skeleton width="90%" height="2rem" />
                 <p-skeleton width="95%" height="2rem" />
@@ -117,22 +194,62 @@
             } @else if (store.conversations().length > 0) {
               <ul class="message-list">
                 @for (msg of store.conversations(); track msg.id) {
-                  <li class="conversation-item" tabindex="0" (click)="onViewConversation(msg.id)" (keydown.enter)="onViewConversation(msg.id)" style="cursor: pointer; padding: 0.5rem; border-radius: 6px; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='var(--p-grey-50)'" onmouseout="this.style.backgroundColor='transparent'">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                      <strong>{{ msg.channel === ConversationChannel.FACEBOOK ? (msg.externalSenderName || 'Facebook User') : (msg['customer']?.['firstName'] ? msg['customer']?.['firstName'] + ' ' + msg['customer']?.['lastName'] : 'Store Customer') }}</strong>
+                  <li
+                    class="conversation-item"
+                    tabindex="0"
+                    (click)="onViewConversation(msg.id)"
+                    (keydown.enter)="onViewConversation(msg.id)"
+                    style="
+                      cursor: pointer;
+                      padding: 0.5rem;
+                      border-radius: 6px;
+                      transition: background-color 0.2s;
+                    "
+                    onmouseover="this.style.backgroundColor = 'var(--p-grey-50)'"
+                    onmouseout="this.style.backgroundColor = 'transparent'"
+                  >
+                    <div
+                      style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 0.25rem;
+                      "
+                    >
+                      <strong>{{
+                        msg.channel === ConversationChannel.FACEBOOK
+                          ? msg.externalSenderName || 'Facebook User'
+                          : msg['customer']?.['firstName']
+                            ? msg['customer']?.['firstName'] + ' ' + msg['customer']?.['lastName']
+                            : 'Store Customer'
+                      }}</strong>
                       @if (msg.unreadCount > 0) {
                         <p-badge [value]="msg.unreadCount.toString()" severity="danger" />
                       }
                     </div>
-                    <div class="text-muted" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem;">
+                    <div
+                      class="text-muted"
+                      style="
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        font-size: 0.9rem;
+                      "
+                    >
                       {{ msg.latestMessage?.body || '[Attachment/System]' }}
                     </div>
                   </li>
                 }
               </ul>
             } @else {
-              <div class="empty-state" style="padding: 2rem 0; text-align: center; color: var(--p-grey-500);">
-                <i class="pi pi-comments" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+              <div
+                class="empty-state"
+                style="padding: 2rem 0; text-align: center; color: var(--p-grey-500)"
+              >
+                <i
+                  class="pi pi-comments"
+                  style="font-size: 2rem; margin-bottom: 0.5rem; display: block"
+                ></i>
                 <p>No ongoing conversations.</p>
               </div>
             }
@@ -142,9 +259,20 @@
     </div>
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view the orders dashboard.</p>
+  <div
+    class="empty-state"
+    style="
+      padding: 3rem;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view the orders dashboard.</p>
   </div>
 }

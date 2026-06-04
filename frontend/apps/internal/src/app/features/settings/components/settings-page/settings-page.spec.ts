@@ -36,10 +36,7 @@ describe('SettingsPage', () => {
 
     await TestBed.configureTestingModule({
       imports: [SettingsPage],
-      providers: [
-        { provide: AuthService, useValue: mockAuthService },
-        provideNoopAnimations(),
-      ],
+      providers: [{ provide: AuthService, useValue: mockAuthService }, provideNoopAnimations()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SettingsPage);

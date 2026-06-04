@@ -9,13 +9,7 @@ import { SystemAdminsStore } from '../../store/system-admins.store';
 @Component({
   selector: 'app-add-system-administrator-dialog',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    DialogModule,
-    ButtonModule,
-    InputTextModule,
-  ],
+  imports: [CommonModule, ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule],
   templateUrl: './add-system-administrator-dialog.html',
   styleUrl: './add-system-administrator-dialog.scss',
 })

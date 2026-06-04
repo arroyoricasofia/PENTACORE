@@ -5,7 +5,7 @@ import {
   AdjustmentIndexRequestRaw,
   AdjustmentUpdateInfoRequest,
 } from '@pentacore/validators';
-import {Adjustment, type Meta} from '@pentacore/models';
+import { Adjustment, type Meta } from '@pentacore/models';
 import { Observable, map } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -21,7 +21,9 @@ export class AdjustmentApiService {
   private http = inject(HttpClient);
   private base = 'adjustments';
 
-  getAll(params?: AdjustmentIndexRequestRaw): Observable<{ adjustments: Adjustment[]; meta: Meta }> {
+  getAll(
+    params?: AdjustmentIndexRequestRaw
+  ): Observable<{ adjustments: Adjustment[]; meta: Meta }> {
     const httpParams = createParams(params);
     return this.http
       .get<AdjustmentsIndexResponse>(this.base, { params: httpParams })

@@ -44,7 +44,7 @@ export class ProductsApi {
 
   getProduct(id: string | number): Observable<ProductDetailResponse> {
     return this.http.get<ProductPageResponse>(`${this.base}/${id}`).pipe(
-      map((res) => {
+      map(res => {
         const p = res;
 
         const images: string[] = [];
@@ -52,7 +52,9 @@ export class ProductsApi {
           images.push(p.thumbnail.imageUrl);
         }
         if (p.images && p.images.length > 0) {
-          images.push(...p.images.filter(img => img.id !== p.thumbnail?.id).map(img => img.imageUrl));
+          images.push(
+            ...p.images.filter(img => img.id !== p.thumbnail?.id).map(img => img.imageUrl)
+          );
         }
 
         const attributeMap = new Map<string, Set<string>>();
@@ -67,10 +69,12 @@ export class ProductsApi {
           });
         });
 
-        const attributes: ProductAttribute[] = Array.from(attributeMap.entries()).map(([name, valuesSet]) => ({
-          name,
-          values: Array.from(valuesSet),
-        }));
+        const attributes: ProductAttribute[] = Array.from(attributeMap.entries()).map(
+          ([name, valuesSet]) => ({
+            name,
+            values: Array.from(valuesSet),
+          })
+        );
 
         const edgebanding: EdgebandingOption[] = [
           {
@@ -78,13 +82,17 @@ export class ProductsApi {
             name: 'White Marine Laminated Plywood Edging',
             image: 'https://www.worldclasslaminate.com.ph/cdn/shop/products/EBT1.jpg',
             stockMeters: 500,
-            costPerUnit: 18.00,
+            costPerUnit: 18.0,
             length: 50,
           },
         ];
 
         // Calculate real total stock
-        const totalStock = p.variations?.reduce((sum, v) => sum + (v.stocks?.reduce((sSum, s) => sSum + (Number(s.good) || 0), 0) || 0), 0) || 0;
+        const totalStock =
+          p.variations?.reduce(
+            (sum, v) => sum + (v.stocks?.reduce((sSum, s) => sSum + (Number(s.good) || 0), 0) || 0),
+            0
+          ) || 0;
 
         return {
           id: p.id,

@@ -61,16 +61,16 @@ describe('ProductsPage', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
-    .overrideComponent(ProductsPage, {
-      set: {
-        providers: [
-          { provide: ProductsStore, useValue: productsStoreMock },
-          ConfirmationService,
-          MessageService,
-        ]
-      }
-    })
-    .compileComponents();
+      .overrideComponent(ProductsPage, {
+        set: {
+          providers: [
+            { provide: ProductsStore, useValue: productsStoreMock },
+            ConfirmationService,
+            MessageService,
+          ],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(ProductsPage);
     component = fixture.componentInstance;

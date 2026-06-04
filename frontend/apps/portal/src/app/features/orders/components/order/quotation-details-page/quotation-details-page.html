@@ -1,190 +1,249 @@
 <p-toast position="top-right" />
 
-
 @if (order) {
-<div class="quotation-container">
-  <div class="page-header">
-    <div class="page-title">
-      <p-button [text]="true" [rounded]="true" icon="pi pi-angle-left" (click)="onBack()" />
-      <h1>Order Details</h1>
-    </div>
-    @if (authService.hasPermission(PermissionAction.ORDER_READ) || authService.hasPermission(PermissionAction.QUOTATION_READ)) {
-      <p-button
-        label="Download PDF"
-        icon="pi pi-file-pdf"
-        [outlined]="true"
-        severity="secondary"
-        [loading]="downloadingPdf"
-        (click)="downloadPdf()"
-        id="btn-download-quotation-pdf"
-        aria-label="Download quotation as PDF"
-      />
-    }
-  </div>
-
-  <div class="card order-summary-card">
-    <div class="card-header-main">
-      <div class="order-title-group">
-        <h2>{{ order.trackingId || order.id }}</h2>
-        <span class="badge" [ngClass]="getStatusClass(status)">{{ status }}</span>
+  <div class="quotation-container">
+    <div class="page-header">
+      <div class="page-title">
+        <p-button [text]="true" [rounded]="true" icon="pi pi-angle-left" (click)="onBack()" />
+        <h1>Order Details</h1>
       </div>
-      <div class="order-actions">
-        @if (status !== CustomerOrderStatus.CANCELLED && status !== CustomerOrderStatus.COMPLETED && authService.hasPermission(PermissionAction.QUOTATION_MANAGE)) {
-          <p-button
-            label="Cancel Order"
-          icon="pi pi-times"
+      @if (
+        authService.hasPermission(PermissionAction.ORDER_READ) ||
+        authService.hasPermission(PermissionAction.QUOTATION_READ)
+      ) {
+        <p-button
+          label="Download PDF"
+          icon="pi pi-file-pdf"
           [outlined]="true"
-          severity="danger"
-          size="small"
-          (click)="cancelOrder()"
+          severity="secondary"
+          [loading]="downloadingPdf"
+          (click)="downloadPdf()"
+          id="btn-download-quotation-pdf"
+          aria-label="Download quotation as PDF"
         />
-        }
-        @if ((status === CustomerOrderStatus.PENDING_PAYMENT || status === CustomerOrderStatus.PENDING) && !isPaymentUnderReview && authService.hasPermission(PermissionAction.QUOTATION_MANAGE)) {
-          <p-button
-            label="Submit Payment Proof"
-            icon="pi pi-upload"
-            severity="success"
-            size="small"
-            (click)="showSubmitPaymentProof()"
-          />
-        }
-        @if (isPaymentUnderReview) {
-          <p-message severity="info" text="Payment proof submitted and is pending approval." styleClass="p-2 m-0" />
-        }
+      }
+    </div>
+
+    <div class="card order-summary-card">
+      <div class="card-header-main">
+        <div class="order-title-group">
+          <h2>{{ order.trackingId }}</h2>
+          <span class="badge" [ngClass]="getStatusClass(status)">{{ status }}</span>
+        </div>
+        <div class="order-actions">
+          @if (
+            status !== CustomerOrderStatus.CANCELLED &&
+            status !== CustomerOrderStatus.COMPLETED &&
+            !order.isPaymentApproved &&
+            authService.hasPermission(PermissionAction.QUOTATION_MANAGE)
+          ) {
+            <p-button
+              label="Cancel Order"
+              icon="pi pi-times"
+              [outlined]="true"
+              severity="danger"
+              size="small"
+              (click)="cancelOrder()"
+            />
+          }
+          @if (canInitiateRefund) {
+            <p-button
+              label="Request Return/Refund"
+              icon="pi pi-backward"
+              [outlined]="true"
+              severity="warn"
+              size="small"
+              (click)="showInitiateRefundDialog()"
+            />
+          }
+          @if (
+            (status === CustomerOrderStatus.PENDING_PAYMENT ||
+              status === CustomerOrderStatus.PENDING) &&
+            !isPaymentUnderReview &&
+            authService.hasPermission(PermissionAction.QUOTATION_MANAGE)
+          ) {
+            <p-button
+              label="Submit Payment Details"
+              icon="pi pi-upload"
+              severity="success"
+              size="small"
+              (click)="showSubmitPaymentProof()"
+            />
+          }
+          @if (isPaymentUnderReview) {
+            <p-message
+              severity="info"
+              text="Payment image submitted and is pending approval."
+              styleClass="p-2 m-0"
+            />
+          }
+        </div>
+      </div>
+
+      <div class="order-meta-grid">
+        <div class="meta-item">
+          <span class="label">Created Date:</span>
+          <span class="value">{{ order.createdAt | date: 'MMMM dd, yyyy' }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Fulfillment Method:</span>
+          <span class="value">{{ order.shippingMethod || 'N/A' }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Order Type:</span>
+          <span class="value">Quotation</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Warehouse:</span>
+          <span class="value">{{ order.warehouse?.name || 'N/A' }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Sales Manager:</span>
+          <span class="value">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</span>
+        </div>
       </div>
     </div>
 
-    <div class="order-meta-grid">
-      <div class="meta-item">
-        <span class="label">Created Date:</span>
-        <span class="value">{{ order.createdAt | date: 'MMMM dd, yyyy' }}</span>
+    <div class="card customer-info-card">
+      <div class="card-header">
+        <h3>Customer Information</h3>
       </div>
-      <div class="meta-item">
-        <span class="label">Fulfillment Method:</span>
-        <span class="value">{{ order.shippingMethod || 'N/A' }}</span>
+      <div class="info-list">
+        <div class="info-row">
+          <span class="label">Company Name:</span>
+          <span class="value">{{ order.customer?.customerProfile?.companyName || 'N/A' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Client Name:</span>
+          <span class="value">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Contact No.:</span>
+          <span class="value">{{ order.customerPhone || 'N/A' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Address:</span>
+          <span class="value">{{ order.shippingAddress || 'N/A' }}</span>
+        </div>
       </div>
-      <div class="meta-item">
-        <span class="label">Order Type:</span>
-        <span class="value">Quotation</span>
+    </div>
+
+    <div class="card items-card">
+      <div class="card-header">
+        <h3>Items</h3>
       </div>
-      <div class="meta-item"></div>
-      <div class="meta-item">
-        <span class="label">Sales Manager:</span>
-        <span class="value">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</span>
+
+      <p-table [value]="items" [tableStyle]="{ 'min-width': '900px' }">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Quantity</th>
+            <th>Description</th>
+            <th>Unit</th>
+            <th>Price</th>
+            <th>Discount</th>
+            <th>Total</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-item>
+          <tr>
+            <td>{{ item.qty }}</td>
+            <td>{{ item.description }}</td>
+            <td>{{ item.unit }}</td>
+            <td>₱ {{ item.unitPrice | number: '1.2-2' }}</td>
+            <td>₱ {{ item.discountPrice | number: '1.2-2' }}</td>
+            <td>₱ {{ item.total | number: '1.2-2' }}</td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="6" class="empty-row text-center p-4">
+              No items listed in this quotation.
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <div class="totals-section">
+        <div class="totals-grid">
+          <div class="total-row">
+            <span class="total-label">SUBTOTAL</span>
+            <span class="total-value">₱ {{ order.subtotal || 0 | number: '1.2-2' }}</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">DISCOUNT</span>
+            <span class="total-value">₱ {{ order.discountTotal || 0 | number: '1.2-2' }}</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">VAT</span>
+            <span class="total-value"
+              >₱
+              {{
+                (order.vatAmount
+                  ? Number(order.vatAmount)
+                  : order.totalAmount
+                    ? Number(order.totalAmount) * 0.12
+                    : 0
+                ) | number: '1.2-2'
+              }}</span
+            >
+          </div>
+          <div class="total-row">
+            <span class="total-label">DELIVERY CHARGE</span>
+            <span class="total-value">₱ {{ order.shippingAmount || 0 | number: '1.2-2' }}</span>
+          </div>
+          <hr />
+          <div class="total-row grand-total">
+            <span class="total-label font-bold">GRAND TOTAL</span>
+            <span class="total-value grand">₱ {{ order.totalAmount || 0 | number: '1.2-2' }}</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
-
-  <div class="card customer-info-card">
-    <div class="card-header">
-      <h3>Customer Information</h3>
-    </div>
-    <div class="info-list">
-      <div class="info-row">
-        <span class="label">Company Name:</span>
-        <span class="value">{{ order.customer?.customerProfile?.companyName || 'N/A' }}</span>
-      </div>
-      <div class="info-row">
-        <span class="label">Client Name:</span>
-        <span class="value">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</span>
-      </div>
-      <div class="info-row">
-        <span class="label">Contact No.:</span>
-        <span class="value">{{ order.customerPhone || 'N/A' }}</span>
-      </div>
-      <div class="info-row">
-        <span class="label">Address:</span>
-        <span class="value">{{ order.shippingAddress || 'N/A' }}</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="card items-card">
-    <div class="card-header">
-      <h3>Items</h3>
-    </div>
-
-    <p-table [value]="items" [tableStyle]="{ 'min-width': '900px' }">
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Quantity</th>
-          <th>Description</th>
-          <th>Unit</th>
-          <th>Price</th>
-          <th>Discount</th>
-          <th>Total</th>
-        </tr>
-      </ng-template>
-
-      <ng-template pTemplate="body" let-item>
-        <tr>
-          <td>{{ item.qty }}</td>
-          <td>{{ item.description }}</td>
-          <td>{{ item.unit }}</td>
-          <td>₱ {{ item.unitPrice | number: '1.2-2' }}</td>
-          <td>₱ {{ item.discountPrice | number: '1.2-2' }}</td>
-          <td>₱ {{ item.total | number: '1.2-2' }}</td>
-        </tr>
-      </ng-template>
-
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="6" class="empty-row text-center p-4">No items listed in this quotation.</td>
-        </tr>
-      </ng-template>
-    </p-table>
-
-    <div class="totals-section">
-      <div class="totals-grid">
-        <div class="total-row">
-          <span class="total-label">SUBTOTAL</span>
-          <span class="total-value">₱ {{ order.subtotal || 0 | number: '1.2-2' }}</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">DISCOUNT</span>
-          <span class="total-value">₱ {{ order.discountTotal || 0 | number: '1.2-2' }}</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">VAT</span>
-          <span class="total-value">₱ {{ (order.totalAmount ? Number(order.totalAmount) * 0.12 : 0) | number: '1.2-2' }}</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">DELIVERY CHARGE</span>
-          <span class="total-value">₱ {{ order.shippingAmount || 0 | number: '1.2-2' }}</span>
-        </div>
-        <hr />
-        <div class="total-row grand-total">
-          <span class="total-label font-bold">GRAND TOTAL</span>
-          <span class="total-value grand">₱ {{ order.totalAmount || 0 | number: '1.2-2' }}</span>
-        </div>
-        <small class="vat-note">*all prices are inclusive of VAT</small>
-      </div>
-    </div>
-  </div>
-</div>
 } @else {
   <ng-container [ngTemplateOutlet]="stateTemplate"></ng-container>
 }
 
 <ng-template #stateTemplate>
   @if (loading) {
-    <div class="loading-state" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; gap: 1rem;">
-       <i class="pi pi-spin pi-spinner" style="font-size: 3rem; color: var(--p-primary-color)"></i>
-       <p style="font-size: 1.2rem; color: var(--p-grey-600)">Loading order details...</p>
+    <div
+      class="loading-state"
+      style="
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 300px;
+        gap: 1rem;
+      "
+    >
+      <i class="pi pi-spin pi-spinner" style="font-size: 3rem; color: var(--p-primary-color)"></i>
+      <p style="font-size: 1.2rem; color: var(--p-grey-600)">Loading order details...</p>
     </div>
   }
   @if (!loading && !order) {
-    <div class="empty-state" style="padding: 2rem;">
-       <p-message severity="info" text="No order details found or data is still loading." styleClass="w-full"></p-message>
+    <div class="empty-state" style="padding: 2rem">
+      <p-message
+        severity="info"
+        text="No order details found or data is still loading."
+        styleClass="w-full"
+      ></p-message>
     </div>
   }
 </ng-template>
 
-<p-dialog header="Submit Payment Proof" [(visible)]="submitPaymentProofVisible" [modal]="true" [style]="{ width: '400px' }">
+<p-dialog
+  header="Submit Payment Image"
+  [(visible)]="submitPaymentProofVisible"
+  [modal]="true"
+  [style]="{ width: '400px' }"
+>
   <div class="flex flex-col gap-4">
-    <p>Please upload the payment proof for this quotation.</p>
+    <p>Please upload the payment image for this quotation.</p>
     <div class="field">
-      <span class="font-semibold block mb-2">Payment Proof Image</span>
+      <span class="font-semibold block mb-2">Payment Image</span>
       <p-fileupload
         mode="basic"
         chooseLabel="Choose Image"
@@ -201,7 +260,147 @@
     </div>
   </div>
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" icon="pi pi-times" [text]="true" (click)="submitPaymentProofVisible = false" />
-    <p-button label="Submit" icon="pi pi-check" [loading]="submittingProof" [disabled]="!selectedFile" (click)="submitPaymentProof()" />
+    <p-button
+      label="Cancel"
+      icon="pi pi-times"
+      [text]="true"
+      (click)="submitPaymentProofVisible = false"
+    />
+    <p-button
+      label="Submit"
+      icon="pi pi-check"
+      [loading]="submittingProof"
+      [disabled]="!selectedFile"
+      (click)="submitPaymentProof()"
+    />
+  </ng-template>
+</p-dialog>
+
+<p-dialog
+  header="Request Refund"
+  [(visible)]="submitRefundVisible"
+  [modal]="true"
+  [style]="{ width: '560px' }"
+  [contentStyle]="{ 'max-height': '70vh' }"
+  [draggable]="false"
+>
+  <div class="flex flex-col gap-4" style="padding: 0.5rem 0.5rem 2rem 0.5rem">
+    <p class="text-sm text-gray-600 mb-2">
+      Select the items and quantities you wish to return/refund. This will create a refund request
+      that must be approved by a manager.
+    </p>
+
+    <!-- Items list -->
+    <div class="field">
+      <span class="font-semibold block mb-2">Select Items to Refund</span>
+      <div
+        class="flex flex-col gap-3"
+        style="
+          border: 1px solid var(--p-grey-100);
+          border-radius: 6px;
+          padding: 0.75rem;
+          background: #fafafa;
+        "
+      >
+        @for (item of refundItems; track item.orderItemId) {
+          <div
+            class="flex items-center justify-between gap-3 p-2 bg-white rounded shadow-sm border border-gray-100"
+          >
+            <div class="flex items-center gap-2">
+              <p-checkbox
+                [(ngModel)]="item.selected"
+                [binary]="true"
+                [inputId]="'chk-' + item.orderItemId"
+              />
+              <div>
+                <label
+                  [for]="'chk-' + item.orderItemId"
+                  class="font-semibold text-sm cursor-pointer block"
+                >
+                  {{ item.productName }}
+                </label>
+                <small class="text-gray-500 block">Variation: {{ item.variationName }}</small>
+                <small class="text-gray-700 block"
+                  >Price: ₱{{ item.unitPrice | number: '1.2-2' }}</small
+                >
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-500">Qty:</span>
+              <p-inputnumber
+                [(ngModel)]="item.refundQty"
+                [showButtons]="true"
+                buttonLayout="horizontal"
+                spinnerMode="horizontal"
+                [min]="1"
+                [max]="item.availableQty"
+                [disabled]="!item.selected"
+                inputStyleClass="w-12 text-center text-sm p-1"
+                decrementButtonClass="p-button-secondary p-button-text p-1"
+                incrementButtonClass="p-button-secondary p-button-text p-1"
+                incrementButtonIcon="pi pi-plus"
+                decrementButtonIcon="pi pi-minus"
+              />
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Refund Method -->
+    <div class="field">
+      <span class="font-semibold block mb-2">Preferred Refund Method</span>
+      <div class="text-sm text-gray-700 bg-gray-50 p-3 rounded border border-gray-100">
+        <i class="pi pi-info-circle text-blue-500 mr-1" style="color: #2196f3"></i>
+        <strong>Manual / Offline Refund</strong>
+        <p class="text-xs text-gray-500 mt-1 mb-0">
+          All quotation refunds are processed offline/manually by default (e.g. via Cash, Check, or
+          Manual Bank Transfer).
+        </p>
+      </div>
+    </div>
+
+    <!-- Reason -->
+    <div class="field">
+      <span class="font-semibold block mb-2">Reason for Return/Refund</span>
+      <textarea
+        pTextarea
+        [(ngModel)]="refundReason"
+        rows="3"
+        class="w-full text-sm"
+        placeholder="Provide the reason for the return or refund request..."
+      ></textarea>
+    </div>
+
+    <!-- Notes -->
+    <div class="field">
+      <span class="font-semibold block mb-2">Internal Notes (Optional)</span>
+      <textarea
+        pTextarea
+        [(ngModel)]="refundNotes"
+        rows="2"
+        class="w-full text-sm"
+        placeholder="Add internal staff notes regarding this refund..."
+      ></textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-end gap-2 pt-4">
+      <p-button
+        label="Cancel"
+        icon="pi pi-times"
+        [text]="true"
+        (click)="submitRefundVisible = false"
+      />
+      <p-button
+        label="Submit Request"
+        icon="pi pi-check"
+        severity="warn"
+        [loading]="submittingRefund"
+        (click)="submitRefundRequest()"
+      />
+    </div>
   </ng-template>
 </p-dialog>

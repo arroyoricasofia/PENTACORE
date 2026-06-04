@@ -12,11 +12,7 @@ describe('EditFacebookPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EditFacebookPage],
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(EditFacebookPage);

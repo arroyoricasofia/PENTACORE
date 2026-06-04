@@ -1,1 +1,72 @@
-<p>coupon-select works!</p>
+<p-dialog
+  header="Select a Coupon"
+  [(visible)]="visible"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '100%', maxWidth: '480px' }"
+>
+  <div class="dialog-inner">
+    @if (checkoutStore.isLoadingCoupons()) {
+      <div class="flex justify-content-center py-5">
+        <p-progressSpinner class="w-3rem h-3rem" strokeWidth="4" animationDuration=".5s" />
+      </div>
+    } @else if (checkoutStore.activeCoupons().length === 0) {
+      <div class="text-center py-5">
+        <i class="pi pi-ticket text-4xl text-400 mb-3 block"></i>
+        <p class="text-500">You don't have any active coupons.</p>
+      </div>
+    } @else {
+      <div class="coupon-list">
+        @for (couponData of checkoutStore.activeCoupons(); track couponData.customerCouponId) {
+          <div
+            class="coupon-item"
+            [class.active]="
+              checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId
+            "
+            [class.disabled]="!isCouponApplicable(couponData.customerCouponId)"
+            tabindex="0"
+            (click)="onSelectCoupon(couponData.customerCouponId)"
+            (keydown.enter)="onSelectCoupon(couponData.customerCouponId)"
+            (keydown.space)="onSelectCoupon(couponData.customerCouponId)"
+            [pTooltip]="couponValidationInfo()[couponData.customerCouponId].message"
+            tooltipPosition="top"
+          >
+            <div class="coupon-body">
+              <div class="row-header">
+                <span class="coupon-code">{{ couponData.code }}</span>
+                <span class="discount-text">{{ couponData.discount }}</span>
+              </div>
+              <p class="sub-detail">
+                Min. Purchase: ₱ {{ couponData.minimumPurchaseAmount | number: '1.2-2' }}
+              </p>
+              @if (couponData.isPercentage && couponData.maximumDiscount) {
+                <p class="sub-detail">
+                  Max Discount: ₱ {{ couponData.maximumDiscount | number: '1.2-2' }}
+                </p>
+              }
+              <p class="sub-detail">Valid Until: {{ couponData.validityEnd }}</p>
+              <div class="applicability-tag">
+                <i class="pi pi-info-circle"></i>
+                <span>{{ getApplicabilityText(couponData) }}</span>
+              </div>
+            </div>
+            @if (checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId) {
+              <div class="check-badge mini"><i class="pi pi-check"></i></div>
+            }
+          </div>
+        }
+      </div>
+
+      @if (checkoutStore.selectedCustomerCouponId()) {
+        <p-button
+          [outlined]="true"
+          severity="danger"
+          label="Remove Applied Coupon"
+          (click)="onRemoveCoupon()"
+          styleClass="w-full mt-4"
+          icon="pi pi-times"
+        />
+      }
+    }
+  </div>
+</p-dialog>

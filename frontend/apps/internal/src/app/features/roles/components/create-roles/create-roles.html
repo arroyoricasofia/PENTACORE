@@ -16,7 +16,7 @@
     }
 
     <h3 class="card-title">ROLE DETAILS</h3>
-    
+
     <div class="form-row inline-row">
       <label for="roleName">Role Name:</label>
       <input
@@ -43,7 +43,13 @@
   </div>
 
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="closeModal()" [disabled]="loading" />
+    <p-button
+      label="Cancel"
+      [outlined]="true"
+      severity="secondary"
+      (onClick)="closeModal()"
+      [disabled]="loading"
+    />
     <p-button label="Create Role" (onClick)="createRole()" [loading]="loading" />
   </ng-template>
 </p-dialog>

@@ -6,8 +6,8 @@ import { ProductIndexParamsRaw } from '@pentacore/validators';
 import { createParams } from '../../../shared/utils/create-params';
 
 interface ProductPageResponse {
-    meta: Meta;
-    data: Product[];
+  meta: Meta;
+  data: Product[];
 }
 
 @Injectable({

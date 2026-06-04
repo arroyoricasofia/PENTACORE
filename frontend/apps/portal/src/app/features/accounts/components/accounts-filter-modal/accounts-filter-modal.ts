@@ -50,7 +50,7 @@ export class AccountsFilterModal implements OnInit {
   ngOnInit(): void {
     this.rolesApi.getAll().subscribe({
       next: (roles: Role[]) => {
-        this.roleOptions = roles.map((r) => ({ label: r.roleName, value: r.id }));
+        this.roleOptions = roles.map(r => ({ label: r.roleName, value: r.id }));
       },
       error: () => {
         this.roleOptions = [];

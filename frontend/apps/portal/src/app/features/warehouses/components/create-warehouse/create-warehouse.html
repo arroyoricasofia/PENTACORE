@@ -1,4 +1,3 @@
-
 <p-toast></p-toast>
 
 <div class="createWarehousePage" [formGroup]="form">
@@ -32,9 +31,7 @@
       </div>
 
       <div class="fieldGroup statusField">
-        <p class="fieldLabel" id="statusLabel"
-          >Status <span class="required">*</span></p
-        >
+        <p class="fieldLabel" id="statusLabel">Status <span class="required">*</span></p>
         <p-select
           inputId="selectedStatus"
           [options]="statusOptions"
@@ -156,7 +153,13 @@
 
   <!-- Footer -->
   <div class="footerBar">
-    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" [disabled]="isSubmitting" />
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="onCancel()"
+      [disabled]="isSubmitting"
+    />
     <p-button label="Save" severity="primary" (onClick)="onSave()" [loading]="isSubmitting" />
   </div>
 </div>

@@ -11,11 +11,7 @@ describe('OrdersTransactionHistoryPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [OrdersTransactionHistoryPage],
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(OrdersTransactionHistoryPage);

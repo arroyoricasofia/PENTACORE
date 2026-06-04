@@ -109,7 +109,9 @@
             </div>
           } @else {
             <div style="display: flex; align-items: center; gap: 0.5rem">
-              <span style="font-weight: 500; font-size: 1.05rem; color: #111827">{{ category.name }}</span>
+              <span style="font-weight: 500; font-size: 1.05rem; color: #111827">{{
+                category.name
+              }}</span>
               @if (authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
                 <p-button
                   icon="pi pi-pencil"
@@ -129,8 +131,13 @@
         @if (!isMeasurementNone(category.measurement)) {
           <div class="basicInfoField">
             <p class="fieldLabel">Measurement</p>
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem;">
-              <p-tag [value]="getMeasurementLabel(category.measurement)" severity="secondary" [rounded]="true" styleClass="text-xs" />
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem">
+              <p-tag
+                [value]="getMeasurementLabel(category.measurement)"
+                severity="secondary"
+                [rounded]="true"
+                styleClass="text-xs"
+              />
             </div>
           </div>
         }
@@ -161,9 +168,12 @@
               <p-menu #subActionMenu [model]="subcategoryMenu" [popup]="true" appendTo="body" />
               @for (sub of category.subCategories; track sub.id) {
                 <div class="subcategoryRow">
-                  <div style="flex: 1;">
-                    @if (editingSubcategoryId === sub.id && authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
-                      <div style="display: flex; gap: 0.5rem; align-items: center; width: 100%;">
+                  <div style="flex: 1">
+                    @if (
+                      editingSubcategoryId === sub.id &&
+                      authService.hasPermission(PermissionAction.CATEGORY_MANAGE)
+                    ) {
+                      <div style="display: flex; gap: 0.5rem; align-items: center; width: 100%">
                         <input
                           pInputText
                           type="text"
@@ -177,7 +187,9 @@
                           severity="success"
                           [text]="true"
                           (onClick)="onSaveSubcategoryName(sub)"
-                          [disabled]="!editSubcategoryName.trim() || editSubcategoryName === sub.name"
+                          [disabled]="
+                            !editSubcategoryName.trim() || editSubcategoryName === sub.name
+                          "
                           pTooltip="Save"
                           tooltipPosition="top"
                         />
@@ -213,8 +225,18 @@
           }
 
           <!-- Add Subcategory Form -->
-          @if (showAddSubcategoryForm && authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
-            <div class="subcategoryAddRow" style="margin-top: 0.5rem; padding: 0.5rem; background-color: #f9fafb; border-radius: 6px;">
+          @if (
+            showAddSubcategoryForm && authService.hasPermission(PermissionAction.CATEGORY_MANAGE)
+          ) {
+            <div
+              class="subcategoryAddRow"
+              style="
+                margin-top: 0.5rem;
+                padding: 0.5rem;
+                background-color: #f9fafb;
+                border-radius: 6px;
+              "
+            >
               <input
                 pInputText
                 type="text"
@@ -252,7 +274,8 @@
           <div>
             <p class="header">Category Attributes</p>
             <p class="subheader">
-              Define variation attributes for products in this category and set their available values
+              Define variation attributes for products in this category and set their available
+              values
             </p>
           </div>
           @if (authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
@@ -271,7 +294,12 @@
         @if (!category.attributes || category.attributes.length === 0) {
           <div class="empty-state">
             <i class="pi pi-inbox" style="font-size: 3rem; color: #ccc"></i>
-            <p>No attributes defined yet. @if (authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) { Click "Add Attribute" to get started. }</p>
+            <p>
+              No attributes defined yet.
+              @if (authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
+                Click "Add Attribute" to get started.
+              }
+            </p>
           </div>
         } @else {
           <p-menu #attrActionMenu [model]="attributeMenu" [popup]="true" appendTo="body" />
@@ -280,7 +308,10 @@
               <ng-template pTemplate="content">
                 <!-- Attribute header: name + actions -->
                 <div class="attribute-header">
-                  @if (editingAttributeId === attribute.id && authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
+                  @if (
+                    editingAttributeId === attribute.id &&
+                    authService.hasPermission(PermissionAction.CATEGORY_MANAGE)
+                  ) {
                     <input
                       pInputText
                       type="text"
@@ -295,7 +326,9 @@
                         severity="success"
                         [text]="true"
                         (onClick)="onSaveAttributeName(attribute)"
-                        [disabled]="!editAttributeName.trim() || editAttributeName === attribute.name"
+                        [disabled]="
+                          !editAttributeName.trim() || editAttributeName === attribute.name
+                        "
                         pTooltip="Save"
                         tooltipPosition="top"
                       />
@@ -309,10 +342,15 @@
                       />
                     </div>
                   } @else {
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
-                      <span style="font-weight: 500; font-size: 1rem;">{{ attribute.name }}</span>
+                    <div style="display: flex; align-items: center; gap: 0.5rem">
+                      <span style="font-weight: 500; font-size: 1rem">{{ attribute.name }}</span>
                       @if (!isMeasurementNone(attribute.measurement)) {
-                        <p-tag [value]="getMeasurementLabel(attribute.measurement)" severity="secondary" [rounded]="true" styleClass="text-xs" />
+                        <p-tag
+                          [value]="getMeasurementLabel(attribute.measurement)"
+                          severity="secondary"
+                          [rounded]="true"
+                          styleClass="text-xs"
+                        />
                       }
                     </div>
                     @if (authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
@@ -333,7 +371,10 @@
                 <div class="values-section">
                   <span class="values-label">Available Values:</span>
 
-                  @if (editingAttributeId === attribute.id && authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
+                  @if (
+                    editingAttributeId === attribute.id &&
+                    authService.hasPermission(PermissionAction.CATEGORY_MANAGE)
+                  ) {
                     <!-- Edit mode: interactive value rows -->
                     @if (attribute.values && attribute.values.length > 0) {
                       <div class="value-edit-list">
@@ -345,7 +386,7 @@
                                 type="text"
                                 [(ngModel)]="editValueString"
                                 placeholder="Enter value"
-                                style="flex: 1; max-width: 250px;"
+                                style="flex: 1; max-width: 250px"
                                 (keyup.enter)="onSaveValueEdit(attribute, val)"
                               />
                               <p-button
@@ -353,7 +394,9 @@
                                 severity="success"
                                 [text]="true"
                                 (onClick)="onSaveValueEdit(attribute, val)"
-                                [disabled]="!editValueString.trim() || editValueString === val.value"
+                                [disabled]="
+                                  !editValueString.trim() || editValueString === val.value
+                                "
                                 pTooltip="Save"
                                 tooltipPosition="top"
                               />
@@ -395,7 +438,7 @@
                     }
 
                     <!-- Add new value input -->
-                    <div class="add-value-row" style="margin-top: 0.75rem;">
+                    <div class="add-value-row" style="margin-top: 0.75rem">
                       <input
                         pInputText
                         type="text"
@@ -434,7 +477,7 @@
           <p-card [dt]="{ borderRadius: '6px' }" class="mt-3 attribute-card">
             <ng-template pTemplate="content">
               <!-- Attribute header: name input -->
-              <div class="attribute-header" style="margin-bottom: 1rem;">
+              <div class="attribute-header" style="margin-bottom: 1rem">
                 <input
                   pInputText
                   type="text"
@@ -442,14 +485,22 @@
                   [(ngModel)]="newAttributeName"
                   class="attribute-name-input"
                   placeholder="Attribute Name"
-                  style="width: 100%; max-width: 400px;"
+                  style="width: 100%; max-width: 400px"
                 />
               </div>
 
               <!-- Measurement dropdown -->
-              <div class="measurement-section" style="margin-bottom: 1rem;">
-                <div class="measurement-field" style="display: flex; flex-direction: column; gap: 0.5rem;">
-                  <label class="fieldLabel" for="new-measurement-select" style="font-size: 0.875rem; font-weight: 500; color: #374151;">Measurement</label>
+              <div class="measurement-section" style="margin-bottom: 1rem">
+                <div
+                  class="measurement-field"
+                  style="display: flex; flex-direction: column; gap: 0.5rem"
+                >
+                  <label
+                    class="fieldLabel"
+                    for="new-measurement-select"
+                    style="font-size: 0.875rem; font-weight: 500; color: #374151"
+                    >Measurement</label
+                  >
                   <p-select
                     id="new-measurement-select"
                     [options]="measurementOptions"
@@ -465,9 +516,22 @@
 
               <!-- Values section -->
               <div class="values-section">
-                <span class="values-label" style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem;">Available Values:</span>
+                <span
+                  class="values-label"
+                  style="
+                    display: block;
+                    font-size: 0.875rem;
+                    font-weight: 500;
+                    color: #374151;
+                    margin-bottom: 0.5rem;
+                  "
+                  >Available Values:</span
+                >
                 @if (newAttributeValues.length > 0) {
-                  <div class="values-list" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                  <div
+                    class="values-list"
+                    style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem"
+                  >
                     @for (v of newAttributeValues; track v.id) {
                       <p-chip
                         [label]="getFormattedValue(v.rawValue, newAttributeMeasurement)"
@@ -479,7 +543,10 @@
                 }
 
                 <!-- Plain text input row -->
-                <div class="add-value-row" style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1.5rem;">
+                <div
+                  class="add-value-row"
+                  style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1.5rem"
+                >
                   <input
                     pInputText
                     type="text"
@@ -488,7 +555,7 @@
                     placeholder="Add value"
                     (keyup.enter)="addNewAttributeValue()"
                     class="value-input"
-                    style="flex: 1; max-width: 300px;"
+                    style="flex: 1; max-width: 300px"
                   />
                   <p-button
                     label="Add"
@@ -502,7 +569,7 @@
               </div>
 
               <!-- Form actions -->
-              <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+              <div style="display: flex; gap: 0.5rem; justify-content: flex-end">
                 <p-button
                   label="Cancel"
                   severity="secondary"
@@ -524,13 +591,23 @@
       </div>
     }
 
-    
     <p-toast />
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view category details.</p>
+  <div
+    class="empty-state"
+    style="
+      padding: 3rem;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view category details.</p>
   </div>
 }

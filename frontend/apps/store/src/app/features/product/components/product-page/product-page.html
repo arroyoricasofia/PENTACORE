@@ -104,7 +104,9 @@
           </p>
         }
         <h2 class="price-tag">
-          Php {{ (store.unitPrice() * store.productIncrement()) | number: '1.2-2' }}/{{ store.product()?.measurement | formatMeasurement: store.productIncrement() }}
+          Php {{ store.unitPrice() * store.productIncrement() | number: '1.2-2' }}/{{
+            store.product()?.measurement | formatMeasurement: store.productIncrement()
+          }}
         </h2>
 
         <div class="selection-area">
@@ -147,6 +149,13 @@
           </div>
         </div>
 
+        @if (!authService.hasShoppingAccess()) {
+          <div class="employee-warning">
+            <i class="pi pi-exclamation-triangle"></i>
+            <span>Shopping features are disabled for employee accounts.</span>
+          </div>
+        }
+
         <div class="button-actions">
           <p-button
             label="Add to Cart"
@@ -154,8 +163,15 @@
             severity="secondary"
             (click)="addToCart()"
             [rounded]="true"
+            [disabled]="!authService.hasShoppingAccess()"
           />
-          <p-button label="Buy now" severity="primary" [rounded]="true" (click)="buyNow()" />
+          <p-button
+            label="Buy now"
+            severity="primary"
+            [rounded]="true"
+            (click)="buyNow()"
+            [disabled]="!authService.hasShoppingAccess()"
+          />
         </div>
       </div>
     </div>

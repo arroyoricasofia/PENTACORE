@@ -1,17 +1,24 @@
-import {Component, inject, OnInit, signal} from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import {FormBuilder, FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import {ActivatedRoute, Router, RouterModule} from '@angular/router';
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MenubarModule } from 'primeng/menubar';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
-import {AuthService} from '../../../../core/services/auth-service';
+import { AuthService } from '../../../../core/services/auth-service';
 import { MessageService } from 'primeng/api';
-import {Message} from 'primeng/message';
-import {Password} from 'primeng/password';
-import {Title} from '@angular/platform-browser';
+import { Message } from 'primeng/message';
+import { Password } from 'primeng/password';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-login-page',
@@ -32,7 +39,7 @@ import {Title} from '@angular/platform-browser';
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
 })
-export class LoginPage implements OnInit{
+export class LoginPage implements OnInit {
   private titleService = inject(Title);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -77,7 +84,7 @@ export class LoginPage implements OnInit{
     this.oauthError.set(null);
 
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: (res) => {
+      next: res => {
         this.loading.set(false);
         if ('requiresTwoFactor' in res && res.requiresTwoFactor) {
           this.router.navigate(['/auth/two-factor']);
@@ -92,7 +99,7 @@ export class LoginPage implements OnInit{
         void this.router.navigate(['/']);
       },
 
-      error: (err) => {
+      error: err => {
         this.loading.set(false);
         const code: string | undefined = err.error?.code;
 
@@ -106,8 +113,9 @@ export class LoginPage implements OnInit{
 
         const serverMessage = err.error?.error || err.error?.message;
         const debugInfo = err.error?.debug;
-        const detail =
-          debugInfo ? `${serverMessage} (${debugInfo})` : serverMessage || 'An error occurred. Please try again.';
+        const detail = debugInfo
+          ? `${serverMessage} (${debugInfo})`
+          : serverMessage || 'An error occurred. Please try again.';
         this.serverError.set(detail);
         this.messageService.add({
           severity: 'error',

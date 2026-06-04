@@ -194,13 +194,13 @@ export class InventoryPage implements OnInit {
   // ── Navigation helpers ─────────────────────────────────────────────────
   applyFilters(overrides: Record<string, unknown> = {}): void {
     const currentParams = this.route.snapshot.queryParams;
-    
+
     // Format date specifically as YYYY-MM-DD to avoid timezone offset issues in URL
     let dateStr = null;
     if (this.selectedDate) {
-       const offset = this.selectedDate.getTimezoneOffset();
-       const localDate = new Date(this.selectedDate.getTime() - (offset*60*1000));
-       dateStr = localDate.toISOString().split('T')[0];
+      const offset = this.selectedDate.getTimezoneOffset();
+      const localDate = new Date(this.selectedDate.getTime() - offset * 60 * 1000);
+      dateStr = localDate.toISOString().split('T')[0];
     }
 
     this.router.navigate([], {
@@ -280,7 +280,7 @@ export class InventoryPage implements OnInit {
       return items;
     }
 
-    return items.filter((item) => this.computeStatus(item) === this.selectedStatus);
+    return items.filter(item => this.computeStatus(item) === this.selectedStatus);
   }
 
   computeStatus(item: {
@@ -315,7 +315,9 @@ export class InventoryPage implements OnInit {
     return available < 0 ? Math.abs(available) : 0;
   }
 
-  getStatusSeverity( status: string ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
+  getStatusSeverity(
+    status: string
+  ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
     switch (status) {
       case InventoryStatus.NEEDS_FULFILLMENT:
         return 'info';
@@ -352,7 +354,12 @@ export class InventoryPage implements OnInit {
       case InventoryStatus.CRITICAL:
         return { ...base, backgroundColor: '#fed7aa', color: '#9a3412', border: 'none' };
       case InventoryStatus.SLOW_MOVING:
-        return { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)', border: 'none' };
+        return {
+          ...base,
+          backgroundColor: 'var(--p-orange-50)',
+          color: 'var(--p-orange-900)',
+          border: 'none',
+        };
       case InventoryStatus.UNAVAILABLE:
         return { ...base, backgroundColor: '#d8d9dc', color: '#374151', border: 'none' };
       default:

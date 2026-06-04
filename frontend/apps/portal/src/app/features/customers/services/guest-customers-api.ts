@@ -23,7 +23,9 @@ export class GuestCustomersApiService {
   private http = inject(HttpClient);
   private base = 'guest-customers';
 
-  getAll(params?: GuestCustomerIndexRequest): Observable<{ guestCustomers: GuestCustomerIndexResponse[]; meta: Meta }> {
+  getAll(
+    params?: GuestCustomerIndexRequest
+  ): Observable<{ guestCustomers: GuestCustomerIndexResponse[]; meta: Meta }> {
     const httpParams = createParams(params);
 
     return this.http

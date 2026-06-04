@@ -38,13 +38,12 @@
             </ng-template>
           </p-select>
           @if (isWarehouseInvalid) {
-          <span class="error-msg">
-            <i class="pi pi-exclamation-circle"></i> Warehouse is required
-          </span>
+            <span class="error-msg">
+              <i class="pi pi-exclamation-circle"></i> Warehouse is required
+            </span>
           }
         </div>
       </div>
-
     </div>
 
     <div class="detailsCard">
@@ -64,13 +63,12 @@
               [invalid]="isSourceInvalid"
             />
             @if (isSourceInvalid) {
-            <span class="error-msg">
-              <i class="pi pi-exclamation-circle"></i> Source is required
-            </span>
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i> Source is required
+              </span>
             }
           </div>
         </div>
-
 
         <div class="detailRow">
           <span class="detailLabel">Expected date of Arrival:</span>
@@ -84,10 +82,9 @@
               [invalid]="isArrivalInvalid"
             />
             @if (isArrivalInvalid) {
-            <span class="error-msg">
-              <i class="pi pi-exclamation-circle"></i> Expected arrival date is
-              required
-            </span>
+              <span class="error-msg">
+                <i class="pi pi-exclamation-circle"></i> Expected arrival date is required
+              </span>
             }
           </div>
         </div>
@@ -95,7 +92,13 @@
         <div class="detailRow">
           <span class="detailLabel">Note:</span>
           <div class="field-wrap">
-            <textarea pTextarea [(ngModel)]="orderNote" rows="3" class="w-full" placeholder="Optional note..."></textarea>
+            <textarea
+              pTextarea
+              [(ngModel)]="orderNote"
+              rows="3"
+              class="w-full"
+              placeholder="Optional note..."
+            ></textarea>
           </div>
         </div>
       </div>
@@ -123,9 +126,7 @@
           <th class="colSupply">Supply</th>
           <th class="colUnit">Unit</th>
           <th class="colCurrentSupply">Current Supply</th>
-          <th class="colWarehouseSupply">
-            {{ selectedSourceName || 'Warehouse' }} Supply
-          </th>
+          <th class="colWarehouseSupply">{{ selectedSourceName || 'Warehouse' }} Supply</th>
           <th class="colActions"></th>
         </tr>
       </thead>
@@ -151,10 +152,10 @@
                   [invalid]="isAmountInvalid(item)"
                 />
                 @if (isAmountInvalid(item)) {
-                <span class="error-msg">
-                  <i class="pi pi-exclamation-circle"></i>
-                  {{ item.amount > getSourceStock(item) ? 'Exceeds stock' : 'Required' }}
-                </span>
+                  <span class="error-msg">
+                    <i class="pi pi-exclamation-circle"></i>
+                    {{ item.amount > getSourceStock(item) ? 'Exceeds stock' : 'Required' }}
+                  </span>
                 }
               </div>
             </td>
@@ -175,9 +176,7 @@
               <div class="warehouseSupplyCell">
                 <span>{{ getSourceStock(item) }}</span>
                 @if (item.amount > getSourceStock(item)) {
-                <span class="supplyDiff negative"
-                  >{{ getSourceStock(item) - item.amount }}</span
-                >
+                  <span class="supplyDiff negative">{{ getSourceStock(item) - item.amount }}</span>
                 }
               </div>
             </td>
@@ -205,10 +204,9 @@
                 class="chooseItemBtn"
               />
               @if (isItemsEmpty) {
-              <span class="error-msg">
-                <i class="pi pi-exclamation-circle"></i> At least one item is
-                required
-              </span>
+                <span class="error-msg">
+                  <i class="pi pi-exclamation-circle"></i> At least one item is required
+                </span>
               }
             </div>
           </td>
@@ -222,18 +220,8 @@
   </div>
 
   <div class="formFooter">
-    <p-button
-      label="Cancel"
-      severity="secondary"
-      [outlined]="true"
-      (onClick)="onCancel()"
-    />
-    <p-button
-      label="Save"
-      severity="secondary"
-      [outlined]="true"
-      (onClick)="onSave()"
-    />
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+    <p-button label="Save" severity="secondary" [outlined]="true" (onClick)="onSave()" />
     <p-button
       label="Confirm Transfer"
       severity="primary"
@@ -259,5 +247,3 @@
   (visibleChange)="showSelectFromInventoryModal = $event"
   (itemsSelected)="onInventoryAdded($event)"
 />
-
-

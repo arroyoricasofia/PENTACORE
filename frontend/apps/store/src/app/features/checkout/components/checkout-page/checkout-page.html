@@ -3,8 +3,15 @@
   @if (hasCheckoutItems() || checkoutStatus()) {
     <div class="content-wrapper" [class.blur-content]="checkoutStatus()">
       <div class="page-header">
-        <p-button icon="pi pi-angle-left" (click)="navigateToPreviousPage()" (keydown.enter)="navigateToPreviousPage()"
-          (keydown.space)="navigateToPreviousPage()" variant="text" [rounded]="true" aria-label="Go back to cart"/>
+        <p-button
+          icon="pi pi-angle-left"
+          (click)="navigateToPreviousPage()"
+          (keydown.enter)="navigateToPreviousPage()"
+          (keydown.space)="navigateToPreviousPage()"
+          variant="text"
+          [rounded]="true"
+          aria-label="Go back to cart"
+        />
         <h1>Checkout</h1>
       </div>
 
@@ -19,13 +26,15 @@
               <div class="user-name mb-3">{{ userName() }}</div>
 
               <div class="input-group mb-3">
-                <label for="company">Company Name <span class="text-400 font-normal ml-1">(Optional)</span></label>
+                <label for="company"
+                  >Company Name <span class="text-400 font-normal ml-1">(Optional)</span></label
+                >
                 <input
                   id="company"
                   pInputText
                   type="text"
                   [ngModel]="userCompany()"
-                  (ngModelChange)="userCompanyOverride.set($event)"
+                  (ngModelChange)="userCompany.set($event)"
                   placeholder="Enter company name"
                 />
               </div>
@@ -34,13 +43,19 @@
                 <label for="address">Selected Shipping Address</label>
                 <div class="readonly-display-field">
                   <i class="pi pi-map-marker mr-2 text-primary"></i>
-                  <span class="address-text">{{ userAddress() || 'Select or add a shipping address' }}</span>
+                  <span class="address-text">{{
+                    userAddress() || 'Select or add a shipping address'
+                  }}</span>
                 </div>
-                <small class="text-500">Auto-filled from your default shipping address when available.</small>
+                <small class="text-500"
+                  >Auto-filled from your default shipping address when available.</small
+                >
               </div>
 
               <div class="input-group mb-3">
-                <label for="saved-address">Saved Addresses <span class="text-red-500">*</span></label>
+                <label for="saved-address"
+                  >Saved Addresses <span class="text-red-500">*</span></label
+                >
                 <p-select
                   id="saved-address"
                   [options]="addressOptions()"
@@ -80,10 +95,18 @@
               }
 
               @if (showNewAddressForm()) {
-                <div class="inline-address-form mb-4" role="group" aria-labelledby="new-address-heading">
-                  <div id="new-address-heading" class="inline-address-form__heading">New Shipping Address</div>
+                <div
+                  class="inline-address-form mb-4"
+                  role="group"
+                  aria-labelledby="new-address-heading"
+                >
+                  <div id="new-address-heading" class="inline-address-form__heading">
+                    New Shipping Address
+                  </div>
                   <div class="input-group">
-                    <label for="new-address-line">Address Line <span class="text-red-500">*</span></label>
+                    <label for="new-address-line"
+                      >Address Line <span class="text-red-500">*</span></label
+                    >
                     <input
                       id="new-address-line"
                       pInputText
@@ -95,14 +118,20 @@
                       [attr.aria-invalid]="isAddressLineInvalid()"
                       aria-describedby="new-address-line-hint new-address-line-error"
                     />
-                    <small id="new-address-line-hint" class="field-hint">Required. Include house/building and street details.</small>
+                    <small id="new-address-line-hint" class="field-hint"
+                      >Required. Include house/building and street details.</small
+                    >
                     @if (isAddressLineInvalid()) {
-                      <small id="new-address-line-error" class="field-error" role="alert">Address line is required.</small>
+                      <small id="new-address-line-error" class="field-error" role="alert"
+                        >Address line is required.</small
+                      >
                     }
                   </div>
 
                   <div class="input-group">
-                    <label for="new-province">Province <span class="text-400">(Optional)</span></label>
+                    <label for="new-province"
+                      >Province <span class="text-400">(Optional)</span></label
+                    >
                     <p-select
                       id="new-province"
                       [options]="provinces()"
@@ -121,7 +150,9 @@
                   </div>
 
                   <div class="input-group">
-                    <label for="new-city">City / Municipality <span class="text-red-500">*</span></label>
+                    <label for="new-city"
+                      >City / Municipality <span class="text-red-500">*</span></label
+                    >
                     <p-select
                       id="new-city"
                       [options]="citiesMunicipalities()"
@@ -139,9 +170,13 @@
                       scrollHeight="220px"
                       aria-describedby="new-city-hint new-city-error"
                     />
-                    <small id="new-city-hint" class="field-hint">Required. Choose city or municipality to continue.</small>
+                    <small id="new-city-hint" class="field-hint"
+                      >Required. Choose city or municipality to continue.</small
+                    >
                     @if (isCityMunicipalityInvalid()) {
-                      <small id="new-city-error" class="field-error" role="alert">City or municipality is required.</small>
+                      <small id="new-city-error" class="field-error" role="alert"
+                        >City or municipality is required.</small
+                      >
                     }
                   </div>
 
@@ -180,11 +215,25 @@
               <div class="contact-info flex gap-4 mb-4">
                 <div class="input-group flex-1">
                   <label for="email">Email <span class="text-red-500">*</span></label>
-                  <input id="email" pInputText type="email" [ngModel]="userEmail()" (ngModelChange)="userEmail.set($event)" placeholder="Email"/>
+                  <input
+                    id="email"
+                    pInputText
+                    type="email"
+                    [ngModel]="userEmail()"
+                    (ngModelChange)="userEmail.set($event)"
+                    placeholder="Email"
+                  />
                 </div>
                 <div class="input-group flex-1">
                   <label for="phone">Phone <span class="text-red-500">*</span></label>
-                  <input id="phone" pInputText type="tel" [ngModel]="userPhone()" (ngModelChange)="userPhone.set($event)" placeholder="Phone"/>
+                  <input
+                    id="phone"
+                    pInputText
+                    type="tel"
+                    [ngModel]="userPhone()"
+                    (ngModelChange)="userPhone.set($event)"
+                    placeholder="Phone"
+                  />
                 </div>
               </div>
 
@@ -192,102 +241,55 @@
                 <div class="nested-box mb-3">
                   <div class="box-header">
                     <span class="box-label">Delivery Method</span>
-                    <p-button [outlined]="true" severity="secondary" (click)="onChangeFulfillment()" label="Change"/>
+                    <p-button
+                      [outlined]="true"
+                      severity="secondary"
+                      (click)="onChangeFulfillment()"
+                      label="Change"
+                    />
                   </div>
                   <div class="box-content">
                     <div class="box-detail flex align-items-center gap-2">
                       {{ fulfillment().method }}
-                    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
+                      @if (
+                        checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
+                        checkoutStore.selectedWarehouse()
+                      ) {
                         <span class="status-pill" [class]="fulfillmentStatusClass()">
-                            {{ fulfillmentStatusLabel() }}
+                          {{ fulfillmentStatusLabel() }}
                         </span>
-                    }
+                      }
                     </div>
-                    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && checkoutStore.selectedWarehouse()) {
+                    @if (
+                      checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
+                      checkoutStore.selectedWarehouse()
+                    ) {
                       <div class="box-detail font-bold mt-2">
-                          <i class="pi pi-building mr-1"></i>
-                          {{ checkoutStore.selectedWarehouse()?.name }}
+                        <i class="pi pi-building mr-1"></i>
+                        {{ checkoutStore.selectedWarehouse()?.name }}
                       </div>
                       <div class="box-subtext">
-                          {{ checkoutStore.selectedWarehouse()?.address?.cityMunicipality }}, {{ checkoutStore.selectedWarehouse()?.address?.province }}
+                        {{ checkoutStore.selectedWarehouse()?.address?.cityMunicipality }},
+                        {{ checkoutStore.selectedWarehouse()?.address?.province }}
                       </div>
                     } @else {
-                      <div class="box-subtext">Charge: ₱ {{ fulfillment().charge | number: '1.2-2' }}</div>
+                      <div class="box-subtext">
+                        Charge: ₱ {{ fulfillment().charge | number: '1.2-2' }}
+                      </div>
                     }
                   </div>
-
                 </div>
 
                 <div class="nested-box">
                   <div class="box-header">
                     <span class="box-label">Payment Method</span>
                   </div>
-                  <div class="payment-selector">
-                    <!-- Category tabs -->
-                    <div class="payment-type-tabs" role="tablist" aria-label="Payment method categories">
-                      @for (group of paymentGroups; track group.type) {
-                        <button
-                          class="payment-type-tab"
-                          [class.active]="selectedPaymentType() === group.type"
-                          (click)="selectPaymentType(group.type)"
-                          [attr.aria-selected]="selectedPaymentType() === group.type"
-                          role="tab"
-                          [id]="'tab-' + group.type"
-                        >
-                          <i [class]="group.icon" class="mr-1"></i>
-                          {{ group.label }}
-                        </button>
-                      }
-                    </div>
-
-                  <!-- Payment information -->
-                  @if (selectedPaymentType() === 'PENTACORE_WALLET') {
-                    <div class="payment-cash-info wallet-info">
-                      <i class="pi pi-wallet text-primary mr-2"></i>
-                      <span>
-                        Available Balance: <strong>₱ {{ walletBalance() | number: '1.2-2' }}</strong>.
-                        @if (walletBalance() < total()) {
-                          <span class="text-red-500 ml-1">Insufficient balance. Please top up first.</span>
-                        } @else {
-                          Your balance will be deducted instantly upon checkout.
-                        }
-                      </span>
-                    </div>
-                  } @else {
-                    <div class="payment-cash-info">
-                      <i class="pi pi-info-circle text-primary mr-2"></i>
-                      <span>Select a payment channel below. Your payment will be processed via Xendit and queued for staff confirmation.</span>
-                    </div>
-                  }
-
-                    <!-- Channel grid for digital payments -->
-                    @if (activePaymentGroup && activePaymentGroup.channels.length > 0 && selectedPaymentType() !== 'PENTACORE_WALLET') {
-                      <div class="payment-channel-grid" role="group" [attr.aria-label]="activePaymentGroup.label + ' options'">
-                        @for (ch of activePaymentGroup.channels; track ch.code) {
-                          <button
-                            class="payment-channel-btn"
-                            [class.active]="selectedChannel()?.code === ch.code"
-                            [class.disabled]="isChannelDisabled(ch)"
-                            (click)="selectChannel(ch)"
-                            [attr.aria-pressed]="selectedChannel()?.code === ch.code"
-                            [attr.aria-label]="'Pay with ' + ch.label"
-                            [id]="'channel-' + ch.code"
-                            [pTooltip]="getChannelTooltip(ch)"
-                            tooltipPosition="top"
-                            [disabled]="isChannelDisabled(ch)"
-                          >
-                            <span class="channel-name" [class.text-gray-400]="isChannelDisabled(ch)">{{ ch.label }}</span>
-                            @if (selectedChannel()?.code === ch.code) {
-                              <i class="pi pi-check-circle channel-checked"></i>
-                            }
-                          </button>
-                        }
-                      </div>
-                      @if (activePaymentGroup && !selectedChannel()) {
-                        <small class="text-red-400 mt-1 block">Please select a specific {{ activePaymentGroup.label }} channel to proceed.</small>
-                      }
-                    }
-                  </div>
+                  <app-payment-method-select
+                    [total]="total()"
+                    [(selectedPaymentType)]="selectedPaymentType"
+                    [(selectedChannel)]="selectedChannel"
+                    [(selectedSavedMethod)]="selectedSavedMethod"
+                  />
                 </div>
               </div>
             </div>
@@ -323,12 +325,16 @@
                   <div class="actions-row">
                     <div class="qty-readonly" role="group" aria-label="Quantity">
                       <span class="qty-readonly__label">Qty</span>
-                      <span class="qty-readonly__value" aria-label="Quantity {{ item.qty }}">{{ item.qty }}</span>
+                      <span class="qty-readonly__value" aria-label="Quantity {{ item.qty }}">{{
+                        item.qty
+                      }}</span>
                     </div>
                   </div>
 
                   @if (item.warning) {
-                    <div class="alert-box"><i class="pi pi-info-circle"></i> {{ item.warning }}</div>
+                    <div class="alert-box">
+                      <i class="pi pi-info-circle"></i> {{ item.warning }}
+                    </div>
                   }
                 </div>
               </div>
@@ -336,64 +342,67 @@
           }
         </div>
 
-      <div class="right-section">
-        @if (selectedCoupon(); as promo) {
-          <div class="coupon-item active-style mb-3">
-            <div class="coupon-body">
-              <div class="row-header">
-                <span class="discount-text">{{ promo.discount }}</span>
+        <div class="right-section">
+          @if (selectedCoupon(); as promo) {
+            <div class="coupon-item active-style mb-3">
+              <div class="coupon-body">
+                <div class="row-header">
+                  <span class="discount-text">{{ promo.discount }}</span>
+                </div>
+                <p class="sub-detail">
+                  Min. Purchase: ₱ {{ promo.minimumPurchaseAmount | number: '1.2-2' }}
+                </p>
+                @if (promo.isPercentage && promo.maximumDiscount) {
+                  <p class="sub-detail">
+                    Max Discount: ₱ {{ promo.maximumDiscount | number: '1.2-2' }}
+                  </p>
+                }
+                <p class="sub-detail">Valid Until: {{ promo.validityEnd }}</p>
+                <div class="applicability-tag">
+                  <i class="pi pi-info-circle"></i>
+                  <span>{{ getApplicabilityText(promo) }}</span>
+                </div>
               </div>
-              <p class="sub-detail">Min. Purchase: ₱ {{ promo.minimumPurchaseAmount | number:'1.2-2' }}</p>
-              @if (promo.isPercentage && promo.maximumDiscount) {
-                <p class="sub-detail">Max Discount: ₱ {{ promo.maximumDiscount | number:'1.2-2' }}</p>
-              }
-              <p class="sub-detail">Valid Until: {{ promo.validityEnd }}</p>
-              <div class="applicability-tag">
-                <i class="pi pi-info-circle"></i>
-                <span>{{ getApplicabilityText(promo) }}</span>
+              <button class="side-btn" (click)="onChangePromo()">CHANGE</button>
+            </div>
+          } @else {
+            <p-button
+              severity="primary"
+              icon="pi pi-ticket"
+              label="Select a Coupon"
+              (click)="onChangePromo()"
+              styleClass="w-full mb-3"
+            />
+          }
+
+          <div class="card summary-card">
+            <div class="summary-header">
+              <h3 class="summary-title">Order Summary</h3>
+            </div>
+            <div class="summary-content">
+              <div class="summary-row">
+                <span>Subtotal ({{ items().length }} items)</span>
+                <span class="val">₱ {{ subtotal() | number: '1.2-2' }}</span>
               </div>
-            </div>
-            <button class="side-btn" (click)="onChangePromo()">CHANGE</button>
-          </div>
-        } @else {
-          <p-button
-            severity="primary"
-            icon="pi pi-ticket"
-            label="Select a Coupon"
-            (click)="onChangePromo()"
-            styleClass="w-full mb-3"
-          />
-        }
+              <div class="summary-row">
+                <span>Discount</span>
+                <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
+              </div>
+              <div class="summary-row">
+                <span>VAT (12%)</span>
+                <span class="val">₱ {{ vatAmount() | number: '1.2-2' }}</span>
+              </div>
+              <div class="summary-row">
+                <span>Delivery Charge</span>
+                <span class="val">₱ {{ fulfillment().charge | number: '1.2-2' }}</span>
+              </div>
 
-        <div class="card summary-card">
-          <div class="summary-header">
-            <h3 class="summary-title">Order Summary</h3>
-          </div>
-          <div class="summary-content">
-            <div class="summary-row">
-              <span>Subtotal ({{ items().length }} items)</span>
-              <span class="val">₱ {{ subtotal() | number: '1.2-2' }}</span>
-            </div>
-            <div class="summary-row">
-              <span>Discount</span>
-              <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
-            </div>
-            <div class="summary-row">
-              <span>VAT (12%)</span>
-              <span class="val">₱ {{ vatAmount() | number: '1.2-2' }}</span>
-            </div>
-            <div class="summary-row">
-              <span>Delivery Charge</span>
-              <span class="val">₱ {{ fulfillment().charge | number: '1.2-2' }}</span>
-            </div>
+              <p-divider type="solid" />
 
-              <p-divider type="solid"/>
-
-
-            <div class="total-row">
-              <span class="total">Total</span>
-              <span class="total-val">₱ {{ total() | number: '1.2-2' }}</span>
-            </div>
+              <div class="total-row">
+                <span class="total">Total</span>
+                <span class="total-val">₱ {{ total() | number: '1.2-2' }}</span>
+              </div>
 
               <p-button
                 severity="primary"
@@ -406,8 +415,8 @@
 
               @if (isCheckoutIncomplete()) {
                 <div class="validation-error text-red-500 mt-2 text-center text-xs">
-                    <i class="pi pi-exclamation-circle mr-1"></i>
-                    {{ validationMessage() }}
+                  <i class="pi pi-exclamation-circle mr-1"></i>
+                  {{ validationMessage() }}
                 </div>
               }
             </div>
@@ -421,404 +430,31 @@
         <i class="pi pi-shopping-cart text-6xl text-300 mb-4"></i>
         <h2>Your cart is empty</h2>
         <p>Looks like you haven't added anything to your cart yet.</p>
-        <p-button label="Start Shopping" routerLink="/" [rounded]="true" icon="pi pi-shopping-bag" />
+        <p-button
+          label="Start Shopping"
+          routerLink="/"
+          [rounded]="true"
+          icon="pi pi-shopping-bag"
+        />
       </div>
     </div>
   }
 </div>
 
 <!-- Status Modal -->
-<p-dialog
+<app-order-status-dialogue
   [visible]="statusVisible()"
-  [modal]="true"
-  [closable]="checkoutStatus() !== 'verifying' && checkoutStatus() !== 'awaiting_payment'"
-  [dismissableMask]="checkoutStatus() !== 'verifying' && checkoutStatus() !== 'awaiting_payment'"
-  [showHeader]="false"
-  [style]="{width: '100%', maxWidth: '500px'}"
-  (onHide)="checkoutStatus() === 'success' ? resetCheckoutStatus() : dismissFailureModal()"
-  styleClass="status-dialog"
->
-  @if (checkoutStatus() === 'verifying') {
-    <div class="status-view verifying-view" role="status" aria-live="polite" aria-label="Verifying your payment, please wait">
-      <div class="status-card">
-        <div class="status-icon-wrapper">
-          <p-progressSpinner class="w-4rem h-4rem" strokeWidth="3" animationDuration=".8s" />
-        </div>
-        <h1 class="status-title">Verifying Payment&hellip;</h1>
-        <p class="status-message">
-          Please wait while we confirm your payment with our payment processor.<br />
-          <strong>Do not close or refresh this page.</strong>
-        </p>
-        <p class="status-subtext text-500 text-sm mt-2">
-          This may take up to 20 seconds.
-        </p>
-      </div>
-    </div>
-  } @else if (checkoutStatus() === 'awaiting_payment') {
-    <div class="status-view success-view" role="region" aria-label="Awaiting Payment">
-      <div class="status-card">
-        <div class="status-icon-wrapper">
-          <i class="pi pi-clock" style="font-size: 3rem; color: var(--p-orange-400);"></i>
-        </div>
-        <h1 class="status-title">Awaiting Payment</h1>
-        <p class="status-message">
-          Your order has been placed. <strong>Present the code below</strong> to the cashier at
-          your chosen counter to complete payment.
-        </p>
+  [status]="checkoutStatus()"
+  [orderId]="orderId()"
+  [paymentCode]="paymentCode()"
+  [isPaymentCode]="isPaymentCode()"
+  [lastOrder]="lastOrder()"
+  (resetCheckout)="resetCheckoutStatus()"
+  (dismiss)="dismissFailureModal()"
+/>
 
-        <div class="order-summary-box">
-          @if (!lastOrder()) {
-            <div class="flex justify-content-center align-items-center" style="min-height: 60px;">
-              <p-progressSpinner class="w-2rem h-2rem" strokeWidth="4" />
-            </div>
-          } @else {
-            <div class="summary-item">
-              <span>Order Reference:</span>
-              <span class="font-bold">#{{ lastOrder()?.trackingId || orderId() || 'N/A' }}</span>
-            </div>
-            <div class="summary-item">
-              <span>Amount Due:</span>
-              <span class="font-bold">&#8369; {{ lastOrder()?.totalAmount | number: '1.2-2' }}</span>
-            </div>
-          }
-        </div>
+<!-- Delivery & Warehouse Modal -->
+<app-fulfillment-select-dialogue [(visible)]="showFulfillmentDialog" />
 
-        @if (isPaymentCode() && paymentCode()) {
-          <div class="instructions-box mt-3 p-3 border-round surface-100 text-center">
-            <p class="text-sm mb-2 font-medium">Present this code to the cashier:</p>
-            <div
-              id="checkout-payment-code"
-              class="text-3xl font-bold text-primary mb-3"
-              style="letter-spacing: 0.15em; word-break: break-all;"
-              role="region"
-              aria-label="Payment code"
-            >{{ paymentCode() }}</div>
-            <p-button
-              label="Copy Code"
-              icon="pi pi-copy"
-              severity="secondary"
-              [outlined]="true"
-              [rounded]="true"
-              size="small"
-              id="checkout-copy-code-btn"
-              (click)="copyPaymentCode()"
-            />
-          </div>
-        }
-
-        <div class="flex align-items-center justify-content-center gap-2 mt-3 text-sm text-500">
-          <p-progressSpinner class="w-1rem h-1rem" strokeWidth="4" animationDuration="1.5s" />
-          <span>Waiting for payment confirmation&hellip;</span>
-        </div>
-
-        <div class="status-actions mt-3">
-          <p-button
-            label="View Order Details"
-            [routerLink]="['/account/orders', orderId(), 'details']"
-            severity="secondary"
-            [outlined]="true"
-            [rounded]="true"
-            icon="pi pi-list"
-            size="small"
-          />
-        </div>
-      </div>
-    </div>
-  } @else if (checkoutStatus() === 'success') {
-    <div class="status-view success-view">
-      <div class="status-card">
-        <div class="modal-close-wrapper">
-          <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary" (click)="resetCheckoutStatus()" aria-label="Close" />
-        </div>
-        <div class="status-icon-wrapper">
-          <i class="pi pi-check-circle success-icon"></i>
-        </div>
-        <h1 class="status-title">Order Successful!</h1>
-        <p class="status-message">
-          @if (isPaymentCode()) {
-            Thank you for shopping with us. Your order has been placed! <strong>Please complete your payment using the code below</strong> to proceed.
-          } @else {
-            Thank you for shopping with us. Your order has been placed and is now awaiting for approval.
-          }
-        </p>
-
-        <div class="order-summary-box">
-          @if (!lastOrder()) {
-            <div class="flex justify-content-center align-items-center" style="min-height: 60px;">
-              <p-progressSpinner class="w-2rem h-2rem" strokeWidth="4" />
-            </div>
-          } @else {
-            <div class="summary-item">
-              <span>Order Reference:</span>
-              <span class="font-bold">#{{ lastOrder()?.trackingId || orderId() || 'N/A' }}</span>
-            </div>
-            <div class="summary-item">
-              <span>Amount Paid:</span>
-              <span class="font-bold">₱ {{ lastOrder()?.totalAmount | number: '1.2-2' }}</span>
-            </div>
-          }
-        </div>
-
-        @if (lastOrder()?.paymentUrl || $any(lastOrder())?.payment_url) {
-          <div class="instructions-box mt-3 p-3 border-round surface-100 text-center">
-            @if (isPaymentCode()) {
-              <p class="text-sm mb-2 font-medium">Please pay using this code:</p>
-              <div class="text-2xl font-bold text-primary mb-2 tracking-widest">{{ paymentCode() }}</div>
-            }
-          </div>
-        }
-
-        <div class="status-actions">
-          <p-button
-            label="View Order Details"
-            [routerLink]="['/account/orders', orderId(), 'details']"
-            severity="primary"
-            [rounded]="true"
-            icon="pi pi-list"
-          />
-          <p-button
-            label="Continue Shopping"
-            routerLink="/"
-            [outlined]="true"
-            severity="secondary"
-            [rounded]="true"
-            icon="pi pi-shopping-bag"
-          />
-        </div>
-      </div>
-    </div>
-  } @else if (checkoutStatus() === 'failure' || checkoutStatus() === 'cancel') {
-    <div class="status-view failure-view">
-      <div class="status-card">
-        <div class="modal-close-wrapper">
-          <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary" (click)="dismissFailureModal()" aria-label="Close" />
-        </div>
-        <div class="status-icon-wrapper">
-          <i class="pi pi-exclamation-triangle failure-icon"></i>
-        </div>
-        <h1 class="status-title">
-          {{ checkoutStatus() === 'cancel' ? 'Payment Cancelled' : 'Payment Failed' }}
-        </h1>
-        <p class="status-message">
-          @if (checkoutStatus() === 'cancel') {
-            You have cancelled the payment process. If you encountered an issue, please try a different payment method.
-          } @else {
-            We were unable to verify your payment. Please check your account or try again with a different payment method.
-          }
-        </p>
-
-        <div class="status-actions">
-          <p-button
-            label="Try Again"
-            (click)="dismissFailureModal()"
-            severity="primary"
-            [rounded]="true"
-            icon="pi pi-refresh"
-          />
-          <p-button
-            label="Back to Cart"
-            routerLink="/cart"
-            [outlined]="true"
-            severity="secondary"
-            [rounded]="true"
-            icon="pi pi-shopping-cart"
-          />
-        </div>
-      </div>
-    </div>
-  }
-</p-dialog>
-
-<p-dialog header="Delivery & Warehouse" [(visible)]="showFulfillmentDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '580px'}">
-  <div class="dialog-inner">
-    <span class="section-label">1. Choose Delivery Method</span>
-    <div class="selection-grid mb-5">
-      <div class="selection-card"
-           [class.active]="checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY"
-           tabindex="0"
-           (click)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)"
-           (keydown.enter)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)"
-           (keydown.space)="checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY)">
-        <div class="icon-wrapper">
-          <i class="pi pi-truck"></i>
-        </div>
-        <div class="card-info">
-          <p class="card-title">Company Delivery</p>
-          <p class="card-desc">Direct to your doorstep. Safe & reliable transport.</p>
-        </div>
-        <span class="price-tag paid">₱ 150.00</span>
-        <div class="check-badge"><i class="pi pi-check"></i></div>
-      </div>
-
-      <div class="selection-card"
-           [class.active]="checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP"
-           tabindex="0"
-           (click)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)"
-           (keydown.enter)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)"
-           (keydown.space)="checkoutStore.setFulfillmentMethod(DeliveryMethod.PICKUP)">
-        <div class="icon-wrapper">
-          <i class="pi pi-map"></i>
-        </div>
-        <div class="card-info">
-          <p class="card-title">Store Pickup</p>
-          <p class="card-desc">Collect from our warehouse. Fast & convenient.</p>
-        </div>
-        <span class="price-tag free">FREE</span>
-        <div class="check-badge"><i class="pi pi-check"></i></div>
-      </div>
-    </div>
-
-    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP) {
-      <span class="section-label">2. Select Warehouse Location</span>
-
-      <div class="warehouse-selection-container relative" style="min-height: 200px;">
-        @if (checkoutStore.isLoading()) {
-          <div class="loading-overlay flex justify-content-center align-items-center py-5">
-            <p-progressSpinner class="w-3rem h-3rem" strokeWidth="4" fill="var(--surface-ground)" animationDuration=".5s" />
-          </div>
-        }
-
-        <div class="warehouse-grid mt-2" [class.opacity-50]="checkoutStore.isLoading()">
-          @for (item of checkoutStore.warehousesWithStockStatus(); track item.warehouse.id) {
-            <div class="warehouse-card"
-                 [class.active]="checkoutStore.selectedWarehouse()?.id === item.warehouse.id"
-                 [class.insufficient]="item.requiresBackorder"
-                 [class.restricted]="item.hasRestrictedItems"
-                 [class.unavailable]="item.isUnavailable"
-                 tabindex="0"
-                 (click)="selectWarehouse(item.warehouse)"
-                 (keydown.enter)="selectWarehouse(item.warehouse)"
-                 (keydown.space)="selectWarehouse(item.warehouse)"
-                 [pTooltip]="getWarehouseTooltip(item)"
-                 tooltipPosition="top">
-
-              <div class="card-info">
-                <div class="warehouse-name text-truncate" [title]="item.warehouse.name">{{ item.warehouse.name }}</div>
-                <span class="warehouse-status-badge" [class]="getWarehouseStatusClass(item)">
-                  @if (item.isFullyStocked) {
-                    <i class="pi pi-check-circle"></i>
-                  } @else if (item.requiresBackorder && !item.hasRestrictedItems) {
-                    <i class="pi pi-clock"></i>
-                  } @else if (item.hasRestrictedItems) {
-                    <i class="pi pi-ban"></i>
-                  } @else {
-                    <i class="pi pi-times-circle"></i>
-                  }
-                  {{ getWarehouseStatusLabel(item) }}
-                </span>
-              </div>
-              <div class="warehouse-sub text-truncate">
-                <i class="pi pi-map-marker"></i>
-                {{ item.warehouse.address?.cityMunicipality }}
-              </div>
-
-              <div class="check-badge mini"><i class="pi pi-check"></i></div>
-            </div>
-          }
-        </div>
-        @if (checkoutStore.warehousesWithStockStatus().length === 0 && !checkoutStore.isLoading()) {
-          <div class="text-center p-5 text-500 border-2 border-dashed surface-border border-round">
-             <i class="pi pi-inbox text-4xl mb-3 block opacity-50"></i>
-             <div class="font-bold text-900 mb-1">No Fulfillment Locations Found</div>
-             <p class="text-sm line-height-3">We couldn't find any warehouses that can fulfill these items. Try adjusting your cart or quantities.</p>
-          </div>
-        }
-        </div>
-    }
-  </div>
-</p-dialog>
-
-<p-dialog header="Select Payment Method" [(visible)]="showPaymentDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '480px'}">
-  <div class="dialog-inner">
-    <span class="section-label mb-3">Trusted Payment Options</span>
-    <div class="flex flex-column gap-3">
-       @for (pm of [PaymentMethod.GCASH, PaymentMethod.MAYA, PaymentMethod.VISA, PaymentMethod.MASTERCARD]; track pm) {
-          <div class="selection-card payment-card"
-               [class.active]="checkoutStore.paymentMethod() === pm"
-               tabindex="0"
-               (click)="selectPayment(pm)"
-               (keydown.enter)="selectPayment(pm)"
-               (keydown.space)="selectPayment(pm)">
-            <div class="icon-wrapper">
-              <i class="pi text-xl"
-                 [class.pi-wallet]="pm === PaymentMethod.GCASH || pm === PaymentMethod.MAYA"
-                 [class.pi-credit-card]="pm === PaymentMethod.VISA || pm === PaymentMethod.MASTERCARD"></i>
-            </div>
-            <div class="card-info">
-              <span class="card-title">{{ pm }}</span>
-              <span class="card-desc">Secure via {{ pm === PaymentMethod.GCASH ? 'GCash' : (pm === PaymentMethod.MAYA ? 'Maya' : 'Standard Gateway') }}</span>
-            </div>
-            <div class="check-badge"><i class="pi pi-check"></i></div>
-          </div>
-       }
-    </div>
-
-    <div class="mt-4 p-3 surface-50 border-round flex align-items-center gap-3">
-        <i class="pi pi-shield text-blue-600 text-xl"></i>
-        <div class="text-xs text-700">
-            Your payment information is encrypted and processed securely. We do not store your full card details.
-        </div>
-    </div>
-  </div>
-</p-dialog>
-
-<p-dialog header="Select a Coupon" [(visible)]="showPromoDialog" [modal]="true" [dismissableMask]="true" [style]="{width: '100%', maxWidth: '480px'}">
-    <div class="dialog-inner">
-        @if (checkoutStore.isLoadingCoupons()) {
-            <div class="flex justify-content-center py-5">
-                <p-progressSpinner class="w-3rem h-3rem" strokeWidth="4" animationDuration=".5s" />
-            </div>
-        } @else if (checkoutStore.activeCoupons().length === 0) {
-            <div class="text-center py-5">
-                <i class="pi pi-ticket text-4xl text-400 mb-3 block"></i>
-                <p class="text-500">You don't have any active coupons.</p>
-            </div>
-        } @else {
-            <div class="coupon-list">
-                @for (couponData of checkoutStore.activeCoupons(); track couponData.customerCouponId) {
-                    <div class="coupon-item"
-                         [class.active]="checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId"
-                         [class.disabled]="!isCouponApplicable(couponData.customerCouponId)"
-                         tabindex="0"
-                         (click)="onSelectCoupon(couponData.customerCouponId)"
-                         (keydown.enter)="onSelectCoupon(couponData.customerCouponId)"
-                         (keydown.space)="onSelectCoupon(couponData.customerCouponId)"
-                         [pTooltip]="couponValidationInfo()[couponData.customerCouponId].message"
-                         tooltipPosition="top">
-                        <div class="coupon-body">
-                            <div class="row-header">
-                                <span class="coupon-code">{{ couponData.code }}</span>
-                                <span class="discount-text">{{ couponData.discount }}</span>
-                            </div>
-                            <p class="sub-detail">Min. Purchase: ₱ {{ couponData.minimumPurchaseAmount | number:'1.2-2' }}</p>
-                            @if (couponData.isPercentage && couponData.maximumDiscount) {
-                                <p class="sub-detail">Max Discount: ₱ {{ couponData.maximumDiscount | number:'1.2-2' }}</p>
-                            }
-                            <p class="sub-detail">Valid Until: {{ couponData.validityEnd }}</p>
-                             <div class="applicability-tag">
-                                 <i class="pi pi-info-circle"></i>
-                                 <span>{{ getApplicabilityText(couponData) }}</span>
-                             </div>
-                        </div>
-                        @if (checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId) {
-                            <div class="check-badge mini"><i class="pi pi-check"></i></div>
-                        }
-                    </div>
-                }
-            </div>
-
-            @if (checkoutStore.selectedCustomerCouponId()) {
-                <p-button
-                    [outlined]="true"
-                    severity="danger"
-                    label="Remove Applied Coupon"
-                    (click)="onRemoveCoupon()"
-                    styleClass="w-full mt-4"
-                    icon="pi pi-times"
-                />
-            }
-        }
-    </div>
-</p-dialog>
-
-
+<!-- Select Coupon Modal -->
+<app-coupon-select [(visible)]="showPromoDialog" [couponValidationInfo]="couponValidationInfo()" />

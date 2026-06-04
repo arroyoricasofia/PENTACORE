@@ -9,7 +9,11 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
 import { AuthService } from '../../../../core/services/auth-service';
-import { PurchaseRequisition, PurchaseRequisitionStatus, PermissionAction } from '@pentacore/models';
+import {
+  PurchaseRequisition,
+  PurchaseRequisitionStatus,
+  PermissionAction,
+} from '@pentacore/models';
 import { finalize, timeout } from 'rxjs';
 
 interface DisplayItem {
@@ -25,14 +29,7 @@ interface DisplayItem {
 @Component({
   selector: 'app-purchase-order-details-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    DatePipe,
-    ButtonModule,
-    ToastModule,
-    SkeletonModule,
-    ConfirmDialogModule,
-  ],
+  imports: [CommonModule, DatePipe, ButtonModule, ToastModule, SkeletonModule, ConfirmDialogModule],
   providers: [MessageService],
   templateUrl: './purchase-order-details-page.html',
   styleUrl: './purchase-order-details-page.scss',
@@ -62,11 +59,31 @@ export class PurchaseOrderDetailsPage implements OnInit {
   loadError: string | null = null;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Requisition Details | Pentacore');
+    this.titleService.setTitle('Purchase Order Details | Pentacore');
     this.requisitionId = this.route.snapshot.paramMap.get('id');
 
     if (this.requisitionId) {
       this.loadRequisition(this.requisitionId);
+    }
+
+    this.showRouteToast();
+  }
+
+  private showRouteToast(): void {
+    const toast = this.route.snapshot.queryParamMap.get('toast');
+    if (toast === 'requisition-created') {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Requisition Created',
+        detail: 'The purchase requisition was created successfully.',
+        life: 4000,
+      });
+
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
     }
   }
 
@@ -85,12 +102,12 @@ export class PurchaseOrderDetailsPage implements OnInit {
         })
       )
       .subscribe({
-        next: (requisition) => {
+        next: requisition => {
           this.requisition = requisition;
           this.mapItems();
           this.cdr.detectChanges();
         },
-        error: (err) => {
+        error: err => {
           let detail = 'Failed to load requisition details.';
           if (err?.name === 'TimeoutError') {
             detail = 'The request timed out.';
@@ -110,13 +127,13 @@ export class PurchaseOrderDetailsPage implements OnInit {
       return;
     }
 
-    this.items = this.requisition.items.map((item) => ({
+    this.items = this.requisition.items.map(item => ({
       id: item.id,
       variationId: item.variationId,
       productName: item.variation?.product?.name || 'Unknown Product',
       variant: item.variation?.sku || 'Unknown Variant',
       sku: item.variation?.sku || 'N/A',
-      unit: 'Units',
+      unit: item.variation?.product?.measurement || 'pcs',
       amount: item.amount,
     }));
 
@@ -165,7 +182,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
               queryParams: { toast: 'requisition-cancelled' },
             });
           },
-          error: (err) => {
+          error: err => {
             this.isCancelling = false;
             this.messageService.add({
               severity: 'error',
@@ -208,7 +225,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
         })
       )
       .subscribe({
-        next: (blob) => {
+        next: blob => {
           const url = window.URL.createObjectURL(blob);
           const anchor = document.createElement('a');
           anchor.href = url;
@@ -216,7 +233,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
           anchor.click();
           window.URL.revokeObjectURL(url);
         },
-        error: (err) => {
+        error: err => {
           let detail = 'Failed to download PDF.';
           if (err?.name === 'TimeoutError') {
             detail = 'The PDF generation timed out. Please try again.';

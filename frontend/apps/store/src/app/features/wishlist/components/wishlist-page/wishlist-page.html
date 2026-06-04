@@ -117,6 +117,7 @@
                     label="Add to Cart"
                     severity="primary"
                     (click)="onAddToCart(variant)"
+                    [disabled]="!authService.hasShoppingAccess()"
                   />
                   <span class="variant-price">Php {{ variant.price | number: '1.2-2' }}</span>
                 </div>

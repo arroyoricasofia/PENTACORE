@@ -1,8 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {
-  ReturnPolicyCreateRequest,
-} from '@pentacore/validators';
+import { ReturnPolicyCreateRequest } from '@pentacore/validators';
 import { ReturnPolicy } from '@pentacore/models';
 import { Observable } from 'rxjs';
 

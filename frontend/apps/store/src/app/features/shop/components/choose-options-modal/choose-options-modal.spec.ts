@@ -11,11 +11,7 @@ describe('ChooseOptionsModal', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChooseOptionsModal],
-      providers: [
-        provideNoopAnimations(),
-        MessageService,
-        ConfirmationService,
-      ],
+      providers: [provideNoopAnimations(), MessageService, ConfirmationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ChooseOptionsModal);

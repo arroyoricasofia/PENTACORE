@@ -1,4 +1,14 @@
-import { Directive, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, inject, PLATFORM_ID } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  OnInit,
+  Output,
+  inject,
+  PLATFORM_ID,
+} from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 @Directive({

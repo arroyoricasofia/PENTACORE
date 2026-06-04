@@ -14,15 +14,15 @@ describe('OrdersRequestReturnPage', () => {
   let fixture: ComponentFixture<OrdersRequestReturnPage>;
 
   const mockOrdersApi = {
-    getOrder: () => of({ id: '123', items: [], totalAmount: '100' })
+    getOrder: () => of({ id: '123', items: [], totalAmount: '100' }),
   };
 
   const mockReturnsApi = {
-    createReturn: () => of({})
+    createReturn: () => of({}),
   };
 
   const mockActivatedRoute = {
-    paramMap: of({ get: () => '123' })
+    paramMap: of({ get: () => '123' }),
   };
 
   beforeEach(async () => {
@@ -36,7 +36,7 @@ describe('OrdersRequestReturnPage', () => {
         ConfirmationService,
         { provide: OrdersApiService, useValue: mockOrdersApi },
         { provide: ReturnsApiService, useValue: mockReturnsApi },
-        { provide: ActivatedRoute, useValue: mockActivatedRoute }
+        { provide: ActivatedRoute, useValue: mockActivatedRoute },
       ],
     }).compileComponents();
 

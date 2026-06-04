@@ -44,13 +44,13 @@ export class WalletTransactionsPage implements OnInit {
   loadTransactions(): void {
     this.loading = true;
     this.walletApi.getWallet(this.currentPage, 20).subscribe({
-      next: (res) => {
-        this.transactions = res.transactions.data.map((tx) => this.mapTransaction(tx));
+      next: res => {
+        this.transactions = res.transactions.data.map(tx => this.mapTransaction(tx));
         this.totalPages = res.transactions.meta.lastPage;
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: (err) => {
+      error: err => {
         this.loading = false;
         this.messageService.add({
           severity: 'error',

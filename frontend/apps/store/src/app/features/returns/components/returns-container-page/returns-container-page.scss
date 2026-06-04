@@ -58,7 +58,10 @@
   gap: 0.5rem;
 }
 
-.amount-label { font-size: 0.8125rem; color: var(--p-black-50); }
+.amount-label {
+  font-size: 0.8125rem;
+  color: var(--p-black-50);
+}
 
 .amount-value {
   font-size: 0.9375rem;

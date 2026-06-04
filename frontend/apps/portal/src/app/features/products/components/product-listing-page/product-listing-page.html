@@ -11,15 +11,13 @@
 }
 
 @if (!loading && product) {
-
   <!-- Top Section: Gallery + Product Info side by side -->
   <div class="topSection">
-
     <!-- Gallery Card: thumbnails on left, main image on right -->
     <div class="galleryCard">
       <div class="thumbnailStrip">
         @for (img of product.images ?? []; track img.id; let idx = $index) {
-          <div class="thumbnailWrapper" style="position: relative;">
+          <div class="thumbnailWrapper" style="position: relative">
             <img
               [src]="getImageUrl(img.imageUrl)"
               alt="Product image"
@@ -32,56 +30,85 @@
               [attr.aria-label]="'View image ' + (idx + 1)"
               onerror="this.src = 'https://placehold.co/60x60/e5e7eb/9ca3af?text=IMG'"
             />
-              @if (img.id === product.thumbnailImageId) {
-                <div class="p-1" style="position: absolute; top: 4px; right: 4px; background: rgba(255, 255, 255, 0.9); color: #eab308; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);">
-                  <i class="pi pi-star-fill"></i>
-                </div>
-              }
+            @if (img.id === product.thumbnailImageId) {
+              <div
+                class="p-1"
+                style="
+                  position: absolute;
+                  top: 4px;
+                  right: 4px;
+                  background: rgba(255, 255, 255, 0.9);
+                  color: #eab308;
+                  border-radius: 50%;
+                  width: 18px;
+                  height: 18px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  font-size: 10px;
+                  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+                "
+              >
+                <i class="pi pi-star-fill"></i>
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="thumbnail thumbnail--empty" pTooltip="No images" tooltipPosition="bottom">
+            <i class="pi pi-image text-gray-400 text-2xl"></i>
           </div>
         }
-        @empty {
-            <div class="thumbnail thumbnail--empty" pTooltip="No images" tooltipPosition="bottom">
-              <i class="pi pi-image text-gray-400 text-2xl"></i>
-            </div>
-          }
-          <!-- Add Image Block if < 8 -->
-          @if ((product.images?.length ?? 0) < 8 && authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
-            <div
-              class="thumbnail thumbnail--empty"
-              [class.thumbnail--loading]="imageUploading"
-              pTooltip="Upload Image"
-              tooltipPosition="bottom"
-              role="button"
-              tabindex="0"
-              (click)="triggerFileInput()"
-              (keydown.enter)="triggerFileInput()">
-              @if (imageUploading) {
-                <i class="pi pi-spin pi-spinner text-gray-400 text-xl"></i>
-              } @else {
-                <i class="pi pi-plus text-gray-400 text-xl"></i>
-              }
-            </div>
-          }
-        </div>
+        <!-- Add Image Block if < 8 -->
+        @if (
+          (product.images?.length ?? 0) < 8 &&
+          authService.hasPermission(PermissionAction.PRODUCT_UPDATE)
+        ) {
+          <div
+            class="thumbnail thumbnail--empty"
+            [class.thumbnail--loading]="imageUploading"
+            pTooltip="Upload Image"
+            tooltipPosition="bottom"
+            role="button"
+            tabindex="0"
+            (click)="triggerFileInput()"
+            (keydown.enter)="triggerFileInput()"
+          >
+            @if (imageUploading) {
+              <i class="pi pi-spin pi-spinner text-gray-400 text-xl"></i>
+            } @else {
+              <i class="pi pi-plus text-gray-400 text-xl"></i>
+            }
+          </div>
+        }
+      </div>
 
-        <!-- Hidden input for file selection -->
-        <input
-          #fileInput
-          type="file"
-          accept="image/png, image/jpeg, image/jpg"
-          style="display: none"
-          (change)="onFileSelected($event)">
+      <!-- Hidden input for file selection -->
+      <input
+        #fileInput
+        type="file"
+        accept="image/png, image/jpeg, image/jpg"
+        style="display: none"
+        (change)="onFileSelected($event)"
+      />
 
-      <div class="mainImageWrapper" style="position: relative;">
+      <div class="mainImageWrapper" style="position: relative">
         <img
-          [src]="product.images && product.images.length > 0 ? getImageUrl(product.images[selectedImageIndex]?.imageUrl) : ''"
+          [src]="
+            product.images && product.images.length > 0
+              ? getImageUrl(product.images[selectedImageIndex]?.imageUrl)
+              : ''
+          "
           alt="Main product image"
           class="mainImage"
           onerror="this.src = 'https://placehold.co/280x280/e5e7eb/9ca3af?text=IMG'"
         />
 
-        @if (product.images && product.images.length > 0 && product.images[selectedImageIndex].id !== product.thumbnailImageId) {
-          <div style="position: absolute; top: 12px; right: 12px; display: flex; gap: 0.5rem;">
+        @if (
+          product.images &&
+          product.images.length > 0 &&
+          product.images[selectedImageIndex].id !== product.thumbnailImageId
+        ) {
+          <div style="position: absolute; top: 12px; right: 12px; display: flex; gap: 0.5rem">
             @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
               <p-button
                 icon="pi pi-star"
@@ -91,7 +118,8 @@
                 tooltipPosition="left"
                 [loading]="settingDefaultImage"
                 [disabled]="imageDeleting"
-                (onClick)="setAsDefaultImage(product.images[selectedImageIndex].id)">
+                (onClick)="setAsDefaultImage(product.images[selectedImageIndex].id)"
+              >
               </p-button>
             }
             @if (authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
@@ -103,21 +131,23 @@
                 tooltipPosition="bottom"
                 [loading]="imageDeleting"
                 [disabled]="settingDefaultImage"
-                (onClick)="deleteSelectedImage(product.images[selectedImageIndex].id)">
+                (onClick)="deleteSelectedImage(product.images[selectedImageIndex].id)"
+              >
               </p-button>
             }
           </div>
         } @else if (product.images && product.images.length > 0) {
           <!-- We still want to show a delete button for the default image, but it can be disabled or handled differently. Let's show it but disable it for safety as per standard e-commerce flow. -->
           @if (authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
-            <div style="position: absolute; top: 12px; right: 12px;">
-               <p-button
+            <div style="position: absolute; top: 12px; right: 12px">
+              <p-button
                 icon="pi pi-trash"
                 [rounded]="true"
                 severity="danger"
                 pTooltip="Cannot delete default image"
                 tooltipPosition="bottom"
-                [disabled]="true">
+                [disabled]="true"
+              >
               </p-button>
             </div>
           }
@@ -127,7 +157,6 @@
 
     <!-- Right Column: Name + Description -->
     <div class="rightColumn">
-
       <!-- Product name card -->
       <div class="infoCard">
         <h2 class="productName">{{ product.name }}</h2>
@@ -204,9 +233,14 @@
           <div class="descriptionWrapper" [class.expanded]="isDescriptionExpanded">
             <div class="descriptionContainer">
               <div class="ql-snow">
-                <div #descContent class="ql-editor descriptionText"
-                     [innerHTML]="product.description || '<p class=\'text-gray-500\'>No description set. Click the pencil to add one.</p>'">
-                </div>
+                <div
+                  #descContent
+                  class="ql-editor descriptionText"
+                  [innerHTML]="
+                    product.description ||
+                    '<p class=\'text-gray-500\'>No description set. Click the pencil to add one.</p>'
+                  "
+                ></div>
               </div>
             </div>
             @if (needsExpansion) {
@@ -226,7 +260,6 @@
           }
         }
       </div>
-
     </div>
   </div>
 
@@ -235,7 +268,7 @@
     <div class="cardHeader">
       <h3 class="cardTitle">
         <i class="pi pi-tag"></i>
-         Variations and Pricing
+        Variations and Pricing
       </h3>
     </div>
 
@@ -258,9 +291,17 @@
             <div
               class="variantImgWrapper"
               [class.cursor-pointer]="authService.hasPermission(PermissionAction.PRODUCT_UPDATE)"
-              style="position: relative; display: inline-block;"
-              (click)="authService.hasPermission(PermissionAction.PRODUCT_UPDATE) ? openImageSelector(variant) : null"
-              (keydown.enter)="authService.hasPermission(PermissionAction.PRODUCT_UPDATE) ? openImageSelector(variant) : null"
+              style="position: relative; display: inline-block"
+              (click)="
+                authService.hasPermission(PermissionAction.PRODUCT_UPDATE)
+                  ? openImageSelector(variant)
+                  : null
+              "
+              (keydown.enter)="
+                authService.hasPermission(PermissionAction.PRODUCT_UPDATE)
+                  ? openImageSelector(variant)
+                  : null
+              "
               tabindex="0"
               role="button"
               pTooltip="Click to assign image"
@@ -271,10 +312,23 @@
                 [alt]="variant.sku"
                 class="variantImg"
                 onerror="this.src = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG'"
-                style="display: block;"
+                style="display: block"
               />
               @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
-                <div class="variantImgOverlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; border-radius: inherit;">
+                <div
+                  class="variantImgOverlay"
+                  style="
+                    position: absolute;
+                    inset: 0;
+                    background: rgba(0, 0, 0, 0.4);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    opacity: 0;
+                    transition: opacity 0.2s;
+                    border-radius: inherit;
+                  "
+                >
                   <i class="pi pi-pencil text-white text-sm"></i>
                 </div>
               }
@@ -282,7 +336,10 @@
           </td>
 
           <td class="skuCell">
-            <div class="flex items-center gap-2" style="display: flex; align-items: center; gap: 0.5rem;">
+            <div
+              class="flex items-center gap-2"
+              style="display: flex; align-items: center; gap: 0.5rem"
+            >
               {{ variant.sku }}
             </div>
           </td>
@@ -311,7 +368,9 @@
                   id="srpInput"
                 />
                 @if (isPriceInvalid) {
-                  <small class="p-error block mt-1" id="srpError">SRP must be greater than or equal to Sale Price.</small>
+                  <small class="p-error block mt-1" id="srpError"
+                    >SRP must be greater than or equal to Sale Price.</small
+                  >
                 }
               </div>
             } @else {
@@ -349,8 +408,10 @@
 
           <td>
             <p-tag
-              [value]="(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))"
-              [style]="getStatusStyle(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))"
+              [value]="variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive')"
+              [style]="
+                getStatusStyle(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))
+              "
             />
           </td>
 
@@ -424,62 +485,63 @@
   </div>
 
   <!-- Associated Variation Section -->
-<!--  <div class="pricingSection">-->
-<!--    <div class="cardHeader">-->
-<!--      <h3 class="cardTitle">-->
-<!--        <i class="pi pi-link"></i>-->
-<!--        Associated Product-->
-<!--      </h3>-->
-<!--      <p-button-->
-<!--        label="Change"-->
-<!--        icon="pi pi-pencil"-->
-<!--        [text]="true"-->
-<!--        size="small"-->
-<!--        (onClick)="onChangeAssociated()"-->
-<!--      />-->
-<!--    </div>-->
+  <!--  <div class="pricingSection">-->
+  <!--    <div class="cardHeader">-->
+  <!--      <h3 class="cardTitle">-->
+  <!--        <i class="pi pi-link"></i>-->
+  <!--        Associated Product-->
+  <!--      </h3>-->
+  <!--      <p-button-->
+  <!--        label="Change"-->
+  <!--        icon="pi pi-pencil"-->
+  <!--        [text]="true"-->
+  <!--        size="small"-->
+  <!--        (onClick)="onChangeAssociated()"-->
+  <!--      />-->
+  <!--    </div>-->
 
-<!--    @if (product.associatedVariation) {-->
-<!--      <div class="associatedRow">-->
-<!--        <img-->
-<!--          [src]="product.associatedVariation.image?.imageUrl"-->
-<!--          [alt]="product.associatedVariation.sku"-->
-<!--          class="associatedImg"-->
-<!--          onerror="this.src = 'https://placehold.co/56x56/e5e7eb/9ca3af?text=IMG'"-->
-<!--        />-->
-<!--        <div class="associatedInfo">-->
-<!--          <div class="associatedNameRow">-->
-<!--            <span class="associatedName">-->
-<!--              {{ product.associatedVariation.product?.name }}-->
-<!--            </span>-->
-<!--            <p-tag-->
-<!--              [value]="product.associatedVariation.isAvailable ? 'Active' : 'Inactive'"-->
-<!--              [style]="getStatusStyle(product.associatedVariation.isAvailable ? 'Active' : 'Inactive')"-->
-<!--            />-->
-<!--          </div>-->
-<!--          <span class="associatedSku">{{ product.associatedVariation.sku }}</span>-->
-<!--          @for (av of product.associatedVariation.attributeValues ?? []; track av.id) {-->
-<!--            <span class="attrChip">{{ av.value }}</span>-->
-<!--          }-->
-<!--          <span class="associatedPrice">{{ formatPrice(product.associatedVariation.price) }}</span>-->
-<!--        </div>-->
-<!--      </div>-->
-<!--    } @else {-->
-<!--      <div class="emptyAssociated">-->
-<!--        <i class="pi pi-link"></i>-->
-<!--        <p>No associated product linked yet.</p>-->
-<!--      </div>-->
-<!--    }-->
-<!--  </div>-->
+  <!--    @if (product.associatedVariation) {-->
+  <!--      <div class="associatedRow">-->
+  <!--        <img-->
+  <!--          [src]="product.associatedVariation.image?.imageUrl"-->
+  <!--          [alt]="product.associatedVariation.sku"-->
+  <!--          class="associatedImg"-->
+  <!--          onerror="this.src = 'https://placehold.co/56x56/e5e7eb/9ca3af?text=IMG'"-->
+  <!--        />-->
+  <!--        <div class="associatedInfo">-->
+  <!--          <div class="associatedNameRow">-->
+  <!--            <span class="associatedName">-->
+  <!--              {{ product.associatedVariation.product?.name }}-->
+  <!--            </span>-->
+  <!--            <p-tag-->
+  <!--              [value]="product.associatedVariation.isAvailable ? 'Active' : 'Inactive'"-->
+  <!--              [style]="getStatusStyle(product.associatedVariation.isAvailable ? 'Active' : 'Inactive')"-->
+  <!--            />-->
+  <!--          </div>-->
+  <!--          <span class="associatedSku">{{ product.associatedVariation.sku }}</span>-->
+  <!--          @for (av of product.associatedVariation.attributeValues ?? []; track av.id) {-->
+  <!--            <span class="attrChip">{{ av.value }}</span>-->
+  <!--          }-->
+  <!--          <span class="associatedPrice">{{ formatPrice(product.associatedVariation.price) }}</span>-->
+  <!--        </div>-->
+  <!--      </div>-->
+  <!--    } @else {-->
+  <!--      <div class="emptyAssociated">-->
+  <!--        <i class="pi pi-link"></i>-->
+  <!--        <p>No associated product linked yet.</p>-->
+  <!--      </div>-->
+  <!--    }-->
+  <!--  </div>-->
 
   <!-- Purchase Constraints Section -->
-  <div class="pricingSection" style="margin-top: 1.5rem;">
+  <div class="pricingSection" style="margin-top: 1.5rem">
     <div class="cardHeader">
       <div style="display: flex; flex-direction: column; align-items: flex-start">
-        <h3 class="cardTitle">
-          <i class="pi pi-sliders-h"></i> Purchase Constraints
-        </h3>
-        <span class="sectionSubhead" style="font-size: 0.85rem; color: #6b7280; font-weight: 400; margin-top: 0.25rem;">
+        <h3 class="cardTitle"><i class="pi pi-sliders-h"></i> Purchase Constraints</h3>
+        <span
+          class="sectionSubhead"
+          style="font-size: 0.85rem; color: #6b7280; font-weight: 400; margin-top: 0.25rem"
+        >
           Configure the purchase increment for this product
         </span>
       </div>
@@ -495,11 +557,29 @@
       }
     </div>
 
-    <div class="sectionBody" style="padding: 1.5rem; border: 1px solid #e5e7eb; border-radius: 8px; background-color: white;">
+    <div
+      class="sectionBody"
+      style="
+        padding: 1.5rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background-color: white;
+      "
+    >
       @if (isEditingIncrement) {
-        <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <div style="display: flex; flex-direction: column; gap: 1rem">
           <div>
-            <label for="incrementInput" style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem;">Purchase Increment</label>
+            <label
+              for="incrementInput"
+              style="
+                display: block;
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: #374151;
+                margin-bottom: 0.5rem;
+              "
+              >Purchase Increment</label
+            >
             <p-inputnumber
               inputId="incrementInput"
               [(ngModel)]="incrementDraft"
@@ -507,19 +587,24 @@
               [showButtons]="true"
               placeholder="e.g. 1"
             />
-            <p style="font-size: 0.8rem; color: #6b7280; margin-top: 0.35rem;">
-              Customers can only buy this product in multiples of this value (e.g. 5 → must buy 5, 10, 15…).
+            <p style="font-size: 0.8rem; color: #6b7280; margin-top: 0.35rem">
+              Customers can only buy this product in multiples of this value (e.g. 5 → must buy 5,
+              10, 15…).
             </p>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <p-checkbox [(ngModel)]="applyToCategoryAndProducts" [binary]="true" inputId="applyMassInc" />
-            <label for="applyMassInc" style="font-size: 0.875rem; color: #374151; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 0.5rem">
+            <p-checkbox
+              [(ngModel)]="applyToCategoryAndProducts"
+              [binary]="true"
+              inputId="applyMassInc"
+            />
+            <label for="applyMassInc" style="font-size: 0.875rem; color: #374151; cursor: pointer">
               Apply this increment to all products in the same category
             </label>
           </div>
 
-          <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+          <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem">
             <p-button
               label="Cancel"
               severity="secondary"
@@ -537,23 +622,27 @@
           </div>
         </div>
       } @else {
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <i class="pi pi-arrows-v" style="color: #6b7280;"></i>
-          <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">Purchase Increment:</span>
-          <span style="font-size: 1rem; color: #111827; font-weight: 600;">{{ product.increment ?? 1 }}</span>
+        <div style="display: flex; align-items: center; gap: 0.75rem">
+          <i class="pi pi-arrows-v" style="color: #6b7280"></i>
+          <span style="font-size: 0.875rem; font-weight: 500; color: #374151"
+            >Purchase Increment:</span
+          >
+          <span style="font-size: 1rem; color: #111827; font-weight: 600">{{
+            product.increment ?? 1
+          }}</span>
         </div>
       }
     </div>
   </div>
 
   <!-- Return Policy -->
-  <div class="pricingSection" style="margin-top: 1.5rem;">
+  <div class="pricingSection" style="margin-top: 1.5rem">
     <div class="cardHeader">
       <div style="display: flex; flex-direction: column; align-items: flex-start">
-        <h3 class="cardTitle">
-          <i class="pi pi-refresh"></i> Return Policy
-        </h3>
-        <span class="sectionSubhead" style="font-size: 0.85rem; color: #6b7280; font-weight: 400; margin-top: 0.25rem;"
+        <h3 class="cardTitle"><i class="pi pi-refresh"></i> Return Policy</h3>
+        <span
+          class="sectionSubhead"
+          style="font-size: 0.85rem; color: #6b7280; font-weight: 400; margin-top: 0.25rem"
           >Set a specific return policy for this product</span
         >
       </div>
@@ -580,14 +669,36 @@
       </div>
     </div>
 
-    <div class="sectionBody returnPolicyBody" style="padding: 1.5rem; border: 1px solid #e5e7eb; border-radius: 8px; background-color: white;">
+    <div
+      class="sectionBody returnPolicyBody"
+      style="
+        padding: 1.5rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background-color: white;
+      "
+    >
       @if (returnPolicyMode === 'view') {
-        <div class="selectedPolicyInput card mb-3" style="padding: 1rem; border: 1px solid #e5e7eb; border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
-          <div style="flex: 1;">
-            <span style="font-size: 1rem; color: #111827;">{{ product.returnPolicy?.name || 'No policy assigned' }}</span>
+        <div
+          class="selectedPolicyInput card mb-3"
+          style="
+            padding: 1rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <div style="flex: 1">
+            <span style="font-size: 1rem; color: #111827">{{
+              product.returnPolicy?.name || 'No policy assigned'
+            }}</span>
           </div>
-          @if (product.returnPolicy && authService.hasPermission(PermissionAction.RETURN_POLICY_MANAGE)) {
-            <div style="display: flex; gap: 0.5rem;">
+          @if (
+            product.returnPolicy && authService.hasPermission(PermissionAction.RETURN_POLICY_MANAGE)
+          ) {
+            <div style="display: flex; gap: 0.5rem">
               <p-menu #policyMenu [model]="returnPolicyMenu" [popup]="true" appendTo="body" />
               <p-button
                 icon="pi pi-ellipsis-v"
@@ -608,16 +719,42 @@
               </ng-template>
             </p-editor>
           } @else {
-            <div style="padding: 2rem; text-align: center; color: #6b7280; border: 1px dashed #d1d5db; border-radius: 6px;">
+            <div
+              style="
+                padding: 2rem;
+                text-align: center;
+                color: #6b7280;
+                border: 1px dashed #d1d5db;
+                border-radius: 6px;
+              "
+            >
               No return policy assigned. Please select or create one.
             </div>
           }
         </div>
       } @else {
         <!-- Create / Edit Mode -->
-        <div class="editPolicyCard" style="border: 1px solid #e5e7eb; border-radius: 6px; padding: 1rem; background-color: #f9fafb;">
-          <div style="margin-bottom: 1rem;">
-            <label for="draftPolicyName" style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem">Policy Name</label>
+        <div
+          class="editPolicyCard"
+          style="
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 1rem;
+            background-color: #f9fafb;
+          "
+        >
+          <div style="margin-bottom: 1rem">
+            <label
+              for="draftPolicyName"
+              style="
+                display: block;
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: #374151;
+                margin-bottom: 0.5rem;
+              "
+              >Policy Name</label
+            >
             <input
               id="draftPolicyName"
               pInputText
@@ -627,12 +764,22 @@
             />
           </div>
 
-          <div class="editorContainer" style="margin-bottom: 1rem;">
-            <p style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.5rem">Policy Content</p>
+          <div class="editorContainer" style="margin-bottom: 1rem">
+            <p
+              style="
+                display: block;
+                font-size: 0.875rem;
+                font-weight: 500;
+                color: #374151;
+                margin-bottom: 0.5rem;
+              "
+            >
+              Policy Content
+            </p>
             <p-editor [(ngModel)]="draftPolicyContent" [style]="{ height: '250px' }"></p-editor>
           </div>
 
-          <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+          <div style="display: flex; justify-content: flex-end; gap: 0.5rem">
             <p-button
               label="Cancel"
               severity="secondary"
@@ -668,16 +815,34 @@
   [modal]="true"
   [style]="{ width: '50vw', minWidth: '400px' }"
   [draggable]="false"
-  [resizable]="false">
-
+  [resizable]="false"
+>
   <div class="flex flex-col gap-4">
     @if (product && product.images && product.images.length > 0) {
-      <div class="grid grid-cols-4 gap-4" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 1rem;">
+      <div
+        class="grid grid-cols-4 gap-4"
+        style="
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+          gap: 1rem;
+        "
+      >
         @for (img of product.images; track img.id) {
           <div
             class="cursor-pointer overflow-hidden rounded border-2 border-transparent hover:border-primary transition-colors"
-            style="aspect-ratio: 1; border-radius: 6px; overflow: hidden; border: 2px solid transparent; cursor: pointer;"
-            [style.borderColor]="selectedVariantForImage?.imageId === img.id || selectedVariantForImage?.image?.id === img.id ? 'var(--p-primary-color)' : 'transparent'"
+            style="
+              aspect-ratio: 1;
+              border-radius: 6px;
+              overflow: hidden;
+              border: 2px solid transparent;
+              cursor: pointer;
+            "
+            [style.borderColor]="
+              selectedVariantForImage?.imageId === img.id ||
+              selectedVariantForImage?.image?.id === img.id
+                ? 'var(--p-primary-color)'
+                : 'transparent'
+            "
             (click)="assignImageToVariant(img.id)"
             role="button"
             (keydown.enter)="assignImageToVariant(img.id)"
@@ -687,7 +852,7 @@
               [src]="getImageUrl(img.imageUrl)"
               alt="Product Image"
               class="w-full h-full object-cover"
-              style="width: 100%; height: 100%; object-fit: cover;"
+              style="width: 100%; height: 100%; object-fit: cover"
               onerror="this.src = 'https://placehold.co/100x100/e5e7eb/9ca3af?text=IMG'"
             />
           </div>
@@ -699,27 +864,26 @@
       </div>
     }
 
-    <div class="flex justify-end gap-2 mt-4" style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem;">
+    <div
+      class="flex justify-end gap-2 mt-4"
+      style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem"
+    >
       @if (selectedVariantForImage?.imageId || selectedVariantForImage?.image) {
         <p-button
           label="Remove Assignment"
           severity="danger"
           [text]="true"
           [loading]="settingVariationImage"
-          (onClick)="removeImageFromVariant()">
+          (onClick)="removeImageFromVariant()"
+        >
         </p-button>
       }
-      <p-button
-        label="Close"
-        severity="secondary"
-        (onClick)="closeImageSelector()">
-      </p-button>
+      <p-button label="Close" severity="secondary" (onClick)="closeImageSelector()"> </p-button>
     </div>
   </div>
 </p-dialog>
 
 <!-- Confirmation Dialog -->
-
 
 <app-return-policy-list-modal
   [(visible)]="showReturnPolicyDialog"

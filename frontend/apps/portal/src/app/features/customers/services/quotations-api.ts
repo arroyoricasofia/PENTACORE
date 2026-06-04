@@ -36,12 +36,22 @@ export class QuotationsApiService {
 
   // Quotation Items (nested resource)
 
-  addItem(quotationId: string, dto: QuotationItemCreateRequest): Observable<{ data: QuotationItem }> {
+  addItem(
+    quotationId: string,
+    dto: QuotationItemCreateRequest
+  ): Observable<{ data: QuotationItem }> {
     return this.http.post<{ data: QuotationItem }>(`${this.base}/${quotationId}/items`, dto);
   }
 
-  updateItem(quotationId: string, itemId: number, dto: QuotationItemUpdateRequest): Observable<{ data: QuotationItem }> {
-    return this.http.patch<{ data: QuotationItem }>(`${this.base}/${quotationId}/items/${itemId}`, dto);
+  updateItem(
+    quotationId: string,
+    itemId: number,
+    dto: QuotationItemUpdateRequest
+  ): Observable<{ data: QuotationItem }> {
+    return this.http.patch<{ data: QuotationItem }>(
+      `${this.base}/${quotationId}/items/${itemId}`,
+      dto
+    );
   }
 
   deleteItem(quotationId: string, itemId: number): Observable<void> {

@@ -39,11 +39,15 @@
           </div>
           <div class="profile-field">
             <span class="field-label">Role</span>
-            <span class="field-value">{{ authService.currentUser()?.roles?.[0]?.roleName || 'N/A' }}</span>
+            <span class="field-value">{{
+              authService.currentUser()?.roles?.[0]?.roleName || 'N/A'
+            }}</span>
           </div>
           <div class="profile-field">
             <span class="field-label">Member Since</span>
-            <span class="field-value">{{ authService.currentUser()?.createdAt | date: 'MMMM dd, yyyy' }}</span>
+            <span class="field-value">{{
+              authService.currentUser()?.createdAt | date: 'MMMM dd, yyyy'
+            }}</span>
           </div>
         </div>
       }
@@ -158,15 +162,24 @@
           <div class="twofa-status-row">
             <div class="twofa-status-info">
               <span class="twofa-label">Two-Factor Authentication</span>
-              <span class="twofa-status-badge" [class.enabled]="authService.currentUser()?.isTwoFactorEnabled">
+              <span
+                class="twofa-status-badge"
+                [class.enabled]="authService.currentUser()?.isTwoFactorEnabled"
+              >
                 {{ authService.currentUser()?.isTwoFactorEnabled ? 'Enabled' : 'Disabled' }}
               </span>
               <p class="twofa-description">
-                Add an extra layer of security to your account by requiring a code from your authenticator app when signing in.
+                Add an extra layer of security to your account by requiring a code from your
+                authenticator app when signing in.
               </p>
             </div>
             @if (!authService.currentUser()?.isTwoFactorEnabled) {
-              <p-button label="Enable 2FA" severity="primary" (click)="onBeginSetup()" [loading]="twoFaLoading() && twoFaStep() === 'idle'" />
+              <p-button
+                label="Enable 2FA"
+                severity="primary"
+                (click)="onBeginSetup()"
+                [loading]="twoFaLoading() && twoFaStep() === 'idle'"
+              />
             } @else if (twoFaStep() === 'idle') {
               <p-button label="Disable 2FA" severity="danger" (click)="onShowDisable()" />
             }
@@ -180,7 +193,8 @@
           @if (twoFaStep() === 'setup-qr' && twoFaQrCode()) {
             <div class="twofa-setup-panel">
               <p class="setup-instruction">
-                <strong>Step 1:</strong> Scan this QR code with your authenticator app (e.g. Google Authenticator, Authy).
+                <strong>Step 1:</strong> Scan this QR code with your authenticator app (e.g. Google
+                Authenticator, Authy).
               </p>
               <div class="qr-wrapper">
                 <img [src]="twoFaQrCode()!" alt="2FA QR Code" class="qr-image" />
@@ -201,10 +215,21 @@
                   aria-label="Setup verification code"
                   aria-describedby="setup-error"
                 />
-                <p-button label="Confirm" severity="primary" (click)="onConfirmSetup()" [loading]="twoFaLoading()" />
+                <p-button
+                  label="Confirm"
+                  severity="primary"
+                  (click)="onConfirmSetup()"
+                  [loading]="twoFaLoading()"
+                />
               </div>
               @if (setupCodeControl.touched && setupCodeControl.hasError('required')) {
-                <p-message id="setup-error" severity="error" size="small" variant="simple" text="Code is required" />
+                <p-message
+                  id="setup-error"
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Code is required"
+                />
               }
             </div>
           }
@@ -212,26 +237,40 @@
           <!-- Step 2: Show recovery codes -->
           @if (twoFaStep() === 'recovery-codes') {
             <div class="twofa-setup-panel">
-              <p-message severity="success" size="small" variant="simple" text="Two-factor authentication has been enabled!" />
+              <p-message
+                severity="success"
+                size="small"
+                variant="simple"
+                text="Two-factor authentication has been enabled!"
+              />
               <div class="recovery-codes-warning">
                 <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
                 <p>
-                  <strong>Save these recovery codes now.</strong> They will not be shown again. Each code can only be used once if you lose access to your authenticator app.
+                  <strong>Save these recovery codes now.</strong> They will not be shown again. Each
+                  code can only be used once if you lose access to your authenticator app.
                 </p>
               </div>
               <ul class="recovery-codes-list" aria-label="Recovery codes">
                 @for (code of twoFaRecoveryCodes(); track code) {
-                  <li><code>{{ code }}</code></li>
+                  <li>
+                    <code>{{ code }}</code>
+                  </li>
                 }
               </ul>
-              <p-button label="Done, I've saved my codes" severity="primary" (click)="onSetupDone()" />
+              <p-button
+                label="Done, I've saved my codes"
+                severity="primary"
+                (click)="onSetupDone()"
+              />
             </div>
           }
 
           <!-- Disable flow -->
           @if (twoFaStep() === 'disable') {
             <div class="twofa-setup-panel">
-              <p class="setup-instruction">Enter the 6-digit code from your authenticator app to confirm disabling 2FA.</p>
+              <p class="setup-instruction">
+                Enter the 6-digit code from your authenticator app to confirm disabling 2FA.
+              </p>
               <div class="twofa-confirm-row">
                 <input
                   id="disable-code"
@@ -245,11 +284,22 @@
                   aria-label="Disable verification code"
                   aria-describedby="disable-error"
                 />
-                <p-button label="Confirm Disable" severity="danger" (click)="onConfirmDisable()" [loading]="twoFaLoading()" />
+                <p-button
+                  label="Confirm Disable"
+                  severity="danger"
+                  (click)="onConfirmDisable()"
+                  [loading]="twoFaLoading()"
+                />
                 <p-button label="Cancel" severity="secondary" (click)="twoFaStep.set('idle')" />
               </div>
               @if (disableCodeControl.touched && disableCodeControl.hasError('required')) {
-                <p-message id="disable-error" severity="error" size="small" variant="simple" text="Code is required" />
+                <p-message
+                  id="disable-error"
+                  severity="error"
+                  size="small"
+                  variant="simple"
+                  text="Code is required"
+                />
               }
             </div>
           }
@@ -258,4 +308,3 @@
     </div>
   </div>
 </div>
-

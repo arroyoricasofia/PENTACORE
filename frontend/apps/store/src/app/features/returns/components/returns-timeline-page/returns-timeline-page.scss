@@ -7,38 +7,81 @@
   padding: 2rem 1.5rem 0.5rem;
 }
 
-.timeline-step { display: flex; gap: 1.25rem; }
+.timeline-step {
+  display: flex;
+  gap: 1.25rem;
+}
 
 .step-left {
-  display: flex; flex-direction: column; align-items: center; flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .step-icon {
-  width: 52px; height: 52px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0; z-index: 1;
-  .pi { font-size: 1.25rem; }
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 1;
+  .pi {
+    font-size: 1.25rem;
+  }
 
-  &.completed, &.active { background: var(--p-blue-600); color: var(--p-white-50); border: 2px solid var(--p-blue-600); }
-  &.pending { background: var(--p-blue-50); color: var(--p-blue-400); border: 2px solid var(--p-blue-100); }
+  &.completed,
+  &.active {
+    background: var(--p-blue-600);
+    color: var(--p-white-50);
+    border: 2px solid var(--p-blue-600);
+  }
+  &.pending {
+    background: var(--p-blue-50);
+    color: var(--p-blue-400);
+    border: 2px solid var(--p-blue-100);
+  }
 }
 
 .step-connector {
-  width: 2px; flex: 1; min-height: 32px; margin: 2px 0;
-  &.completed { background: var(--p-blue-600); }
-  &.active, &.pending { background: var(--p-blue-100); }
+  width: 2px;
+  flex: 1;
+  min-height: 32px;
+  margin: 2px 0;
+  &.completed {
+    background: var(--p-blue-600);
+  }
+  &.active,
+  &.pending {
+    background: var(--p-blue-100);
+  }
 }
 
 .step-content {
-  display: flex; flex-direction: column; gap: 0.15rem; padding: 0.9rem 0 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.9rem 0 1.5rem;
 }
 
 .step-label {
-  font-size: 0.9375rem; font-weight: 700;
-  &.completed, &.active { color: var(--p-black-50); }
-  &.pending { color: var(--p-blue-400); }
+  font-size: 0.9375rem;
+  font-weight: 700;
+  &.completed,
+  &.active {
+    color: var(--p-black-50);
+  }
+  &.pending {
+    color: var(--p-blue-400);
+  }
 }
 
-.step-sub { font-size: 0.8125rem; color: var(--p-blue-400); }
+.step-sub {
+  font-size: 0.8125rem;
+  color: var(--p-blue-400);
+}
 
 @media (max-width: 640px) {
   .timeline {

@@ -29,7 +29,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
 
   ngOnInit() {
     this.titleService.setTitle('Order Transaction History');
-    this.route.params.subscribe((params) => {
+    this.route.params.subscribe(params => {
       const orderId = params['order_id'];
       if (orderId) {
         this.fetchOrderDetails(orderId);
@@ -40,7 +40,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
   fetchOrderDetails(id: string) {
     this.loading = true;
     this.ordersApi.getOrder(id).subscribe({
-      next: (order) => {
+      next: order => {
         this.order = order;
         this.loading = false;
         this.cdr.markForCheck();
@@ -81,62 +81,64 @@ export class OrdersTransactionHistoryPage implements OnInit {
 
   getTimeline() {
     if (!this.order) return [];
-    
+
     const timeline = [];
-    
+
     // Order Placed
     timeline.push({
       label: 'Order Placed',
-      date: this.formatTimelineDate(this.order.createdAt)
+      date: this.formatTimelineDate(this.order.createdAt),
     });
 
     // Payment Completed
     if (this.order.paymentApprovals?.length) {
-        const payment = this.order.paymentApprovals.find(p => p.status === 'APPROVED');
-        if (payment) {
-            timeline.push({
-                label: 'Payment Completed',
-                date: this.formatTimelineDate(payment.createdAt)
-            });
-        }
+      const payment = this.order.paymentApprovals.find(p => p.status === 'APPROVED');
+      if (payment) {
+        timeline.push({
+          label: 'Payment Completed',
+          date: this.formatTimelineDate(payment.createdAt),
+        });
+      }
     } else {
-        // Fallback or mock if no approvals yet but status is beyond pending
-        if (this.order.status !== CustomerOrderStatus.PENDING) {
-            timeline.push({
-                label: 'Payment Completed',
-                date: this.formatTimelineDate(this.order.createdAt)
-            });
-        }
+      // Fallback or mock if no approvals yet but status is beyond pending
+      if (this.order.status !== CustomerOrderStatus.PENDING) {
+        timeline.push({
+          label: 'Payment Completed',
+          date: this.formatTimelineDate(this.order.createdAt),
+        });
+      }
     }
 
     // Order Delivered
-    const delivered = this.order.statusHistory?.find(h => h.status === CustomerOrderStatus.DELIVERED);
+    const delivered = this.order.statusHistory?.find(
+      h => h.status === CustomerOrderStatus.DELIVERED
+    );
     if (delivered) {
-        timeline.push({
-            label: 'Order Delivered',
-            date: this.formatTimelineDate(delivered.createdAt)
-        });
+      timeline.push({
+        label: 'Order Delivered',
+        date: this.formatTimelineDate(delivered.createdAt),
+      });
     }
 
     // Mocking refund steps if status is RETURNED or if there are refund requests (not fully available in DTO yet)
     // Based on image: Partial Refund Request Submitted, Partial Refund Request Accepted, Item Returned, Item Refunded
     if (this.order.status === CustomerOrderStatus.RETURNED) {
-         timeline.push({
-            label: 'Partial Refund Request Submitted',
-            date: this.formatTimelineDate(this.order.updatedAt)
-        });
-        timeline.push({
-            label: 'Partial Refund Request Accepted',
-            date: this.formatTimelineDate(this.order.updatedAt)
-        });
-        timeline.push({
-            label: 'Item Returned',
-            date: this.formatTimelineDate(this.order.updatedAt)
-        });
-        timeline.push({
-            label: 'Item Refunded',
-            date: this.formatTimelineDate(this.order.updatedAt)
-        });
+      timeline.push({
+        label: 'Partial Refund Request Submitted',
+        date: this.formatTimelineDate(this.order.updatedAt),
+      });
+      timeline.push({
+        label: 'Partial Refund Request Accepted',
+        date: this.formatTimelineDate(this.order.updatedAt),
+      });
+      timeline.push({
+        label: 'Item Returned',
+        date: this.formatTimelineDate(this.order.updatedAt),
+      });
+      timeline.push({
+        label: 'Item Refunded',
+        date: this.formatTimelineDate(this.order.updatedAt),
+      });
     }
 
     return timeline;
@@ -144,7 +146,10 @@ export class OrdersTransactionHistoryPage implements OnInit {
 
   get totalRefunded(): number {
     // Check if the order has been refunded (completed return)
-    if (this.order?.status === CustomerOrderStatus.RETURNED || this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED) {
+    if (
+      this.order?.status === CustomerOrderStatus.RETURNED ||
+      this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED
+    ) {
       // Mocking for now
       return 9750;
     }
@@ -156,13 +161,13 @@ export class OrdersTransactionHistoryPage implements OnInit {
     return this.order.items.reduce((acc, item) => {
       const priceVal = item.variation?.price ?? item.unitPrice ?? '0';
       const price = typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal;
-      return acc + (price * item.quantity);
+      return acc + price * item.quantity;
     }, 0);
   }
 
   calculatePrice(item: NonNullable<CustomerOrder['items']>[number]): number {
     const priceVal = item.variation?.price ?? item.unitPrice ?? 0;
-    return typeof priceVal === 'string' ? parseFloat(priceVal) : (priceVal || 0);
+    return typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal || 0;
   }
 
   calculateSubtotal(item: NonNullable<CustomerOrder['items']>[number]): number {
@@ -181,11 +186,14 @@ export class OrdersTransactionHistoryPage implements OnInit {
   }
 
   get isRefunded(): boolean {
-    return this.order?.status === CustomerOrderStatus.RETURNED || this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED;
+    return (
+      this.order?.status === CustomerOrderStatus.RETURNED ||
+      this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED
+    );
   }
 
   get hasRefundInfo(): boolean {
-      return this.isInRefundProcess || this.isRefunded;
+    return this.isInRefundProcess || this.isRefunded;
   }
 
   get refundType(): string {
@@ -194,7 +202,11 @@ export class OrdersTransactionHistoryPage implements OnInit {
 
   get refundStatus(): string {
     if (this.order?.status === CustomerOrderStatus.FOR_RETURN) return 'In Progress';
-    if (this.order?.status === CustomerOrderStatus.RETURNED || this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED) return 'Completed';
+    if (
+      this.order?.status === CustomerOrderStatus.RETURNED ||
+      this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED
+    )
+      return 'Completed';
     return 'N/A';
   }
 
@@ -202,7 +214,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
     // If the API provides a non-zero totalAmount, use it
     const apiTotal = this.order?.totalAmount ? parseFloat(String(this.order.totalAmount)) : 0;
     if (apiTotal > 0) return apiTotal;
-    
+
     // Otherwise calculate it: subtotal + shipping
     return this.subtotalAmount + this.deliveryCharge;
   }
@@ -213,11 +225,11 @@ export class OrdersTransactionHistoryPage implements OnInit {
 
   get subtotalAmount(): number {
     if (!this.order?.items || !Array.isArray(this.order.items)) return 0;
-    
+
     return this.order.items.reduce((acc, item) => {
       const priceVal = item.variation?.price ?? item.unitPrice ?? '0';
-      const price = typeof priceVal === 'string' ? parseFloat(priceVal) : (priceVal || 0);
-      return acc + (price * (item.quantity || 0));
+      const price = typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal || 0;
+      return acc + price * (item.quantity || 0);
     }, 0);
   }
 

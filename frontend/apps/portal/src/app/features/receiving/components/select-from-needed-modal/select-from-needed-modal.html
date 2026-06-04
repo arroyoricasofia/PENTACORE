@@ -91,20 +91,22 @@
           @for (item of filteredItems; track item.id) {
             <tr class="tableRow" [ngClass]="getRowClass(item.status)">
               <td class="checkCol">
-                <p-checkbox [(ngModel)]="item.selected" [binary]="true" (onChange)="onItemSelect()" />
+                <p-checkbox
+                  [(ngModel)]="item.selected"
+                  [binary]="true"
+                  (onChange)="onItemSelect()"
+                />
               </td>
               <td class="colProduct">
                 <p class="itemName">{{ item.productName }}</p>
                 <p class="itemVariant">{{ item.variant }}</p>
                 <p class="itemSku">{{ item.sku }}</p>
               </td>
-              <td class="colAlert">{{ item.alertLevel }} units</td>
+              <td class="colAlert">{{ item.alertLevel }} {{ item.unit }}</td>
               <td class="colStock">{{ getDisplayStock(item) }}</td>
               <td class="colOrder">
                 @if (item.orderAmount) {
-                  <span class="orderAmountCritical">
-                    {{ item.orderAmount }} units
-                  </span>
+                  <span class="orderAmountCritical"> {{ item.orderAmount }} {{ item.unit }} </span>
                 } @else {
                   <span class="noAmount">–</span>
                 }
@@ -136,9 +138,7 @@
   }
 
   @if (isLoadingMore) {
-    <div class="loadMoreHint" aria-live="polite">
-      Loading more needed items...
-    </div>
+    <div class="loadMoreHint" aria-live="polite">Loading more needed items...</div>
   }
 
   <!-- Footer -->

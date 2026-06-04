@@ -13,132 +13,303 @@
     <div class="login-card">
       <div class="card-header">
         <i class="pi pi-box" style="font-size: 1.2rem; color: #0d47a1; margin-right: 0.5rem"></i>
-        <span>Welcome to PentaCore</span>
+        <span>Welcome to Pentacore</span>
       </div>
 
       <div class="form-stack">
         <div class="input-wrapper">
-          <form [formGroup]="form" (ngSubmit)="onRegister()">
-            <div class="name-column">
-              <div class="loginField">
-                <label for="firstName">First Name</label>
-                <input
-                  id="firstName"
-                  pInputText
-                  formControlName="firstName"
-                  type="text"
-                  class="w-full"
-                  [class.ng-invalid]="firstNameControl.invalid && firstNameControl.touched"
-                />
-                @if (firstNameControl.touched && firstNameControl.hasError('required')) {
-                  <p-message severity="error" size="small" variant="simple" content="First Name is required" />
-                } @else if (firstNameControl.touched && firstNameControl.hasError('minlength')) {
-                  <p-message severity="error" size="small" variant="simple" content="First Name must be at least 2 characters" />
-                } @else if (firstNameControl.touched && firstNameControl.hasError('pattern')) {
-                  <p-message severity="error" size="small" variant="simple" content="First Name can only contain letters" />
-                }
+          <form [formGroup]="form" (ngSubmit)="step() === 1 ? goNextStep() : onRegister()">
+            @if (step() === 1) {
+              <div class="name-column">
+                <div class="loginField">
+                  <label for="firstName">First Name</label>
+                  <input
+                    id="firstName"
+                    pInputText
+                    formControlName="firstName"
+                    type="text"
+                    class="w-full"
+                    [class.ng-invalid]="firstNameControl.invalid && firstNameControl.touched"
+                  />
+                  @if (firstNameControl.touched && firstNameControl.hasError('required')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      content="First Name is required"
+                    />
+                  } @else if (firstNameControl.touched && firstNameControl.hasError('minlength')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      content="First Name must be at least 2 characters"
+                    />
+                  } @else if (firstNameControl.touched && firstNameControl.hasError('pattern')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      content="First Name can only contain letters"
+                    />
+                  }
+                </div>
+
+                <div class="loginField">
+                  <label for="lastName">Last Name</label>
+                  <input
+                    id="lastName"
+                    pInputText
+                    formControlName="lastName"
+                    type="text"
+                    class="w-full"
+                    [class.ng-invalid]="lastNameControl.invalid && lastNameControl.touched"
+                  />
+                  @if (lastNameControl.touched && lastNameControl.hasError('required')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      content="Last Name is required"
+                    />
+                  } @else if (lastNameControl.touched && lastNameControl.hasError('minlength')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      content="Last Name must be at least 2 characters"
+                    />
+                  } @else if (lastNameControl.touched && lastNameControl.hasError('pattern')) {
+                    <p-message
+                      severity="error"
+                      size="small"
+                      variant="simple"
+                      content="Last Name can only contain letters"
+                    />
+                  }
+                </div>
               </div>
 
               <div class="loginField">
-                <label for="lastName">Last Name</label>
+                <label for="email">Email</label>
                 <input
-                  id="lastName"
+                  id="email"
                   pInputText
-                  formControlName="lastName"
-                  type="text"
+                  formControlName="email"
+                  type="email"
                   class="w-full"
-                  [class.ng-invalid]="lastNameControl.invalid && lastNameControl.touched"
+                  [class.ng-invalid]="emailControl.invalid && emailControl.touched"
                 />
-                @if (lastNameControl.touched && lastNameControl.hasError('required')) {
-                  <p-message severity="error" size="small" variant="simple" content="Last Name is required" />
-                } @else if (lastNameControl.touched && lastNameControl.hasError('minlength')) {
-                  <p-message severity="error" size="small" variant="simple" content="Last Name must be at least 2 characters" />
-                } @else if (lastNameControl.touched && lastNameControl.hasError('pattern')) {
-                  <p-message severity="error" size="small" variant="simple" content="Last Name can only contain letters" />
+                @if (emailControl.touched && emailControl.hasError('required')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    content="Email is required"
+                  />
+                } @else if (emailControl.touched && emailControl.hasError('email')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    content="Enter a valid email address"
+                  />
                 }
               </div>
-            </div>
 
-            <div class="loginField">
-              <label for="email">Email</label>
-              <input
-                id="email"
-                pInputText
-                formControlName="email"
-                type="email"
-                class="w-full"
-                [class.ng-invalid]="emailControl.invalid && emailControl.touched"
-              />
-              @if (emailControl.touched && emailControl.hasError('required')) {
-                <p-message severity="error" size="small" variant="simple" content="Email is required" />
-              } @else if (emailControl.touched && emailControl.hasError('email')) {
-                <p-message
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                  content="Enter a valid email address"
-                />
-              }
-            </div>
-
-            <div class="loginField">
-              <label for="password">Password</label>
-              <p-password
-                id="password"
-                formControlName="password"
-                [feedback]="true"
-                [toggleMask]="true"
-                class="w-full"
-                inputStyleClass="w-full"
-                [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
-              />
-              @if (passwordControl.touched && passwordControl.hasError('required')) {
-                <p-message severity="error" size="small" variant="simple" content="Password is required" />
-              } @else if (passwordControl.touched && passwordControl.hasError('minlength')) {
-                <p-message severity="error" size="small" variant="simple" content="Password must be at least 8 characters" />
-              } @else if (passwordControl.touched && passwordControl.hasError('pattern')) {
-                <p-message severity="error" size="small" variant="simple" content="Password must include uppercase, lowercase, number, and special character" />
-              }
-              <div class="rememberMeRow" style="margin-top: 1rem;">
-                <p-checkbox
-                  inputId="agreeToTerms"
-                  formControlName="agreeToTerms"
-                  [binary]="true"
-                ></p-checkbox>
-                <label for="agreeToTerms">
-                  I agree to the <a routerLink="/terms" style="font-weight: bold; text-decoration: underline;">Terms and Conditions</a> and <a routerLink="/privacy" style="font-weight: bold; text-decoration: underline;">Privacy Policy</a>
-                </label>
-              </div>
-              @if (agreeToTermsControl.touched && agreeToTermsControl.invalid) {
-                <p-message severity="error" size="small" variant="simple" content="You must agree to the terms and conditions" />
-              }
-            </div>
               @if (serverError()) {
                 <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
               }
 
-            <div class="create-btn" style="margin-top: 1.5rem;">
-              <p-button label="Create Account" severity="primary" [rounded]="true" type="submit" [loading]="loading()"
-                        [disabled]="loading()" styleClass="w-full" />
-            </div>
+              <div
+                class="create-btn"
+                style="margin-top: 1.5rem; display: flex; gap: 10px; width: 100%"
+              >
+                <p-button
+                  label="Continue"
+                  severity="primary"
+                  [rounded]="true"
+                  type="button"
+                  (onClick)="goNextStep()"
+                  [loading]="loading()"
+                  [disabled]="loading()"
+                  styleClass="w-full"
+                  [style]="{ flex: '1' }"
+                />
+              </div>
+            } @else if (step() === 2) {
+              <div class="loginField">
+                <label for="password">Password</label>
+                <p-password
+                  id="password"
+                  formControlName="password"
+                  [feedback]="false"
+                  [toggleMask]="true"
+                  class="w-full"
+                  inputStyleClass="w-full"
+                  [class.ng-invalid]="passwordControl.invalid && passwordControl.touched"
+                />
+                @if (passwordControl.value) {
+                  <div class="password-strength-indicator">
+                    <div class="strength-bar-container">
+                      <div
+                        class="strength-bar"
+                        [style.width]="passwordStrengthWidth"
+                        [style.background-color]="passwordStrengthColor"
+                      ></div>
+                    </div>
+                    <div class="strength-label" [style.color]="passwordStrengthColor">
+                      {{ passwordStrengthLabel }} Password
+                    </div>
+                  </div>
+                }
+                @if (passwordControl.touched && passwordControl.hasError('required')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    content="Password is required"
+                  />
+                } @else if (passwordControl.touched && passwordControl.hasError('minlength')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    content="Password must be at least 8 characters"
+                  />
+                } @else if (passwordControl.touched && passwordControl.hasError('pattern')) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    content="Password must include uppercase, lowercase, number, and special character"
+                  />
+                }
+              </div>
+
+              <div class="loginField" style="margin-top: 1rem">
+                <label for="confirmPassword">Confirm Password</label>
+                <p-password
+                  id="confirmPassword"
+                  formControlName="confirmPassword"
+                  [feedback]="false"
+                  [toggleMask]="true"
+                  class="w-full"
+                  inputStyleClass="w-full"
+                  [class.ng-invalid]="
+                    (confirmPasswordControl.invalid && confirmPasswordControl.touched) ||
+                    form.hasError('passwordMismatch')
+                  "
+                  [class.match-valid]="
+                    confirmPasswordControl.value &&
+                    !form.hasError('passwordMismatch') &&
+                    passwordControl.value
+                  "
+                  [class.match-invalid]="
+                    confirmPasswordControl.value && form.hasError('passwordMismatch')
+                  "
+                />
+                @if (
+                  confirmPasswordControl.touched && confirmPasswordControl.hasError('required')
+                ) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    content="Confirm Password is required"
+                  />
+                } @else if (form.hasError('passwordMismatch') && confirmPasswordControl.value) {
+                  <div class="match-error-indicator">
+                    <i class="pi pi-times-circle"></i> Passwords do not match
+                  </div>
+                } @else if (
+                  confirmPasswordControl.value &&
+                  !form.hasError('passwordMismatch') &&
+                  passwordControl.value
+                ) {
+                  <div class="match-success-indicator">
+                    <i class="pi pi-check-circle"></i> Passwords match
+                  </div>
+                }
+
+                <div class="rememberMeRow" style="margin-top: 1rem">
+                  <p-checkbox
+                    inputId="agreeToTerms"
+                    formControlName="agreeToTerms"
+                    [binary]="true"
+                  ></p-checkbox>
+                  <label for="agreeToTerms">
+                    I agree to the
+                    <a routerLink="/terms" style="font-weight: bold; text-decoration: underline"
+                      >Terms and Conditions</a
+                    >
+                    and
+                    <a routerLink="/privacy" style="font-weight: bold; text-decoration: underline"
+                      >Privacy Policy</a
+                    >
+                  </label>
+                </div>
+                @if (agreeToTermsControl.touched && agreeToTermsControl.invalid) {
+                  <p-message
+                    severity="error"
+                    size="small"
+                    variant="simple"
+                    content="You must agree to the terms and conditions"
+                  />
+                }
+              </div>
+
+              @if (serverError()) {
+                <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
+              }
+
+              <div
+                class="create-btn"
+                style="margin-top: 1.5rem; display: flex; gap: 10px; width: 100%"
+              >
+                <p-button
+                  label="Back"
+                  [rounded]="true"
+                  type="button"
+                  (onClick)="goPreviousStep($event)"
+                  [disabled]="loading()"
+                  styleClass="w-full p-button-outlined"
+                  class="w-full"
+                  [style]="{ flex: '1' }"
+                />
+                <p-button
+                  label="Create Account"
+                  severity="primary"
+                  [rounded]="true"
+                  type="submit"
+                  [loading]="loading()"
+                  [disabled]="loading()"
+                  styleClass="w-full"
+                  class="w-full"
+                  [style]="{ flex: '1' }"
+                />
+              </div>
+            }
           </form>
         </div>
       </div>
 
-      <div class="login-link">Already have an account? <a routerLink="../login">Login</a></div>
+      @if (step() === 1) {
+        <div class="login-link">Already have an account? <a routerLink="../login">Login</a></div>
 
-      <div class="social-section">
-        <div class="divider-line"></div>
-        <span class="continue-text">Continue with</span>
-        <div class="social-buttons">
-          <button pButton class="social-btn-mini" (click)="auth.loginWithProvider('facebook')">
-            <i class="pi pi-facebook"></i> Facebook
-          </button>
-          <button pButton class="social-btn-mini" (click)="auth.loginWithProvider('google')">
-            <i class="pi pi-google"></i> Google
-          </button>
+        <div class="social-section">
+          <div class="divider-line"></div>
+          <span class="continue-text">Continue with</span>
+          <div class="social-buttons">
+            <button pButton class="social-btn-mini" (click)="auth.loginWithProvider('facebook')">
+              <i class="pi pi-facebook"></i> Facebook
+            </button>
+            <button pButton class="social-btn-mini" (click)="auth.loginWithProvider('google')">
+              <i class="pi pi-google"></i> Google
+            </button>
+          </div>
         </div>
-      </div>
+      }
     </div>
   </div>
 </div>

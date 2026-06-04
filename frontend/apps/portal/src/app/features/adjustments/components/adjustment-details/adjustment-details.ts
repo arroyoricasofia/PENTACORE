@@ -13,7 +13,15 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
-import { Adjustment, AdjustmentStatus, SupplyType, User, Variation, WarehouseStock, PermissionAction } from '@pentacore/models';
+import {
+  Adjustment,
+  AdjustmentStatus,
+  SupplyType,
+  User,
+  Variation,
+  WarehouseStock,
+  PermissionAction,
+} from '@pentacore/models';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { AuthService } from '../../../../core/services/auth-service';
 
@@ -51,7 +59,7 @@ interface AdjustmentItemVariation extends Variation {
   /** AdonisJS pivot column — no AdjustmentItem DTO provides a cleaner name */
   __pivot_quantity: number;
   /** Preloaded by backend filtered by warehouse */
-  stocks: WarehouseStock[] | null; 
+  stocks: WarehouseStock[] | null;
 }
 
 /** The backend `getAdjustmentDetails()` preloads `items` but the
@@ -74,17 +82,32 @@ interface AdjustmentWithItems extends Adjustment {
  */
 function getSupplyLabel(value: string): string {
   switch (value) {
-    case SupplyType.GOOD: return 'Usable Supply';
-    case SupplyType.SEMI_DAMAGED: return 'Semi Damaged';
-    case SupplyType.DAMAGED: return 'Damaged';
-    default: return value;
+    case SupplyType.GOOD:
+      return 'Usable Supply';
+    case SupplyType.SEMI_DAMAGED:
+      return 'Semi Damaged';
+    case SupplyType.DAMAGED:
+      return 'Damaged';
+    default:
+      return value;
   }
 }
 
 @Component({
   selector: 'app-adjustment-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, TableModule, TextareaModule, ProgressSpinnerModule, ToastModule, ConfirmDialogModule, MessageModule, SkeletonModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    TableModule,
+    TextareaModule,
+    ProgressSpinnerModule,
+    ToastModule,
+    ConfirmDialogModule,
+    MessageModule,
+    SkeletonModule,
+  ],
   providers: [MessageService],
   templateUrl: './adjustment-details.html',
   styleUrl: './adjustment-details.scss',
@@ -136,9 +159,9 @@ export class AdjustmentDetails implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.cdr.detectChanges();
-    
+
     this.adjustmentApi.get(id).subscribe({
-      next: (adjustment) => {
+      next: adjustment => {
         this.adjustment.set(adjustment as AdjustmentWithItems);
         this.isLoading.set(false);
         this.cdr.detectChanges();
@@ -185,15 +208,16 @@ export class AdjustmentDetails implements OnInit {
     // Handle both raw model and serialized JSON property names
     const stock = item.stocks[0] as WarehouseStock & { good_stock?: number; semi_damaged?: number };
     const supplyType = item.__pivot_supply;
-    
+
     switch (supplyType) {
-      case SupplyType.GOOD: 
+      case SupplyType.GOOD:
         return stock.good ?? stock.good_stock ?? 0;
-      case SupplyType.SEMI_DAMAGED: 
+      case SupplyType.SEMI_DAMAGED:
         return stock.semi_damaged ?? stock.semiDamaged ?? 0;
-      case SupplyType.DAMAGED: 
+      case SupplyType.DAMAGED:
         return stock.damaged ?? 0;
-      default: return 0;
+      default:
+        return 0;
     }
   }
 
@@ -237,11 +261,12 @@ export class AdjustmentDetails implements OnInit {
 
     this.isSubmitting.set(true);
     this.cdr.detectChanges();
-    
+
     const id = this.adjustment()!.id;
-    const apiCall = this.selectedAction === 'accept'
-      ? this.adjustmentApi.approve(id)
-      : this.adjustmentApi.reject(id);
+    const apiCall =
+      this.selectedAction === 'accept'
+        ? this.adjustmentApi.approve(id)
+        : this.adjustmentApi.reject(id);
 
     apiCall.subscribe({
       next: () => {
@@ -277,7 +302,8 @@ export class AdjustmentDetails implements OnInit {
     if (!id) return;
 
     this.confirmationService.confirm({
-      message: 'Are you sure you want to cancel this adjustment request? This will permanently delete it.',
+      message:
+        'Are you sure you want to cancel this adjustment request? This will permanently delete it.',
       header: 'Cancel Adjustment',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Yes, Cancel It',
@@ -294,7 +320,7 @@ export class AdjustmentDetails implements OnInit {
               severity: 'success',
               summary: 'Cancelled',
               detail: 'Adjustment request has been cancelled and removed',
-              life: 3000
+              life: 3000,
             });
             setTimeout(() => {
               this.router.navigate(['/adjustments']);
@@ -306,12 +332,12 @@ export class AdjustmentDetails implements OnInit {
               severity: 'error',
               summary: 'Error',
               detail: 'Failed to cancel adjustment',
-              life: 4000
+              life: 4000,
             });
             this.cdr.detectChanges();
-          }
+          },
         });
-      }
+      },
     });
   }
 }

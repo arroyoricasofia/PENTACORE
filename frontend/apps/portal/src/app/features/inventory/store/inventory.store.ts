@@ -10,16 +10,16 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { InventoryApiService } from '../services/inventory-api';
 import { AuthService } from '../../../core/services/auth-service';
-import {Inventory, InventoryReportTime, InventoryStatus, Meta, ProductType} from '@pentacore/models';
+import {
+  Inventory,
+  InventoryReportTime,
+  InventoryStatus,
+  Meta,
+  ProductType,
+} from '@pentacore/models';
 import { InventoryIndexRequestRaw, InventoryUpdateThresholdRequest } from '@pentacore/validators';
 
 export interface InventorySummary {
@@ -37,7 +37,7 @@ export interface InventoryState {
   meta: Meta | null;
   summary: InventorySummary | null;
   loading: boolean;
-  time: InventoryReportTime
+  time: InventoryReportTime;
   warehouseId: string | null;
   query: string;
   category: number | null;
@@ -73,19 +73,21 @@ const initialState: InventoryState = {
 export const InventoryStore = signalStore(
   withState<InventoryState>(initialState),
 
-  withComputed((store) => ({
-    apiParams: computed((): InventoryIndexRequestRaw => ({
-      page: store.page() ?? 1,
-      query: store.query() || undefined,
-      category: store.category() ?? undefined,
-      time: store.time() ?? undefined,
-      subCategory: store.subCategory() ?? undefined,
-      status: store.status()?.length ? store.status()! : undefined,
-      type: store.type() ?? undefined,
-      date: store.date() ?? undefined,
-      page_size: store.pageSize() ?? 10,
-      include_all: store.includeAll(),
-    })),
+  withComputed(store => ({
+    apiParams: computed(
+      (): InventoryIndexRequestRaw => ({
+        page: store.page() ?? 1,
+        query: store.query() || undefined,
+        category: store.category() ?? undefined,
+        time: store.time() ?? undefined,
+        subCategory: store.subCategory() ?? undefined,
+        status: store.status()?.length ? store.status()! : undefined,
+        type: store.type() ?? undefined,
+        date: store.date() ?? undefined,
+        page_size: store.pageSize() ?? 10,
+        include_all: store.includeAll(),
+      })
+    ),
 
     loadParams: computed(() => ({
       warehouseId: store.warehouseId(),
@@ -111,41 +113,43 @@ export const InventoryStore = signalStore(
   })),
 
   withMethods((store, api = inject(InventoryApiService)) => ({
-    setWarehouseId: (warehouseId: string | null) =>
-      patchState(store, { warehouseId, page: 1 }),
+    setWarehouseId: (warehouseId: string | null) => patchState(store, { warehouseId, page: 1 }),
 
     setQuery: (query: string) => patchState(store, { query, page: 1 }),
 
-    setCategory: (category: number | null) =>
-      patchState(store, { category, page: 1 }),
+    setCategory: (category: number | null) => patchState(store, { category, page: 1 }),
 
-    setSubCategory: (subCategory: number | null) =>
-      patchState(store, { subCategory, page: 1 }),
+    setSubCategory: (subCategory: number | null) => patchState(store, { subCategory, page: 1 }),
 
-    setStatus: (status: InventoryStatus[] | null) =>
-      patchState(store, { status, page: 1 }),
+    setStatus: (status: InventoryStatus[] | null) => patchState(store, { status, page: 1 }),
 
     setDate: (date: Date | null) => patchState(store, { date, page: 1 }),
 
     setPage: (page: number) => patchState(store, { page }),
 
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
-    
+
     setIncludeAll: (includeAll: boolean) => patchState(store, { includeAll, page: 1 }),
 
     resetFilters: () => patchState(store, { ...initialState }),
 
     patch: (state: Partial<InventoryState>) => patchState(store, state),
 
-    load: rxMethod<{ warehouseId: string | null; params: InventoryIndexRequestRaw; force?: boolean }>(
+    load: rxMethod<{
+      warehouseId: string | null;
+      params: InventoryIndexRequestRaw;
+      force?: boolean;
+    }>(
       pipe(
         debounceTime(250),
-        distinctUntilChanged((a, b) => !a.force && !b.force && JSON.stringify(a) === JSON.stringify(b)),
+        distinctUntilChanged(
+          (a, b) => !a.force && !b.force && JSON.stringify(a) === JSON.stringify(b)
+        ),
         tap(() => patchState(store, { loading: true, error: null })),
         switchMap(({ warehouseId, params }) =>
           api.getAll(warehouseId, params).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 patchState(store, {
                   items: response.data,
                   meta: response.meta,
@@ -164,16 +168,26 @@ export const InventoryStore = signalStore(
       )
     ),
 
-    updateThreshold: rxMethod<{ warehouseId: string; variationId: number; payload: InventoryUpdateThresholdRequest; onSuccess?: () => void; onError?: (err: HttpErrorResponse) => void; }>(
+    updateThreshold: rxMethod<{
+      warehouseId: string;
+      variationId: number;
+      payload: InventoryUpdateThresholdRequest;
+      onSuccess?: () => void;
+      onError?: (err: HttpErrorResponse) => void;
+    }>(
       pipe(
         switchMap(({ warehouseId, variationId, payload, onSuccess, onError }) =>
           api.updateThreshold(warehouseId, variationId, payload).pipe(
             tapResponse({
-              next: (response) => {
-                patchState(store, (state) => ({
-                  items: state.items.map((item) =>
+              next: response => {
+                patchState(store, state => ({
+                  items: state.items.map(item =>
                     item.variationId === variationId
-                      ? { ...item, criticalLevel: response.criticalLevel, lowStockLevel: response.lowStockLevel }
+                      ? {
+                          ...item,
+                          criticalLevel: response.criticalLevel,
+                          lowStockLevel: response.lowStockLevel,
+                        }
                       : item
                   ),
                 }));
@@ -189,14 +203,19 @@ export const InventoryStore = signalStore(
       )
     ),
 
-    toggleAvailability: rxMethod<{ warehouseId: string; variationId: number; onSuccess?: () => void; onError?: (err: HttpErrorResponse) => void; }>(
+    toggleAvailability: rxMethod<{
+      warehouseId: string;
+      variationId: number;
+      onSuccess?: () => void;
+      onError?: (err: HttpErrorResponse) => void;
+    }>(
       pipe(
         switchMap(({ warehouseId, variationId, onSuccess, onError }) =>
           api.toggleAvailability(warehouseId, variationId).pipe(
             tapResponse({
-              next: (response) => {
-                patchState(store, (state) => ({
-                  items: state.items.map((item) =>
+              next: response => {
+                patchState(store, state => ({
+                  items: state.items.map(item =>
                     item.variationId === variationId
                       ? { ...item, isActive: response.isActive }
                       : item

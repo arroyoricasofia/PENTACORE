@@ -1,5 +1,3 @@
-
-
 // Mock window.matchMedia (PrimeNG Menubar needs this)
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

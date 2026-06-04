@@ -1,202 +1,238 @@
 <p-toast position="top-right" />
 
-
 @if (store.warehouseId()) {
   @if (store.error()) {
     <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
   }
-<div class="inventoryToolbar">
-  <div class="searchContainer">
-    <p-inputgroup class="p-inputtext-sm">
-      <p-inputgroup-addon>
-        <p-button icon="pi pi-search" variant="text" />
-      </p-inputgroup-addon>
-      <p-autocomplete
-        [(ngModel)]="warehouseSearchQuery"
-        [suggestions]="warehouseSearchSuggestions"
-        (completeMethod)="onWarehouseSearch($event)"
-        (onSelect)="applyWarehouseSearch()"
-        (keyup.enter)="applyWarehouseSearch()"
-        (onClear)="onWarehouseSearchClear()"
-        [showClear]="true"
-        placeholder="Search warehouse config..."
-        [fluid]="true"
-      />
-    </p-inputgroup>
-  </div>
-  <div class="inventoryFilters">
-    <div class="filterButton">
-      <p-button severity="contrast" (click)="showFilterModal = true">
-        <i class="pi pi-filter" pButtonIcon></i>
-        <span pButtonLabel>Filter</span>
-      </p-button>
+  <div class="inventoryToolbar">
+    <div class="searchContainer">
+      <p-inputgroup class="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="warehouseSearchQuery"
+          [suggestions]="warehouseSearchSuggestions"
+          (completeMethod)="onWarehouseSearch($event)"
+          (onSelect)="applyWarehouseSearch()"
+          (keyup.enter)="applyWarehouseSearch()"
+          (onClear)="onWarehouseSearchClear()"
+          [showClear]="true"
+          placeholder="Search warehouse config..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
+    <div class="inventoryFilters">
+      <div class="filterButton">
+        <p-button severity="contrast" (click)="showFilterModal = true">
+          <i class="pi pi-filter" pButtonIcon></i>
+          <span pButtonLabel>Filter</span>
+        </p-button>
+      </div>
     </div>
   </div>
-</div>
 
-<div class="warehouseconfigTableContainer">
-  <p-table
-    [value]="store.items()"
-    [loading]="store.loading() && store.items().length > 0"
-    [lazy]="true"
-    [paginator]="true"
-    paginatorPosition="both"
-    [totalRecords]="store.totalRecords()"
-    [rows]="store.pageSize()"
-    [first]="(store.currentPage() - 1) * store.pageSize()"
-    [rowsPerPageOptions]="[5, 10, 30, 40]"
-    (onPage)="onPageChange($event)"
-  >
-    <ng-template #header>
-      <tr>
-        <th style="width: 35%">Product</th>
-        <th style="width: 25%">SKU</th>
-        <th style="width: 10%">Usable Stock</th>
-        <th style="width: 10%; text-align: center">Low Stock Level</th>
-        <th style="width: 10%; text-align: center">Critical Stock Level</th>
-        <th style="width: 5%; white-space: nowrap">Status</th>
-        <th style="width: 5%; text-align: center"><i class="pi pi-cog"></i></th>
-      </tr>
-    </ng-template>
-    <ng-template #body let-cfg>
-      <tr>
-        <td>{{ cfg.variation?.product?.name ?? '—' }}</td>
-        <td>{{ cfg.variation?.sku ?? '—' }}</td>
-        <td>{{ cfg.good }}</td>
-        <td style="text-align: center">
-          @if (cfg.variation?.product?.type !== 'slow moving') {
-            <div style="background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.25rem 0.5rem; display: inline-block; min-width: 80px;">
-              @if (editingConfigId === cfg.id) {
-                <p-inputNumber
-                  [(ngModel)]="cfg.lowStockLevel"
-                  [min]="cfg.criticalLevel"
-                  [showButtons]="true"
-                  size="small"
-                  [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
-                ></p-inputNumber>
-              } @else {
-                <span style="font-weight: 500;">{{ cfg.lowStockLevel ?? 0 }}</span>
-              }
-            </div>
-          } @else {
-            <span style="color: #94a3b8; font-size: 0.85rem;">—</span>
-          }
-        </td>
-        <td style="text-align: center">
-          @if (cfg.variation?.product?.type !== 'slow moving') {
-            <div style="background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.25rem 0.5rem; display: inline-block; min-width: 80px;">
-              @if (editingConfigId === cfg.id) {
-                <p-inputNumber
-                  [(ngModel)]="cfg.criticalLevel"
-                  [min]="0"
-                  [max]="cfg.lowStockLevel"
-                  [showButtons]="true"
-                  size="small"
-                  [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
-                ></p-inputNumber>
-              } @else {
-                <span style="font-weight: 500; color: #dc2626;">{{ cfg.criticalLevel ?? 0 }}</span>
-              }
-            </div>
-          } @else {
-            <span style="color: #94a3b8; font-size: 0.85rem;">—</span>
-          }
-        </td>
-        <td style="white-space: nowrap">
-          <p-tag
-            [value]="getStatusLabel(computeStatus(cfg))"
-            [severity]="getStatusSeverity(computeStatus(cfg))"
-            [style]="getStatusStyle(computeStatus(cfg))"
-          ></p-tag>
-        </td>
-        <td style="text-align: center">
-          @if (editingConfigId === cfg.id) {
-            <div class="editActions" style="display: flex; justify-content: center; gap: 0.5rem;">
-              <p-button
-                size="small"
-                icon="pi pi-check"
-                severity="success"
-                [rounded]="true"
-                [text]="true"
-                [disabled]="cfg.lowStockLevel < cfg.criticalLevel || (cfg.lowStockLevel === editingOriginalValues?.lowStockLevel && cfg.criticalLevel === editingOriginalValues?.criticalLevel)"
-                (click)="saveEdit(cfg)"
-              />
-              <p-button
-                size="small"
-                icon="pi pi-times"
-                severity="danger"
-                [rounded]="true"
-                [text]="true"
-                (click)="cancelEdit(cfg)"
-              />
-            </div>
-          } @else {
-            @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
-              <p-button
-                icon="pi pi-ellipsis-v"
-                size="small"
-                severity="secondary"
-                [rounded]="true"
-                [text]="true"
-                (click)="openConfigMenu($event, cfg)"
-              />
-            }
-          }
-        </td>
-      </tr>
-    </ng-template>
-    <ng-template #emptymessage>
-      @if (store.loading()) {
-        @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
-          <tr>
-            <td><p-skeleton width="80%" height="1.2rem" /></td>
-            <td><p-skeleton width="70%" height="1.2rem" /></td>
-            <td><p-skeleton width="2rem" height="1.2rem" /></td>
-            <td class="text-center"><p-skeleton width="4rem" height="2rem" styleClass="mx-auto" /></td>
-            <td class="text-center"><p-skeleton width="4rem" height="2rem" styleClass="mx-auto" /></td>
-            <td class="text-center"><p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" /></td>
-            <td class="text-center"><p-skeleton shape="circle" size="2rem" styleClass="mx-auto" /></td>
-          </tr>
-        }
-      } @else {
+  <div class="warehouseconfigTableContainer">
+    <p-table
+      [value]="store.items()"
+      [loading]="store.loading() && store.items().length > 0"
+      [lazy]="true"
+      [paginator]="true"
+      paginatorPosition="both"
+      [totalRecords]="store.totalRecords()"
+      [rows]="store.pageSize()"
+      [first]="(store.currentPage() - 1) * store.pageSize()"
+      [rowsPerPageOptions]="[5, 10, 30, 40]"
+      (onPage)="onPageChange($event)"
+    >
+      <ng-template #header>
         <tr>
-          <td colspan="7" class="text-center" style="padding: 2rem; color: #64748b;">
-            No warehouse configurations found matching your criteria.
+          <th style="width: 35%">Product</th>
+          <th style="width: 25%">SKU</th>
+          <th style="width: 10%">Usable Stock</th>
+          <th style="width: 10%; text-align: center">Low Stock Level</th>
+          <th style="width: 10%; text-align: center">Critical Stock Level</th>
+          <th style="width: 5%; white-space: nowrap">Status</th>
+          <th style="width: 5%; text-align: center"><i class="pi pi-cog"></i></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-cfg>
+        <tr>
+          <td>{{ cfg.variation?.product?.name ?? '—' }}</td>
+          <td>{{ cfg.variation?.sku ?? '—' }}</td>
+          <td>{{ cfg.good }}</td>
+          <td style="text-align: center">
+            @if (cfg.variation?.product?.type !== 'slow moving') {
+              <div
+                style="
+                  background-color: #f1f5f9;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 6px;
+                  padding: 0.25rem 0.5rem;
+                  display: inline-block;
+                  min-width: 80px;
+                "
+              >
+                @if (editingConfigId === cfg.id) {
+                  <p-inputNumber
+                    [(ngModel)]="cfg.lowStockLevel"
+                    [min]="cfg.criticalLevel"
+                    [showButtons]="true"
+                    size="small"
+                    [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
+                  ></p-inputNumber>
+                } @else {
+                  <span style="font-weight: 500">{{ cfg.lowStockLevel ?? 0 }}</span>
+                }
+              </div>
+            } @else {
+              <span style="color: #94a3b8; font-size: 0.85rem">—</span>
+            }
+          </td>
+          <td style="text-align: center">
+            @if (cfg.variation?.product?.type !== 'slow moving') {
+              <div
+                style="
+                  background-color: #f1f5f9;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 6px;
+                  padding: 0.25rem 0.5rem;
+                  display: inline-block;
+                  min-width: 80px;
+                "
+              >
+                @if (editingConfigId === cfg.id) {
+                  <p-inputNumber
+                    [(ngModel)]="cfg.criticalLevel"
+                    [min]="0"
+                    [max]="cfg.lowStockLevel"
+                    [showButtons]="true"
+                    size="small"
+                    [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
+                  ></p-inputNumber>
+                } @else {
+                  <span style="font-weight: 500; color: #dc2626">{{ cfg.criticalLevel ?? 0 }}</span>
+                }
+              </div>
+            } @else {
+              <span style="color: #94a3b8; font-size: 0.85rem">—</span>
+            }
+          </td>
+          <td style="white-space: nowrap">
+            <p-tag
+              [value]="getStatusLabel(computeStatus(cfg))"
+              [severity]="getStatusSeverity(computeStatus(cfg))"
+              [style]="getStatusStyle(computeStatus(cfg))"
+            ></p-tag>
+          </td>
+          <td style="text-align: center">
+            @if (editingConfigId === cfg.id) {
+              <div class="editActions" style="display: flex; justify-content: center; gap: 0.5rem">
+                <p-button
+                  size="small"
+                  icon="pi pi-check"
+                  severity="success"
+                  [rounded]="true"
+                  [text]="true"
+                  [disabled]="
+                    cfg.lowStockLevel < cfg.criticalLevel ||
+                    (cfg.lowStockLevel === editingOriginalValues?.lowStockLevel &&
+                      cfg.criticalLevel === editingOriginalValues?.criticalLevel)
+                  "
+                  (click)="saveEdit(cfg)"
+                />
+                <p-button
+                  size="small"
+                  icon="pi pi-times"
+                  severity="danger"
+                  [rounded]="true"
+                  [text]="true"
+                  (click)="cancelEdit(cfg)"
+                />
+              </div>
+            } @else {
+              @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
+                <p-button
+                  icon="pi pi-ellipsis-v"
+                  size="small"
+                  severity="secondary"
+                  [rounded]="true"
+                  [text]="true"
+                  (click)="openConfigMenu($event, cfg)"
+                />
+              }
+            }
           </td>
         </tr>
-      }
-    </ng-template>
-  </p-table>
+      </ng-template>
+      <ng-template #emptymessage>
+        @if (store.loading()) {
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
+            <tr>
+              <td><p-skeleton width="80%" height="1.2rem" /></td>
+              <td><p-skeleton width="70%" height="1.2rem" /></td>
+              <td><p-skeleton width="2rem" height="1.2rem" /></td>
+              <td class="text-center">
+                <p-skeleton width="4rem" height="2rem" styleClass="mx-auto" />
+              </td>
+              <td class="text-center">
+                <p-skeleton width="4rem" height="2rem" styleClass="mx-auto" />
+              </td>
+              <td class="text-center">
+                <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" />
+              </td>
+              <td class="text-center">
+                <p-skeleton shape="circle" size="2rem" styleClass="mx-auto" />
+              </td>
+            </tr>
+          }
+        } @else {
+          <tr>
+            <td colspan="7" class="text-center" style="padding: 2rem; color: #64748b">
+              No warehouse configurations found matching your criteria.
+            </td>
+          </tr>
+        }
+      </ng-template>
+    </p-table>
 
-  <p-popover #configOp>
-    <div class="configSettings" style="display: flex; flex-direction: column; gap: 0.5rem;">
-      @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
-        <p-button
-          size="small"
-          variant="text"
-          [label]="activeConfig?.isActive ? 'Set product as unavailable' : 'Set product as available'"
-          (click)="activeConfig && toggleAvailability(activeConfig); configOp.hide()"
-        />
-        <p-button
-          size="small"
-          variant="text"
-          label="Edit stock levels"
-          [disabled]="activeConfig?.variation?.product?.type === 'slow moving'"
-          (click)="activeConfig && enableEdit(activeConfig); configOp.hide()"
-        />
-      }
-    </div>
-  </p-popover>
-</div>
+    <p-popover #configOp>
+      <div class="configSettings" style="display: flex; flex-direction: column; gap: 0.5rem">
+        @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
+          <p-button
+            size="small"
+            variant="text"
+            [label]="
+              activeConfig?.isActive ? 'Set product as unavailable' : 'Set product as available'
+            "
+            (click)="activeConfig && toggleAvailability(activeConfig); configOp.hide()"
+          />
+          <p-button
+            size="small"
+            variant="text"
+            label="Edit stock levels"
+            [disabled]="activeConfig?.variation?.product?.type === 'slow moving'"
+            (click)="activeConfig && enableEdit(activeConfig); configOp.hide()"
+          />
+        }
+      </div>
+    </p-popover>
+  </div>
 
-<app-inventory-filter-modal
-  [visible]="showFilterModal"
-  [activeCategory]="store.category() ? 'cat_' + store.category() : (store.subCategory() ? 'sub_' + store.subCategory() : null)"
-  [activeStatuses]="store.status() || []"
-  (visibleChange)="showFilterModal = $event"
-  (filterApplied)="onFilterApplied($event)"
-/>
-
+  <app-inventory-filter-modal
+    [visible]="showFilterModal"
+    [activeCategory]="
+      store.category()
+        ? 'cat_' + store.category()
+        : store.subCategory()
+          ? 'sub_' + store.subCategory()
+          : null
+    "
+    [activeStatuses]="store.status() || []"
+    (visibleChange)="showFilterModal = $event"
+    (filterApplied)="onFilterApplied($event)"
+  />
 } @else {
   <div class="emptyWarehouseState">
     <div class="emptyWarehouseState__content">

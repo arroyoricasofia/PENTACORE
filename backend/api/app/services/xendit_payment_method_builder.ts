@@ -18,19 +18,23 @@ export default class XenditPaymentMethodBuilder {
     this.frontendUrl = env.get('FRONTEND_URL')
   }
 
-  build(request: TopUpWalletRequest, customerName: string) {
+  build(
+    request: Exclude<TopUpWalletRequest, { customerPaymentMethodId: number }>,
+    customerName: string
+  ) {
     if (request.paymentMethodType === PaymentMethodType.EWALLET) {
       return this.buildEWallet(request.channelCode)
     }
 
     if (request.paymentMethodType === PaymentMethodType.OVER_THE_COUNTER) {
-      return this.buildOverTheCounter(request.channelCode, customerName)
+      return this.buildOverTheCounter(request.channelCode, customerName, request.amount)
     }
 
     if (request.paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT) {
       return this.buildVirtualAccount(
         request.channelCode as VirtualAccountChannelCode,
-        customerName
+        customerName,
+        request.amount
       )
     }
 
@@ -59,29 +63,39 @@ export default class XenditPaymentMethodBuilder {
     }
   }
 
-  private buildOverTheCounter(channelCode: OverTheCounterChannelCode, customerName: string) {
-    logger.info({ channelCode, customerName }, 'Building OTC payment method')
+  private buildOverTheCounter(
+    channelCode: OverTheCounterChannelCode,
+    customerName: string,
+    amount: number
+  ) {
+    logger.info({ channelCode, customerName, amount }, 'Building OTC payment method')
 
     return {
       type: PaymentMethodType.OVER_THE_COUNTER as const,
       reusability: PaymentMethodReusability.ONE_TIME_USE as const,
       overTheCounter: {
+        amount,
         channelCode,
         channelProperties: {
           customerName,
-          expiresAt: DateTime.now().plus({ hours: 24 }).toISO(),
+          expiresAt: DateTime.now().plus({ hours: 24 }).toJSDate(),
         },
       },
     }
   }
 
-  private buildVirtualAccount(channelCode: VirtualAccountChannelCode, customerName: string) {
-    logger.info({ channelCode, customerName }, 'Building Virtual Account payment method')
+  private buildVirtualAccount(
+    channelCode: VirtualAccountChannelCode,
+    customerName: string,
+    amount: number
+  ) {
+    logger.info({ channelCode, customerName, amount }, 'Building Virtual Account payment method')
 
     return {
       type: PaymentMethodType.VIRTUAL_ACCOUNT as const,
       reusability: PaymentMethodReusability.ONE_TIME_USE as const,
       virtualAccount: {
+        amount,
         channelCode,
         channelProperties: {
           customerName,

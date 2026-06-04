@@ -57,8 +57,16 @@ export default class WalletsController {
         {
           userId: user.id,
           xenditId: result.id,
-          paymentMethodType: validateRequest.data.paymentMethodType,
-          channelCode: validateRequest.data.channelCode,
+          customerPaymentMethodId:
+            'customerPaymentMethodId' in validateRequest.data
+              ? validateRequest.data.customerPaymentMethodId
+              : undefined,
+          paymentMethodType:
+            'paymentMethodType' in validateRequest.data
+              ? validateRequest.data.paymentMethodType
+              : undefined,
+          channelCode:
+            'channelCode' in validateRequest.data ? validateRequest.data.channelCode : undefined,
         },
         'Wallet top-up initiated successfully'
       )

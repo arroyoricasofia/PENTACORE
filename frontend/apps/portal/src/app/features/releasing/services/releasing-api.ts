@@ -4,12 +4,7 @@ import {
   CreateCustomerOrderReleaseRequest,
   CustomerOrderReleaseIndex,
 } from '@pentacore/validators';
-import {
-  CustomerOrder,
-  Meta,
-  ReleaseForm,
-  WarehouseReleaseQueueDto,
-} from '@pentacore/models';
+import { CustomerOrder, Meta, ReleaseForm, WarehouseReleaseQueueDto } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 import { TransmitService } from '../../../shared/services/transmit.service';
@@ -27,14 +22,14 @@ export class ReleasingApiService {
   private transmitService = inject(TransmitService);
   private base = 'releasing';
 
-  getAll(params?: CustomerOrderReleaseIndex): Observable<{ releasing: CustomerOrder[]; meta: Meta }> {
+  getAll(
+    params?: CustomerOrderReleaseIndex
+  ): Observable<{ releasing: CustomerOrder[]; meta: Meta }> {
     const httpParams = createParams(params);
 
     return this.http
       .get<ReleasingPageResponse>(this.base, { params: httpParams })
-      .pipe(
-        map((res) => ({ releasing: res.data, meta: res.meta }))
-      );
+      .pipe(map(res => ({ releasing: res.data, meta: res.meta })));
   }
 
   getOrderReleases(orderId: string): Observable<CustomerOrder> {
@@ -65,7 +60,9 @@ export class ReleasingApiService {
   }
 
   getQueueStream(warehouseId: string): Observable<WarehouseReleaseQueueDto[]> {
-    return this.transmitService.subscribe<WarehouseReleaseQueueDto[]>(`releasing/queue/${warehouseId}`);
+    return this.transmitService.subscribe<WarehouseReleaseQueueDto[]>(
+      `releasing/queue/${warehouseId}`
+    );
   }
 
   addToQueue(orderNumber: number, warehouseId: string): Observable<void> {

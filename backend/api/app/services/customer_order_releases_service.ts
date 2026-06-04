@@ -109,16 +109,46 @@ export class CustomerOrderReleasesService {
       )
     }
 
-    query.orderBy('created_at', 'desc').whereRaw(
-      `(
+    query
+      .orderBy('created_at', 'desc')
+      .whereNotIn(
+        db.raw(
+          `(
           SELECT status
           FROM order_status_histories
           WHERE order_status_histories.order_id = customer_orders.id
           ORDER BY created_at DESC
           LIMIT 1
-        ) NOT IN (?, ?)`,
-      [CustomerOrderStatus.PENDING, CustomerOrderStatus.PENDING_PAYMENT]
-    )
+        )`
+        ),
+        [
+          CustomerOrderStatus.PENDING,
+          CustomerOrderStatus.PENDING_PAYMENT,
+          CustomerOrderStatus.AWAITING_STOCK,
+        ]
+      )
+      .where((builder) => {
+        builder
+          .whereNotIn(
+            db.raw(
+              `(
+              SELECT status
+              FROM order_status_histories
+              WHERE order_status_histories.order_id = customer_orders.id
+              ORDER BY created_at DESC
+              LIMIT 1
+            )`
+            ),
+            [
+              CustomerOrderStatus.CANCEL_REQUESTED,
+              CustomerOrderStatus.CANCELLED,
+              CustomerOrderStatus.FOR_RETURN,
+              CustomerOrderStatus.RETURNED,
+              CustomerOrderStatus.PARTIALLY_RETURNED,
+            ]
+          )
+          .orWhereHas('releaseForms', () => {})
+      })
 
     if (request.query) {
       query.where((builder: any) => {
@@ -362,7 +392,7 @@ export class CustomerOrderReleasesService {
                     userId: order.userId,
                     title: 'Order Out for Delivery',
                     content: `Your order ${trackingId} has been released and is out for delivery! Please prepare to receive it today.`,
-                    actionUrl: `/checkout/status/${trackingId}`,
+                    actionUrl: `/account/orders/${order.id}/details`,
                     notificationType: 'ORDER_IN_TRANSIT',
                   })
                   .catch((err) => logger.error({ err }, 'Failed to send in-transit notification'))
@@ -372,7 +402,7 @@ export class CustomerOrderReleasesService {
                     userId: order.userId,
                     title: 'Order Completed',
                     content: `Your order ${trackingId} has been successfully picked up. Thank you for your purchase!`,
-                    actionUrl: `/checkout/status/${trackingId}`,
+                    actionUrl: `/account/orders/${order.id}/details`,
                     notificationType: 'ORDER_COMPLETED',
                   })
                   .catch((err) =>

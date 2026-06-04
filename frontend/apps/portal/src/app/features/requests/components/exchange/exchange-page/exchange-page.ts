@@ -9,7 +9,6 @@ import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { Router } from '@angular/router';
 
-
 @Component({
   selector: 'app-exchange-page',
   imports: [

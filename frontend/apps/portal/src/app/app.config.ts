@@ -1,17 +1,24 @@
 import {
-  ApplicationConfig, inject,
+  ApplicationConfig,
+  inject,
   provideAppInitializer,
-  provideBrowserGlobalErrorListeners
+  provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withPreloading, PreloadAllModules, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withPreloading,
+  PreloadAllModules,
+  withInMemoryScrolling,
+} from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { PentacoreTheme } from '@pentacore/theme';
-import {provideHttpClient, withInterceptors, withXsrfConfiguration} from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { apiInterceptor } from './core/interceptors/api-interceptor';
-import {apiResponseInterceptor} from './core/interceptors/api-response-interceptor';
-import {AuthService} from './core/services/auth-service';
+import { apiResponseInterceptor } from './core/interceptors/api-response-interceptor';
+import { AuthService } from './core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 export const appConfig: ApplicationConfig = {
@@ -42,8 +49,8 @@ export const appConfig: ApplicationConfig = {
       })
     ),
     provideAppInitializer(() => {
-      const authService = inject(AuthService)
-      return authService.initApp()
+      const authService = inject(AuthService);
+      return authService.initApp();
     }),
   ],
 };

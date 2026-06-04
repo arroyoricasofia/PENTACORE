@@ -54,16 +54,26 @@
   color: var(--p-red-500, #ef4444);
   animation: fadeIn 0.3s ease;
 
-  i { font-size: 3rem; }
+  i {
+    font-size: 3rem;
+  }
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.8); }
-  to   { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* ── Text ── */
@@ -98,7 +108,9 @@
   height: 100%;
   background: var(--p-primary-500, #3b82f6);
   border-radius: 999px;
-  transition: width 1.8s ease, background 0.3s;
+  transition:
+    width 1.8s ease,
+    background 0.3s;
 
   &.fail-fill {
     background: var(--p-red-500, #ef4444);

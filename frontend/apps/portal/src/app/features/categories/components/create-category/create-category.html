@@ -114,9 +114,7 @@
         <!-- Subcategories chip input -->
         <div class="basicInfoField">
           <label class="fieldLabel" for="subcategory-input">Subcategories</label>
-          <p class="fieldHint">
-            Add subcategories under this category. These are simple labels.
-          </p>
+          <p class="fieldHint">Add subcategories under this category. These are simple labels.</p>
           @if (subcategories.length > 0) {
             <div class="subcategoryChips">
               @for (sub of subcategories; track sub.id) {
@@ -199,7 +197,9 @@
               <!-- Measurement dropdown -->
               <div class="measurement-section">
                 <div class="measurement-field">
-                  <label class="fieldLabel" [for]="'measurement-select-' + attribute.id">Measurement</label>
+                  <label class="fieldLabel" [for]="'measurement-select-' + attribute.id"
+                    >Measurement</label
+                  >
                   <p-select
                     [id]="'measurement-select-' + attribute.id"
                     [options]="measurementOptions"
@@ -285,6 +285,5 @@
     </form>
   }
 
-  
   <p-toast />
 </div>

@@ -1,5 +1,6 @@
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
+import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
@@ -21,12 +22,18 @@ import {
   PaymentApprovalStatus,
   PaymentApprovalType,
   WalletTransactionType,
+  RefundRequestStatus,
+  RefundReason,
+  PaymentRequestCurrency,
 } from '@pentacore/models'
+import RefundRequest from '#models/refund_request'
+import { PaymentsService } from '#services/payments_service'
 import type {
   PaymentApprovalsDecisionRequest,
   PaymentApprovalsIndexRequest,
 } from '@pentacore/validators'
 import type { WalletCashInMetadata } from '../../types/payment_approvals.js'
+import { toError } from '#helpers/to_error'
 const paymentLogger = logger.use('payments')
 
 @inject()
@@ -35,7 +42,8 @@ export default class PaymentApprovalsService {
     protected fulfillment: FulfillmentService,
     protected notifications: NotificationsService,
     protected audit: AuditService,
-    protected cartItems: CustomerCartItemsService
+    protected cartItems: CustomerCartItemsService,
+    protected payments: PaymentsService
   ) {}
   async index(filters: PaymentApprovalsIndexRequest) {
     paymentLogger.info({ filters }, 'PaymentApprovalsService index called')
@@ -81,29 +89,45 @@ export default class PaymentApprovalsService {
       return existing
     }
 
-    const approval = await PaymentApproval.create({
-      targetType: PaymentApprovalType.WALLET_CASH_IN,
-      targetId: metadata.referenceId,
-      status: PaymentApprovalStatus.PENDING,
-      requestedByUserId: metadata.userId,
-      metadata,
-    })
-    paymentLogger.info(
-      { approvalId: approval.id, referenceId: metadata.referenceId },
-      'Created wallet cash-in payment approval'
-    )
-
-    if (actor) {
-      await this.audit.log(actor, {
-        event: 'payment_approval.created',
-        auditableType: 'PaymentApproval',
-        auditableId: approval.id,
-        newValues: approval.toJSON(),
-        ctx,
+    try {
+      const approval = await PaymentApproval.create({
+        targetType: PaymentApprovalType.WALLET_CASH_IN,
+        targetId: metadata.referenceId,
+        status: PaymentApprovalStatus.PENDING,
+        requestedByUserId: metadata.userId,
+        metadata,
       })
-    }
+      paymentLogger.info(
+        { approvalId: approval.id, referenceId: metadata.referenceId },
+        'Created wallet cash-in payment approval'
+      )
 
-    return approval
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'payment_approval.created',
+          auditableType: 'PaymentApproval',
+          auditableId: approval.id,
+          newValues: approval.toJSON(),
+          ctx,
+        })
+      }
+
+      return approval
+    } catch (error: unknown) {
+      const parsedError = toError(error) as Error & { code?: string }
+      if (parsedError.code === '23505') {
+        paymentLogger.info(
+          { referenceId: metadata.referenceId },
+          'Wallet cash-in approval created concurrently, returning existing'
+        )
+        const fallback = await PaymentApproval.query()
+          .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
+          .where('targetId', metadata.referenceId)
+          .firstOrFail()
+        return fallback
+      }
+      throw error
+    }
   }
 
   async decide(
@@ -273,7 +297,7 @@ export default class PaymentApprovalsService {
             userId: order.userId,
             title: 'Payment Approved',
             content: `Payment for your order ${order.trackingId} has been approved. We are now processing it.`,
-            actionUrl: `/checkout/status/${order.trackingId}`,
+            actionUrl: `/account/orders/${order.id}/details`,
             notificationType: 'ORDER_PAYMENT_APPROVED',
           })
           .catch((err) =>
@@ -336,10 +360,60 @@ export default class PaymentApprovalsService {
           userId: metadata.userId,
           title: 'Top-up Approved',
           content: `Your E-Wallet top-up of ₱ ${metadata.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} was successful.`,
-          actionUrl: '/wallet',
+          actionUrl: '/account/wallet',
           notificationType: 'WALLET_TOPUP_APPROVED',
         })
         .catch((err) => paymentLogger.error({ err }, 'Failed to send wallet top-up notification'))
+
+      return
+    }
+
+    if (approval.targetType === PaymentApprovalType.REFUND) {
+      paymentLogger.info(
+        { approvalId: approval.id, targetId: approval.targetId },
+        'Applying refund payment approval'
+      )
+
+      const refundRequest = await RefundRequest.findOrFail(approval.targetId, { client: trx })
+      const order = await CustomerOrder.findOrFail(refundRequest.orderId, { client: trx })
+
+      if (!order.xenditId) {
+        throw new Exception(
+          `Cannot perform Xendit Refund for order ${order.id} without a Xendit ID`,
+          { status: 400 }
+        )
+      }
+
+      await this.payments.createRefund({
+        paymentRequestId: order.xenditId,
+        referenceId: `refund-${refundRequest.id}`,
+        amount: Number(refundRequest.totalRefund),
+        reason: RefundReason.OTHERS,
+        currency: PaymentRequestCurrency.PHP,
+      })
+
+      if (!app.inProduction) {
+        paymentLogger.info(
+          { refundRequestId: refundRequest.id },
+          'Non-production environment: immediately completing refund'
+        )
+        refundRequest.status = RefundRequestStatus.COMPLETED
+        await refundRequest.save()
+
+        if (refundRequest.customerId) {
+          this.notifications
+            .create({
+              userId: refundRequest.customerId,
+              title: 'Refund Completed',
+              content: `Your refund of ₱${Number(refundRequest.totalRefund).toFixed(2)} has been successfully credited back to your original payment method.`,
+              actionUrl: `/account/returns/${refundRequest.id}/details`,
+              notificationType: 'REFUND_COMPLETED',
+            })
+            .catch((err) =>
+              paymentLogger.error({ err }, 'Failed to send simulated refund success notification')
+            )
+        }
+      }
 
       return
     }
@@ -366,7 +440,7 @@ export default class PaymentApprovalsService {
             userId: metadata.userId,
             title: 'Top-up Rejected',
             content: `Your E-Wallet top-up of ₱ ${metadata.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} has been rejected.`,
-            actionUrl: '/wallet',
+            actionUrl: '/account/wallet',
             notificationType: 'WALLET_TOPUP_REJECTED',
           })
           .catch((err) =>
@@ -379,6 +453,21 @@ export default class PaymentApprovalsService {
         )
       }
 
+      return
+    }
+
+    if (approval.targetType === PaymentApprovalType.REFUND) {
+      paymentLogger.info(
+        { approvalId: approval.id, targetId: approval.targetId },
+        'Applying refund rejection side effects'
+      )
+      const refundRequest = await RefundRequest.findOrFail(approval.targetId, { client: trx })
+      refundRequest.status = RefundRequestStatus.AWAITING_PAYOUT
+
+      const reasonStr = approval.decisionNote ? `: ${approval.decisionNote}` : ''
+      refundRequest.notes = `Payout rejected by manager${reasonStr}`.slice(0, 500)
+
+      await refundRequest.useTransaction(trx).save()
       return
     }
 
@@ -433,7 +522,7 @@ export default class PaymentApprovalsService {
           userId: order.userId,
           title: 'Payment Rejected',
           content: `Payment for your order ${order.trackingId} has been rejected. Please review your order payment details or try another payment method.`,
-          actionUrl: `/checkout/status/${order.trackingId}`,
+          actionUrl: `/account/orders/${order.id}/details`,
           notificationType: 'ORDER_PAYMENT_REJECTED',
         })
         .catch((err) => logger.error({ err }, 'Failed to send payment rejection notification'))
@@ -452,6 +541,11 @@ export default class PaymentApprovalsService {
     const userId = typeof record.userId === 'string' ? record.userId : undefined
     const referenceId = typeof record.referenceId === 'string' ? record.referenceId : undefined
     const amount = typeof record.amount === 'number' ? record.amount : undefined
+    const paymentMethod =
+      typeof record.paymentMethod === 'string' ? record.paymentMethod : undefined
+    const channel = typeof record.channel === 'string' ? record.channel : undefined
+    const xenditPaymentId =
+      typeof record.xenditPaymentId === 'string' ? record.xenditPaymentId : undefined
 
     if (!userId || !referenceId || typeof amount !== 'number' || Number.isNaN(amount)) {
       paymentLogger.error({ approvalId: approval.id, metadata }, 'Wallet cash-in metadata invalid')
@@ -462,6 +556,9 @@ export default class PaymentApprovalsService {
       userId,
       referenceId,
       amount,
+      paymentMethod,
+      channel,
+      xenditPaymentId,
     }
   }
 }

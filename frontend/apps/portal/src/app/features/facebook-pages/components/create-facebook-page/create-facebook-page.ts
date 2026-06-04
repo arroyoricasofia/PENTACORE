@@ -12,13 +12,7 @@ import { FacebookPagesApiService } from '../../services/facebook-pages-api';
 @Component({
   selector: 'app-create-facebook-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    ToastModule,
-    ButtonModule,
-    InputTextModule,
-  ],
+  imports: [CommonModule, FormsModule, ToastModule, ButtonModule, InputTextModule],
   providers: [MessageService],
   templateUrl: './create-facebook-page.html',
   styleUrl: './create-facebook-page.scss',
@@ -41,8 +35,11 @@ export class CreateFacebookPage implements OnInit {
     this.title.setTitle('Create Facebook Page │ Pentacore');
   }
 
-  updateField<K extends keyof ReturnType<typeof this.formData>>(field: K, value: ReturnType<typeof this.formData>[K]) {
-    this.formData.update((v) => ({ ...v, [field]: value }));
+  updateField<K extends keyof ReturnType<typeof this.formData>>(
+    field: K,
+    value: ReturnType<typeof this.formData>[K]
+  ) {
+    this.formData.update(v => ({ ...v, [field]: value }));
   }
 
   goBack() {
@@ -52,18 +49,30 @@ export class CreateFacebookPage implements OnInit {
   onSubmit() {
     const data = this.formData();
     if (!data.pageId || !data.name || !data.accessToken) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'All fields are required.' });
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation',
+        detail: 'All fields are required.',
+      });
       return;
     }
 
     this.isSubmitting.set(true);
     this.api.create(data).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Facebook page created.' });
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Facebook page created.',
+        });
         setTimeout(() => this.router.navigate(['/facebook-pages']), 500);
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to create Facebook page.' });
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to create Facebook page.',
+        });
         this.isSubmitting.set(false);
       },
     });

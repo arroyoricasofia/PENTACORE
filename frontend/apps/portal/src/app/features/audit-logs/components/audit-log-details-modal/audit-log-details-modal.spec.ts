@@ -15,9 +15,7 @@ describe('AuditLogDetailsModal', () => {
 
     await TestBed.configureTestingModule({
       imports: [AuditLogDetailsModal],
-      providers: [
-        { provide: AuthService, useValue: mockAuthService }
-      ]
+      providers: [{ provide: AuthService, useValue: mockAuthService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AuditLogDetailsModal);

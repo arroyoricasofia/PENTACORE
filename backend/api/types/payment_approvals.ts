@@ -4,6 +4,7 @@ export type WalletCashInMetadata = {
   referenceId: string
   paymentMethod?: string
   channel?: string
+  xenditPaymentId?: string
 }
 
 export type QuotationPaymentMetadata = {

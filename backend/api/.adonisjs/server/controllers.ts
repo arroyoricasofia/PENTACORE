@@ -19,6 +19,7 @@ export const controllers = {
   CustomerCoupons: () => import('#controllers/customer_coupons_controller'),
   CustomerOrderReleases: () => import('#controllers/customer_order_releases_controller'),
   CustomerOrders: () => import('#controllers/customer_orders_controller'),
+  CustomerPaymentMethods: () => import('#controllers/customer_payment_methods_controller'),
   CustomerSocials: () => import('#controllers/customer_socials_controller'),
   Customers: () => import('#controllers/customers_controller'),
   Employees: () => import('#controllers/employees_controller'),

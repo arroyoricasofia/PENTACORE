@@ -35,9 +35,7 @@ export class PurchaseRequisitionsApiService {
     return this.http.get<PurchaseRequisition>(`${this.endpoint}/${id}`);
   }
 
-  createRequisition(
-    data: PurchaseRequisitionCreateRequest
-  ): Observable<PurchaseRequisition> {
+  createRequisition(data: PurchaseRequisitionCreateRequest): Observable<PurchaseRequisition> {
     return this.http.post<PurchaseRequisition>(this.endpoint, data);
   }
 

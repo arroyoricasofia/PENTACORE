@@ -22,7 +22,7 @@ export function generateQuotationHtml(order: CustomerOrder): string {
   const total = Number.parseFloat(order.totalAmount || '0')
   const shippingAmount = Number.parseFloat(order.shippingAmount || '0')
   // VAT is embedded in the price (VAT inclusive)
-  const vatAmount = (total / 1.12) * 0.12
+  const vatAmount = order.vatAmount ? Number.parseFloat(order.vatAmount) : (total / 1.12) * 0.12
 
   const fmt = (val: number) =>
     val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

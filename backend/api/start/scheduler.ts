@@ -1,7 +1,9 @@
 import OpeningInventorySnapshotTask from '#tasks/opening_inventory_snapshot_task'
 import ClosingInventorySnapshotTask from '#tasks/closing_inventory_snapshot_task'
 import ExpirePendingPaymentOrdersTask from '#tasks/expire_pending_payment_orders_task'
+import ExpireStaleReturnsTask from '#tasks/expire_stale_returns_task'
 
 new ClosingInventorySnapshotTask()
 new OpeningInventorySnapshotTask()
 new ExpirePendingPaymentOrdersTask()
+new ExpireStaleReturnsTask()

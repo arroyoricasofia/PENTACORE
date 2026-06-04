@@ -167,7 +167,7 @@ $md: 768px;
 
   @media (max-width: $md) {
     justify-content: space-between;
-    
+
     .addNewBtn {
       flex: 1;
       :deep(.p-button) {

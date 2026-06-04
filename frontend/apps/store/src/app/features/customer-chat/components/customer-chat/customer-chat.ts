@@ -18,11 +18,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ImageModule } from 'primeng/image';
 import { MessageService } from 'primeng/api';
 import { Subscription } from 'rxjs';
-import {
-  type ConversationDto,
-  type MessageDto,
-  MessageDirection,
-} from '@pentacore/models';
+import { type ConversationDto, type MessageDto, MessageDirection } from '@pentacore/models';
 import { CustomerChatApiService } from '../../services/customer-chat-api.service';
 import { CustomerChatLauncherService } from '../../services/customer-chat-launcher.service';
 import { TransmitService } from '../../../../core/services/transmit.service';
@@ -37,10 +33,10 @@ interface ReadReceiptPayload {
 type TransmitPayload = MessageDto | ReadReceiptPayload;
 type ActiveConversationResponse = ConversationDto | { blocked: true };
 
-function isBlockedConversation(
-  value: ActiveConversationResponse
-): value is { blocked: true } {
-  return typeof value === 'object' && value !== null && 'blocked' in value && value.blocked === true;
+function isBlockedConversation(value: ActiveConversationResponse): value is { blocked: true } {
+  return (
+    typeof value === 'object' && value !== null && 'blocked' in value && value.blocked === true
+  );
 }
 
 @Component({
@@ -163,7 +159,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
         this.isLoading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to load active conversation', err);
         this.isLoading = false;
         this.messageService.add({
@@ -179,7 +175,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   /** Initial load — fetches the latest 50 messages (no cursor). */
   private loadMessages(conversationId: string): void {
     this.chatApi.getMessages(conversationId).subscribe({
-      next: (res) => {
+      next: res => {
         this.messages = res.messages;
         this.hasMore = res.hasMore;
         this.oldestMessageId = res.messages[0]?.id;
@@ -198,14 +194,15 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
   /** Loads the next batch of older messages using the current oldest message as the cursor. */
   loadPreviousMessages(): void {
-    if (!this.conversation || !this.hasMore || this.isLoadingOlderMessages || !this.oldestMessageId) return;
+    if (!this.conversation || !this.hasMore || this.isLoadingOlderMessages || !this.oldestMessageId)
+      return;
 
     this.isLoadingOlderMessages = true;
     const previousScrollHeight = this.chatBody?.nativeElement?.scrollHeight ?? 0;
     const cursorId = this.oldestMessageId;
 
     this.chatApi.getMessages(this.conversation.id, cursorId).subscribe({
-      next: (res) => {
+      next: res => {
         this.messages = [...res.messages, ...this.messages];
         this.hasMore = res.hasMore;
         // Update cursor to the oldest message now in view
@@ -220,7 +217,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
           }
         });
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to load older messages', err);
         this.isLoadingOlderMessages = false;
         this.messageService.add({
@@ -240,9 +237,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
     this.isSending = true;
     this.chatApi
-      .sendMessage(this.conversation.id, body, this.selectedFiles.length > 0 ? this.selectedFiles : undefined)
+      .sendMessage(
+        this.conversation.id,
+        body,
+        this.selectedFiles.length > 0 ? this.selectedFiles : undefined
+      )
       .subscribe({
-        next: (message) => {
+        next: message => {
           this.upsertMessage(message);
           this.shouldScrollToBottom = true;
           this.newMessage = '';
@@ -250,7 +251,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
           this.isSending = false;
           this.cdr.detectChanges();
         },
-        error: (err) => {
+        error: err => {
           console.error('Failed to send message', err);
           this.isSending = false;
           this.messageService.add({
@@ -290,20 +291,20 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   private subscribeToChannel(conversationId: string): void {
     this.cleanupSubscription();
     this.chatApi.getStream(conversationId).subscribe({
-      next: (streamInfo) => {
+      next: streamInfo => {
         this.activeChannel = streamInfo.channel;
         this.transmitSub = this.transmitService
           .subscribe<TransmitPayload>(streamInfo.channel)
           .subscribe({
-            next: (payload) => {
+            next: payload => {
               this.handlePayload(payload);
             },
-            error: (error) => {
+            error: error => {
               console.error('Chat stream subscription failed', error);
             },
           });
       },
-      error: (err) => console.error('Failed to subscribe to stream', err),
+      error: err => console.error('Failed to subscribe to stream', err),
     });
   }
 
@@ -339,7 +340,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   private upsertMessage(message: MessageDto): boolean {
-    const index = this.messages.findIndex((m) => m.id === message.id);
+    const index = this.messages.findIndex(m => m.id === message.id);
     if (index >= 0) {
       this.messages[index] = message;
       return false;

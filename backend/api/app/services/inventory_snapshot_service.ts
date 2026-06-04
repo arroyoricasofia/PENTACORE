@@ -146,7 +146,7 @@ export default class InventorySnapshotService {
         variationQuery
           .select('id', 'name', 'sku', 'productId')
           .preload('product', (productQuery) => {
-            productQuery.select('id', 'name')
+            productQuery.select('id', 'name', 'categoryId').preload('category')
           })
       })
 

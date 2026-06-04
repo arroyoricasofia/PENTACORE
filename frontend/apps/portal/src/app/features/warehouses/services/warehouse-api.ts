@@ -26,32 +26,33 @@ export class WarehouseApiService {
 
   getAll(params?: WarehouseIndexParams): Observable<Warehouse[]> {
     const httpParams = createParams(params);
-    return this.http
-      .get<WarehouseListResponse>(this.base, { params: httpParams })
-      .pipe(
-        map((res) => {
-          if (Array.isArray(res)) {
-            return res;
-          }
-          if ('data' in res && Array.isArray(res.data)) {
-            return res.data;
-          }
-          return [];
-        })
-      );
+    return this.http.get<WarehouseListResponse>(this.base, { params: httpParams }).pipe(
+      map(res => {
+        if (Array.isArray(res)) {
+          return res;
+        }
+        if ('data' in res && Array.isArray(res.data)) {
+          return res.data;
+        }
+        return [];
+      })
+    );
   }
 
   getForFulfillment(): Observable<Warehouse[]> {
-    return this.http
-      .get<WarehouseListResponse>(`${this.base}/for-fulfillment`)
-      .pipe(map((res) => {
+    return this.http.get<WarehouseListResponse>(`${this.base}/for-fulfillment`).pipe(
+      map(res => {
         if (Array.isArray(res)) return res;
         if (res && 'data' in res && Array.isArray(res.data)) return res.data;
         return [];
-      }));
+      })
+    );
   }
 
-  getById(id: string, includeAllScope = false): Observable<{ warehouse: Warehouse; staff: User[] }> {
+  getById(
+    id: string,
+    includeAllScope = false
+  ): Observable<{ warehouse: Warehouse; staff: User[] }> {
     const params = includeAllScope ? new HttpParams().set('includeAllScope', 'true') : undefined;
     return this.http.get<{ warehouse: Warehouse; staff: User[] }>(`${this.base}/${id}`, { params });
   }

@@ -350,7 +350,9 @@ $md: 768px;
   gap: 0.4rem;
   margin-bottom: 0.3rem;
 
-  &:last-child { margin-bottom: 0; }
+  &:last-child {
+    margin-bottom: 0;
+  }
 
   @media (max-width: $md) {
     flex-wrap: wrap;
@@ -566,14 +568,15 @@ $md: 768px;
   .p-datatable-wrapper {
     overflow-x: auto;
   }
-  
+
   .p-datatable-table {
     @media (max-width: $md) {
       min-width: 600px;
     }
   }
 
-  td, th {
+  td,
+  th {
     vertical-align: middle;
     padding-top: 0.75rem;
   }

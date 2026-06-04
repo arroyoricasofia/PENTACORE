@@ -92,7 +92,7 @@ export class EventDetailsPage implements OnInit {
     this.cdr.detectChanges();
 
     this.eventApi.get(id).subscribe({
-      next: (res) => {
+      next: res => {
         const statusMap: Record<PromotionStatus, EventDetails['status']> = {
           [PromotionStatus.ACTIVE]: 'active',
           [PromotionStatus.INACTIVE]: 'inactive',
@@ -114,7 +114,9 @@ export class EventDetailsPage implements OnInit {
           },
           coupons: (res.coupons || []).map((c: Coupon) => ({
             code: c.code,
-            discountValue: c.percentageCoupon ? parseFloat(c.percentageCoupon.percentage) * 100 + '%' : '₱' + (c.valueCoupon?.value || '0'),
+            discountValue: c.percentageCoupon
+              ? parseFloat(c.percentageCoupon.percentage) * 100 + '%'
+              : '₱' + (c.valueCoupon?.value || '0'),
             couponType: c.couponType,
             expiryDate: c.validityEnd ? new Date(c.validityEnd).toLocaleDateString() : 'No expiry',
           })),
@@ -127,7 +129,7 @@ export class EventDetailsPage implements OnInit {
         this.loading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Error loading event', err);
         this.loading = false;
         this.cdr.detectChanges();
@@ -164,10 +166,10 @@ export class EventDetailsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.event = { 
-          ...currentEvent, 
+        this.event = {
+          ...currentEvent,
           status: isActive ? 'inactive' : 'active',
-          enabledImmediately: !isActive 
+          enabledImmediately: !isActive,
         };
         this.messageService.add({
           severity: isActive ? 'warn' : 'success',
@@ -202,7 +204,7 @@ export class EventDetailsPage implements OnInit {
             });
             this.router.navigate(['/promotions/events']);
           },
-          error: (err) => {
+          error: err => {
             console.error('Error deleting event', err);
             this.messageService.add({
               severity: 'error',

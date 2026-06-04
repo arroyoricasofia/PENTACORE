@@ -47,8 +47,11 @@ export class EditFacebookPage implements OnInit {
 
   facebookPageId = signal(''); // Display-only
 
-  updateField<K extends keyof ReturnType<typeof this.formData>>(field: K, value: ReturnType<typeof this.formData>[K]) {
-    this.formData.update((v) => ({ ...v, [field]: value }));
+  updateField<K extends keyof ReturnType<typeof this.formData>>(
+    field: K,
+    value: ReturnType<typeof this.formData>[K]
+  ) {
+    this.formData.update(v => ({ ...v, [field]: value }));
   }
 
   ngOnInit() {
@@ -62,17 +65,21 @@ export class EditFacebookPage implements OnInit {
   loadPage() {
     this.isLoading.set(true);
     this.api.get(this.pageId).subscribe({
-      next: (page) => {
+      next: page => {
         this.formData.set({
           name: page.name ?? '',
           accessToken: '',
-          isActive: page.isActive
+          isActive: page.isActive,
         });
         this.facebookPageId.set(page.pageId);
         this.isLoading.set(false);
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load Facebook page.' });
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load Facebook page.',
+        });
         this.isLoading.set(false);
       },
     });
@@ -85,7 +92,11 @@ export class EditFacebookPage implements OnInit {
   onSubmit() {
     const data = this.formData();
     if (!data.name) {
-      this.messageService.add({ severity: 'warn', summary: 'Validation', detail: 'Page name is required.' });
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation',
+        detail: 'Page name is required.',
+      });
       return;
     }
 
@@ -101,11 +112,19 @@ export class EditFacebookPage implements OnInit {
     this.isSubmitting.set(true);
     this.api.update(this.pageId, dto).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Facebook page updated.' });
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Facebook page updated.',
+        });
         setTimeout(() => this.router.navigate(['/facebook-pages']), 500);
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update Facebook page.' });
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update Facebook page.',
+        });
         this.isSubmitting.set(false);
       },
     });

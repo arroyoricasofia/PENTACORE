@@ -5,16 +5,11 @@ import {
   withComputed,
   withMethods,
   withState,
+  withHooks,
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import {
   RefundsApiService,
   ConfirmReturnPayload,
@@ -53,7 +48,7 @@ const initialState: RefundsState = {
 export const RefundsStore = signalStore(
   withState<RefundsState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     apiParams: computed(() => ({
       page: store.page(),
       query: store.query() || undefined,
@@ -71,15 +66,20 @@ export const RefundsStore = signalStore(
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
     clearError: () => patchState(store, { error: null }),
 
-    loadAll: rxMethod<void>(
+    loadAll: rxMethod<{
+      page: number;
+      query?: string;
+      status?: RefundRequestStatus[];
+      page_size: number;
+    }>(
       pipe(
         debounceTime(300),
-        distinctUntilChanged(),
+        distinctUntilChanged((prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)),
         tap(() => patchState(store, { loading: true, error: null })),
-        switchMap(() =>
-          api.getAll(store.apiParams()).pipe(
+        switchMap(params =>
+          api.getAll(params).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 patchState(store, {
                   refunds: response.refunds,
                   meta: response.meta,
@@ -98,13 +98,32 @@ export const RefundsStore = signalStore(
       )
     ),
 
+    refresh() {
+      patchState(store, { loading: true, error: null });
+      api.getAll(store.apiParams()).subscribe({
+        next: response => {
+          patchState(store, {
+            refunds: response.refunds,
+            meta: response.meta,
+            loading: false,
+          });
+        },
+        error: err => {
+          patchState(store, {
+            loading: false,
+            error: err.message || 'Failed to refresh refund requests',
+          });
+        },
+      });
+    },
+
     loadById: rxMethod<number>(
       pipe(
         tap(() => patchState(store, { loading: true, error: null })),
-        switchMap((id) =>
+        switchMap(id =>
           api.get(id).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 patchState(store, {
                   selectedRefund: response.data,
                   loading: false,
@@ -128,12 +147,17 @@ export const RefundsStore = signalStore(
         switchMap(({ id, refundMethod, totalRefund }) =>
           api.approve(id, { refundMethod, totalRefund }).pipe(
             tapResponse({
-              next: (response) => {
-                patchState(store, {
-                  selectedRefund: response.data,
+              next: response => {
+                patchState(store, state => ({
+                  refunds: state.refunds.map(r =>
+                    r.id === response.data.id ? { ...r, ...response.data } : r
+                  ),
+                  selectedRefund: state.selectedRefund
+                    ? { ...state.selectedRefund, ...response.data }
+                    : response.data,
                   loading: false,
-                  lastAction: 'approve',
-                });
+                  lastAction: 'approve' as const,
+                }));
               },
               error: (err: { message?: string }) => {
                 patchState(store, {
@@ -154,12 +178,17 @@ export const RefundsStore = signalStore(
         switchMap(({ id, reason }) =>
           api.reject(id, { reason }).pipe(
             tapResponse({
-              next: (response) => {
-                patchState(store, {
-                  selectedRefund: response.data,
+              next: response => {
+                patchState(store, state => ({
+                  refunds: state.refunds.map(r =>
+                    r.id === response.data.id ? { ...r, ...response.data } : r
+                  ),
+                  selectedRefund: state.selectedRefund
+                    ? { ...state.selectedRefund, ...response.data }
+                    : response.data,
                   loading: false,
-                  lastAction: 'reject',
-                });
+                  lastAction: 'reject' as const,
+                }));
               },
               error: (err: { message?: string }) => {
                 patchState(store, {
@@ -180,12 +209,17 @@ export const RefundsStore = signalStore(
         switchMap(({ id, payload }) =>
           api.confirmReturn(id, payload).pipe(
             tapResponse({
-              next: (response) => {
-                patchState(store, {
-                  selectedRefund: response.data,
+              next: response => {
+                patchState(store, state => ({
+                  refunds: state.refunds.map(r =>
+                    r.id === response.data.id ? { ...r, ...response.data } : r
+                  ),
+                  selectedRefund: state.selectedRefund
+                    ? { ...state.selectedRefund, ...response.data }
+                    : response.data,
                   loading: false,
-                  lastAction: 'confirmReturn',
-                });
+                  lastAction: 'confirmReturn' as const,
+                }));
               },
               error: (err: { message?: string }) => {
                 patchState(store, {
@@ -206,12 +240,17 @@ export const RefundsStore = signalStore(
         switchMap(({ id, payload }) =>
           api.confirmPayout(id, payload).pipe(
             tapResponse({
-              next: (response) => {
-                patchState(store, {
-                  selectedRefund: response.data,
+              next: response => {
+                patchState(store, state => ({
+                  refunds: state.refunds.map(r =>
+                    r.id === response.data.id ? { ...r, ...response.data } : r
+                  ),
+                  selectedRefund: state.selectedRefund
+                    ? { ...state.selectedRefund, ...response.data }
+                    : response.data,
                   loading: false,
-                  lastAction: 'confirmPayout',
-                });
+                  lastAction: 'confirmPayout' as const,
+                }));
               },
               error: (err: { message?: string }) => {
                 patchState(store, {
@@ -228,13 +267,18 @@ export const RefundsStore = signalStore(
 
     markAsUnderReview: rxMethod<number>(
       pipe(
-        switchMap((id) =>
+        switchMap(id =>
           api.markAsUnderReview(id).pipe(
             tapResponse({
-              next: (response) => {
-                patchState(store, {
-                  selectedRefund: response.data,
-                });
+              next: response => {
+                patchState(store, state => ({
+                  refunds: state.refunds.map(r =>
+                    r.id === response.data.id ? { ...r, ...response.data } : r
+                  ),
+                  selectedRefund: state.selectedRefund
+                    ? { ...state.selectedRefund, ...response.data }
+                    : response.data,
+                }));
               },
               error: (err: { message?: string }) => {
                 patchState(store, {
@@ -246,5 +290,10 @@ export const RefundsStore = signalStore(
         )
       )
     ),
-  }))
+  })),
+  withHooks({
+    onInit(store) {
+      store.loadAll(store.apiParams);
+    },
+  })
 );

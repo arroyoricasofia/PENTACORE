@@ -4,14 +4,24 @@
   <section class="section-card">
     <div class="header">Create Backup</div>
     <div class="content">
-      <p-button severity="primary" (click)="onCreateBackup()" [disabled]="isBackingUp" label="{{ isBackingUp ? 'Creating Backup...' : 'Create Backup' }}"/>
+      <p-button
+        severity="primary"
+        (click)="onCreateBackup()"
+        [disabled]="isBackingUp"
+        label="{{ isBackingUp ? 'Creating Backup...' : 'Create Backup' }}"
+      />
     </div>
   </section>
 
   <section class="section-card danger-zone">
     <div class="header">Danger Zone</div>
     <div class="content">
-      <p-button severity="danger" (click)="onClearData()" [disabled]="isClearing || isBackingUp" label="{{ isClearing ? 'Clearing Data...' : 'Clear All Data' }}"/>
+      <p-button
+        severity="danger"
+        (click)="onClearData()"
+        [disabled]="isClearing || isBackingUp"
+        label="{{ isClearing ? 'Clearing Data...' : 'Clear All Data' }}"
+      />
     </div>
   </section>
 

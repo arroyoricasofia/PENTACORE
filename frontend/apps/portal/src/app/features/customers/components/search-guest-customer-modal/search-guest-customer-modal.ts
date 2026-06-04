@@ -1,6 +1,12 @@
 import {
-  Component, EventEmitter, Input, Output,
-  inject, OnInit, ChangeDetectorRef, signal
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  inject,
+  OnInit,
+  ChangeDetectorRef,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DialogModule } from 'primeng/dialog';
@@ -51,13 +57,8 @@ export class SearchGuestCustomerModal implements OnInit {
   private hasLoaded = false;
   private searchSubject = new Subject<string>();
 
-
-
   ngOnInit(): void {
-    this.searchSubject.pipe(
-      debounceTime(400),
-      distinctUntilChanged()
-    ).subscribe(() => {
+    this.searchSubject.pipe(debounceTime(400), distinctUntilChanged()).subscribe(() => {
       this.page = 1;
       this.loadCustomers();
     });
@@ -69,7 +70,7 @@ export class SearchGuestCustomerModal implements OnInit {
     this.pageSize = 10;
     this.hasLoaded = false;
     this.errorMessage.set(null);
-    
+
     this.loadCustomers();
   }
 
@@ -77,29 +78,32 @@ export class SearchGuestCustomerModal implements OnInit {
     this.visibleChange.emit(false);
   }
 
-
   loadCustomers() {
     this.loading = true;
     this.errorMessage.set(null);
-    this.guestApi.getAll({
-      query: this.searchQuery || undefined,
-      page: this.page,
-      pageSize: this.pageSize,
-    }).subscribe({
-      next: (res) => {
-        this.customers = res.guestCustomers;
-        this.totalRecords = res.meta.total;
-        this.loading = false;
-        this.hasLoaded = true;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('[SearchGuestCustomerModal] error loading customers:', err);
-        this.errorMessage.set(err.error?.message || err.message || 'Failed to load customers. Please try again.');
-        this.loading = false;
-        this.cdr.detectChanges();
-      }
-    });
+    this.guestApi
+      .getAll({
+        query: this.searchQuery || undefined,
+        page: this.page,
+        pageSize: this.pageSize,
+      })
+      .subscribe({
+        next: res => {
+          this.customers = res.guestCustomers;
+          this.totalRecords = res.meta.total;
+          this.loading = false;
+          this.hasLoaded = true;
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          console.error('[SearchGuestCustomerModal] error loading customers:', err);
+          this.errorMessage.set(
+            err.error?.message || err.message || 'Failed to load customers. Please try again.'
+          );
+          this.loading = false;
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   onLazyLoad(event: TableLazyLoadEvent) {

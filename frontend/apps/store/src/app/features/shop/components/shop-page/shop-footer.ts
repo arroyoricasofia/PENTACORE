@@ -6,6 +6,6 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './shop-footer.html',
-  styleUrl: './shop-footer.scss'
+  styleUrl: './shop-footer.scss',
 })
 export class ShopFooter {}

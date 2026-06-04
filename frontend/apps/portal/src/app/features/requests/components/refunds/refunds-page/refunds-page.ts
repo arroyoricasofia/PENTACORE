@@ -42,7 +42,7 @@ export class RefundsPage implements OnInit {
 
   ngOnInit() {
     this.titleService.setTitle('Refunds | Pentacore');
-    this.store.loadAll();
+    this.store.refresh();
   }
 
   onSearch() {
@@ -53,7 +53,7 @@ export class RefundsPage implements OnInit {
     // This could ideally call a lightweight search API, but for now we filter locally or just use the current data
     this.filteredSuggestions = this.store
       .refunds()
-      .map((r) => r.order?.trackingId)
+      .map(r => r.order?.trackingId)
       .filter((o): o is string => !!o && o.toLowerCase().includes(event.query.toLowerCase()));
   }
 

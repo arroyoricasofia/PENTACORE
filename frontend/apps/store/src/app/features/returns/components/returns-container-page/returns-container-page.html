@@ -1,9 +1,7 @@
 <div class="page-wrapper">
-
   <h1 class="page-title">{{ pageTitle }}</h1>
 
   <div class="page-layout">
-
     <div class="main-column">
       <app-returns-tabs [activeTab]="activeTab" />
       <router-outlet />
@@ -11,8 +9,11 @@
 
     @if (refundRequest(); as req) {
       <div class="sidebar">
-
-        @if (req.status === Status.PENDING || req.status === Status.UNDER_REVIEW) {
+        @if (
+          req.status === Status.PENDING ||
+          req.status === Status.UNDER_REVIEW ||
+          req.status === Status.AWAITING_RETURN
+        ) {
           <div class="sidebar-card">
             <h3 class="sidebar-title">Action</h3>
             <p-button
@@ -32,10 +33,10 @@
             <span class="amount-value">Php {{ req.totalRefund | number: '1.2-2' }}</span>
           </div>
           <div class="amount-note">
-            Refund will be credited to your original payment method within 5–7 business days after verification.
+            Refund will be credited to your original payment method within 5–7 business days after
+            verification.
           </div>
         </div>
-
       </div>
     } @else {
       <!-- Sidebar Skeleton or Empty State could go here -->

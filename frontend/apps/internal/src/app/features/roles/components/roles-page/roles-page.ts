@@ -50,7 +50,7 @@ export class RolesPage implements OnInit, OnDestroy {
 
   searchQuery = '';
   enabledPermissionIds = new Set<number>();
-  
+
   warehouseAccess: 'all' | 'specific' = 'all';
   warehouses: Record<string, boolean> = { A: true, B: false, C: false };
 
@@ -73,7 +73,7 @@ export class RolesPage implements OnInit, OnDestroy {
 
     this.searchSub = this.searchSubject
       .pipe(debounceTime(300), distinctUntilChanged())
-      .subscribe((query) => {
+      .subscribe(query => {
         this.store.setSearch(query);
       });
   }
@@ -89,9 +89,9 @@ export class RolesPage implements OnInit, OnDestroy {
   selectRole(role: Role): void {
     this.store.selectRole(role.id);
     this.enabledPermissionIds.clear(); // Will be synced when role is loaded
-    // Need a way to sync when store.selectedRole() changes. 
+    // Need a way to sync when store.selectedRole() changes.
     // We can use an effect or just sync manually after load if we had a callback.
-    // Let's use an effect in a moment or a simple interval check? 
+    // Let's use an effect in a moment or a simple interval check?
     // Actually, we can just sync in the template or when roles load.
     // For now, let's add a manual sync in an effect.
   }
@@ -144,7 +144,6 @@ export class RolesPage implements OnInit, OnDestroy {
     });
   }
 
-
   onPageChange(event: { page?: number; rows?: number }): void {
     if (event.page !== undefined) {
       this.store.setPage(event.page + 1);
@@ -184,18 +183,14 @@ export class RolesPage implements OnInit, OnDestroy {
   }
 
   getEnabledCount(group: PermissionGroup): number {
-    return group.permissions.filter((p) => this.enabledPermissionIds.has(p.id)).length;
+    return group.permissions.filter(p => this.enabledPermissionIds.has(p.id)).length;
   }
-
-
-
-
 
   formatPermissionAction(permission: Permission): string {
     const colonIndex = permission.name.indexOf(':');
     if (colonIndex === -1) return permission.name;
     const action = permission.name.substring(colonIndex + 1);
-    return action.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    return action.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   }
 
   private syncPermissionState(): void {
@@ -214,7 +209,7 @@ export class RolesPage implements OnInit, OnDestroy {
 
     const permissionIds = Array.from(this.enabledPermissionIds);
     this.rolesApi.update(selectedRole.id, { permissions: permissionIds }).subscribe({
-      next: (updatedRole) => {
+      next: updatedRole => {
         this.store.updateRoleLocally(updatedRole);
         this.messageService.add({
           severity: 'success',
@@ -235,6 +230,4 @@ export class RolesPage implements OnInit, OnDestroy {
       },
     });
   }
-
-
 }

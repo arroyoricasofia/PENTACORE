@@ -41,7 +41,9 @@ $md: 768px;
     display: flex;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    &::-webkit-scrollbar { display: none; }
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }
 
@@ -259,8 +261,14 @@ $md: 768px;
   font-size: 0.875rem;
   line-height: 1.5;
 
-  i { font-size: 1.1rem; margin-top: 0.1rem; flex-shrink: 0; }
-  p { margin: 0; }
+  i {
+    font-size: 1.1rem;
+    margin-top: 0.1rem;
+    flex-shrink: 0;
+  }
+  p {
+    margin: 0;
+  }
 }
 
 .recovery-codes-list {
@@ -286,4 +294,3 @@ $md: 768px;
     }
   }
 }
-

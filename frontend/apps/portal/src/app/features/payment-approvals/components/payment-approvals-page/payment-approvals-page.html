@@ -1,8 +1,10 @@
-<div class="paymentApprovalsPage">
+<div class="page-container">
   @if (authService.hasPermission(PermissionAction.PAYMENT_APPROVAL_READ)) {
     <div class="page-head">
-      <h1>Payment Approvals</h1>
-      <p class="subtitle">Review online order, quotation, and wallet payment confirmations in one queue.</p>
+      <h1 class="page-title">Payment Approvals</h1>
+      <p class="subtitle">
+        Review online order, quotation, and wallet payment confirmations in one queue.
+      </p>
     </div>
 
     <div class="filters" role="group" aria-label="Approval filters">
@@ -26,6 +28,13 @@
         (ngModelChange)="applyFilters()"
       ></p-select>
 
+      <p-button
+        icon="pi pi-refresh"
+        [outlined]="true"
+        severity="secondary"
+        (click)="load()"
+        [loading]="loading"
+      />
       <p-button
         label="Clear"
         icon="pi pi-filter-slash"
@@ -52,7 +61,6 @@
       currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
       styleClass="p-datatable-sm"
       [tableStyle]="{ 'min-width': '1000px' }"
-
     >
       <ng-template pTemplate="header">
         <tr>
@@ -66,7 +74,6 @@
         </tr>
       </ng-template>
 
-
       <ng-template pTemplate="body" let-item>
         <tr>
           <td>{{ item.createdAt | date: 'MMM d, y, h:mm a' }}</td>
@@ -75,14 +82,18 @@
           </td>
           <td>
             @if (item.requestedBy) {
-              <span class="font-medium">{{ item.requestedBy.firstName }} {{ item.requestedBy.lastName }}</span>
+              <span class="font-medium"
+                >{{ item.requestedBy.firstName }} {{ item.requestedBy.lastName }}</span
+              >
             } @else {
               <span class="text-muted-foreground italic">Unknown</span>
             }
           </td>
           <td>
             @if ($any(item.metadata)?.amount !== null) {
-              <span class="font-bold text-primary">₱ {{ $any(item.metadata).amount | number: '1.2-2' }}</span>
+              <span class="font-bold text-primary"
+                >₱ {{ $any(item.metadata).amount | number: '1.2-2' }}</span
+              >
             } @else {
               <span class="text-muted-foreground">-</span>
             }
@@ -90,9 +101,13 @@
           <td>
             @if ($any(item.metadata)?.paymentMethod) {
               <div class="flex flex-col" style="gap: 2px">
-                <span class="font-medium text-xs">{{ formatEnum($any(item.metadata).paymentMethod) }}</span>
+                <span class="font-medium text-xs">{{
+                  formatEnum($any(item.metadata).paymentMethod)
+                }}</span>
                 @if ($any(item.metadata).channel) {
-                  <span class="text-xs text-muted-foreground">{{ $any(item.metadata).channel }}</span>
+                  <span class="text-xs text-muted-foreground">{{
+                    $any(item.metadata).channel
+                  }}</span>
                 }
               </div>
             } @else {
@@ -106,28 +121,20 @@
           </td>
           <td>
             <div class="actions">
-              <button
-                pButton
-                [text]="true"
-                size="small"
-                (click)="openDetails(item)"
-              >
+              <button pButton [text]="true" size="small" (click)="openDetails(item)">
                 <i class="pi pi-eye" pButtonIcon></i>
                 <span pButtonLabel>Details</span>
               </button>
 
-              @if (item.status === PaymentApprovalStatus.PENDING && authService.hasPermission(PermissionAction.PAYMENT_APPROVAL_MANAGE)) {
-                <button
-                  pButton
-                  size="small"
-                  severity="success"
-                  (click)="approve(item)"
-                >
+              @if (
+                item.status === PaymentApprovalStatus.PENDING &&
+                authService.hasPermission(PermissionAction.PAYMENT_APPROVAL_MANAGE)
+              ) {
+                <button pButton size="small" severity="success" (click)="approve(item)">
                   <i class="pi pi-check" pButtonIcon></i>
                   <span pButtonLabel>Approve</span>
                 </button>
               }
-
             </div>
           </td>
         </tr>
@@ -136,19 +143,20 @@
       <ng-template pTemplate="emptymessage">
         <tr>
           <td colspan="6">
-            <p-message severity="info" text="No payment approvals found for the selected filters." styleClass="w-full" />
+            <p-message
+              severity="info"
+              text="No payment approvals found for the selected filters."
+              styleClass="w-full"
+            />
           </td>
         </tr>
       </ng-template>
     </p-table>
   } @else {
-    <div class="empty-state" style="padding: 3rem; text-align: center;">
-      <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-      <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-      <p style="color: #6b7280;">You do not have permission to view the payment approvals list.</p>
+    <div class="empty-state" style="padding: 3rem; text-align: center">
+      <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+      <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+      <p style="color: #6b7280">You do not have permission to view the payment approvals list.</p>
     </div>
   }
-
 </div>
-
-

@@ -96,16 +96,16 @@ export class CreatePurchaseOrderPage implements OnInit {
   private nextRowId = 1;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Requisition | Pentacore');
+    this.titleService.setTitle('Create Purchase Order | Pentacore');
     this.loadOptions();
   }
 
   loadOptions(): void {
     this.warehouseApi.getAll().subscribe({
-      next: (warehouses) => {
+      next: warehouses => {
         this.warehouseOptions = [
           { label: 'All Warehouses', value: 'all' },
-          ...warehouses.map((w) => ({
+          ...warehouses.map(w => ({
             label: w.name,
             value: w.id as string,
           })),
@@ -155,16 +155,16 @@ export class CreatePurchaseOrderPage implements OnInit {
 
     const warehouseId = this.selectedWarehouse === 'all' ? null : this.selectedWarehouse;
 
-    const requests = this.items.map((item) =>
+    const requests = this.items.map(item =>
       this.inventoryApi.get(warehouseId, item.variationId).pipe(
-        map((inv) => ({ variationId: item.variationId, stock: this.toBreakdown(inv) })),
+        map(inv => ({ variationId: item.variationId, stock: this.toBreakdown(inv) })),
         catchError(() => of({ variationId: item.variationId, stock: this.emptyStock() }))
       )
     );
 
-    forkJoin(requests).subscribe((results) => {
-      this.items = this.items.map((item) => {
-        const res = results.find((r) => r.variationId === item.variationId);
+    forkJoin(requests).subscribe(results => {
+      this.items = this.items.map(item => {
+        const res = results.find(r => r.variationId === item.variationId);
         return res ? { ...item, destinationStock: res.stock } : item;
       });
     });
@@ -192,9 +192,7 @@ export class CreatePurchaseOrderPage implements OnInit {
     selected: readonly (SupplyItem | InventoryItem)[],
     toItem: (source: SupplyItem | InventoryItem) => RequisitionItem
   ): void {
-    const existingKeys = new Set(
-      this.items.map((i) => this.buildItemKey(i.variationId))
-    );
+    const existingKeys = new Set(this.items.map(i => this.buildItemKey(i.variationId)));
     const newItems: RequisitionItem[] = [];
 
     for (const selectedItem of selected) {
@@ -205,7 +203,7 @@ export class CreatePurchaseOrderPage implements OnInit {
         this.messageService.add({
           severity: 'warn',
           summary: 'Duplicate Item',
-          detail: `${item.productName} is already in the requisition.`,
+          detail: `${item.productName} is already in the order.`,
         });
         continue;
       }
@@ -221,7 +219,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   }
 
   onNeededAdded(selected: SupplyItem[]): void {
-    this.addItemsWithRules(selected, (source) => {
+    this.addItemsWithRules(selected, source => {
       const item = source as SupplyItem;
       return {
         rowId: this.createRowId(),
@@ -242,7 +240,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
-    this.addItemsWithRules(selected, (source) => {
+    this.addItemsWithRules(selected, source => {
       const item = source as InventoryItem;
       return {
         rowId: this.createRowId(),
@@ -272,7 +270,7 @@ export class CreatePurchaseOrderPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.items = this.items.filter((item) => item.rowId !== rowId);
+        this.items = this.items.filter(item => item.rowId !== rowId);
       },
     });
   }
@@ -292,11 +290,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   }
 
   get isFormValid(): boolean {
-    return (
-      !!this.selectedWarehouse &&
-      this.items.length > 0 &&
-      this.items.every((i) => i.amount > 0)
-    );
+    return !!this.selectedWarehouse && this.items.length > 0 && this.items.every(i => i.amount > 0);
   }
 
   // ── Submission ─────────────────────────────────────────────────
@@ -313,10 +307,10 @@ export class CreatePurchaseOrderPage implements OnInit {
     }
 
     this.confirmationService.confirm({
-      header: 'Confirm Requisition',
-      message: 'Create this purchase requisition with the selected warehouse and items?',
+      header: 'Confirm Order',
+      message: 'Create this purchase order with the selected warehouse and items?',
       icon: 'pi pi-file-check',
-      acceptLabel: 'Create Requisition',
+      acceptLabel: 'Create Order',
       rejectLabel: 'Review Again',
       acceptButtonStyleClass: 'p-button-primary',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
@@ -328,7 +322,7 @@ export class CreatePurchaseOrderPage implements OnInit {
     if (this.items.length > 0 || this.orderNote || this.selectedWarehouse) {
       this.confirmationService.confirm({
         message: 'Are you sure you want to cancel? Unsaved inputs will be lost.',
-        header: 'Discard Requisition',
+        header: 'Discard Order',
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Yes, cancel',
         rejectLabel: 'Keep editing',
@@ -347,7 +341,7 @@ export class CreatePurchaseOrderPage implements OnInit {
     const payload: PurchaseRequisitionCreateRequest = {
       warehouseId: this.selectedWarehouse === 'all' ? null : this.selectedWarehouse,
       note: this.orderNote || undefined,
-      items: this.items.map((i) => ({
+      items: this.items.map(i => ({
         variationId: i.variationId,
         amount: i.amount,
         supply: SupplyType.GOOD,
@@ -355,18 +349,18 @@ export class CreatePurchaseOrderPage implements OnInit {
     };
 
     this.apiService.createRequisition(payload).subscribe({
-      next: () => {
+      next: res => {
         this.isSubmitting = false;
-        this.router.navigate(['/purchase-orders'], {
+        this.router.navigate(['/purchase-orders', res.id, 'details'], {
           queryParams: { toast: 'requisition-created' },
         });
       },
-      error: (err) => {
+      error: err => {
         this.isSubmitting = false;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
-          detail: err?.error?.message || 'Failed to create requisition.',
+          detail: err?.error?.message || 'Failed to create order.',
         });
       },
     });

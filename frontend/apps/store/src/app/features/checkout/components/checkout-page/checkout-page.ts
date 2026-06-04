@@ -1,4 +1,14 @@
-import { Component, computed, effect, inject, linkedSignal, OnInit, PLATFORM_ID, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  OnInit,
+  PLATFORM_ID,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CommonModule, isPlatformBrowser, Location, NgOptimizedImage } from '@angular/common';
 import { Title } from '@angular/platform-browser';
@@ -18,11 +28,32 @@ import { SelectModule } from 'primeng/select';
 import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { Address, CustomerOrder, CustomerCouponWithDetails, CustomerOrderStatus, DeliveryMethod, DirectDebitChannelCode, EWalletChannelCode, OverTheCounterChannelCode, PaymentMethod, PaymentMethodType, Psgc, PsgcCityMunicipality, Warehouse, WarehouseItemStatus } from '@pentacore/models';
+import {
+  Address,
+  CustomerOrder,
+  CustomerCouponWithDetails,
+  CustomerOrderStatus,
+  CustomerPaymentMethodDto,
+  DeliveryMethod,
+  PaymentMethod,
+  PaymentMethodType,
+  Psgc,
+  PsgcCityMunicipality,
+  Warehouse,
+  WarehouseItemStatus,
+} from '@pentacore/models';
 import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
+import { FulfillmentSelectDialogue } from '../fulfillment-select-dialogue/fulfillment-select-dialogue';
+import {
+  PaymentMethodSelect,
+  PAYMENT_GROUPS,
+} from '../payment-method-select/payment-method-select';
+import { CouponSelect } from '../coupon-select/coupon-select';
+import { OrderStatusDialogue } from '../order-status-dialogue/order-status-dialogue';
 
 export interface XenditPaymentChannel {
   label: string;
@@ -100,7 +131,11 @@ export interface PaymentMethodProp {
     InputTextModule,
     SelectModule,
     NgOptimizedImage,
-    RouterModule
+    RouterModule,
+    FulfillmentSelectDialogue,
+    PaymentMethodSelect,
+    CouponSelect,
+    OrderStatusDialogue,
   ],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -113,7 +148,9 @@ export class CheckoutPage implements OnInit {
   private platformId = inject(PLATFORM_ID);
   private confirmationService = inject(ConfirmationService);
 
-  checkoutStatus = signal<'verifying' | 'awaiting_payment' | 'success' | 'failure' | 'cancel' | null>(null);
+  checkoutStatus = signal<
+    'verifying' | 'awaiting_payment' | 'success' | 'failure' | 'cancel' | null
+  >(null);
   orderId = signal<string | null>(null);
   statusVisible = computed(() => this.checkoutStatus() !== null);
   private readonly autoCancelledFailureOrders = new Set<string>();
@@ -138,7 +175,7 @@ export class CheckoutPage implements OnInit {
       setTimeout(() => this.cleanupStaleDialogState(), 200);
     }
 
-    this.route.queryParams.subscribe((params) => {
+    this.route.queryParams.subscribe(params => {
       const status = params['status'];
       const orderId = params['orderId'];
       const recovered = params['recovered'];
@@ -172,7 +209,7 @@ export class CheckoutPage implements OnInit {
 
   isPaymentCode = computed(() => {
     const url = this.lastOrder()?.paymentUrl || this.lastOrder()?.payment_url;
-    return url?.startsWith('CODE:');
+    return !!url?.startsWith('CODE:');
   });
 
   paymentCode = computed(() => {
@@ -182,6 +219,16 @@ export class CheckoutPage implements OnInit {
     }
     return null;
   });
+
+  isChannelDisabled(ch: XenditPaymentChannel): boolean {
+    if (ch.type === PaymentMethodType.PENTACORE_WALLET) {
+      return this.total() > this.walletBalance();
+    }
+    const total = this.total();
+    if (ch.minLimit && total < ch.minLimit) return true;
+    if (ch.maxLimit && total > ch.maxLimit) return true;
+    return false;
+  }
 
   protected cartStore = inject(CartStore);
   protected checkoutStore = inject(CheckoutStore);
@@ -197,15 +244,15 @@ export class CheckoutPage implements OnInit {
   subtotal = computed(() => this.items().reduce((sum, item) => sum + item.price * item.qty, 0));
 
   selectedWarehouseStatus = computed(() => {
-    return this.checkoutStore.warehousesWithStockStatus().find(
-      w => w.warehouse.id === this.checkoutStore.selectedWarehouse()?.id
-    );
+    return this.checkoutStore
+      .warehousesWithStockStatus()
+      .find(w => w.warehouse.id === this.checkoutStore.selectedWarehouse()?.id);
   });
 
   selectedCoupon = computed(() => {
     const coupons = this.checkoutStore.activeCoupons();
     const selectedId = this.checkoutStore.selectedCustomerCouponId();
-    return coupons.find((c) => c.customerCouponId === selectedId) || null;
+    return coupons.find(c => c.customerCouponId === selectedId) || null;
   });
 
   couponValidationInfo = computed(() => {
@@ -213,44 +260,51 @@ export class CheckoutPage implements OnInit {
     const subtotal = this.subtotal();
     const cartItems = this.items();
 
-    return coupons.reduce((acc, c) => {
-      const minPurchase = Number(c.minimumPurchaseAmount || 0);
-      const meetsMinPurchase = subtotal >= minPurchase;
+    return coupons.reduce(
+      (acc, c) => {
+        const minPurchase = Number(c.minimumPurchaseAmount || 0);
+        const meetsMinPurchase = subtotal >= minPurchase;
 
-      // Applicability logic
-      let isApplicable = meetsMinPurchase;
-      let reason = '';
+        // Applicability logic
+        let isApplicable = meetsMinPurchase;
+        let reason = '';
 
-      const hasProducts = c.products && c.products.length > 0;
-      const hasCategories = c.categories && c.categories.length > 0;
+        const hasProducts = c.products && c.products.length > 0;
+        const hasCategories = c.categories && c.categories.length > 0;
 
-      if (hasProducts) {
-        const couponProductIds = (c.products || []).map(p => p.id);
-        const cartHasProduct = cartItems.some(item => couponProductIds.includes(item.productId));
-        if (!cartHasProduct) {
-          isApplicable = false;
-          reason = 'This coupon is only applicable to specific products.';
+        if (hasProducts) {
+          const couponProductIds = (c.products || []).map(p => p.id);
+          const cartHasProduct = cartItems.some(item => couponProductIds.includes(item.productId));
+          if (!cartHasProduct) {
+            isApplicable = false;
+            reason = 'This coupon is only applicable to specific products.';
+          }
+        } else if (hasCategories) {
+          const couponCategoryIds = (c.categories || []).map(cat => cat.id);
+          const cartHasCategory = cartItems.some(item =>
+            couponCategoryIds.includes(item.categoryId)
+          );
+          if (!cartHasCategory) {
+            isApplicable = false;
+            reason = 'This coupon is only applicable to specific categories.';
+          }
         }
-      } else if (hasCategories) {
-        const couponCategoryIds = (c.categories || []).map(cat => cat.id);
-        const cartHasCategory = cartItems.some(item => couponCategoryIds.includes(item.categoryId));
-        if (!cartHasCategory) {
-          isApplicable = false;
-          reason = 'This coupon is only applicable to specific categories.';
-        }
-      }
 
-      const amountNeeded = meetsMinPurchase ? 0 : minPurchase - subtotal;
+        const amountNeeded = meetsMinPurchase ? 0 : minPurchase - subtotal;
 
-      acc[c.customerCouponId] = {
-        isApplicable: isApplicable && meetsMinPurchase,
-        amountNeeded,
-        message: meetsMinPurchase
-            ? (isApplicable ? '' : reason)
-            : `Add ₱${amountNeeded.toLocaleString(undefined, {minimumFractionDigits: 2})} more to use this coupon`
-      };
-      return acc;
-    }, {} as Record<number, { isApplicable: boolean; amountNeeded: number; message: string }>);
+        acc[c.customerCouponId] = {
+          isApplicable: isApplicable && meetsMinPurchase,
+          amountNeeded,
+          message: meetsMinPurchase
+            ? isApplicable
+              ? ''
+              : reason
+            : `Add ₱${amountNeeded.toLocaleString(undefined, { minimumFractionDigits: 2 })} more to use this coupon`,
+        };
+        return acc;
+      },
+      {} as Record<number, { isApplicable: boolean; amountNeeded: number; message: string }>
+    );
   });
 
   discountAmount = computed(() => {
@@ -266,15 +320,15 @@ export class CheckoutPage implements OnInit {
     let applicableSubtotal = subtotal;
 
     if (hasProducts) {
-        const productIds = coupon.products!.map(p => p.id);
-        applicableSubtotal = cartItems
-            .filter(item => productIds.includes(item.productId))
-            .reduce((sum, item) => sum + (item.price * item.qty), 0);
+      const productIds = coupon.products!.map(p => p.id);
+      applicableSubtotal = cartItems
+        .filter(item => productIds.includes(item.productId))
+        .reduce((sum, item) => sum + item.price * item.qty, 0);
     } else if (hasCategories) {
-        const categoryIds = coupon.categories!.map(cat => cat.id);
-        applicableSubtotal = cartItems
-            .filter(item => categoryIds.includes(item.categoryId))
-            .reduce((sum, item) => sum + (item.price * item.qty), 0);
+      const categoryIds = coupon.categories!.map(cat => cat.id);
+      applicableSubtotal = cartItems
+        .filter(item => categoryIds.includes(item.categoryId))
+        .reduce((sum, item) => sum + item.price * item.qty, 0);
     }
 
     if (applicableSubtotal <= 0) return 0;
@@ -284,9 +338,9 @@ export class CheckoutPage implements OnInit {
 
     let discount = 0;
     if (coupon.isPercentage) {
-        discount = applicableSubtotal * (Number(coupon.rawDiscountValue) / 100);
+      discount = applicableSubtotal * (Number(coupon.rawDiscountValue) / 100);
     } else {
-        discount = Math.min(Number(coupon.rawDiscountValue), applicableSubtotal);
+      discount = Math.min(Number(coupon.rawDiscountValue), applicableSubtotal);
     }
 
     if (coupon.maximumDiscount) {
@@ -309,7 +363,7 @@ export class CheckoutPage implements OnInit {
     return {
       id: method,
       method: method === DeliveryMethod.PICKUP ? 'Store Pickup' : 'Company Delivery',
-      charge: method === DeliveryMethod.DELIVERY ? 150 : 0
+      charge: method === DeliveryMethod.DELIVERY ? 150 : 0,
     };
   });
 
@@ -339,7 +393,9 @@ export class CheckoutPage implements OnInit {
     return 'partial';
   });
 
-  getWarehouseStatusLabel(item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]): string {
+  getWarehouseStatusLabel(
+    item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]
+  ): string {
     if (item.isFullyStocked) return 'In Stock';
     if (item.requiresBackorder && !item.hasRestrictedItems) return 'Backorder Required';
     if (item.hasRestrictedItems && !item.requiresBackorder) return 'Items Not Available Here';
@@ -348,7 +404,9 @@ export class CheckoutPage implements OnInit {
     return 'Partial';
   }
 
-  getWarehouseStatusClass(item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]): string {
+  getWarehouseStatusClass(
+    item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]
+  ): string {
     if (item.isFullyStocked) return 'status-ok';
     if (item.requiresBackorder && !item.hasRestrictedItems) return 'status-backorder';
     if (item.hasRestrictedItems) return 'status-restricted';
@@ -356,11 +414,15 @@ export class CheckoutPage implements OnInit {
     return 'status-partial';
   }
 
-  getWarehouseTooltip(item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]): string {
+  getWarehouseTooltip(
+    item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]
+  ): string {
     if (item.isFullyStocked) return 'All items in your cart are available at this location.';
 
-    const notCarried = item.itemDetails?.filter(d => d.itemStatus === WarehouseItemStatus.NOT_CARRIED) ?? [];
-    const outOfStock = item.itemDetails?.filter(d => d.itemStatus === WarehouseItemStatus.OUT_OF_STOCK) ?? [];
+    const notCarried =
+      item.itemDetails?.filter(d => d.itemStatus === WarehouseItemStatus.NOT_CARRIED) ?? [];
+    const outOfStock =
+      item.itemDetails?.filter(d => d.itemStatus === WarehouseItemStatus.OUT_OF_STOCK) ?? [];
 
     const parts: string[] = [];
     if (outOfStock.length > 0) {
@@ -373,13 +435,19 @@ export class CheckoutPage implements OnInit {
   }
 
   validationMessage = computed(() => {
-    if (this.checkoutStore.isSavingAddress()) return 'Please wait while your address is being saved.';
+    if (this.checkoutStore.isSavingAddress())
+      return 'Please wait while your address is being saved.';
     if (!this.userEmail()?.trim()) return 'Please provide an email address.';
     if (!this.userPhone()?.trim()) return 'Please provide a phone number.';
     if (!this.userAddress()?.trim()) return 'Please enter a shipping address.';
-    if (this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && !this.checkoutStore.selectedWarehouse()) {
-        return 'Please select a warehouse for pickup.';
+    if (
+      this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
+      !this.checkoutStore.selectedWarehouse()
+    ) {
+      return 'Please select a warehouse for pickup.';
     }
+    // A saved method is always valid (it's already active on Xendit's end)
+    if (this.selectedSavedMethod()) return null;
     const channel = this.selectedChannel();
     if (!channel) return 'Please select a payment method.';
     if (this.isChannelDisabled(channel)) {
@@ -401,53 +469,13 @@ export class CheckoutPage implements OnInit {
   showPromoDialog = signal(false);
 
   // --- Payment Method Selection ---
-  selectedPaymentType = signal<PaymentMethodType | ''>('');
+  /** Pseudo-type token used when the user selects a saved reusable method */
+  readonly SAVED_METHOD_TYPE = 'SAVED' as const;
+  selectedPaymentType = signal<PaymentMethodType | 'SAVED' | ''>('');
   selectedChannel = signal<XenditPaymentChannel | null>(null);
+  selectedSavedMethod = signal<CustomerPaymentMethodDto | null>(null);
 
-  readonly paymentGroups: {
-    label: string;
-    type: PaymentMethodType;
-    icon: string;
-    channels: XenditPaymentChannel[];
-  }[] = [
-    {
-      label: 'E-Wallet',
-      type: PaymentMethodType.EWALLET,
-      icon: 'pi pi-wallet',
-      channels: [
-        { label: 'GCash', code: EWalletChannelCode.GCASH, type: PaymentMethodType.EWALLET, icon: 'gcash', maxLimit: 100000 },
-        { label: 'Maya', code: EWalletChannelCode.MAYA, type: PaymentMethodType.EWALLET, icon: 'maya', maxLimit: 100000 },
-      ]
-    },
-    {
-      label: 'Over-the-Counter',
-      type: PaymentMethodType.OVER_THE_COUNTER,
-      icon: 'pi pi-building',
-      channels: [
-        { label: '7-Eleven', code: OverTheCounterChannelCode.SEVEN_ELEVEN, type: PaymentMethodType.OVER_THE_COUNTER, icon: '7eleven', maxLimit: 50000, minLimit: 50 },
-        { label: 'Cebuana', code: OverTheCounterChannelCode.CEBUANA, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'cebuana', maxLimit: 30000, minLimit: 50 },
-        { label: 'LBC', code: OverTheCounterChannelCode.LBC, type: PaymentMethodType.OVER_THE_COUNTER, icon: 'lbc', maxLimit: 300000, minLimit: 50 },
-      ]
-    },
-    {
-      label: 'Bank Transfer',
-      type: PaymentMethodType.DIRECT_DEBIT,
-      icon: 'pi pi-building-columns',
-      channels: [
-        { label: 'BPI', code: DirectDebitChannelCode.BPI, type: PaymentMethodType.DIRECT_DEBIT, icon: 'bpi', minLimit: 50 },
-        { label: 'UnionBank', code: DirectDebitChannelCode.UNIONBANK, type: PaymentMethodType.DIRECT_DEBIT, icon: 'unionbank', minLimit: 50 },
-        { label: 'RCBC', code: DirectDebitChannelCode.RCBC, type: PaymentMethodType.DIRECT_DEBIT, icon: 'rcbc', minLimit: 50 },
-      ]
-    },
-    {
-      label: 'PentaCore E-Wallet',
-      type: PaymentMethodType.PENTACORE_WALLET,
-      icon: 'pi pi-wallet',
-      channels: [
-        { label: 'Pay with Wallet Balance', code: 'INTERNAL', type: PaymentMethodType.PENTACORE_WALLET, icon: 'wallet' },
-      ]
-    },
-  ];
+  readonly paymentGroups = PAYMENT_GROUPS;
 
   // PSGC Address Form
   private addressApi = inject(AddressApiService);
@@ -469,12 +497,15 @@ export class CheckoutPage implements OnInit {
   walletBalance = computed(() => this.checkoutStore.customerProfile()?.walletBalance ?? 0);
   userName = computed(() => {
     const user = this.authService.currentUser();
-    return user ? (user.name || `${user.firstName} ${user.lastName}`) : '';
+    return user ? user.name || `${user.firstName} ${user.lastName}` : '';
   });
   userEmail = linkedSignal(() => this.authService.currentUser()?.email || '');
   userPhone = linkedSignal(() => {
     const user = this.authService.currentUser();
-    const fromUser = user?.contactNo || ((user as unknown) as Record<string, unknown>)?.['contact_no'] as string | undefined || '';
+    const fromUser =
+      user?.contactNo ||
+      ((user as unknown as Record<string, unknown>)?.['contact_no'] as string | undefined) ||
+      '';
     const fromStore = this.checkoutStore.userContactNo() || '';
     return fromStore || fromUser;
   });
@@ -488,18 +519,14 @@ export class CheckoutPage implements OnInit {
     return parts.join(', ');
   });
 
-  userCompanyOverride = linkedSignal({
-    source: () => this.authService.currentUser()?.id,
-    computation: () => null
+  userCompany = linkedSignal(() => {
+    return this.checkoutStore.customerProfile()?.companyName || '';
   });
-  userCompany = computed(() => {
-    const fromStore = this.checkoutStore.customerProfile()?.companyName || '';
-    const override = this.userCompanyOverride();
-    return override || fromStore;
-  });
-  defaultShippingAddressId = computed(() => this.checkoutStore.customerProfile()?.defaultShippingAddressId || null);
+  defaultShippingAddressId = computed(
+    () => this.checkoutStore.customerProfile()?.defaultShippingAddressId || null
+  );
   addressOptions = computed(() =>
-    this.checkoutStore.addresses().map((address) => ({
+    this.checkoutStore.addresses().map(address => ({
       label: this.buildAddressLabel(address),
       value: address,
     }))
@@ -513,16 +540,18 @@ export class CheckoutPage implements OnInit {
   private readonly sourceItems = computed(() => {
     const directItem = this.directCheckoutItem();
     if (directItem) {
-      return [{
-        id: 0,
-        ...directItem,
-        image: getImageUrl(directItem.image)
-      }];
+      return [
+        {
+          id: 0,
+          ...directItem,
+          image: getImageUrl(directItem.image),
+        },
+      ];
     }
 
-    const selectedCartItems = this.cartStore.items().filter((item) => item.selected);
+    const selectedCartItems = this.cartStore.items().filter(item => item.selected);
     if (selectedCartItems.length > 0) {
-      return selectedCartItems.map((item) => ({
+      return selectedCartItems.map(item => ({
         id: item.id,
         productId: item.productId,
         categoryId: item.categoryId,
@@ -531,16 +560,12 @@ export class CheckoutPage implements OnInit {
         image: getImageUrl(item.imageUrl || ''),
         price: item.price,
         qty: item.quantity,
-        specs: item.specs.map((spec) => ({ label: spec.label, val: spec.value })),
+        specs: item.specs.map(spec => ({ label: spec.label, val: spec.value })),
       }));
     }
 
     return [];
   });
-
-
-
-
 
   constructor() {
     effect(() => {
@@ -550,13 +575,15 @@ export class CheckoutPage implements OnInit {
       const updatedItems = checkoutItems.map(i => {
         let warning = '';
         if (warehouse) {
-            const variationStock = this.checkoutStore.variationStocks().find(v => v.id === i.variationId);
-            const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
-            const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
+          const variationStock = this.checkoutStore
+            .variationStocks()
+            .find(v => v.id === i.variationId);
+          const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
+          const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
 
-            if (availableGood < i.qty) {
-                warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
-            }
+          if (availableGood < i.qty) {
+            warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
+          }
         }
 
         return {
@@ -568,59 +595,57 @@ export class CheckoutPage implements OnInit {
           image: i.image || '',
           price: i.price,
           qty: i.qty,
-          specs: i.specs.map((s) => ({ label: s.label, val: s.val })),
+          specs: i.specs.map(s => ({ label: s.label, val: s.val })),
           warning: warning,
-          stock: 0
+          stock: 0,
         };
       });
 
       this.items.set(updatedItems);
     });
 
-
-
     effect(() => {
-        const user = this.authService.currentUser();
-        if (user) {
-            untracked(() => {
-                this.checkoutStore.loadAddresses(user.id);
-                this.checkoutStore.loadCustomerProfile(user.id);
-                this.checkoutStore.loadActiveCoupons();
-            });
-        }
+      const user = this.authService.currentUser();
+      if (user) {
+        untracked(() => {
+          this.checkoutStore.loadAddresses(user.id);
+          this.checkoutStore.loadCustomerProfile(user.id);
+          this.checkoutStore.loadActiveCoupons();
+        });
+      }
     });
 
     effect(() => {
-        const addresses = this.checkoutStore.addresses();
-        const profile = this.checkoutStore.customerProfile();
-        if (addresses.length > 0 && !this.checkoutStore.shippingAddress()) {
-          const defaultAddr = addresses.find((a) => a.id === profile?.defaultShippingAddressId);
-          this.checkoutStore.setShippingAddress(defaultAddr || addresses[0]);
-        }
+      const addresses = this.checkoutStore.addresses();
+      const profile = this.checkoutStore.customerProfile();
+      if (addresses.length > 0 && !this.checkoutStore.shippingAddress()) {
+        const defaultAddr = addresses.find(a => a.id === profile?.defaultShippingAddressId);
+        this.checkoutStore.setShippingAddress(defaultAddr || addresses[0]);
+      }
     });
 
     effect(() => {
-        const checkoutItems = this.sourceItems().map(i => ({
+      const checkoutItems = this.sourceItems().map(i => ({
+        variationId: i.variationId,
+        quantity: i.qty,
+      }));
+      this.checkoutStore.setCartItems(checkoutItems);
+    });
+
+    effect(() => {
+      const selectedItems = this.sourceItems();
+      const itemIds = selectedItems.map(i => i.variationId);
+
+      if (itemIds.length > 0) {
+        this.checkoutStore.loadVariationStocks(itemIds);
+
+        this.checkoutStore.loadPickupAvailability(
+          selectedItems.map(i => ({
             variationId: i.variationId,
-            quantity: i.qty
-        }));
-        this.checkoutStore.setCartItems(checkoutItems);
-    });
-
-    effect(() => {
-        const selectedItems = this.sourceItems();
-        const itemIds = selectedItems.map(i => i.variationId);
-
-        if (itemIds.length > 0) {
-            this.checkoutStore.loadVariationStocks(itemIds);
-
-            this.checkoutStore.loadPickupAvailability(
-                selectedItems.map(i => ({
-                    variationId: i.variationId,
-                    quantity: i.qty
-                }))
-            );
-        }
+            quantity: i.qty,
+          }))
+        );
+      }
     });
     // After a failed-payment cancel, the backend restores the coupon and
     // loadActiveCoupons() re-fetches the list. Once the coupon reappears
@@ -639,8 +664,6 @@ export class CheckoutPage implements OnInit {
       }
     });
   }
-
-
 
   navigateToPreviousPage() {
     this.location.back();
@@ -691,14 +714,14 @@ export class CheckoutPage implements OnInit {
   onSelectCoupon(id: number) {
     const info = this.couponValidationInfo()[id];
     if (info?.isApplicable) {
-        this.checkoutStore.setSelectedCouponId(id);
-        this.showPromoDialog.set(false);
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Coupon Applied',
-          detail: 'The selected coupon was applied to this checkout.',
-        });
-        return;
+      this.checkoutStore.setSelectedCouponId(id);
+      this.showPromoDialog.set(false);
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Coupon Applied',
+        detail: 'The selected coupon was applied to this checkout.',
+      });
+      return;
     }
 
     this.messageService.add({
@@ -750,63 +773,87 @@ export class CheckoutPage implements OnInit {
   onProceed() {
     const selectedWarehouse = this.checkoutStore.selectedWarehouse();
     if (!selectedWarehouse) {
-        if (isPlatformBrowser(this.platformId)) {
-            this.messageService.add({
-              severity: 'warn',
-              summary: 'Selection Required',
-              detail: 'Please select a fulfillment method and warehouse.'
-            });
-        }
-        return;
+      if (isPlatformBrowser(this.platformId)) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Selection Required',
+          detail: 'Please select a fulfillment method and warehouse.',
+        });
+      }
+      return;
     }
 
     const channel = this.selectedChannel();
+    const savedMethod = this.selectedSavedMethod();
 
-    if (!channel) {
-        if (isPlatformBrowser(this.platformId)) {
-            this.messageService.add({
-              severity: 'warn',
-              summary: 'Payment Method Required',
-              detail: 'Please select a specific payment channel to proceed.'
-            });
-        }
-        return;
+    if (!channel && !savedMethod) {
+      if (isPlatformBrowser(this.platformId)) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Payment Method Required',
+          detail: 'Please select a specific payment channel to proceed.',
+        });
+      }
+      return;
     }
 
-    const isWallet = channel.type === PaymentMethodType.PENTACORE_WALLET;
-
+    const isWallet = channel?.type === PaymentMethodType.PENTACORE_WALLET;
     const isDirectCheckout = !!this.directCheckoutItem();
 
-    const payload: CustomerOrderCreateRequest = {
-      warehouseId: selectedWarehouse.id,
-      shippingAddress: this.userAddress(),
-      shippingMethod: this.checkoutStore.fulfillmentMethod(),
-      items: this.items().map((i) => ({
-        variationId: i.variationId,
-        quantity: i.qty
-      })),
-      customerEmail: this.userEmail() || undefined,
-      customerPhone: this.userPhone() || undefined,
-      paymentMethodType: channel.type,
-      ...(isWallet ? {} : { channelCode: channel.code }),
-      customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
-      isDirectCheckout,
-    };
+    let payload: CustomerOrderCreateRequest;
+
+    if (savedMethod) {
+      payload = {
+        warehouseId: selectedWarehouse.id,
+        shippingAddress: this.userAddress(),
+        shippingMethod: this.checkoutStore.fulfillmentMethod(),
+        items: this.items().map(i => ({
+          variationId: i.variationId,
+          quantity: i.qty,
+        })),
+        customerEmail: this.userEmail() || undefined,
+        customerPhone: this.userPhone() || undefined,
+        customerPaymentMethodId: savedMethod.id,
+        customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
+        isDirectCheckout,
+      };
+    } else {
+      payload = {
+        warehouseId: selectedWarehouse.id,
+        shippingAddress: this.userAddress(),
+        shippingMethod: this.checkoutStore.fulfillmentMethod(),
+        items: this.items().map(i => ({
+          variationId: i.variationId,
+          quantity: i.qty,
+        })),
+        customerEmail: this.userEmail() || undefined,
+        customerPhone: this.userPhone() || undefined,
+        paymentMethodType: channel!.type,
+        ...(isWallet ? {} : { channelCode: channel!.code }),
+        customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
+        isDirectCheckout,
+      };
+    }
 
     const currentCompany = this.checkoutStore.customerProfile()?.companyName;
-    const currentPhone = this.checkoutStore.userContactNo() || this.authService.currentUser()?.contactNo || ((this.authService.currentUser() as unknown) as Record<string, unknown>)?.['contact_no'] as string | undefined;
+    const currentPhone =
+      this.checkoutStore.userContactNo() ||
+      this.authService.currentUser()?.contactNo ||
+      ((this.authService.currentUser() as unknown as Record<string, unknown>)?.['contact_no'] as
+        | string
+        | undefined);
 
     const profileUpdatePayload: Partial<UpdateCustomerRequest> = {};
     let shouldUpdateProfile = false;
 
     if (this.userPhone() && this.userPhone() !== currentPhone) {
-        profileUpdatePayload.contactNo = this.userPhone();
-        shouldUpdateProfile = true;
+      profileUpdatePayload.contactNo = this.userPhone();
+      shouldUpdateProfile = true;
     }
 
-    if (this.userCompanyOverride() !== '' && this.userCompanyOverride() !== currentCompany) {
-        profileUpdatePayload.companyName = this.userCompanyOverride();
-        shouldUpdateProfile = true;
+    if (this.userCompany() !== currentCompany) {
+      profileUpdatePayload.companyName = this.userCompany() || null;
+      shouldUpdateProfile = true;
     }
 
     this.confirmationService.confirm({
@@ -823,60 +870,20 @@ export class CheckoutPage implements OnInit {
           this.saveCheckoutPreferences();
         }
         if (shouldUpdateProfile && this.userId()) {
-            this.authService.updateProfile(this.userId(), profileUpdatePayload as UpdateCustomerRequest).subscribe({
-                next: () => this.checkoutStore.placeOrder(payload),
-                error: (err) => {
-                    console.error('Failed to update profile before order', err);
-                    this.checkoutStore.placeOrder(payload);
-                }
+          this.authService
+            .updateProfile(this.userId(), profileUpdatePayload as UpdateCustomerRequest)
+            .subscribe({
+              next: () => this.checkoutStore.placeOrder(payload),
+              error: err => {
+                console.error('Failed to update profile before order', err);
+                this.checkoutStore.placeOrder(payload);
+              },
             });
         } else {
-            this.checkoutStore.placeOrder(payload);
+          this.checkoutStore.placeOrder(payload);
         }
       },
     });
-  }
-
-  selectPaymentType(type: PaymentMethodType) {
-    this.selectedPaymentType.set(type);
-    if (type === PaymentMethodType.PENTACORE_WALLET) {
-      const group = this.paymentGroups.find(g => g.type === type);
-      if (group && group.channels.length > 0) {
-        this.selectedChannel.set(group.channels[0]);
-      }
-    } else {
-      this.selectedChannel.set(null); // reset specific channel when switching categories
-    }
-  }
-
-  selectChannel(channel: XenditPaymentChannel) {
-    if (this.isChannelDisabled(channel)) return;
-    this.selectedChannel.set(channel);
-  }
-
-  isChannelDisabled(ch: XenditPaymentChannel): boolean {
-    if (ch.type === PaymentMethodType.PENTACORE_WALLET) {
-      return this.total() > this.walletBalance();
-    }
-    const total = this.total();
-    if (ch.minLimit && total < ch.minLimit) return true;
-    if (ch.maxLimit && total > ch.maxLimit) return true;
-    return false;
-  }
-
-  getChannelTooltip(ch: XenditPaymentChannel): string {
-    if (ch.type === PaymentMethodType.PENTACORE_WALLET) {
-      if (this.total() > this.walletBalance()) return 'Insufficient wallet balance.';
-      return 'Use your available balance.';
-    }
-    const total = this.total();
-    if (ch.minLimit && total < ch.minLimit) {
-      return `Minimum order of ₱${ch.minLimit.toFixed(2)} required.`;
-    }
-    if (ch.maxLimit && total > ch.maxLimit) {
-      return `Maximum limit of ₱${ch.maxLimit.toLocaleString()} reached.`;
-    }
-    return `Pay via ${ch.label}`;
   }
 
   resetCheckoutStatus() {
@@ -902,6 +909,7 @@ export class CheckoutPage implements OnInit {
         fulfillmentMethod: this.checkoutStore.fulfillmentMethod(),
         paymentType: this.selectedPaymentType(),
         channelCode: this.selectedChannel()?.code ?? null,
+        savedMethodId: this.selectedSavedMethod()?.id ?? null,
         directCheckoutItem: this.directCheckoutItem(),
       };
       sessionStorage.setItem('pentacore_checkout_prefs', JSON.stringify(prefs));
@@ -918,8 +926,9 @@ export class CheckoutPage implements OnInit {
       const prefs = JSON.parse(raw) as {
         couponId: number | null;
         fulfillmentMethod: DeliveryMethod | null;
-        paymentType: PaymentMethodType | null;
+        paymentType: PaymentMethodType | 'SAVED' | null;
         channelCode: string | null;
+        savedMethodId: number | null;
         directCheckoutItem?: DirectCheckoutItem | null;
       };
 
@@ -931,17 +940,17 @@ export class CheckoutPage implements OnInit {
         this.directCheckoutItem.set(prefs.directCheckoutItem);
       }
       if (prefs.couponId) {
-        // Set immediately (optimistic — may not be in activeCoupons yet if the order
-        // consumed it). The restoredCouponId reactive effect will re-apply it once the
-        // backend cancel restores the coupon and loadActiveCoupons() picks it up.
         this.checkoutStore.setSelectedCouponId(prefs.couponId);
         this.restoredCouponId.set(prefs.couponId);
       }
       if (prefs.fulfillmentMethod) {
         this.checkoutStore.setFulfillmentMethod(prefs.fulfillmentMethod);
       }
-      if (prefs.paymentType) {
-        this.selectedPaymentType.set(prefs.paymentType);
+      if (prefs.paymentType === 'SAVED' && prefs.savedMethodId) {
+        this.selectedPaymentType.set('SAVED');
+        this.selectedSavedMethod.set({ id: prefs.savedMethodId } as CustomerPaymentMethodDto);
+      } else if (prefs.paymentType) {
+        this.selectedPaymentType.set(prefs.paymentType as PaymentMethodType);
         if (prefs.channelCode) {
           for (const group of this.paymentGroups) {
             const channel = group.channels.find(c => c.code === prefs.channelCode);
@@ -961,10 +970,6 @@ export class CheckoutPage implements OnInit {
     if (isPlatformBrowser(this.platformId)) {
       sessionStorage.removeItem('pentacore_checkout_prefs');
     }
-  }
-
-  get activePaymentGroup() {
-    return this.paymentGroups.find(g => g.type === this.selectedPaymentType()) ?? null;
   }
 
   // --- New Address Form Methods ---
@@ -990,7 +995,7 @@ export class CheckoutPage implements OnInit {
   private loadProvinces() {
     this.isLoadingProvinces.set(true);
     this.addressApi.getProvinces().subscribe({
-      next: (data) => {
+      next: data => {
         this.provinces.set(data);
         this.isLoadingProvinces.set(false);
       },
@@ -1008,7 +1013,7 @@ export class CheckoutPage implements OnInit {
   private loadAllCities() {
     this.isLoadingCities.set(true);
     this.addressApi.getCitiesMunicipalities().subscribe({
-      next: (data) => {
+      next: data => {
         this.citiesMunicipalities.set(data);
         this.isLoadingCities.set(false);
       },
@@ -1030,7 +1035,7 @@ export class CheckoutPage implements OnInit {
     if (province) {
       this.isLoadingCities.set(true);
       this.addressApi.getCitiesMunicipalities(province.code).subscribe({
-        next: (data) => {
+        next: data => {
           this.citiesMunicipalities.set(data);
           this.isLoadingCities.set(false);
         },
@@ -1053,7 +1058,7 @@ export class CheckoutPage implements OnInit {
     let nextProvince = current.province;
 
     if (city && !nextProvince && city.province) {
-      const match = this.provinces().find((p) => p.name === city.province);
+      const match = this.provinces().find(p => p.name === city.province);
       if (match) {
         nextProvince = match;
       }
@@ -1123,7 +1128,9 @@ export class CheckoutPage implements OnInit {
     if (!isPlatformBrowser(this.platformId)) return;
 
     const navigation = this.router.getCurrentNavigation();
-    const fromNavigation = navigation?.extras.state?.['directCheckoutItem'] as DirectCheckoutItem | undefined;
+    const fromNavigation = navigation?.extras.state?.['directCheckoutItem'] as
+      | DirectCheckoutItem
+      | undefined;
 
     let fromHistory: DirectCheckoutItem | undefined;
     if (isPlatformBrowser(this.platformId)) {
@@ -1145,7 +1152,7 @@ export class CheckoutPage implements OnInit {
     document.body.style.overflow = '';
     document.documentElement.classList.remove('p-overflow-hidden');
     document.body.classList.remove('p-overflow-hidden');
-    document.querySelectorAll('.p-dialog-mask').forEach((element) => element.remove());
+    document.querySelectorAll('.p-dialog-mask').forEach(element => element.remove());
   }
 
   private autoCancelFailedCheckoutOrder(orderId: string, status: 'failure' | 'cancel'): void {
@@ -1185,7 +1192,7 @@ export class CheckoutPage implements OnInit {
     }
 
     this.ordersApi.getOrder(orderId).subscribe({
-      next: (response) => {
+      next: response => {
         const order = this.extractOrderPayload(response);
         this.lastOrder.set(order);
 
@@ -1204,7 +1211,10 @@ export class CheckoutPage implements OnInit {
             clearTimeout(this.awaitingPaymentPollTimer);
             this.awaitingPaymentPollTimer = null;
           }
-          this.checkoutStatus.set('success');
+          void this.router.navigate([`/account/orders/${orderId}/details`], {
+            queryParams: { paymentSuccess: 'true' },
+            replaceUrl: true,
+          });
         } else if (order && isDeferred) {
           // OTC / VA: show the code and poll in the background for the webhook.
           this.clearCheckoutPreferences();
@@ -1256,7 +1266,7 @@ export class CheckoutPage implements OnInit {
     }
     this.awaitingPaymentPollTimer = setTimeout(() => {
       this.ordersApi.getOrder(orderId).subscribe({
-        next: (response) => {
+        next: response => {
           const order = this.extractOrderPayload(response);
           if (order) this.lastOrder.set(order);
           if (order && this.isOrderPaymentConfirmed(order)) {
@@ -1264,7 +1274,10 @@ export class CheckoutPage implements OnInit {
             if (this.authService.isLoggedIn()) {
               this.cartStore.loadItems();
             }
-            this.checkoutStatus.set('success');
+            void this.router.navigate([`/account/orders/${orderId}/details`], {
+              queryParams: { paymentSuccess: 'true' },
+              replaceUrl: true,
+            });
           } else {
             // Continue polling — the customer may still be at the counter.
             this.pollForPaymentConfirmation(orderId);
@@ -1310,26 +1323,36 @@ export class CheckoutPage implements OnInit {
   }
 
   private getSelectedPaymentLabel(): string {
+    const saved = this.selectedSavedMethod();
+    if (saved) return saved.displayName;
     const channel = this.selectedChannel();
-    if (!channel) {
-      return 'the selected payment method';
-    }
-
+    if (!channel) return 'the selected payment method';
     return channel.type === PaymentMethodType.PENTACORE_WALLET
       ? 'your wallet balance'
       : channel.label;
   }
 
+  getSavedMethodIcon(method: CustomerPaymentMethodDto): string {
+    return getPaymentMethodIcon(method.channelCode);
+  }
 
-
+  getChannelIcon(ch: XenditPaymentChannel): string {
+    return getPaymentMethodIcon(ch.icon);
+  }
   getApplicabilityText(coupon: CustomerCouponWithDetails): string {
     if (coupon.products && coupon.products.length > 0) {
-      const names = coupon.products.slice(0, 2).map((p) => p.name).join(', ');
+      const names = coupon.products
+        .slice(0, 2)
+        .map(p => p.name)
+        .join(', ');
       const more = coupon.products.length > 2 ? ` & ${coupon.products.length - 2} more` : '';
       return `Applicable to: ${names}${more}`;
     }
     if (coupon.categories && coupon.categories.length > 0) {
-      const names = coupon.categories.slice(0, 2).map((c) => c.name).join(', ');
+      const names = coupon.categories
+        .slice(0, 2)
+        .map(c => c.name)
+        .join(', ');
       const more = coupon.categories.length > 2 ? ` & ${coupon.categories.length - 2} more` : '';
       return `Applicable to: ${names}${more}`;
     }

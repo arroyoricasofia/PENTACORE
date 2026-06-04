@@ -19,8 +19,19 @@ import { CreateCustomer } from '../../../customers/components/create-customer/cr
 import { SelectedItem, SelectItems } from '../select-items/select-items';
 import { FormArray } from '@angular/forms';
 import { SearchGuestCustomerModal } from '../../../customers/components/search-guest-customer-modal/search-guest-customer-modal';
-import { FulfillmentMethodModal, FulfillmentSelection } from '../fulfillment-method-modal/fulfillment-method-modal';
-import { GuestCustomerIndexResponse, Warehouse, SupplyType, DeliveryMethod, Psgc, PsgcCityMunicipality, SocialPlatform } from '@pentacore/models';
+import {
+  FulfillmentMethodModal,
+  FulfillmentSelection,
+} from '../fulfillment-method-modal/fulfillment-method-modal';
+import {
+  GuestCustomerIndexResponse,
+  Warehouse,
+  SupplyType,
+  DeliveryMethod,
+  Psgc,
+  PsgcCityMunicipality,
+  SocialPlatform,
+} from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { QuotationsApiService } from '../../services/quotations-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
@@ -87,19 +98,27 @@ export class CreateQuotationPage implements OnInit {
   socialPlatformOptions = Object.values(SocialPlatform).map(val => ({
     label: val.charAt(0).toUpperCase() + val.slice(1),
     value: val,
-    icon: this.getSocialIcon(val as SocialPlatform)
+    icon: this.getSocialIcon(val as SocialPlatform),
   }));
 
   getSocialIcon(platform: SocialPlatform): string {
     switch (platform) {
-      case SocialPlatform.FACEBOOK: return 'pi-facebook';
-      case SocialPlatform.LINKEDIN: return 'pi-linkedin';
-      case SocialPlatform.WHATSAPP: return 'pi-whatsapp';
-      case SocialPlatform.TELEGRAM: return 'pi-telegram';
-      case SocialPlatform.VIBER: return 'pi-viber';
-      case SocialPlatform.INSTAGRAM: return 'pi-instagram';
-      case SocialPlatform.WEBSITE: return 'pi-globe';
-      default: return 'pi-link';
+      case SocialPlatform.FACEBOOK:
+        return 'pi-facebook';
+      case SocialPlatform.LINKEDIN:
+        return 'pi-linkedin';
+      case SocialPlatform.WHATSAPP:
+        return 'pi-whatsapp';
+      case SocialPlatform.TELEGRAM:
+        return 'pi-telegram';
+      case SocialPlatform.VIBER:
+        return 'pi-viber';
+      case SocialPlatform.INSTAGRAM:
+        return 'pi-instagram';
+      case SocialPlatform.WEBSITE:
+        return 'pi-globe';
+      default:
+        return 'pi-link';
     }
   }
 
@@ -107,7 +126,8 @@ export class CreateQuotationPage implements OnInit {
     this.titleService.setTitle('Create Quotation | Pentacore');
 
     // Load warehouses on init
-    this.warehouseApi.getAll()
+    this.warehouseApi
+      .getAll()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(res => {
         this.warehouses.set(res);
@@ -115,10 +135,11 @@ export class CreateQuotationPage implements OnInit {
 
     // Load all provinces on init (same pattern as store checkout)
     this.isLoadingProvinces.set(true);
-    this.addressApi.getProvinces()
+    this.addressApi
+      .getProvinces()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => {
+        next: data => {
           this.provinces.set(data);
           this.isLoadingProvinces.set(false);
         },
@@ -134,14 +155,15 @@ export class CreateQuotationPage implements OnInit {
       });
 
     this.isLoadingCities.set(true);
-    this.addressApi.getCitiesMunicipalities()
+    this.addressApi
+      .getCitiesMunicipalities()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => {
+        next: data => {
           this.cities.set(data);
           this.isLoadingCities.set(false);
         },
-        error: () => this.isLoadingCities.set(false)
+        error: () => this.isLoadingCities.set(false),
       });
 
     // Check for auto-open query param
@@ -182,10 +204,12 @@ export class CreateQuotationPage implements OnInit {
   }
 
   addSocial() {
-    this.socials.push(this.fb.group({
-      platform: ['', Validators.required],
-      url: ['', [Validators.required, Validators.pattern(/^(https?:\/\/)?([\w-]+\.)+[\w]{2,}(\/.*)?$/)]]
-    }));
+    this.socials.push(
+      this.fb.group({
+        platform: ['', Validators.required],
+        url: ['', [Validators.required]],
+      })
+    );
   }
 
   removeSocial(index: number) {
@@ -200,10 +224,11 @@ export class CreateQuotationPage implements OnInit {
     if (!province) {
       // Load all cities if province is cleared
       this.isLoadingCities.set(true);
-      this.addressApi.getCitiesMunicipalities()
+      this.addressApi
+        .getCitiesMunicipalities()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: (data) => {
+          next: data => {
             this.cities.set(data);
             this.isLoadingCities.set(false);
             this.cdr.detectChanges();
@@ -214,10 +239,11 @@ export class CreateQuotationPage implements OnInit {
     }
 
     this.isLoadingCities.set(true);
-    this.addressApi.getCitiesMunicipalities(province.code)
+    this.addressApi
+      .getCitiesMunicipalities(province.code)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => {
+        next: data => {
           this.cities.set(data);
           this.isLoadingCities.set(false);
           this.cdr.detectChanges();
@@ -237,9 +263,7 @@ export class CreateQuotationPage implements OnInit {
   onCityChange(city: PsgcCityMunicipality | null): void {
     // Auto-select province when a city is chosen and it carries province info
     if (city && !this.form.get('province')?.value && city.province) {
-      const matchedProvince = this.provinces().find(
-        (p) => p.name === city.province
-      );
+      const matchedProvince = this.provinces().find(p => p.name === city.province);
       if (matchedProvince) {
         this.form.patchValue({ province: matchedProvince }, { emitEvent: false });
       }
@@ -259,10 +283,12 @@ export class CreateQuotationPage implements OnInit {
     this.socials.clear();
     if (customer.customerSocials && customer.customerSocials.length > 0) {
       customer.customerSocials.forEach(s => {
-        this.socials.push(this.fb.group({
-          platform: [s.platform, Validators.required],
-          url: [s.url, [Validators.required, Validators.pattern(/^(https?:\/\/)?([\w-]+\.)+[\w]{2,}(\/.*)?$/)]]
-        }));
+        this.socials.push(
+          this.fb.group({
+            platform: [s.platform, Validators.required],
+            url: [s.url, [Validators.required]],
+          })
+        );
       });
     }
 
@@ -276,7 +302,7 @@ export class CreateQuotationPage implements OnInit {
 
       // Match province
       const matchedProvince = this.provinces().find(
-        (p) => p.name.toLowerCase() === provinceName.toLowerCase()
+        p => p.name.toLowerCase() === provinceName.toLowerCase()
       );
 
       if (matchedProvince) {
@@ -284,15 +310,14 @@ export class CreateQuotationPage implements OnInit {
 
         // Load cities for matched province, then match the city
         this.isLoadingCities.set(true);
-        this.addressApi.getCitiesMunicipalities(matchedProvince.code)
+        this.addressApi
+          .getCitiesMunicipalities(matchedProvince.code)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: (cities) => {
+            next: cities => {
               this.cities.set(cities);
               this.isLoadingCities.set(false);
-              const matchedCity = cities.find(
-                (c) => c.name.toLowerCase() === cityName.toLowerCase()
-              );
+              const matchedCity = cities.find(c => c.name.toLowerCase() === cityName.toLowerCase());
               if (matchedCity) {
                 this.form.patchValue({ cityMunicipality: matchedCity });
               }
@@ -302,14 +327,13 @@ export class CreateQuotationPage implements OnInit {
           });
       } else if (cityName) {
         // Province not matched — try to find the city in all cities
-        this.addressApi.getCitiesMunicipalities()
+        this.addressApi
+          .getCitiesMunicipalities()
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: (cities) => {
+            next: cities => {
               this.cities.set(cities);
-              const matchedCity = cities.find(
-                (c) => c.name.toLowerCase() === cityName.toLowerCase()
-              );
+              const matchedCity = cities.find(c => c.name.toLowerCase() === cityName.toLowerCase());
               if (matchedCity) {
                 this.form.patchValue({ cityMunicipality: matchedCity });
                 this.onCityChange(matchedCity);
@@ -364,7 +388,11 @@ export class CreateQuotationPage implements OnInit {
 
   customerSuggestions: string[] = [];
 
-  get currentFormAddress(): { addressLine: string; cityMunicipality: string; province: string } | null {
+  get currentFormAddress(): {
+    addressLine: string;
+    cityMunicipality: string;
+    province: string;
+  } | null {
     const rawVal = this.form.getRawValue();
     const city = rawVal.cityMunicipality as PsgcCityMunicipality | null;
     const province = rawVal.province as Psgc | null;
@@ -405,16 +433,16 @@ export class CreateQuotationPage implements OnInit {
   }
 
   onItemsAdded(items: SelectedItem[]) {
-    const mapped = items.map((item) => ({
+    const mapped = items.map(item => ({
       variationId: item.variationId,
       qty: item.qty,
       description: item.description,
-      unit: 'pcs',
+      unit: item.unit || 'pcs',
       unitPrice: item.unitPrice,
       discountPrice: 0,
       supply: item.supply,
     }));
-    this.items.update((prev) => [...prev, ...mapped]);
+    this.items.update(prev => [...prev, ...mapped]);
   }
 
   removeItem(index: number) {
@@ -506,7 +534,7 @@ export class CreateQuotationPage implements OnInit {
     }
 
     if (this.items().length === 0) {
-       this.messageService.add({
+      this.messageService.add({
         severity: 'error',
         summary: 'Validation Error',
         detail: 'Please add at least one item.',
@@ -537,9 +565,11 @@ export class CreateQuotationPage implements OnInit {
     const addressLine = rawVal.addressLine ?? '';
 
     rawVal.socials.forEach((s: SocialFormValue, index: number) => {
-       if (s.platform) {
-         this.socials.at(index).patchValue({ platform: this._normalizePlatform(s.platform) }, { emitEvent: false });
-       }
+      if (s.platform) {
+        this.socials
+          .at(index)
+          .patchValue({ platform: this._normalizePlatform(s.platform) }, { emitEvent: false });
+      }
     });
 
     // Re-get raw value after normalization
@@ -556,16 +586,18 @@ export class CreateQuotationPage implements OnInit {
       customerEmail: normalizedVal.customerEmail || undefined,
       customerPhone: normalizedVal.contactNo,
       shippingMethod: normalizedVal.shippingMethod,
-      socials: (normalizedVal.socials as SocialFormValue[]).map((s: SocialFormValue) => ({
-        platform: s.platform as SocialPlatform,
-        url: s.url
-      })).filter((s) => s.platform && s.url),
+      socials: (normalizedVal.socials as SocialFormValue[])
+        .map((s: SocialFormValue) => ({
+          platform: s.platform as SocialPlatform,
+          url: s.url,
+        }))
+        .filter(s => s.platform && s.url),
       items: this.items().map(item => ({
         variationId: item.variationId,
         quantity: item.qty || 1,
         supply: item.supply,
-        customPrice: item.unitPrice || 0
-      }))
+        customPrice: item.unitPrice || 0,
+      })),
     };
 
     this.quotationsApi.store(req).subscribe({
@@ -581,13 +613,13 @@ export class CreateQuotationPage implements OnInit {
         }, 1500);
       },
       error: () => {
-         this.messageService.add({
+        this.messageService.add({
           severity: 'error',
           summary: 'Creation Failed',
           detail: 'Failed to create quotation. Please try again.',
           life: 4000,
         });
-      }
+      },
     });
   }
 

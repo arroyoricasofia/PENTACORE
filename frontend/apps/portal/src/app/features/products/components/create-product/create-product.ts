@@ -83,7 +83,7 @@ export class CreateProduct implements OnInit {
 
   readonly productTypeOptions = [
     { label: 'Fast Moving', value: ProductType.FAST },
-    { label: 'Slow Moving', value: ProductType.SLOW }
+    { label: 'Slow Moving', value: ProductType.SLOW },
   ];
 
   // Options map for attribute selects: attributeId -> { label, value }[]
@@ -91,7 +91,7 @@ export class CreateProduct implements OnInit {
 
   isAddingVariation = false;
   editingVariationId: number | null = null;
-  
+
   addDraft: Record<number, number | undefined> = {};
   editDraft: { attrValues: Record<number, number> } = { attrValues: {} };
   private originalAttrValues: Record<number, number> = {};
@@ -102,31 +102,33 @@ export class CreateProduct implements OnInit {
     this.productId = this.route.snapshot.queryParamMap.get('id');
 
     // Subscribe to name changes for uniqueness check
-    this.nameChange$.pipe(
-      debounceTime(500),
-      distinctUntilChanged(),
-      switchMap(name => {
-        if (!name.trim()) {
-          this.productExists = false;
-          return of({ products: [] });
-        }
-        
-        this.isCheckingName = true;
+    this.nameChange$
+      .pipe(
+        debounceTime(500),
+        distinctUntilChanged(),
+        switchMap(name => {
+          if (!name.trim()) {
+            this.productExists = false;
+            return of({ products: [] });
+          }
+
+          this.isCheckingName = true;
+          this.cdr.detectChanges();
+
+          return this.productApi.getAll({ query: name.trim() }).pipe(
+            finalize(() => {
+              this.isCheckingName = false;
+              this.cdr.detectChanges();
+            })
+          );
+        })
+      )
+      .subscribe(({ products }) => {
+        const nameToCheck = this.productName.trim().toLowerCase();
+        this.productExists = products.some(p => p.name.toLowerCase() === nameToCheck);
         this.cdr.detectChanges();
-        
-        return this.productApi.getAll({ query: name.trim() }).pipe(
-          finalize(() => {
-            this.isCheckingName = false;
-            this.cdr.detectChanges();
-          })
-        );
-      })
-    ).subscribe(({ products }) => {
-      const nameToCheck = this.productName.trim().toLowerCase();
-      this.productExists = products.some(p => p.name.toLowerCase() === nameToCheck);
-      this.cdr.detectChanges();
-    });
-    
+      });
+
     // Fetch categories
     this.categoriesApi.getAll().subscribe({
       next: (categories: Category[]) => {
@@ -158,7 +160,7 @@ export class CreateProduct implements OnInit {
       },
       error: (err: unknown) => {
         console.error('Failed to fetch categories:', err);
-      }
+      },
     });
   }
 
@@ -175,7 +177,8 @@ export class CreateProduct implements OnInit {
   onCategoryChange(resetSubcategory = true): void {
     if (this.variations.length > 0 && this.selectedCategory !== this.previousCategory) {
       this.confirmationService.confirm({
-        message: 'Changing the category will remove all existing variations. Are you sure you want to proceed?',
+        message:
+          'Changing the category will remove all existing variations. Are you sure you want to proceed?',
         header: 'Confirm Category Change',
         icon: 'pi pi-exclamation-triangle',
         accept: () => {
@@ -185,13 +188,13 @@ export class CreateProduct implements OnInit {
           this.addDraft = {};
           this.editingVariationId = null;
           this.isAddingVariation = false;
-          
+
           this.previousCategory = this.selectedCategory;
           this.loadCategoryData(resetSubcategory);
         },
         reject: () => {
           this.selectedCategory = this.previousCategory;
-        }
+        },
       });
       return;
     }
@@ -220,15 +223,15 @@ export class CreateProduct implements OnInit {
         for (const attr of this.categoryAttributes) {
           this.attrOptionsMap[attr.id] = (attr.values ?? []).map(v => ({
             label: v.value,
-            value: v.id
+            value: v.id,
           }));
         }
-        
+
         this.cdr.detectChanges();
       },
       error: (err: unknown) => {
         console.error('Failed to fetch category details:', err);
-      }
+      },
     });
   }
 
@@ -248,7 +251,7 @@ export class CreateProduct implements OnInit {
 
   isAddDuplicate(): boolean {
     if (!this.isAddComplete()) return false;
-    return this.variations.some(v => 
+    return this.variations.some(v =>
       this.categoryAttributes.every(attr => v.attrValues[attr.id] === this.addDraft[attr.id])
     );
   }
@@ -266,7 +269,7 @@ export class CreateProduct implements OnInit {
 
     this.variations.push({
       id: this.nextId++,
-      attrValues
+      attrValues,
     });
     this.isAddingVariation = false;
     this.addDraft = {};
@@ -296,8 +299,8 @@ export class CreateProduct implements OnInit {
   isEditDuplicate(): boolean {
     return this.variations.some(v => {
       if (v.id === this.editingVariationId) return false;
-      return this.categoryAttributes.every(attr => 
-        v.attrValues[attr.id] === this.editDraft.attrValues[attr.id]
+      return this.categoryAttributes.every(
+        attr => v.attrValues[attr.id] === this.editDraft.attrValues[attr.id]
       );
     });
   }
@@ -324,7 +327,7 @@ export class CreateProduct implements OnInit {
   }
 
   isInvalidForSubmit(): boolean {
-    const allVariationsComplete = this.variations.every(v => 
+    const allVariationsComplete = this.variations.every(v =>
       this.categoryAttributes.every(attr => v.attrValues[attr.id] !== undefined)
     );
 
@@ -356,11 +359,11 @@ export class CreateProduct implements OnInit {
       categoryId: this.selectedCategory!.id,
       type: this.selectedType,
       subCategoryId: this.selectedSubcategory?.id,
-      variations: this.categoryAttributes.length === 0 
-        ? [ [] ] 
-        : this.variations.map(v => Object.values(v.attrValues) as number[])
+      variations:
+        this.categoryAttributes.length === 0
+          ? [[]]
+          : this.variations.map(v => Object.values(v.attrValues) as number[]),
     };
-
 
     this.isSubmitting = true;
     this.creationErrorMessage = null;
@@ -374,27 +377,32 @@ export class CreateProduct implements OnInit {
       });
     } else {
       this.productApi.create(payload).subscribe({
-        next: (product) => {
+        next: product => {
           setTimeout(() => {
             this.isSubmitting = false;
-            this.messageService.add({ severity: 'success', summary: 'Created', detail: 'Product created successfully.' });
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Created',
+              detail: 'Product created successfully.',
+            });
             this.router.navigate(['/product', product.slug, 'details']);
             this.cdr.detectChanges();
           });
         },
-        error: (err) => {
+        error: err => {
           setTimeout(() => {
             this.isSubmitting = false;
-            this.creationErrorMessage = err.error?.message || err.message || 'Failed to create product';
-            this.messageService.add({ 
-              severity: 'error', 
-              summary: 'Error', 
-              detail: this.creationErrorMessage! 
+            this.creationErrorMessage =
+              err.error?.message || err.message || 'Failed to create product';
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: this.creationErrorMessage!,
             });
             this.cdr.detectChanges();
           });
           console.error(err);
-        }
+        },
       });
     }
   }
@@ -404,7 +412,7 @@ export class CreateProduct implements OnInit {
     this.showCreatedDialog = false;
     this.router.navigate(['create/details'], {
       relativeTo: this.route.parent,
-      queryParams: { id: this.productId, mode: 'edit' }
+      queryParams: { id: this.productId, mode: 'edit' },
     });
   }
 

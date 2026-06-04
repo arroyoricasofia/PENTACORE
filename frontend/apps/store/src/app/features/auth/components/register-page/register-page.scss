@@ -1,15 +1,16 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: calc(100vh - 70px);
   overflow-y: auto;
 }
 
 .login-layout {
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 100%;
   box-sizing: border-box;
   background-color: var(--p-blue-50);
   padding: 2rem 1rem;
@@ -31,7 +32,7 @@
   }
 
   img.main-logo {
-    width: 120px;
+    width: 280px;
     height: auto;
     display: block;
   }
@@ -100,6 +101,73 @@
   margin-left: 10px;
 }
 
+.password-strength-indicator {
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.strength-bar-container {
+  flex: 1;
+  height: 6px;
+  background-color: var(--p-grey-200);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.strength-bar {
+  height: 100%;
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
+}
+
+.strength-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  width: 100px;
+  text-align: right;
+}
+
+:host ::ng-deep .match-valid .p-password-input {
+  border-color: var(--p-green-500) !important;
+  background-color: #f0fdf4 !important;
+}
+
+:host ::ng-deep .match-invalid .p-password-input {
+  border-color: var(--p-red-500) !important;
+  background-color: #fef2f2 !important;
+}
+
+.match-success-indicator {
+  color: var(--p-green-600);
+  font-size: 0.8rem;
+  margin-top: 4px;
+  margin-left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  i {
+    font-size: 0.9rem;
+  }
+}
+
+.match-error-indicator {
+  color: var(--p-red-600);
+  font-size: 0.8rem;
+  margin-top: 4px;
+  margin-left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  i {
+    font-size: 0.9rem;
+  }
+}
+
 .terms {
   display: flex;
   align-items: flex-start;
@@ -118,17 +186,42 @@
 .create-btn {
   width: 100%;
   margin-bottom: 8px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+
+  p-button {
+    flex: 1;
+    width: 100%;
+  }
+
   ::ng-deep .p-button {
-    color: var(--p-white-50);
-    background: var(--p-blue-600);
     width: 100%;
     border-radius: 50px;
-    border: none;
     padding: 10px;
     font-weight: bold;
     font-size: 1rem;
+    justify-content: center;
+  }
+
+  ::ng-deep .p-button:not(.p-button-outlined) {
+    color: var(--p-white-50);
+    background: var(--p-blue-600);
+    border: 1px solid var(--p-blue-600);
     &:hover {
       background: var(--p-blue-700);
+      border-color: var(--p-blue-700);
+    }
+  }
+
+  ::ng-deep .p-button-outlined {
+    color: var(--p-grey-700);
+    background: transparent;
+    border: 2px solid var(--p-grey-300);
+    &:hover {
+      background: var(--p-grey-50);
+      color: var(--p-grey-900);
+      border-color: var(--p-grey-400);
     }
   }
 }

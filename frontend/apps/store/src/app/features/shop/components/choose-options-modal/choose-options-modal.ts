@@ -35,7 +35,14 @@ export type ChooseOptionsMode = 'add-to-cart' | 'buy-now';
 @Component({
   selector: 'app-choose-options-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, InputNumberModule, FormatMeasurementPipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    DialogModule,
+    ButtonModule,
+    InputNumberModule,
+    FormatMeasurementPipe,
+  ],
   templateUrl: './choose-options-modal.html',
   styleUrl: './choose-options-modal.scss',
 })
@@ -49,7 +56,7 @@ export class ChooseOptionsModal implements OnChanges {
 
   readonly cartStore = inject(CartStore);
   private router = inject(Router);
-  private authService = inject(AuthService);
+  protected authService = inject(AuthService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   readonly ProductType = ProductType;

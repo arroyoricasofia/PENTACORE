@@ -5,7 +5,10 @@ import { Pipe, PipeTransform } from '@angular/core';
   standalone: true,
 })
 export class FormatMeasurementPipe implements PipeTransform {
-  transform(unit: string | null | undefined, increment: number | string | null | undefined = 1): string {
+  transform(
+    unit: string | null | undefined,
+    increment: number | string | null | undefined = 1
+  ): string {
     if (!unit) return 'ea';
 
     // Trim whitespace and replace underscores with spaces

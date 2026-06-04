@@ -9,7 +9,7 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import { forkJoin, map, mergeMap, pipe, tap } from 'rxjs';
+import { forkJoin, map, mergeMap, of, pipe, tap } from 'rxjs';
 import { CartApiService } from '../services/cart-api';
 import { CartItem as CartItemDto } from '@pentacore/models';
 import { AddCartItemsRequest } from '@pentacore/validators';
@@ -100,327 +100,345 @@ export const CartStore = signalStore(
     ),
   })),
 
-  withMethods((store, cartApi = inject(CartApiService), messageService = inject(MessageService)) => {
-    return {
-      loadItems: rxMethod<void>(
-        pipe(
-          tap(() => {
-            if (store.items().length === 0) patchState(store, { loading: true });
-          }),
-          mergeMap(() =>
-            cartApi.getCartItems().pipe(
-              tapResponse({
-                next: items => {
-                  const validItems = (Array.isArray(items) ? items : []).filter(isCartItemDto);
-                  patchState(store, {
-                    items: validItems.map(mapDtoToUi),
-                    loading: false,
-                    error: null,
-                  });
-                },
-                error: (err: unknown) => {
-                  const detail = getErrorMessage(err, 'Unable to load your cart items.');
-                  patchState(store, {
-                    error: detail,
-                    loading: false,
-                  });
-                  messageService.add({
-                    severity: 'error',
-                    summary: 'Cart Unavailable',
-                    detail,
-                  });
-                },
-              })
+  withMethods(
+    (
+      store,
+      cartApi = inject(CartApiService),
+      messageService = inject(MessageService),
+      authService = inject(AuthService)
+    ) => {
+      return {
+        loadItems: rxMethod<void>(
+          pipe(
+            tap(() => {
+              if (store.items().length === 0) patchState(store, { loading: true });
+            }),
+            mergeMap(() =>
+              cartApi.getCartItems().pipe(
+                tapResponse({
+                  next: items => {
+                    const validItems = (Array.isArray(items) ? items : []).filter(isCartItemDto);
+                    patchState(store, {
+                      items: validItems.map(mapDtoToUi),
+                      loading: false,
+                      error: null,
+                    });
+                  },
+                  error: (err: unknown) => {
+                    const detail = getErrorMessage(err, 'Unable to load your cart items.');
+                    patchState(store, {
+                      error: detail,
+                      loading: false,
+                    });
+                    messageService.add({
+                      severity: 'error',
+                      summary: 'Cart Unavailable',
+                      detail,
+                    });
+                  },
+                })
+              )
             )
           )
-        )
-      ),
+        ),
 
-      addItem: rxMethod<AddCartItemsRequest>(
-        pipe(
-          tap(() => patchState(store, { loading: true })),
-          mergeMap(payload => {
-            const existingItem = store.items().find(item => item.variationId === payload.variationId);
-
-            return cartApi.addToCart(payload).pipe(
-              mergeMap(() => cartApi.getCartItems()),
-              map(items => ({
-                existingItem,
-                items: (Array.isArray(items) ? items : []).filter(isCartItemDto),
-              })),
-              tapResponse({
-                next: ({ existingItem, items }) => {
-                  patchState(store, {
-                    items: items.map(mapDtoToUi),
-                    loading: false,
-                    error: null,
-                  });
-
-                  messageService.add({
-                    severity: 'success',
-                    summary: existingItem ? 'Cart Updated' : 'Added to Cart',
-                    detail: existingItem
-                      ? 'The item quantity was updated in your cart.'
-                      : 'The item was added to your cart.',
-                    life: 3000,
-                  });
-                },
-                error: (err: unknown) => {
-                  const detail = getErrorMessage(err, 'Unable to add the item to your cart.');
-                  patchState(store, {
-                    error: detail,
-                    loading: false,
-                  });
-                  messageService.add({
-                    severity: 'error',
-                    summary: 'Add to Cart Failed',
-                    detail,
-                  });
-                },
-              })
-            );
-          })
-        )
-      ),
-
-      increment: (id: number) => {
-        const currentItem = store.items().find(item => item.id === id);
-        const step = currentItem?.increment ?? 1;
-        patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
-        cartApi.increment(id).subscribe({
-          next: () => {
-            patchState(store, state => ({
-              items: state.items.map(item =>
-                item.id === id ? { ...item, quantity: item.quantity + step } : item
-              ),
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-              error: null,
-            }));
-          },
-          error: err => {
-            const detail = getErrorMessage(err, 'Unable to update the item quantity.');
-            patchState(store, state => ({
-              error: detail,
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-            }));
-            messageService.add({
-              severity: 'error',
-              summary: 'Cart Update Failed',
-              detail,
-            });
-          },
-        });
-      },
-
-      decrement: (id: number) => {
-        const currentItem = store.items().find(item => item.id === id);
-        const step = currentItem?.increment ?? 1;
-        patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
-        cartApi.decrement(id).subscribe({
-          next: () => {
-            patchState(store, state => {
-              const item = state.items.find(i => i.id === id);
-              if (item && item.quantity > step) {
-                return {
-                  items: state.items.map(i =>
-                    i.id === id ? { ...i, quantity: i.quantity - step } : i
-                  ),
-                  updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-                  error: null,
-                };
-              } else {
-                return {
-                  items: state.items.filter(i => i.id !== id),
-                  updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-                  error: null,
-                };
+        addItem: rxMethod<AddCartItemsRequest>(
+          pipe(
+            mergeMap(payload => {
+              if (!authService.hasShoppingAccess()) {
+                messageService.add({
+                  severity: 'warn',
+                  summary: 'Access Restrained',
+                  detail: 'Non-customer accounts cannot add items to the cart.',
+                  life: 3000,
+                });
+                return of(null);
               }
-            });
-          },
-          error: err => {
-            const detail = getErrorMessage(err, 'Unable to update the item quantity.');
-            patchState(store, state => ({
-              error: detail,
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-            }));
-            messageService.add({
-              severity: 'error',
-              summary: 'Cart Update Failed',
-              detail,
-            });
-          },
-        });
-      },
+              patchState(store, { loading: true });
+              const existingItem = store
+                .items()
+                .find(item => item.variationId === payload.variationId);
 
-      updateQuantity: (id: number, quantity: number) => {
-        const itemName = store.items().find(item => item.id === id)?.name || 'The item';
-        patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
-        cartApi.updateQuantity(id, quantity).subscribe({
-          next: () => {
-            patchState(store, state => ({
-              items: state.items.map(item => (item.id === id ? { ...item, quantity } : item)),
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-              error: null,
-            }));
-            messageService.add({
-              severity: 'success',
-              summary: 'Cart Updated',
-              detail: `${itemName} quantity is now ${quantity}.`,
-              life: 2500,
-            });
-          },
-          error: err => {
-            const detail = getErrorMessage(err, 'Unable to update the item quantity.');
-            patchState(store, state => ({
-              error: detail,
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-            }));
-            messageService.add({
-              severity: 'error',
-              summary: 'Cart Update Failed',
-              detail,
-            });
-          },
-        });
-      },
+              return cartApi.addToCart(payload).pipe(
+                mergeMap(() => cartApi.getCartItems()),
+                map(items => ({
+                  existingItem,
+                  items: (Array.isArray(items) ? items : []).filter(isCartItemDto),
+                })),
+                tapResponse({
+                  next: ({ existingItem, items }) => {
+                    patchState(store, {
+                      items: items.map(mapDtoToUi),
+                      loading: false,
+                      error: null,
+                    });
 
-      toggleCheck: (id: number) => {
-        const itemName = store.items().find(item => item.id === id)?.name || 'The item';
-        patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
-        cartApi.toggleCheck(id).subscribe({
-          next: checked => {
-            patchState(store, state => ({
-              items: state.items.map(item =>
-                item.id === id ? { ...item, selected: checked } : item
-              ),
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-              error: null,
-            }));
-            messageService.add({
-              severity: 'info',
-              summary: 'Selection Updated',
-              detail: checked
-                ? `${itemName} was selected for checkout.`
-                : `${itemName} was removed from checkout selection.`,
-              life: 2000,
-            });
-          },
-          error: err => {
-            const detail = getErrorMessage(err, 'Unable to update the item selection.');
-            patchState(store, state => ({
-              error: detail,
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-            }));
-            messageService.add({
-              severity: 'error',
-              summary: 'Selection Update Failed',
-              detail,
-            });
-          },
-        });
-      },
+                    messageService.add({
+                      severity: 'success',
+                      summary: existingItem ? 'Cart Updated' : 'Added to Cart',
+                      detail: existingItem
+                        ? 'The item quantity was updated in your cart.'
+                        : 'The item was added to your cart.',
+                      life: 3000,
+                    });
+                  },
+                  error: (err: unknown) => {
+                    const detail = getErrorMessage(err, 'Unable to add the item to your cart.');
+                    patchState(store, {
+                      error: detail,
+                      loading: false,
+                    });
+                    messageService.add({
+                      severity: 'error',
+                      summary: 'Add to Cart Failed',
+                      detail,
+                    });
+                  },
+                })
+              );
+            })
+          )
+        ),
 
-      removeItem: (id: number) => {
-        const itemName = store.items().find(item => item.id === id)?.name || 'The item';
-        patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
-        cartApi.removeItem(id).subscribe({
-          next: () => {
-            patchState(store, state => ({
-              items: state.items.filter(item => item.id !== id),
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-              error: null,
-            }));
-            messageService.add({
-              severity: 'success',
-              summary: 'Item Removed',
-              detail: `${itemName} was removed from your cart.`,
-              life: 2500,
-            });
-          },
-          error: err => {
-            const detail = getErrorMessage(err, 'Unable to remove the item from your cart.');
-            patchState(store, state => ({
-              error: detail,
-              updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
-            }));
-            messageService.add({
-              severity: 'error',
-              summary: 'Remove Failed',
-              detail,
-            });
-          },
-        });
-      },
+        increment: (id: number) => {
+          const currentItem = store.items().find(item => item.id === id);
+          const step = currentItem?.increment ?? 1;
+          patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+          cartApi.increment(id).subscribe({
+            next: () => {
+              patchState(store, state => ({
+                items: state.items.map(item =>
+                  item.id === id ? { ...item, quantity: item.quantity + step } : item
+                ),
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+                error: null,
+              }));
+            },
+            error: err => {
+              const detail = getErrorMessage(err, 'Unable to update the item quantity.');
+              patchState(store, state => ({
+                error: detail,
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+              }));
+              messageService.add({
+                severity: 'error',
+                summary: 'Cart Update Failed',
+                detail,
+              });
+            },
+          });
+        },
 
-      toggleAll: () => {
-        const targetStatus = !store.isAllSelected();
-        const itemsToToggle = store.items().filter(item => item.selected !== targetStatus);
+        decrement: (id: number) => {
+          const currentItem = store.items().find(item => item.id === id);
+          const step = currentItem?.increment ?? 1;
+          patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+          cartApi.decrement(id).subscribe({
+            next: () => {
+              patchState(store, state => {
+                const item = state.items.find(i => i.id === id);
+                if (item && item.quantity > step) {
+                  return {
+                    items: state.items.map(i =>
+                      i.id === id ? { ...i, quantity: i.quantity - step } : i
+                    ),
+                    updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+                    error: null,
+                  };
+                } else {
+                  return {
+                    items: state.items.filter(i => i.id !== id),
+                    updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+                    error: null,
+                  };
+                }
+              });
+            },
+            error: err => {
+              const detail = getErrorMessage(err, 'Unable to update the item quantity.');
+              patchState(store, state => ({
+                error: detail,
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+              }));
+              messageService.add({
+                severity: 'error',
+                summary: 'Cart Update Failed',
+                detail,
+              });
+            },
+          });
+        },
 
-        if (itemsToToggle.length === 0) return;
+        updateQuantity: (id: number, quantity: number) => {
+          const itemName = store.items().find(item => item.id === id)?.name || 'The item';
+          patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+          cartApi.updateQuantity(id, quantity).subscribe({
+            next: () => {
+              patchState(store, state => ({
+                items: state.items.map(item => (item.id === id ? { ...item, quantity } : item)),
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+                error: null,
+              }));
+              messageService.add({
+                severity: 'success',
+                summary: 'Cart Updated',
+                detail: `${itemName} quantity is now ${quantity}.`,
+                life: 2500,
+              });
+            },
+            error: err => {
+              const detail = getErrorMessage(err, 'Unable to update the item quantity.');
+              patchState(store, state => ({
+                error: detail,
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+              }));
+              messageService.add({
+                severity: 'error',
+                summary: 'Cart Update Failed',
+                detail,
+              });
+            },
+          });
+        },
 
-        patchState(store, { isGlobalUpdating: true });
-        const requests = itemsToToggle.map(item => cartApi.toggleCheck(item.id));
-        forkJoin(requests).subscribe({
-          next: () => {
-            patchState(store, state => ({
-              items: state.items.map(item => ({ ...item, selected: targetStatus })),
-              isGlobalUpdating: false,
-              error: null,
-            }));
-            messageService.add({
-              severity: 'info',
-              summary: 'Selection Updated',
-              detail: targetStatus
-                ? 'All cart items were selected for checkout.'
-                : 'All cart items were cleared from checkout selection.',
-              life: 2000,
-            });
-          },
-          error: err => {
-            const detail = getErrorMessage(err, 'Unable to update your cart selection.');
-            patchState(store, { error: detail, isGlobalUpdating: false });
-            messageService.add({
-              severity: 'error',
-              summary: 'Selection Update Failed',
-              detail,
-            });
-          },
-        });
-      },
+        toggleCheck: (id: number) => {
+          const itemName = store.items().find(item => item.id === id)?.name || 'The item';
+          patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+          cartApi.toggleCheck(id).subscribe({
+            next: checked => {
+              patchState(store, state => ({
+                items: state.items.map(item =>
+                  item.id === id ? { ...item, selected: checked } : item
+                ),
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+                error: null,
+              }));
+              messageService.add({
+                severity: 'info',
+                summary: 'Selection Updated',
+                detail: checked
+                  ? `${itemName} was selected for checkout.`
+                  : `${itemName} was removed from checkout selection.`,
+                life: 2000,
+              });
+            },
+            error: err => {
+              const detail = getErrorMessage(err, 'Unable to update the item selection.');
+              patchState(store, state => ({
+                error: detail,
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+              }));
+              messageService.add({
+                severity: 'error',
+                summary: 'Selection Update Failed',
+                detail,
+              });
+            },
+          });
+        },
 
-      deleteSelected: () => {
-        const selectedItems = store.items().filter(item => item.selected);
-        if (selectedItems.length === 0) return;
+        removeItem: (id: number) => {
+          const itemName = store.items().find(item => item.id === id)?.name || 'The item';
+          patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
+          cartApi.removeItem(id).subscribe({
+            next: () => {
+              patchState(store, state => ({
+                items: state.items.filter(item => item.id !== id),
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+                error: null,
+              }));
+              messageService.add({
+                severity: 'success',
+                summary: 'Item Removed',
+                detail: `${itemName} was removed from your cart.`,
+                life: 2500,
+              });
+            },
+            error: err => {
+              const detail = getErrorMessage(err, 'Unable to remove the item from your cart.');
+              patchState(store, state => ({
+                error: detail,
+                updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
+              }));
+              messageService.add({
+                severity: 'error',
+                summary: 'Remove Failed',
+                detail,
+              });
+            },
+          });
+        },
 
-        patchState(store, { isGlobalUpdating: true });
-        const requests = selectedItems.map(item => cartApi.removeItem(item.id));
-        forkJoin(requests).subscribe({
-          next: () => {
-            patchState(store, state => ({
-              items: state.items.filter(item => !item.selected),
-              isGlobalUpdating: false,
-              error: null,
-            }));
-            messageService.add({
-              severity: 'success',
-              summary: 'Items Removed',
-              detail: `${selectedItems.length} item${selectedItems.length === 1 ? '' : 's'} removed from your cart.`,
-              life: 2500,
-            });
-          },
-          error: err => {
-            const detail = getErrorMessage(err, 'Unable to remove the selected cart items.');
-            patchState(store, { error: detail, isGlobalUpdating: false });
-            messageService.add({
-              severity: 'error',
-              summary: 'Remove Failed',
-              detail,
-            });
-          },
-        });
-      },
-    };
-  }),
+        toggleAll: () => {
+          const targetStatus = !store.isAllSelected();
+          const itemsToToggle = store.items().filter(item => item.selected !== targetStatus);
+
+          if (itemsToToggle.length === 0) return;
+
+          patchState(store, { isGlobalUpdating: true });
+          const requests = itemsToToggle.map(item => cartApi.toggleCheck(item.id));
+          forkJoin(requests).subscribe({
+            next: () => {
+              patchState(store, state => ({
+                items: state.items.map(item => ({ ...item, selected: targetStatus })),
+                isGlobalUpdating: false,
+                error: null,
+              }));
+              messageService.add({
+                severity: 'info',
+                summary: 'Selection Updated',
+                detail: targetStatus
+                  ? 'All cart items were selected for checkout.'
+                  : 'All cart items were cleared from checkout selection.',
+                life: 2000,
+              });
+            },
+            error: err => {
+              const detail = getErrorMessage(err, 'Unable to update your cart selection.');
+              patchState(store, { error: detail, isGlobalUpdating: false });
+              messageService.add({
+                severity: 'error',
+                summary: 'Selection Update Failed',
+                detail,
+              });
+            },
+          });
+        },
+
+        deleteSelected: () => {
+          const selectedItems = store.items().filter(item => item.selected);
+          if (selectedItems.length === 0) return;
+
+          patchState(store, { isGlobalUpdating: true });
+          const requests = selectedItems.map(item => cartApi.removeItem(item.id));
+          forkJoin(requests).subscribe({
+            next: () => {
+              patchState(store, state => ({
+                items: state.items.filter(item => !item.selected),
+                isGlobalUpdating: false,
+                error: null,
+              }));
+              messageService.add({
+                severity: 'success',
+                summary: 'Items Removed',
+                detail: `${selectedItems.length} item${selectedItems.length === 1 ? '' : 's'} removed from your cart.`,
+                life: 2500,
+              });
+            },
+            error: err => {
+              const detail = getErrorMessage(err, 'Unable to remove the selected cart items.');
+              patchState(store, { error: detail, isGlobalUpdating: false });
+              messageService.add({
+                severity: 'error',
+                summary: 'Remove Failed',
+                detail,
+              });
+            },
+          });
+        },
+      };
+    }
+  ),
   withHooks({
     onInit(store, authService = inject(AuthService)) {
       authService.authEvents.subscribe(event => {

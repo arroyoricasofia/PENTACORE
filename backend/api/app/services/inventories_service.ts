@@ -69,7 +69,7 @@ export default class InventoriesService {
         variationQuery
           .select('id', 'name', 'sku', 'productId', 'price')
           .preload('product', (productQuery) => {
-            productQuery.select('id', 'name', 'type')
+            productQuery.select('id', 'name', 'type', 'categoryId').preload('category')
           })
       })
 
@@ -232,7 +232,9 @@ export default class InventoriesService {
       variationQuery
         .select('id', 'name', 'sku', 'productId', 'price')
         .preload('product', (productQuery) => {
-          productQuery.select('id', 'name', 'type', 'categoryId', 'subCategoryId')
+          productQuery
+            .select('id', 'name', 'type', 'categoryId', 'subCategoryId')
+            .preload('category')
         })
     })
 

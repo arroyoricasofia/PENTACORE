@@ -10,14 +10,16 @@
   header="Add Items to Quotation"
 >
   <div class="modal-body">
-
     <!-- ── Session Tray (shown when items are staged) ── -->
     @if (stagedItems().length > 0) {
       <div class="session-tray" role="region" aria-label="Staged items">
         <div class="session-tray-header">
           <span class="session-tray-title">
             <i class="pi pi-shopping-cart"></i>
-            Selection&nbsp;&mdash;&nbsp;{{ stagedItems().length }} item{{ stagedItems().length !== 1 ? 's' : '' }} staged
+            Selection&nbsp;&mdash;&nbsp;{{ stagedItems().length }} item{{
+              stagedItems().length !== 1 ? 's' : ''
+            }}
+            staged
           </span>
         </div>
         <div class="session-tray-list">
@@ -99,9 +101,13 @@
                     <p class="itemName">{{ inv.variation?.name }}</p>
                     <p class="itemSku">{{ inv.variation?.sku }}</p>
                   </td>
-                  <td class="colPrice font-semibold">₱ {{ (inv.variation?.price || 0) | number: '1.2-2' }}</td>
+                  <td class="colPrice font-semibold">
+                    ₱ {{ inv.variation?.price || 0 | number: '1.2-2' }}
+                  </td>
                   <td class="colStock">
-                    <span class="statusText statusNormal">{{ inv.good }} units</span>
+                    <span class="statusText statusNormal"
+                      >{{ inv.good }} {{ inv.variation?.product?.measurement || 'pcs' }}</span
+                    >
                   </td>
                 </tr>
               }
@@ -109,12 +115,16 @@
           </tbody>
         </table>
       </div>
-
     } @else {
-
       <!-- ── Detail / Configure View ── -->
       <div class="backBtnRow mb-4">
-        <p-button icon="pi pi-arrow-left" label="Back to Search" [text]="true" size="small" (click)="selectedInventory = null" />
+        <p-button
+          icon="pi pi-arrow-left"
+          label="Back to Search"
+          [text]="true"
+          size="small"
+          (click)="selectedInventory = null"
+        />
       </div>
 
       <div class="product-info-card">
@@ -124,10 +134,12 @@
           <p class="sku">{{ selectedInventory.variation?.sku }}</p>
         </div>
         <div class="pricing-status">
-          <div class="price">₱ {{ (selectedInventory.variation?.price || 0) | number: '1.2-2' }}</div>
+          <div class="price">₱ {{ selectedInventory.variation?.price || 0 | number: '1.2-2' }}</div>
           <div class="status-legend">
             <span class="legend-badge usable"><i class="pi pi-circle-fill"></i> Usable</span>
-            <span class="legend-badge semi-damaged"><i class="pi pi-circle-fill"></i> Semi-Damaged</span>
+            <span class="legend-badge semi-damaged"
+              ><i class="pi pi-circle-fill"></i> Semi-Damaged</span
+            >
             <span class="legend-badge damaged"><i class="pi pi-circle-fill"></i> Damaged</span>
           </div>
         </div>
@@ -221,8 +233,8 @@
         <span class="total-label">Total Amount</span>
         <span class="total-value">₱ {{ total | number: '1.2-2' }}</span>
       </div>
-
-    } <!-- End of @else (selectedInventory) -->
+    }
+    <!-- End of @else (selectedInventory) -->
   </div>
 
   <ng-template pTemplate="footer">
@@ -241,7 +253,11 @@
       } @else {
         <!-- Search/list view: confirm all staged items and close -->
         <p-button
-          [label]="stagedItems().length > 0 ? 'Confirm ' + stagedItems().length + ' Item(s)' : 'Confirm Items'"
+          [label]="
+            stagedItems().length > 0
+              ? 'Confirm ' + stagedItems().length + ' Item(s)'
+              : 'Confirm Items'
+          "
           icon="pi pi-check"
           severity="primary"
           [disabled]="stagedItems().length === 0"

@@ -2,9 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { AttributeValue, RefundRequestItem, RefundRequestStatus, Warehouse } from '@pentacore/models';
+import {
+  AttributeValue,
+  RefundRequestItem,
+  RefundRequestStatus,
+  Warehouse,
+} from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
-
 
 import { ReturnsContainerPage } from '../returns-container-page/returns-container-page';
 
@@ -21,7 +25,6 @@ export class ReturnsDetailsPage implements OnInit {
   // Re-map the signal for easier access in template
   refundRequest = this.parent.refundRequest;
   protected getImageUrl = getImageUrl;
-
 
   ngOnInit() {
     this.titleService.setTitle('Return Details');
@@ -41,11 +44,23 @@ export class ReturnsDetailsPage implements OnInit {
     const map: Record<string, string> = {
       [RefundRequestStatus.PENDING]: 'ongoing',
       [RefundRequestStatus.UNDER_REVIEW]: 'ongoing',
+      [RefundRequestStatus.AWAITING_RETURN]: 'ongoing',
+      [RefundRequestStatus.AWAITING_PAYOUT]: 'ongoing',
       [RefundRequestStatus.APPROVED]: 'approved',
       [RefundRequestStatus.REJECTED]: 'rejected',
       [RefundRequestStatus.COMPLETED]: 'approved',
+      [RefundRequestStatus.CANCELLED]: 'cancelled',
+      [RefundRequestStatus.EXPIRED]: 'cancelled',
     };
     return map[status] || 'ongoing';
+  }
+
+  formatStatus(status: string): string {
+    if (!status) return '';
+    return status
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.toLowerCase().slice(1))
+      .join(' ');
   }
 
   getVariantString(item: RefundRequestItem): string {

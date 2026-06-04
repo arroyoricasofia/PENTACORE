@@ -30,11 +30,14 @@
           formControlName="phone_number"
           [useGrouping]="false"
           inputStyleClass="fieldInput"
-          [invalid]="supplierForm.get('phone_number')?.invalid && supplierForm.get('phone_number')?.touched"
+          [invalid]="
+            supplierForm.get('phone_number')?.invalid && supplierForm.get('phone_number')?.touched
+          "
           (onBlur)="supplierForm.get('phone_number')?.markAsTouched()"
         />
         @if (
-          supplierForm.get('phone_number')?.touched && supplierForm.get('phone_number')?.hasError('required')
+          supplierForm.get('phone_number')?.touched &&
+          supplierForm.get('phone_number')?.hasError('required')
         ) {
           <span class="errorMsg">Phone Number is required</span>
         }
@@ -123,5 +126,4 @@
       />
     </div>
   </form>
-  
 </div>

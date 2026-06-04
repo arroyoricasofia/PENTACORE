@@ -1,5 +1,14 @@
 import { Title } from '@angular/platform-browser';
-import { ChangeDetectorRef, Component, effect, inject, input, untracked, ViewChild, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  effect,
+  inject,
+  input,
+  untracked,
+  ViewChild,
+  OnInit,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -150,12 +159,12 @@ export class WarehouseConfigurationPage implements OnInit {
         this.store
           .items()
           .filter(
-            (i) =>
+            i =>
               i.variation?.product?.name?.toLowerCase().includes(q) ||
-              i.variation?.sku?.toLowerCase().includes(q),
+              i.variation?.sku?.toLowerCase().includes(q)
           )
-          .flatMap((i) => [i.variation?.product?.name ?? '', i.variation?.sku ?? ''])
-          .filter(Boolean),
+          .flatMap(i => [i.variation?.product?.name ?? '', i.variation?.sku ?? ''])
+          .filter(Boolean)
       ),
     ];
   }
@@ -174,7 +183,7 @@ export class WarehouseConfigurationPage implements OnInit {
     statuses: { key: string; name: string }[];
   }) {
     const categoryKey = filter.category?.key;
-    const statusKeys = filter.statuses?.map((s) => s.key).filter(Boolean) || [];
+    const statusKeys = filter.statuses?.map(s => s.key).filter(Boolean) || [];
 
     let categoryId = null;
     let subCategoryId = null;
@@ -197,9 +206,7 @@ export class WarehouseConfigurationPage implements OnInit {
   onPageChange(event: PaginatorState): void {
     const newRows = event.rows ?? this.store.pageSize();
     const newPage =
-      event.first !== undefined && event.rows
-        ? Math.floor(event.first / event.rows) + 1
-        : 1;
+      event.first !== undefined && event.rows ? Math.floor(event.first / event.rows) + 1 : 1;
 
     this.applyFilters({ page: newPage, page_size: newRows });
   }
@@ -215,7 +222,7 @@ export class WarehouseConfigurationPage implements OnInit {
     this.editingConfigId = cfg.id;
     this.editingOriginalValues = {
       lowStockLevel: cfg.lowStockLevel,
-      criticalLevel: cfg.criticalLevel
+      criticalLevel: cfg.criticalLevel,
     };
     this.cdr.detectChanges();
   }
@@ -241,12 +248,20 @@ export class WarehouseConfigurationPage implements OnInit {
         onSuccess: () => {
           this.editingConfigId = null;
           this.editingOriginalValues = null;
-          this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Thresholds updated successfully.' });
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Thresholds updated successfully.',
+          });
           this.cdr.detectChanges();
         },
         onError: () => {
-          this.messageService.add({ severity: 'error', summary: 'Update failed', detail: 'An error occurred while updating thresholds. Please try again later.' });
-        }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Update failed',
+            detail: 'An error occurred while updating thresholds. Please try again later.',
+          });
+        },
       });
     }
   }
@@ -264,7 +279,7 @@ export class WarehouseConfigurationPage implements OnInit {
   toggleAvailability(cfg: Inventory) {
     if (!cfg) return;
 
-    const action = cfg.isActive ? 'unavailable': 'available';
+    const action = cfg.isActive ? 'unavailable' : 'available';
 
     this.confirmationService.confirm({
       header: 'Confirm Availability Change',
@@ -276,15 +291,23 @@ export class WarehouseConfigurationPage implements OnInit {
             warehouseId: this.store.warehouseId()!,
             variationId: cfg.variationId,
             onSuccess: () => {
-              this.messageService.add({ severity: 'success', summary: 'Success', detail: `Item set as ${action}.` });
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Success',
+                detail: `Item set as ${action}.`,
+              });
               this.store.load({ ...this.store.loadParams(), force: true });
             },
             onError: () => {
-              this.messageService.add({ severity: 'error', summary: 'Update failed', detail: 'An error occurred while toggling availability.' });
-            }
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Update failed',
+                detail: 'An error occurred while toggling availability.',
+              });
+            },
           });
         }
-      }
+      },
     });
   }
 
@@ -307,17 +330,25 @@ export class WarehouseConfigurationPage implements OnInit {
   }
 
   getStatusSeverity(
-    status: string,
+    status: string
   ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT: return 'info';
-      case InventoryStatus.IN_STOCK: return 'success';
-      case InventoryStatus.OUT_OF_STOCK: return 'danger';
-      case InventoryStatus.LOW_STOCK: return 'warn';
-      case InventoryStatus.CRITICAL: return 'warn';
-      case InventoryStatus.UNAVAILABLE: return 'secondary';
-      case InventoryStatus.SLOW_MOVING: return 'contrast';
-      default: return 'info';
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 'info';
+      case InventoryStatus.IN_STOCK:
+        return 'success';
+      case InventoryStatus.OUT_OF_STOCK:
+        return 'danger';
+      case InventoryStatus.LOW_STOCK:
+        return 'warn';
+      case InventoryStatus.CRITICAL:
+        return 'warn';
+      case InventoryStatus.UNAVAILABLE:
+        return 'secondary';
+      case InventoryStatus.SLOW_MOVING:
+        return 'contrast';
+      default:
+        return 'info';
     }
   }
 
@@ -343,7 +374,12 @@ export class WarehouseConfigurationPage implements OnInit {
       case InventoryStatus.UNAVAILABLE:
         return { ...base, backgroundColor: '#d8d9dc', color: '#374151', border: 'none' };
       case InventoryStatus.SLOW_MOVING:
-        return { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)', border: 'none' };
+        return {
+          ...base,
+          backgroundColor: 'var(--p-orange-50)',
+          color: 'var(--p-orange-900)',
+          border: 'none',
+        };
       default:
         return base;
     }

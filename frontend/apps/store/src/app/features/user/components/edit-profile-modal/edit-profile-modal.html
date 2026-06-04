@@ -124,17 +124,8 @@
 
   <ng-template pTemplate="footer">
     <div class="modal-footer">
-      <p-button
-        label="Cancel"
-        (click)="requestClose()"
-        severity="secondary"
-        [text]="true"
-      />
-      <p-button
-        label="Save Changes"
-        (click)="onSave()"
-        severity="primary"
-      />
+      <p-button label="Cancel" (click)="requestClose()" severity="secondary" [text]="true" />
+      <p-button label="Save Changes" (click)="onSave()" severity="primary" />
     </div>
   </ng-template>
 </p-dialog>

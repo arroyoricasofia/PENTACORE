@@ -1,6 +1,16 @@
 import { Title } from '@angular/platform-browser';
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, EventEmitter, Input, Output, OnInit, OnDestroy, OnChanges, SimpleChanges, inject } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  OnInit,
+  OnDestroy,
+  OnChanges,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -41,9 +51,12 @@ interface OrderTab {
  */
 function getTypeLabel(type: InventoryOrderType): string {
   switch (type) {
-    case InventoryOrderType.PURCHASE: return 'Purchase Orders';
-    case InventoryOrderType.TRANSFER: return 'Transfer Orders';
-    default: return type;
+    case InventoryOrderType.PURCHASE:
+      return 'Purchase Orders';
+    case InventoryOrderType.TRANSFER:
+      return 'Transfer Orders';
+    default:
+      return type;
   }
 }
 
@@ -59,21 +72,34 @@ function getTypeLabel(type: InventoryOrderType): string {
  */
 function getStatusLabel(status: InventoryOrderStatus): string {
   switch (status) {
-    case InventoryOrderStatus.SHIPPED: return 'For Arrival';
-    case InventoryOrderStatus.COMPLETED: return 'Completed';
-    case InventoryOrderStatus.CANCELLED: return 'Cancelled';
-    case InventoryOrderStatus.PENDING: return 'Pending';
-    default: return status;
+    case InventoryOrderStatus.SHIPPED:
+      return 'For Arrival';
+    case InventoryOrderStatus.COMPLETED:
+      return 'Completed';
+    case InventoryOrderStatus.CANCELLED:
+      return 'Cancelled';
+    case InventoryOrderStatus.PENDING:
+      return 'Pending';
+    default:
+      return status;
   }
 }
 
 @Component({
   selector: 'app-select-orders-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, ButtonModule, InputTextModule, ProgressSpinnerModule, ToastModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    DialogModule,
+    ButtonModule,
+    InputTextModule,
+    ProgressSpinnerModule,
+    ToastModule,
+  ],
   templateUrl: './select-orders-modal.html',
   styleUrl: './select-orders-modal.scss',
-  providers: [DatePipe, MessageService]
+  providers: [DatePipe, MessageService],
 })
 export class SelectOrdersModal implements OnInit, OnDestroy, OnChanges {
   private titleService = inject(Title);
@@ -132,10 +158,11 @@ export class SelectOrdersModal implements OnInit, OnDestroy, OnChanges {
       params.type = this.activeTab as InventoryOrderType;
     }
 
-    this.apiService.getAll(params)
+    this.apiService
+      .getAll(params)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response) => {
+        next: response => {
           this.allOrders = response.orders.map((o: InventoryOrder) => ({
             id: o.id,
             type: o.type === InventoryOrderType.PURCHASE ? 'Purchase Order' : 'Transfer Order',
@@ -154,7 +181,7 @@ export class SelectOrdersModal implements OnInit, OnDestroy, OnChanges {
             life: 4000,
           });
           this.isLoading = false;
-        }
+        },
       });
   }
 
@@ -201,21 +228,31 @@ export class SelectOrdersModal implements OnInit, OnDestroy, OnChanges {
 
   getStatusClass(status: string): string {
     switch (status) {
-      case 'For Arrival': return 'chipGreen';
-      case 'Completed': return 'chipGrey';
-      case 'Cancelled': return 'chipRed';
-      case 'Pending': return 'chipYellow';
-      default: return 'chipGrey';
+      case 'For Arrival':
+        return 'chipGreen';
+      case 'Completed':
+        return 'chipGrey';
+      case 'Cancelled':
+        return 'chipRed';
+      case 'Pending':
+        return 'chipYellow';
+      default:
+        return 'chipGrey';
     }
   }
 
   getDotClass(status: string): string {
     switch (status) {
-      case 'For Arrival': return 'dotGreen';
-      case 'Completed': return 'dotGrey';
-      case 'Cancelled': return 'dotRed';
-      case 'Pending': return 'dotYellow';
-      default: return 'dotGrey';
+      case 'For Arrival':
+        return 'dotGreen';
+      case 'Completed':
+        return 'dotGrey';
+      case 'Cancelled':
+        return 'dotRed';
+      case 'Pending':
+        return 'dotYellow';
+      default:
+        return 'dotGrey';
     }
   }
 

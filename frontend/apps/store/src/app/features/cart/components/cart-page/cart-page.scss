@@ -9,7 +9,6 @@
     font-weight: 600;
     margin: 0;
   }
-
 }
 
 .cart-wrapper {
@@ -114,13 +113,13 @@
 
   @media (max-width: 480px) {
     grid-template-columns: 35px 1fr;
-    
+
     .image-frame {
       grid-column: 2;
       width: 100px;
       height: 100px;
     }
-    
+
     .col-content {
       grid-column: 2;
     }
@@ -190,7 +189,6 @@
   width: fit-content;
   height: 32px;
   overflow: hidden;
-
 
   button {
     border: none;

@@ -22,6 +22,7 @@ router.get('/', async () => {
 
 // Auth (public)
 router.post('/register', [controllers.Auth, 'register']).use(authThrottle)
+router.post('/auth/check-email', [controllers.Auth, 'checkEmail']).use(throttle)
 router.post('/employee/login', [controllers.Auth, 'employeeLogin']).use(authThrottle)
 router.post('/customer/login', [controllers.Auth, 'customerLogin']).use(authThrottle)
 router.post('/root/login', [controllers.Auth, 'rootLogin']).use(rootThrottle)
@@ -52,6 +53,10 @@ router.patch('/auth/reset-password', [controllers.Auth, 'resetPassword']).use(au
 router
   .post('/webhooks/xendit', [controllers.XenditWebhooks, 'receive'])
   .use(middleware.xenditWebhook())
+router.post('/webhooks/xendit/payment-methods', [
+  controllers.XenditWebhooks,
+  'receivePaymentMethod',
+])
 router.get('/webhooks/facebook', [controllers.FacebookWebhooks, 'verify'])
 router
   .post('/webhooks/facebook', [controllers.FacebookWebhooks, 'receive'])
@@ -296,6 +301,7 @@ router
       .apiOnly()
       .only(['store', 'update'])
     router.post('transfer-orders/:id/confirm', [controllers.TransferOrders, 'confirm'])
+    router.post('return-orders/:id/confirm', [controllers.InventoryOrders, 'confirm'])
     router.patch('transfer-orders/:id/items', [controllers.TransferOrders, 'updateItems'])
 
     // Adjustments
@@ -399,6 +405,20 @@ router
     router.get('wallet', [controllers.Wallets, 'index'])
     router.post('wallet/topup', [controllers.Wallets, 'topUp'])
     router.post('wallet/withdraw', [controllers.Wallets, 'withdraw'])
+
+    // Customer Payment Methods
+    router.get('customer-payment-methods', [controllers.CustomerPaymentMethods, 'index'])
+    router.get('customers/:id/payment-methods', [
+      controllers.CustomerPaymentMethods,
+      'showCustomerMethods',
+    ])
+    router.post('customer-payment-methods', [controllers.CustomerPaymentMethods, 'store'])
+    router.post('customer-payment-methods/:id/auth', [controllers.CustomerPaymentMethods, 'auth'])
+    router.delete('customer-payment-methods/:id', [controllers.CustomerPaymentMethods, 'destroy'])
+    router.patch('customer-payment-methods/:id/default', [
+      controllers.CustomerPaymentMethods,
+      'setDefault',
+    ])
 
     // Payment approvals
     router.get('payment-approvals', [controllers.PaymentApprovals, 'index'])

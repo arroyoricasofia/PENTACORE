@@ -627,6 +627,57 @@ export class CustomerOrderSchema extends BaseModel {
   declare paymentUrl: string | null
 }
 
+export class CustomerPaymentMethodSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'userId',
+    'xenditCustomerId',
+    'xenditPaymentMethodId',
+    'type',
+    'channelCode',
+    'status',
+    'displayName',
+    'maskedAccount',
+    'isDefault',
+    'actions',
+    'metadata',
+    'activatedAt',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = CustomerPaymentMethodSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare userId: string
+  @column()
+  declare xenditCustomerId: string
+  @column()
+  declare xenditPaymentMethodId: string
+  @column()
+  declare type: string
+  @column()
+  declare channelCode: string | null
+  @column()
+  declare status: string
+  @column()
+  declare displayName: string | null
+  @column()
+  declare maskedAccount: string | null
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare actions: any | null
+  @column()
+  declare metadata: any | null
+  @column.dateTime()
+  declare activatedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class CustomerProfileSchema extends BaseModel {
   static $columns = [
     'id',
@@ -1554,6 +1605,7 @@ export class RefundRequestSchema extends BaseModel {
     'customerId',
     'refundType',
     'status',
+    'warehouseId',
     'reason',
     'totalRefund',
     'refundMethod',
@@ -1568,6 +1620,7 @@ export class RefundRequestSchema extends BaseModel {
     'updatedAt',
     'notes',
     'images',
+    'returnOrderId',
   ] as const
   $columns = RefundRequestSchema.$columns
   @column({ isPrimary: true })
@@ -1580,6 +1633,8 @@ export class RefundRequestSchema extends BaseModel {
   declare refundType: string
   @column()
   declare status: string
+  @column()
+  declare warehouseId: string | null
   @column()
   declare reason: string
   @column()
@@ -1608,6 +1663,8 @@ export class RefundRequestSchema extends BaseModel {
   declare notes: string | null
   @column()
   declare images: any | null
+  @column()
+  declare returnOrderId: string | null
 }
 
 export class ReleaseFormSchema extends BaseModel {

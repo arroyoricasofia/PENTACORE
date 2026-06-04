@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject, effect } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, effect, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,13 +14,14 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
-import { InputTextModule } from 'primeng/inputtext';
 import { RadioButtonModule } from 'primeng/radiobutton';
+import { InputTextModule } from 'primeng/inputtext';
 import { RefundsStore } from '../../../store/refunds.store';
 import { RefundRequestStatus, RefundType, SupplyType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../../core/services/get-image-url';
-import type { ConfirmReturnItem } from '../../../services/refunds-api.service';
+import { TransmitService } from '../../../../../shared/services/transmit.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-request-details-page',
@@ -37,20 +38,22 @@ import type { ConfirmReturnItem } from '../../../services/refunds-api.service';
     InputNumberModule,
     TextareaModule,
     ToastModule,
-    InputTextModule,
     RadioButtonModule,
+    InputTextModule,
   ],
   providers: [MessageService],
   templateUrl: './request-details-page.html',
   styleUrl: './request-details-page.scss',
 })
-export class RequestDetailsPage implements OnInit {
+export class RequestDetailsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
+  private cdr = inject(ChangeDetectorRef);
+  private transmitService = inject(TransmitService);
 
   readonly PermissionAction = PermissionAction;
   readonly getImageUrl = getImageUrl;
@@ -60,23 +63,19 @@ export class RequestDetailsPage implements OnInit {
   requestId: number | null = null;
   showApproveDialog = false;
   showRejectDialog = false;
-  showConfirmReturnDialog = false;
   showConfirmPayoutDialog = false;
 
   approveRefundAmount: number | null = null;
-  approveRefundMethod = '';
   rejectReason = '';
 
-  // Confirm Return state
-
-  itemConditions: Record<number, SupplyType> = {};
-
   // Confirm Payout state
-  payoutMethod: 'wallet' | 'xendit' = 'wallet';
+  payoutMethod: 'wallet' | 'xendit' | 'manual' = 'wallet';
   payoutNote = '';
 
   /** Tracks whether the employee has modified any dialog field. */
   isDirty = false;
+
+  private transmitSub: Subscription | null = null;
 
   readonly conditionOptions = [
     { label: 'Good', value: SupplyType.GOOD },
@@ -111,20 +110,16 @@ export class RequestDetailsPage implements OnInit {
           detail: 'The request has been rejected.',
           life: 4000,
         });
-      } else if (action === 'confirmReturn') {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Return Confirmed',
-          detail: 'Items received and inventory has been updated. Refund is now awaiting payout.',
-          life: 4000,
-        });
       } else if (action === 'confirmPayout') {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Payout Confirmed',
-          detail: 'The refund payout has been processed successfully.',
-          life: 4000,
-        });
+        const isXendit = this.payoutMethod === 'xendit';
+        if (!isXendit) {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Payout Confirmed',
+            detail: 'The refund payout has been processed successfully.',
+            life: 6000,
+          });
+        }
       }
     });
 
@@ -155,11 +150,52 @@ export class RequestDetailsPage implements OnInit {
     if (idParam) {
       this.requestId = Number(idParam);
       this.store.loadById(this.requestId);
+
+      interface RefundUpdateEvent {
+        status: RefundRequestStatus;
+        error?: string;
+      }
+
+      // Subscribe to real-time update events for this refund request
+      this.transmitSub = this.transmitService
+        .subscribe<RefundUpdateEvent>(`refunds/${this.requestId}`)
+        .subscribe(event => {
+          if (event.status === RefundRequestStatus.COMPLETED) {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Payout Confirmed',
+              detail: 'The refund payout has been processed successfully.',
+              life: 6000,
+            });
+            this.store.refresh();
+          } else if (event.status === RefundRequestStatus.AWAITING_PAYOUT && event.error) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Payout Failed',
+              detail: `The refund payout failed: ${event.error}`,
+              life: 6000,
+            });
+            this.store.refresh();
+          }
+        });
+    }
+  }
+
+  ngOnDestroy() {
+    if (this.requestId) {
+      this.transmitService.unsubscribe(`refunds/${this.requestId}`);
+    }
+    if (this.transmitSub) {
+      this.transmitSub.unsubscribe();
     }
   }
 
   get request() {
     return this.store.selectedRefund();
+  }
+
+  get isQuotation(): boolean {
+    return this.request?.refundMethod === 'manual';
   }
 
   /** True only when the current status allows employee action. */
@@ -173,19 +209,61 @@ export class RequestDetailsPage implements OnInit {
   }
 
   get canConfirmPayout(): boolean {
-    return this.request?.status === RefundRequestStatus.AWAITING_PAYOUT;
+    return (
+      this.request?.status === RefundRequestStatus.AWAITING_PAYOUT &&
+      !this.request?.payoutConfirmedByUser
+    );
   }
 
   getTypeLabel(type: string): string {
     return type === RefundType.FULL ? 'Full Refund' : 'Partial Refund';
   }
 
+  getCleanVariationName(
+    variationName: string | undefined | null,
+    productName: string | undefined | null
+  ): string {
+    if (!variationName) return 'Default';
+    if (!productName) return variationName;
+
+    const vLower = variationName.toLowerCase().trim();
+    const pLower = productName.toLowerCase().trim();
+
+    if (vLower === pLower) {
+      return 'Default';
+    }
+
+    if (vLower.startsWith(pLower)) {
+      let cleaned = variationName.slice(productName.length).trim();
+      if (cleaned.startsWith('—') || cleaned.startsWith('-') || cleaned.startsWith(':')) {
+        cleaned = cleaned.slice(1).trim();
+      }
+      return cleaned || 'Default';
+    }
+
+    return variationName;
+  }
+
+  getRefundMethodLabel(method: string | null | undefined): string {
+    if (!method) return 'TBD';
+    if (method === 'wallet') return 'Pentacore E-Wallet';
+    if (method === 'xendit') return 'Original Payment Method';
+    if (method === 'saved_payment_method') return 'Saved Payment Method';
+    return method;
+  }
+
   getStatusLabel(status: string): string {
-    const option = this.statusOptions.find((o) => o.value === status);
+    if (status === RefundRequestStatus.AWAITING_PAYOUT && this.request?.payoutConfirmedBy) {
+      return 'Payout Processing';
+    }
+    const option = this.statusOptions.find(o => o.value === status);
     return option ? option.label : status;
   }
 
   getStatusPillClass(status: string): string {
+    if (status === RefundRequestStatus.AWAITING_PAYOUT && this.request?.payoutConfirmedBy) {
+      return 'pill-ongoing';
+    }
     switch (status) {
       case RefundRequestStatus.APPROVED:
         return 'pill-accepted';
@@ -206,7 +284,7 @@ export class RequestDetailsPage implements OnInit {
 
   getConditionLabel(condition: string | null): string {
     if (!condition) return '—';
-    return this.conditionOptions.find((c) => c.value === condition)?.label ?? condition;
+    return this.conditionOptions.find(c => c.value === condition)?.label ?? condition;
   }
 
   getConditionClass(condition: string | null): string {
@@ -224,7 +302,6 @@ export class RequestDetailsPage implements OnInit {
 
   onApprove() {
     this.approveRefundAmount = Number(this.request?.totalRefund || 0);
-    this.approveRefundMethod = this.request?.refundMethod || '';
     this.isDirty = false;
     this.showApproveDialog = true;
   }
@@ -235,19 +312,30 @@ export class RequestDetailsPage implements OnInit {
     this.showRejectDialog = true;
   }
 
-  onConfirmReturn() {
-    // Pre-populate item conditions to GOOD by default
-    this.itemConditions = {};
-    for (const item of this.request?.items ?? []) {
-      this.itemConditions[Number(item.orderItemId)] = SupplyType.GOOD;
+  onConfirmPayout() {
+    const paymentMethodType = this.request?.order?.paymentMethodType;
+    const preferredMethod = this.request?.refundMethod as
+      | 'wallet'
+      | 'xendit'
+      | 'manual'
+      | null
+      | undefined;
+    const hasXenditId = !!this.request?.order?.xenditId;
+
+    if (paymentMethodType === 'PENTACORE_WALLET') {
+      this.payoutMethod = 'wallet';
+    } else if (!hasXenditId) {
+      this.payoutMethod = 'manual';
+    } else if (
+      preferredMethod === 'wallet' ||
+      preferredMethod === 'xendit' ||
+      preferredMethod === 'manual'
+    ) {
+      this.payoutMethod = preferredMethod;
+    } else {
+      this.payoutMethod = 'xendit';
     }
 
-    this.isDirty = false;
-    this.showConfirmReturnDialog = true;
-  }
-
-  onConfirmPayout() {
-    this.payoutMethod = 'wallet';
     this.payoutNote = '';
     this.isDirty = false;
     this.showConfirmPayoutDialog = true;
@@ -257,7 +345,7 @@ export class RequestDetailsPage implements OnInit {
     if (!this.requestId) return;
     this.store.approve({
       id: this.requestId,
-      refundMethod: this.approveRefundMethod || undefined,
+      refundMethod: this.request?.refundMethod || undefined,
       totalRefund: this.approveRefundAmount ?? undefined,
     });
     this.showApproveDialog = false;
@@ -271,24 +359,6 @@ export class RequestDetailsPage implements OnInit {
       reason: this.rejectReason || undefined,
     });
     this.showRejectDialog = false;
-    this.isDirty = false;
-  }
-
-  submitConfirmReturn() {
-    if (!this.requestId) return;
-
-    const items: ConfirmReturnItem[] = (this.request?.items ?? []).map((item) => ({
-      orderItemId: Number(item.orderItemId),
-      condition: (this.itemConditions[Number(item.orderItemId)] ?? SupplyType.GOOD) as ConfirmReturnItem['condition'],
-    }));
-
-    this.store.confirmReturn({
-      id: this.requestId,
-      payload: {
-        items,
-      },
-    });
-    this.showConfirmReturnDialog = false;
     this.isDirty = false;
   }
 
@@ -322,5 +392,9 @@ export class RequestDetailsPage implements OnInit {
         this.router.navigate(['requests/refunds']);
       },
     });
+  }
+
+  goToReceiving() {
+    this.router.navigate(['/receiving']);
   }
 }

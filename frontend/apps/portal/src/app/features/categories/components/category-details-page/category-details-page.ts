@@ -15,7 +15,7 @@ import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
-import {Menu, MenuModule} from 'primeng/menu';
+import { Menu, MenuModule } from 'primeng/menu';
 import {
   Attribute,
   AttributeValue,
@@ -29,8 +29,8 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { CategoriesApiService } from '../../services/categories-api';
 import { AttributeApiService } from '../../services/attribute-api';
 import { AttributeValueApiService } from '../../services/attribute-value-api';
-import {Card} from 'primeng/card';
-import {AttributeCreateRequest} from '@pentacore/validators';
+import { Card } from 'primeng/card';
+import { AttributeCreateRequest } from '@pentacore/validators';
 
 @Component({
   selector: 'app-category-details-page',
@@ -78,7 +78,6 @@ export class CategoryDetailsPage implements OnInit {
   isLoading = true;
   skeletonItems = Array(3);
 
-
   navigateToCategories() {
     this.router.navigate(['/category']);
   }
@@ -105,8 +104,8 @@ export class CategoryDetailsPage implements OnInit {
   newAttributeValues: { id: string; rawValue: string }[] = [];
   newAttributeCurrentValue = '';
 
-  measurementOptions = (Object.values(Measurement) as Measurement[]).map((value) => {
-    const key = value === Measurement.NONE ? 'none' : value
+  measurementOptions = (Object.values(Measurement) as Measurement[]).map(value => {
+    const key = value === Measurement.NONE ? 'none' : value;
     const abbr = MeasurementAbbreviations[value];
     const name = key.replace(/_/g, ' ').toLowerCase();
     return {
@@ -502,7 +501,7 @@ export class CategoryDetailsPage implements OnInit {
     if (!rawVal) return;
 
     const isDuplicate = this.newAttributeValues.some(
-      (v) => v.rawValue.toLowerCase() === rawVal.toLowerCase()
+      v => v.rawValue.toLowerCase() === rawVal.toLowerCase()
     );
 
     if (isDuplicate) {
@@ -573,7 +572,7 @@ export class CategoryDetailsPage implements OnInit {
   private isValueDuplicate(attribute: Attribute, value: string, excludeId?: number): boolean {
     if (!attribute.values) return false;
     return attribute.values.some(
-      (v) => v.value.toLowerCase() === value.toLowerCase() && v.id !== excludeId
+      v => v.value.toLowerCase() === value.toLowerCase() && v.id !== excludeId
     );
   }
 
@@ -604,29 +603,27 @@ export class CategoryDetailsPage implements OnInit {
       return;
     }
 
-    this.attributeValueApi
-      .update(this.category.id, attribute.id, val.id, newVal)
-      .subscribe({
-        next: (updated) => {
-          val.value = updated.value;
-          this.cancelEditValue();
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Success',
-            detail: 'Value updated',
-          });
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error(err);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to update value',
-          });
-          this.cdr.detectChanges();
-        },
-      });
+    this.attributeValueApi.update(this.category.id, attribute.id, val.id, newVal).subscribe({
+      next: updated => {
+        val.value = updated.value;
+        this.cancelEditValue();
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Value updated',
+        });
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update value',
+        });
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   onCreateValue(attribute: Attribute): void {
@@ -643,30 +640,28 @@ export class CategoryDetailsPage implements OnInit {
       return;
     }
 
-    this.attributeValueApi
-      .create(this.category.id, attribute.id, [newVal])
-      .subscribe({
-        next: (createdValues) => {
-          if (!attribute.values) attribute.values = [];
-          attribute.values.push(...createdValues);
-          this.newValueString = '';
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Success',
-            detail: `Value "${newVal}" added`,
-          });
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error(err);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to create value',
-          });
-          this.cdr.detectChanges();
-        },
-      });
+    this.attributeValueApi.create(this.category.id, attribute.id, [newVal]).subscribe({
+      next: createdValues => {
+        if (!attribute.values) attribute.values = [];
+        attribute.values.push(...createdValues);
+        this.newValueString = '';
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: `Value "${newVal}" added`,
+        });
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to create value',
+        });
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   onDeleteValue(attribute: Attribute, val: AttributeValue): void {
@@ -678,30 +673,28 @@ export class CategoryDetailsPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.attributeValueApi
-          .delete(this.category!.id, attribute.id, val.id)
-          .subscribe({
-            next: () => {
-              if (attribute.values) {
-                attribute.values = attribute.values.filter((v) => v.id !== val.id);
-              }
-              this.messageService.add({
-                severity: 'success',
-                summary: 'Success',
-                detail: 'Value deleted',
-              });
-              this.cdr.detectChanges();
-            },
-            error: (err) => {
-              console.error(err);
-              this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Failed to delete value',
-              });
-              this.cdr.detectChanges();
-            },
-          });
+        this.attributeValueApi.delete(this.category!.id, attribute.id, val.id).subscribe({
+          next: () => {
+            if (attribute.values) {
+              attribute.values = attribute.values.filter(v => v.id !== val.id);
+            }
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'Value deleted',
+            });
+            this.cdr.detectChanges();
+          },
+          error: err => {
+            console.error(err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Failed to delete value',
+            });
+            this.cdr.detectChanges();
+          },
+        });
       },
     });
   }

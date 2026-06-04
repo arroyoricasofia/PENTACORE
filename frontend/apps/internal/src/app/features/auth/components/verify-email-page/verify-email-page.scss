@@ -12,11 +12,19 @@
   font-size: 3rem;
   margin-bottom: 0.25rem;
 
-  &.success { color: #16a34a; }
-  &.expired { color: #d97706; }
-  &.invalid  { color: #dc2626; }
+  &.success {
+    color: #16a34a;
+  }
+  &.expired {
+    color: #d97706;
+  }
+  &.invalid {
+    color: #dc2626;
+  }
 
-  &.pi-spin { color: var(--p-blue-600); }
+  &.pi-spin {
+    color: var(--p-blue-600);
+  }
 }
 
 .verify-title {

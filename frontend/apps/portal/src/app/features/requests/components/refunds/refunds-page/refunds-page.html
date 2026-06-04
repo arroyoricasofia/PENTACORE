@@ -17,6 +17,12 @@
       </div>
 
       <div class="refundsActions">
+        <p-button
+          [outlined]="true"
+          icon="pi pi-refresh"
+          (click)="store.refresh()"
+          [loading]="store.loading()"
+        />
         <p-button [outlined]="true" icon="pi pi-filter" label="Filter" (click)="onFilter()" />
       </div>
     </div>
@@ -58,6 +64,29 @@
           <td class="col-center">
             @if (req.status) {
               <span class="badge" [ngClass]="getStatusClass(req.status)">
+                @switch (req.status) {
+                  @case ('pending') {
+                    <i class="pi pi-clock"></i>
+                  }
+                  @case ('under_review') {
+                    <i class="pi pi-search"></i>
+                  }
+                  @case ('approved') {
+                    <i class="pi pi-check-circle"></i>
+                  }
+                  @case ('awaiting_return') {
+                    <i class="pi pi-box"></i>
+                  }
+                  @case ('awaiting_payout') {
+                    <i class="pi pi-wallet"></i>
+                  }
+                  @case ('completed') {
+                    <i class="pi pi-verified"></i>
+                  }
+                  @case ('rejected') {
+                    <i class="pi pi-times-circle"></i>
+                  }
+                }
                 {{ getStatusLabel(req.status) }}
               </span>
             }
@@ -76,9 +105,9 @@
     </p-table>
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view refund requests.</p>
+  <div class="empty-state" style="padding: 3rem; text-align: center">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view refund requests.</p>
   </div>
 }

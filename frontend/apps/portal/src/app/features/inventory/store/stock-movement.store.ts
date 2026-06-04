@@ -1,21 +1,9 @@
 import { computed, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { InventoryApiService } from '../services/inventory-api';
 import { Meta, StockMovement } from '@pentacore/models';
 import { StockMovementIndexRequestRaw } from '@pentacore/validators';
@@ -54,7 +42,7 @@ const initialState: StockMovementState = {
 export const StockMovementStore = signalStore(
   withState<StockMovementState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     apiParams: computed((): StockMovementIndexRequestRaw => {
       const params: StockMovementIndexRequestRaw = {
         page: store.page() ?? 1,
@@ -80,16 +68,13 @@ export const StockMovementStore = signalStore(
   })),
 
   withMethods((store, api = inject(InventoryApiService)) => ({
-    setWarehouseId: (warehouseId: string | null) =>
-      patchState(store, { warehouseId, page: 1 }),
+    setWarehouseId: (warehouseId: string | null) => patchState(store, { warehouseId, page: 1 }),
 
     setQuery: (query: string) => patchState(store, { query, page: 1 }),
 
-    setCategory: (category: number | null) =>
-      patchState(store, { category, page: 1 }),
+    setCategory: (category: number | null) => patchState(store, { category, page: 1 }),
 
-    setSubCategory: (subCategory: number | null) =>
-      patchState(store, { subCategory, page: 1 }),
+    setSubCategory: (subCategory: number | null) => patchState(store, { subCategory, page: 1 }),
 
     setDateRange: (fromDate: string | null, toDate: string | null) =>
       patchState(store, { fromDate, toDate, page: 1 }),
@@ -107,10 +92,10 @@ export const StockMovementStore = signalStore(
         debounceTime(250),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
         tap(() => patchState(store, { loading: true, error: null })),
-        switchMap((params) =>
+        switchMap(params =>
           api.getStockMovements(params).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 patchState(store, {
                   items: response.data,
                   meta: response.meta,

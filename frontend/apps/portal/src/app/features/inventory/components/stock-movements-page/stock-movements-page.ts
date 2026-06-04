@@ -3,7 +3,7 @@ import { Component, effect, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import {TableLazyLoadEvent, TableModule} from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { DatePickerModule } from 'primeng/datepicker';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TagModule } from 'primeng/tag';
@@ -62,7 +62,7 @@ export class StockMovementsPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Stock Movements | Pentacore');
     // Read route query params to sync store state and local inputs
-    this.route.queryParamMap.subscribe((params) => {
+    this.route.queryParamMap.subscribe(params => {
       const warehouseId = params.get('warehouse_id');
       const from = params.get('from');
       const to = params.get('to');
@@ -84,14 +84,17 @@ export class StockMovementsPage implements OnInit {
     });
   }
 
-  private updateRoute(queryParams: Partial<Record<'page' | 'page_size' | 'from' | 'to' | 'warehouse_id', string | number | null>>): void {
+  private updateRoute(
+    queryParams: Partial<
+      Record<'page' | 'page_size' | 'from' | 'to' | 'warehouse_id', string | number | null>
+    >
+  ): void {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams,
       queryParamsHandling: 'merge',
     });
   }
-
 
   // ── Date filter ────────────────────────────────────────────────
   applyDateFilter(): void {
@@ -132,4 +135,3 @@ export class StockMovementsPage implements OnInit {
     return quantity > 0 ? `+${quantity}` : `${quantity}`;
   }
 }
-

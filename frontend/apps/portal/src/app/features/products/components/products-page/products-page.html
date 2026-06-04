@@ -96,9 +96,9 @@
             <!-- Product Image -->
             <div class="product-image-wrapper">
               <img
-                [ngSrc]=getImageUrl(product.thumbnail?.imageUrl)
-                [width]=`100`
-                [height]=`100`
+                [ngSrc]="getImageUrl(product.thumbnail?.imageUrl)"
+                [width]="`100`"
+                [height]="`100`"
                 [alt]="product.name"
                 class="product-image"
                 (error)="onImageError($event)"
@@ -132,7 +132,6 @@
               </div>
             </div>
 
-
             <div
               class="product-actions"
               (click)="$event.stopPropagation()"
@@ -140,7 +139,10 @@
               tabindex="-1"
               role="group"
             >
-              @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE) || authService.hasPermission(PermissionAction.PRODUCT_DELETE)) {
+              @if (
+                authService.hasPermission(PermissionAction.PRODUCT_UPDATE) ||
+                authService.hasPermission(PermissionAction.PRODUCT_DELETE)
+              ) {
                 <p-button
                   icon="pi pi-ellipsis-v"
                   [text]="true"
@@ -183,9 +185,9 @@
                 @for (variation of productVariations()[product.id || 0]; track variation.id) {
                   <div class="variant-row">
                     <img
-                      [ngSrc]=getImageUrl(variation.image?.imageUrl)
-                      [width]=`80`
-                      [height]=`80`
+                      [ngSrc]="getImageUrl(variation.image?.imageUrl)"
+                      [width]="`80`"
+                      [height]="`80`"
                       [alt]="variation.name"
                       class="variant-image"
                       (error)="onImageError($event)"
@@ -217,7 +219,6 @@
     </div>
   }
 
-
   <p-menu #actionMenu [model]="menuItems" [popup]="true" />
 
   <p-paginator
@@ -229,5 +230,3 @@
     class="products-paginator"
   />
 </div>
-
-

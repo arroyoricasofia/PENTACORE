@@ -28,21 +28,22 @@ export class PublicQueuePage implements OnInit, OnDestroy {
     this.warehouseId = this.route.snapshot.paramMap.get('id');
     if (this.warehouseId) {
       this.isLoading = true;
-      
+
       // 1. Initial HTTP Load
-      this.apiService.getQueue(this.warehouseId)
+      this.apiService
+        .getQueue(this.warehouseId)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
-          next: (queue) => {
+          next: queue => {
             this.updateQueue(queue);
             this.isLoading = false;
             this.cdr.detectChanges();
           },
-          error: (err) => {
+          error: err => {
             console.error('Initial Load Error:', err);
             this.isLoading = false;
             this.cdr.detectChanges();
-          }
+          },
         });
 
       // 2. Real-time stream
@@ -50,13 +51,13 @@ export class PublicQueuePage implements OnInit, OnDestroy {
         .getQueueStream(this.warehouseId)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
-          next: (queue) => {
+          next: queue => {
             this.ngZone.run(() => {
               this.updateQueue(queue);
               this.cdr.detectChanges();
             });
           },
-          error: (err) => {
+          error: err => {
             console.error('SSE Error:', err);
           },
         });
@@ -64,12 +65,8 @@ export class PublicQueuePage implements OnInit, OnDestroy {
   }
 
   private updateQueue(queue: WarehouseReleaseQueueDto[]): void {
-    this.inQueue = queue.filter(
-      (item) => item.status === WarehouseReleaseQueueStatus.WAITING
-    );
-    this.processing = queue.filter(
-      (item) => item.status === WarehouseReleaseQueueStatus.PROCESSING
-    );
+    this.inQueue = queue.filter(item => item.status === WarehouseReleaseQueueStatus.WAITING);
+    this.processing = queue.filter(item => item.status === WarehouseReleaseQueueStatus.PROCESSING);
   }
 
   ngOnDestroy(): void {

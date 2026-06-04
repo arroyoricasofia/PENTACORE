@@ -15,11 +15,11 @@ describe('RefundsPage', () => {
     await TestBed.configureTestingModule({
       imports: [RefundsPage],
       providers: [
-        provideRouter([]), 
+        provideRouter([]),
         provideAnimationsAsync('noop'),
         provideHttpClient(),
         provideHttpClientTesting(),
-        RefundsStore
+        RefundsStore,
       ],
     }).compileComponents();
 

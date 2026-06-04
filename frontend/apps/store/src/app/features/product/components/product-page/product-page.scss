@@ -107,6 +107,28 @@
   }
 }
 
+.employee-warning {
+  margin-top: 0.75rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  background-color: var(--p-orange-50);
+  border: 1px solid var(--p-orange-100);
+  border-radius: 8px;
+  color: var(--p-orange-800);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.4;
+
+  i {
+    font-size: 1rem;
+    color: var(--p-orange-700);
+    flex-shrink: 0;
+  }
+}
+
 .attribute-options {
   display: flex;
   flex-wrap: wrap;

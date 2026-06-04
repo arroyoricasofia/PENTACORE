@@ -9,18 +9,27 @@
 >
   <ng-template pTemplate="header">
     @if (step === 1) {
-      <div class="dialog-header">
+      <div class="dialog-header justify-between">
+        <span class="dialog-title">Cash In</span>
         <button class="close-btn" type="button" (click)="onClose()">
           <i class="pi pi-times"></i>
         </button>
-        <span class="dialog-title">Cash In</span>
       </div>
     } @else if (step === 2) {
-      <div class="dialog-header">
-        <button class="close-btn back" type="button" (click)="onBack()">
-          <i class="pi pi-angle-left"></i>
+      <div class="dialog-header justify-between">
+        <div class="flex items-center gap-2">
+          <button class="close-btn back" type="button" (click)="onBack()">
+            <i class="pi pi-angle-left"></i>
+          </button>
+          <span class="dialog-title">Select Payment Method</span>
+        </div>
+        <button class="close-btn" type="button" (click)="onClose()">
+          <i class="pi pi-times"></i>
         </button>
-        <span class="dialog-title">Select Payment Method</span>
+      </div>
+    } @else if (step === 3) {
+      <div class="dialog-header text-center w-full">
+        <span class="dialog-title mx-auto text-primary">Awaiting Payment</span>
       </div>
     }
   </ng-template>
@@ -71,6 +80,18 @@
         <div class="payment-selector mt-3">
           <!-- 1. Tabs for Payment Groups -->
           <div class="payment-type-tabs" role="tablist">
+            @if (authService.isLoggedIn()) {
+              <button
+                class="payment-type-tab payment-type-tab--saved"
+                [class.active]="selectedPaymentType === 'SAVED'"
+                (click)="selectPaymentType('SAVED')"
+                role="tab"
+                id="tab-SAVED"
+              >
+                <i class="pi pi-star-fill mr-1"></i>
+                Saved
+              </button>
+            }
             @for (group of paymentGroups; track group.type) {
               <button
                 class="payment-type-tab"
@@ -80,15 +101,83 @@
                 [id]="'tab-' + group.type"
               >
                 <i [class]="group.icon" class="mr-1"></i>
-                {{ group.label }}
+                {{ group.shortLabel || group.label }}
               </button>
             }
           </div>
 
-          <!-- 2. Channel Grid for the Selected Payment Group -->
+          <!-- 2. Saved Methods Grid / Empty State -->
+          @if (selectedPaymentType === 'SAVED') {
+            @if (isLoadingSavedMethods) {
+              <div class="saved-loading mt-3">
+                <i class="pi pi-spin pi-spinner"></i>
+                <span>Loading saved methods…</span>
+              </div>
+            } @else if (savedMethods.length > 0) {
+              <div class="saved-methods-grid mt-3" role="group" aria-label="Saved payment methods">
+                @for (method of savedMethods; track method.id) {
+                  <button
+                    class="saved-method-btn"
+                    [class.active]="selectedSavedMethod?.id === method.id"
+                    (click)="selectSavedMethod(method)"
+                    [attr.aria-pressed]="selectedSavedMethod?.id === method.id"
+                    [id]="'saved-method-' + method.id"
+                  >
+                    <img
+                      [src]="getSavedMethodIcon(method)"
+                      [alt]="method.displayName"
+                      class="saved-method-icon"
+                    />
+                    <span class="saved-method-name">{{ method.displayName }}</span>
+                    @if (method.maskedAccount) {
+                      <span class="saved-method-account">{{ method.maskedAccount }}</span>
+                    }
+                    @if (method.isDefault) {
+                      <span class="saved-method-default">Default</span>
+                    }
+                    @if (selectedSavedMethod?.id === method.id) {
+                      <i class="pi pi-check-circle saved-method-check"></i>
+                    }
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="saved-methods-empty mt-3">
+                <i class="pi pi-credit-card empty-icon"></i>
+                <span class="empty-title">No Saved Payment Methods</span>
+                <p class="empty-desc">
+                  Link GCash, Maya, or your bank account to cash in faster next time.
+                </p>
+                <div class="empty-actions">
+                  <a href="/account/payment" target="_blank" class="link-method-btn">
+                    <i class="pi pi-external-link mr-2"></i>
+                    Link a Payment Method
+                  </a>
+                  <button
+                    class="refresh-btn"
+                    (click)="loadSavedMethods()"
+                    [disabled]="isLoadingSavedMethods"
+                  >
+                    <i class="pi pi-refresh mr-1"></i>
+                    Refresh
+                  </button>
+                </div>
+              </div>
+            }
+          }
+
+          <!-- 3. Channel Grid for the Selected Payment Group -->
           <div class="mt-3">
-            @if (activePaymentGroup && activePaymentGroup.channels.length > 0) {
-              <div class="payment-channel-grid" role="group" [attr.aria-label]="activePaymentGroup.label + ' options'">
+            @if (
+              activePaymentGroup &&
+              activePaymentGroup.channels.length > 0 &&
+              selectedPaymentType !== 'SAVED'
+            ) {
+              <div
+                class="payment-channel-grid"
+                role="group"
+                [attr.aria-label]="activePaymentGroup.label + ' options'"
+              >
                 @for (ch of activePaymentGroup.channels; track ch.code) {
                   <button
                     class="payment-channel-btn"
@@ -102,20 +191,85 @@
                     tooltipPosition="top"
                     [disabled]="isChannelDisabled(ch)"
                   >
-                    <span class="channel-name" [class.text-gray-400]="isChannelDisabled(ch)">{{ ch.label }}</span>
+                    <img [src]="getChannelIcon(ch)" [alt]="ch.label" class="channel-icon" />
+                    <span class="channel-name" [class.text-gray-400]="isChannelDisabled(ch)">
+                      {{ ch.label }}
+                      @if (getMatchingSavedMethod(ch); as saved) {
+                        <span class="saved-badge">
+                          <i class="pi pi-star-fill"></i> Saved ({{
+                            saved.maskedAccount || 'Linked'
+                          }})
+                        </span>
+                      }
+                    </span>
                     @if (selectedChannel?.code === ch.code) {
                       <i class="pi pi-check-circle channel-checked"></i>
                     }
                   </button>
                 }
               </div>
-            } @else {
-               <div class="payment-cash-info">
-                  <i class="pi pi-info-circle text-primary mr-2"></i>
-                  <span>Select a payment channel above.</span>
-                </div>
+            } @else if (selectedPaymentType !== 'SAVED') {
+              <div class="payment-cash-info">
+                <i class="pi pi-info-circle text-primary mr-2"></i>
+                <span>Select a payment channel above.</span>
+              </div>
             }
           </div>
+        </div>
+      </div>
+    } @else if (step === 3) {
+      <div class="step-card awaiting-payment-card text-center py-4">
+        <div class="amount-summary mb-4">
+          <span class="summary-label">Top-up Amount</span>
+          <span class="summary-amount text-primary font-bold"
+            >₱ {{ amount | number: '1.2-2' }}</span
+          >
+        </div>
+
+        <p class="text-sm text-gray-600 mb-4 px-3">
+          Please use the payment code or Virtual Account number below to complete your top-up.
+        </p>
+
+        <div
+          class="code-container p-3 mb-4 rounded-lg bg-gray-50 flex items-center justify-between border border-dashed border-gray-300"
+        >
+          <div class="flex-1 text-left pl-2">
+            <span class="text-xs text-gray-500 block uppercase font-semibold"
+              >Payment Code / Account No.</span
+            >
+            <span class="text-xl font-mono font-bold tracking-wider text-gray-800">{{
+              generatedCode
+            }}</span>
+          </div>
+          <p-button
+            [icon]="isCopied ? 'pi pi-check' : 'pi pi-copy'"
+            [styleClass]="isCopied ? 'p-button-success copy-btn' : 'p-button-secondary copy-btn'"
+            [text]="true"
+            (click)="copyCode()"
+            pTooltip="Copy Code"
+            tooltipPosition="top"
+          />
+        </div>
+
+        <div class="instructions-section text-left px-3">
+          <h4 class="text-sm font-semibold text-gray-700 mb-2">Instructions:</h4>
+          <ol class="list-decimal list-inside text-xs text-gray-600 space-y-2">
+            @if (selectedChannel?.type === 'OVER_THE_COUNTER') {
+              <li>
+                Go to any branch of <strong>{{ selectedChannel?.label }}</strong
+                >.
+              </li>
+              <li>Inform the staff that you want to make an over-the-counter payment.</li>
+              <li>Present the payment code above and pay the exact amount.</li>
+              <li>OTC codes expire within 24 hours.</li>
+            } @else {
+              <li>Log in to your banking app or portal.</li>
+              <li>Select <strong>Send Money</strong> or <strong>Bank Transfer</strong>.</li>
+              <li>Choose bank transfer to the Virtual Account destination.</li>
+              <li>Input the Virtual Account number shown above.</li>
+              <li>Transfer the exact top-up amount to avoid processing delays.</li>
+            }
+          </ol>
         </div>
       </div>
     }
@@ -133,6 +287,8 @@
           [disabled]="submitting"
           (click)="onCashIn()"
         ></p-button>
+      } @else if (step === 3) {
+        <p-button label="Done" class="btn-proceed" (click)="onClose()"></p-button>
       }
     </div>
   </ng-template>

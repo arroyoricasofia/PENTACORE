@@ -121,6 +121,7 @@ export default class TransferOrdersService {
         transferOrder.id.toString(),
         request.staff,
         request.note,
+        undefined,
         trx
       )
 

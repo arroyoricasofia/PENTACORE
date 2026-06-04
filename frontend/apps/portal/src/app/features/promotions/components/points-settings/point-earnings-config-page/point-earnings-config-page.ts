@@ -51,7 +51,8 @@ export class PointEarningsConfigPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle('Point Earnings Config | Pentacore');
-    this.mode = (this.route.snapshot.queryParamMap.get('mode') as 'create' | 'edit' | 'view') ?? 'create';
+    this.mode =
+      (this.route.snapshot.queryParamMap.get('mode') as 'create' | 'edit' | 'view') ?? 'create';
     const id = this.route.snapshot.queryParamMap.get('id');
     this.settingId = id ? parseInt(id, 10) : null;
 
@@ -73,7 +74,7 @@ export class PointEarningsConfigPage implements OnInit {
   }
 
   loadSetting(id: number): void {
-    this.pointSettingsApi.get(id).subscribe((setting) => {
+    this.pointSettingsApi.get(id).subscribe(setting => {
       this.form.patchValue({
         category: setting.category,
         baseAmountNeeded: parseFloat(setting.baseRuleAmount),

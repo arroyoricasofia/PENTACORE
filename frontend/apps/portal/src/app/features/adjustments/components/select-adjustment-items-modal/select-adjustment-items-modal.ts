@@ -1,4 +1,13 @@
-import { Component, EventEmitter, Input, Output, OnChanges, inject, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  OnChanges,
+  inject,
+  ChangeDetectorRef,
+  SimpleChanges,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -10,9 +19,15 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { SkeletonModule } from 'primeng/skeleton';
-import { PaginatorModule, PaginatorState } from 'primeng/paginator';
+import { PaginatorModule } from 'primeng/paginator';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
-import { Inventory, InventoryReportTime, InventoryStatus, SupplyType, Variation } from '@pentacore/models';
+import {
+  Inventory,
+  InventoryReportTime,
+  InventoryStatus,
+  SupplyType,
+  Variation,
+} from '@pentacore/models';
 
 export interface AdjustmentInventoryItem {
   id: string; // The variation ID
@@ -68,12 +83,17 @@ export class SelectAdjustmentItemsModal implements OnChanges {
   activeStatus = 'all';
   selectedSupplyType = SupplyType.GOOD as string;
   loading = false;
+  isLoadingMore = false;
+  hasMore = false;
   allSelected = false;
   selectedCount = 0;
 
   page = 1;
-  pageSize = 10;
+  pageSize = 50;
   totalRecords = 0;
+  private currentPage = 1;
+  private lastPage = 1;
+  private fetchVersion = 0;
   selectedItemsMap = new Map<string, AdjustmentInventoryItem>();
 
   readonly statusTabs: StatusTab[] = [
@@ -93,9 +113,14 @@ export class SelectAdjustmentItemsModal implements OnChanges {
   filteredItems: AdjustmentInventoryItem[] = [];
   searchSuggestions: string[] = [];
 
-  ngOnChanges(): void {
-    if (this.visible) {
-      this.resetModal();
+  ngOnChanges(changes: SimpleChanges): void {
+    const visibilityChanged = changes['visible'] && changes['visible'].currentValue === true;
+    const warehouseChanged = changes['warehouseId'] && this.visible;
+
+    if (visibilityChanged || warehouseChanged) {
+      if (visibilityChanged) {
+        this.resetModal();
+      }
       this.fetchInventory();
     }
   }
@@ -103,26 +128,46 @@ export class SelectAdjustmentItemsModal implements OnChanges {
   fetchInventory(): void {
     if (!this.warehouseId) {
       this.allItems = [];
+      this.hasMore = false;
+      this.currentPage = 1;
+      this.lastPage = 1;
       this.applyFilters();
       return;
     }
 
-    const statusFilter = this.activeStatus !== 'all' ? [this.activeStatus as InventoryStatus] : undefined;
-
+    const fetchVersion = ++this.fetchVersion;
     this.loading = true;
+    this.currentPage = 1;
+    this.lastPage = 1;
+    this.hasMore = false;
+    this.loadPage(1, fetchVersion, true);
+  }
+
+  private loadPage(page: number, fetchVersion: number, replaceItems: boolean): void {
+    if (replaceItems) {
+      this.loading = true;
+      this.isLoadingMore = false;
+    } else {
+      this.isLoadingMore = true;
+    }
+
     this.inventoryApi
       .getAll(this.warehouseId, {
-        page: this.page,
+        page,
         page_size: this.pageSize,
         time: InventoryReportTime.CLOSING,
-        status: statusFilter,
-        query: this.searchQuery || undefined,
         include_all: false,
       })
       .subscribe({
         next: response => {
-          this.allItems = response.data.map((inv: Inventory) => {
-            const variation = inv.variation as (Variation & { product?: { unit?: string } | null }) | null;
+          if (fetchVersion !== this.fetchVersion) {
+            return;
+          }
+
+          const incoming = response.data.map((inv: Inventory) => {
+            const variation = inv.variation as
+              | (Variation & { product?: { unit?: string } | null })
+              | null;
             const itemId = inv.variationId.toString();
             return {
               id: itemId,
@@ -135,21 +180,82 @@ export class SelectAdjustmentItemsModal implements OnChanges {
               stockSemiDamaged: inv.semiDamaged,
               stockDamaged: inv.damaged,
               status: (inv.status as InventoryStatus) || InventoryStatus.IN_STOCK,
-              unit: variation?.product?.unit || 'Units',
+              unit: variation?.product?.measurement || 'pcs',
               selected: this.selectedItemsMap.has(itemId),
             };
           });
-          this.totalRecords = response.meta.total;
+
+          this.currentPage = response.meta?.currentPage ?? page;
+          this.lastPage = response.meta?.lastPage ?? this.currentPage;
+          this.hasMore = this.currentPage < this.lastPage;
+          this.totalRecords = response.meta?.total ?? this.totalRecords;
+
+          this.allItems = replaceItems ? incoming : this.mergeItems(this.allItems, incoming);
+
           this.applyFilters();
           this.updateCount();
-          this.loading = false;
           this.cdr.detectChanges();
         },
         error: () => {
+          if (fetchVersion !== this.fetchVersion) {
+            return;
+          }
           this.loading = false;
+          this.isLoadingMore = false;
           this.cdr.detectChanges();
-        }
+        },
+        complete: () => {
+          if (fetchVersion !== this.fetchVersion) {
+            return;
+          }
+          this.loading = false;
+          this.isLoadingMore = false;
+          this.cdr.detectChanges();
+        },
       });
+  }
+
+  onTableScroll(event: Event): void {
+    if (!this.hasMore || this.loading || this.isLoadingMore) {
+      return;
+    }
+
+    const element = event.target as HTMLElement;
+    const threshold = 64;
+    const reachedBottom =
+      element.scrollTop + element.clientHeight >= element.scrollHeight - threshold;
+    if (reachedBottom) {
+      this.loadNextPage();
+    }
+  }
+
+  loadNextPage(): void {
+    if (!this.hasMore || this.loading || this.isLoadingMore) {
+      return;
+    }
+    this.loadPage(this.currentPage + 1, this.fetchVersion, false);
+  }
+
+  private mergeItems(
+    existing: AdjustmentInventoryItem[],
+    incoming: AdjustmentInventoryItem[]
+  ): AdjustmentInventoryItem[] {
+    const selectedByKey = new Map(existing.map(item => [item.variationId, item.selected]));
+    const merged = new Map<number, AdjustmentInventoryItem>();
+
+    for (const item of existing) {
+      merged.set(item.variationId, item);
+    }
+
+    for (const item of incoming) {
+      const key = item.variationId;
+      merged.set(key, {
+        ...item,
+        selected: selectedByKey.get(key) ?? this.selectedItemsMap.has(item.id),
+      });
+    }
+
+    return Array.from(merged.values());
   }
 
   resetModal(): void {
@@ -159,38 +265,52 @@ export class SelectAdjustmentItemsModal implements OnChanges {
     this.allItems.forEach(i => (i.selected = false));
     this.allSelected = false;
     this.selectedCount = 0;
-    this.page = 1;
-    this.totalRecords = 0;
+    this.currentPage = 1;
+    this.lastPage = 1;
+    this.hasMore = false;
     this.selectedItemsMap.clear();
   }
 
   applyFilters(): void {
-    // With server-side pagination, filteredItems is simply allItems
-    this.filteredItems = [...this.allItems];
+    const q = this.searchQuery.toLowerCase();
+
+    this.filteredItems = this.allItems.filter(
+      item =>
+        (this.activeStatus === 'all' || item.status === this.activeStatus) &&
+        (!q ||
+          item.productName.toLowerCase().includes(q) ||
+          item.sku.toLowerCase().includes(q) ||
+          item.variant.toLowerCase().includes(q))
+    );
+
     this.updateSelectAll();
   }
 
   onSearch(event: AutoCompleteCompleteEvent): void {
+    const q = event.query.toLowerCase();
+    const matches = new Set<string>();
+    this.allItems.forEach(i => {
+      if (i.productName.toLowerCase().includes(q)) matches.add(i.productName);
+      if (i.sku.toLowerCase().includes(q)) matches.add(i.sku);
+      if (i.variant.toLowerCase().includes(q)) matches.add(i.variant);
+    });
+    this.searchSuggestions = Array.from(matches);
     this.searchQuery = event.query;
-    this.page = 1;
-    this.fetchInventory();
+    this.applyFilters();
   }
 
   onSearchSelect(): void {
-    this.page = 1;
-    this.fetchInventory();
+    this.applyFilters();
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
-    this.page = 1;
-    this.fetchInventory();
+    this.applyFilters();
   }
 
   setStatus(status: string): void {
     this.activeStatus = status;
-    this.page = 1;
-    this.fetchInventory();
+    this.applyFilters();
   }
 
   onSelectAll(): void {
@@ -207,20 +327,14 @@ export class SelectAdjustmentItemsModal implements OnChanges {
 
   onItemSelect(): void {
     this.filteredItems.forEach(item => {
-        if (item.selected) {
-            this.selectedItemsMap.set(item.id, item);
-        } else {
-            this.selectedItemsMap.delete(item.id);
-        }
+      if (item.selected) {
+        this.selectedItemsMap.set(item.id, item);
+      } else {
+        this.selectedItemsMap.delete(item.id);
+      }
     });
     this.updateCount();
     this.updateSelectAll();
-  }
-
-  onPageChange(event: PaginatorState): void {
-    this.page = (event.page ?? 0) + 1;
-    this.pageSize = event.rows ?? 10;
-    this.fetchInventory();
   }
 
   updateCount(): void {
@@ -234,7 +348,7 @@ export class SelectAdjustmentItemsModal implements OnChanges {
   onAddSelected(): void {
     const selected = Array.from(this.selectedItemsMap.values()).map(item => ({
       ...item,
-      supply: this.selectedSupplyType as SupplyType
+      supply: this.selectedSupplyType as SupplyType,
     }));
     this.itemsSelected.emit(selected);
     this.visibleChange.emit(false);
@@ -242,10 +356,14 @@ export class SelectAdjustmentItemsModal implements OnChanges {
 
   getDisplayStock(item: AdjustmentInventoryItem): number {
     switch (this.selectedSupplyType) {
-      case SupplyType.GOOD: return item.stockGood;
-      case SupplyType.SEMI_DAMAGED: return item.stockSemiDamaged;
-      case SupplyType.DAMAGED: return item.stockDamaged;
-      default: return item.currentStock;
+      case SupplyType.GOOD:
+        return item.stockGood;
+      case SupplyType.SEMI_DAMAGED:
+        return item.stockSemiDamaged;
+      case SupplyType.DAMAGED:
+        return item.stockDamaged;
+      default:
+        return item.currentStock;
     }
   }
 
@@ -262,6 +380,26 @@ export class SelectAdjustmentItemsModal implements OnChanges {
         return 'statusLow';
       default:
         return 'statusNormal';
+    }
+  }
+
+  getStatusLabel(status: InventoryStatus): string {
+    switch (status) {
+      case InventoryStatus.NEEDS_FULFILLMENT:
+        return 'Needs Fulfillment';
+      case InventoryStatus.OUT_OF_STOCK:
+        return 'Out of Stock';
+      case InventoryStatus.LOW_STOCK:
+        return 'Low Stock';
+      case InventoryStatus.SLOW_MOVING:
+        return 'Slow Moving';
+      case InventoryStatus.UNAVAILABLE:
+        return 'Unavailable';
+      case InventoryStatus.IN_STOCK:
+        return 'Normal';
+      case InventoryStatus.CRITICAL:
+      default:
+        return 'Critical';
     }
   }
 }

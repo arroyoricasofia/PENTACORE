@@ -445,20 +445,30 @@ export class ProductListingPage implements OnInit {
     }
 
     this.incrementSaving = true;
-    this.store.updateIncrement({
-      increment: this.incrementDraft,
-      applyToCategoryAndProducts: this.applyToCategoryAndProducts,
-    }).subscribe({
-      next: () => {
-        this.cancelEditIncrement();
-        this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Purchase constraints updated.' });
-      },
-      error: (err: unknown) => {
-        console.error('Failed to update increment', err);
-        this.incrementSaving = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to update constraints.' });
-      },
-    });
+    this.store
+      .updateIncrement({
+        increment: this.incrementDraft,
+        applyToCategoryAndProducts: this.applyToCategoryAndProducts,
+      })
+      .subscribe({
+        next: () => {
+          this.cancelEditIncrement();
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Purchase constraints updated.',
+          });
+        },
+        error: (err: unknown) => {
+          console.error('Failed to update increment', err);
+          this.incrementSaving = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to update constraints.',
+          });
+        },
+      });
   }
 
   // onChangeAssociated(): void {
@@ -635,7 +645,8 @@ export class ProductListingPage implements OnInit {
     }
 
     if (this.returnPolicyMode === 'create') {
-      this.store.updateReturnPolicy({
+      this.store
+        .updateReturnPolicy({
           returnPolicy: { name, content },
         })
         .subscribe({

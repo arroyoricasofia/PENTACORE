@@ -8,7 +8,7 @@ import {
   UpdateCustomerRequest,
 } from '@pentacore/validators';
 import { map, Observable } from 'rxjs';
-import {createParams} from '../../../shared/utils/create-params';
+import { createParams } from '../../../shared/utils/create-params';
 
 export interface LoginResponse {
   message: string;
@@ -24,7 +24,6 @@ export interface TwoFactorRequiredResponse {
 
 export type AuthLoginResponse = LoginResponse | TwoFactorRequiredResponse;
 
-
 @Injectable({
   providedIn: 'root',
 })
@@ -33,6 +32,10 @@ export class AuthApiService {
 
   register(dto: RegisterRequest): Observable<{ message: string; user: User }> {
     return this.http.post<{ message: string; user: User }>('register', dto);
+  }
+
+  checkEmail(email: string): Observable<{ available: boolean }> {
+    return this.http.post<{ available: boolean }>('auth/check-email', { email });
   }
 
   login(dto: LoginRequest): Observable<AuthLoginResponse> {
@@ -72,7 +75,7 @@ export class AuthApiService {
   }
 
   status(): Observable<{ authenticated: boolean; user: User | null }> {
-    return this.http.get<{ authenticated: boolean; user: User | null }>('auth/status')
+    return this.http.get<{ authenticated: boolean; user: User | null }>('auth/status');
   }
 
   sendResetPasswordEmail(email: string): Observable<null> {
@@ -86,7 +89,7 @@ export class AuthApiService {
 
   validateResetToken(token: string): Observable<null> {
     const httpParams = createParams({ token });
-    return this.http.get<null>('auth/validate-reset-token', { params: httpParams })
+    return this.http.get<null>('auth/validate-reset-token', { params: httpParams });
   }
 
   changePassword(dto: ChangePasswordRequest): Observable<void> {
@@ -104,7 +107,7 @@ export class AuthApiService {
   updateProfile(id: string, dto: UpdateCustomerRequest): Observable<User> {
     return this.http
       .patch<User | { data: User }>(`customers/${id}`, dto)
-      .pipe(map((res) => (res && 'data' in res ? res.data : res)));
+      .pipe(map(res => (res && 'data' in res ? res.data : res)));
   }
 
   getRedirectUrl(provider: string): Observable<string> {

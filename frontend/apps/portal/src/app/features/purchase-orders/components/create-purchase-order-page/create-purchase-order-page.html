@@ -1,6 +1,5 @@
 <p-toast />
 
-
 <div class="createOrderPage">
   <div class="pageTitle">
     <p-button
@@ -9,12 +8,12 @@
       icon="pi pi-angle-left"
       (click)="navigateToOrders()"
     />
-    <p>Create Purchase Requisition</p>
+    <p>Create Purchase Order</p>
   </div>
 
   <div class="topSection">
     <div class="requestCard">
-      <div class="cardTitle">Requisition Details</div>
+      <div class="cardTitle">Purchase Order Details</div>
 
       <div class="formRow">
         <span class="formLabel">Warehouse:</span>
@@ -39,9 +38,9 @@
             </ng-template>
           </p-select>
           @if (isWarehouseInvalid) {
-          <span class="error-msg">
-            <i class="pi pi-exclamation-circle"></i> Selection is required
-          </span>
+            <span class="error-msg">
+              <i class="pi pi-exclamation-circle"></i> Selection is required
+            </span>
           }
         </div>
       </div>
@@ -103,9 +102,7 @@
                   [invalid]="isAmountInvalid(item)"
                 />
                 @if (isAmountInvalid(item)) {
-                <span class="error-msg">
-                  <i class="pi pi-exclamation-circle"></i> Required
-                </span>
+                  <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Required </span>
                 }
               </div>
             </td>
@@ -135,10 +132,9 @@
                 class="chooseItemBtn"
               />
               @if (isItemsEmpty) {
-              <span class="error-msg">
-                <i class="pi pi-exclamation-circle"></i> At least one item is
-                required
-              </span>
+                <span class="error-msg">
+                  <i class="pi pi-exclamation-circle"></i> At least one item is required
+                </span>
               }
             </div>
           </td>

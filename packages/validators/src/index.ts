@@ -133,10 +133,6 @@ export * from './customer_order_release/create_customer_order_release_request.va
 // customer orders
 export * from './customer_orders/customer_orders_index_request.validator.js'
 export * from './customer_orders/customer_orders_create_request.validator.js'
-
-// customer orders
-export * from './customer_orders/customer_orders_index_request.validator.js'
-export * from './customer_orders/customer_orders_create_request.validator.js'
 export * from './customer_orders/customer_orders_update_request.validator.js'
 
 // customer cart items
@@ -202,6 +198,7 @@ export * from './wallets/withdraw_wallet_request.validator.js'
 // Payments
 export * from './payments/create_payment_request_options.validator.js'
 export * from './payments/create_refund_request.validator.js'
+export * from './payments/customer_payment_methods.validator.js'
 
 // Payment approvals
 export * from './payment_approvals/payment_approvals_index_request.validator.js'

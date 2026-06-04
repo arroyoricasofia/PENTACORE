@@ -1,7 +1,9 @@
 import { inject } from '@adonisjs/core'
+import { DateTime } from 'luxon'
 import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
 import CustomerOrder from '#models/customer_order'
+import CustomerPaymentMethod from '#models/customer_payment_method'
 import PaymentApproval from '#models/payment_approval'
 import OrderStatusHistory from '#models/order_status_history'
 import CustomerCoupon from '#models/customer_coupon'
@@ -44,6 +46,7 @@ import User from '#models/user'
 import env from '#start/env'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import { toError } from '#helpers/to_error'
 
 @inject()
 export class CustomerOrdersService {
@@ -101,6 +104,7 @@ export class CustomerOrdersService {
           vq.preload('image', (iq) => iq.select('id', 'imageUrl'))
           vq.preload('product', (pq) => {
             pq.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
+            pq.preload('category')
           })
         })
       })
@@ -339,18 +343,57 @@ export class CustomerOrdersService {
       let customerEmail = data.customerEmail
       let customerPhone = data.customerPhone
       let customerDisplayName = 'Customer'
+      let profile: CustomerProfile | null = null
 
-      if (userId && (!customerEmail || !customerPhone)) {
+      if (userId) {
         const user = await User.query({ client: trx }).where('id', userId).first()
         if (user) {
           customerEmail = customerEmail || user.email
           customerPhone = customerPhone || user.contactNo || undefined
           customerDisplayName =
             `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Customer'
+
+          profile = await CustomerProfile.query({ client: trx }).where('userId', userId).first()
+          if (!profile) {
+            profile = await CustomerProfile.create({ userId }, { client: trx })
+          }
+          if (!profile.xenditCustomerId) {
+            const xenditCustomer = await this.payments.createCustomer(user)
+            profile.xenditCustomerId = xenditCustomer.id
+            await profile.save()
+          }
         }
       }
 
-      const paymentMethodType = data.paymentMethodType
+      let savedMethod: CustomerPaymentMethod | null = null
+      let useSavedMethodToken = false
+
+      if (data.customerPaymentMethodId) {
+        if (!userId) {
+          throw new Exception('A logged-in user is required to use a saved payment method.', {
+            status: 400,
+          })
+        }
+        savedMethod = await CustomerPaymentMethod.query({ client: trx })
+          .where('id', data.customerPaymentMethodId)
+          .where('userId', userId)
+          .first()
+
+        if (savedMethod && savedMethod.status === 'ACTIVE') {
+          useSavedMethodToken = true
+        } else {
+          paymentLogger.warn(
+            { customerPaymentMethodId: data.customerPaymentMethodId },
+            'Saved payment method is invalid, inactive, or not found. Falling back to single-use transaction.'
+          )
+        }
+      }
+
+      const paymentMethodType = savedMethod
+        ? (savedMethod.type as PaymentMethodType)
+        : data.paymentMethodType
+      const channelCode = savedMethod ? savedMethod.channelCode : (data.channelCode ?? null)
+
       const XENDIT_PAYMENT_TYPES = new Set([
         PaymentMethodType.EWALLET,
         PaymentMethodType.OVER_THE_COUNTER,
@@ -385,7 +428,7 @@ export class CustomerOrdersService {
           shippingAmount: '0.00',
           isDirectCheckout: data.isDirectCheckout ?? false,
           paymentMethodType: paymentMethodType ?? null,
-          channelCode: data.channelCode ?? null,
+          channelCode: channelCode ?? null,
         },
         { client: trx }
       )
@@ -441,87 +484,91 @@ export class CustomerOrdersService {
       // 7. If a digital payment is requested, create Xendit payment request INSIDE
       //    the transaction so that any Xendit failure rolls back the entire order.
       //    This prevents "ghost" orders stuck in PENDING_PAYMENT with no payment link.
-      if (isXenditOrderPayment && data.channelCode) {
+      if (isXenditOrderPayment) {
         logger.info('Initiating Xendit payment request inside transaction', {
           orderId: createdOrder.id,
           paymentMethodType,
-          channelCode: data.channelCode,
+          channelCode,
+          isSavedMethod: Boolean(savedMethod),
         })
 
         const frontendUrl = (env.get('FRONTEND_URL') || 'http://localhost:4200').replace(/\/$/, '')
 
-        let paymentMethod: Record<string, unknown>
+        let paymentMethod: Record<string, unknown> | undefined
 
-        if (paymentMethodType === PaymentMethodType.EWALLET) {
-          paymentMethod = {
-            type: PaymentMethodType.EWALLET,
-            reusability: PaymentMethodReusability.ONE_TIME_USE,
-            ewallet: {
-              channelCode: data.channelCode as EWalletChannelCode,
-              channelProperties: {
-                successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
-                failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
-                cancelReturnUrl: `${frontendUrl}/checkout/callback?status=cancel&orderId=${createdOrder.id}`,
+        if (!savedMethod) {
+          if (paymentMethodType === PaymentMethodType.EWALLET) {
+            paymentMethod = {
+              type: PaymentMethodType.EWALLET,
+              reusability: PaymentMethodReusability.ONE_TIME_USE,
+              ewallet: {
+                channelCode: channelCode as EWalletChannelCode,
+                channelProperties: {
+                  successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
+                  failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
+                  cancelReturnUrl: `${frontendUrl}/checkout/callback?status=cancel&orderId=${createdOrder.id}`,
+                },
               },
-            },
-          }
-        } else if (paymentMethodType === PaymentMethodType.OVER_THE_COUNTER) {
-          paymentMethod = {
-            type: PaymentMethodType.OVER_THE_COUNTER,
-            reusability: PaymentMethodReusability.ONE_TIME_USE,
-            overTheCounter: {
-              amount: totalAmount,
-              customerName: customerDisplayName,
-              channelCode: data.channelCode as OverTheCounterChannelCode,
-              channelProperties: {
+            }
+          } else if (paymentMethodType === PaymentMethodType.OVER_THE_COUNTER) {
+            paymentMethod = {
+              type: PaymentMethodType.OVER_THE_COUNTER,
+              reusability: PaymentMethodReusability.ONE_TIME_USE,
+              overTheCounter: {
+                amount: totalAmount,
                 customerName: customerDisplayName,
+                channelCode: channelCode as OverTheCounterChannelCode,
+                channelProperties: {
+                  customerName: customerDisplayName,
+                },
               },
-            },
-          }
-        } else if (paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT) {
-          paymentMethod = {
-            type: PaymentMethodType.VIRTUAL_ACCOUNT,
-            reusability: PaymentMethodReusability.ONE_TIME_USE,
-            virtualAccount: {
-              channelCode: data.channelCode as VirtualAccountChannelCode,
-              channelProperties: {
-                customerName: customerDisplayName,
+            }
+          } else if (paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT) {
+            paymentMethod = {
+              type: PaymentMethodType.VIRTUAL_ACCOUNT,
+              reusability: PaymentMethodReusability.ONE_TIME_USE,
+              virtualAccount: {
+                amount: totalAmount,
+                channelCode: channelCode as VirtualAccountChannelCode,
+                channelProperties: {
+                  customerName: customerDisplayName,
+                },
               },
-            },
-          }
-        } else if (paymentMethodType === PaymentMethodType.DIRECT_DEBIT) {
-          paymentMethod = {
-            type: PaymentMethodType.DIRECT_DEBIT,
-            reusability: PaymentMethodReusability.ONE_TIME_USE,
-            directDebit: {
-              channelCode: data.channelCode as DirectDebitChannelCode,
-              channelProperties: {
-                successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
-                failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
+            }
+          } else if (paymentMethodType === PaymentMethodType.DIRECT_DEBIT) {
+            paymentMethod = {
+              type: PaymentMethodType.DIRECT_DEBIT,
+              reusability: PaymentMethodReusability.ONE_TIME_USE,
+              directDebit: {
+                channelCode: channelCode as DirectDebitChannelCode,
+                channelProperties: {
+                  successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
+                  failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
+                },
               },
-            },
-          }
-        } else if (paymentMethodType === PaymentMethodType.QR_CODE) {
-          paymentMethod = {
-            type: PaymentMethodType.QR_CODE,
-            reusability: PaymentMethodReusability.ONE_TIME_USE,
-            qrCode: {
-              channelCode: data.channelCode,
-            },
-          }
-        } else if (paymentMethodType === PaymentMethodType.CARD) {
-          paymentMethod = {
-            type: PaymentMethodType.CARD,
-            reusability: PaymentMethodReusability.ONE_TIME_USE,
-            card: {
-              channelProperties: {
-                successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
-                failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
+            }
+          } else if (paymentMethodType === PaymentMethodType.QR_CODE) {
+            paymentMethod = {
+              type: PaymentMethodType.QR_CODE,
+              reusability: PaymentMethodReusability.ONE_TIME_USE,
+              qrCode: {
+                channelCode: channelCode,
               },
-            },
+            }
+          } else if (paymentMethodType === PaymentMethodType.CARD) {
+            paymentMethod = {
+              type: PaymentMethodType.CARD,
+              reusability: PaymentMethodReusability.ONE_TIME_USE,
+              card: {
+                channelProperties: {
+                  successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
+                  failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
+                },
+              },
+            }
+          } else {
+            throw new Error(`Unsupported payment method type: ${paymentMethodType}`)
           }
-        } else {
-          throw new Error(`Unsupported payment method type: ${paymentMethodType}`)
         }
 
         const xenditResult = await this.payments.createPaymentRequest({
@@ -535,18 +582,18 @@ export class CustomerOrdersService {
             userId,
             method: paymentMethodType,
           },
-          paymentMethod: paymentMethod as any,
+          ...(useSavedMethodToken && savedMethod
+            ? {
+                paymentMethodId: savedMethod.xenditPaymentMethodId,
+              }
+            : {
+                paymentMethod: paymentMethod as any,
+                ...(profile && profile.xenditCustomerId
+                  ? { customerId: profile.xenditCustomerId }
+                  : {}),
+              }),
         })
 
-        // Robustly extract the payment/redirect URL from the Xendit response.
-        // Xendit returns different structures depending on the channel:
-        //  - E-Wallets & Direct Debit: an `actions` array with REDIRECT_CUSTOMER or AUTH
-        //  - Virtual Accounts & OTC: an `actions` array with PRESENT_TO_CUSTOMER
-        //  - All types may include a top-level `checkout_url` for a hosted payment page
-        //
-        // IMPORTANT: payment_code (OTC) and account_number (VA) are NOT navigable
-        // URLs — they should never be stored in paymentUrl. Only actual HTTP(S) URLs
-        // should be stored so the frontend can redirect or open them.
         const xenditAny = xenditResult as any
 
         logger.info('Raw Xendit response fields for URL extraction', {
@@ -616,7 +663,7 @@ export class CustomerOrdersService {
           totalAmount,
         })
 
-        const profile = await CustomerProfile.query({ client: trx })
+        profile = await CustomerProfile.query({ client: trx })
           .where('userId', userId)
           .forUpdate()
           .firstOrFail()
@@ -729,6 +776,7 @@ export class CustomerOrdersService {
             variationQuery.preload('product', (productQuery) => {
               productQuery.preload('images')
               productQuery.preload('thumbnail')
+              productQuery.preload('category')
             })
           })
         })
@@ -815,13 +863,36 @@ export class CustomerOrdersService {
             logger.info('Order cancelled, unreserving stock and deallocating')
             await this.fulfillment.deallocateOrder(trxOrder, trx)
             for (const item of trxOrder.items) {
-              await this.stocks.unreserveStock(
-                trxOrder.warehouseId!,
-                item.variationId!,
-                item.quantity!,
-                trx,
-                { allowPartial: true }
-              )
+              if (trxOrder.warehouseId) {
+                await this.stocks.unreserveStock(
+                  trxOrder.warehouseId,
+                  item.variationId!,
+                  item.quantity!,
+                  trx,
+                  { allowPartial: true }
+                )
+              }
+            }
+
+            // Reject any pending payment approvals
+            await PaymentApproval.query({ client: trx })
+              .where('targetId', trxOrder.id)
+              .whereIn('targetType', [
+                PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+                PaymentApprovalType.QUOTATION_PAYMENT,
+              ])
+              .where('status', PaymentApprovalStatus.PENDING)
+              .update({
+                status: PaymentApprovalStatus.REJECTED,
+                decisionNote: 'Cancelled automatically because the order was cancelled',
+                decidedAt: DateTime.now(),
+              })
+
+            // Restore coupon
+            if (trxOrder.customerCouponId) {
+              await CustomerCoupon.query({ client: trx })
+                .where('id', trxOrder.customerCouponId)
+                .update({ isActive: true, orderId: null, discountAmount: null })
             }
           }
         }
@@ -958,6 +1029,20 @@ export class CustomerOrdersService {
         throw new Error('Only orders with PENDING or PENDING_PAYMENT status can be cancelled.')
       }
 
+      // Reject any pending payment approvals
+      await PaymentApproval.query({ client: trx })
+        .where('targetId', trxOrder.id)
+        .whereIn('targetType', [
+          PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+          PaymentApprovalType.QUOTATION_PAYMENT,
+        ])
+        .where('status', PaymentApprovalStatus.PENDING)
+        .update({
+          status: PaymentApprovalStatus.REJECTED,
+          decisionNote: 'Cancelled automatically because the order cancellation was requested',
+          decidedAt: DateTime.now(),
+        })
+
       // For unpaid orders, perform an immediate cancellation so failed/cancelled
       // payment attempts do not continue in fulfillment queues.
       if (trxOrder.status === CustomerOrderStatus.PENDING_PAYMENT && !trxOrder.isPaymentApproved) {
@@ -1027,8 +1112,6 @@ export class CustomerOrdersService {
 
   /**
    * Regenerates an OTC or VA payment code for an order that is still PENDING_PAYMENT.
-   * This is called when the previous Xendit payment request has expired.
-   * A new Xendit payment request is created and the order's paymentUrl is updated in-place.
    */
   async regeneratePaymentCode(orderId: string, userId: string): Promise<CustomerOrder> {
     logger.info({ orderId, userId }, 'Regenerating payment code for order')
@@ -1042,6 +1125,7 @@ export class CustomerOrdersService {
           variationQuery.preload('product', (productQuery) => {
             productQuery.preload('images')
             productQuery.preload('thumbnail')
+            productQuery.preload('category')
           })
         })
       })
@@ -1092,6 +1176,7 @@ export class CustomerOrdersService {
         type: PaymentMethodType.VIRTUAL_ACCOUNT,
         reusability: PaymentMethodReusability.ONE_TIME_USE,
         virtualAccount: {
+          amount: totalAmount,
           channelCode: order.channelCode as VirtualAccountChannelCode,
           channelProperties: { customerName: customerDisplayName },
         },
@@ -1163,14 +1248,30 @@ export class CustomerOrdersService {
         { client: trx }
       )
 
+      // Reject any pending payment approvals
+      await PaymentApproval.query({ client: trx })
+        .where('targetId', trxOrder.id)
+        .whereIn('targetType', [
+          PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+          PaymentApprovalType.QUOTATION_PAYMENT,
+        ])
+        .where('status', PaymentApprovalStatus.PENDING)
+        .update({
+          status: PaymentApprovalStatus.REJECTED,
+          decisionNote: 'Cancelled automatically because the order cancellation was approved',
+          decidedAt: DateTime.now(),
+        })
+
       for (const item of trxOrder.items) {
-        await this.stocks.unreserveStock(
-          trxOrder.warehouseId!,
-          item.variationId!,
-          item.quantity!,
-          trx,
-          { allowPartial: true }
-        )
+        if (trxOrder.warehouseId) {
+          await this.stocks.unreserveStock(
+            trxOrder.warehouseId,
+            item.variationId!,
+            item.quantity!,
+            trx,
+            { allowPartial: true }
+          )
+        }
       }
 
       // Restore the coupon so the customer can reuse it on a future order
@@ -1244,17 +1345,6 @@ export class CustomerOrdersService {
     return order
   }
 
-  /**
-   * Smart Routing: Determines the optimal warehouse for a delivery order.
-   *
-   * Scoring algorithm:
-   *  1. For each active warehouse, calculate how many of the requested cart items
-   *     it can fulfill from its available "good" stock.
-   *  2. The warehouse with the highest fulfillment score wins.
-   *  3. Tie-breakers (in order):
-   *     a. Highest total "good" stock volume across all products.
-   *     b. Earliest created warehouse (deterministic fallback).
-   */
   private async determineOptimalWarehouse(
     variationIds: number[],
     items: Array<{ variationId: number; quantity: number }>,
@@ -1351,21 +1441,33 @@ export class CustomerOrdersService {
           { orderId: order.id },
           'Sync found successful payment, creating approval'
         )
-        await PaymentApproval.create({
-          targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
-          targetId: order.id,
-          status: PaymentApprovalStatus.PENDING,
-          requestedByUserId: order.userId ?? null,
-          metadata: {
-            source: 'xendit_sync',
-            xenditReferenceId: xenditPayment.referenceId,
-            xenditPaymentId: xenditPayment.id,
-            amount: xenditPayment.amount,
-            currency: xenditPayment.currency,
-            paymentMethod: order.paymentMethodType ?? 'UNKNOWN',
-            channel: order.channelCode ?? null,
-          },
-        })
+        try {
+          await PaymentApproval.create({
+            targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+            targetId: order.id,
+            status: PaymentApprovalStatus.PENDING,
+            requestedByUserId: order.userId ?? null,
+            metadata: {
+              source: 'xendit_sync',
+              xenditReferenceId: xenditPayment.referenceId,
+              xenditPaymentId: xenditPayment.id,
+              amount: xenditPayment.amount,
+              currency: xenditPayment.currency,
+              paymentMethod: order.paymentMethodType ?? 'UNKNOWN',
+              channel: order.channelCode ?? null,
+            },
+          })
+        } catch (error: unknown) {
+          const parsedError = toError(error) as Error & { code?: string }
+          if (parsedError.code === '23505') {
+            paymentLogger.info(
+              { orderId: order.id },
+              'PaymentApproval already exists due to concurrent creation (handled sync)'
+            )
+          } else {
+            throw error
+          }
+        }
       }
     }
   }

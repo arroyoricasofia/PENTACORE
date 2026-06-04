@@ -35,14 +35,14 @@ export class VerifyEmailPage implements OnInit {
 
   verifyEmail(): void {
     if (!this.token) return;
-    
+
     this.state.set('verifying');
     this.authApi.verifyEmail(this.token).subscribe({
       next: () => {
         this.state.set('success');
         this.authService.checkAuth().subscribe();
       },
-      error: (err) => {
+      error: err => {
         this.state.set(err.status === 410 ? 'expired' : 'invalid');
       },
     });

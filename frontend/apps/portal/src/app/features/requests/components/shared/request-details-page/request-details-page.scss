@@ -41,9 +41,11 @@
     }
 
     &.pill-completed {
-      background-color: #f1f5f9;
-      color: #334155;
-      border: 1px solid #e2e8f0;
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #34d399;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(16, 185, 129, 0.05);
     }
 
     &.pill-ongoing {
@@ -327,15 +329,6 @@
   padding: 0.5rem 0;
 }
 
-.dialog-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-}
-
 .field-label {
   font-weight: 600;
   font-size: 0.9rem;
@@ -531,4 +524,229 @@
   border: 1px solid #e5e7eb;
   border-radius: 0.5rem;
   padding: 0.75rem;
+}
+
+// Read-only refund method display in the approve dialog
+.refund-method-display {
+  margin-top: 0.25rem;
+
+  .method-row {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .method-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+
+    &.method-icon--wallet {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    &.method-icon--xendit {
+      background-color: #f3e8ff;
+      color: #7c3aed;
+    }
+
+    &.method-icon--default {
+      background-color: #f1f5f9;
+      color: #64748b;
+    }
+  }
+
+  .method-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .method-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #111827;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .method-sub {
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+}
+
+// Customer Preferred Refund Method UI in Payout Dialog
+.customer-preference-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+
+  &.pref-wallet {
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+
+    .pref-title {
+      color: #1d4ed8;
+    }
+    .pref-icon {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+    }
+  }
+
+  &.pref-xendit {
+    background-color: #faf5ff;
+    border-color: #e9d5ff;
+
+    .pref-title {
+      color: #7e22ce;
+    }
+    .pref-icon {
+      background-color: #f3e8ff;
+      color: #7c3aed;
+    }
+  }
+
+  .pref-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    color: #64748b;
+  }
+
+  .pref-details {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .pref-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 0.95rem;
+    background-color: #f1f5f9;
+    color: #64748b;
+    flex-shrink: 0;
+  }
+
+  .pref-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #0f172a;
+  }
+}
+
+.pref-badge {
+  display: inline-block;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 2rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+// Audit Trail Timeline
+.audit-trail-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 1.5rem;
+    bottom: 1.5rem;
+    left: 2.125rem;
+    width: 2px;
+    background: #e2e8f0;
+  }
+
+  .timeline-item {
+    display: flex;
+    gap: 1rem;
+    position: relative;
+    z-index: 1;
+
+    .timeline-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 0.85rem;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      flex-shrink: 0;
+
+      &.badge-reviewed {
+        background-color: #eff6ff;
+        color: #1d4ed8;
+      }
+
+      &.badge-received {
+        background-color: #ecfdf5;
+        color: #059669;
+      }
+
+      &.badge-payout {
+        background-color: #fefbe8;
+        color: #ca8a04;
+      }
+    }
+
+    .timeline-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+
+      .timeline-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #1e293b;
+      }
+
+      .timeline-user {
+        font-size: 0.825rem;
+        color: #475569;
+        font-weight: 500;
+      }
+
+      .timeline-date {
+        font-size: 0.775rem;
+        color: #94a3b8;
+      }
+    }
+  }
 }

@@ -5,12 +5,7 @@ import {
   CreateConversationRequest,
   CreateMessageRequest,
 } from '@pentacore/validators';
-import {
-  type ConversationDto,
-  type MessageDto,
-  type AttachmentDto,
-  Meta,
-} from '@pentacore/models';
+import { type ConversationDto, type MessageDto, type AttachmentDto, Meta } from '@pentacore/models';
 import { Observable, map } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -69,15 +64,13 @@ export class ChatApiService {
    * fetches the 50 messages immediately older than that message.
    * Returned in chronological order (oldest first).
    */
-  getMessages(
-    conversationId: string,
-    before?: string
-  ): Observable<MessageCursorResponse> {
+  getMessages(conversationId: string, before?: string): Observable<MessageCursorResponse> {
     const params: Record<string, string> = {};
     if (before) params['before'] = before;
 
-    return this.http
-      .get<MessageCursorResponse>(`${this.base}/${conversationId}/messages`, { params });
+    return this.http.get<MessageCursorResponse>(`${this.base}/${conversationId}/messages`, {
+      params,
+    });
   }
 
   sendMessage(

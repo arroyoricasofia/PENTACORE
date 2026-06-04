@@ -39,21 +39,29 @@ const CardTopUpSchema = BaseTopUpSchema.extend({
   channelCode: z.string().optional(),
 })
 
-export const TopUpWalletRequestSchema = z.preprocess(
-  (val: any) => {
-    if (val && typeof val === 'object' && !val.paymentMethodType) {
-      return { ...val, paymentMethodType: PaymentMethodType.EWALLET }
-    }
-    return val
-  },
-  z.discriminatedUnion('paymentMethodType', [
-    EWalletTopUpSchema,
-    OTCTopUpSchema,
-    VirtualAccountTopUpSchema,
-    DirectDebitTopUpSchema,
-    QRCodeTopUpSchema,
-    CardTopUpSchema,
-  ])
-)
+const SavedMethodTopUpSchema = BaseTopUpSchema.extend({
+  customerPaymentMethodId: z.number().positive('customerPaymentMethodId must be a positive number'),
+})
+
+export const TopUpWalletRequestSchema = z.union([
+  SavedMethodTopUpSchema,
+  z.preprocess(
+    (val: any) => {
+      if (val && typeof val === 'object' && !val.paymentMethodType && !val.customerPaymentMethodId) {
+        return { ...val, paymentMethodType: PaymentMethodType.EWALLET }
+      }
+      return val
+    },
+    z.discriminatedUnion('paymentMethodType', [
+      EWalletTopUpSchema,
+      OTCTopUpSchema,
+      VirtualAccountTopUpSchema,
+      DirectDebitTopUpSchema,
+      QRCodeTopUpSchema,
+      CardTopUpSchema,
+    ])
+  ),
+])
 
 export type TopUpWalletRequest = z.infer<typeof TopUpWalletRequestSchema>
+

@@ -71,10 +71,10 @@ export class CategoriesPage implements OnInit {
     const query = event.query.toLowerCase();
 
     const suggestions: string[] = [];
-    this.categories.forEach((c) => {
+    this.categories.forEach(c => {
       if (c.name.toLowerCase().includes(query)) suggestions.push(c.name);
       if (c.subCategories) {
-        c.subCategories.forEach((s) => {
+        c.subCategories.forEach(s => {
           if (s.name.toLowerCase().includes(query)) suggestions.push(s.name);
         });
       }
@@ -124,13 +124,13 @@ export class CategoriesPage implements OnInit {
     this.isLoading = true;
 
     this.categoriesApi.getAll().subscribe({
-      next: (data) => {
+      next: data => {
         this.categories = data;
         this.filteredCategories = [...data];
         this.isLoading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to load categories', err);
         this.isLoading = false;
         this.messageService.add({
@@ -150,9 +150,9 @@ export class CategoriesPage implements OnInit {
     }
     const q = this.searchQuery.toLowerCase();
     this.filteredCategories = this.categories.filter(
-      (c) =>
+      c =>
         c.name.toLowerCase().includes(q) ||
-        c.subCategories?.some((s) => s.name.toLowerCase().includes(q)),
+        c.subCategories?.some(s => s.name.toLowerCase().includes(q))
     );
   }
 
@@ -164,6 +164,8 @@ export class CategoriesPage implements OnInit {
   }
 
   onViewCategory(category: AppCategory): void {
-    this.router.navigate([`/category/${category.slug}/details`], { queryParams: { id: category.id } });
+    this.router.navigate([`/category/${category.slug}/details`], {
+      queryParams: { id: category.id },
+    });
   }
 }

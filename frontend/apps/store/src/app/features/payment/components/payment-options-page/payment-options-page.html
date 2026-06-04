@@ -1,116 +1,212 @@
-<div class="page-container">
-  <h1 class="page-title">Payment Options</h1>
-
-  <div class="main-wrapper">
-    <div class="main-card">
-      <div class="card-header">
-        <span class="title">Credit/Debit Cards</span>
-        <p-button
-          severity="primary"
-          size="small"
-          [rounded]="true"
-          class="add-btn"
-          (click)="toggleModal(true)"
-          >Add Card</p-button
-        >
-      </div>
-
-      <!-- ✅ Fix 1: Replaced *ngFor with @for -->
-      @for (card of cards; track card.id) {
-        <div class="list-row" [class.selected]="card.isDefault">
-          <div class="left-section">
-            <img [src]="card.logoUrl" [alt]="card.brand" class="card-logo" />
-            <div class="text-info">
-              <p class="mask">**** **** {{ card.lastFour }}</p>
-              <p class="exp">Expires {{ card.expiry }}</p>
-            </div>
-          </div>
-
-          <div class="right-actions">
-            <!-- ✅ Fix 2 & 3: Replaced *ngIf/ng-template with @if/@else -->
-            @if (card.isDefault) {
-              <p-badge value="Default" class="badge-blue"></p-badge>
-            } @else {
-              <button class="outline-btn" (click)="makeDefault(card.id)">Set as Default</button>
-            }
-            <button class="icon-outline" (click)="toggleModal(true, card)">
-              <i class="pi pi-pencil"></i>
-            </button>
-            <button class="remove-btn" (click)="remove(card.id)">Remove</button>
-          </div>
-        </div>
-      }
-    </div>
+<div class="pm-page">
+  <div class="pm-header">
+    <h1 class="pm-title">Payment Methods</h1>
+    <button class="add-btn" (click)="openAddModal()" id="btn-add-payment-method">
+      <i class="pi pi-plus"></i> Add Method
+    </button>
   </div>
 
-  <!-- ✅ Fix 4: Replaced *ngIf with @if -->
-  @if (showModal) {
-    <div class="overlay">
-      <div class="modal-window">
-        <div class="modal-top">
-          <span class="header-label">{{ editingCardId ? 'Edit' : 'Add' }} Card Information</span>
-          <button class="close-x" (click)="requestClose()">✕</button>
-        </div>
-
-        <div class="inner-form-box">
-          <form [formGroup]="cardForm" (ngSubmit)="onSave()">
-            <div class="form-item">
-              <!-- ✅ Fix 5: Added for="cardNumber" tied to input id -->
-              <label for="cardNumber">Card number</label>
-              <input id="cardNumber" type="text" formControlName="cardNumber" class="theme-input" />
-              <!-- ✅ Fix 6: Replaced *ngIf with @if -->
-              @if (f['cardNumber'].touched && f['cardNumber'].invalid) {
-                <small class="error">Please input the right value!</small>
-              }
-            </div>
-
-            <div class="form-item">
-              <!-- ✅ Fix 7: Added for="cardholderName" tied to input id -->
-              <label for="cardholderName">Cardholder Name</label>
-              <input
-                id="cardholderName"
-                type="text"
-                formControlName="cardholderName"
-                class="theme-input"
-              />
-              <!-- ✅ Fix 8: Replaced *ngIf with @if -->
-              @if (f['cardholderName'].touched && f['cardholderName'].invalid) {
-                <small class="error">Please input the right value!</small>
-              }
-            </div>
-
-            <div class="split-row">
-              <div class="form-item">
-                <!-- ✅ Fix 9: Added for="expiry" tied to input id -->
-                <label for="expiry">EXPIRY (MM/YY)</label>
-                <input id="expiry" type="text" formControlName="expiry" class="theme-input" />
-                <!-- ✅ Fix 10: Replaced *ngIf with @if -->
-                @if (f['expiry'].touched && f['expiry'].invalid) {
-                  <small class="error">Please input the right value!</small>
-                }
-              </div>
-              <div class="form-item">
-                <!-- ✅ Fix 11: Added for="cvv" tied to input id -->
-                <label for="cvv">CVV <i class="pi pi-info-circle"></i></label>
-                <input id="cvv" type="text" formControlName="cvv" class="theme-input" />
-                <!-- ✅ Fix 12: Replaced *ngIf with @if -->
-                @if (f['cvv'].touched && f['cvv'].invalid) {
-                  <small class="error">Please input the right value!</small>
-                }
-              </div>
-            </div>
-
-            <div class="check-box-wrapper">
-              <input type="checkbox" id="defaultInfo" formControlName="isDefault" />
-              <label for="defaultInfo">Set as default card information</label>
-            </div>
-
-            <button type="submit" class="apply-btn">
-              {{ editingCardId ? 'Save Changes' : 'Apply Information' }}
-            </button>
-          </form>
-        </div>
-      </div>
+  <!-- Loading skeleton -->
+  @if (isLoading()) {
+    <div class="loading-state">
+      <p-progressSpinner strokeWidth="4" animationDuration=".6s" />
+      <p>Loading your payment methods…</p>
     </div>
   }
+
+  <!-- Empty state -->
+  @if (!isLoading() && !hasAny()) {
+    <div class="empty-state">
+      <div class="empty-icon">
+        <i class="pi pi-wallet"></i>
+      </div>
+      <h3>No saved payment methods</h3>
+      <p>Add an e-wallet or bank account to speed up your checkouts.</p>
+      <button class="add-btn add-btn--large" (click)="openAddModal()">
+        <i class="pi pi-plus"></i> Add Payment Method
+      </button>
+    </div>
+  }
+
+  <!-- E-Wallets section -->
+  @if (!isLoading() && ewallets().length > 0) {
+    <section class="pm-section">
+      <h2 class="section-title"><i class="pi pi-wallet"></i> E-Wallets</h2>
+      <div class="method-list">
+        @for (method of ewallets(); track method.id) {
+          <div class="method-card" [class.method-card--default]="method.isDefault">
+            <div class="method-left">
+              <img [src]="getMethodIcon(method)" [alt]="method.displayName" class="method-icon" />
+              <div class="method-info">
+                <span class="method-name">{{ method.displayName }}</span>
+                @if (method.maskedAccount) {
+                  <span class="method-account">{{ method.maskedAccount }}</span>
+                }
+                <span class="method-status" [class]="getStatusClass(method.status)">
+                  @if (method.status === 'ACTIVE') {
+                    <i class="pi pi-check-circle"></i>
+                  } @else if (method.status === 'PENDING' || method.status === 'REQUIRES_ACTION') {
+                    <i class="pi pi-clock"></i>
+                  } @else {
+                    <i class="pi pi-info-circle"></i>
+                  }
+                  {{ getStatusLabel(method.status) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="method-actions">
+              @if (method.isDefault) {
+                <span class="badge-default">Default</span>
+              } @else if (method.status === 'ACTIVE') {
+                <button class="btn-text" (click)="setAsDefault(method)">Set as Default</button>
+              }
+
+              @if (method.status === 'PENDING' || method.status === 'REQUIRES_ACTION') {
+                <button class="btn-authorize" (click)="authorizeMethod(method)">
+                  <i class="pi pi-key"></i> Authorize
+                </button>
+              }
+
+              <button
+                class="btn-remove"
+                (click)="removeMethod(method)"
+                [id]="'btn-remove-' + method.id"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Bank Accounts (Direct Debit) section -->
+  @if (!isLoading() && directDebits().length > 0) {
+    <section class="pm-section">
+      <h2 class="section-title"><i class="pi pi-building-columns"></i> Bank Accounts</h2>
+      <div class="method-list">
+        @for (method of directDebits(); track method.id) {
+          <div class="method-card" [class.method-card--default]="method.isDefault">
+            <div class="method-left">
+              <img [src]="getMethodIcon(method)" [alt]="method.displayName" class="method-icon" />
+              <div class="method-info">
+                <span class="method-name">{{ method.displayName }}</span>
+                @if (method.maskedAccount) {
+                  <span class="method-account">{{ method.maskedAccount }}</span>
+                }
+                <span class="method-status" [class]="getStatusClass(method.status)">
+                  @if (method.status === 'ACTIVE') {
+                    <i class="pi pi-check-circle"></i>
+                  } @else if (method.status === 'PENDING' || method.status === 'REQUIRES_ACTION') {
+                    <i class="pi pi-clock"></i>
+                  } @else {
+                    <i class="pi pi-info-circle"></i>
+                  }
+                  {{ getStatusLabel(method.status) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="method-actions">
+              @if (method.isDefault) {
+                <span class="badge-default">Default</span>
+              } @else if (method.status === 'ACTIVE') {
+                <button class="btn-text" (click)="setAsDefault(method)">Set as Default</button>
+              }
+
+              @if (method.status === 'PENDING' || method.status === 'REQUIRES_ACTION') {
+                <button class="btn-authorize" (click)="authorizeMethod(method)">
+                  <i class="pi pi-key"></i> Enter OTP
+                </button>
+              }
+
+              <button
+                class="btn-remove"
+                (click)="removeMethod(method)"
+                [id]="'btn-remove-' + method.id"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
 </div>
+
+<!-- ─── Add Method Modal ─────────────────────────────────────────────────── -->
+@if (showAddModal()) {
+  <div
+    class="modal-backdrop"
+    (click)="$event.target === $event.currentTarget && closeAddModal()"
+    (keydown.escape)="closeAddModal()"
+    tabindex="-1"
+  >
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Add Payment Method</h2>
+        <button class="modal-close" (click)="closeAddModal()" aria-label="Close">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+
+      <p class="modal-subtitle">Choose the payment method you want to link:</p>
+
+      <div class="channel-grid">
+        @for (ch of LINKABLE_CHANNELS; track ch.channelCode) {
+          <button
+            class="channel-tile"
+            [class.channel-tile--selected]="selectedChannel()?.channelCode === ch.channelCode"
+            [class.channel-tile--linked]="isChannelAlreadyLinked(ch)"
+            [disabled]="isChannelAlreadyLinked(ch)"
+            (click)="selectChannel(ch)"
+            [id]="'channel-' + ch.channelCode"
+          >
+            <img [src]="getChannelIcon(ch)" [alt]="ch.label" class="channel-img" />
+            <span class="channel-label">{{ ch.label }}</span>
+            @if (isChannelAlreadyLinked(ch)) {
+              <span class="channel-linked-badge"><i class="pi pi-check"></i> Linked</span>
+            }
+          </button>
+        }
+      </div>
+
+      @if (selectedChannel()) {
+        <div class="channel-note">
+          @if (selectedChannel()!.requiresRedirect) {
+            <i class="pi pi-external-link"></i>
+            <span
+              >You'll be redirected to <strong>{{ selectedChannel()!.label }}</strong> to authorize
+              the link.</span
+            >
+          } @else {
+            <i class="pi pi-envelope"></i>
+            <span
+              >An OTP will be sent to your registered account. You'll enter it on the next
+              step.</span
+            >
+          }
+        </div>
+      }
+
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeAddModal()">Cancel</button>
+        <button
+          class="btn-link"
+          [disabled]="!selectedChannel() || isLinking()"
+          (click)="linkMethod()"
+          id="btn-link-method"
+        >
+          @if (isLinking()) {
+            <i class="pi pi-spin pi-spinner"></i> Linking…
+          } @else {
+            <i class="pi pi-link"></i> Link Method
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

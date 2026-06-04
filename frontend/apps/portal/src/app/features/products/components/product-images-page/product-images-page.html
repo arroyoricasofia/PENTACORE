@@ -23,7 +23,10 @@
   @if (store.productInfo()?.images?.length) {
     <div class="image-grid">
       @for (image of store.productInfo()?.images; track image.id) {
-        <div class="image-card" [class.default]="image.id === store.productInfo()?.thumbnailImageId">
+        <div
+          class="image-card"
+          [class.default]="image.id === store.productInfo()?.thumbnailImageId"
+        >
           <div class="image-wrapper">
             <img [src]="getImageUrl(image.imageUrl)" alt="Product Image" />
             @if (image.id === store.productInfo()?.thumbnailImageId) {
@@ -33,12 +36,18 @@
           <div class="card-actions">
             @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
               <p-button
-                [icon]="image.id === store.productInfo()?.thumbnailImageId ? 'pi pi-star-fill' : 'pi pi-star'"
+                [icon]="
+                  image.id === store.productInfo()?.thumbnailImageId
+                    ? 'pi pi-star-fill'
+                    : 'pi pi-star'
+                "
                 [text]="true"
                 [rounded]="true"
                 pTooltip="Set as Default"
                 tooltipPosition="bottom"
-                [style]="image.id === store.productInfo()?.thumbnailImageId ? {'color': '#eab308'} : {}"
+                [style]="
+                  image.id === store.productInfo()?.thumbnailImageId ? { color: '#eab308' } : {}
+                "
                 (click)="onSetDefault(image)"
               />
             }
@@ -66,4 +75,3 @@
 </div>
 
 <p-toast />
-

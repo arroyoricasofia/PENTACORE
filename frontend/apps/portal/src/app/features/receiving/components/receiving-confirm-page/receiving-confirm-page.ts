@@ -17,6 +17,7 @@ import { PurchaseOrderApiService } from '../../services/purchase-order-api';
 import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import {
   InventoryOrder,
   InventoryOrderItem,
@@ -28,7 +29,10 @@ import {
   Variation,
   PermissionAction,
 } from '@pentacore/models';
-import { SelectFromInventoryModal, InventoryItem } from '../select-from-inventory-modal/select-from-inventory-modal';
+import {
+  SelectFromInventoryModal,
+  InventoryItem,
+} from '../select-from-inventory-modal/select-from-inventory-modal';
 import {
   ConfirmInventoryOrderItem,
   ConfirmPurchaseOrderRequest,
@@ -36,7 +40,7 @@ import {
 } from '@pentacore/validators';
 import { finalize, timeout } from 'rxjs';
 
-type OrderMode = 'PO' | 'TO';
+type OrderMode = 'PO' | 'TO' | 'RET';
 
 interface SelectOption {
   label: string;
@@ -95,6 +99,7 @@ interface Totals {
 interface Confirmation {
   warehouseSupervisor: string;
   notes: string;
+  warehouseId: string;
 }
 
 @Component({
@@ -127,6 +132,7 @@ export class ReceivingConfirmPage implements OnInit {
   private purchaseOrderApi = inject(PurchaseOrderApiService);
   private transferOrderApi = inject(TransferOrderApiService);
   private accountsApi = inject(AccountsApiService);
+  private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
 
@@ -144,6 +150,7 @@ export class ReceivingConfirmPage implements OnInit {
   groupedExpectedItems: GroupedExpectedItem[] = [];
 
   supervisorOptions: SelectOption[] = [];
+  warehouseOptions: SelectOption[] = [];
 
   totals: Totals = {
     expected: 0,
@@ -158,6 +165,7 @@ export class ReceivingConfirmPage implements OnInit {
   confirmation: Confirmation = {
     warehouseSupervisor: '',
     notes: '',
+    warehouseId: '',
   };
 
   isVariationSelectorVisible = false;
@@ -170,17 +178,24 @@ export class ReceivingConfirmPage implements OnInit {
     return this.order?.mode === 'TO';
   }
 
+  get isReturnOrder(): boolean {
+    return this.order?.mode === 'RET';
+  }
+
   get statusLabel(): string {
     if (!this.order) return '';
     return this.getStatusLabel(this.order.status);
   }
 
   get isConfirmationValid(): boolean {
+    if (this.isReturnOrder) {
+      return !!this.confirmation.warehouseSupervisor && !!this.confirmation.warehouseId;
+    }
     return !!this.confirmation.warehouseSupervisor;
   }
 
   get unexpectedItems(): EditableOrderItem[] {
-    return this.items.filter((item) => item.receivingType === ReceivingType.UNEXPECTED);
+    return this.items.filter(item => item.receivingType === ReceivingType.UNEXPECTED);
   }
 
   ngOnInit(): void {
@@ -188,6 +203,7 @@ export class ReceivingConfirmPage implements OnInit {
     this.orderId = this.route.snapshot.paramMap.get('id');
 
     this.loadStaffOptions();
+    this.loadWarehouseOptions();
 
     if (this.orderId) {
       this.loadOrder(this.orderId);
@@ -196,8 +212,8 @@ export class ReceivingConfirmPage implements OnInit {
 
   loadStaffOptions(): void {
     this.accountsApi.getAll().subscribe({
-      next: (users) => {
-        this.supervisorOptions = users.map((u) => ({
+      next: users => {
+        this.supervisorOptions = users.map(u => ({
           label: `${u.firstName} ${u.lastName}`,
           value: u.id,
         }));
@@ -207,6 +223,40 @@ export class ReceivingConfirmPage implements OnInit {
           severity: 'error',
           summary: 'Error',
           detail: 'Failed to load staff options',
+        });
+      },
+    });
+  }
+
+  loadWarehouseOptions(): void {
+    this.warehouseApi.getAll().subscribe({
+      next: list => {
+        let filtered = list;
+        if (this.authService.isWarehouseRestricted()) {
+          const allowedIds = this.authService.allowedWarehouseIds() || [];
+          filtered = list.filter(w => allowedIds.includes(w.id));
+        }
+
+        this.warehouseOptions = filtered.map(w => ({
+          label: w.name,
+          value: w.id,
+        }));
+
+        if (this.order && this.isReturnOrder) {
+          const defaultVal = this.order.warehouseId;
+          const exists = this.warehouseOptions.some(opt => opt.value === defaultVal);
+          if (exists) {
+            this.confirmation.warehouseId = defaultVal;
+          } else if (this.warehouseOptions.length > 0) {
+            this.confirmation.warehouseId = this.warehouseOptions[0].value;
+          }
+        }
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load warehouse options',
         });
       },
     });
@@ -228,9 +278,12 @@ export class ReceivingConfirmPage implements OnInit {
       )
       .subscribe({
         next: (order: InventoryOrder) => {
-          if (order.status === InventoryOrderStatus.COMPLETED || order.status === InventoryOrderStatus.CANCELLED) {
-             this.router.navigate(['/receiving', id, 'details']);
-             return;
+          if (
+            order.status === InventoryOrderStatus.COMPLETED ||
+            order.status === InventoryOrderStatus.CANCELLED
+          ) {
+            this.router.navigate(['/receiving', id, 'details']);
+            return;
           }
           try {
             this.mapOrder(order);
@@ -242,7 +295,7 @@ export class ReceivingConfirmPage implements OnInit {
             this.loadError = 'Received invalid order data.';
           }
         },
-        error: (_err) => {
+        error: _err => {
           this.order = null;
           this.loadError = 'Failed to load order for confirmation.';
           this.cdr.detectChanges();
@@ -251,7 +304,12 @@ export class ReceivingConfirmPage implements OnInit {
   }
 
   private mapOrder(order: InventoryOrder): void {
-    const mode: OrderMode = order.type === InventoryOrderType.PURCHASE ? 'PO' : 'TO';
+    const mode: OrderMode =
+      order.type === InventoryOrderType.PURCHASE
+        ? 'PO'
+        : order.type === InventoryOrderType.TRANSFER
+          ? 'TO'
+          : 'RET';
     const source = this.getSourceLabel(order);
 
     this.order = {
@@ -263,8 +321,17 @@ export class ReceivingConfirmPage implements OnInit {
       name: order.name,
     };
 
+    const defaultVal = order.warehouseId;
+    const exists = this.warehouseOptions.some(opt => opt.value === defaultVal);
+    if (exists) {
+      this.confirmation.warehouseId = defaultVal;
+    } else if (this.warehouseOptions.length > 0) {
+      this.confirmation.warehouseId = this.warehouseOptions[0].value;
+    } else {
+      this.confirmation.warehouseId = defaultVal;
+    }
     const rawItems = (order.items || []) as (InventoryOrderItem & { variation?: Variation })[];
-    this.items = rawItems.map((item) => {
+    this.items = rawItems.map(item => {
       const self = {
         id: item.id.toString(),
         itemId: item.id,
@@ -272,7 +339,9 @@ export class ReceivingConfirmPage implements OnInit {
         productName: item.variation?.product?.name || 'Unknown Product',
         variant: item.variation?.name || 'Unknown Variant',
         sku: item.variation?.sku || 'N/A',
-        unit: (item.variation?.product as Variation['product'] & { measurement?: string })?.measurement || 'Units',
+        unit:
+          (item.variation?.product as Variation['product'] & { measurement?: string })
+            ?.measurement || 'pcs',
         amount: item.expectedAmount || 0,
         supplyType: item.supply || SupplyType.GOOD,
         receivingType: ReceivingType.EXPECTED,
@@ -281,7 +350,7 @@ export class ReceivingConfirmPage implements OnInit {
         semiDamaged: item.receivedSemiDamaged || 0,
         get totalReceived(): number {
           return this.good + this.damaged + this.semiDamaged;
-        }
+        },
       };
       return self as EditableOrderItem;
     });
@@ -334,14 +403,15 @@ export class ReceivingConfirmPage implements OnInit {
 
   private syncGroupedExpectedItemToRaw(grouped: GroupedExpectedItem): void {
     const expectedItems = this.items.filter(
-      (item) => item.receivingType === ReceivingType.EXPECTED && item.variationId === grouped.variationId
+      item =>
+        item.receivingType === ReceivingType.EXPECTED && item.variationId === grouped.variationId
     );
 
     if (expectedItems.length === 0) {
       return;
     }
 
-    expectedItems.forEach((item) => {
+    expectedItems.forEach(item => {
       item.good = 0;
       item.semiDamaged = 0;
       item.damaged = 0;
@@ -351,9 +421,9 @@ export class ReceivingConfirmPage implements OnInit {
     let remainingSemi = grouped.receivedSemiDamaged;
     let remainingDamaged = grouped.receivedDamaged;
 
-    const goodItem = expectedItems.find((item) => item.supplyType === SupplyType.GOOD);
-    const semiItem = expectedItems.find((item) => item.supplyType === SupplyType.SEMI_DAMAGED);
-    const damagedItem = expectedItems.find((item) => item.supplyType === SupplyType.DAMAGED);
+    const goodItem = expectedItems.find(item => item.supplyType === SupplyType.GOOD);
+    const semiItem = expectedItems.find(item => item.supplyType === SupplyType.SEMI_DAMAGED);
+    const damagedItem = expectedItems.find(item => item.supplyType === SupplyType.DAMAGED);
 
     if (goodItem) {
       const take = Math.min(remainingGood, goodItem.amount);
@@ -443,6 +513,8 @@ export class ReceivingConfirmPage implements OnInit {
   private getSourceLabel(order: InventoryOrder): string {
     if (order.type === InventoryOrderType.PURCHASE) {
       return 'Purchase Order';
+    } else if (order.type === InventoryOrderType.RETURN) {
+      return 'Customer Return';
     }
     return (
       (order.transferOrder as TransferOrder | null)?.fromWarehouse?.name ||
@@ -453,21 +525,31 @@ export class ReceivingConfirmPage implements OnInit {
 
   getStatusClass(status: InventoryOrderStatus): string {
     switch (status) {
-      case InventoryOrderStatus.PENDING: return 'statusPending';
-      case InventoryOrderStatus.SHIPPED: return 'statusForArrival';
-      case InventoryOrderStatus.COMPLETED: return 'statusCompleted';
-      case InventoryOrderStatus.CANCELLED: return 'statusCancelled';
-      default: return 'statusPending';
+      case InventoryOrderStatus.PENDING:
+        return 'statusPending';
+      case InventoryOrderStatus.SHIPPED:
+        return 'statusForArrival';
+      case InventoryOrderStatus.COMPLETED:
+        return 'statusCompleted';
+      case InventoryOrderStatus.CANCELLED:
+        return 'statusCancelled';
+      default:
+        return 'statusPending';
     }
   }
 
   getStatusLabel(status: InventoryOrderStatus): string {
     switch (status) {
-      case InventoryOrderStatus.PENDING: return 'Pending';
-      case InventoryOrderStatus.SHIPPED: return 'For Arrival';
-      case InventoryOrderStatus.COMPLETED: return 'Completed';
-      case InventoryOrderStatus.CANCELLED: return 'Cancelled';
-      default: return status;
+      case InventoryOrderStatus.PENDING:
+        return 'Pending';
+      case InventoryOrderStatus.SHIPPED:
+        return 'For Arrival';
+      case InventoryOrderStatus.COMPLETED:
+        return 'Completed';
+      case InventoryOrderStatus.CANCELLED:
+        return 'Cancelled';
+      default:
+        return status;
     }
   }
 
@@ -524,36 +606,53 @@ export class ReceivingConfirmPage implements OnInit {
         const totalReceived = this.getGroupedTotalReceived(grouped);
         const diff = totalReceived - totalExpected;
         const label = `${grouped.productName} ${grouped.variant}`;
-        if (diff < 0) messages.push(`${label} - ${Math.abs(diff)} units short`);
-        else if (diff > 0) messages.push(`${label} - ${diff} units above`);
+        const unit = grouped.unit || 'pcs';
+        if (diff < 0) messages.push(`${label} - ${Math.abs(diff)} ${unit} short`);
+        else if (diff > 0) messages.push(`${label} - ${diff} ${unit} above`);
       }
 
       for (const item of this.unexpectedItems) {
         const totalReceived = item.totalReceived;
         if (totalReceived > 0) {
-          messages.push(`${item.productName} ${item.variant} - ${totalReceived} unexpected units received`);
+          const unit = item.unit || 'pcs';
+          messages.push(
+            `${item.productName} ${item.variant} - ${totalReceived} unexpected ${unit} received`
+          );
         }
       }
 
       // For Transfer Orders only flag damage that EXCEEDS what was expected
       // in the damaged / semi-damaged supply buckets.
       const expectedDamaged = this.groupedExpectedItems.reduce((s, g) => s + g.expectedDamaged, 0);
-      const expectedSemiDamaged = this.groupedExpectedItems.reduce((s, g) => s + g.expectedSemiDamaged, 0);
+      const expectedSemiDamaged = this.groupedExpectedItems.reduce(
+        (s, g) => s + g.expectedSemiDamaged,
+        0
+      );
       const unexpectedDamaged = Math.max(0, this.totals.damaged - expectedDamaged);
       const unexpectedSemiDamaged = Math.max(0, this.totals.semiDamaged - expectedSemiDamaged);
       if (unexpectedDamaged > 0) messages.push(`${unexpectedDamaged} unexpected damaged units`);
-      if (unexpectedSemiDamaged > 0) messages.push(`${unexpectedSemiDamaged} unexpected semi-damaged units`);
+      if (unexpectedSemiDamaged > 0)
+        messages.push(`${unexpectedSemiDamaged} unexpected semi-damaged units`);
     } else {
       // Purchase Orders: compare each raw item against its expected amount.
-      this.items.forEach((item) => {
+      this.items.forEach(item => {
         const diff = item.totalReceived - item.amount;
         const label = `${item.productName} ${item.variant}`;
-        if (diff < 0) messages.push(`${label} - ${Math.abs(diff)} units short`);
-        else if (diff > 0) messages.push(`${label} - ${diff} units above`);
+        const unit = item.unit || 'pcs';
+        if (diff < 0) messages.push(`${label} - ${Math.abs(diff)} ${unit} short`);
+        else if (diff > 0) messages.push(`${label} - ${diff} ${unit} above`);
       });
       // For Purchase Orders any damaged stock is a discrepancy.
-      if (this.totals.damaged > 0) messages.push(`${this.totals.damaged} units damaged`);
-      if (this.totals.semiDamaged > 0) messages.push(`${this.totals.semiDamaged} units semi-damaged`);
+      if (this.totals.good > 0) {
+        const unit = this.items[0]?.unit || 'pcs';
+        if (this.totals.damaged > 0) messages.push(`${this.totals.damaged} ${unit} damaged`);
+        if (this.totals.semiDamaged > 0)
+          messages.push(`${this.totals.semiDamaged} ${unit} semi-damaged`);
+      } else {
+        if (this.totals.damaged > 0) messages.push(`${this.totals.damaged} units damaged`);
+        if (this.totals.semiDamaged > 0)
+          messages.push(`${this.totals.semiDamaged} units semi-damaged`);
+      }
     }
 
     this.discrepancies = messages;
@@ -582,7 +681,7 @@ export class ReceivingConfirmPage implements OnInit {
         ? (item.supply as SupplyType) || SupplyType.GOOD
         : SupplyType.GOOD;
 
-      const exists = this.items.find((existing) =>
+      const exists = this.items.find(existing =>
         this.isTransferOrder
           ? existing.variationId === item.variationId && existing.supplyType === selectedSupply
           : existing.variationId === item.variationId
@@ -595,7 +694,7 @@ export class ReceivingConfirmPage implements OnInit {
         this.messageService.add({
           severity: 'warn',
           summary: 'Duplicate Item',
-          detail: `${item.productName}${supplyText} is already in the list.`
+          detail: `${item.productName}${supplyText} is already in the list.`,
         });
         return;
       }
@@ -615,7 +714,7 @@ export class ReceivingConfirmPage implements OnInit {
         semiDamaged: 0,
         get totalReceived(): number {
           return this.good + this.damaged + this.semiDamaged;
-        }
+        },
       } as EditableOrderItem);
     });
     this.rebuildGroupedExpectedItems();
@@ -639,13 +738,29 @@ export class ReceivingConfirmPage implements OnInit {
       return;
     }
 
+    const header = this.isPurchaseOrder
+      ? 'Confirm Order Receipt'
+      : this.isTransferOrder
+        ? 'Confirm Transfer Receipt'
+        : 'Confirm Customer Return';
+
+    const message = this.isPurchaseOrder
+      ? 'Confirm receipt of this purchase order? This will finalize the receiving record.'
+      : this.isTransferOrder
+        ? 'Confirm receipt of this transfer order? This will finalize the receiving record.'
+        : 'Confirm receipt of this customer return? This will finalize the receiving record.';
+
+    const acceptLabel = this.isPurchaseOrder
+      ? 'Confirm Order'
+      : this.isTransferOrder
+        ? 'Confirm Transfer'
+        : 'Confirm Return';
+
     this.confirmationService.confirm({
-      header: this.isPurchaseOrder ? 'Confirm Order Receipt' : 'Confirm Transfer Receipt',
-      message: this.isPurchaseOrder
-        ? 'Confirm receipt of this purchase order? This will finalize the receiving record.'
-        : 'Confirm receipt of this transfer order? This will finalize the receiving record.',
+      header,
+      message,
       icon: 'pi pi-check-circle',
-      acceptLabel: this.isPurchaseOrder ? 'Confirm Order' : 'Confirm Transfer',
+      acceptLabel,
       rejectLabel: 'Review Again',
       acceptButtonStyleClass: 'p-button-primary',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
@@ -659,7 +774,7 @@ export class ReceivingConfirmPage implements OnInit {
     }
 
     this.isLoading = true;
-    const payloadItems: ConfirmInventoryOrderItem[] = this.items.map((item) => {
+    const payloadItems: ConfirmInventoryOrderItem[] = this.items.map(item => {
       const base = {
         receivedGood: item.good || null,
         receivedDamaged: item.damaged || null,
@@ -693,20 +808,30 @@ export class ReceivingConfirmPage implements OnInit {
       note: normalizedNote,
       items: payloadItems,
       staff: staffIds,
+      warehouseId: this.isReturnOrder ? this.confirmation.warehouseId : undefined,
     };
 
     const request$ = this.isPurchaseOrder
       ? this.purchaseOrderApi.confirm(this.order.id, basePayload as ConfirmPurchaseOrderRequest)
-      : this.transferOrderApi.confirm(this.order.id, basePayload as ConfirmTransferOrderRequest);
+      : this.isTransferOrder
+        ? this.transferOrderApi.confirm(this.order.id, basePayload as ConfirmTransferOrderRequest)
+        : this.inventoryOrderApi.confirmReturnOrder(this.order.id, basePayload);
+
+    const toastParam = this.isPurchaseOrder
+      ? 'order-confirmed'
+      : this.isTransferOrder
+        ? 'transfer-confirmed'
+        : 'return-confirmed';
 
     request$.subscribe({
       next: () => {
         this.isLoading = false;
-        this.router.navigate(['/receiving'], { queryParams: { toast: this.isPurchaseOrder ? 'order-confirmed' : 'transfer-confirmed' } });
+        this.router.navigate(['/receiving'], { queryParams: { toast: toastParam } });
       },
       error: (err: unknown) => {
         this.isLoading = false;
-        const errorMessage = (err as { error?: { message?: string } })?.error?.message || 'Failed to confirm receipt.';
+        const errorMessage =
+          (err as { error?: { message?: string } })?.error?.message || 'Failed to confirm receipt.';
         this.messageService.add({ severity: 'error', summary: 'Error', detail: errorMessage });
       },
     });
@@ -716,5 +841,3 @@ export class ReceivingConfirmPage implements OnInit {
     this.router.navigate(['/receiving']);
   }
 }
-
-

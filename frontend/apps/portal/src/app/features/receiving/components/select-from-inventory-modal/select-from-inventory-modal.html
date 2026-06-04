@@ -68,8 +68,7 @@
     <table class="inventoryTable">
       <thead>
         <tr class="tableHeader">
-          <th class="checkCol">
-          </th>
+          <th class="checkCol"></th>
           <th class="colProduct">Product</th>
           <th class="colStock">Current Stock</th>
           <th class="colOrder">Needed</th>
@@ -88,7 +87,10 @@
         } @else if (noSourceSelected) {
           <tr>
             <td colspan="6" class="emptyState">
-              <i class="pi pi-info-circle" style="font-size: 1.5rem; color: var(--p-text-muted-color)"></i>
+              <i
+                class="pi pi-info-circle"
+                style="font-size: 1.5rem; color: var(--p-text-muted-color)"
+              ></i>
               <p>Please select a source warehouse first to see available items.</p>
             </td>
           </tr>
@@ -100,7 +102,11 @@
           @for (item of filteredItems; track item.id) {
             <tr class="tableRow" [ngClass]="getRowClass(item.status)">
               <td class="checkCol">
-                <p-checkbox [(ngModel)]="item.selected" [binary]="true" (onChange)="onItemSelect()" />
+                <p-checkbox
+                  [(ngModel)]="item.selected"
+                  [binary]="true"
+                  (onChange)="onItemSelect()"
+                />
               </td>
               <td class="colProduct">
                 <p class="itemName">{{ item.productName }}</p>
@@ -111,10 +117,14 @@
               <td class="colOrder">
                 @if (item.orderAmount) {
                   <span
-                    [class.orderAmountCritical]="item.status === InventoryStatus.CRITICAL || item.status === InventoryStatus.NEEDS_FULFILLMENT || item.status === InventoryStatus.OUT_OF_STOCK"
+                    [class.orderAmountCritical]="
+                      item.status === InventoryStatus.CRITICAL ||
+                      item.status === InventoryStatus.NEEDS_FULFILLMENT ||
+                      item.status === InventoryStatus.OUT_OF_STOCK
+                    "
                     [class.orderAmountLow]="item.status === InventoryStatus.LOW_STOCK"
                   >
-                    {{ item.orderAmount }} units
+                    {{ item.orderAmount }} {{ item.unit }}
                   </span>
                 } @else {
                   <span class="noAmount">–</span>
@@ -133,23 +143,8 @@
     </table>
   </div>
 
-  @if (!loading && hasMore) {
-    <div class="loadMoreRow">
-      <p-button
-        label="Load More"
-        severity="secondary"
-        [outlined]="true"
-        (onClick)="loadNextPage()"
-        [loading]="isLoadingMore"
-        [disabled]="isLoadingMore"
-      />
-    </div>
-  }
-
   @if (isLoadingMore) {
-    <div class="loadMoreHint" aria-live="polite">
-      Loading more items...
-    </div>
+    <div class="loadMoreHint" aria-live="polite">Loading more items...</div>
   }
 
   <!-- Footer -->

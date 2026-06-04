@@ -1,10 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {
-  CreateEventRequest,
-  UpdateEventRequest,
-  PageRequest,
-} from '@pentacore/validators';
+import { CreateEventRequest, UpdateEventRequest, PageRequest } from '@pentacore/validators';
 import { Meta, PromotionStatus, Coupon } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
@@ -41,14 +37,17 @@ export class EventsApiService {
     const httpParams = createParams(params);
     return this.http
       .get<EventPageResponse>(this.base, { params: httpParams })
-      .pipe(map((res) => ({ events: res.data, meta: res.meta })));
+      .pipe(map(res => ({ events: res.data, meta: res.meta })));
   }
 
-  getByStatus(status: PromotionStatus, params?: PageRequest): Observable<{ events: EventRecord[]; meta: Meta }> {
+  getByStatus(
+    status: PromotionStatus,
+    params?: PageRequest
+  ): Observable<{ events: EventRecord[]; meta: Meta }> {
     const httpParams = createParams(params);
     return this.http
       .get<EventPageResponse>(`${this.base}/status/${status}`, { params: httpParams })
-      .pipe(map((res) => ({ events: res.data, meta: res.meta })));
+      .pipe(map(res => ({ events: res.data, meta: res.meta })));
   }
 
   get(id: string): Observable<EventRecord> {

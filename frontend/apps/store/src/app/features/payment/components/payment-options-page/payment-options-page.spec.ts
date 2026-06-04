@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { PaymentOptionsPage } from './payment-options-page';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -10,7 +11,7 @@ describe('PaymentOptionsPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PaymentOptionsPage],
-      providers: [MessageService, ConfirmationService],
+      providers: [MessageService, ConfirmationService, provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PaymentOptionsPage);

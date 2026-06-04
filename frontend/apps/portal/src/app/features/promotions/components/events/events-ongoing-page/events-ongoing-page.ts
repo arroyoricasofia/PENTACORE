@@ -55,12 +55,12 @@ export class EventsOngoingPage implements OnInit {
     this.loading = true;
     this.apiError = null;
     this.eventApi.getByStatus(PromotionStatus.ACTIVE).subscribe({
-      next: (res) => {
+      next: res => {
         this.events = res.events;
         this.loading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Error loading events', err);
         this.loading = false;
         this.apiError = 'Unable to retrieve ongoing events. Please try again later.';
@@ -167,7 +167,7 @@ export class EventsOngoingPage implements OnInit {
             });
             this.cdr.detectChanges();
           },
-          error: (err) => {
+          error: err => {
             console.error('Error deleting event', err);
             this.messageService.add({
               severity: 'error',
@@ -175,7 +175,7 @@ export class EventsOngoingPage implements OnInit {
               detail: 'Unable to delete event. Please try again.',
               life: 4000,
             });
-          }
+          },
         });
       },
     });

@@ -16,27 +16,19 @@ export class AddressApiService {
 
   getCountries(): Observable<Country[]> {
     if (!this.countriesCache$) {
-      this.countriesCache$ = this.http
-        .get<Country[]>('address/countries')
-        .pipe(shareReplay(1));
+      this.countriesCache$ = this.http.get<Country[]>('address/countries').pipe(shareReplay(1));
     }
     return this.countriesCache$;
   }
 
   getProvinces(): Observable<Psgc[]> {
     if (!this.provincesCache$) {
-      this.provincesCache$ = this.http
-        .get<Psgc[]>('address/provinces')
-        .pipe(
-          shareReplay(1)
-        );
+      this.provincesCache$ = this.http.get<Psgc[]>('address/provinces').pipe(shareReplay(1));
     }
     return this.provincesCache$;
   }
 
-  getCitiesMunicipalities(
-    provinceCode?: string
-  ): Observable<PsgcCityMunicipality[]> {
+  getCitiesMunicipalities(provinceCode?: string): Observable<PsgcCityMunicipality[]> {
     if (!provinceCode) {
       if (!this.allCitiesCache$) {
         this.allCitiesCache$ = this.http

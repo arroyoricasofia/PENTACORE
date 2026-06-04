@@ -13,13 +13,13 @@
     <ng-template pTemplate="end">
       @if (this.auth.isLoggedIn()) {
         <div class="right-links-desktop">
-          <a
-            routerLink="/account/user"
-            class="user-name"
-            aria-label="Go to your profile"
-          >
-            {{ this.auth.fullName() }}
-          </a>
+          @if (this.auth.hasShoppingAccess()) {
+            <a routerLink="/account/user" class="user-name" aria-label="Go to your profile">
+              {{ this.auth.fullName() }}
+            </a>
+          } @else {
+            <span class="user-name-text">{{ this.auth.fullName() }}</span>
+          }
         </div>
       }
     </ng-template>
@@ -34,11 +34,13 @@
         class="mobile-nav-item"
         (click)="onMobileItemClick(item, $event)"
       >
-        @if (item.icon) { <i [class]="item.icon"></i> }
+        @if (item.icon) {
+          <i [class]="item.icon"></i>
+        }
         <span>{{ item.label }}</span>
       </a>
     }
-    @if (this.auth.isLoggedIn()) {
+    @if (this.auth.isLoggedIn() && this.auth.hasShoppingAccess()) {
       <a
         routerLink="/account/user"
         class="mobile-nav-item profile-link"
@@ -52,7 +54,14 @@
 </p-drawer>
 
 @if (displayContact) {
-  <div class="custom-contact-backdrop" role="button" tabindex="0" (click)="displayContact = false" (keydown.enter)="displayContact = false" (keydown.space)="displayContact = false"></div>
+  <div
+    class="custom-contact-backdrop"
+    role="button"
+    tabindex="0"
+    (click)="displayContact = false"
+    (keydown.enter)="displayContact = false"
+    (keydown.space)="displayContact = false"
+  ></div>
 }
 
 <p-dialog
@@ -65,11 +74,13 @@
   styleClass="custom-contact-dialog"
 >
   <div class="contact-content">
-    @if (auth.isLoggedIn()) {
-    <div class="contact-item">
-      <div class="icon-circle blue-bg"><i class="pi pi-comments"></i></div>
-      <button type="button" class="action-link" (click)="onChatWithUsClick()">Chat with us</button>
-    </div>
+    @if (auth.isLoggedIn() && auth.hasShoppingAccess()) {
+      <div class="contact-item">
+        <div class="icon-circle blue-bg"><i class="pi pi-comments"></i></div>
+        <button type="button" class="action-link" (click)="onChatWithUsClick()">
+          Chat with us
+        </button>
+      </div>
     }
 
     <!-- <div class="contact-item">

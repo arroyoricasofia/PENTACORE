@@ -8,9 +8,8 @@ describe('ExpenseFilterModal', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ExpenseFilterModal]
-    })
-    .compileComponents();
+      imports: [ExpenseFilterModal],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(ExpenseFilterModal);
     component = fixture.componentInstance;

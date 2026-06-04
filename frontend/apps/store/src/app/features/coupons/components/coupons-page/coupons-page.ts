@@ -24,7 +24,7 @@ export class CouponsPage implements OnInit {
 
   activeCoupons: CustomerCouponWithDetails[] = [];
   availableCoupons: CustomerCouponWithDetails[] = [];
-  
+
   isLoading = false;
   error: string | null = null;
 
@@ -38,12 +38,12 @@ export class CouponsPage implements OnInit {
     this.error = null;
 
     this.couponsApi.getActiveCoupons().subscribe({
-      next: (coupons) => {
+      next: coupons => {
         this.activeCoupons = coupons;
         this.checkLoadingComplete();
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         this.error = 'Failed to load active coupons.';
         this.isLoading = false;
         this.messageService.add({
@@ -52,16 +52,16 @@ export class CouponsPage implements OnInit {
           detail: err.error?.message || 'Unable to load your active coupons right now.',
         });
         this.cdr.detectChanges();
-      }
+      },
     });
 
     this.couponsApi.getAvailableCoupons().subscribe({
-      next: (coupons) => {
+      next: coupons => {
         this.availableCoupons = coupons;
         this.checkLoadingComplete();
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         this.error = 'Failed to load available coupons.';
         this.isLoading = false;
         this.messageService.add({
@@ -70,7 +70,7 @@ export class CouponsPage implements OnInit {
           detail: err.error?.message || 'Unable to load the available coupons right now.',
         });
         this.cdr.detectChanges();
-      }
+      },
     });
   }
 
@@ -86,7 +86,7 @@ export class CouponsPage implements OnInit {
         this.messageService.add({
           severity: 'success',
           summary: 'Coupon Claimed',
-          detail: 'Coupon claimed successfully!'
+          detail: 'Coupon claimed successfully!',
         });
         this.loadCoupons();
       },
@@ -94,9 +94,9 @@ export class CouponsPage implements OnInit {
         this.messageService.add({
           severity: 'error',
           summary: 'Claim Failed',
-          detail: 'Failed to claim coupon. It might already be claimed or expired.'
+          detail: 'Failed to claim coupon. It might already be claimed or expired.',
         });
-      }
+      },
     });
   }
 
@@ -113,7 +113,7 @@ export class CouponsPage implements OnInit {
           this.messageService.add({
             severity: 'info',
             summary: 'Copied',
-            detail: `Coupon code ${code} copied to clipboard!`
+            detail: `Coupon code ${code} copied to clipboard!`,
           });
         } else {
           this.messageService.add({
@@ -131,18 +131,24 @@ export class CouponsPage implements OnInit {
     this.messageService.add({
       severity: 'info',
       summary: 'Action',
-      detail: msg
+      detail: msg,
     });
   }
 
   getApplicabilityText(coupon: CustomerCouponWithDetails): string {
     if (coupon.products && coupon.products.length > 0) {
-      const names = coupon.products.slice(0, 2).map(p => p.name).join(', ');
+      const names = coupon.products
+        .slice(0, 2)
+        .map(p => p.name)
+        .join(', ');
       const more = coupon.products.length > 2 ? ` & ${coupon.products.length - 2} more` : '';
       return `Applicable to: ${names}${more}`;
     }
     if (coupon.categories && coupon.categories.length > 0) {
-      const names = coupon.categories.slice(0, 2).map(c => c.name).join(', ');
+      const names = coupon.categories
+        .slice(0, 2)
+        .map(c => c.name)
+        .join(', ');
       const more = coupon.categories.length > 2 ? ` & ${coupon.categories.length - 2} more` : '';
       return `Applicable to: ${names}${more}`;
     }

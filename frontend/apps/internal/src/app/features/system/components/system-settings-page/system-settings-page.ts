@@ -47,7 +47,7 @@ export class SystemSettingsPage implements OnInit {
 
   resetSystem() {
     const confirmReset = confirm(
-      'Are you sure you want to reset the system? This action cannot be undone.',
+      'Are you sure you want to reset the system? This action cannot be undone.'
     );
     if (confirmReset) {
       this.shopConfigForm.reset();

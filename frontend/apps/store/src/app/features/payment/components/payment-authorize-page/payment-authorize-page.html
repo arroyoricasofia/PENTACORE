@@ -1,0 +1,69 @@
+<div class="auth-page">
+  <!-- ── Success state ─────────────────────────────────────────────── -->
+  @if (isSuccess()) {
+    <div class="success-panel">
+      <div class="success-icon">
+        <i class="pi pi-check-circle"></i>
+      </div>
+      <h1 class="success-title">Authorization Complete</h1>
+      <p class="success-body">
+        <strong>{{ method()?.displayName }}</strong> has been linked successfully and is now active
+        on your account.
+      </p>
+      <button class="btn-primary" (click)="goToPaymentMethods()" id="btn-back-to-methods">
+        <i class="pi pi-arrow-left"></i> Back to Payment Methods
+      </button>
+    </div>
+  }
+
+  <!-- ── OTP entry form ─────────────────────────────────────────────── -->
+  @if (!isSuccess()) {
+    <div class="auth-card">
+      <a routerLink="/account/payment" class="back-link"> <i class="pi pi-arrow-left"></i> Back </a>
+
+      <div class="auth-icon">
+        <i class="pi pi-key"></i>
+      </div>
+
+      <h1 class="auth-title">Authorize Your Account</h1>
+      <p class="auth-subtitle">
+        Enter the one-time password (OTP) sent to your registered bank account to complete the
+        authorization.
+      </p>
+
+      <div class="otp-field">
+        <label for="otp-input" class="otp-label">One-Time Password</label>
+        <input
+          id="otp-input"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="8"
+          class="otp-input"
+          placeholder="Enter OTP"
+          [value]="authCode()"
+          (input)="updateAuthCode($any($event.target).value)"
+          (keyup.enter)="submit()"
+        />
+      </div>
+
+      <button
+        class="btn-primary"
+        [disabled]="isCodeInvalid() || isSubmitting()"
+        (click)="submit()"
+        id="btn-submit-otp"
+      >
+        @if (isSubmitting()) {
+          <i class="pi pi-spin pi-spinner"></i> Verifying…
+        } @else {
+          <i class="pi pi-shield"></i> Verify OTP
+        }
+      </button>
+
+      <p class="otp-hint">
+        Didn't receive an OTP? Please check your registered email or mobile number, or
+        <strong>try again</strong> from the Payment Methods page.
+      </p>
+    </div>
+  }
+</div>

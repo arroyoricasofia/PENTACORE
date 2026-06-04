@@ -11,6 +11,7 @@ $md: 768px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   border: 1px solid var(--p-grey-100);
   border-radius: var(--p-border-radius-sm);
   padding: 0.5rem;
@@ -26,9 +27,11 @@ $md: 768px;
 
   .searchContainer {
     flex: 1;
+    max-width: 60rem;
     min-width: 0;
 
     @media (max-width: $md) {
+      max-width: none;
       width: 100%;
     }
 
@@ -158,7 +161,8 @@ $md: 768px;
 }
 
 /* Loading & Empty States (Retained but styled to match) */
-.loading-state, .empty-state {
+.loading-state,
+.empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -168,7 +172,7 @@ $md: 768px;
   border: 1px solid var(--p-grey-100);
   border-radius: 8px;
   color: var(--p-grey-500);
-  
+
   i {
     font-size: 2rem;
   }

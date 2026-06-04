@@ -25,7 +25,12 @@
         </p-inputgroup>
       </div>
       <div class="accountsFilters">
-        <p-button icon="pi pi-filter" severity="contrast" label="Filter" (onClick)="onOpenFilter()" />
+        <p-button
+          icon="pi pi-filter"
+          severity="contrast"
+          label="Filter"
+          (onClick)="onOpenFilter()"
+        />
         @if (authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
           <p-button
             label="Add New Employees"
@@ -76,21 +81,26 @@
         <ng-template #body let-employee>
           <tr>
             <td>
-              {{ (employee.firstName || employee.lastName)
+              {{
+                employee.firstName || employee.lastName
                   ? (employee.firstName + ' ' + (employee.lastName || '')).trim()
-                  : '—' }}
+                  : '—'
+              }}
             </td>
             <td>{{ employee.email }}</td>
             <td>{{ (employee.roles && employee.roles[0]?.roleName) || 'N/A' }}</td>
             <td style="text-align: center">
               @if (employee.isActive !== undefined) {
-                <p-tag [value]="employee.isActive ? 'Active' : 'Deactivated'" [style]="getStatusStyle(employee.isActive)"></p-tag>
+                <p-tag
+                  [value]="employee.isActive ? 'Active' : 'Deactivated'"
+                  [style]="getStatusStyle(employee.isActive)"
+                ></p-tag>
               } @else {
                 <p-tag value="N/A" severity="secondary"></p-tag>
               }
             </td>
-            <td>{{ (employee.createdAt | date:'yyyy-MM-dd') || 'N/A' }}</td>
-            <td>{{ (employee.lastLoginAt | date:'yyyy-MM-dd HH:mm') || 'N/A' }}</td>
+            <td>{{ (employee.createdAt | date: 'yyyy-MM-dd') || 'N/A' }}</td>
+            <td>{{ (employee.lastLoginAt | date: 'yyyy-MM-dd HH:mm') || 'N/A' }}</td>
             @if (authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
               <td class="action-col">
                 <p-button
@@ -110,10 +120,21 @@
     </div>
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view employee accounts.</p>
+  <div
+    class="empty-state"
+    style="
+      padding: 3rem;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view employee accounts.</p>
   </div>
 }
 
@@ -129,5 +150,3 @@
   [(visible)]="showFilterDialog"
   (filterApplied)="onFilterApplied($event)"
 />
-
-

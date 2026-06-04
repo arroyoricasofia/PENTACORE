@@ -1,118 +1,694 @@
-.releasingDetailsPage { min-height: 100vh; transition: opacity 0.2s ease-in-out; padding-bottom: 5rem; }
-.releasingDetailsPage.contentLoading { opacity: 0.6; pointer-events: none; cursor: wait; filter: grayscale(20%); }
+// ── Page Shell ───────────────────────────────────────────────────────────────
+.releasingDetailsPage {
+  min-height: 100vh;
+  transition: opacity 0.2s ease-in-out;
+  padding-bottom: 5rem;
+}
+.releasingDetailsPage.contentLoading {
+  opacity: 0.6;
+  pointer-events: none;
+  cursor: wait;
+  filter: grayscale(20%);
+}
 
-.releasingDetailsPage, .section, .historyCard, .historyItem, .releasingCard, .releasingItemInfo, .confirmationItems, .addImageContent, .loadingState { display: flex; flex-direction: column; }
+// ── Display Roles ────────────────────────────────────────────────────────────
+.releasingDetailsPage,
+.section,
+.historyCard,
+.historyItem,
+.releasingCard,
+.releasingItemInfo,
+.confirmationItems,
+.addImageContent,
+.loadingState {
+  display: flex;
+  flex-direction: column;
+}
 
-.header, .sectionHeaderRow, .sectionTitleGroup, .orderInfoActions, .detailItem, .historyHeader, .releasingActions, .warehouseItem, .releasingQty, .confirmationRow, .warningBanner, .formFooter { display: flex; align-items: center; }
-.releasingCardTop { display: flex; flex-direction: row; align-items: flex-start; gap: 0.6rem; }
+.header,
+.sectionHeaderRow,
+.sectionTitleGroup,
+.customerNameRow,
+.orderInfoActions,
+.detailItem,
+.historyHeader,
+.releasingActions,
+.warehouseItem,
+.releasingQty,
+.confirmationRow,
+.warningBanner,
+.formFooter,
+.queueActionsGroup {
+  display: flex;
+  align-items: center;
+}
 
-.section, .historyCard, .itemsReleasedBox, .releasingCard, .historyPhotoWrapper { border: 1px solid var(--p-grey-100); }
-.section, .historyCard, .receiptBtn :deep(.p-splitbutton-defaultbutton), .receiptBtn :deep(.p-splitbutton-menubutton) { background: var(--p-white-50); }
-.historyCard, .itemsReleasedBox, .receiptBtn :deep(.p-splitbutton-defaultbutton), .receiptBtn :deep(.p-splitbutton-menubutton), .removeBtn :deep(.p-button), .addQueueBtn :deep(.p-button) { border-radius: var(--p-border-radius-sm); }
-.releasingCard, .uploadedThumb, .addImageBox, .warningBanner { border-radius: 8px; }
-.submittedImageThumb, .warehouseSelect :deep(.p-select), .historyPhotoWrapper { border-radius: 6px; }
+.releasingCardTop {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
 
-.header, .sectionHeaderRow, .historyHeader { gap: var(--p-margin-lg); }
-.historyCard, .historyPhotosGrid, .submittedImages, .releasingActions, .releasingQty, .confirmationSection, .uploadedImagesRow { gap: 0.5rem; }
+// ── Borders & Backgrounds ────────────────────────────────────────────────────
+.section,
+.historyCard,
+.itemsReleasedBox,
+.releasingCard,
+.historyPhotoWrapper {
+  border: 1px solid var(--p-grey-100);
+}
+.section,
+.historyCard,
+.receiptBtn :deep(.p-splitbutton-defaultbutton),
+.receiptBtn :deep(.p-splitbutton-menubutton) {
+  background: var(--p-white-50);
+}
+.historyCard,
+.itemsReleasedBox,
+.receiptBtn :deep(.p-splitbutton-defaultbutton),
+.receiptBtn :deep(.p-splitbutton-menubutton),
+.removeBtn :deep(.p-button),
+.addQueueBtn :deep(.p-button) {
+  border-radius: var(--p-border-radius-sm);
+}
+.releasingCard,
+.uploadedThumb,
+.addImageBox,
+.warningBanner {
+  border-radius: 8px;
+}
+.submittedImageThumb,
+.warehouseSelect :deep(.p-select),
+.historyPhotoWrapper {
+  border-radius: 6px;
+}
 
-.historyItemName, .releasingItemName, .confirmationRow, .confirmationQty { font-size: 0.875rem; }
-.orderNumber, .releaseDate, .releasedBy, .historyItemDetail, .warehouseItem i, .releaseQtyLabel, .ofUnits { font-size: 0.8rem; }
-.releasingItemVariant, .releasingItemDetail, .releasingItemStock { font-size: 0.78rem; }
-.removeBtn :deep(.p-button), .addQueueBtn :deep(.p-button), .warehouseSelect :deep(.p-select), .warehouseItem, .warningBanner { font-size: 0.85rem; }
+// ── Gaps ─────────────────────────────────────────────────────────────────────
+.header,
+.sectionHeaderRow,
+.historyHeader {
+  gap: var(--p-margin-lg);
+}
+.historyCard,
+.historyPhotosGrid,
+.submittedImages,
+.releasingActions,
+.releasingQty,
+.confirmationSection,
+.uploadedImagesRow {
+  gap: 0.5rem;
+}
 
-.sectionTitle, .customerName, .releaseId, .historyItemName, .detailLabel { color: var(--p-black-50); font-weight: 600; }
-.customerName { font-weight: 700; font-size: 1.2rem; }
-.sectionTitle, .historyItemName { margin: 0; }
-.sectionTitle { font-size: 1.125rem; }
+// ── Typography ───────────────────────────────────────────────────────────────
+.historyItemName,
+.releasingItemName,
+.confirmationRow,
+.confirmationQty {
+  font-size: 0.875rem;
+}
+.orderNumber,
+.releaseDate,
+.releasedBy,
+.historyItemDetail,
+.warehouseItem i,
+.releaseQtyLabel,
+.ofUnits {
+  font-size: 0.8rem;
+}
+.releasingItemVariant,
+.releasingItemDetail,
+.releasingItemStock {
+  font-size: 0.78rem;
+}
+.removeBtn :deep(.p-button),
+.addQueueBtn :deep(.p-button),
+.warehouseSelect :deep(.p-select),
+.warehouseItem,
+.warningBanner {
+  font-size: 0.85rem;
+}
 
-.orderNumber, .historyItemDetail, .releaseQtyLabel, .ofUnits { color: var(--p-grey-600); }
-.detailValue, .releasedBy span, .itemsReleasedLabel, .submittedImagesLabel { color: var(--p-grey-700); }
-.releasingItemVariant, .releasingItemDetail, .historyPhotosLabel { color: #6b7280; margin: 0; }
-.totalQty, .confirmationQty { color: #2563eb; }
+.sectionTitle,
+.customerName,
+.releaseId,
+.historyItemName,
+.detailLabel {
+  color: var(--p-black-50);
+  font-weight: 600;
+}
+.customerName {
+  font-weight: 700;
+  font-size: 1.15rem;
+  margin: 0;
+}
+.sectionTitle {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.historyItemName {
+  margin: 0;
+}
 
-.header { margin: var(--p-margin-lg); }
-.header p { font-size: 1.375rem; font-weight: 600; margin-bottom: var(--p-margin-sm); color: var(--p-black-50); }
+.orderNumber,
+.historyItemDetail,
+.releaseQtyLabel,
+.ofUnits {
+  color: var(--p-grey-600);
+}
+.detailValue,
+.releasedBy span,
+.itemsReleasedLabel,
+.submittedImagesLabel {
+  color: var(--p-grey-700);
+}
+.releasingItemVariant,
+.releasingItemDetail,
+.historyPhotosLabel {
+  color: #6b7280;
+  margin: 0;
+}
+.totalQty,
+.confirmationQty {
+  color: #2563eb;
+}
 
-.removeBtn :deep(.p-button) { background-color: var(--p-red-200) !important; border-color: var(--p-red-200) !important; }
-.removeBtn :deep(.p-button):hover { background-color: var(--p-red-300) !important; }
+// ── Page Header ──────────────────────────────────────────────────────────────
+.header {
+  margin: 0.75rem 1rem;
+}
+.header p {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--p-black-50);
+}
 
-.section { border-radius: var(--p-border-radius-md); padding: var(--p-padding-xl); gap: var(--p-margin-lg); margin-bottom: var(--p-margin-lg); }
-@media (max-width: 640px) { .sectionHeaderRow, .historyHeader { flex-direction: column; align-items: flex-start; } .historyActions { margin-left: 0; } }
+// ── Action Buttons ───────────────────────────────────────────────────────────
+.removeBtn :deep(.p-button) {
+  background-color: var(--p-red-200) !important;
+  border-color: var(--p-red-200) !important;
+}
+.removeBtn :deep(.p-button):hover {
+  background-color: var(--p-red-300) !important;
+}
 
-.receiptBtn :deep(.p-splitbutton-defaultbutton), .receiptBtn :deep(.p-splitbutton-menubutton) { border-color: var(--p-grey-100); color: var(--p-grey-700); font-size: 0.82rem; }
-.receiptBtn :deep(.p-splitbutton-defaultbutton):hover, .receiptBtn :deep(.p-splitbutton-menubutton):hover { background: var(--p-grey-50); }
+.receiptBtn :deep(.p-splitbutton-defaultbutton),
+.receiptBtn :deep(.p-splitbutton-menubutton) {
+  border-color: var(--p-grey-100);
+  color: var(--p-grey-700);
+  font-size: 0.82rem;
+}
+.receiptBtn :deep(.p-splitbutton-defaultbutton):hover,
+.receiptBtn :deep(.p-splitbutton-menubutton):hover {
+  background: var(--p-grey-50);
+}
 
-.addQueueBtn :deep(.p-button) { background-color: var(--p-yellow-200) !important; border-color: var(--p-yellow-200) !important; color: var(--p-black-50) !important; font-weight: 600; }
-.addQueueBtn :deep(.p-button):hover { background-color: var(--p-yellow-100) !important; }
+.addQueueBtn :deep(.p-button) {
+  background-color: var(--p-yellow-200) !important;
+  border-color: var(--p-yellow-200) !important;
+  color: var(--p-black-50) !important;
+  font-weight: 600;
+}
+.addQueueBtn :deep(.p-button):hover {
+  background-color: var(--p-yellow-100) !important;
+}
 
-.customerBlock { margin-top: var(--p-margin-xs); }
-.customerName { margin: 0 0 var(--p-margin-xs); }
-.orderNumber { margin: 0 0 var(--p-margin-xl); }
-.orderDetailsGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 2rem; }
-.detailItem { gap: 0.35rem; }
-.detailLabel { white-space: nowrap; }
+// ── Section ──────────────────────────────────────────────────────────────────
+.section {
+  border-radius: var(--p-border-radius-md);
+  padding: 1rem 1.25rem;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.sectionTitleGroup {
+  gap: 0.75rem;
+}
 
-.historyCard { padding: 0.875rem var(--p-padding-xl); }
-.historyActions { margin-left: auto; }
-.historyHeader { width: 100%; }
+@media (max-width: 640px) {
+  .sectionHeaderRow,
+  .historyHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .historyActions {
+    margin-left: 0;
+  }
+}
 
-.releasedBy { margin: 0; }
-.releasedBy span { font-weight: 500; }
-.itemsReleasedLabel, .submittedImagesLabel { margin: var(--p-margin-xs) 0; }
+// ── Order Info ───────────────────────────────────────────────────────────────
+.customerNameRow {
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.25rem;
+}
+.queueActionsGroup {
+  gap: 0.5rem;
+}
+.customerBlock {
+  margin-top: 0.25rem;
+}
+.orderNumber {
+  margin: 0 0 0.5rem;
+}
+.orderDetailsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 1.5rem;
+}
+.detailItem {
+  gap: 0.2rem;
+}
+.detailLabel {
+  white-space: nowrap;
+}
 
-.itemsReleasedBox { padding: var(--p-padding-lg) var(--p-padding-xl); background: var(--p-grey-50); }
+// ── History Card ─────────────────────────────────────────────────────────────
+.historyCard {
+  padding: 0.75rem 1rem;
+}
+.historyActions {
+  margin-left: auto;
+}
+.historyHeader {
+  width: 100%;
+}
+.releasedBy {
+  margin: 0;
+}
+.releasedBy span {
+  font-weight: 500;
+}
+.itemsReleasedLabel,
+.submittedImagesLabel {
+  margin: 0.25rem 0;
+}
+.historyPhotosToggleRow {
+  margin-top: 0.375rem;
+}
+.itemsReleasedBox {
+  padding: 0.625rem 1rem;
+  background: var(--p-grey-50);
+}
 
-.submittedImages, .uploadedImagesRow { flex-wrap: wrap; }
-.submittedImageThumb { width: 64px; height: 64px; background: var(--p-grey-100); overflow: hidden; border: 1px solid #d1d5db; }
-.submittedImageThumb img, .uploadedThumb img { width: 100%; height: 100%; object-fit: cover; }
+// ── Warehouse Label ──────────────────────────────────────────────────────────
+.warehouseLabelDisplay {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #6b7280;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fafafa;
+}
 
-.warehouseSelect :deep(.p-select) { border-color: #d1d5db; min-width: 150px; }
+// ── Releasing Grid ───────────────────────────────────────────────────────────
+.submittedImages,
+.uploadedImagesRow {
+  flex-wrap: wrap;
+}
+.submittedImageThumb {
+  width: 64px;
+  height: 64px;
+  background: var(--p-grey-100);
+  overflow: hidden;
+  border: 1px solid #d1d5db;
+}
+.submittedImageThumb img,
+.uploadedThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.warehouseSelect :deep(.p-select) {
+  border-color: #d1d5db;
+  min-width: 150px;
+}
 
-.releasingGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
-.releasingCard { padding: 0.875rem 1rem; gap: 0.75rem; transition: border-color 0.15s, background 0.15s; }
-.releasingCard.selected { border-color: #93c5fd; background-color: #eff6ff; }
-.releasingItemName { color: #111827; }
-.releasingItemSku { font-size: 0.75rem; color: #9ca3af; font-family: 'Courier New', monospace; margin: 0; }
-.releasingItemStock { font-weight: 600; color: #374151; margin: 0; }
-.releasingItemStock.fullyReleased { color: #10b981; }
-.releasingQty { margin-left: auto; justify-content: flex-end; }
-.releaseQtyLabel, .ofUnits { white-space: nowrap; }
-:deep(.qtyInput) { width: 70px !important; text-align: center; }
+.releasingGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.625rem;
+}
+.releasingCard {
+  padding: 0.625rem 0.875rem;
+  gap: 0.5rem;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.releasingCard.selected {
+  border-color: #93c5fd;
+  background-color: #eff6ff;
+}
+.releasingItemName {
+  color: #111827;
+}
+.releasingItemSku {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-family: 'Courier New', monospace;
+  margin: 0;
+}
+.releasingItemStock {
+  font-weight: 600;
+  color: #374151;
+  margin: 0;
+}
+.releasingItemStock.fullyReleased {
+  color: #10b981;
+}
+.releasingItemInfo {
+  width: 100%;
+}
+.releasingQty {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.releaseQtyLabel,
+.ofUnits {
+  white-space: nowrap;
+}
+:deep(.qtyInput) {
+  width: 70px !important;
+  text-align: center;
+}
 
-.confirmationItems { gap: 0; border-bottom: 1px solid var(--p-grey-100); padding-bottom: 0.5rem; margin-bottom: 0.5rem; }
-.confirmationRow { justify-content: space-between; padding: 0.35rem 0; }
-.confirmationRow.totalRow { border-top: 1px solid var(--p-grey-100); margin-top: 0.25rem; padding-top: 0.5rem; }
-.confirmationLabel { color: #374151; }
-.confirmationQty { font-weight: 600; }
-.totalLabel { font-weight: 700; color: #111827; }
-.totalQty { font-weight: 700; }
+// ── Confirmation ─────────────────────────────────────────────────────────────
+.confirmationItems {
+  gap: 0;
+  border-bottom: 1px solid var(--p-grey-100);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.confirmationRow {
+  justify-content: space-between;
+  padding: 0.3rem 0;
+}
+.confirmationRow.totalRow {
+  border-top: 1px solid var(--p-grey-100);
+  margin-top: 0.25rem;
+  padding-top: 0.4rem;
+}
+.confirmationLabel {
+  color: #374151;
+}
+.confirmationQty {
+  font-weight: 600;
+}
+.totalLabel {
+  font-weight: 700;
+  color: #111827;
+}
+.totalQty {
+  font-weight: 700;
+}
 
-.releaseImagesLabel { color: #374151; margin: 0.25rem 0 0.4rem; font-weight: 600; font-size: 0.82rem; }
-.uploadedImagesRow { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; }
-.uploadedThumb { width: 90px; height: 90px; background: var(--p-grey-100); position: relative; overflow: hidden; border: 1px solid #d1d5db; }
-.uploadedThumb .removeImgBtn { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 10px; }
-.uploadedThumb .removeImgBtn:hover { background: rgba(220,38,38,.8); }
+.checkerSelectionSection {
+  margin-top: 1rem;
+}
+.checkerSelectionLabel {
+  font-weight: 500;
+  margin: 0 0 0.4rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+}
 
-.addImageBox { width: 90px; height: 90px; border: 2px dashed #d1d5db; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #9ca3af; transition: border-color .15s; }
-.addImageBox:hover { border-color: #6b7280; color: #6b7280; }
-.addImageBox.disabled { opacity: .5; cursor: not-allowed; background: #f9fafb; pointer-events: none; }
+// ── Release Images ───────────────────────────────────────────────────────────
+.releaseImagesLabel {
+  color: #374151;
+  margin: 0.25rem 0 0.4rem;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+.uploadedImagesRow {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
 
-.addImageContent { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; }
-.addImageContent i { font-size: 1.5rem; }
-.addImageContent span { font-size: 0.7rem; font-weight: 500; }
+.uploadedThumb {
+  width: 80px;
+  height: 80px;
+  background: var(--p-grey-100);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #d1d5db;
 
-.warningBanner { gap: 0.6rem; background-color: #fefce8; border: 1px solid #fde047; padding: 0.75rem 1rem; color: #713f12; }
-.warningIcon { color: #ca8a04; font-size: 1rem; flex-shrink: 0; }
+  .removeImgBtn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.5);
+    color: #fff;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 10px;
+    &:hover {
+      background: rgba(220, 38, 38, 0.8);
+    }
+  }
+}
 
-.formFooter { justify-content: flex-end; gap: 0.75rem; background: #fff; padding: 0.875rem 1.5rem; position: fixed; bottom: 0; right: 0; left: 210px; border-top: 1px solid var(--p-grey-100); z-index: 100; box-shadow: 0 -4px 6px -1px rgba(0,0,0,.1); }
+.addImageBox {
+  width: 80px;
+  height: 80px;
+  border: 2px dashed #d1d5db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #9ca3af;
+  transition: border-color 0.15s;
+  &:hover {
+    border-color: #6b7280;
+    color: #6b7280;
+  }
+  &.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #f9fafb;
+    pointer-events: none;
+  }
+}
 
-.loadingState { justify-content: center; padding: 5rem; color: #64748b; gap: 1rem; }
-.loadingState i { font-size: 2rem; }
-.loadingState p { font-weight: 500; margin: 0; }
+.addImageContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  i {
+    font-size: 1.25rem;
+  }
+  span {
+    font-size: 0.7rem;
+    font-weight: 500;
+  }
+}
 
-.historyPhotosSection { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px dashed var(--p-grey-100); }
-.historyPhotosLabel { font-weight: 600; text-transform: uppercase; letter-spacing: 0.025em; margin-bottom: 0.5rem; }
-.historyPhotosGrid { flex-wrap: wrap; }
-.historyPhotoWrapper { width: 70px; height: 70px; background: #f9fafb; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.historyPhotoWrapper ::ng-deep .historyPhoto { width: 70px !important; height: 70px !important; object-fit: cover !important; transition: transform .2s ease; }
-.historyPhotoWrapper ::ng-deep .historyPhoto:hover { transform: scale(1.05); }
+// ── Warning & Footer ─────────────────────────────────────────────────────────
+.warningBanner {
+  gap: 0.6rem;
+  background-color: #fefce8;
+  border: 1px solid #fde047;
+  padding: 0.625rem 1rem;
+  color: #713f12;
+}
+.warningIcon {
+  color: #ca8a04;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.formFooter {
+  justify-content: flex-end;
+  gap: 0.75rem;
+  background: #fff;
+  padding: 0.75rem 1.5rem;
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 210px;
+  border-top: 1px solid var(--p-grey-100);
+  z-index: 100;
+  box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+// ── State Banners ────────────────────────────────────────────────────────────
+.awaitingDispatchBanner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.625rem;
+  padding: 2rem 1.5rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  color: #92400e;
+  i {
+    font-size: 1.75rem;
+    flex-shrink: 0;
+  }
+}
+
+.refundBanner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.625rem;
+  padding: 2rem 1.5rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #991b1b;
+  i {
+    font-size: 1.75rem;
+    flex-shrink: 0;
+  }
+}
+
+.noWarehouseBanner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 2rem;
+  gap: 0.75rem;
+  text-align: center;
+  i {
+    font-size: 2.5rem;
+    color: #9ca3af;
+  }
+  h3 {
+    margin: 0;
+    font-weight: 600;
+    color: #374151;
+    font-size: 1rem;
+  }
+  p {
+    color: #6b7280;
+    max-width: 420px;
+    margin: 0;
+    line-height: 1.6;
+    font-size: 0.9rem;
+  }
+}
+
+.errorContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem;
+  gap: 0.875rem;
+  i {
+    font-size: 2.5rem;
+    color: var(--p-error-color);
+  }
+  p {
+    font-size: 1.1rem;
+    color: var(--p-text-secondary-color);
+    margin: 0;
+  }
+}
+
+.restrictedContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem;
+  gap: 0.875rem;
+  text-align: center;
+  i {
+    font-size: 3.5rem;
+    color: var(--p-error-color);
+  }
+  h2 {
+    margin: 0;
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+  p {
+    color: var(--p-text-secondary-color);
+    max-width: 400px;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+}
+
+.bannerTitle {
+  margin: 0;
+  font-weight: 600;
+  font-size: 1rem;
+}
+.bannerSubtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+}
+.fullyReleasedBanner {
+  color: #10b981;
+}
+
+// ── Loading State ────────────────────────────────────────────────────────────
+.loadingState {
+  justify-content: center;
+  padding: 4rem;
+  color: #64748b;
+  gap: 0.75rem;
+}
+.loadingState i {
+  font-size: 1.75rem;
+}
+.loadingState p {
+  font-weight: 500;
+  margin: 0;
+}
+
+// ── History Photos ───────────────────────────────────────────────────────────
+.historyPhotosSection {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--p-grey-100);
+}
+.historyPhotosLabel {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  margin-bottom: 0.5rem;
+}
+.historyPhotosGrid {
+  flex-wrap: wrap;
+}
+.historyPhotoWrapper {
+  width: 70px;
+  height: 70px;
+  background: #f9fafb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.historyPhotoWrapper ::ng-deep .historyPhoto {
+  width: 70px !important;
+  height: 70px !important;
+  object-fit: cover !important;
+  transition: transform 0.2s ease;
+}
+.historyPhotoWrapper ::ng-deep .historyPhoto:hover {
+  transform: scale(1.05);
+}

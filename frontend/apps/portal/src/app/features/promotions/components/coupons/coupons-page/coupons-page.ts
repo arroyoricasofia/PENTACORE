@@ -73,14 +73,14 @@ export class CouponsPage implements OnInit {
     this.loading = true;
     this.apiError = null;
     this.couponApi.getAll({ query, page: 1, pageSize: 50 }).subscribe({
-      next: (res) => {
+      next: res => {
         this.coupons = res.coupons ?? [];
         this.totalRecords = res.meta?.total || 0;
         this.filteredCoupons = [...this.coupons];
         this.loading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Error loading coupons', err);
         this.apiError = err.error?.message || 'Failed to load coupons. Please try again.';
         this.loading = false;
@@ -148,7 +148,7 @@ export class CouponsPage implements OnInit {
             });
             this.loadCoupons();
           },
-          error: (err) => {
+          error: err => {
             console.error('Error deleting coupon', err);
             this.messageService.add({
               severity: 'error',

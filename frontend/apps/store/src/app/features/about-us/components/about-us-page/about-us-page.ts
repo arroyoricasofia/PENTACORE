@@ -9,4 +9,3 @@ import { RouterLink } from '@angular/router';
   styleUrl: './about-us-page.scss',
 })
 export class AboutUsPage {}
-

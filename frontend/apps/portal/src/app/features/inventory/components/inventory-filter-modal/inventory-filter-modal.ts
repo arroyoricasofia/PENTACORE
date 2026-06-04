@@ -1,5 +1,14 @@
 import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, Input, OnInit, OnChanges, SimpleChanges, Output, inject } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  OnChanges,
+  SimpleChanges,
+  Output,
+  inject,
+} from '@angular/core';
 import { DialogModule } from 'primeng/dialog';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { FloatLabelModule } from 'primeng/floatlabel';
@@ -82,7 +91,7 @@ export class InventoryFilterModal implements OnInit, OnChanges {
     }
 
     if (this.activeStatuses) {
-      this.selectedStatuses = this.statuses.filter((s) => this.activeStatuses.includes(s.key));
+      this.selectedStatuses = this.statuses.filter(s => this.activeStatuses.includes(s.key));
     } else {
       this.selectedStatuses = [];
     }

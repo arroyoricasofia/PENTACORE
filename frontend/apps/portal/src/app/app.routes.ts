@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
 import { PortalLayout } from './layouts/portal-layout/portal-layout';
 import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
-import {authGuard} from './core/guards/auth-guard';
-import {inject} from '@angular/core';
-import {AuthService} from './core/services/auth-service';
-import {authPagesGuard} from './core/guards/auth-pages-guard';
+import { authGuard } from './core/guards/auth-guard';
+import { inject } from '@angular/core';
+import { AuthService } from './core/services/auth-service';
+import { authPagesGuard } from './core/guards/auth-pages-guard';
 import { PublicQueuePage } from './features/releasing/components/public-queue-page/public-queue-page';
 import { permissionGuard } from './core/guards/permission-guard';
 import { PermissionAction, UserType } from '@pentacore/models';
@@ -15,9 +15,9 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     redirectTo: () => {
-      const auth = inject(AuthService)
+      const auth = inject(AuthService);
 
-      if (!auth.isLoggedIn()) return '/auth/login'
+      if (!auth.isLoggedIn()) return '/auth/login';
 
       // Ordered list of routes to try, with their required permissions
       const routePermissions: [string, PermissionAction][] = [
@@ -39,22 +39,22 @@ export const routes: Routes = [
         ['/payment-approvals', PermissionAction.PAYMENT_APPROVAL_MANAGE],
         ['/facebook-pages', PermissionAction.FACEBOOK_PAGES_MANAGE],
         ['/chat', PermissionAction.CHAT_READ],
-      ]
+      ];
 
       for (const [route, permission] of routePermissions) {
         if (auth.hasPermission(permission)) {
-          return route
+          return route;
         }
       }
 
       // Fallback to settings if no other module permissions match
-      return '/settings'
+      return '/settings';
     },
   },
   {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
-    canActivate: [authPagesGuard]
+    canActivate: [authPagesGuard],
   },
   {
     path: 'releasing/public/:id',
@@ -100,7 +100,9 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.PROCUREMENT_MANAGE },
         loadChildren: () =>
-          import('./features/purchase-orders/purchase-orders.routes').then(m => m.PURCHASE_ORDERS_ROUTES),
+          import('./features/purchase-orders/purchase-orders.routes').then(
+            m => m.PURCHASE_ORDERS_ROUTES
+          ),
       },
       {
         path: 'receiving',
@@ -168,14 +170,18 @@ export const routes: Routes = [
       {
         path: 'facebook-pages',
         loadChildren: () =>
-          import('./features/facebook-pages/facebook-pages.routes').then(m => m.FACEBOOK_PAGES_ROUTES),
+          import('./features/facebook-pages/facebook-pages.routes').then(
+            m => m.FACEBOOK_PAGES_ROUTES
+          ),
       },
       {
         path: 'payment-approvals',
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.PAYMENT_APPROVAL_MANAGE },
         loadChildren: () =>
-          import('./features/payment-approvals/payment-approval.routes').then(m => m.PAYMENT_APPROVAL_ROUTES),
+          import('./features/payment-approvals/payment-approval.routes').then(
+            m => m.PAYMENT_APPROVAL_ROUTES
+          ),
       },
       {
         path: 'orders/payment-approvals',

@@ -13,11 +13,7 @@ describe('CouponsPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CouponsPage],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        MessageService
-      ]
+      providers: [provideHttpClient(), provideHttpClientTesting(), MessageService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CouponsPage);

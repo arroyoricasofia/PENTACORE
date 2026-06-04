@@ -40,7 +40,9 @@
         @if (isRefunded) {
           <div class="detail-row">
             <span class="label">Total Refunded:</span>
-            <span class="value">{{ totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+            <span class="value">{{
+              totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+            }}</span>
           </div>
           <div class="detail-row">
             <span class="label">Net Amount:</span>
@@ -74,9 +76,13 @@
                 <div class="item-info">
                   <h3>{{ item.variation?.product?.name }}</h3>
                   <p class="item-attributes">
-                      @for (attr of item.variation?.attributeValues; track attr.id; let last = $last) {
-                          {{ attr.attribute?.name }}: {{ attr.value }}{{ !last ? ', ' : '' }}
-                      }
+                    @for (
+                      attr of item.variation?.attributeValues;
+                      track attr.id;
+                      let last = $last
+                    ) {
+                      {{ attr.attribute?.name }}: {{ attr.value }}{{ !last ? ', ' : '' }}
+                    }
                   </p>
                 </div>
                 <div class="item-stats">
@@ -89,13 +95,19 @@
                   </div>
                   <div class="stat-col">
                     <span class="stat-label">Unit Price</span>
-                    <span class="stat-value">{{ calculatePrice(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                    <span class="stat-value">{{
+                      calculatePrice(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+                    }}</span>
                   </div>
                   <div class="stat-col">
                     <span class="stat-label">Subtotal</span>
-                    <span class="stat-value">{{ calculateSubtotal(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                    <span class="stat-value">{{
+                      calculateSubtotal(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+                    }}</span>
                     @if (isRefunded) {
-                      <span class="stat-sub-value refunded">-{{ (totalRefunded) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                      <span class="stat-sub-value refunded"
+                        >-{{ totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span
+                      >
                     }
                   </div>
                 </div>
@@ -126,27 +138,41 @@
 
             <div class="summary-table">
               <div class="summary-row">
-                <span class="label">Subtotal ({{ totalItemCount }} {{ totalItemCount === 1 ? 'item' : 'items' }})</span>
-                <span class="value">{{ subtotalAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                <span class="label"
+                  >Subtotal ({{ totalItemCount }}
+                  {{ totalItemCount === 1 ? 'item' : 'items' }})</span
+                >
+                <span class="value">{{
+                  subtotalAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+                }}</span>
               </div>
               <div class="summary-row">
                 <span class="label">Delivery Charge</span>
-                <span class="value">{{ deliveryCharge | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                <span class="value">{{
+                  deliveryCharge | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+                }}</span>
               </div>
               @if (isRefunded) {
                 <div class="summary-row refund">
                   <span class="label">Refund</span>
-                  <span class="value">- {{ totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                  <span class="value"
+                    >- {{ totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span
+                  >
                 </div>
               }
               <div class="summary-row">
                 <span class="label">VAT (12%)</span>
-                <span class="value">{{ (order.vatAmount ? +order.vatAmount : 0) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                <span class="value">{{
+                  (order.vatAmount ? +order.vatAmount : 0)
+                    | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+                }}</span>
               </div>
-              <hr class="divider">
+              <hr class="divider" />
               <div class="summary-row total">
                 <span class="label">Total</span>
-                <span class="value">{{ netAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                <span class="value">{{
+                  netAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+                }}</span>
               </div>
             </div>
           </div>

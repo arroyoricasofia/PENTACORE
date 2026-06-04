@@ -1,26 +1,11 @@
 import { computed, inject } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { User, Meta } from '@pentacore/models';
 import { CreateSystemAdminRequest } from '@pentacore/validators';
-import {
-  SystemAdminsApiService,
-  CreateSystemAdminResponse,
-} from '../services/system-admin-api';
+import { SystemAdminsApiService, CreateSystemAdminResponse } from '../services/system-admin-api';
 
 interface SystemAdminsState {
   admins: User[];
@@ -52,7 +37,7 @@ export const SystemAdminsStore = signalStore(
   { providedIn: 'root' },
   withState<SystemAdminsState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     totalRecords: computed(() => store.meta()?.total ?? 0),
     apiParams: computed(() => ({
       page: store.page(),
@@ -62,8 +47,7 @@ export const SystemAdminsStore = signalStore(
   })),
 
   withMethods((store, api = inject(SystemAdminsApiService)) => {
-    const reload = () =>
-      patchState(store, (state) => ({ refreshTrigger: state.refreshTrigger + 1 }));
+    const reload = () => patchState(store, state => ({ refreshTrigger: state.refreshTrigger + 1 }));
 
     return {
       setPage: (page: number) => patchState(store, { page }),
@@ -77,10 +61,10 @@ export const SystemAdminsStore = signalStore(
           debounceTime(150),
           distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
           tap(() => patchState(store, { loading: true, error: null })),
-          switchMap((params) =>
+          switchMap(params =>
             api.getAll({ page: params.page, pageSize: params.pageSize }).pipe(
               tapResponse({
-                next: (response) =>
+                next: response =>
                   patchState(store, {
                     admins: response.data,
                     meta: response.meta,
@@ -102,10 +86,10 @@ export const SystemAdminsStore = signalStore(
       loadOne: rxMethod<string>(
         pipe(
           tap(() => patchState(store, { detailsLoading: true, error: null })),
-          switchMap((id) =>
+          switchMap(id =>
             api.get(id).pipe(
               tapResponse({
-                next: (admin) => patchState(store, { selectedAdmin: admin, detailsLoading: false }),
+                next: admin => patchState(store, { selectedAdmin: admin, detailsLoading: false }),
                 error: (err: unknown) => {
                   console.error('[SystemAdminsStore] loadOne error:', err);
                   patchState(store, {
@@ -122,7 +106,7 @@ export const SystemAdminsStore = signalStore(
       create: rxMethod<CreateSystemAdminRequest>(
         pipe(
           tap(() => patchState(store, { loading: true, error: null })),
-          switchMap((dto) =>
+          switchMap(dto =>
             api.create(dto).pipe(
               tapResponse({
                 next: (result: CreateSystemAdminResponse) => {
@@ -136,7 +120,8 @@ export const SystemAdminsStore = signalStore(
                   console.error('[SystemAdminsStore] create error:', err);
                   patchState(store, {
                     loading: false,
-                    error: (err as { message?: string }).message ?? 'Failed to create administrator',
+                    error:
+                      (err as { message?: string }).message ?? 'Failed to create administrator',
                   });
                 },
               })
@@ -148,10 +133,10 @@ export const SystemAdminsStore = signalStore(
       resetPassword: rxMethod<string>(
         pipe(
           tap(() => patchState(store, { detailsLoading: true, error: null })),
-          switchMap((id) =>
+          switchMap(id =>
             api.resetPassword(id).pipe(
               tapResponse({
-                next: (result) =>
+                next: result =>
                   patchState(store, {
                     detailsLoading: false,
                     generatedPassword: result.password,
@@ -172,7 +157,7 @@ export const SystemAdminsStore = signalStore(
       delete: rxMethod<string>(
         pipe(
           tap(() => patchState(store, { loading: true, error: null })),
-          switchMap((id) =>
+          switchMap(id =>
             api.delete(id).pipe(
               tapResponse({
                 next: () => {
@@ -183,7 +168,8 @@ export const SystemAdminsStore = signalStore(
                   console.error('[SystemAdminsStore] delete error:', err);
                   patchState(store, {
                     loading: false,
-                    error: (err as { message?: string }).message ?? 'Failed to delete administrator',
+                    error:
+                      (err as { message?: string }).message ?? 'Failed to delete administrator',
                   });
                 },
               })

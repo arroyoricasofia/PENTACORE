@@ -51,7 +51,7 @@ export class OrdersFilterModal implements OnInit {
 
   statusOptions = Object.values(CustomerOrderStatus).map(s => ({
     label: s.charAt(0).toUpperCase() + s.slice(1),
-    value: s
+    value: s,
   }));
 
   selectedStatus: CustomerOrderStatus | null = null;

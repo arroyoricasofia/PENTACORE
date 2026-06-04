@@ -43,7 +43,8 @@
       display: none !important;
     }
 
-    .p-menubaritem, .p-menubar-item-content {
+    .p-menubaritem,
+    .p-menubar-item-content {
       background-color: transparent !important;
       background: transparent !important;
     }
@@ -76,7 +77,10 @@
         }
       }
 
-      &:focus, &.p-focus, &.p-menubar-item-active, &:active {
+      &:focus,
+      &.p-focus,
+      &.p-menubar-item-active,
+      &:active {
         background-color: transparent !important;
         background: transparent !important;
         outline: none !important;
@@ -131,6 +135,16 @@
     &:focus-visible {
       text-decoration: underline;
     }
+  }
+
+  .user-name-text {
+    display: inline-flex;
+    align-items: center;
+    color: var(--p-white-50);
+    font-weight: 600;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    cursor: default;
   }
 
   @media (max-width: 960px) {
@@ -289,7 +303,8 @@
       text-align: center;
     }
 
-    &:hover, &:active {
+    &:hover,
+    &:active {
       background-color: var(--p-blue-50);
       color: var(--p-blue-600);
     }

@@ -69,21 +69,26 @@
       <ng-template #body let-employee>
         <tr>
           <td>
-            {{ (employee.firstName || employee.lastName) 
-                ? (employee.firstName + ' ' + (employee.lastName || '')).trim() 
-                : '—' }}
+            {{
+              employee.firstName || employee.lastName
+                ? (employee.firstName + ' ' + (employee.lastName || '')).trim()
+                : '—'
+            }}
           </td>
           <td>{{ employee.email }}</td>
           <td>{{ (employee.roles && employee.roles[0]?.roleName) || 'N/A' }}</td>
-          <td style="text-align: center"> 
+          <td style="text-align: center">
             @if (employee.isActive !== undefined) {
-              <p-tag [value]="employee.isActive ? 'Active' : 'Deactivated'" [style]="getStatusStyle(employee.isActive)"></p-tag>
+              <p-tag
+                [value]="employee.isActive ? 'Active' : 'Deactivated'"
+                [style]="getStatusStyle(employee.isActive)"
+              ></p-tag>
             } @else {
               <p-tag value="N/A" severity="secondary"></p-tag>
             }
           </td>
-          <td>{{ (employee.createdAt | date:'yyyy-MM-dd') || 'N/A' }}</td>
-          <td>{{ (employee.lastLoginAt | date:'yyyy-MM-dd HH:mm') || 'N/A' }}</td>
+          <td>{{ (employee.createdAt | date: 'yyyy-MM-dd') || 'N/A' }}</td>
+          <td>{{ (employee.lastLoginAt | date: 'yyyy-MM-dd HH:mm') || 'N/A' }}</td>
           <td class="action-col">
             <p-button
               icon="pi pi-ellipsis-v"
@@ -113,5 +118,3 @@
   [(visible)]="showFilterDialog"
   (filterApplied)="onFilterApplied($event)"
 />
-
-

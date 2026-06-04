@@ -231,7 +231,8 @@
     background: #fff;
     transition: all 0.2s;
 
-    &:hover, &:focus-within {
+    &:hover,
+    &:focus-within {
       border-color: #3b82f6;
       box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
     }
@@ -245,7 +246,7 @@
     color: #1e293b;
     width: 64px !important;
     padding: 0 0.5rem !important;
-    
+
     &:focus {
       box-shadow: none !important;
     }

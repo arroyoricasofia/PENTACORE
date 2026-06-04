@@ -6,6 +6,6 @@ export const CART_ROUTES: Routes = [
   {
     path: '',
     component: CartPage,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
   },
 ];

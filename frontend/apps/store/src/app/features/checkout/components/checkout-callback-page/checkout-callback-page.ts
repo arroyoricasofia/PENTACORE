@@ -76,7 +76,7 @@ export class CheckoutCallbackPage implements OnInit, OnDestroy {
     this.updateStatus(attempts);
 
     this.ordersApi.getOrder(orderId).subscribe({
-      next: (res) => {
+      next: res => {
         const order = this.extractOrder(res);
 
         if (order && this.isConfirmed(order)) {
@@ -89,18 +89,15 @@ export class CheckoutCallbackPage implements OnInit, OnDestroy {
           sessionStorage.removeItem('pentacore_checkout_prefs');
           // replace() removes the callback page from history entirely.
           window.location.replace(`/account/orders/${orderId}/details?paymentSuccess=true`);
-
         } else if (order && this.isDeferred(order)) {
           // OTC / VA codes — shouldn't normally reach callback, but handle gracefully.
           window.location.replace(`/checkout?status=success&orderId=${orderId}`);
-
         } else if (attempts < MAX_ATTEMPTS - 1) {
           // ⏳ Webhook not yet landed — wait and retry.
           this.pollTimer = setTimeout(
             () => this.pollForConfirmation(orderId, attempts + 1),
             POLL_INTERVAL_MS
           );
-
         } else {
           // ❌ Timeout — Xendit never confirmed. Cancel & send to failure.
           this.handleTimeout(orderId);
@@ -176,7 +173,9 @@ export class CheckoutCallbackPage implements OnInit, OnDestroy {
     // syncWithXendit on the backend creates a PaymentApproval when Xendit confirms,
     // so paymentApprovals.length > 0 is the reliable signal.
     if (raw['isPaymentApproved'] ?? raw['is_payment_approved']) return true;
-    const approvals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as unknown[] | undefined;
+    const approvals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | unknown[]
+      | undefined;
     return Array.isArray(approvals) && approvals.length > 0;
   }
 

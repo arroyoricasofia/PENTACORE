@@ -40,7 +40,9 @@
         <i class="pi pi-bell"></i>
         @if (notifications.unreadCount() > 0) {
           <p-badge
-            [value]="notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount().toString()"
+            [value]="
+              notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount().toString()
+            "
             severity="danger"
             class="pos-badge"
           />
@@ -50,6 +52,6 @@
   </div>
 </nav>
 
-<p-popover #notifPopover appendTo="body">
+<p-popover #notifPopover appendTo="body" (onShow)="onPopoverShow()">
   <app-notifications-popup (closePopup)="notifPopover.hide()" />
 </p-popover>

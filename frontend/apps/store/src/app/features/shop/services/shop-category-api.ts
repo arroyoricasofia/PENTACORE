@@ -15,14 +15,18 @@ export class ShopCategoryApi {
   private base = 'categories';
 
   getCategories(): Observable<Category[]> {
-    return this.http.get<ApiResponse<Category[]>>(this.base).pipe( // ✅
+    return this.http.get<ApiResponse<Category[]>>(this.base).pipe(
+      // ✅
       map(res => res.data || (res as unknown as Category[]))
     );
   }
 
   getSubCategories(categoryId: number): Observable<SubCategory[]> {
-    return this.http.get<ApiResponse<SubCategory[]>>(`${this.base}/${categoryId}/sub-categories`).pipe( // ✅
-      map(res => res.data || (res as unknown as SubCategory[]))
-    );
+    return this.http
+      .get<ApiResponse<SubCategory[]>>(`${this.base}/${categoryId}/sub-categories`)
+      .pipe(
+        // ✅
+        map(res => res.data || (res as unknown as SubCategory[]))
+      );
   }
 }

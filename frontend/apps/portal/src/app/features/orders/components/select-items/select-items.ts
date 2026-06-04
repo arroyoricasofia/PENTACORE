@@ -35,6 +35,7 @@ export interface SelectedItem {
   unitPrice: number;
   supply: SupplyType;
   total: number;
+  unit: string;
 }
 
 @Component({
@@ -66,11 +67,9 @@ export class SelectItems implements OnInit {
   @ViewChild('searchInput') searchInputRef!: ElementRef<HTMLInputElement>;
 
   ngOnInit(): void {
-    this.searchSubject
-      .pipe(debounceTime(300), distinctUntilChanged())
-      .subscribe((query) => {
-        this.loadInventory(query);
-      });
+    this.searchSubject.pipe(debounceTime(300), distinctUntilChanged()).subscribe(query => {
+      this.loadInventory(query);
+    });
   }
 
   @Input() warehouseId: string | null = null;
@@ -129,7 +128,7 @@ export class SelectItems implements OnInit {
         include_all: false,
       })
       .subscribe({
-        next: (res) => {
+        next: res => {
           setTimeout(() => {
             this.searchResults = res.data;
             this.loading = false;
@@ -213,9 +212,10 @@ export class SelectItems implements OnInit {
       unitPrice: this.price,
       supply: this.selectedSupply,
       total: this.total,
+      unit: this.selectedInventory.variation?.product?.measurement || 'pcs',
     };
 
-    this.stagedItems.update((prev) => [...prev, staged]);
+    this.stagedItems.update(prev => [...prev, staged]);
 
     this.messageService.add({
       severity: 'success',
@@ -235,7 +235,7 @@ export class SelectItems implements OnInit {
   }
 
   removeStagedItem(index: number) {
-    this.stagedItems.update((prev) => prev.filter((_, i) => i !== index));
+    this.stagedItems.update(prev => prev.filter((_, i) => i !== index));
   }
 
   /** Emits all staged items to the parent and closes the modal. */

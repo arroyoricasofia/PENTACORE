@@ -3,6 +3,7 @@ import { AuthLayout } from './layouts/main/auth-layout/auth-layout';
 import { MainLayout } from './layouts/main/main-layout/main-layout';
 import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
 import { authGuard } from './core/guards/auth.guard';
+import { customerOnlyGuard } from './core/guards/customer-only.guard';
 
 export const routes: Routes = [
   {
@@ -25,7 +26,7 @@ export const routes: Routes = [
       {
         path: 'about',
         loadChildren: () =>
-            import('./features/about-us/about-us.routes').then(m => m.ABOUT_US_ROUTES),
+          import('./features/about-us/about-us.routes').then(m => m.ABOUT_US_ROUTES),
       },
       {
         path: '',
@@ -38,7 +39,9 @@ export const routes: Routes = [
           {
             path: 'notifications',
             loadChildren: () =>
-              import('./features/notifications/notifications.routes').then(m => m.NOTIFICATIONS_ROUTES),
+              import('./features/notifications/notifications.routes').then(
+                m => m.NOTIFICATIONS_ROUTES
+              ),
           },
           {
             path: 'product/:slug-and-id',
@@ -47,7 +50,7 @@ export const routes: Routes = [
           },
           {
             path: 'account',
-            canActivate: [authGuard],
+            canActivate: [authGuard, customerOnlyGuard],
             loadChildren: () =>
               import('./layouts/account/account.routes').then(m => m.ACCOUNT_ROUTES),
           },
@@ -63,6 +66,7 @@ export const routes: Routes = [
           },
           {
             path: 'cart',
+            canActivate: [customerOnlyGuard],
             loadChildren: () => import('./features/cart/cart.routes').then(m => m.CART_ROUTES),
           },
           {
@@ -72,6 +76,7 @@ export const routes: Routes = [
           },
           {
             path: 'checkout',
+            canActivate: [customerOnlyGuard],
             loadChildren: () =>
               import('./features/checkout/checkout.routes').then(m => m.CHECKOUT_ROUTES),
           },

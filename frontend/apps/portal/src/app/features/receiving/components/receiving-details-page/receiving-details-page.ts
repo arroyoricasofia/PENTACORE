@@ -47,6 +47,7 @@ interface SelectOption {
 interface OrderInfo {
   id: string;
   mode: OrderMode;
+  type: InventoryOrderType;
   source: string;
   warehouseId: string;
   warehouseName?: string;
@@ -150,9 +151,14 @@ export class ReceivingDetailsPage implements OnInit {
     return this.order?.mode === 'PO';
   }
 
+  get isReturnOrder(): boolean {
+    return this.order?.type === InventoryOrderType.RETURN;
+  }
+
   get canEditOrder(): boolean {
     return (
       !this.isViewOnly &&
+      !this.isReturnOrder &&
       this.order?.status === InventoryOrderStatus.PENDING &&
       !this.isLoading &&
       !this.isSavingEdits &&
@@ -172,6 +178,7 @@ export class ReceivingDetailsPage implements OnInit {
   get canCancelOrder(): boolean {
     return (
       !this.isViewOnly &&
+      !this.isReturnOrder &&
       !this.isEditing &&
       !this.isSavingEdits &&
       !this.isCancellingOrder &&
@@ -190,7 +197,7 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   get supplyTypeOptions(): { label: string; value: SupplyType }[] {
-    return Object.values(SupplyType).map((type) => ({
+    return Object.values(SupplyType).map(type => ({
       label: this.getSupplyTypeLabel(type),
       value: type,
     }));
@@ -209,7 +216,7 @@ export class ReceivingDetailsPage implements OnInit {
       return false;
     }
 
-    return this.items.every((item) => item.amount > 0);
+    return this.items.every(item => item.amount > 0);
   }
 
   ngOnInit(): void {
@@ -227,8 +234,8 @@ export class ReceivingDetailsPage implements OnInit {
 
   loadWarehouses(): void {
     this.warehouseApi.getAll().subscribe({
-      next: (warehouses) => {
-        this.warehouseSourceOptions = warehouses.map((w) => ({
+      next: warehouses => {
+        this.warehouseSourceOptions = warehouses.map(w => ({
           label: w.name,
           value: w.id as string,
         }));
@@ -269,7 +276,7 @@ export class ReceivingDetailsPage implements OnInit {
             this.loadError = 'Received invalid order data.';
           }
         },
-        error: (err) => {
+        error: err => {
           let detail = 'Failed to load order details.';
           if (err?.name === 'TimeoutError') {
             detail = 'The request timed out.';
@@ -289,6 +296,7 @@ export class ReceivingDetailsPage implements OnInit {
     this.order = {
       id: order.id,
       mode,
+      type: order.type as InventoryOrderType,
       source,
       warehouseId: order.warehouseId,
       warehouseName: order.warehouse?.name,
@@ -304,15 +312,14 @@ export class ReceivingDetailsPage implements OnInit {
     this.editableSourceWarehouseId = order.transferOrder?.fromWarehouseId || '';
 
     const rawItems = (order.items || []) as (InventoryOrderItem & { variation?: Variation })[];
-    this.items = rawItems.map((item) => ({
+    this.items = rawItems.map(item => ({
       id: item.id.toString(),
       itemId: item.id,
       variationId: item.variationId,
       productName: item.variation?.product?.name || 'Unknown Product',
       variant: item.variation?.name || 'Unknown Variant',
       sku: item.variation?.sku || 'N/A',
-      unit: ((item.variation?.product as { measurement?: string } | undefined)?.measurement ||
-        'Units'),
+      unit: (item.variation?.product as { measurement?: string } | undefined)?.measurement || 'pcs',
       amount: item.expectedAmount || 0,
       supplyType: item.supply,
     }));
@@ -321,9 +328,15 @@ export class ReceivingDetailsPage implements OnInit {
     this.initialData = {
       name: this.editableOrderName,
       sourceWarehouseId: this.editableSourceWarehouseId,
-      expectedArrival: this.editableExpectedArrival ? new Date(this.editableExpectedArrival.getTime()) : null,
+      expectedArrival: this.editableExpectedArrival
+        ? new Date(this.editableExpectedArrival.getTime())
+        : null,
       note: this.editableNote,
-      items: this.items.map(i => ({ variationId: i.variationId, amount: i.amount, supplyType: i.supplyType }))
+      items: this.items.map(i => ({
+        variationId: i.variationId,
+        amount: i.amount,
+        supplyType: i.supplyType,
+      })),
     };
     this.hasChanges = false;
   }
@@ -354,21 +367,31 @@ export class ReceivingDetailsPage implements OnInit {
 
   getStatusClass(status: InventoryOrderStatus): string {
     switch (status) {
-      case InventoryOrderStatus.PENDING: return 'statusPending';
-      case InventoryOrderStatus.SHIPPED: return 'statusForArrival';
-      case InventoryOrderStatus.COMPLETED: return 'statusCompleted';
-      case InventoryOrderStatus.CANCELLED: return 'statusCancelled';
-      default: return 'statusPending';
+      case InventoryOrderStatus.PENDING:
+        return 'statusPending';
+      case InventoryOrderStatus.SHIPPED:
+        return 'statusForArrival';
+      case InventoryOrderStatus.COMPLETED:
+        return 'statusCompleted';
+      case InventoryOrderStatus.CANCELLED:
+        return 'statusCancelled';
+      default:
+        return 'statusPending';
     }
   }
 
   getStatusLabel(status: InventoryOrderStatus): string {
     switch (status) {
-      case InventoryOrderStatus.PENDING: return 'Pending';
-      case InventoryOrderStatus.SHIPPED: return 'For Arrival';
-      case InventoryOrderStatus.COMPLETED: return 'Completed';
-      case InventoryOrderStatus.CANCELLED: return 'Cancelled';
-      default: return status;
+      case InventoryOrderStatus.PENDING:
+        return 'Pending';
+      case InventoryOrderStatus.SHIPPED:
+        return 'For Arrival';
+      case InventoryOrderStatus.COMPLETED:
+        return 'Completed';
+      case InventoryOrderStatus.CANCELLED:
+        return 'Cancelled';
+      default:
+        return status;
     }
   }
 
@@ -400,12 +423,12 @@ export class ReceivingDetailsPage implements OnInit {
     const duplicates: string[] = [];
     const newItems: EditableOrderItem[] = [];
 
-    selected.forEach((item) => {
+    selected.forEach(item => {
       const variationId = item.variationId || Number(item.id);
       const supplyType = (item.supply as SupplyType) || SupplyType.GOOD;
 
       const exists = this.items.some(
-        (existing) => existing.variationId === variationId && existing.supplyType === supplyType
+        existing => existing.variationId === variationId && existing.supplyType === supplyType
       );
 
       if (exists) {
@@ -442,7 +465,7 @@ export class ReceivingDetailsPage implements OnInit {
 
   onSupplyTypeChange(item: EditableOrderItem, newType: SupplyType): void {
     const existingIndex = this.items.findIndex(
-      (existing) =>
+      existing =>
         existing.id !== item.id &&
         existing.variationId === item.variationId &&
         existing.supplyType === newType
@@ -477,7 +500,7 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   removeItem(rowId: string): void {
-    this.items = this.items.filter((item) => item.id !== rowId);
+    this.items = this.items.filter(item => item.id !== rowId);
     this.recalcTotals();
     this.checkForChanges();
   }
@@ -495,18 +518,25 @@ export class ReceivingDetailsPage implements OnInit {
   checkForChanges(): void {
     if (!this.initialData) return;
 
-    const currentItems = this.items.map(i => ({ variationId: i.variationId, amount: i.amount, supplyType: i.supplyType }));
+    const currentItems = this.items.map(i => ({
+      variationId: i.variationId,
+      amount: i.amount,
+      supplyType: i.supplyType,
+    }));
     // We should compare values, not just indices, especially if items can be added/removed.
     // For simplicity, we'll continue using this array comparison but ensure initialItems is stable.
     const initialItems = this.initialData.items;
 
-    const itemsChanged = currentItems.length !== initialItems.length ||
+    const itemsChanged =
+      currentItems.length !== initialItems.length ||
       currentItems.some((item, idx) => {
         const initial = initialItems[idx];
-        return !initial ||
+        return (
+          !initial ||
           item.variationId !== initial.variationId ||
           item.amount !== initial.amount ||
-          item.supplyType !== initial.supplyType;
+          item.supplyType !== initial.supplyType
+        );
       });
 
     const nameChanged = this.editableOrderName !== this.initialData.name;
@@ -591,7 +621,7 @@ export class ReceivingDetailsPage implements OnInit {
               queryParams: { toast: 'order-cancelled' },
             });
           },
-          error: (err) => {
+          error: err => {
             this.isCancellingOrder = false;
             this.messageService.add({
               severity: 'error',
@@ -622,12 +652,18 @@ export class ReceivingDetailsPage implements OnInit {
 
   getReceivingStatusLabel(status: ReceivingStatus): string {
     switch (status) {
-      case ReceivingStatus.FULL: return 'Full';
-      case ReceivingStatus.SHORTAGE: return 'Shortage';
-      case ReceivingStatus.OVERAGE: return 'Overage';
-      case ReceivingStatus.DAMAGED: return 'Damaged';
-      case ReceivingStatus.MULTIPLE_DISCREPANCIES: return 'Multiple Discrepancies';
-      default: return status;
+      case ReceivingStatus.FULL:
+        return 'Full';
+      case ReceivingStatus.SHORTAGE:
+        return 'Shortage';
+      case ReceivingStatus.OVERAGE:
+        return 'Overage';
+      case ReceivingStatus.DAMAGED:
+        return 'Damaged';
+      case ReceivingStatus.MULTIPLE_DISCREPANCIES:
+        return 'Multiple Discrepancies';
+      default:
+        return status;
     }
   }
 
@@ -643,8 +679,8 @@ export class ReceivingDetailsPage implements OnInit {
       : null;
     this.editableNote = this.initialData.note;
 
-    this.items = this.initialData.items.map((item) => {
-      const originalItem = this.items.find((existing) => existing.variationId === item.variationId);
+    this.items = this.initialData.items.map(item => {
+      const originalItem = this.items.find(existing => existing.variationId === item.variationId);
       return {
         id: originalItem?.id || `restored-${item.variationId}`,
         itemId: originalItem?.itemId || -1,
@@ -652,7 +688,7 @@ export class ReceivingDetailsPage implements OnInit {
         productName: originalItem?.productName || 'Unknown',
         variant: originalItem?.variant || 'Unknown',
         sku: originalItem?.sku || 'N/A',
-        unit: originalItem?.unit || 'Units',
+        unit: originalItem?.unit || 'pcs',
         amount: item.amount,
         supplyType: item.supplyType,
       };
@@ -672,7 +708,7 @@ export class ReceivingDetailsPage implements OnInit {
     this.isSavingEdits = true;
 
     const itemsRequest = {
-      items: this.items.map((item) => ({
+      items: this.items.map(item => ({
         variationId: item.variationId,
         amount: item.amount,
         supply: item.supplyType,
@@ -713,7 +749,7 @@ export class ReceivingDetailsPage implements OnInit {
           this.loadOrder(this.orderId);
         }
       },
-      error: (err) => {
+      error: err => {
         this.isSavingEdits = false;
         this.messageService.add({
           severity: 'error',
@@ -724,4 +760,3 @@ export class ReceivingDetailsPage implements OnInit {
     });
   }
 }
-

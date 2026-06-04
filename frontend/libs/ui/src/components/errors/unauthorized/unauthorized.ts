@@ -7,7 +7,7 @@ import { ButtonModule } from 'primeng/button';
   imports: [ButtonModule],
   templateUrl: './unauthorized.html',
   styleUrl: './unauthorized.scss',
-})  
+})
 export class Unauthorized {
   goBack() {
     window.history.back();

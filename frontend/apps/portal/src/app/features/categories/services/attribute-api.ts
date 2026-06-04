@@ -1,9 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {
-  AttributeCreateRequest,
-  VariationAttributeUpdateRequest,
-} from '@pentacore/validators';
+import { AttributeCreateRequest, VariationAttributeUpdateRequest } from '@pentacore/validators';
 import { Attribute } from '@pentacore/models';
 import { Observable, map } from 'rxjs';
 
@@ -20,12 +17,16 @@ export class AttributeApiService {
   }
 
   create(categoryId: number, dto: AttributeCreateRequest): Observable<Attribute[]> {
-    return this.http.post<{ attribute: Attribute[] }>(this.url(categoryId), dto).pipe(
-      map(response => response.attribute)
-    );
+    return this.http
+      .post<{ attribute: Attribute[] }>(this.url(categoryId), dto)
+      .pipe(map(response => response.attribute));
   }
 
-  update(categoryId: number, id: number, dto: VariationAttributeUpdateRequest): Observable<Attribute> {
+  update(
+    categoryId: number,
+    id: number,
+    dto: VariationAttributeUpdateRequest
+  ): Observable<Attribute> {
     return this.http.patch<Attribute>(this.url(categoryId, id), dto);
   }
 

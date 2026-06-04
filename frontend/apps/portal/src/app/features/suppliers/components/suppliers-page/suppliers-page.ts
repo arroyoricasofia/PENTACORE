@@ -16,13 +16,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-suppliers-page',
-  imports: [
-    CommonModule,
-    FormsModule,
-    ButtonModule,
-    TableModule,
-    ToastModule,
-  ],
+  imports: [CommonModule, FormsModule, ButtonModule, TableModule, ToastModule],
   providers: [MessageService],
   templateUrl: './suppliers-page.html',
   styleUrl: './suppliers-page.scss',
@@ -63,29 +57,32 @@ export class SuppliersPage implements OnInit, OnDestroy {
       include_deleted: false,
     };
 
-    this.supplierApi.getAll(params).pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response) => {
-        this.suppliers = response.suppliers;
-        this.totalRecords = response.meta.total;
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-      error: (err: HttpErrorResponse) => {
-        const detail =
-          typeof err.error?.message === 'string'
-            ? err.error.message
-            : typeof err.error === 'string'
-              ? err.error
-              : 'Failed to load suppliers.';
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail,
-        });
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-    });
+    this.supplierApi
+      .getAll(params)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: response => {
+          this.suppliers = response.suppliers;
+          this.totalRecords = response.meta.total;
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        },
+        error: (err: HttpErrorResponse) => {
+          const detail =
+            typeof err.error?.message === 'string'
+              ? err.error.message
+              : typeof err.error === 'string'
+                ? err.error
+                : 'Failed to load suppliers.';
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail,
+          });
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   onPageChange(event: TableLazyLoadEvent): void {

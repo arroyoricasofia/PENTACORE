@@ -15,17 +15,23 @@
         <p-inputGroupAddon>
           <i class="pi pi-search"></i>
         </p-inputGroupAddon>
-        <input 
-          pInputText 
-          [(ngModel)]="searchValue" 
-          (keyup.enter)="onSearch()" 
-          placeholder="Search by customer or order ID..." 
+        <input
+          pInputText
+          [(ngModel)]="searchValue"
+          (keyup.enter)="onSearch()"
+          placeholder="Search by customer or order ID..."
           class="w-full"
         />
       </p-inputGroup>
     </div>
 
     <div class="ordersActions">
+      <p-button
+        [outlined]="true"
+        icon="pi pi-refresh"
+        (click)="store.load()"
+        [loading]="store.loading()"
+      />
       <p-button
         [outlined]="true"
         icon="pi pi-filter"
@@ -38,19 +44,19 @@
     </div>
   </div>
 
-  <p-table 
-    [value]="store.orders()" 
-    [loading]="store.loading()" 
+  <p-table
+    [value]="store.orders()"
+    [loading]="store.loading()"
     [lazy]="true"
     (onLazyLoad)="onPageChange($event)"
-    [paginator]="true" 
-    [rows]="store.pageSize()" 
+    [paginator]="true"
+    [rows]="store.pageSize()"
     [totalRecords]="store.totalRecords()"
     [tableStyle]="{ 'min-width': '60rem' }"
   >
     <ng-template pTemplate="header">
       <tr>
-        <th>Order ID</th>
+        <th>Order Number</th>
         <th>Date</th>
         <th>Customer</th>
         <th>Total Amount</th>
@@ -61,17 +67,20 @@
 
     <ng-template pTemplate="body" let-order>
       <tr>
-        <td>{{ order.id }}</td>
+        <td>{{ order.trackingId }}</td>
         <td>{{ order.createdAt | date: 'short' }}</td>
         <td>{{ order.customer?.firstName }} {{ order.customer?.lastName }}</td>
-        <td>₱{{ (order.totalAmount || '0') | number: '1.2-2' }}</td>
+        <td>₱{{ order.totalAmount || '0' | number: '1.2-2' }}</td>
         <td>
           <span class="status-tag" [ngClass]="getStatusSeverity(order)">
             {{ getDisplayStatus(order) | uppercase }}
           </span>
         </td>
         <td>
-          @if (authService.hasPermission(PermissionAction.ORDER_READ) || authService.hasPermission(PermissionAction.QUOTATION_READ)) {
+          @if (
+            authService.hasPermission(PermissionAction.ORDER_READ) ||
+            authService.hasPermission(PermissionAction.QUOTATION_READ)
+          ) {
             <p-button [text]="true" icon="pi pi-eye" (click)="onView(order.id)" />
           }
         </td>

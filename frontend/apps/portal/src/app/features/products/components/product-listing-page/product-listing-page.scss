@@ -171,7 +171,15 @@
   min-height: 60px;
   font-family: inherit;
 
-  p, ul, ol, h1, h2, h3, h4, h5, h6 {
+  p,
+  ul,
+  ol,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     color: var(--p-grey-800);
   }
 }
@@ -211,7 +219,6 @@
   display: flex;
   justify-content: center;
 }
-
 
 .pricingSection {
   padding: 1.25rem 1.5rem;
@@ -281,8 +288,6 @@
   }
 }
 
-
-
 :deep(.row--editing) {
   background-color: var(--p-blue-200) !important;
 }
@@ -348,6 +353,10 @@
   color: var(--p-grey-400);
   font-size: 0.875rem;
 
-  i { font-size: 1.75rem; }
-  p { margin: 0; }
+  i {
+    font-size: 1.75rem;
+  }
+  p {
+    margin: 0;
+  }
 }

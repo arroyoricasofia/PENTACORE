@@ -42,7 +42,7 @@ export class VerifyEmailPage implements OnInit {
         this.state.set('success');
         this.authService.checkAuth().subscribe();
       },
-      error: (err) => {
+      error: err => {
         this.state.set(err.status === 410 ? 'expired' : 'invalid');
       },
     });

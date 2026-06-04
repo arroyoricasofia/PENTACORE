@@ -12,17 +12,17 @@
   </div>
 
   @if (isLoading) {
-    <!-- Skeleton layout mimicking the complex form -->
+    <!-- Skeleton -->
     <div class="section orderInfoSection">
       <div class="sectionHeaderRow">
         <p-skeleton width="15rem" height="2rem" />
         <p-skeleton width="6rem" height="1.5rem" borderRadius="1rem" />
       </div>
-      <div class="customerBlock" style="margin-top: 1.5rem;">
+      <div class="customerBlock">
         <p-skeleton width="20rem" height="2.5rem" styleClass="mb-2" />
         <p-skeleton width="10rem" height="1.5rem" />
       </div>
-      <div class="orderDetailsGrid" style="margin-top: 1.5rem;">
+      <div class="orderDetailsGrid">
         @for (i of [1, 2, 3, 4, 5, 6]; track i) {
           <div class="detailItem">
             <p-skeleton width="6rem" height="1rem" styleClass="mb-2" />
@@ -32,7 +32,6 @@
       </div>
     </div>
 
-    <!-- Releasing Section Skeleton -->
     <div class="section releasingSection">
       <div class="sectionHeaderRow">
         <p-skeleton width="10rem" height="2rem" />
@@ -43,7 +42,7 @@
           <div class="releasingCard">
             <div class="releasingCardTop">
               <p-skeleton width="2rem" height="2rem" />
-              <div class="releasingItemInfo" style="width: 100%">
+              <div class="releasingItemInfo">
                 <p-skeleton width="60%" height="1.5rem" styleClass="mb-2" />
                 <p-skeleton width="40%" height="1rem" styleClass="mb-2" />
                 <p-skeleton width="30%" height="1rem" />
@@ -54,10 +53,14 @@
       </div>
     </div>
   } @else if (apiError) {
-    <div class="error-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem;">
-      <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
-      <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">{{ apiError }}</p>
-      <p-button label="Go Back to Releasing Queue" icon="pi pi-arrow-left" (click)="navigateToRelease()" />
+    <div class="errorContainer">
+      <i class="pi pi-exclamation-circle"></i>
+      <p>{{ apiError }}</p>
+      <p-button
+        label="Go Back to Releasing Queue"
+        icon="pi pi-arrow-left"
+        (click)="navigateToRelease()"
+      />
     </div>
   } @else if (order) {
     @if (authService.hasWarehouseScope(order.warehouseId)) {
@@ -71,13 +74,15 @@
         </div>
 
         <div class="customerBlock">
-          <div class="customerNameRow" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem;">
-            <h2 class="customerName" style="margin: 0;">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</h2>
+          <div class="customerNameRow">
+            <h2 class="customerName">
+              {{ order.customer?.firstName }} {{ order.customer?.lastName }}
+            </h2>
 
-            @if (order && !isReadOnly && hasListWarehouseFilter) {
+            @if (order && !isReadOnly && hasListWarehouseFilter && !isRefundOrCancelled) {
               <div class="orderInfoActions">
                 @if (isInQueue) {
-                  <div class="queueActionsGroup" style="display: flex; gap: 0.5rem;">
+                  <div class="queueActionsGroup">
                     @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
                       <p-button
                         label="Remove From Queue"
@@ -87,7 +92,10 @@
                         (click)="onRemoveFromQueue()"
                       />
                     }
-                    @if (activeQueueEntry?.status === 'waiting' && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                    @if (
+                      activeQueueEntry?.status === 'waiting' &&
+                      authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+                    ) {
                       <p-button
                         label="Set for Dispatch"
                         severity="success"
@@ -97,7 +105,9 @@
                       />
                     }
                   </div>
-                } @else if (!isFullyReleased && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                } @else if (
+                  !isFullyReleased && authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+                ) {
                   <div class="addQueueBtn">
                     <p-button
                       label="Add to Release Queue"
@@ -120,7 +130,9 @@
           </div>
           <div class="detailItem">
             <span class="detailLabel">Phone Number:</span>
-            <span class="detailValue">{{ order.customerPhone || order.customer?.contactNo || 'N/A' }}</span>
+            <span class="detailValue">{{
+              order.customerPhone || order.customer?.contactNo || 'N/A'
+            }}</span>
           </div>
           <div class="detailItem">
             <span class="detailLabel">Fulfillment:</span>
@@ -132,7 +144,9 @@
           </div>
           <div class="detailItem">
             <span class="detailLabel">Company:</span>
-            <span class="detailValue">{{ order.customer?.customerProfile?.companyName || 'N/A' }}</span>
+            <span class="detailValue">{{
+              order.customer?.customerProfile?.companyName || 'N/A'
+            }}</span>
           </div>
           <div class="detailItem">
             <span class="detailLabel">Address:</span>
@@ -144,18 +158,22 @@
       <!-- Release History -->
       @if (releaseHistory.length > 0) {
         <div class="section">
-          <div class="sectionTitleRow">
+          <div class="sectionHeaderRow">
             <span class="sectionTitle">Release History</span>
           </div>
 
           @for (history of releaseHistory; track history.id) {
             <div class="historyCard">
               <div class="historyHeader">
-                <span class="releaseId">{{ history.releaseName || 'REL-' + history.releaseNumber }}</span>
-                <span class="releaseDate">{{ history.createdAt | date: "MMMM d, yyyy 'at' h:mm a" }}</span>
+                <span class="releaseId">{{
+                  history.releaseName || 'REL-' + history.releaseNumber
+                }}</span>
+                <span class="releaseDate">{{
+                  history.createdAt | date: "MMMM d, yyyy 'at' h:mm a"
+                }}</span>
                 <div class="historyActions">
-                  <div class="receiptBtn">
-                    @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+                  @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+                    <div class="receiptBtn">
                       <p-button
                         size="small"
                         severity="secondary"
@@ -163,36 +181,62 @@
                         (click)="receiptMenu.toggle($event)"
                       >
                         <i class="pi pi-file-pdf"></i>
-                        <span style="margin: 0 0.5rem;">Receipt</span>
-                        <i class="pi pi-chevron-down" style="font-size: 0.75rem;"></i>
+                        <span style="margin: 0 0.5rem">Receipt</span>
+                        <i class="pi pi-chevron-down" style="font-size: 0.75rem"></i>
                       </p-button>
-                      <p-menu #receiptMenu [model]="receiptMenuItemsMap[history.id]" [popup]="true" appendTo="body" />
-                    }
-                  </div>
+                      <p-menu
+                        #receiptMenu
+                        [model]="receiptMenuItemsMap[history.id]"
+                        [popup]="true"
+                        appendTo="body"
+                      />
+                    </div>
+                  }
                 </div>
               </div>
 
-              <p class="releasedBy">Released by: <span>{{ history.releaser?.firstName }} {{ history.releaser?.lastName }}</span></p>
+              <p class="releasedBy">
+                Released by:
+                <span>{{ history.releaser?.firstName }} {{ history.releaser?.lastName }}</span>
+              </p>
               @if (history.checker) {
-                <p class="releasedBy">Checked by: <span>{{ history.checker.firstName }} {{ history.checker.lastName }}</span></p>
+                <p class="releasedBy">
+                  Checked by:
+                  <span>{{ history.checker.firstName }} {{ history.checker.lastName }}</span>
+                </p>
               }
 
               <p class="itemsReleasedLabel">Items Released:</p>
               <div class="itemsReleasedBox">
                 @for (item of history.items; track item.id) {
                   <div class="historyItem">
-                    <p class="historyItemName">{{ item.orderItem?.variation?.product?.name || 'Unknown' }}</p>
-                    <p class="historyItemDetail">{{ item.orderItem?.variation?.name || '' }} · {{ item.orderItem?.variation?.sku || '' }}</p>
-                    <p class="historyItemDetail">Quantity: {{ item.quantity }} {{ (item.orderItem?.variation?.product?.category?.measurement || 'units') | titlecase }}</p>
+                    <p class="historyItemName">
+                      {{ item.orderItem?.variation?.product?.name || 'Unknown' }}
+                    </p>
+                    <p class="historyItemDetail">
+                      {{ item.orderItem?.variation?.name || '' }} ·
+                      {{ item.orderItem?.variation?.sku || '' }}
+                    </p>
+                    <p class="historyItemDetail">
+                      Quantity: {{ item.quantity }}
+                      {{
+                        item.orderItem?.variation?.product?.category?.measurement || 'units'
+                          | titlecase
+                      }}
+                    </p>
                   </div>
                 }
               </div>
 
               @if (history.images && history.images.length > 0) {
-                <div class="historyPhotosToggleRow" style="margin-top: 0.5rem;">
+                <div class="historyPhotosToggleRow">
                   <p-button
                     label="Images"
-                    [icon]="isHistoryImagesExpanded(history.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+                    [icon]="
+                      isHistoryImagesExpanded(history.id)
+                        ? 'pi pi-chevron-up'
+                        : 'pi pi-chevron-down'
+                    "
                     iconPos="right"
                     [text]="true"
                     size="small"
@@ -200,27 +244,26 @@
                     (click)="toggleHistoryImages(history.id)"
                   />
                 </div>
-              }
 
-              <!-- Release Photos in History (Expandable) -->
-              @if (history.images && history.images.length > 0 && isHistoryImagesExpanded(history.id)) {
-                <div class="historyPhotosSection" style="border-top: 1px dashed #e5e7eb; padding-top: 1rem; margin-top: 1rem;">
-                  <div class="historyPhotosGrid">
-                    @for (imgUrl of history.images; track imgUrl) {
-                      <div class="historyPhotoWrapper">
-                        <p-image
-                          [src]="getImageUrl(imgUrl)"
-                          alt="Release Photo"
-                          [preview]="true"
-                          width="70"
-                          height="70"
-                          appendTo="body"
-                          imageStyleClass="historyPhoto"
-                        />
-                      </div>
-                    }
+                @if (isHistoryImagesExpanded(history.id)) {
+                  <div class="historyPhotosSection">
+                    <div class="historyPhotosGrid">
+                      @for (imgUrl of history.images; track imgUrl) {
+                        <div class="historyPhotoWrapper">
+                          <p-image
+                            [src]="getImageUrl(imgUrl)"
+                            alt="Release Photo"
+                            [preview]="true"
+                            width="70"
+                            height="70"
+                            appendTo="body"
+                            imageStyleClass="historyPhoto"
+                          />
+                        </div>
+                      }
+                    </div>
                   </div>
-                </div>
+                }
               }
             </div>
           }
@@ -228,13 +271,13 @@
       }
 
       <!-- Releasing Section -->
-      @if (!isReadOnly && !isFullyReleased) {
+      @if (!isReadOnly && !isFullyReleased && !isRefundOrCancelled) {
         <div class="section releasingSection">
           <div class="sectionHeaderRow">
             <span class="sectionTitle">Releasing</span>
             @if (hasListWarehouseFilter) {
               <div class="releasingActions">
-                <div class="warehouseLabelDisplay" style="display: flex; align-items: center; gap: 0.5rem; color: #6b7280; font-size: 0.9rem; padding: 0.45rem 1rem; border: 1px solid #e5e7eb; border-radius: 6px; background: #fafafa;">
+                <div class="warehouseLabelDisplay">
                   <i class="pi pi-building"></i>
                   <span>{{ order.warehouse?.name || 'Not Assigned' }}</span>
                 </div>
@@ -247,7 +290,13 @@
                     (click)="deselectAll()"
                     [disabled]="!canRelease"
                   />
-                  <p-button label="Select All" severity="primary" size="small" (click)="selectAll()" [disabled]="!canRelease" />
+                  <p-button
+                    label="Select All"
+                    severity="primary"
+                    size="small"
+                    (click)="selectAll()"
+                    [disabled]="!canRelease"
+                  />
                 }
               </div>
             }
@@ -269,8 +318,12 @@
                     <p class="releasingItemName">{{ item.productName }}</p>
                     <p class="releasingItemVariant">{{ item.variant }}</p>
                     <p class="releasingItemSku">{{ item.sku }}</p>
-                    <p class="releasingItemStock" [class.fullyReleased]="item.releasedAlready >= item.totalUnits">
-                      {{ item.releasedAlready }} / {{ item.totalUnits }} {{ item.uom | titlecase }} Released
+                    <p
+                      class="releasingItemStock"
+                      [class.fullyReleased]="item.releasedAlready >= item.totalUnits"
+                    >
+                      {{ item.releasedAlready }} / {{ item.totalUnits }}
+                      {{ item.uom | titlecase }} Released
                     </p>
                   </div>
                 </div>
@@ -286,7 +339,10 @@
                       inputStyleClass="qtyInput"
                       [disabled]="!item.selected || !canRelease"
                     />
-                    <span class="ofUnits">of {{ item.totalUnits - item.releasedAlready }} {{ item.uom | titlecase }} Remaining</span>
+                    <span class="ofUnits"
+                      >of {{ item.totalUnits - item.releasedAlready }}
+                      {{ item.uom | titlecase }} Remaining</span
+                    >
                   </div>
                 }
               </div>
@@ -295,16 +351,20 @@
         </div>
 
         @if (hasListWarehouseFilter) {
-          <!-- Release Confirmation (only visible when actively processing) -->
           @if (canRelease) {
+            <!-- Release Confirmation -->
             <div class="section confirmationSection">
               <span class="sectionTitle">Release Confirmation</span>
 
               <div class="confirmationItems">
                 @for (item of selectedItems; track item.id) {
                   <div class="confirmationRow">
-                    <span class="confirmationLabel">{{ item.productName }} · {{ item.variant }}</span>
-                    <span class="confirmationQty">{{ item.releaseQuantity }} {{ item.uom | titlecase }}</span>
+                    <span class="confirmationLabel"
+                      >{{ item.productName }} · {{ item.variant }}</span
+                    >
+                    <span class="confirmationQty"
+                      >{{ item.releaseQuantity }} {{ item.uom | titlecase }}</span
+                    >
                   </div>
                 }
                 <div class="confirmationRow totalRow">
@@ -313,7 +373,7 @@
                 </div>
               </div>
 
-              <!-- Release Images Upload -->
+              <!-- Release Images -->
               <div class="releaseImagesSection">
                 <p class="releaseImagesLabel">Release Images (Optional)</p>
                 <div class="uploadedImagesRow">
@@ -342,8 +402,10 @@
               </div>
 
               <!-- Checker Selection -->
-              <div class="checkerSelectionSection" style="margin-top: 1.5rem">
-                <p class="checkerSelectionLabel" style="font-weight: 500; margin-bottom: 0.5rem; color: #4b5563;">Checked By <span style="color: #ef4444">*</span></p>
+              <div class="checkerSelectionSection">
+                <p class="checkerSelectionLabel">
+                  Checked By <span style="color: #ef4444">*</span>
+                </p>
                 <p-select
                   [options]="warehouseStaff"
                   [(ngModel)]="selectedCheckerId"
@@ -355,50 +417,58 @@
                 >
                   <ng-template pTemplate="selectedItem" let-selectedOption>
                     @if (selectedOption) {
-                      <div class="flex items-center gap-2">
-                        <span>{{ selectedOption.firstName }} {{ selectedOption.lastName }}</span>
-                      </div>
+                      <span>{{ selectedOption.firstName }} {{ selectedOption.lastName }}</span>
                     }
                   </ng-template>
                   <ng-template pTemplate="item" let-staff>
-                    <div class="flex items-center gap-2">
-                      <span>{{ staff.firstName }} {{ staff.lastName }}</span>
-                    </div>
+                    <span>{{ staff.firstName }} {{ staff.lastName }}</span>
                   </ng-template>
                 </p-select>
               </div>
             </div>
 
-            <!-- Warning Banner -->
             <div class="warningBanner">
               <i class="pi pi-exclamation-triangle warningIcon"></i>
-              <span>This action will reduce inventory levels. Make sure release information is correct.</span>
+              <span
+                >This action will reduce inventory levels. Make sure release information is
+                correct.</span
+              >
             </div>
 
-            <!-- Footer Actions -->
             <div class="formFooter">
-              <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="onCancel()" />
+              <p-button
+                label="Cancel"
+                severity="secondary"
+                [outlined]="true"
+                (click)="onCancel()"
+              />
               @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                <p-button label="Confirm Release" severity="primary" size="large" (click)="onConfirmRelease()" [loading]="isReleasing" [disabled]="isConfirmDisabled || isReleasing" />
+                <p-button
+                  label="Confirm Release"
+                  severity="primary"
+                  size="large"
+                  (click)="onConfirmRelease()"
+                  [loading]="isReleasing"
+                  [disabled]="isConfirmDisabled || isReleasing"
+                />
               }
             </div>
           } @else if (isInQueue) {
-            <!-- Order is queued but not yet set to processing -->
-            <div class="section" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.75rem; padding: 2.5rem 1.5rem; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; color: #92400e;">
-              <i class="pi pi-clock" style="font-size: 2rem; flex-shrink: 0;"></i>
+            <div class="awaitingDispatchBanner">
+              <i class="pi pi-clock"></i>
               <div>
-                <p style="margin: 0; font-weight: 600; font-size: 1.1rem;">Awaiting Dispatch</p>
-                <p style="margin: 0.25rem 0 0; font-size: 0.9rem;">Set order for dispatch to enable release controls.</p>
+                <p class="bannerTitle">Awaiting Dispatch</p>
+                <p class="bannerSubtitle">Set order for dispatch to enable release controls.</p>
               </div>
             </div>
           }
         } @else {
-          <!-- No warehouse context banner -->
-          <div class="section" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 2rem; gap: 1rem; text-align: center;">
-            <i class="pi pi-warehouse" style="font-size: 3rem; color: #9ca3af;"></i>
-            <h3 style="margin: 0; font-weight: 600; color: #374151;">Warehouse Context Required</h3>
-            <p style="color: #6b7280; max-width: 420px; margin: 0; line-height: 1.6;">
-              To perform releasing operations, please go back to the dashboard and select a specific warehouse from the filter before opening this order.
+          <div class="section noWarehouseBanner">
+            <i class="pi pi-warehouse"></i>
+            <h3>Warehouse Context Required</h3>
+            <p>
+              To perform releasing operations, please go back to the dashboard and select a specific
+              warehouse from the filter before opening this order.
             </p>
             <p-button
               label="Back to Releasing Dashboard"
@@ -414,25 +484,44 @@
       @if (isFullyReleased) {
         <div class="section">
           <div class="sectionHeaderRow">
-            <span class="sectionTitle" style="color: #10b981">
+            <span class="sectionTitle fullyReleasedBanner">
               <i class="pi pi-check-circle"></i>
               All items have been fully released
             </span>
           </div>
         </div>
       }
+
+      @if (isRefundOrCancelled && !isFullyReleased) {
+        <div class="section">
+          <div class="refundBanner">
+            <i class="pi pi-exclamation-triangle"></i>
+            <div>
+              <p class="bannerTitle">Release Unavailable</p>
+              <p class="bannerSubtitle">
+                This order has a pending or completed refund/cancellation request. Items cannot be
+                released.
+              </p>
+            </div>
+          </div>
+        </div>
+      }
     } @else {
-      <div class="restricted-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem; text-align: center;">
-        <i class="pi pi-lock" style="font-size: 4rem; color: var(--p-error-color)"></i>
-        <h2 style="margin: 0; font-weight: 600;">Access Restricted</h2>
-        <p style="color: var(--p-text-secondary-color); max-width: 400px;">
-          You do not have permission to access release forms for the <strong>{{ order.warehouse?.name || 'assigned' }}</strong> warehouse.
+      <div class="restrictedContainer">
+        <i class="pi pi-lock"></i>
+        <h2>Access Restricted</h2>
+        <p>
+          You do not have permission to access release forms for the
+          <strong>{{ order.warehouse?.name || 'assigned' }}</strong> warehouse.
         </p>
-        <p-button label="Go Back to Releasing Queue" icon="pi pi-arrow-left" (click)="navigateToRelease()" />
+        <p-button
+          label="Go Back to Releasing Queue"
+          icon="pi pi-arrow-left"
+          (click)="navigateToRelease()"
+        />
       </div>
     }
   }
 </div>
-
 
 <p-toast />

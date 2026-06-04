@@ -12,7 +12,6 @@ import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
 import { MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
-
 @Component({
   selector: 'app-returns-page',
   standalone: true,
@@ -31,7 +30,6 @@ export class ReturnsPage implements OnInit {
   private messageService = inject(MessageService);
   protected getImageUrl = getImageUrl;
 
-  
   refundRequests: RefundRequest[] = [];
   meta: Meta | null = null;
   loading = true;
@@ -39,7 +37,7 @@ export class ReturnsPage implements OnInit {
 
   filterForm: FormGroup = this.fb.group({
     query: ['', [Validators.maxLength(100)]],
-    status: [null]
+    status: [null],
   });
 
   statusOptions = [
@@ -60,29 +58,31 @@ export class ReturnsPage implements OnInit {
   fetchReturns(page = 1) {
     this.loading = true;
     const filters = this.filterForm.value;
-    
-    this.returnsApi.getReturns({ 
-      page,
-      query: filters.query || undefined,
-      status: filters.status || undefined
-    }).subscribe({
-      next: (response) => {
-        this.refundRequests = response.data;
-        this.meta = response.meta;
-        this.loading = false;
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        console.error('Failed to fetch return requests', err);
-        this.loading = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Returns Unavailable',
-          detail: err.error?.message || 'Unable to load your return requests right now.',
-        });
-        this.cdr.markForCheck();
-      }
-    });
+
+    this.returnsApi
+      .getReturns({
+        page,
+        query: filters.query || undefined,
+        status: filters.status || undefined,
+      })
+      .subscribe({
+        next: response => {
+          this.refundRequests = response.data;
+          this.meta = response.meta;
+          this.loading = false;
+          this.cdr.markForCheck();
+        },
+        error: err => {
+          console.error('Failed to fetch return requests', err);
+          this.loading = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Returns Unavailable',
+            detail: err.error?.message || 'Unable to load your return requests right now.',
+          });
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   toggleFilters() {
@@ -98,14 +98,30 @@ export class ReturnsPage implements OnInit {
     this.fetchReturns(1);
   }
 
-  getStatusSeverity(status: RefundRequestStatus): "success" | "info" | "warn" | "danger" | "secondary" {
-    switch (status) {
-      case RefundRequestStatus.APPROVED: return 'success';
-      case RefundRequestStatus.PENDING: return 'warn';
-      case RefundRequestStatus.REJECTED: return 'danger';
-      case RefundRequestStatus.COMPLETED: return 'info';
-      default: return 'secondary';
-    }
+  getStatusSeverity(status: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    const s = status?.toLowerCase() || '';
+    if (s === 'approved' || s === 'completed') return 'success';
+    if (s === 'pending' || s === 'under_review') return 'warn';
+    if (s === 'awaiting_return' || s === 'awaiting_payout') return 'info';
+    if (s === 'rejected') return 'danger';
+    return 'secondary';
+  }
+
+  formatStatus(status: string): string {
+    if (!status) return '';
+    return status
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.toLowerCase().slice(1))
+      .join(' ');
+  }
+
+  getStatusClass(status: string): string {
+    const s = status?.toLowerCase() || '';
+    if (s === 'approved' || s === 'completed') return 'approved';
+    if (s === 'pending' || s === 'under_review') return 'ongoing';
+    if (s === 'awaiting_return' || s === 'awaiting_payout') return 'ongoing';
+    if (s === 'rejected') return 'rejected';
+    return 'ongoing';
   }
 
   viewDetails(id: number) {

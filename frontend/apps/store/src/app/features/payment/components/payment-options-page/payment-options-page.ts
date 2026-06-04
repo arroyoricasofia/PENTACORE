@@ -1,179 +1,331 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, inject, OnInit, signal, computed, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Title } from '@angular/platform-browser';
-import { BadgeModule } from 'primeng/badge';
+import { Router, ActivatedRoute } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { MessageService, ConfirmationService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import {
+  CustomerPaymentMethodDto,
+  PaymentMethodType,
+  EWalletChannelCode,
+  DirectDebitChannelCode,
+} from '@pentacore/models';
+import { PaymentMethodsApiService } from '../../services/payment-methods-api.service';
+import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
 
-export interface PaymentCard {
-  id: string;
-  brand: string;
-  lastFour: string;
-  expiry: string;
-  isDefault: boolean;
-  logoUrl: string;
+export interface PaymentChannel {
+  type: 'EWALLET' | 'DIRECT_DEBIT';
+  channelCode: string;
+  label: string;
+  icon: string;
+  description: string;
+  requiresRedirect: boolean;
 }
+
+export const LINKABLE_CHANNELS: PaymentChannel[] = [
+  {
+    type: 'EWALLET',
+    channelCode: EWalletChannelCode.GCASH,
+    label: 'GCash',
+    icon: 'gcash',
+    description: 'Link your GCash account',
+    requiresRedirect: true,
+  },
+  {
+    type: 'EWALLET',
+    channelCode: EWalletChannelCode.MAYA,
+    label: 'Maya',
+    icon: 'maya',
+    description: 'Link your Maya account',
+    requiresRedirect: true,
+  },
+  {
+    type: 'DIRECT_DEBIT',
+    channelCode: DirectDebitChannelCode.BPI,
+    label: 'BPI',
+    icon: 'bpi',
+    description: 'BPI Direct Debit',
+    requiresRedirect: false,
+  },
+  {
+    type: 'DIRECT_DEBIT',
+    channelCode: DirectDebitChannelCode.UNIONBANK,
+    label: 'UnionBank',
+    icon: 'ubp',
+    description: 'UnionBank Direct Debit',
+    requiresRedirect: false,
+  },
+  {
+    type: 'DIRECT_DEBIT',
+    channelCode: DirectDebitChannelCode.RCBC,
+    label: 'RCBC',
+    icon: 'rcbc',
+    description: 'RCBC Direct Debit',
+    requiresRedirect: false,
+  },
+];
 
 @Component({
   selector: 'app-payment-options',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, BadgeModule, ButtonModule],
+  imports: [CommonModule, FormsModule, ButtonModule, ProgressSpinnerModule],
   templateUrl: './payment-options-page.html',
   styleUrls: ['./payment-options-page.scss'],
 })
 export class PaymentOptionsPage implements OnInit {
   private titleService = inject(Title);
-  private fb = inject(FormBuilder);
-  private confirmationService = inject(ConfirmationService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private platformId = inject(PLATFORM_ID);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
+  private paymentMethodsApi = inject(PaymentMethodsApiService);
 
-  showModal = false;
-  editingCardId: string | null = null;
+  readonly LINKABLE_CHANNELS = LINKABLE_CHANNELS;
+  readonly PaymentMethodType = PaymentMethodType;
 
-  cardForm: FormGroup = this.fb.group({
-    cardNumber: ['', [Validators.required, Validators.pattern('^[0-9]{16}$')]],
-    cardholderName: ['', Validators.required],
-    expiry: ['', [Validators.required, Validators.pattern('^(0[1-9]|1[0-2])/([0-9]{2})$')]], // ✅ Fix 2: removed unnecessary \/
-    cvv: ['', [Validators.required, Validators.pattern('^[0-9]{3,4}$')]],
-    isDefault: [false],
-  });
+  // ── State ────────────────────────────────────────────────────────────────
+  savedMethods = signal<CustomerPaymentMethodDto[]>([]);
+  isLoading = signal(false);
+  isLinking = signal(false);
+  showAddModal = signal(false);
+  selectedChannel = signal<PaymentChannel | null>(null);
 
-  // Constructor removed entirely — no longer needed
+  // Derived lists
+  ewallets = computed(() => this.savedMethods().filter(m => m.type === PaymentMethodType.EWALLET));
+  directDebits = computed(() =>
+    this.savedMethods().filter(m => m.type === PaymentMethodType.DIRECT_DEBIT)
+  );
+  hasAny = computed(() => this.savedMethods().length > 0);
 
-  get f() {
-    return this.cardForm.controls;
-  }
+  // ── Lifecycle ─────────────────────────────────────────────────────────────
+  ngOnInit(): void {
+    this.titleService.setTitle('Payment Methods');
+    this.loadMethods();
 
-  toggleModal(val: boolean, card?: PaymentCard) {
-    this.showModal = val;
-    if (val) {
-      document.documentElement.style.overflow = 'hidden';
-      document.body.style.overflow = 'hidden';
-
-      if (card) {
-        this.editingCardId = card.id;
-        this.cardForm.patchValue({
-          cardNumber: '000000000000' + card.lastFour,
-          cardholderName: 'User Name',
-          expiry: card.expiry,
-          isDefault: card.isDefault,
-        });
-      } else {
-        this.editingCardId = null;
-        this.cardForm.reset({ isDefault: false });
-      }
-    } else {
-      document.documentElement.style.overflow = 'auto';
-      document.body.style.overflow = 'auto';
+    // Handle Xendit return redirect status
+    if (isPlatformBrowser(this.platformId)) {
+      this.route.queryParams.subscribe(params => {
+        const status = params['status'];
+        if (status === 'success') {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Payment Method Linked',
+            detail: 'Your payment method was linked successfully.',
+          });
+          this.router.navigate([], { queryParams: {}, replaceUrl: true });
+          this.loadMethods();
+        } else if (status === 'failure') {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Linking Failed',
+            detail: 'The payment method could not be linked. Please try again.',
+          });
+          this.router.navigate([], { queryParams: {}, replaceUrl: true });
+        } else if (status === 'cancel') {
+          this.messageService.add({
+            severity: 'info',
+            summary: 'Linking Cancelled',
+            detail: 'Payment method linking was cancelled.',
+          });
+          this.router.navigate([], { queryParams: {}, replaceUrl: true });
+        }
+      });
     }
   }
 
-  requestClose(): void {
-    if (!this.showModal || !this.cardForm?.dirty) {
-      this.toggleModal(false);
-      return;
-    }
-
-    this.confirmationService.confirm({
-      header: 'Discard Card Changes',
-      message: 'Close this form and discard your unsaved card changes?',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Discard',
-      rejectLabel: 'Continue Editing',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => this.toggleModal(false),
-    });
-  }
-
-  makeDefault(id: string) {
-    this.cards.forEach(c => (c.isDefault = c.id === id));
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Default Card Updated',
-      detail: 'Your default payment card has been updated.',
-    });
-  }
-
-  remove(id: string) {
-    const card = this.cards.find((item) => item.id === id);
-    if (!card) {
-      return;
-    }
-
-    this.confirmationService.confirm({
-      header: 'Remove Card',
-      message: `Remove card ending in ${card.lastFour} from your payment options?`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Remove',
-      rejectLabel: 'Keep Card',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => {
-        this.cards = this.cards.filter(c => c.id !== id);
+  // ── Data ───────────────────────────────────────────────────────���──────────
+  loadMethods(): void {
+    this.isLoading.set(true);
+    this.paymentMethodsApi.index().subscribe({
+      next: res => {
+        this.savedMethods.set(res.data ?? []);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
         this.messageService.add({
-          severity: 'success',
-          summary: 'Card Removed',
-          detail: `Card ending in ${card.lastFour} was removed successfully.`,
+          severity: 'error',
+          summary: 'Load Failed',
+          detail: 'Unable to load your saved payment methods.',
         });
       },
     });
   }
 
-  onSave() {
-    if (this.cardForm.invalid) {
-      this.cardForm.markAllAsTouched();
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Card Details Incomplete',
-        detail: 'Complete the required card fields before saving.',
-      });
-      return;
-    }
-
-    const val = this.cardForm.value;
-    if (this.editingCardId) {
-      const idx = this.cards.findIndex(c => c.id === this.editingCardId);
-      this.cards[idx] = {
-        ...this.cards[idx],
-        lastFour: val.cardNumber.slice(-4),
-        expiry: val.expiry,
-        isDefault: val.isDefault,
-      };
-    } else {
-      const newCard: PaymentCard = {
-        id: Date.now().toString(),
-        brand: 'Generic',
-        lastFour: val.cardNumber.slice(-4),
-        expiry: val.expiry,
-        isDefault: val.isDefault,
-        logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/b/b7/Credit-card-bare.svg',
-      };
-      this.cards.push(newCard);
-    }
-
-    if (val.isDefault) {
-      const currentId = this.editingCardId || this.cards[this.cards.length - 1].id;
-      this.cards.forEach(c => {
-        if (c.id !== currentId) c.isDefault = false;
-      });
-    }
-
-    this.messageService.add({
-      severity: 'success',
-      summary: this.editingCardId ? 'Card Updated' : 'Card Added',
-      detail: this.editingCardId
-        ? 'Your payment card was updated successfully.'
-        : 'Your payment card was added successfully.',
-    });
-
-    this.toggleModal(false);
+  // ── Add flow ──────────────────────────────────────────────────────────────
+  openAddModal(): void {
+    this.selectedChannel.set(null);
+    this.showAddModal.set(true);
   }
 
-  cards: PaymentCard[] = [
-    /* unchanged */
-  ];
+  closeAddModal(): void {
+    this.showAddModal.set(false);
+    this.selectedChannel.set(null);
+  }
 
-  ngOnInit() {
-    this.titleService.setTitle('Payment Options');
+  selectChannel(ch: PaymentChannel): void {
+    this.selectedChannel.set(ch);
+  }
+
+  /** Already linked channel codes so we can disable them in the picker */
+  alreadyLinkedCodes = computed(() => new Set(this.savedMethods().map(m => m.channelCode ?? '')));
+
+  isChannelAlreadyLinked(ch: PaymentChannel): boolean {
+    return this.alreadyLinkedCodes().has(ch.channelCode);
+  }
+
+  linkMethod(): void {
+    const ch = this.selectedChannel();
+    if (!ch || this.isLinking()) return;
+
+    this.isLinking.set(true);
+    this.paymentMethodsApi.create({ type: ch.type, channelCode: ch.channelCode }).subscribe({
+      next: res => {
+        this.isLinking.set(false);
+        this.closeAddModal();
+        const method = res.data;
+
+        console.log('[linkMethod] method:', method);
+        console.log('[linkMethod] status:', method.status);
+        console.log('[linkMethod] actions:', method.actions);
+        console.log('[linkMethod] isPlatformBrowser:', isPlatformBrowser(this.platformId));
+
+        if (method.status === 'ACTIVE') {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Method Linked',
+            detail: `${method.displayName} was linked successfully.`,
+          });
+          this.loadMethods();
+          return;
+        }
+
+        // REQUIRES_ACTION — Xendit OAuth redirect (e-wallets)
+        if (method.status === 'REQUIRES_ACTION' && method.actions?.length) {
+          const action =
+            method.actions.find((a: Record<string, unknown>) => a['urlType'] === 'WEB') ??
+            method.actions[0];
+
+          const url = action['url'] as string | undefined;
+
+          if (url && isPlatformBrowser(this.platformId)) {
+            window.location.href = url;
+            return;
+          }
+        }
+
+        // PENDING — direct-debit OTP
+        if (method.status === 'PENDING' || method.status === 'REQUIRES_ACTION') {
+          this.messageService.add({
+            severity: 'info',
+            summary: 'Authorization Required',
+            detail: 'Enter the OTP sent to your registered account.',
+          });
+          this.router.navigate(['/account/payment/authorize', method.id]);
+          return;
+        }
+
+        // Fallback — reload list
+        this.loadMethods();
+      },
+      error: err => {
+        this.isLinking.set(false);
+        const msg = err?.error?.message || 'Failed to link payment method.';
+        this.messageService.add({ severity: 'error', summary: 'Linking Failed', detail: msg });
+      },
+    });
+  }
+
+  // ── Per-method actions ────────────────────────────────────────────────────
+  setAsDefault(method: CustomerPaymentMethodDto): void {
+    if (method.isDefault) return;
+    this.paymentMethodsApi.setDefault(method.id).subscribe({
+      next: res => {
+        // Optimistically update isDefault flags
+        this.savedMethods.update(list =>
+          list.map(m => ({ ...m, isDefault: m.id === res.data.id }))
+        );
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Default Updated',
+          detail: `${res.data.displayName} is now your default payment method.`,
+        });
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Update Failed',
+          detail: 'Unable to update your default payment method.',
+        });
+      },
+    });
+  }
+
+  removeMethod(method: CustomerPaymentMethodDto): void {
+    this.confirmationService.confirm({
+      header: 'Remove Payment Method',
+      message: `Remove ${method.displayName}${method.maskedAccount ? ' (' + method.maskedAccount + ')' : ''} from your saved methods?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove',
+      rejectLabel: 'Keep',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => {
+        this.paymentMethodsApi.expire(method.id).subscribe({
+          next: () => {
+            this.savedMethods.update(list => list.filter(m => m.id !== method.id));
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Removed',
+              detail: `${method.displayName} was removed from your payment methods.`,
+            });
+          },
+          error: () => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Removal Failed',
+              detail: 'Unable to remove this payment method. Try again.',
+            });
+          },
+        });
+      },
+    });
+  }
+
+  authorizeMethod(method: CustomerPaymentMethodDto): void {
+    this.router.navigate(['/account/payment/authorize', method.id]);
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  getStatusLabel(status: string): string {
+    const map: Record<string, string> = {
+      ACTIVE: 'Active',
+      PENDING: 'Pending Auth',
+      REQUIRES_ACTION: 'Action Required',
+      EXPIRED: 'Expired',
+      FAILED: 'Failed',
+      INACTIVE: 'Inactive',
+    };
+    return map[status] ?? status;
+  }
+
+  getStatusClass(status: string): string {
+    if (status === 'ACTIVE') return 'status-active';
+    if (status === 'PENDING' || status === 'REQUIRES_ACTION') return 'status-pending';
+    return 'status-inactive';
+  }
+
+  getMethodIcon(method: CustomerPaymentMethodDto): string {
+    return getPaymentMethodIcon(method.channelCode);
+  }
+
+  getChannelIcon(ch: PaymentChannel): string {
+    return getPaymentMethodIcon(ch.icon);
+  }
+
+  trackById(_: number, item: CustomerPaymentMethodDto) {
+    return item.id;
   }
 }

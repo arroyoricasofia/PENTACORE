@@ -85,7 +85,8 @@ export class CreateSuppliersPage implements OnInit {
 
   loadSupplier(): void {
     this.isLoading = true;
-    this.supplierApi.get(this.supplierId!)
+    this.supplierApi
+      .get(this.supplierId!)
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
         next: (supplier: Supplier) => {
@@ -98,7 +99,9 @@ export class CreateSuppliersPage implements OnInit {
           if (supplier.address) {
             const addr = supplier.address;
             // Patch addressLine
-            this.supplierForm.get('address.addressLine')?.setValue(addr.addressLine ?? addr.street ?? '');
+            this.supplierForm
+              .get('address.addressLine')
+              ?.setValue(addr.addressLine ?? addr.street ?? '');
 
             // Patch country
             if (addr.countryId) {
@@ -108,19 +111,19 @@ export class CreateSuppliersPage implements OnInit {
             // Match province object from loaded list
             const provinceName = addr.province ?? '';
             const matchedProvince = this.provinces.find(
-              (p) => p.name.toLowerCase() === provinceName.toLowerCase()
+              p => p.name.toLowerCase() === provinceName.toLowerCase()
             );
             if (matchedProvince) {
               this.supplierForm.get('address.province')?.setValue(matchedProvince);
               // Load cities for matched province, then match city
               this.isLoadingCities = true;
               this.addressApi.getCitiesMunicipalities(matchedProvince.code).subscribe({
-                next: (cities) => {
+                next: cities => {
                   this.cities = cities;
                   this.isLoadingCities = false;
                   const cityName = addr.cityMunicipality ?? '';
                   const matchedCity = cities.find(
-                    (c) => c.name.toLowerCase() === cityName.toLowerCase()
+                    c => c.name.toLowerCase() === cityName.toLowerCase()
                   );
                   if (matchedCity) {
                     this.supplierForm.get('address.city')?.setValue(matchedCity);
@@ -131,10 +134,10 @@ export class CreateSuppliersPage implements OnInit {
             } else if (addr.cityMunicipality) {
               // No province matched — pre-load all cities and try to match
               this.addressApi.getCitiesMunicipalities().subscribe({
-                next: (cities) => {
+                next: cities => {
                   this.cities = cities;
                   const matchedCity = cities.find(
-                    (c) => c.name.toLowerCase() === (addr.cityMunicipality ?? '').toLowerCase()
+                    c => c.name.toLowerCase() === (addr.cityMunicipality ?? '').toLowerCase()
                   );
                   if (matchedCity) {
                     this.supplierForm.get('address.city')?.setValue(matchedCity);
@@ -145,14 +148,18 @@ export class CreateSuppliersPage implements OnInit {
           }
         },
         error: () => {
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load supplier details.' });
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load supplier details.',
+          });
         },
       });
   }
 
   loadCountries(): void {
     this.addressApi.getCountries().subscribe({
-      next: (countries) => (this.countries = countries),
+      next: countries => (this.countries = countries),
       error: () => {
         this.messageService.add({
           severity: 'error',
@@ -164,7 +171,7 @@ export class CreateSuppliersPage implements OnInit {
   }
 
   loadProvinces(): void {
-    this.addressApi.getProvinces().subscribe((p) => (this.provinces = p));
+    this.addressApi.getProvinces().subscribe(p => (this.provinces = p));
   }
 
   onProvinceChange(): void {
@@ -174,7 +181,7 @@ export class CreateSuppliersPage implements OnInit {
     if (province?.code) {
       this.isLoadingCities = true;
       this.addressApi.getCitiesMunicipalities(province.code).subscribe({
-        next: (c) => {
+        next: c => {
           this.cities = c;
           this.isLoadingCities = false;
         },
@@ -194,7 +201,7 @@ export class CreateSuppliersPage implements OnInit {
 
     const addr = formValue.address;
     const currentUser = this.authService.currentUser();
-    
+
     // Address Validation: city is the minimum required if any address field is filled
     const hasAddressInput = !!(addr?.addressLine || addr?.country || addr?.province || addr?.city);
     const isAddressComplete = !!(addr?.city && addr?.addressLine && currentUser?.id);
@@ -204,7 +211,8 @@ export class CreateSuppliersPage implements OnInit {
       this.messageService.add({
         severity: 'warn',
         summary: 'Incomplete Address',
-        detail: 'Please provide at least a City/Municipality and an Address Line, or leave all address fields empty.',
+        detail:
+          'Please provide at least a City/Municipality and an Address Line, or leave all address fields empty.',
       });
       return;
     }
@@ -216,22 +224,29 @@ export class CreateSuppliersPage implements OnInit {
       name: formValue.name,
       email: formValue.email || undefined,
       phone_number: formValue.phone_number?.toString(),
-      address: isAddressComplete ? {
-        userId: currentUser!.id,
-        addressLine: addr.addressLine as string,
-        countryId: addr.country ? (typeof addr.country === 'object' ? Number((addr.country as { id: number }).id) : Number(addr.country)) : undefined,
-        province: selectedProvince?.name,
-        provinceCode: selectedProvince?.code,
-        cityMunicipality: selectedCity!.name,
-        cityMunicipalityCode: selectedCity?.code,
-      } : undefined,
+      address: isAddressComplete
+        ? {
+            userId: currentUser!.id,
+            addressLine: addr.addressLine as string,
+            countryId: addr.country
+              ? typeof addr.country === 'object'
+                ? Number((addr.country as { id: number }).id)
+                : Number(addr.country)
+              : undefined,
+            province: selectedProvince?.name,
+            provinceCode: selectedProvince?.code,
+            cityMunicipality: selectedCity!.name,
+            cityMunicipalityCode: selectedCity?.code,
+          }
+        : undefined,
     };
 
     if (this.isEditMode && this.supplierId) {
-      this.supplierApi.update(this.supplierId, commonPayload as unknown as UpdateSupplierRequest)
+      this.supplierApi
+        .update(this.supplierId, commonPayload as unknown as UpdateSupplierRequest)
         .pipe(finalize(() => (this.isSubmitting = false)))
         .subscribe({
-          next: (res) => {
+          next: res => {
             if (res && res.id) {
               this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'updated' } });
             }
@@ -239,13 +254,14 @@ export class CreateSuppliersPage implements OnInit {
           error: (err: HttpErrorResponse) => {
             console.error('Supplier update failed:', err.error);
             this.handleApiError(err, 'update');
-          }
+          },
         });
     } else {
-      this.supplierApi.create(commonPayload)
+      this.supplierApi
+        .create(commonPayload)
         .pipe(finalize(() => (this.isSubmitting = false)))
         .subscribe({
-          next: (res) => {
+          next: res => {
             if (res && res.id) {
               this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'created' } });
             }
@@ -253,7 +269,7 @@ export class CreateSuppliersPage implements OnInit {
           error: (err: HttpErrorResponse) => {
             console.error('Supplier creation failed:', err.error);
             this.handleApiError(err, 'create');
-          }
+          },
         });
     }
   }

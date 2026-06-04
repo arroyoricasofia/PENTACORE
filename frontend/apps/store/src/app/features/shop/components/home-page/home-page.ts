@@ -21,6 +21,7 @@ import { ShopFooter } from '../shop-page/shop-footer';
 import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-home-page',
@@ -51,6 +52,7 @@ export class HomePage implements OnInit {
   readonly ProductType = ProductType;
   readonly getImageUrl = getImageUrl;
   private messageService = inject(MessageService);
+  protected authService = inject(AuthService);
 
   isCategoryDropdownOpen = false;
   isModalVisible = signal(false);

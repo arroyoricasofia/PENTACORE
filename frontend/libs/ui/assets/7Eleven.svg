@@ -1,0 +1,133 @@
+<svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+	<defs>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp1">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp2">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp3">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp4">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp5">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp6">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp7">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp8">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp9">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp10">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp11">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp12">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp13">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp14">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp15">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp16">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp17">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp18">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp19">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp20">
+			<path d="m432 16v479.2h-360v-479.2z"/>
+		</clipPath>
+	</defs>
+	<style>
+		.s0 { fill: #147350 } 
+		.s1 { fill: #ff6c00 } 
+		.s2 { fill: #eb0f2a } 
+	</style>
+	<g>
+		<g id="Clip-Path" clip-path="url(#cp1)">
+			<path class="s0" d="m345.6 376c7.2 0 13.6 6.4 13.6 13.6 0 7.2-5.6 13.6-13.6 13.6-7.2 0-12.8-6.4-12.8-13.6 0-7.2 5.6-13.6 12.8-13.6zm0 24c5.6 0 10.4-4.8 10.4-10.4 0-6.4-4.8-10.4-10.4-10.4-5.6 0-10.4 4.8-10.4 10.4 0 6.4 4.8 10.4 10.4 10.4zm-1.6-3.2h-2.4v-14.4h4.8q4.8 0 4.8 4.8c0 2.4-1.6 4-3.2 4l3.2 5.6h-3.2l-3.2-5.6h-0.8zm1.6-8q2.4 0 2.4-2.4 0-2.4-2.4-2.4h-1.6v4h1.6z"/>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp2)">
+			<path class="s0" d="m409.6 274.4c-7.2 0-12 3.2-16.8 7.2l-3.2 4.8-0.8-0.8 4-6.4v-4h-25.6v84.8h23.2v-53.6c0-8.8 5.6-11.2 9.6-12 4-0.8 8.8 1.6 8.8 6.4v59.2h23.2v-58.4c0-18.4-8-27.2-22.4-27.2z"/>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp3)">
+			<path fill-rule="evenodd" class="s0" d="m151.2 340.8h24v18.4h-47.2v-84.8h23.2z"/>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp4)">
+			<path fill-rule="evenodd" class="s0" d="m72 359.2h47.2v-16.8h-24v-18.4h24v-16h-24v-16h24v-17.6h-47.2z"/>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp5)">
+			<path fill-rule="evenodd" class="s0" d="m183.2 359.2h48v-16.8h-24.8v-18.4h24.8v-16h-24.8v-16h24.8v-17.6h-48z"/>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp6)">
+			<path fill-rule="evenodd" class="s0" d="m311.2 359.2h48v-16.8h-24.8v-18.4h24.8v-16h-24.8v-16h24.8v-17.6h-48z"/>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp7)">
+			<path fill-rule="evenodd" class="s0" d="m280.8 274.4l-8.8 53.6-0.8 9.6v0.8h-0.8v-0.8l-0.8-9.6-8.8-53.6h-23.2l19.2 84.8h28.8l19.2-84.8z"/>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp8)">
+			<path class="s1" d="m373.6 16h-301.6v120h159.2c36-52 84.8-93.6 142.4-120z"/>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp9)">
+			<path fill-rule="evenodd" class="s2" d="m312 375.2v120h-120v-120z"/>
+		</g>
+		<g id="Layer copy 11">
+			<g id="Clip-Path" clip-path="url(#cp10)">
+				<path class="s0" d="m345.6 376c7.2 0 13.6 6.4 13.6 13.6 0 7.2-5.6 13.6-13.6 13.6-7.2 0-12.8-6.4-12.8-13.6 0-7.2 5.6-13.6 12.8-13.6zm0 24c5.6 0 10.4-4.8 10.4-10.4 0-6.4-4.8-10.4-10.4-10.4-5.6 0-10.4 4.8-10.4 10.4 0 6.4 4.8 10.4 10.4 10.4zm-1.6-3.2h-2.4v-14.4h4.8q4.8 0 4.8 4.8c0 2.4-1.6 4-3.2 4l3.2 5.6h-3.2l-3.2-5.6h-0.8zm1.6-8q2.4 0 2.4-2.4 0-2.4-2.4-2.4h-1.6v4h1.6z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp11)">
+				<path class="s0" d="m409.6 274.4c-7.2 0-12 3.2-16.8 7.2l-3.2 4.8-0.8-0.8 4-6.4v-4h-25.6v84.8h23.2v-53.6c0-8.8 5.6-11.2 9.6-12 4-0.8 8.8 1.6 8.8 6.4v59.2h23.2v-58.4c0-18.4-8-27.2-22.4-27.2z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp12)">
+				<path fill-rule="evenodd" class="s0" d="m151.2 340.8h24v18.4h-47.2v-84.8h23.2z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp13)">
+				<path fill-rule="evenodd" class="s0" d="m72 359.2h47.2v-16.8h-24v-18.4h24v-16h-24v-16h24v-17.6h-47.2z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp14)">
+				<path fill-rule="evenodd" class="s0" d="m183.2 359.2h48v-16.8h-24.8v-18.4h24.8v-16h-24.8v-16h24.8v-17.6h-48z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp15)">
+				<path fill-rule="evenodd" class="s0" d="m311.2 359.2h48v-16.8h-24.8v-18.4h24.8v-16h-24.8v-16h24.8v-17.6h-48z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp16)">
+				<path fill-rule="evenodd" class="s0" d="m280.8 274.4l-8.8 53.6-0.8 9.6v0.8h-0.8v-0.8l-0.8-9.6-8.8-53.6h-23.2l19.2 84.8h28.8l19.2-84.8z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp17)">
+				<path class="s1" d="m373.6 16h-301.6v120h159.2c36-52 84.8-93.6 142.4-120z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp18)">
+				<path fill-rule="evenodd" class="s2" d="m312 375.2v120h-120v-120z"/>
+			</g>
+			<g id="Clip-Path" clip-path="url(#cp19)">
+				<path class="s2" d="m432 136v-120c-114.4 31.2-204 123.2-231.2 240h122.4c18.4-53.6 58.4-96.8 108.8-120z"/>
+			</g>
+		</g>
+		<g id="Clip-Path" clip-path="url(#cp20)">
+			<path class="s2" d="m432 136v-120c-114.4 31.2-204 123.2-231.2 240h122.4c18.4-53.6 58.4-96.8 108.8-120z"/>
+		</g>
+	</g>
+</svg>

@@ -83,7 +83,7 @@
         font-weight: 600;
         font-size: 1.1rem;
         display: flex;
-        
+
         .p-accordion-header-action {
           padding: 1rem 1.25rem;
           background: transparent;
@@ -171,7 +171,7 @@
         .stat-col {
           display: flex;
           flex-direction: column;
-          
+
           .stat-label {
             font-size: 0.85rem;
             font-weight: 700;
@@ -232,7 +232,8 @@
 
         &.refund {
           color: var(--p-red-200);
-          .label, .value {
+          .label,
+          .value {
             color: var(--p-red-200);
           }
         }
@@ -253,7 +254,8 @@
     }
   }
 
-  .loading-state, .error-state {
+  .loading-state,
+  .error-state {
     display: flex;
     flex-direction: column;
     align-items: center;

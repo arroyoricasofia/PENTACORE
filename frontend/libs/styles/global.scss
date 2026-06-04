@@ -106,12 +106,12 @@ $xl: 1280px;
       width: 95vw !important;
       max-width: 95vw !important;
       max-height: 90vh;
-      
+
       .p-dialog-footer {
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        
+
         .p-button {
           margin: 0 !important;
           width: 100%;
@@ -138,10 +138,15 @@ $xl: 1280px;
 
   // Fluid inputs on mobile
   @media screen and (max-width: $sm) {
-    .p-inputtext, .p-dropdown, .p-multiselect, .p-calendar, .p-password, .p-inputnumber {
+    .p-inputtext,
+    .p-dropdown,
+    .p-multiselect,
+    .p-calendar,
+    .p-password,
+    .p-inputnumber {
       width: 100% !important;
     }
-    
+
     .p-button {
       width: 100%;
       justify-content: center;

@@ -24,7 +24,8 @@
           <p class="base-price">
             Php
             {{
-              ((selectedVariation?.price ?? product.defaultVariation?.price ?? 0) * productIncrement) | number: '1.2-2'
+              (selectedVariation?.price ?? product.defaultVariation?.price ?? 0) * productIncrement
+                | number: '1.2-2'
             }}/{{ product.measurement | formatMeasurement: productIncrement }}
           </p>
 
@@ -119,11 +120,17 @@
             label="Add to Cart"
             icon="pi pi-shopping-cart"
             (click)="onAddToCart()"
+            [disabled]="!authService.hasShoppingAccess()"
           />
         }
 
         @if (mode === 'buy-now') {
-          <p-button label="Buy Now" severity="primary" (click)="onProceedToCheckout()" />
+          <p-button
+            label="Buy Now"
+            severity="primary"
+            (click)="onProceedToCheckout()"
+            [disabled]="!authService.hasShoppingAccess()"
+          />
         }
       </div>
     </div>

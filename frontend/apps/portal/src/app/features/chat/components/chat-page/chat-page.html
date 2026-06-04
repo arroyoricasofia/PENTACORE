@@ -63,7 +63,10 @@
                     </div>
                     <p class="contact-channel">
                       {{ conversation.channel }}
-                      @if (conversation.channel === ConversationChannel.FACEBOOK && conversation.facebookPageName) {
+                      @if (
+                        conversation.channel === ConversationChannel.FACEBOOK &&
+                        conversation.facebookPageName
+                      ) {
                         - {{ conversation.facebookPageName }}
                       }
                       @if (conversation.isBlocked) {
@@ -79,7 +82,12 @@
                     >
                       <i class="pi pi-ellipsis-v"></i>
                     </button>
-                    <p-menu #convMenu [popup]="true" [model]="conversationMenuItems" appendTo="body" />
+                    <p-menu
+                      #convMenu
+                      [popup]="true"
+                      [model]="conversationMenuItems"
+                      appendTo="body"
+                    />
                   }
                 </div>
               }
@@ -104,7 +112,10 @@
                 <strong>{{ getConversationName(selectedConversation) }}</strong>
                 <span class="chat-header-channel">
                   {{ selectedConversation.channel }}
-                  @if (selectedConversation.channel === ConversationChannel.FACEBOOK && selectedConversation.facebookPageName) {
+                  @if (
+                    selectedConversation.channel === ConversationChannel.FACEBOOK &&
+                    selectedConversation.facebookPageName
+                  ) {
                     - {{ selectedConversation.facebookPageName }}
                   }
                 </span>
@@ -181,7 +192,11 @@
                     <div class="message-meta">
                       <span class="message-time">{{ msg.createdAt | date: 'shortTime' }}</span>
                       @if (msg.direction === MessageDirection.OUTBOUND && msg.isRead) {
-                        <i class="pi pi-check-circle read-indicator" pTooltip="Read" tooltipPosition="top"></i>
+                        <i
+                          class="pi pi-check-circle read-indicator"
+                          pTooltip="Read"
+                          tooltipPosition="top"
+                        ></i>
                       }
                     </div>
                   </div>
@@ -266,9 +281,20 @@
     <p-toast />
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to access the chat system.</p>
+  <div
+    class="empty-state"
+    style="
+      padding: 3rem;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to access the chat system.</p>
   </div>
 }

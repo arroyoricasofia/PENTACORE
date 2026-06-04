@@ -1,7 +1,7 @@
 ﻿import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
-export const resetPasswordGuard: CanActivateFn = (route) => {
+export const resetPasswordGuard: CanActivateFn = route => {
   const router = inject(Router);
   const token = route.queryParamMap.get('token');
 

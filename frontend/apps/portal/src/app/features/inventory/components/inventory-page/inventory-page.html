@@ -42,7 +42,17 @@
     >
       <ng-template let-option pTemplate="item">
         <div class="type-option">
-          <i [class]="option.icon ?? 'pi pi-tag'" [ngStyle]="{ color: option.value === ProductType.SLOW ? 'var(--p-orange-700)' : option.value === ProductType.FAST ? 'var(--p-blue-700)' : 'var(--p-grey-500)' }"></i>
+          <i
+            [class]="option.icon ?? 'pi pi-tag'"
+            [ngStyle]="{
+              color:
+                option.value === ProductType.SLOW
+                  ? 'var(--p-orange-700)'
+                  : option.value === ProductType.FAST
+                    ? 'var(--p-blue-700)'
+                    : 'var(--p-grey-500)',
+            }"
+          ></i>
           <span>{{ option.label }}</span>
         </div>
       </ng-template>
@@ -123,6 +133,8 @@
               <span class="qty-number">{{ item.good }}</span>
               <i
                 class="pi pi-info-circle qty-icon"
+                (mouseenter)="op.show($event)"
+                (mouseleave)="op.hide()"
                 (click)="op.toggle($event)"
                 (keyup.enter)="op.toggle($event)"
                 tabindex="0"
@@ -191,7 +203,7 @@
           <td class="numericCell">{{ item.damaged }}</td>
           <td class="numericCell">{{ item.semiDamaged }}</td>
           <td style="text-align: center">
-            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
               <p-tag
                 [value]="getStatusLabel(computeStatus(item))"
                 [severity]="getStatusSeverity(computeStatus(item))"
@@ -199,7 +211,7 @@
                 class="status-tag"
               ></p-tag>
               @if (computeStatus(item) === 'needs fulfillment') {
-                <span style="font-size: 0.7rem; font-weight: 700; color: #5b21b6;">
+                <span style="font-size: 0.7rem; font-weight: 700; color: #5b21b6">
                   {{ getFulfillmentNeeded(item) }} needed
                 </span>
               }
@@ -217,7 +229,9 @@
               <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
               <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
               <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td style="text-align: center"><p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" /></td>
+              <td style="text-align: center">
+                <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" />
+              </td>
             </tr>
           }
         } @else {

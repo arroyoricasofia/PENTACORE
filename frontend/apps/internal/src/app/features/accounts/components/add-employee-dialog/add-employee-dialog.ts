@@ -1,11 +1,15 @@
-import { Component, input, model, OnChanges, output, SimpleChanges, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import {
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+  Component,
+  input,
+  model,
+  OnChanges,
+  output,
+  SimpleChanges,
+  inject,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -128,19 +132,15 @@ export class AddEmployeeDialog implements OnChanges {
     this.generatedPassword.set(null);
     this.form = this.buildForm();
     this.loading.set(true);
-    
+
     forkJoin({
       roles: this.rolesApi.getAll(),
-      warehouses: this.http.get<Warehouse[]>('warehouses')
+      warehouses: this.http.get<Warehouse[]>('warehouses'),
     }).subscribe({
       next: ({ roles, warehouses }) => {
         this.loading.set(false);
-        this.roleOptions.set(
-          roles.map(r => ({ label: r.roleName, value: r.id }))
-        );
-        this.warehouseOptions.set(
-          warehouses.map(wh => ({ label: wh.name, value: wh.id }))
-        );
+        this.roleOptions.set(roles.map(r => ({ label: r.roleName, value: r.id })));
+        this.warehouseOptions.set(warehouses.map(wh => ({ label: wh.name, value: wh.id })));
 
         const data = this.employeeData();
         if (this.isEditMode && data !== null) {
@@ -151,14 +151,9 @@ export class AddEmployeeDialog implements OnChanges {
         this.loading.set(false);
         this.roleOptions.set([]);
         this.warehouseOptions.set([]);
-      }
+      },
     });
   }
-
-
-
-
-
 
   onSubmit(): void {
     if (this.isCreated()) {
@@ -226,7 +221,7 @@ export class AddEmployeeDialog implements OnChanges {
         this.form.disable();
         this.employeeCreated.emit(response);
       },
-      error: (err) => {
+      error: err => {
         this.submitting.set(false);
         this.submitError.set(err?.error?.message ?? 'Failed to create employee. Please try again.');
       },
@@ -246,52 +241,51 @@ export class AddEmployeeDialog implements OnChanges {
       error: (err: { error?: { message?: string } }) => {
         this.submitting.set(false);
         this.submitError.set(err?.error?.message ?? 'Failed to reset password.');
-      }
+      },
     });
   }
 
   private handleUpdate(): void {
-  const data = this.employeeData();
-  if (!data?.id) return;
+    const data = this.employeeData();
+    if (!data?.id) return;
 
-  const formVal = this.form.getRawValue();
+    const formVal = this.form.getRawValue();
 
-  const basicInfo$ = this.accountsApi.updateAccount(data.id, {
-    firstName: formVal.firstName,
-    lastName: formVal.lastName,
-    email: formVal.email,
-  });
+    const basicInfo$ = this.accountsApi.updateAccount(data.id, {
+      firstName: formVal.firstName,
+      lastName: formVal.lastName,
+      email: formVal.email,
+    });
 
-  const roleId = formVal.assignedRole;
-  const scope = formVal.warehouseScope === 'specific' ? WarehouseScope.SPECIFIC : WarehouseScope.ALL;
-  const warehouses = formVal.warehouseScope === 'specific' ? (formVal.warehouseAccess ?? []) : [];
+    const roleId = formVal.assignedRole;
+    const scope =
+      formVal.warehouseScope === 'specific' ? WarehouseScope.SPECIFIC : WarehouseScope.ALL;
+    const warehouses = formVal.warehouseScope === 'specific' ? (formVal.warehouseAccess ?? []) : [];
 
-  const role$ = this.accountsApi.updateRole(data.id, roleId);
-  const warehouse$ = this.accountsApi.updateWarehousePermission(data.id, { scope, warehouses });
+    const role$ = this.accountsApi.updateRole(data.id, roleId);
+    const warehouse$ = this.accountsApi.updateWarehousePermission(data.id, { scope, warehouses });
 
-  forkJoin([basicInfo$, role$, warehouse$]).subscribe({
-    next: ([basicRes, roleRes, warehouseRes]) => {
-      this.submitting.set(false);
-      // Merge results to get the most complete user state
-      const updatedEmployee = {
-        ...basicRes,
-        roles: roleRes.roles,
-        warehouseAccess: warehouseRes.warehouseAccess
-      };
-      this.employeeUpdated.emit(updatedEmployee);
-      this.visible.set(false);
-    },
-    error: (err) => {
-      this.submitting.set(false);
-      this.submitError.set(err?.error?.message ?? 'Failed to update employee. Please try again.');
-    },
-  });
-}
-
+    forkJoin([basicInfo$, role$, warehouse$]).subscribe({
+      next: ([basicRes, roleRes, warehouseRes]) => {
+        this.submitting.set(false);
+        // Merge results to get the most complete user state
+        const updatedEmployee = {
+          ...basicRes,
+          roles: roleRes.roles,
+          warehouseAccess: warehouseRes.warehouseAccess,
+        };
+        this.employeeUpdated.emit(updatedEmployee);
+        this.visible.set(false);
+      },
+      error: err => {
+        this.submitting.set(false);
+        this.submitError.set(err?.error?.message ?? 'Failed to update employee. Please try again.');
+      },
+    });
+  }
 
   private patchForm(employee: EmployeeData): void {
-    const hasSpecificWarehouses =
-      employee.warehouseAccess && employee.warehouseAccess.length > 0;
+    const hasSpecificWarehouses = employee.warehouseAccess && employee.warehouseAccess.length > 0;
 
     let roleId = employee.role;
     if (typeof employee.role === 'string') {
@@ -301,7 +295,8 @@ export class AddEmployeeDialog implements OnChanges {
 
     this.form.patchValue({
       firstName: employee.firstName ?? (employee.name ? employee.name.split(' ')[0] : ''),
-      lastName: employee.lastName ?? (employee.name ? employee.name.split(' ').slice(1).join(' ') : ''),
+      lastName:
+        employee.lastName ?? (employee.name ? employee.name.split(' ').slice(1).join(' ') : ''),
       email: employee.email ?? '',
       assignedRole: roleId ? Number(roleId) : null,
       warehouseScope: hasSpecificWarehouses ? 'specific' : 'all',

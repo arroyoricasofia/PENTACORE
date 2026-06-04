@@ -10,9 +10,7 @@ import { ReturnsApiService } from '../../services/returns-api.service';
 @Component({
   selector: 'app-returns-container-page',
   standalone: true,
-  imports: [RouterOutlet, CommonModule,
-    ButtonModule,
-    ReturnsTabs],
+  imports: [RouterOutlet, CommonModule, ButtonModule, ReturnsTabs],
   templateUrl: './returns-container-page.html',
   styleUrl: './returns-container-page.scss',
 })
@@ -23,22 +21,22 @@ export class ReturnsContainerPage implements OnInit {
   private messageService = inject(MessageService);
   private returnsApiService = inject(ReturnsApiService);
   private platformId = inject(PLATFORM_ID);
- 
+
   returnId: string | null = null;
   activeTab: 0 | 1 = 0;
   refundRequest = signal<RefundRequest | null>(null);
   readonly Status = RefundRequestStatus;
- 
+
   ngOnInit(): void {
     this.returnId = this.route.snapshot.paramMap.get('return_id');
-   
+
     if (this.returnId && isPlatformBrowser(this.platformId)) {
       this.loadReturn(Number(this.returnId));
     }
 
     const childPath = this.route.snapshot.firstChild?.routeConfig?.path;
     this.activeTab = childPath === 'timeline' ? 1 : 0;
- 
+
     this.router.events.subscribe(() => {
       const path = this.route.snapshot.firstChild?.routeConfig?.path;
       this.activeTab = path === 'timeline' ? 1 : 0;
@@ -47,10 +45,10 @@ export class ReturnsContainerPage implements OnInit {
 
   loadReturn(id: number) {
     this.returnsApiService.getReturn(id).subscribe({
-      next: (res) => {
+      next: res => {
         this.refundRequest.set(res);
       },
-      error: (err) => {
+      error: err => {
         if (err.status === 404) {
           this.router.navigate(['/error/404']);
         } else {
@@ -61,14 +59,14 @@ export class ReturnsContainerPage implements OnInit {
             detail: err.error?.message || 'Unable to load the selected refund request.',
           });
         }
-      }
+      },
     });
   }
- 
+
   get pageTitle(): string {
     return this.activeTab === 0 ? 'Refund Details' : 'Request Details';
   }
- 
+
   onCancelRequest(): void {
     const req = this.refundRequest();
     if (!req) return;
@@ -93,14 +91,17 @@ export class ReturnsContainerPage implements OnInit {
             // Redirection as requested
             this.router.navigate(['/account/returns']);
           },
-          error: (err) => {
+          error: err => {
             this.messageService.add({
               severity: 'error',
               summary: 'Cancellation Failed',
-              detail: err.error?.message || 'Could not cancel the request. It might have reached a finalized state.',
+              detail:
+                err.error?.message ||
+                'Could not cancel the request. It might have reached a finalized state.',
             });
-          }
+          },
         });
       },
     });
-  }}
+  }
+}

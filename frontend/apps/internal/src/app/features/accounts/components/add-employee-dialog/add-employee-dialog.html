@@ -179,15 +179,22 @@
                 }
 
                 @if (generatedPassword()) {
-                  <div class="generated-password-box p-3 border-round bg-yellow-50 text-yellow-900 border-1 border-yellow-200 shadow-1 transition-all">
+                  <div
+                    class="generated-password-box p-3 border-round bg-yellow-50 text-yellow-900 border-1 border-yellow-200 shadow-1 transition-all"
+                  >
                     <p class="m-0 text-sm font-bold flex align-items-center gap-2">
                       <i class="pi pi-key"></i>
                       New Generated Password:
                     </p>
-                    <code class="text-xl font-mono block mt-2 p-2 bg-white-alpha-50 border-round text-center">{{ generatedPassword() }}</code>
+                    <code
+                      class="text-xl font-mono block mt-2 p-2 bg-white-alpha-50 border-round text-center"
+                      >{{ generatedPassword() }}</code
+                    >
                     <div class="flex align-items-center gap-2 mt-2 text-yellow-700">
                       <i class="pi pi-info-circle text-xs"></i>
-                      <p class="m-0 text-xs">Please provide this to the employee. It will not be shown again.</p>
+                      <p class="m-0 text-xs">
+                        Please provide this to the employee. It will not be shown again.
+                      </p>
                     </div>
                   </div>
                 } @else if (!isEditMode) {

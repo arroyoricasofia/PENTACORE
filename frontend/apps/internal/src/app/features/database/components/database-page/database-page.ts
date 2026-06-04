@@ -40,7 +40,7 @@ export class DatabasePage implements OnInit {
         size: '0.1 GB',
         timestamp: 'Just now',
       };
-      this.backups.unshift(newBackup); 
+      this.backups.unshift(newBackup);
       this.isBackingUp = false;
       alert('Backup Created Successfully!');
     }, 2000);
@@ -48,7 +48,7 @@ export class DatabasePage implements OnInit {
 
   onClearData() {
     const confirmation = confirm(
-      'CRITICAL: Are you sure you want to clear ALL data? This cannot be undone.',
+      'CRITICAL: Are you sure you want to clear ALL data? This cannot be undone.'
     );
 
     if (confirmation) {

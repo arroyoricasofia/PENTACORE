@@ -8,9 +8,8 @@ describe('CreateAccountModal', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CreateAccountModal]
-    })
-    .compileComponents();
+      imports: [CreateAccountModal],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(CreateAccountModal);
     component = fixture.componentInstance;

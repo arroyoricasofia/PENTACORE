@@ -10,7 +10,6 @@ import { ProductImage, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
-
 @Component({
   selector: 'app-product-images-page',
   standalone: true,
@@ -38,12 +37,20 @@ export class ProductImagesPage {
       this.store.uploadImage(file).subscribe({
         next: () => {
           this.isUploading = false;
-          this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Image uploaded successfully' });
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Image uploaded successfully',
+          });
         },
-        error: (err) => {
+        error: err => {
           this.isUploading = false;
-          this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to upload image' });
-        }
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err.error?.message || 'Failed to upload image',
+          });
+        },
       });
     }
     // Reset the input
@@ -58,13 +65,21 @@ export class ProductImagesPage {
       accept: () => {
         this.store.deleteImage(image.id).subscribe({
           next: () => {
-            this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Image deleted successfully' });
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'Image deleted successfully',
+            });
           },
-          error: (err) => {
-            this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to delete image' });
-          }
+          error: err => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err.error?.message || 'Failed to delete image',
+            });
+          },
         });
-      }
+      },
     });
   }
 
@@ -72,14 +87,22 @@ export class ProductImagesPage {
     if (image.id === this.store.productInfo()?.thumbnailImageId) {
       return;
     }
-    
+
     this.store.setDefaultImage(image.id).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Default image set successfully' });
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Default image set successfully',
+        });
       },
-      error: (err) => {
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to set default image' });
-      }
+      error: err => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err.error?.message || 'Failed to set default image',
+        });
+      },
     });
   }
 }

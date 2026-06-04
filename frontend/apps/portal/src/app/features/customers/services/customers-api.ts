@@ -21,12 +21,14 @@ export class CustomersApiService {
     type?: UserType[];
   }): Observable<{ customers: CustomerListItem[]; meta: Meta }> {
     const httpParams = createParams(params);
-    return this.http.get<{ meta: Meta, data: CustomerListItem[] }>(this.base, { params: httpParams }).pipe(
-      map(res => ({
-        customers: res?.data || [],
-        meta: res?.meta
-      }))
-    );
+    return this.http
+      .get<{ meta: Meta; data: CustomerListItem[] }>(this.base, { params: httpParams })
+      .pipe(
+        map(res => ({
+          customers: res?.data || [],
+          meta: res?.meta,
+        }))
+      );
   }
 
   get(id: string): Observable<{ data: User }> {

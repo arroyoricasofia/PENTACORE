@@ -43,15 +43,38 @@
             aria-describedby="otp-error"
           />
           @if (codeControl.touched && codeControl.hasError('required')) {
-            <p-message id="otp-error" severity="error" size="small" variant="simple" text="Code is required" />
-          } @else if (codeControl.touched && (codeControl.hasError('minlength') || codeControl.hasError('maxlength'))) {
-            <p-message id="otp-error" severity="error" size="small" variant="simple" text="Code must be 6 digits" />
+            <p-message
+              id="otp-error"
+              severity="error"
+              size="small"
+              variant="simple"
+              text="Code is required"
+            />
+          } @else if (
+            codeControl.touched &&
+            (codeControl.hasError('minlength') || codeControl.hasError('maxlength'))
+          ) {
+            <p-message
+              id="otp-error"
+              severity="error"
+              size="small"
+              variant="simple"
+              text="Code must be 6 digits"
+            />
           }
         </div>
         @if (serverError()) {
           <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
         }
-        <p-button label="Verify" severity="primary" [rounded]="true" type="submit" [loading]="loading()" [disabled]="loading()" styleClass="login-btn" />
+        <p-button
+          label="Verify"
+          severity="primary"
+          [rounded]="true"
+          type="submit"
+          [loading]="loading()"
+          [disabled]="loading()"
+          styleClass="login-btn"
+        />
       </form>
     } @else {
       <form [formGroup]="recoveryForm" (ngSubmit)="onSubmit()" novalidate>
@@ -68,13 +91,27 @@
             aria-describedby="recovery-error"
           />
           @if (recoveryCodeControl.touched && recoveryCodeControl.hasError('required')) {
-            <p-message id="recovery-error" severity="error" size="small" variant="simple" text="Recovery code is required" />
+            <p-message
+              id="recovery-error"
+              severity="error"
+              size="small"
+              variant="simple"
+              text="Recovery code is required"
+            />
           }
         </div>
         @if (serverError()) {
           <p-message severity="error" size="small" variant="simple" [text]="serverError()!" />
         }
-        <p-button label="Verify Recovery Code" severity="primary" [rounded]="true" type="submit" [loading]="loading()" [disabled]="loading()" styleClass="login-btn" />
+        <p-button
+          label="Verify Recovery Code"
+          severity="primary"
+          [rounded]="true"
+          type="submit"
+          [loading]="loading()"
+          [disabled]="loading()"
+          styleClass="login-btn"
+        />
       </form>
     }
 
@@ -82,7 +119,9 @@
       type="button"
       class="toggle-btn"
       (click)="toggleMode()"
-      [attr.aria-label]="useRecoveryCode() ? 'Use authenticator code instead' : 'Use a recovery code instead'"
+      [attr.aria-label]="
+        useRecoveryCode() ? 'Use authenticator code instead' : 'Use a recovery code instead'
+      "
     >
       {{ useRecoveryCode() ? '← Use authenticator code instead' : 'Use a recovery code instead' }}
     </button>

@@ -24,10 +24,7 @@
           placeholder="Search Purchase Order and Transfer Order"
           [fluid]="true"
         />
-        <p-inputgroup-addon 
-          class="clearAddon" 
-          [style.display]="searchQuery ? 'flex' : 'none'"
-        >
+        <p-inputgroup-addon class="clearAddon" [style.display]="searchQuery ? 'flex' : 'none'">
           <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" size="small" />
         </p-inputgroup-addon>
       </p-inputgroup>
@@ -35,6 +32,15 @@
 
     <div class="toolbarRight">
       <!-- Filter and Sort Buttons Removed -->
+
+      <p-button
+        icon="pi pi-refresh"
+        [outlined]="true"
+        severity="secondary"
+        size="small"
+        (onClick)="loadData()"
+        [loading]="loading"
+      />
 
       @if (warehouseOptions.length > 1) {
         <p-select
@@ -121,7 +127,9 @@
         <!-- Order Info -->
         <div class="orderInfo">
           <p class="orderId">{{ order.name }}</p>
-          <p class="warehouseName">{{ getSourceLabel(order) }} → {{ order.warehouse?.name || 'Unknown Warehouse' }}</p>
+          <p class="warehouseName">
+            {{ getSourceLabel(order) }} → {{ order.warehouse?.name || 'Unknown Warehouse' }}
+          </p>
           <p class="arrivalDate">
             <i class="pi pi-calendar calendarIcon"></i>
             {{
@@ -150,7 +158,10 @@
 
         <!-- Actions -->
         <div class="orderActions">
-          @if ((order.status === OrderStatus.PENDING || order.status === OrderStatus.SHIPPED) && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+          @if (
+            (order.status === OrderStatus.PENDING || order.status === OrderStatus.SHIPPED) &&
+            authService.hasPermission(PermissionAction.RECEIVING_MANAGE)
+          ) {
             <p-button
               label="Review and Confirm"
               severity="primary"

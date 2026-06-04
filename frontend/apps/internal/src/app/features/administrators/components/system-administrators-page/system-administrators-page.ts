@@ -70,12 +70,12 @@ export class SystemAdministratorsPage implements OnInit {
         this.store
           .admins()
           .filter(
-            (a) =>
+            a =>
               a.firstName?.toLowerCase().includes(q) ||
               a.lastName?.toLowerCase().includes(q) ||
               a.email?.toLowerCase().includes(q)
           )
-          .map((a) => `${a.firstName ?? ''} ${a.lastName ?? ''}`.trim())
+          .map(a => `${a.firstName ?? ''} ${a.lastName ?? ''}`.trim())
       ),
     ];
   }

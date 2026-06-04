@@ -18,7 +18,7 @@ describe('FacebookPages', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         ConfirmationService,
-      ]
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(FacebookPages);

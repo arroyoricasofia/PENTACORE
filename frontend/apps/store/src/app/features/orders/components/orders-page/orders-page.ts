@@ -17,7 +17,15 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 @Component({
   selector: 'app-orders-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, SkeletonModule, RouterModule, PaginatorModule, SelectModule, FormsModule],
+  imports: [
+    CommonModule,
+    ButtonModule,
+    SkeletonModule,
+    RouterModule,
+    PaginatorModule,
+    SelectModule,
+    FormsModule,
+  ],
   templateUrl: './orders-page.html',
   styleUrl: './orders-page.scss',
 })
@@ -62,9 +70,9 @@ export class OrdersPage implements OnInit {
       if (this.authService.isLoggedIn()) {
         untracked(() => this.fetchOrders());
       } else if (this.authService.initialAppLoaded() && !this.authService.isLoggedIn()) {
-         // Redirect to login if auth check finishes and we are not logged in.
-         // Although the guard should handle this, this is a safety measure.
-         this.router.navigate(['/auth/login']);
+        // Redirect to login if auth check finishes and we are not logged in.
+        // Although the guard should handle this, this is a safety measure.
+        this.router.navigate(['/auth/login']);
       }
     });
   }
@@ -86,7 +94,7 @@ export class OrdersPage implements OnInit {
     }
 
     this.ordersApi.getOrders(params).subscribe({
-      next: (response) => {
+      next: response => {
         this.orders = response.data || [];
 
         this.currentPage = response.meta.currentPage;
@@ -123,7 +131,9 @@ export class OrdersPage implements OnInit {
     const raw = order as unknown as Record<string, unknown>;
     // Only trust explicit approval evidence — never infer from status alone.
     if (raw['isPaymentApproved'] ?? raw['is_payment_approved']) return true;
-    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as unknown[] | undefined;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | unknown[]
+      | undefined;
     return Array.isArray(paymentApprovals) && paymentApprovals.length > 0;
   }
 
@@ -168,19 +178,19 @@ export class OrdersPage implements OnInit {
 
   getStatusClass(label: string): string {
     const map: Record<string, string> = {
-      'Received': 'received',
-      'Delivered': 'received',
+      Received: 'received',
+      Delivered: 'received',
       'For Payment Approval': 'pending-payment',
       'Awaiting Payment': 'pending-payment',
-      'Pending': 'pending',
+      Pending: 'pending',
       'Awaiting Stock': 'awaiting-stock',
       'Partially Ready (Pickup)': 'partially-ready',
       'Partially Ready (Delivery)': 'partially-ready',
       'Ready for Delivery': 'ready-delivery',
       'In Transit': 'in-transit',
       'Partially Completed': 'partially-completed',
-      'Cancelled': 'cancelled',
-      'Refunded': 'refunded',
+      Cancelled: 'cancelled',
+      Refunded: 'refunded',
       'Request for Refund': 'request-refund',
       'For Pickup': 'ready-pickup',
     };
@@ -223,7 +233,6 @@ export class OrdersPage implements OnInit {
     this.router.navigate(['/account/orders', order.id, 'details']);
   }
 
-
   onRequestReturn(order: CustomerOrder): void {
     this.router.navigate(['/account/orders', order.id, 'request-return']);
   }
@@ -247,7 +256,7 @@ export class OrdersPage implements OnInit {
             this.fetchOrders();
             this.cdr.markForCheck();
           },
-          error: (err) => {
+          error: err => {
             this.messageService.add({
               severity: 'error',
               summary: 'Update Failed',

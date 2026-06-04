@@ -69,13 +69,13 @@
         <div class="detailItem">
           <span class="detailLabel">Date Added</span>
           <span class="detailValue">
-            {{ (store.selectedAdmin()!.createdAt | date:'MMMM d, y, h:mm a') || '—' }}
+            {{ (store.selectedAdmin()!.createdAt | date: 'MMMM d, y, h:mm a') || '—' }}
           </span>
         </div>
         <div class="detailItem">
           <span class="detailLabel">Last Login</span>
           <span class="detailValue">
-            {{ (store.selectedAdmin()!.lastLoginAt | date:'MMMM d, y, h:mm a') || 'Never' }}
+            {{ (store.selectedAdmin()!.lastLoginAt | date: 'MMMM d, y, h:mm a') || 'Never' }}
           </span>
         </div>
         <div class="detailItem">

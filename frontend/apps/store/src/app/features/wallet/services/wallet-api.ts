@@ -58,11 +58,17 @@ export class WalletApiService {
     });
   }
 
-  topUp(amount: number, paymentMethodType: PaymentMethodType, channelCode: string): Observable<TopUpResponse> {
-    return this.http.post<TopUpResponse>(`${this.baseUrl}/topup`, {
-      amount,
-      paymentMethodType,
-      channelCode,
-    });
+  topUp(
+    amount: number,
+    paymentMethodType?: PaymentMethodType,
+    channelCode?: string,
+    customerPaymentMethodId?: number
+  ): Observable<TopUpResponse> {
+    const payload: Record<string, unknown> = { amount };
+    if (paymentMethodType) payload['paymentMethodType'] = paymentMethodType;
+    if (channelCode) payload['channelCode'] = channelCode;
+    if (customerPaymentMethodId) payload['customerPaymentMethodId'] = customerPaymentMethodId;
+
+    return this.http.post<TopUpResponse>(`${this.baseUrl}/topup`, payload);
   }
 }

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AccountLayout } from './account-layout/account-layout';
+import { customerOnlyGuard } from '../../core/guards/customer-only.guard';
 
 export const ACCOUNT_ROUTES: Routes = [
   {
@@ -19,6 +20,11 @@ export const ACCOUNT_ROUTES: Routes = [
         path: 'payment',
         loadChildren: () =>
           import('../../features/payment/payment.routes').then(m => m.PAYMENT_ROUTES),
+      },
+      {
+        path: 'payment-methods',
+        redirectTo: 'payment',
+        pathMatch: 'full',
       },
       {
         path: 'coupons',
@@ -42,6 +48,7 @@ export const ACCOUNT_ROUTES: Routes = [
       // },
       {
         path: 'wallet',
+        canActivate: [customerOnlyGuard],
         loadChildren: () =>
           import('../../features/wallet/wallet.routes').then(m => m.WALLET_ROUTES),
       },

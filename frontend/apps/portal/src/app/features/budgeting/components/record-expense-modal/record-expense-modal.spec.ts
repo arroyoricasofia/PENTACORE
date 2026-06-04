@@ -8,9 +8,8 @@ describe('RecordExpenseModal', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [RecordExpenseModal]
-    })
-    .compileComponents();
+      imports: [RecordExpenseModal],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(RecordExpenseModal);
     component = fixture.componentInstance;

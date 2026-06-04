@@ -7,16 +7,18 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   if (req.url.startsWith('model:')) {
-    return next(req.clone({
-      url: `${environment.modelUrl}/${req.url.slice('model:'.length)}`,
-      withCredentials: true
-    }));
+    return next(
+      req.clone({
+        url: `${environment.modelUrl}/${req.url.slice('model:'.length)}`,
+        withCredentials: true,
+      })
+    );
   }
 
   return next(
     req.clone({
       url: `${environment.apiUrl}/${req.url}`,
-      withCredentials: true
-    }),
+      withCredentials: true,
+    })
   );
 };

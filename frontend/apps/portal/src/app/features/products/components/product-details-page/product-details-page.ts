@@ -12,7 +12,13 @@ import { ConfirmationService, MenuItem } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Menu, MenuModule } from 'primeng/menu';
 import { ProductDetailStore } from '../../store/product-detail.store';
-import { Variation, Attribute, SubCategory, ProductType, PermissionAction } from '@pentacore/models';
+import {
+  Variation,
+  Attribute,
+  SubCategory,
+  ProductType,
+  PermissionAction,
+} from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
 
@@ -57,13 +63,21 @@ export class ProductDetailsPage implements OnInit {
 
   // ── Edit product basic info ──────────────────────────────────────────────
   isEditingProduct = false;
-  productEditDraft: { name: string; subCategoryId: number | null; type: ProductType } = { name: '', subCategoryId: null, type: ProductType.FAST };
-  private productEditOriginal: { name: string; subCategoryId: number | null; type: ProductType } = { name: '', subCategoryId: null, type: ProductType.FAST };
+  productEditDraft: { name: string; subCategoryId: number | null; type: ProductType } = {
+    name: '',
+    subCategoryId: null,
+    type: ProductType.FAST,
+  };
+  private productEditOriginal: { name: string; subCategoryId: number | null; type: ProductType } = {
+    name: '',
+    subCategoryId: null,
+    type: ProductType.FAST,
+  };
   productEditSaving = false;
 
   readonly productTypeOptions = [
     { label: 'Fast Moving', value: ProductType.FAST },
-    { label: 'Slow Moving', value: ProductType.SLOW }
+    { label: 'Slow Moving', value: ProductType.SLOW },
   ];
 
   // ── Edit existing variation ──────────────────────────────────────────────
@@ -83,7 +97,10 @@ export class ProductDetailsPage implements OnInit {
     if (!product) return opts;
 
     for (const attr of product.category?.attributes ?? []) {
-      opts[Number(attr.id)] = (attr.values ?? []).map(v => ({ label: v.value, value: Number(v.id) }));
+      opts[Number(attr.id)] = (attr.values ?? []).map(v => ({
+        label: v.value,
+        value: Number(v.id),
+      }));
     }
     return opts;
   });
@@ -93,8 +110,10 @@ export class ProductDetailsPage implements OnInit {
   }
 
   get subCategoryOptions(): { label: string; value: number }[] {
-    return (this.store.productInfo()?.category?.subCategories ?? [])
-      .map((sc: SubCategory) => ({ label: sc.name, value: sc.id }));
+    return (this.store.productInfo()?.category?.subCategories ?? []).map((sc: SubCategory) => ({
+      label: sc.name,
+      value: sc.id,
+    }));
   }
 
   // ── Product edit methods ──────────────────────────────────────────────────
@@ -142,13 +161,13 @@ export class ProductDetailsPage implements OnInit {
     const originalSlug = this.store.productInfo()?.slug;
     this.productEditSaving = true;
     this.store.updateBasicInfo(dto).subscribe({
-      next: (updatedProduct) => {
+      next: updatedProduct => {
         this.cancelProductEdit();
         if (updatedProduct.slug && updatedProduct.slug !== originalSlug) {
           this.location.replaceState(`/products/${updatedProduct.slug}/details`);
         }
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to update product basic info', err);
         this.productEditSaving = false;
       },
@@ -188,7 +207,7 @@ export class ProductDetailsPage implements OnInit {
 
   openVariationMenu(event: Event, menu: Menu, variant: Variation): void {
     this.activeVariationForMenu = variant;
-    
+
     const items: MenuItem[] = [];
     if (this.authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
       items.push({
@@ -198,7 +217,7 @@ export class ProductDetailsPage implements OnInit {
           if (this.activeVariationForMenu) {
             this.startEdit(this.activeVariationForMenu);
           }
-        }
+        },
       });
     }
 
@@ -210,7 +229,7 @@ export class ProductDetailsPage implements OnInit {
           if (this.activeVariationForMenu) {
             this.deleteVariation(this.activeVariationForMenu);
           }
-        }
+        },
       });
     }
 
@@ -238,9 +257,9 @@ export class ProductDetailsPage implements OnInit {
           error: (err: unknown) => {
             console.error('Failed to delete variation:', err);
             this.isDeletingVariation = false;
-          }
+          },
         });
-      }
+      },
     });
   }
 
@@ -255,7 +274,7 @@ export class ProductDetailsPage implements OnInit {
         this.editDraft = { attrValues: {} };
         this.originalAttrValues = {};
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to update variation attributes', err);
       },
     });
@@ -287,16 +306,19 @@ export class ProductDetailsPage implements OnInit {
     const attrs = this.categoryAttributes;
     return (this.store.productInfo()?.variations ?? []).some(v => {
       const avs = v.attributeValues ?? [];
-      return avs.length === attrs.length &&
-        avs.every(av => draft[Number(av.attributeId)] === Number(av.id));
+      return (
+        avs.length === attrs.length &&
+        avs.every(av => draft[Number(av.attributeId)] === Number(av.id))
+      );
     });
   }
 
   saveAdd(): void {
     if (!this.isAddComplete() || this.isAddDuplicate() || this.addSaving) return;
 
-    const attributeValueIds = this.categoryAttributes
-      .map(attr => this.addDraft[Number(attr.id)] as number);
+    const attributeValueIds = this.categoryAttributes.map(
+      attr => this.addDraft[Number(attr.id)] as number
+    );
 
     this.addSaving = true;
     this.store.createVariation(attributeValueIds).subscribe({
@@ -305,7 +327,7 @@ export class ProductDetailsPage implements OnInit {
         this.addDraft = {};
         this.addSaving = false;
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to create variation', err);
         this.addSaving = false;
       },

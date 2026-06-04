@@ -12,10 +12,10 @@ import { TabsModule } from 'primeng/tabs';
 })
 export class ReturnsTabs {
   @Input() activeTab: 0 | 1 = 0;
- 
+
   private router = inject(Router);
   private route = inject(ActivatedRoute);
- 
+
   onTabChange(index: number | string | undefined): void {
     const tabIndex = Number(index);
     const returnId = this.route.snapshot.paramMap.get('return_id');

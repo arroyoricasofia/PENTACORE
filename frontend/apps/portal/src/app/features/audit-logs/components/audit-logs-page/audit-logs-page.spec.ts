@@ -12,11 +12,7 @@ describe('AuditLogsPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AuditLogsPage],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideNoopAnimations()
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AuditLogsPage);

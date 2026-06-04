@@ -128,7 +128,10 @@ export class QuotationsService {
       }
 
       // Create order
-      const totalAmount = subtotal - discountTotal
+      const VAT_RATE = 0.12
+      const taxableAmount = subtotal - discountTotal
+      const vatAmount = Number((taxableAmount * VAT_RATE).toFixed(2))
+      const totalAmount = Number((taxableAmount + vatAmount).toFixed(2))
       const order = await CustomerOrder.create(
         {
           userId: userId,
@@ -140,6 +143,7 @@ export class QuotationsService {
           shippingMethod: request.shippingMethod,
           subtotal: subtotal.toFixed(2),
           discountTotal: discountTotal.toFixed(2),
+          vatAmount: vatAmount.toFixed(2),
           totalAmount: totalAmount.toFixed(2),
           customerCouponId,
           couponCode,
@@ -271,7 +275,7 @@ export class QuotationsService {
       })
       .preload('items', (q) => {
         q.preload('variation', (v) => {
-          v.preload('product')
+          v.preload('product', (pq) => pq.preload('category'))
         })
       })
       .preload('statusHistory')

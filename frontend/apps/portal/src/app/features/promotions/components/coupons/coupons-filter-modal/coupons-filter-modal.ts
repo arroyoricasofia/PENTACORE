@@ -1,5 +1,14 @@
 import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, OnInit, inject } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  OnInit,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -36,7 +45,7 @@ export interface CouponFilterValues {
   templateUrl: './coupons-filter-modal.html',
   styleUrl: './coupons-filter-modal.scss',
 })
-export class CouponsFilterModal implements OnChanges , OnInit {
+export class CouponsFilterModal implements OnChanges, OnInit {
   private titleService = inject(Title);
 
   ngOnInit(): void {

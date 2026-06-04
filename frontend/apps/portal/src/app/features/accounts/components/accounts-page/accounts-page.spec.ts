@@ -42,20 +42,18 @@ describe('AccountsPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AccountsPage],
-      providers: [
-        Title
-      ],
+      providers: [Title],
     })
-    .overrideComponent(AccountsPage, {
-      set: {
-        providers: [
-          { provide: AccountsStore, useValue: accountsStoreMock },
-          ConfirmationService,
-          MessageService,
-        ]
-      }
-    })
-    .compileComponents();
+      .overrideComponent(AccountsPage, {
+        set: {
+          providers: [
+            { provide: AccountsStore, useValue: accountsStoreMock },
+            ConfirmationService,
+            MessageService,
+          ],
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(AccountsPage);
     component = fixture.componentInstance;

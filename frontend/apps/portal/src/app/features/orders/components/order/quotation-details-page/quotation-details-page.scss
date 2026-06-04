@@ -75,6 +75,7 @@
 
     .order-actions {
       display: flex;
+      align-items: center;
       gap: 0.5rem;
     }
   }
@@ -184,6 +185,8 @@
       min-width: 250px;
 
       .total-row {
+        display: flex;
+        justify-content: space-between;
         color: var(--p-grey-600);
         font-size: 0.875rem;
         font-weight: 600;

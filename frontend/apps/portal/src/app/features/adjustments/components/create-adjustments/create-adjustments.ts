@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -26,7 +26,6 @@ import { AdjustmentCreateRequest } from '@pentacore/validators';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
-
 interface AdjustmentItem {
   id: string;
   variationId: number;
@@ -37,7 +36,6 @@ interface AdjustmentItem {
   adjustment: number;
   previousStockType: SupplyType; // To handle reverts on duplicate
 }
-
 
 @Component({
   selector: 'app-create-adjustments',
@@ -69,6 +67,7 @@ export class CreateAdjustments implements OnInit {
 
   private adjustmentApi = inject(AdjustmentApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private cdr = inject(ChangeDetectorRef);
 
   showItemsModal = false;
   isSubmitting = false;
@@ -80,7 +79,7 @@ export class CreateAdjustments implements OnInit {
   details = '';
 
   warehouseOptions: { label: string; value: string }[] = [];
-  
+
   reasonOptions = Object.values(AdjustmentReason).map(value => ({
     label: value,
     value,
@@ -115,10 +114,11 @@ export class CreateAdjustments implements OnInit {
       !!this.reason &&
       !(this.reason === AdjustmentReason.OTHER && !this.details.trim()) &&
       this.adjustmentItems.length > 0 &&
-      this.adjustmentItems.every(item => item.adjustment !== 0 && item.adjustment !== null && item.adjustment !== undefined)
+      this.adjustmentItems.every(
+        item => item.adjustment !== 0 && item.adjustment !== null && item.adjustment !== undefined
+      )
     );
   }
-
 
   adjustmentItems: AdjustmentItem[] = [];
 
@@ -127,14 +127,20 @@ export class CreateAdjustments implements OnInit {
     this.isLoadingWarehouses = true;
     this.warehouseApi.getAll().subscribe({
       next: (response: Warehouse[] | { data?: Warehouse[] } | null | undefined) => {
-        const warehouses = Array.isArray(response) ? response : response?.data ?? [];
+        const warehouses = Array.isArray(response) ? response : (response?.data ?? []);
         this.warehouseOptions = warehouses.map(w => ({ label: w.name, value: w.id }));
         this.isLoadingWarehouses = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.isLoadingWarehouses = false;
-        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to fetch warehouses.' });
-      }
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to fetch warehouses.',
+        });
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -157,7 +163,7 @@ export class CreateAdjustments implements OnInit {
       const supplyType = item.supply || SupplyType.GOOD;
 
       const isDuplicate = this.adjustmentItems.some(
-        (existing) => existing.variationId === item.variationId && existing.stockType === supplyType
+        existing => existing.variationId === item.variationId && existing.stockType === supplyType
       );
 
       if (!isDuplicate) {
@@ -193,8 +199,10 @@ export class CreateAdjustments implements OnInit {
 
   onStockTypeChange(item: AdjustmentItem, newType: SupplyType): void {
     const isDuplicate = this.adjustmentItems.some(
-      (existing) =>
-        existing.id !== item.id && existing.variationId === item.variationId && existing.stockType === newType
+      existing =>
+        existing.id !== item.id &&
+        existing.variationId === item.variationId &&
+        existing.stockType === newType
     );
 
     if (isDuplicate) {
@@ -223,10 +231,14 @@ export class CreateAdjustments implements OnInit {
    */
   getSupplyLabel(value: SupplyType): string {
     switch (value) {
-      case SupplyType.GOOD: return 'Usable Supply';
-      case SupplyType.SEMI_DAMAGED: return 'Semi Damaged';
-      case SupplyType.DAMAGED: return 'Damaged';
-      default: return value;
+      case SupplyType.GOOD:
+        return 'Usable Supply';
+      case SupplyType.SEMI_DAMAGED:
+        return 'Semi Damaged';
+      case SupplyType.DAMAGED:
+        return 'Damaged';
+      default:
+        return value;
     }
   }
 
@@ -279,7 +291,8 @@ export class CreateAdjustments implements OnInit {
     if (!this.isFormValid) return;
 
     this.confirmationService.confirm({
-      message: 'Are you sure you want to create this adjustment request? This action cannot be undone immediately without further review.',
+      message:
+        'Are you sure you want to create this adjustment request? This action cannot be undone immediately without further review.',
       header: 'Confirm Adjustment',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Confirm',
@@ -303,14 +316,20 @@ export class CreateAdjustments implements OnInit {
         this.adjustmentApi.create(payload).subscribe({
           next: () => {
             this.isSubmitting = false;
+            this.cdr.detectChanges();
             this.router.navigate(['/adjustments'], { queryParams: { toast: 'created' } });
           },
-          error: (err) => {
+          error: err => {
             this.isSubmitting = false;
-            this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Failed to create adjustment request.' });
-          }
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err.error?.message || 'Failed to create adjustment request.',
+            });
+            this.cdr.detectChanges();
+          },
         });
-      }
+      },
     });
   }
 }

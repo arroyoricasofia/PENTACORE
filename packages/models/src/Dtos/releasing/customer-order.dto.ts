@@ -36,4 +36,6 @@ export interface CustomerOrder {
     payment_url?: string | null
     paymentMethodType?: string | null
     channelCode?: string | null
+    isPaymentApproved?: boolean
+    xenditId?: string | null
 }

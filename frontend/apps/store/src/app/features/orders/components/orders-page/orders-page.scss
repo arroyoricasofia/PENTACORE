@@ -135,7 +135,7 @@
 
   &.received {
     background: var(--p-green-50);
-    color: var(--p-green-100);
+    color: var(--p-green-700);
   }
 
   &.ongoing {
@@ -180,7 +180,7 @@
 
   &.cancelled {
     background: var(--p-red-50);
-    color: var(--p-red-100);
+    color: var(--p-red-700);
   }
 
   &.refunded {
@@ -195,7 +195,7 @@
 
   &.ready-pickup {
     background: var(--p-green-50);
-    color: var(--p-green-100);
+    color: var(--p-green-700);
   }
 }
 
@@ -226,11 +226,11 @@
       background: transparent;
       border: none;
       padding: 0;
-      
-      .p-paginator-page, 
-      .p-paginator-next, 
-      .p-paginator-last, 
-      .p-paginator-first, 
+
+      .p-paginator-page,
+      .p-paginator-next,
+      .p-paginator-last,
+      .p-paginator-first,
       .p-paginator-prev {
         min-width: 2.25rem;
         height: 2.25rem;
@@ -258,4 +258,3 @@
     }
   }
 }
-

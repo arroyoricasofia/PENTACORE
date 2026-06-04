@@ -17,7 +17,13 @@
 
           <div class="formRow">
             <span class="formLabel">Type:</span>
-            <span class="formValue">{{ isPurchaseOrder ? 'Purchase Order' : 'Transfer Order' }}</span>
+            <span class="formValue">{{
+              isReturnOrder
+                ? 'Customer Return'
+                : isPurchaseOrder
+                  ? 'Purchase Order'
+                  : 'Transfer Order'
+            }}</span>
           </div>
 
           @if (!isPurchaseOrder) {
@@ -188,7 +194,15 @@
           <thead>
             <tr class="tableHeaderRow">
               <th class="colProduct">Product</th>
-              <th class="colAmount">{{ isPurchaseOrder ? 'Order Quantity' : 'Transfer Quantity' }}</th>
+              <th class="colAmount">
+                {{
+                  isReturnOrder
+                    ? 'Expected Quantity'
+                    : isPurchaseOrder
+                      ? 'Order Quantity'
+                      : 'Transfer Quantity'
+                }}
+              </th>
               <th class="colSupply">Supply</th>
               <th class="colUnit">Unit</th>
               <th class="colActions"></th>
@@ -243,7 +257,9 @@
                 </td>
                 <td class="colUnit">{{ item.unit }}</td>
                 <td class="colActions">
-                  @if (canEditOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+                  @if (
+                    canEditOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)
+                  ) {
                     <p-button
                       icon="pi pi-trash"
                       [text]="true"
@@ -281,7 +297,12 @@
           />
         }
 
-        @if (!isEditing && order.status === OrderStatus.PENDING && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+        @if (
+          !isEditing &&
+          order.status === OrderStatus.PENDING &&
+          !isReturnOrder &&
+          authService.hasPermission(PermissionAction.RECEIVING_MANAGE)
+        ) {
           <p-button
             label="Edit"
             icon="pi pi-pencil"
@@ -302,7 +323,6 @@
           />
         }
 
-
         @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
           <p-button
             label="Confirm Receipt"
@@ -313,13 +333,29 @@
         }
       </div>
     } @else {
-      <div class="restricted-container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rem; gap: 1rem; text-align: center;">
+      <div
+        class="restricted-container"
+        style="
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 4rem;
+          gap: 1rem;
+          text-align: center;
+        "
+      >
         <i class="pi pi-lock" style="font-size: 4rem; color: var(--p-error-color)"></i>
-        <h2 style="margin: 0; font-weight: 600;">Access Restricted</h2>
-        <p style="color: var(--p-text-secondary-color); max-width: 400px;">
-          You do not have permission to access order details for the <strong>{{ order.warehouseName || 'assigned' }}</strong> warehouse.
+        <h2 style="margin: 0; font-weight: 600">Access Restricted</h2>
+        <p style="color: var(--p-text-secondary-color); max-width: 400px">
+          You do not have permission to access order details for the
+          <strong>{{ order.warehouseName || 'assigned' }}</strong> warehouse.
         </p>
-        <p-button label="Back to Receiving" icon="pi pi-arrow-left" (onClick)="navigateToReceive()" />
+        <p-button
+          label="Back to Receiving"
+          icon="pi pi-arrow-left"
+          (onClick)="navigateToReceive()"
+        />
       </div>
     }
   } @else if (isLoading) {

@@ -90,7 +90,7 @@ export default class AdjustmentsService {
 
     await adjustmentDetails.load('items', (itemQuery) => {
       itemQuery.preload('product', (productQuery) => {
-        productQuery.select('id', 'name')
+        productQuery.select('id', 'name', 'categoryId').preload('category')
       })
       itemQuery.preload('stocks', (stockQuery) => {
         stockQuery.where('warehouse_id', adjustmentDetails.warehouseId)

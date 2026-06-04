@@ -99,6 +99,7 @@
 .inventoryTable {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .tableHeader {
@@ -117,26 +118,27 @@
 }
 
 .checkCol {
-  width: 40px;
+  width: 8%;
+  text-align: center;
 }
 .colProduct {
-  width: 34%;
+  width: 40%;
 }
 .colStock {
-  width: 11%;
+  width: 12%;
 }
 .colOrder {
-  width: 12%;
+  width: 15%;
 }
 .colStatus {
-  width: 12%;
+  width: 15%;
 }
 .colUnit {
   width: 10%;
 }
 
 .tableRow {
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid #d1d5db;
   transition: background 0.1s;
 
   &:last-child {
@@ -242,4 +244,3 @@
   font-size: 0.8rem;
   padding: 0 1rem 0.4rem;
 }
-

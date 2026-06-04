@@ -1,7 +1,7 @@
 import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
-import {AuthService} from '../../../core/services/auth-service';
+import { AuthService } from '../../../core/services/auth-service';
 
 interface MenuItem {
   icon: string;
@@ -107,6 +107,6 @@ export class Sidebar {
     this.auth.logout().subscribe({
       next: () => this.router.navigate(['/login']),
       error: () => this.router.navigate(['/login']),
-    })
+    });
   }
 }

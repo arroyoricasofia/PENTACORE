@@ -10,7 +10,10 @@
           <h1>Customer Request Details</h1>
         </div>
         <div class="header-meta">
-          <span class="type-badge" [ngClass]="request.refundType === 'full' ? 'badge-full' : 'badge-partial'">
+          <span
+            class="type-badge"
+            [ngClass]="request.refundType === 'full' ? 'badge-full' : 'badge-partial'"
+          >
             {{ getTypeLabel(request.refundType) }}
           </span>
           <span class="status-pill" [ngClass]="getStatusPillClass(request.status)">
@@ -29,24 +32,30 @@
               <h2 class="header">Customer Information</h2>
             </div>
             <div class="infoContainer">
-              <p class="customer-name">{{ request.customer?.firstName }} {{ request.customer?.lastName }}</p>
-              <p><span class="label">Email Address: </span>
+              <p class="customer-name">
+                {{ request.customer?.firstName }} {{ request.customer?.lastName }}
+              </p>
+              <p>
+                <span class="label">Email Address: </span>
                 <a [href]="'mailto:' + request.customer?.email">{{ request.customer?.email }}</a>
               </p>
-              <p><span class="label">Phone Number: </span>{{ request.customer?.contactNo || 'N/A' }}</p>
+              <p>
+                <span class="label">Phone Number: </span>{{ request.customer?.contactNo || 'N/A' }}
+              </p>
             </div>
           </div>
 
           <!-- Related Order -->
           <div class="card">
             <div class="headerContainer">
-              <h2 class="header">Related Order</h2>
+              <h2 class="header">Customer Order</h2>
             </div>
             <div class="order-card">
               <div>
-                <p class="order-id">Tracking ID: {{ request.order?.trackingId }}</p>
-                <p class="order-id">Order ID: {{ request.order?.id }}</p>
-                <p class="order-id">Warehouse ID: {{ request.order?.warehouseId }}</p>
+                <p class="order-id">Order Number: {{ request.order?.trackingId }}</p>
+                <p class="order-id">
+                  Warehouse: {{ request.order?.warehouse?.name || 'Loading...' }}
+                </p>
               </div>
             </div>
           </div>
@@ -60,8 +69,17 @@
               @for (item of request.items; track item.id) {
                 <div class="item-row">
                   <div class="item-info">
-                    <p class="product-name">{{ item.orderItem?.variation?.product?.name || 'Unknown Product' }}</p>
-                    <p class="variation-name">{{ item.orderItem?.variation?.name || 'Default' }}</p>
+                    <p class="product-name">
+                      {{ item.orderItem?.variation?.product?.name || 'Unknown Product' }}
+                    </p>
+                    <p class="variation-name">
+                      {{
+                        getCleanVariationName(
+                          item.orderItem?.variation?.name,
+                          item.orderItem?.variation?.product?.name
+                        )
+                      }}
+                    </p>
                     <p class="sku">SKU: {{ item.orderItem?.variation?.sku || 'N/A' }}</p>
                   </div>
                   <div class="item-meta">
@@ -100,9 +118,9 @@
           @if (request.images && request.images.length > 0) {
             <div class="card">
               <div class="headerContainer">
-                <h2 class="header">Evidence Images</h2>
+                <h2 class="header">Images</h2>
               </div>
-              <div class="infoContainer" style="padding: 1rem;">
+              <div class="infoContainer" style="padding: 1rem">
                 <div class="image-grid">
                   @for (img of request.images; track img) {
                     <div class="image-placeholder">
@@ -116,9 +134,8 @@
             </div>
           }
 
-
           <!-- Return Tracking (shown when available) -->
-          @if (request.returnTrackingNumber || request.returnCourier) {
+          @if (request.returnTrackingNumber || request.returnCourier || request.warehouse) {
             <div class="card">
               <div class="headerContainer">
                 <h2 class="header">Return Shipment</h2>
@@ -129,6 +146,9 @@
                 }
                 @if (request.returnTrackingNumber) {
                   <p><span class="label">Tracking #: </span>{{ request.returnTrackingNumber }}</p>
+                }
+                @if (request.warehouse) {
+                  <p><span class="label">Restocked To: </span>{{ request.warehouse.name }}</p>
                 }
               </div>
             </div>
@@ -168,19 +188,17 @@
 
                   @if (canConfirmReturn) {
                     <p-button
-                      label="Confirm Item Return"
-                      styleClass="btn-approve"
-                      severity="success"
+                      label="Go to Receiving to Confirm Return"
+                      severity="info"
                       icon="pi pi-box"
-                      (click)="onConfirmReturn()"
-                      [disabled]="store.loading()"
-                      [loading]="store.loading()"
+                      (click)="goToReceiving()"
                       [style]="{ width: '100%' }"
                     />
-                    <div class="dialog-info-box info-yellow" style="margin-top: 1rem;">
+                    <div class="dialog-info-box info-yellow" style="margin-top: 1rem">
                       <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
-                      <span style="margin-left: 0.5rem; font-size: 0.9rem;">
-                        Verify items have been received. You'll select the condition of each item before confirming.
+                      <span style="margin-left: 0.5rem; font-size: 0.9rem">
+                        Items returns must be processed in the **Receiving** module by the warehouse
+                        staff.
                       </span>
                     </div>
                   }
@@ -195,10 +213,11 @@
                       [loading]="store.loading()"
                       [style]="{ width: '100%' }"
                     />
-                    <div class="dialog-info-box info-green" style="margin-top: 1rem;">
+                    <div class="dialog-info-box info-green" style="margin-top: 1rem">
                       <i class="pi pi-info-circle" style="color: var(--green-600)"></i>
-                      <span style="margin-left: 0.5rem; font-size: 0.9rem;">
-                        The return has been processed. Choose a payout method to complete this refund.
+                      <span style="margin-left: 0.5rem; font-size: 0.9rem">
+                        The return has been processed. Choose a payout method to complete this
+                        refund.
                       </span>
                     </div>
                   }
@@ -232,9 +251,29 @@
             </div>
             <div class="refund-meta">
               <span class="label">Refund Method</span>
-              <span>{{ request.refundMethod || 'TBD' }}</span>
+              <span>{{ getRefundMethodLabel(request.refundMethod) }}</span>
             </div>
-            @if (request.notes) {
+            @if (request.refundMethod === 'saved_payment_method' && request.notes) {
+              <div
+                class="refund-meta"
+                style="
+                  margin-top: 10px;
+                  padding: 10px;
+                  background: #f0fdf4;
+                  border: 1px solid #bbf7d0;
+                  border-radius: 6px;
+                "
+              >
+                <span
+                  class="label"
+                  style="color: #166534; font-weight: bold; display: block; margin-bottom: 4px"
+                  >Refund Destination</span
+                >
+                <span style="color: #14532d; font-weight: 600">{{
+                  request.notes.replace('Saved Payment Method: ', '')
+                }}</span>
+              </div>
+            } @else if (request.notes && !request.notes.includes('Xendit Refund succeeded')) {
               <div class="refund-meta">
                 <span class="label">Notes</span>
                 <span>{{ request.notes }}</span>
@@ -243,19 +282,75 @@
           </div>
 
           <!-- Audit Trail -->
-          @if (request.receivedBy || request.payoutConfirmedBy) {
+          @if (request.reviewedBy || request.receivedBy || request.payoutConfirmedBy) {
             <div class="card">
               <div class="headerContainer">
                 <h2 class="header">Audit Trail</h2>
               </div>
-              <div class="infoContainer">
-                @if (request.receivedBy) {
-                  <p><span class="label">Items Received By: </span>{{ request.receivedBy }}</p>
-                  <p><span class="label">Received At: </span>{{ request.receivedAt | date: 'medium' }}</p>
+              <div class="audit-trail-timeline">
+                <!-- Step 1: Reviewed -->
+                @if (request.reviewedBy) {
+                  <div class="timeline-item">
+                    <div class="timeline-badge badge-reviewed">
+                      <i class="pi pi-search"></i>
+                    </div>
+                    <div class="timeline-content">
+                      <span class="timeline-title">Reviewed &amp; Processed</span>
+                      <span class="timeline-user">
+                        {{
+                          request.reviewer
+                            ? request.reviewer.firstName + ' ' + request.reviewer.lastName
+                            : 'Staff (' + request.reviewedBy + ')'
+                        }}
+                      </span>
+                    </div>
+                  </div>
                 }
+
+                <!-- Step 2: Items Received -->
+                @if (request.receivedBy) {
+                  <div class="timeline-item">
+                    <div class="timeline-badge badge-received">
+                      <i class="pi pi-box"></i>
+                    </div>
+                    <div class="timeline-content">
+                      <span class="timeline-title">Items Received</span>
+                      <span class="timeline-user">
+                        {{
+                          $any(request).receiver
+                            ? $any(request).receiver.firstName +
+                              ' ' +
+                              $any(request).receiver.lastName
+                            : 'Staff (' + request.receivedBy + ')'
+                        }}
+                      </span>
+                      <span class="timeline-date">{{ request.receivedAt | date: 'medium' }}</span>
+                    </div>
+                  </div>
+                }
+
+                <!-- Step 3: Payout Confirmed -->
                 @if (request.payoutConfirmedBy) {
-                  <p><span class="label">Payout By: </span>{{ request.payoutConfirmedBy }}</p>
-                  <p><span class="label">Payout At: </span>{{ request.payoutConfirmedAt | date: 'medium' }}</p>
+                  <div class="timeline-item">
+                    <div class="timeline-badge badge-payout">
+                      <i class="pi pi-wallet"></i>
+                    </div>
+                    <div class="timeline-content">
+                      <span class="timeline-title">Payout Confirmed</span>
+                      <span class="timeline-user">
+                        {{
+                          $any(request).payoutConfirmedByUser
+                            ? $any(request).payoutConfirmedByUser.firstName +
+                              ' ' +
+                              $any(request).payoutConfirmedByUser.lastName
+                            : 'Staff (' + request.payoutConfirmedBy + ')'
+                        }}
+                      </span>
+                      <span class="timeline-date">{{
+                        request.payoutConfirmedAt | date: 'medium'
+                      }}</span>
+                    </div>
+                  </div>
                 }
               </div>
             </div>
@@ -270,13 +365,23 @@
     </div>
   }
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view refund request details.</p>
+  <div
+    class="empty-state"
+    style="
+      padding: 3rem;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view refund request details.</p>
   </div>
 }
-
 
 <!-- Approve Dialog -->
 <p-dialog
@@ -308,15 +413,45 @@
       </p-inputGroup>
     </div>
     <div class="dialog-field mt">
-      <label for="refundMethod" class="field-label">Refund Method</label>
-      <input
-        pInputText
-        id="refundMethod"
-        [(ngModel)]="approveRefundMethod"
-        (ngModelChange)="isDirty = true"
-        class="w-full"
-        placeholder="e.g. GCash, Bank Transfer"
-      />
+      <span class="field-label">Refund Method</span>
+      <div class="refund-method-display">
+        @if (!request?.refundMethod || request?.refundMethod === 'xendit') {
+          <div class="method-row">
+            <span class="method-icon method-icon--xendit"><i class="pi pi-credit-card"></i></span>
+            <div class="method-info">
+              <span class="method-name">Original Payment Method</span>
+              <span class="method-sub">Refunded via original Xendit payment channel</span>
+            </div>
+          </div>
+        } @else if (request?.refundMethod === 'wallet') {
+          <div class="method-row">
+            <span class="method-icon method-icon--wallet"><i class="pi pi-wallet"></i></span>
+            <div class="method-info">
+              <span class="method-name">Pentacore E-Wallet</span>
+              <span class="method-sub">Refund credited directly to customer's in-app wallet</span>
+            </div>
+          </div>
+        } @else if (request?.refundMethod === 'saved_payment_method') {
+          <div class="method-row">
+            <span class="method-icon method-icon--saved"
+              ><i class="pi pi-building-columns"></i
+            ></span>
+            <div class="method-info">
+              <span class="method-name">{{
+                request?.notes?.replace('Saved Payment Method: ', '') || 'Saved Payment Method'
+              }}</span>
+              <span class="method-sub">Customer's linked payment account</span>
+            </div>
+          </div>
+        } @else {
+          <div class="method-row">
+            <span class="method-icon method-icon--default"><i class="pi pi-send"></i></span>
+            <div class="method-info">
+              <span class="method-name">{{ request?.refundMethod }}</span>
+            </div>
+          </div>
+        }
+      </div>
     </div>
     <div class="dialog-info-box info-green mt">
       <p><strong>This action will:</strong></p>
@@ -393,74 +528,6 @@
   </ng-template>
 </p-dialog>
 
-<!-- Confirm Item Return Dialog -->
-<p-dialog
-  [(visible)]="showConfirmReturnDialog"
-  [modal]="true"
-  [closable]="true"
-  [style]="{ width: '520px' }"
-  [draggable]="false"
->
-  <ng-template pTemplate="header">
-    <div class="dialog-header">
-      <span class="dialog-icon icon-approve">
-        <i class="pi pi-box"></i>
-      </span>
-      <span class="dialog-title">Confirm Item Return</span>
-    </div>
-  </ng-template>
-
-  <div class="dialog-body">
-    <p class="field-label mb">Select the condition of each returned item:</p>
-
-    @for (item of request?.items ?? []; track item.id) {
-      <div class="return-item-condition">
-        <p class="product-name" style="margin-bottom: 0.4rem;">
-          {{ item.orderItem?.variation?.product?.name || 'Unknown Product' }}
-          <span class="variation-name"> — {{ item.orderItem?.variation?.name || 'Default' }}</span>
-          <span class="sku"> (Qty: {{ item.quantity }})</span>
-        </p>
-        <div class="condition-options">
-          @for (opt of conditionOptions; track opt.value) {
-            <label class="condition-radio-label" [attr.for]="'cond-' + item.id + '-' + opt.value">
-              <p-radioButton
-                [inputId]="'cond-' + item.id + '-' + opt.value"
-                [name]="'condition-' + item.id"
-                [value]="opt.value"
-                [(ngModel)]="itemConditions[+item.orderItemId]"
-              />
-              <span>{{ opt.label }}</span>
-            </label>
-          }
-        </div>
-      </div>
-    }
-
-
-
-    <div class="dialog-info-box info-yellow mt">
-      <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
-      <span style="margin-left: 0.5rem; font-size: 0.9rem;">
-        Only items marked as <strong>Good</strong> will be restocked. Damaged/Semi-Damaged items will be recorded but not added to sellable inventory.
-      </span>
-    </div>
-  </div>
-
-  <ng-template pTemplate="footer">
-    <div class="dialog-footer">
-      <p-button label="Cancel" [text]="true" (click)="showConfirmReturnDialog = false" />
-      <p-button
-        label="Confirm Return"
-        severity="success"
-        icon="pi pi-check"
-        (click)="submitConfirmReturn()"
-        [disabled]="store.loading()"
-        [loading]="store.loading()"
-      />
-    </div>
-  </ng-template>
-</p-dialog>
-
 <!-- Confirm Payout Dialog -->
 <p-dialog
   [(visible)]="showConfirmPayoutDialog"
@@ -483,37 +550,115 @@
       Refund Amount: <strong>₱ {{ request?.totalRefund | number: '1.2-2' }}</strong>
     </p>
 
-    <p class="field-label mb">Select payout method:</p>
-    <div class="payout-options">
-      <label class="condition-radio-label" for="payout-wallet">
-        <p-radioButton
-          inputId="payout-wallet"
-          name="payoutMethod"
-          value="wallet"
-          [(ngModel)]="payoutMethod"
-        />
-        <div>
-          <strong>E-Wallet</strong>
-          <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
-            Credit immediately to customer's in-app wallet.
-          </p>
+    @if (!isQuotation) {
+      <div
+        class="customer-preference-card"
+        [ngClass]="{
+          'pref-wallet': request?.refundMethod === 'wallet',
+          'pref-xendit': request?.refundMethod === 'xendit',
+          'pref-saved': request?.refundMethod === 'saved_payment_method',
+        }"
+      >
+        <span class="pref-title">Customer Preferred Refund Method</span>
+        <div class="pref-details">
+          @if (request?.refundMethod === 'wallet') {
+            <span class="pref-icon"><i class="pi pi-wallet"></i></span>
+            <div class="pref-info">
+              <span class="pref-name">Pentacore E-Wallet</span>
+            </div>
+          } @else if (request?.refundMethod === 'xendit') {
+            <span class="pref-icon"><i class="pi pi-credit-card"></i></span>
+            <div class="pref-info">
+              <span class="pref-name">Original Payment Method</span>
+            </div>
+          } @else if (request?.refundMethod === 'saved_payment_method') {
+            <span class="pref-icon"><i class="pi pi-building-columns"></i></span>
+            <div class="pref-info">
+              <span class="pref-name">{{
+                request?.notes?.replace('Saved Payment Method: ', '') || 'Saved Payment Method'
+              }}</span>
+            </div>
+          } @else {
+            <span class="pref-icon"><i class="pi pi-question-circle"></i></span>
+            <div class="pref-info">
+              <span class="pref-name">{{ getRefundMethodLabel(request?.refundMethod) }}</span>
+            </div>
+          }
         </div>
-      </label>
-      <label class="condition-radio-label" for="payout-xendit">
-        <p-radioButton
-          inputId="payout-xendit"
-          name="payoutMethod"
-          value="xendit"
-          [(ngModel)]="payoutMethod"
-        />
-        <div>
-          <strong>Xendit Disbursement</strong>
-          <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
-            Create a payout record for accounting to process via Xendit.
-          </p>
-        </div>
-      </label>
-    </div>
+      </div>
+
+      <p class="field-label mb">Select payout method:</p>
+      <div class="payout-options">
+        <label class="condition-radio-label" for="payout-wallet">
+          <p-radioButton
+            inputId="payout-wallet"
+            name="payoutMethod"
+            value="wallet"
+            [(ngModel)]="payoutMethod"
+          />
+          <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem">
+              <strong>E-Wallet</strong>
+              @if (request?.refundMethod === 'wallet') {
+                <span class="pref-badge">Preferred</span>
+              }
+            </div>
+            <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
+              Credit immediately to customer's in-app wallet.
+            </p>
+          </div>
+        </label>
+        @if (request?.order?.paymentMethodType !== 'PENTACORE_WALLET') {
+          <label class="condition-radio-label" for="payout-xendit">
+            <p-radioButton
+              inputId="payout-xendit"
+              name="payoutMethod"
+              value="xendit"
+              [(ngModel)]="payoutMethod"
+            />
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.5rem">
+                <strong>Original Payment Method</strong>
+                @if (request?.refundMethod === 'xendit') {
+                  <span class="pref-badge">Preferred</span>
+                }
+              </div>
+              <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
+                Initiate a direct Xendit Refund to return funds to the original channel.
+              </p>
+            </div>
+          </label>
+        }
+        <label class="condition-radio-label" for="payout-manual">
+          <p-radioButton
+            inputId="payout-manual"
+            name="payoutMethod"
+            value="manual"
+            [(ngModel)]="payoutMethod"
+          />
+          <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem">
+              <strong>Manual Refund</strong>
+              @if (request?.refundMethod === 'manual') {
+                <span class="pref-badge">Preferred</span>
+              }
+            </div>
+            <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
+              Process the refund offline (e.g. Cash, Check, Bank Transfer).
+            </p>
+          </div>
+        </label>
+      </div>
+    } @else {
+      <div class="dialog-info-box info-green mt" style="margin-bottom: 1rem">
+        <i class="pi pi-info-circle" style="color: var(--green-600)"></i>
+        <span style="margin-left: 0.5rem; font-size: 0.95rem">
+          This refund is processed Manually. Please verify that the amount of
+          <strong>₱{{ request?.totalRefund | number: '1.2-2' }}</strong> has been paid to the
+          customer offline (e.g. Cash, Check, or Bank Transfer).
+        </span>
+      </div>
+    }
 
     <div class="dialog-field mt">
       <label for="payoutNote" class="field-label">Note (optional)</label>
@@ -526,18 +671,38 @@
       />
     </div>
 
-    @if (payoutMethod === 'wallet') {
+    @if (!isQuotation) {
+      @if (payoutMethod === 'wallet') {
+        <div class="dialog-info-box info-green mt">
+          <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
+          <span style="margin-left: 0.5rem; font-size: 0.9rem">
+            The refund amount will be <strong>credited immediately</strong> to the customer's
+            E-Wallet.
+          </span>
+        </div>
+      } @else if (payoutMethod === 'manual') {
+        <div class="dialog-info-box info-green mt">
+          <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
+          <span style="margin-left: 0.5rem; font-size: 0.9rem">
+            The refund will be marked as <strong>manually paid</strong> offline. No external payment
+            API will be called.
+          </span>
+        </div>
+      } @else {
+        <div class="dialog-info-box info-green mt">
+          <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
+          <span style="margin-left: 0.5rem; font-size: 0.9rem">
+            The Xendit refund will be <strong>initiated immediately</strong>. Funds will be returned
+            to the customer's original payment channel.
+          </span>
+        </div>
+      }
+    } @else {
       <div class="dialog-info-box info-green mt">
         <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
-        <span style="margin-left: 0.5rem; font-size: 0.9rem;">
-          The refund amount will be <strong>credited immediately</strong> to the customer's E-Wallet.
-        </span>
-      </div>
-    } @else {
-      <div class="dialog-info-box info-yellow mt">
-        <i class="pi pi-info-circle" style="color: var(--yellow-500)"></i>
-        <span style="margin-left: 0.5rem; font-size: 0.9rem;">
-          A payout approval record will be created and sent to the accounting team for processing.
+        <span style="margin-left: 0.5rem; font-size: 0.9rem">
+          Confirming this will mark the payout as completed manually. No external payment API will
+          be called.
         </span>
       </div>
     }
@@ -547,9 +712,9 @@
     <div class="dialog-footer">
       <p-button label="Cancel" [text]="true" (click)="showConfirmPayoutDialog = false" />
       <p-button
-        label="Process Payout"
+        [label]="isQuotation ? 'Confirm Payout' : 'Process Payout'"
         severity="success"
-        icon="pi pi-send"
+        [icon]="isQuotation ? 'pi pi-check' : 'pi pi-send'"
         (click)="submitConfirmPayout()"
         [disabled]="store.loading()"
         [loading]="store.loading()"
@@ -557,5 +722,3 @@
     </div>
   </ng-template>
 </p-dialog>
-
-

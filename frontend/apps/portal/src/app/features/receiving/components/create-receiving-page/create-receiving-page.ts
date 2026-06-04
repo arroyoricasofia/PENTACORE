@@ -100,7 +100,9 @@ export class CreateReceivingPage implements OnInit {
   private inventoryApi = inject(InventoryApiService);
 
   private _selectedWarehouse = '';
-  get selectedWarehouse(): string { return this._selectedWarehouse; }
+  get selectedWarehouse(): string {
+    return this._selectedWarehouse;
+  }
   set selectedWarehouse(val: string) {
     this._selectedWarehouse = val;
     this.updateWarehouseSourceOptions();
@@ -111,7 +113,9 @@ export class CreateReceivingPage implements OnInit {
   }
 
   private _selectedSource = '';
-  get selectedSource(): string { return this._selectedSource; }
+  get selectedSource(): string {
+    return this._selectedSource;
+  }
   set selectedSource(val: string) {
     this._selectedSource = val;
     this.refreshAllStocks();
@@ -144,10 +148,14 @@ export class CreateReceivingPage implements OnInit {
 
   private getSupplyTypeLabel(type: SupplyType): string {
     switch (type) {
-      case SupplyType.GOOD: return 'Good';
-      case SupplyType.SEMI_DAMAGED: return 'Semi Damaged';
-      case SupplyType.DAMAGED: return 'Damaged';
-      default: return type;
+      case SupplyType.GOOD:
+        return 'Good';
+      case SupplyType.SEMI_DAMAGED:
+        return 'Semi Damaged';
+      case SupplyType.DAMAGED:
+        return 'Damaged';
+      default:
+        return type;
     }
   }
 
@@ -174,7 +182,7 @@ export class CreateReceivingPage implements OnInit {
     toItem: (source: SupplyItem | InventoryItem) => ReceiveItem
   ): void {
     const existingTransferKeys = new Set(
-      this.items.map((item) => this.buildItemKey(item.variationId, item.supplyType))
+      this.items.map(item => this.buildItemKey(item.variationId, item.supplyType))
     );
 
     const newItems: ReceiveItem[] = [];
@@ -211,11 +219,16 @@ export class CreateReceivingPage implements OnInit {
 
   loadOptions(): void {
     this.warehouseApi.getAll().subscribe({
-      next: (warehouses) => {
+      next: warehouses => {
         this.warehouseOptions = warehouses.map(w => ({ label: w.name, value: w.id as string }));
         this.updateWarehouseSourceOptions();
       },
-      error: () => this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Failed to load warehouses.' })
+      error: () =>
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load warehouses.',
+        }),
     });
 
     /*
@@ -233,7 +246,9 @@ export class CreateReceivingPage implements OnInit {
     if (!this.selectedWarehouse) {
       this.warehouseSourceOptions = [...this.warehouseOptions];
     } else {
-      this.warehouseSourceOptions = this.warehouseOptions.filter(w => w.value !== this.selectedWarehouse);
+      this.warehouseSourceOptions = this.warehouseOptions.filter(
+        w => w.value !== this.selectedWarehouse
+      );
     }
   }
 
@@ -241,9 +256,12 @@ export class CreateReceivingPage implements OnInit {
   getDisplayStock(item: ReceiveItem): number {
     const s = item.destinationStock;
     switch (item.supplyType) {
-      case SupplyType.SEMI_DAMAGED: return s.semiDamaged;
-      case SupplyType.DAMAGED: return s.damaged;
-      default: return s.good;
+      case SupplyType.SEMI_DAMAGED:
+        return s.semiDamaged;
+      case SupplyType.DAMAGED:
+        return s.damaged;
+      default:
+        return s.good;
     }
   }
 
@@ -251,9 +269,12 @@ export class CreateReceivingPage implements OnInit {
   getSourceStock(item: ReceiveItem): number {
     const s = item.sourceStock;
     switch (item.supplyType) {
-      case SupplyType.SEMI_DAMAGED: return s.semiDamaged;
-      case SupplyType.DAMAGED: return s.damaged;
-      default: return s.good;
+      case SupplyType.SEMI_DAMAGED:
+        return s.semiDamaged;
+      case SupplyType.DAMAGED:
+        return s.damaged;
+      default:
+        return s.good;
     }
   }
 
@@ -261,8 +282,18 @@ export class CreateReceivingPage implements OnInit {
     return { good: 0, semiDamaged: 0, damaged: 0, reserved: 0 };
   }
 
-  private toBreakdown(inv: { good: number; semiDamaged: number; damaged: number; reserved: number }): StockBreakdown {
-    return { good: inv.good, semiDamaged: inv.semiDamaged, damaged: inv.damaged, reserved: inv.reserved };
+  private toBreakdown(inv: {
+    good: number;
+    semiDamaged: number;
+    damaged: number;
+    reserved: number;
+  }): StockBreakdown {
+    return {
+      good: inv.good,
+      semiDamaged: inv.semiDamaged,
+      damaged: inv.damaged,
+      reserved: inv.reserved,
+    };
   }
 
   /**
@@ -296,7 +327,7 @@ export class CreateReceivingPage implements OnInit {
         map(([dest, source]) => ({
           variationId: item.variationId,
           dest,
-          source
+          source,
         }))
       );
     });
@@ -317,7 +348,7 @@ export class CreateReceivingPage implements OnInit {
             destinationStock: res.dest,
             sourceStock: res.source,
             isDisabled: sourceForType === 0,
-            amount: sourceForType < item.amount ? sourceForType : item.amount
+            amount: sourceForType < item.amount ? sourceForType : item.amount,
           };
         }
         return item;
@@ -328,9 +359,12 @@ export class CreateReceivingPage implements OnInit {
 
   private getStockForType(s: StockBreakdown, type: SupplyType): number {
     switch (type) {
-      case SupplyType.SEMI_DAMAGED: return s.semiDamaged;
-      case SupplyType.DAMAGED: return s.damaged;
-      default: return s.good;
+      case SupplyType.SEMI_DAMAGED:
+        return s.semiDamaged;
+      case SupplyType.DAMAGED:
+        return s.damaged;
+      default:
+        return s.good;
     }
   }
 
@@ -379,7 +413,7 @@ export class CreateReceivingPage implements OnInit {
 
   onSupplyTypeChange(item: ReceiveItem, newSupplyType: SupplyType): void {
     const duplicateExists = this.items.some(
-      (existing) =>
+      existing =>
         existing.rowId !== item.rowId &&
         existing.variationId === item.variationId &&
         existing.supplyType === newSupplyType
@@ -413,7 +447,7 @@ export class CreateReceivingPage implements OnInit {
   }
 
   onNeededAdded(selected: SupplyItem[]): void {
-    this.addItemsWithRules(selected, (source) => {
+    this.addItemsWithRules(selected, source => {
       const item = source as SupplyItem;
       const supplyType = this.resolveItemSupplyType(item.supply);
       return {
@@ -440,7 +474,7 @@ export class CreateReceivingPage implements OnInit {
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
-    this.addItemsWithRules(selected, (source) => {
+    this.addItemsWithRules(selected, source => {
       const item = source as InventoryItem;
       const supplyType = this.resolveItemSupplyType(item.supply);
       return {
@@ -476,7 +510,7 @@ export class CreateReceivingPage implements OnInit {
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        this.items = this.items.filter((item) => item.rowId !== rowId);
+        this.items = this.items.filter(item => item.rowId !== rowId);
       },
     });
   }
@@ -501,7 +535,8 @@ export class CreateReceivingPage implements OnInit {
 
     this.confirmationService.confirm({
       header: 'Confirm Transfer Order',
-      message: 'Create this receiving transfer order with the selected warehouse, source, and items?',
+      message:
+        'Create this receiving transfer order with the selected warehouse, source, and items?',
       icon: 'pi pi-truck',
       acceptLabel: 'Create Order',
       rejectLabel: 'Review Again',
@@ -543,7 +578,7 @@ export class CreateReceivingPage implements OnInit {
     };
 
     this.transferOrderApi.create(payload).subscribe({
-      next: (res) => {
+      next: res => {
         this.isSubmitting = false;
         if (res && res.id) {
           this.router.navigate(['/receiving'], { queryParams: { toast: 'created' } });
@@ -555,7 +590,7 @@ export class CreateReceivingPage implements OnInit {
           });
         }
       },
-      error: (error) => {
+      error: error => {
         this.isSubmitting = false;
         this.messageService.add({
           severity: 'error',

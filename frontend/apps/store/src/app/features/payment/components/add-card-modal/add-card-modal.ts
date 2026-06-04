@@ -22,7 +22,13 @@ import { InputTextModule } from 'primeng/inputtext';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
-import { PaymentCard } from '../payment-options-page/payment-options-page';
+export interface PaymentCard {
+  id: string;
+  brand: string;
+  lastFour: string;
+  expiry: string;
+  isDefault: boolean;
+}
 
 export interface NewCardForm {
   cardNumber: string;

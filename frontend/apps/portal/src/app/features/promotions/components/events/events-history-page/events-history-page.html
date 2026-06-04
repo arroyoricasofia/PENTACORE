@@ -1,8 +1,7 @@
 <p-toast />
 
-
 @if (apiError) {
-  <div style="margin-bottom: 2rem;">
+  <div style="margin-bottom: 2rem">
     <p-message severity="error" size="small" variant="simple" [text]="apiError" />
   </div>
 }
@@ -22,8 +21,13 @@
     <ng-template #body let-event>
       <tr>
         <td>{{ event.name }}</td>
-        <td>{{ event.promotionStart | date : 'MM/dd/yyyy' }} - {{ event.promotionEnd | date : 'MM/dd/yyyy' }}</td>
-        <td>{{ event.eventStart | date : 'MM/dd/yyyy' }} - {{ event.eventEnd | date : 'MM/dd/yyyy' }}</td>
+        <td>
+          {{ event.promotionStart | date: 'MM/dd/yyyy' }} -
+          {{ event.promotionEnd | date: 'MM/dd/yyyy' }}
+        </td>
+        <td>
+          {{ event.eventStart | date: 'MM/dd/yyyy' }} - {{ event.eventEnd | date: 'MM/dd/yyyy' }}
+        </td>
         <td>{{ event.coupons?.length || 0 }}</td>
         <td>
           <span class="status-badge" [ngClass]="(event.status || 'Ended').toLowerCase()">
@@ -40,9 +44,9 @@
     </ng-template>
   </p-table>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view the events list.</p>
+  <div class="empty-state" style="padding: 3rem; text-align: center">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view the events list.</p>
   </div>
 }

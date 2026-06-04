@@ -49,7 +49,7 @@ export class AccountsFilterModal implements OnInit {
     { label: 'Last Login (Recent)', value: 'login_desc' },
   ];
 
-  roleOptions: { label: string, value: number }[] = [];
+  roleOptions: { label: string; value: number }[] = [];
 
   ngOnInit(): void {
     this.rolesApi.getAll().subscribe({
@@ -62,7 +62,7 @@ export class AccountsFilterModal implements OnInit {
         setTimeout(() => {
           this.roleOptions = [];
         });
-      }
+      },
     });
   }
 

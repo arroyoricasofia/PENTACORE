@@ -23,7 +23,12 @@ export class AttributeValueApiService {
     return this.http.post<AttributeValue[]>(this.url(categoryId, attributeId), values);
   }
 
-  update(categoryId: number, attributeId: number, id: number, value: string): Observable<AttributeValue> {
+  update(
+    categoryId: number,
+    attributeId: number,
+    id: number,
+    value: string
+  ): Observable<AttributeValue> {
     return this.http.patch<AttributeValue>(this.url(categoryId, attributeId, id), value);
   }
 

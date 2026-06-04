@@ -38,15 +38,19 @@ export class AuthLayout {
   menuItems = computed<MenuItem[]>(() => {
     const isLoggedIn = this.auth.isLoggedIn();
     if (isLoggedIn) {
-      return [
+      const hasShopping = this.auth.hasShoppingAccess();
+      const items: MenuItem[] = [
         { label: 'STORE', routerLink: '/', routerLinkActiveOptions: { exact: true } },
         // { label: 'FEEDBACK', routerLink: '/feedback' },
         { label: 'ABOUT US', routerLink: '/about' },
         { label: 'CONTACT US', command: event => this.showContactDialog(event) },
-        { label: 'MY ORDERS', routerLink: '/account/orders' },
-        { label: 'E-WALLET', routerLink: '/account/wallet' },
-        { label: 'LOG OUT', command: () => this.onLogout() },
       ];
+      if (hasShopping) {
+        items.push({ label: 'MY ORDERS', routerLink: '/account/orders' });
+        items.push({ label: 'E-WALLET', routerLink: '/account/wallet' });
+      }
+      items.push({ label: 'LOG OUT', command: () => this.onLogout() });
+      return items;
     } else {
       return [
         { label: 'STORE', routerLink: '/', routerLinkActiveOptions: { exact: true } },
@@ -70,11 +74,11 @@ export class AuthLayout {
 
         const left = Math.min(
           Math.max(rect.left + rect.width / 2 - dialogWidth / 2, padding),
-          window.innerWidth - dialogWidth - padding,
+          window.innerWidth - dialogWidth - padding
         );
         const top = Math.min(
           Math.max(rect.bottom + padding, minTop),
-          window.innerHeight - dialogHeight - padding,
+          window.innerHeight - dialogHeight - padding
         );
 
         this.contactDialogStyle = {
@@ -113,7 +117,7 @@ export class AuthLayout {
             });
             void this.router.navigate(['/']);
           },
-          error: (err) => {
+          error: err => {
             this.messageService.add({
               severity: 'warn',
               summary: 'Logged Out with Warning',

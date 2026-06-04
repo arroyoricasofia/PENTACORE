@@ -1,6 +1,5 @@
 <p-toast />
 
-
 <div class="couponsToolbar">
   <div class="searchContainer">
     <p-inputgroup>
@@ -14,68 +13,72 @@
       />
     </p-inputgroup>
   </div>
-    <div class="couponActions">
-      <p-button
-        icon="pi pi-filter"
-        label="Filter"
-        [outlined]="true"
-        (onClick)="showFilterDialog = true"
-        severity="secondary"
-      />
-      @if (authService.hasPermission(PermissionAction.COUPON_MANAGE)) {
-        <p-button label="Create New Coupon" (onClick)="onCreateCoupon()" severity="primary" />
-      }
-    </div>
+  <div class="couponActions">
+    <p-button
+      icon="pi pi-filter"
+      label="Filter"
+      [outlined]="true"
+      (onClick)="showFilterDialog = true"
+      severity="secondary"
+    />
+    @if (authService.hasPermission(PermissionAction.COUPON_MANAGE)) {
+      <p-button label="Create New Coupon" (onClick)="onCreateCoupon()" severity="primary" />
+    }
+  </div>
 </div>
 
 @if (apiError) {
-  <div style="margin-bottom: 2rem;">
+  <div style="margin-bottom: 2rem">
     <p-message severity="error" size="small" variant="simple" [text]="apiError" />
   </div>
 }
 
-  @if (authService.hasPermission(PermissionAction.COUPON_READ)) {
-    <p-table [value]="filteredCoupons" [loading]="loading">
-      <ng-template #header>
-        <tr>
-          <th>Code</th>
-          <th>Type</th>
-          <th>Value</th>
-          <th>Active Users</th>
-          <th>Expiry</th>
-          <th>Associated Event</th>
-          <th>Status</th>
-          <th>Action</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-coupon>
-        <tr>
-          <td>{{ coupon.code }}</td>
-          <td>{{ coupon.couponType }}</td>
-          <td>{{ coupon.percentage ? coupon.percentage + '%' : '₱' + (coupon.valueCoupon?.value || '0') }}</td>
-          <td>{{ coupon.activeUsers || 0 }}</td>
-          <td>{{ coupon.validityEnd | date : 'MM/dd/yyyy' }}</td>
-          <td>{{ coupon.associatedEvent || 'None' }}</td>
-          <td>
-            <span class="status-badge" [ngClass]="(coupon.status || 'Active').toLowerCase()">
-              <span class="status-dot"></span>
-              {{ coupon.status || 'Active' }}
-            </span>
-          </td>
-          <td>
-            <p-button icon="pi pi-eye" [text]="true" (onClick)="onView(coupon)" />
-            <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="onShowMenu($event, coupon)" />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  } @else {
-    <div class="empty-state" style="padding: 3rem; text-align: center;">
-      <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-      <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-      <p style="color: #6b7280;">You do not have permission to view the coupons list.</p>
-    </div>
-  }
+@if (authService.hasPermission(PermissionAction.COUPON_READ)) {
+  <p-table [value]="filteredCoupons" [loading]="loading">
+    <ng-template #header>
+      <tr>
+        <th>Code</th>
+        <th>Type</th>
+        <th>Value</th>
+        <th>Active Users</th>
+        <th>Expiry</th>
+        <th>Associated Event</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-coupon>
+      <tr>
+        <td>{{ coupon.code }}</td>
+        <td>{{ coupon.couponType }}</td>
+        <td>
+          {{
+            coupon.percentage ? coupon.percentage + '%' : '₱' + (coupon.valueCoupon?.value || '0')
+          }}
+        </td>
+        <td>{{ coupon.activeUsers || 0 }}</td>
+        <td>{{ coupon.validityEnd | date: 'MM/dd/yyyy' }}</td>
+        <td>{{ coupon.associatedEvent || 'None' }}</td>
+        <td>
+          <span class="status-badge" [ngClass]="(coupon.status || 'Active').toLowerCase()">
+            <span class="status-dot"></span>
+            {{ coupon.status || 'Active' }}
+          </span>
+        </td>
+        <td>
+          <p-button icon="pi pi-eye" [text]="true" (onClick)="onView(coupon)" />
+          <p-button icon="pi pi-ellipsis-v" [text]="true" (onClick)="onShowMenu($event, coupon)" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view the coupons list.</p>
+  </div>
+}
 
 <p-menu #menu [model]="actionItems" [popup]="true" appendTo="body" />
 

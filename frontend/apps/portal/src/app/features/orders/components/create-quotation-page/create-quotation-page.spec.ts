@@ -16,17 +16,17 @@ describe('CreateQuotationPage', () => {
 
   beforeEach(async () => {
     const warehouseApiMock = {
-      getAll: () => of([])
+      getAll: () => of([]),
     };
     const quotationsApiMock = {
-      store: () => of({ success: true })
+      store: () => of({ success: true }),
     };
     const authServiceMock = {
       currentUser: signal(null),
-      user: signal(null)
+      user: signal(null),
     };
     const guestCustomersApiMock = {
-      getAll: () => of({ guestCustomers: [], meta: { total: 0 } })
+      getAll: () => of({ guestCustomers: [], meta: { total: 0 } }),
     };
 
     await TestBed.configureTestingModule({
@@ -39,7 +39,7 @@ describe('CreateQuotationPage', () => {
         { provide: AuthService, useValue: authServiceMock },
         { provide: GuestCustomersApiService, useValue: guestCustomersApiMock },
         ConfirmationService,
-      ]
+      ],
     })
       .overrideComponent(CreateQuotationPage, {
         set: {

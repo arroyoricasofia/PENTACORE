@@ -1,20 +1,8 @@
 import { computed, inject } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { AccountsApiService, GetAccountsRequest } from '../services/accounts-api';
 import { User, Meta, WarehouseScope } from '@pentacore/models';
 
@@ -50,7 +38,7 @@ export const AccountsStore = signalStore(
   { providedIn: 'root' },
   withState<AccountsState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     apiParams: computed((): GetAccountsRequest => {
       const page = store.page();
       const limit = store.pageSize();
@@ -65,7 +53,11 @@ export const AccountsStore = signalStore(
 
       if (scope === WarehouseScope.SPECIFIC) {
         return {
-          page, limit, search, status, role,
+          page,
+          limit,
+          search,
+          status,
+          role,
           scope: WarehouseScope.SPECIFIC,
           warehouses: store.warehouses(),
         };
@@ -93,7 +85,7 @@ export const AccountsStore = signalStore(
     reload: () => {
       patchState(store, { loading: true, error: null });
       api.getAccounts(store.apiParams()).subscribe({
-        next: (response) => {
+        next: response => {
           patchState(store, {
             accounts: response.data,
             meta: response.meta,
@@ -115,10 +107,10 @@ export const AccountsStore = signalStore(
         debounceTime(250),
         distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
         tap(() => patchState(store, { loading: true, error: null })),
-        switchMap((params) =>
+        switchMap(params =>
           api.getAccounts(params).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 patchState(store, {
                   accounts: response.data,
                   meta: response.meta,
@@ -141,16 +133,17 @@ export const AccountsStore = signalStore(
     activate: rxMethod<string>(
       pipe(
         tap(() => patchState(store, { loading: true })),
-        switchMap((id) =>
+        switchMap(id =>
           api.setActive(id).pipe(
             tapResponse({
               next: () => {
                 patchState(store, { loading: false });
                 api.getAccounts(store.apiParams()).subscribe({
-                  next: (res) => patchState(store, { accounts: res.data, meta: res.meta }),
+                  next: res => patchState(store, { accounts: res.data, meta: res.meta }),
                 });
               },
-              error: (err: unknown) => patchState(store, { loading: false, error: (err as { message?: string }).message }),
+              error: (err: unknown) =>
+                patchState(store, { loading: false, error: (err as { message?: string }).message }),
             })
           )
         )
@@ -160,16 +153,17 @@ export const AccountsStore = signalStore(
     deactivate: rxMethod<string>(
       pipe(
         tap(() => patchState(store, { loading: true })),
-        switchMap((id) =>
+        switchMap(id =>
           api.setInactive(id).pipe(
             tapResponse({
               next: () => {
                 patchState(store, { loading: false });
                 api.getAccounts(store.apiParams()).subscribe({
-                  next: (res) => patchState(store, { accounts: res.data, meta: res.meta }),
+                  next: res => patchState(store, { accounts: res.data, meta: res.meta }),
                 });
               },
-              error: (err: unknown) => patchState(store, { loading: false, error: (err as { message?: string }).message }),
+              error: (err: unknown) =>
+                patchState(store, { loading: false, error: (err as { message?: string }).message }),
             })
           )
         )

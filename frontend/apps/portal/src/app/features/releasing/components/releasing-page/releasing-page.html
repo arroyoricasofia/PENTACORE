@@ -24,6 +24,14 @@
     </div>
 
     <div class="releasingFilters">
+      <p-button
+        icon="pi pi-refresh"
+        [outlined]="true"
+        severity="secondary"
+        size="small"
+        (click)="onRefresh()"
+        [loading]="loading"
+      />
       @if (warehouseOptions.length > 1) {
         <p-select
           [options]="warehouseOptions"
@@ -48,11 +56,7 @@
       }
 
       <div class="filterTabs">
-        <button
-          class="tabBtn"
-          [class.activeTab]="activeTab === 'ALL'"
-          (click)="setTab('ALL')"
-        >
+        <button class="tabBtn" [class.activeTab]="activeTab === 'ALL'" (click)="setTab('ALL')">
           <span class="tabLabel">All</span>
         </button>
 
@@ -62,8 +66,10 @@
           (click)="setTab('FOR_RELEASE')"
         >
           <span class="tabLabel">For Release</span>
-          @if (selectedWarehouseId && (processingOrders.length + waitingOrders.length) > 0) {
-            <span class="tabBadge processing">{{ processingOrders.length + waitingOrders.length }}</span>
+          @if (selectedWarehouseId && processingOrders.length + waitingOrders.length > 0) {
+            <span class="tabBadge processing">{{
+              processingOrders.length + waitingOrders.length
+            }}</span>
           }
         </button>
 
@@ -92,7 +98,6 @@
   <!-- Unified List: Processing / In Queue / For Release sections -->
   @if (activeTab === 'ALL' || activeTab === 'FOR_RELEASE') {
     <div class="unifiedList">
-
       <!-- ── Processing Section ──────────────────────────────────── -->
       @if (selectedWarehouseId && processingOrders.length > 0) {
         <div class="sectionGroup">
@@ -106,41 +111,46 @@
                 <div class="cardMain">
                   <div class="cardTop">
                     <div class="customerHeader">
-                      <div style="display:flex; align-items:center; gap:0.75rem;">
+                      <div style="display: flex; align-items: center; gap: 0.75rem">
                         <div class="statusDot processing"></div>
                         <p class="customerName">{{ item.customerName }}</p>
                       </div>
                       <span class="queueStatusChip processing">Processing</span>
                     </div>
                   </div>
-                    <div class="cardDetails">
-                      <div class="detailGroup">
-                        <span class="detailLabel">Order ID:</span>
-                        <span class="detailValue">ORD-{{ item.customerOrderTrackingId }}</span>
-                      </div>
-                      <div class="detailGroup">
-                        <span class="detailLabel">Warehouse:</span>
-                        <span class="detailValue">{{ getWarehouseName(item.warehouseId) }}</span>
-                      </div>
+                  <div class="cardDetails">
+                    <div class="detailGroup">
+                      <span class="detailLabel">Order ID:</span>
+                      <span class="detailValue">ORD-{{ item.customerOrderTrackingId }}</span>
+                    </div>
+                    <div class="detailGroup">
+                      <span class="detailLabel">Warehouse:</span>
+                      <span class="detailValue">{{ getWarehouseName(item.warehouseId) }}</span>
                     </div>
                   </div>
-                  <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
-                    @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                      <p-button
-                        label="Process Release"
-                        size="small"
-                        class="yellowBtn"
-                        (click)="onViewDetailsById(item.customerOrderTrackingId.toString())"
-                      />
-                    } @else if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
-                      <p-button
-                        label="View Details"
-                        size="small"
-                        severity="secondary"
-                        (click)="onViewDetailsById(item.customerOrderTrackingId.toString())"
-                      />
-                    }
-                  </div>
+                </div>
+                <div
+                  class="cardActions"
+                  (click)="$event.stopPropagation()"
+                  (keydown)="$event.stopPropagation()"
+                  role="presentation"
+                >
+                  @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                    <p-button
+                      label="Process Release"
+                      size="small"
+                      class="yellowBtn"
+                      (click)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                    />
+                  } @else if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
+                    <p-button
+                      label="View Details"
+                      size="small"
+                      severity="secondary"
+                      (click)="onViewDetailsById(item.customerOrderTrackingId.toString())"
+                    />
+                  }
+                </div>
               </div>
             </div>
           }
@@ -160,7 +170,7 @@
                 <div class="cardMain">
                   <div class="cardTop">
                     <div class="customerHeader">
-                      <div style="display:flex; align-items:center; gap:0.75rem;">
+                      <div style="display: flex; align-items: center; gap: 0.75rem">
                         <span class="queueBadge">{{ j + 1 }}</span>
                         <p class="customerName">{{ item.customerName }}</p>
                       </div>
@@ -178,7 +188,12 @@
                     </div>
                   </div>
                 </div>
-                <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
+                <div
+                  class="cardActions"
+                  (click)="$event.stopPropagation()"
+                  (keydown)="$event.stopPropagation()"
+                  role="presentation"
+                >
                   @if (authService.hasPermission(PermissionAction.RELEASING_READ)) {
                     <p-button
                       label="View Details"
@@ -197,7 +212,7 @@
       <!-- ── For Release Section ─────────────────────────────────── -->
       @if (activeTab === 'FOR_RELEASE' || activeTab === 'ALL') {
         <div class="sectionGroup" [class.contentLoading]="loading">
-          @if (selectedWarehouseId && (processingOrders.length + waitingOrders.length) > 0) {
+          @if (selectedWarehouseId && processingOrders.length + waitingOrders.length > 0) {
             <div class="sectionLabel">
               <span class="sectionDot release"></span>
               For Release
@@ -216,18 +231,30 @@
           </div>
 
           @if (apiError) {
-            <div style="margin: 1.5rem 0;">
+            <div style="margin: 1.5rem 0">
               <p-message severity="error" size="small" variant="simple" [text]="apiError" />
             </div>
           }
           @if (loading && forReleaseOrders.length === 0 && !apiError) {
             @for (i of [1, 2, 3, 4, 5]; track i) {
-              <div class="orderCard" style="padding: 1.5rem; margin-bottom: 0.75rem; background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: var(--p-border-radius);">
-                <div class="cardTop" style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+              <div
+                class="orderCard"
+                style="
+                  padding: 1.5rem;
+                  margin-bottom: 0.75rem;
+                  background: var(--p-content-background);
+                  border: 1px solid var(--p-content-border-color);
+                  border-radius: var(--p-border-radius);
+                "
+              >
+                <div
+                  class="cardTop"
+                  style="display: flex; justify-content: space-between; margin-bottom: 1rem"
+                >
                   <p-skeleton width="15rem" height="1.5rem" />
                   <p-skeleton width="8rem" height="2rem" borderRadius="1rem" />
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                <div style="display: flex; flex-direction: column; gap: 0.75rem">
                   <p-skeleton width="8rem" height="1rem" />
                   <p-skeleton width="10rem" height="1rem" />
                   <p-skeleton width="12rem" height="1rem" />
@@ -236,12 +263,22 @@
             }
           } @else {
             @for (order of forReleaseOrders; track order.id) {
-              <div class="orderCard" (click)="onViewDetails(order)" (keydown.enter)="onViewDetails(order)" (keydown.space)="$event.preventDefault(); onViewDetails(order)" tabindex="0" role="button" [attr.aria-label]="'View details for order ' + order.trackingIdNumber">
+              <div
+                class="orderCard"
+                (click)="onViewDetails(order)"
+                (keydown.enter)="onViewDetails(order)"
+                (keydown.space)="$event.preventDefault(); onViewDetails(order)"
+                tabindex="0"
+                role="button"
+                [attr.aria-label]="'View details for order ' + order.trackingIdNumber"
+              >
                 <div class="cardContent">
                   <div class="cardMain">
                     <div class="cardTop">
                       <div class="customerHeader">
-                        <p class="customerName">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</p>
+                        <p class="customerName">
+                          {{ order.customer?.firstName }} {{ order.customer?.lastName }}
+                        </p>
                         <div class="orderStatus">
                           <div class="statusChip" [ngClass]="getStatusClass(order.status)">
                             <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
@@ -257,7 +294,9 @@
                       </div>
                       <div class="detailGroup">
                         <span class="detailLabel">Order Date:</span>
-                        <span class="detailValue">{{ order.createdAt | date: 'MMM dd, yyyy' }}</span>
+                        <span class="detailValue">{{
+                          order.createdAt | date: 'MMM dd, yyyy'
+                        }}</span>
                       </div>
                       <div class="detailGroup">
                         <span class="detailLabel">Fulfillment:</span>
@@ -269,8 +308,18 @@
                       </div>
                     </div>
                   </div>
-                  <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
-                    @if (!activeQueuedTrackingIds.has(order.trackingIdNumber) && selectedWarehouseId && canAddToQueue(order.status) && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                  <div
+                    class="cardActions"
+                    (click)="$event.stopPropagation()"
+                    (keydown)="$event.stopPropagation()"
+                    role="presentation"
+                  >
+                    @if (
+                      !activeQueuedTrackingIds.has(order.trackingIdNumber) &&
+                      selectedWarehouseId &&
+                      canAddToQueue(order.status) &&
+                      authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+                    ) {
                       <p-button
                         label="Add to Release Queue"
                         size="small"
@@ -329,18 +378,30 @@
       </div>
 
       @if (apiError) {
-        <div style="margin: 1.5rem 0;">
+        <div style="margin: 1.5rem 0">
           <p-message severity="error" size="small" variant="simple" [text]="apiError" />
         </div>
       }
       @if (loading && allOrders.length === 0 && !apiError) {
         @for (i of [1, 2, 3, 4, 5]; track i) {
-          <div class="orderCard" style="padding: 1.5rem; margin-bottom: 0.75rem; background: var(--p-content-background); border: 1px solid var(--p-content-border-color); border-radius: var(--p-border-radius);">
-            <div class="cardTop" style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+          <div
+            class="orderCard"
+            style="
+              padding: 1.5rem;
+              margin-bottom: 0.75rem;
+              background: var(--p-content-background);
+              border: 1px solid var(--p-content-border-color);
+              border-radius: var(--p-border-radius);
+            "
+          >
+            <div
+              class="cardTop"
+              style="display: flex; justify-content: space-between; margin-bottom: 1rem"
+            >
               <p-skeleton width="15rem" height="1.5rem" />
               <p-skeleton width="8rem" height="2rem" borderRadius="1rem" />
             </div>
-            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div style="display: flex; flex-direction: column; gap: 0.75rem">
               <p-skeleton width="8rem" height="1rem" />
               <p-skeleton width="10rem" height="1rem" />
               <p-skeleton width="12rem" height="1rem" />
@@ -349,12 +410,22 @@
         }
       } @else {
         @for (order of allOrders; track order.id) {
-          <div class="orderCard" (click)="onViewDetails(order)" (keydown.enter)="onViewDetails(order)" (keydown.space)="$event.preventDefault(); onViewDetails(order)" tabindex="0" role="button" [attr.aria-label]="'View details for order ' + order.trackingIdNumber">
+          <div
+            class="orderCard"
+            (click)="onViewDetails(order)"
+            (keydown.enter)="onViewDetails(order)"
+            (keydown.space)="$event.preventDefault(); onViewDetails(order)"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'View details for order ' + order.trackingIdNumber"
+          >
             <div class="cardContent">
               <div class="cardMain">
                 <div class="cardTop">
                   <div class="customerHeader">
-                    <p class="customerName">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</p>
+                    <p class="customerName">
+                      {{ order.customer?.firstName }} {{ order.customer?.lastName }}
+                    </p>
                     <div class="orderStatus">
                       <div class="statusChip" [ngClass]="getStatusClass(order.status)">
                         <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
@@ -378,8 +449,18 @@
                   </div>
                 </div>
               </div>
-              <div class="cardActions" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" role="presentation">
-                @if (!activeQueuedTrackingIds.has(order.trackingIdNumber) && selectedWarehouseId && canAddToQueue(order.status) && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+              <div
+                class="cardActions"
+                (click)="$event.stopPropagation()"
+                (keydown)="$event.stopPropagation()"
+                role="presentation"
+              >
+                @if (
+                  !activeQueuedTrackingIds.has(order.trackingIdNumber) &&
+                  selectedWarehouseId &&
+                  canAddToQueue(order.status) &&
+                  authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+                ) {
                   <p-button
                     label="Add to Release Queue"
                     size="small"

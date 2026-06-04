@@ -13,10 +13,16 @@ import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { InventoryOrder, InventoryOrderStatus, InventoryOrderType, ReceivingStatus, PermissionAction } from '@pentacore/models';
+import {
+  InventoryOrder,
+  InventoryOrderStatus,
+  InventoryOrderType,
+  ReceivingStatus,
+  PermissionAction,
+} from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { InventoryOrderIndexRequestRaw } from '@pentacore/validators';
-import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
+import { debounceTime, distinctUntilChanged, Subject, takeUntil, finalize } from 'rxjs';
 
 interface StatusTab {
   label: string;
@@ -64,10 +70,9 @@ export class ReceivingPage implements OnInit, OnDestroy {
   first = 0;
   totalRecords = 0;
   paginatedOrders: InventoryOrder[] = [];
+  loading = false;
 
-  warehouseOptions = [
-    { label: 'All Warehouses', value: 'all' },
-  ];
+  warehouseOptions = [{ label: 'All Warehouses', value: 'all' }];
 
   tabs: StatusTab[] = [
     { label: 'All', value: 'all' },
@@ -90,13 +95,11 @@ export class ReceivingPage implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.titleService.setTitle('Receiving | Pentacore');
 
-    this.searchSubject.pipe(
-      debounceTime(400),
-      distinctUntilChanged(),
-      takeUntil(this.destroy$)
-    ).subscribe(() => {
-      this.applyFilters();
-    });
+    this.searchSubject
+      .pipe(debounceTime(400), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.applyFilters();
+      });
 
     this.loadWarehouses();
     this.loadData();
@@ -117,6 +120,11 @@ export class ReceivingPage implements OnInit, OnDestroy {
         summary: 'Transfer Confirmed',
         detail: 'The transfer order has been successfully confirmed.',
       },
+      'return-confirmed': {
+        severity: 'success',
+        summary: 'Return Confirmed',
+        detail: 'The customer return has been successfully confirmed.',
+      },
       'order-cancelled': {
         severity: 'success',
         summary: 'Order Cancelled',
@@ -136,32 +144,32 @@ export class ReceivingPage implements OnInit, OnDestroy {
   }
 
   loadWarehouses(): void {
-    this.warehouseApi.getAll().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (warehouses) => {
-        const isRestricted = this.authService.isWarehouseRestricted();
-        const allowedIds = this.authService.allowedWarehouseIds() || [];
-        
-        const filtered = isRestricted 
-          ? warehouses.filter(w => allowedIds.includes(w.id))
-          : warehouses;
+    this.warehouseApi
+      .getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: warehouses => {
+          const isRestricted = this.authService.isWarehouseRestricted();
+          const allowedIds = this.authService.allowedWarehouseIds() || [];
 
-        const options = filtered.map(w => ({ label: w.name, value: w.id as string }));
-        
-        if (filtered.length > 1) {
-          this.warehouseOptions = [
-            { label: 'All Warehouses', value: 'all' },
-            ...options
-          ];
-        } else {
-          this.warehouseOptions = options;
-          if (filtered.length === 1) {
-            this.selectedWarehouse = filtered[0].id;
-            this.loadData();
+          const filtered = isRestricted
+            ? warehouses.filter(w => allowedIds.includes(w.id))
+            : warehouses;
+
+          const options = filtered.map(w => ({ label: w.name, value: w.id as string }));
+
+          if (filtered.length > 1) {
+            this.warehouseOptions = [{ label: 'All Warehouses', value: 'all' }, ...options];
+          } else {
+            this.warehouseOptions = options;
+            if (filtered.length === 1) {
+              this.selectedWarehouse = filtered[0].id;
+              this.loadData();
+            }
           }
-        }
-        this.cdr.detectChanges();
-      }
-    });
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   loadData(): void {
@@ -182,15 +190,27 @@ export class ReceivingPage implements OnInit, OnDestroy {
       params.name = this.searchQuery.trim();
     }
 
-    this.apiService.getAll(params).pipe(takeUntil(this.destroy$)).subscribe((response) => {
-      this.paginatedOrders = response.orders ?? [];
-      this.totalRecords = response.meta?.total ?? 0;
-      const pendingTab = this.tabs.find(t => t.value === 'pending');
-      if (pendingTab) {
-        pendingTab.count = response.summary?.pendingCount ?? 0;
-      }
-      this.cdr.detectChanges();
-    });
+    this.loading = true;
+    this.cdr.detectChanges();
+
+    this.apiService
+      .getAll(params)
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(response => {
+        this.paginatedOrders = response.orders ?? [];
+        this.totalRecords = response.meta?.total ?? 0;
+        const pendingTab = this.tabs.find(t => t.value === 'pending');
+        if (pendingTab) {
+          pendingTab.count = response.summary?.pendingCount ?? 0;
+        }
+        this.cdr.detectChanges();
+      });
   }
 
   applyFilters(): void {
@@ -242,11 +262,16 @@ export class ReceivingPage implements OnInit, OnDestroy {
    */
   getStatusLabel(status: InventoryOrderStatus): string {
     switch (status) {
-      case InventoryOrderStatus.PENDING: return 'Pending';
-      case InventoryOrderStatus.SHIPPED: return 'For Arrival';
-      case InventoryOrderStatus.COMPLETED: return 'Completed';
-      case InventoryOrderStatus.CANCELLED: return 'Cancelled';
-      default: return status;
+      case InventoryOrderStatus.PENDING:
+        return 'Pending';
+      case InventoryOrderStatus.SHIPPED:
+        return 'For Arrival';
+      case InventoryOrderStatus.COMPLETED:
+        return 'Completed';
+      case InventoryOrderStatus.CANCELLED:
+        return 'Cancelled';
+      default:
+        return status;
     }
   }
 
@@ -256,9 +281,14 @@ export class ReceivingPage implements OnInit, OnDestroy {
    */
   getOrderTypeLabel(order: InventoryOrder): string {
     switch (order.type) {
-      case InventoryOrderType.PURCHASE: return 'Purchase Order';
-      case InventoryOrderType.TRANSFER: return 'Transfer Order';
-      default: return order.type;
+      case InventoryOrderType.PURCHASE:
+        return 'Purchase Order';
+      case InventoryOrderType.TRANSFER:
+        return 'Transfer Order';
+      case InventoryOrderType.RETURN:
+        return 'Customer Return';
+      default:
+        return order.type;
     }
   }
 
@@ -275,7 +305,13 @@ export class ReceivingPage implements OnInit, OnDestroy {
     if (order.type === InventoryOrderType.PURCHASE) {
       return 'Purchase Order';
     } else if (order.type === InventoryOrderType.TRANSFER) {
-      return order.transferOrder?.fromWarehouse?.name || order.transferOrder?.fromWarehouseId || order.type;
+      return (
+        order.transferOrder?.fromWarehouse?.name ||
+        order.transferOrder?.fromWarehouseId ||
+        order.type
+      );
+    } else if (order.type === InventoryOrderType.RETURN) {
+      return 'Customer Return';
     }
     return 'Unknown Source';
   }
@@ -326,12 +362,18 @@ export class ReceivingPage implements OnInit, OnDestroy {
 
   getReceivingStatusLabel(status: ReceivingStatus): string {
     switch (status) {
-      case ReceivingStatus.FULL: return 'Full';
-      case ReceivingStatus.SHORTAGE: return 'Shortage';
-      case ReceivingStatus.OVERAGE: return 'Overage';
-      case ReceivingStatus.DAMAGED: return 'Damaged';
-      case ReceivingStatus.MULTIPLE_DISCREPANCIES: return 'Multiple Discrepancies';
-      default: return status;
+      case ReceivingStatus.FULL:
+        return 'Full';
+      case ReceivingStatus.SHORTAGE:
+        return 'Shortage';
+      case ReceivingStatus.OVERAGE:
+        return 'Overage';
+      case ReceivingStatus.DAMAGED:
+        return 'Damaged';
+      case ReceivingStatus.MULTIPLE_DISCREPANCIES:
+        return 'Multiple Discrepancies';
+      default:
+        return status;
     }
   }
 

@@ -1,4 +1,9 @@
-import {ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners} from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
@@ -11,8 +16,8 @@ import {
   withXsrfConfiguration,
 } from '@angular/common/http';
 import { apiInterceptor } from './core/interceptors/api-interceptor';
-import {apiResponseInterceptor} from './core/interceptors/api-response-interceptor';
-import {AuthService} from './core/services/auth-service';
+import { apiResponseInterceptor } from './core/interceptors/api-response-interceptor';
+import { AuthService } from './core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 export const appConfig: ApplicationConfig = {
@@ -41,8 +46,8 @@ export const appConfig: ApplicationConfig = {
       })
     ),
     provideAppInitializer(() => {
-      const authService = inject(AuthService)
-      return authService.initApp()
+      const authService = inject(AuthService);
+      return authService.initApp();
     }),
     MessageService,
     ConfirmationService,

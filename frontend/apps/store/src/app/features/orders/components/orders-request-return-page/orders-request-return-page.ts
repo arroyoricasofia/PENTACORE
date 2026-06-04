@@ -1,6 +1,12 @@
 import { Component, OnInit, inject, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  FormGroup,
+  Validators,
+  ReactiveFormsModule,
+  FormsModule,
+} from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
@@ -10,6 +16,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { ReturnsApiService } from '../../../returns/services/returns-api.service';
 import { CustomerOrder, RefundType } from '@pentacore/models';
+import { RefundRequestCreateRequest } from '@pentacore/validators';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
 @Component({
@@ -18,6 +25,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    FormsModule,
     CardModule,
     DividerModule,
     ButtonModule,
@@ -52,11 +60,28 @@ export class OrdersRequestReturnPage implements OnInit {
     { label: 'Other', value: 'other' },
   ];
 
+  get isPreReceipt(): boolean {
+    if (!this.order) return false;
+    return this.order.status !== 'delivered' && this.order.status !== 'completed';
+  }
+
+  get reasonsList() {
+    if (this.isPreReceipt) {
+      return [
+        { label: 'Change of Mind', value: 'change_of_mind' },
+        { label: 'Incorrect Order Details', value: 'incorrect_details' },
+        { label: 'Delivery Delay Concern', value: 'delay_concern' },
+        { label: 'Other', value: 'other' },
+      ];
+    }
+    return this.reasons;
+  }
+
   ngOnInit(): void {
     this.titleService.setTitle('Request Return');
     this.initForm();
 
-    this.route.paramMap.subscribe((params) => {
+    this.route.paramMap.subscribe(params => {
       const orderId = params.get('order_id');
       if (orderId && isPlatformBrowser(this.platformId)) {
         this.fetchOrder(orderId);
@@ -78,12 +103,20 @@ export class OrdersRequestReturnPage implements OnInit {
   private fetchOrder(id: string) {
     this.loading = true;
     this.ordersApi.getOrder(id).subscribe({
-      next: (order) => {
+      next: order => {
         this.order = order;
+        if (order.paymentMethodType === 'PENTACORE_WALLET') {
+          this.returnForm.patchValue({ refundMethod: 'wallet' });
+        }
+
+        // Dynamically set title based on status
+        const isPreReceipt = order.status !== 'delivered' && order.status !== 'completed';
+        this.titleService.setTitle(isPreReceipt ? 'Cancel Order' : 'Request Return');
+
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to fetch order', err);
         this.messageService.add({
           severity: 'error',
@@ -139,7 +172,7 @@ export class OrdersRequestReturnPage implements OnInit {
     let uploadedCount = 0;
     const totalFiles = filesToUpload.length;
 
-    filesToUpload.forEach((file) => {
+    filesToUpload.forEach(file => {
       if (file.size > 5 * 1024 * 1024) {
         this.messageService.add({
           severity: 'error',
@@ -155,7 +188,7 @@ export class OrdersRequestReturnPage implements OnInit {
       }
 
       this.returnsApi.uploadImage(file).subscribe({
-        next: (res) => {
+        next: res => {
           this.uploadedImages.push(res.url);
           uploadedCount++;
           if (uploadedCount === totalFiles) {
@@ -163,7 +196,7 @@ export class OrdersRequestReturnPage implements OnInit {
           }
           this.cdr.markForCheck();
         },
-        error: (err) => {
+        error: err => {
           console.error('Failed to upload image', err);
           this.messageService.add({
             severity: 'error',
@@ -200,20 +233,23 @@ export class OrdersRequestReturnPage implements OnInit {
 
     const formValue = this.returnForm.value;
     const items =
-      this.order.items?.map((item) => ({
+      this.order.items?.map(item => ({
         orderItemId: item.id,
         quantity: item.quantity,
       })) || [];
 
-    const payload = {
+    const refundMethod = formValue.refundMethod as 'wallet' | 'xendit';
+    const notes: string | undefined = undefined;
+
+    const payload: RefundRequestCreateRequest = {
       orderId: this.order.id,
       refundType: RefundType.FULL,
-      refundMethod: formValue.refundMethod as 'wallet' | 'xendit',
+      refundMethod,
       reason: `${formValue.reason}${formValue.description ? ': ' + formValue.description : ''}`,
       items: items,
       images: this.uploadedImages.length > 0 ? this.uploadedImages : undefined,
+      notes,
     };
-
 
     this.confirmationService.confirm({
       header: 'Submit Return Request',
@@ -234,7 +270,7 @@ export class OrdersRequestReturnPage implements OnInit {
               void this.router.navigate(['/account/returns']);
             }, 1500);
           },
-          error: (err) => {
+          error: err => {
             console.error('Failed to submit return request', err);
             this.messageService.add({
               severity: 'error',

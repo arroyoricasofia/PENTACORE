@@ -22,10 +22,7 @@ export class UserApi {
     return this.http.post<Address>(`customers/${userId}/addresses`, address);
   }
 
-  setDefaultShippingAddress(
-    userId: string,
-    addressId: string
-  ): Observable<CustomerProfile> {
+  setDefaultShippingAddress(userId: string, addressId: string): Observable<CustomerProfile> {
     return this.http.patch<CustomerProfile>(
       `customers/${userId}/set-shipping-address/${addressId}`,
       {}

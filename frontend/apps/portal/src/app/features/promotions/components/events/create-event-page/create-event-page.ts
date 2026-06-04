@@ -16,7 +16,10 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { LinkCouponsModal, Coupon as LocalCoupon } from '../link-coupons-modal/link-coupons-modal';
-import { CreateCouponsPage, CouponPayload } from '../../coupons/create-coupons-page/create-coupons-page';
+import {
+  CreateCouponsPage,
+  CouponPayload,
+} from '../../coupons/create-coupons-page/create-coupons-page';
 import { DrawerModule } from 'primeng/drawer';
 
 export interface BannerFile {
@@ -131,24 +134,26 @@ export class CreateEventPage implements OnInit {
 
   private loadEventData(id: string): void {
     this.eventApi.get(id).subscribe({
-      next: (event) => {
-      this.form.patchValue({
-        eventName: event.name,
-        promotionStartDate: new Date(event.promotionStart),
-        promotionEndDate: new Date(event.promotionEnd),
-        actualStartDate: new Date(event.eventStart),
-        actualEndDate: new Date(event.eventEnd),
-        enableImmediately: event.status === PromotionStatus.ACTIVE,
-      });
+      next: event => {
+        this.form.patchValue({
+          eventName: event.name,
+          promotionStartDate: new Date(event.promotionStart),
+          promotionEndDate: new Date(event.promotionEnd),
+          actualStartDate: new Date(event.eventStart),
+          actualEndDate: new Date(event.eventEnd),
+          enableImmediately: event.status === PromotionStatus.ACTIVE,
+        });
 
-      if (event.coupons) {
-        this.linkedCoupons = event.coupons.map((c: Coupon) => ({
-          code: c.code,
-          discountValue: c.percentageCoupon ? c.percentageCoupon.percentage + '%' : '₱' + (c.valueCoupon?.value || '0'),
-          couponType: c.couponType,
-          expiry: c.validityEnd ?? 'No expiry',
-        }));
-      }
+        if (event.coupons) {
+          this.linkedCoupons = event.coupons.map((c: Coupon) => ({
+            code: c.code,
+            discountValue: c.percentageCoupon
+              ? c.percentageCoupon.percentage + '%'
+              : '₱' + (c.valueCoupon?.value || '0'),
+            couponType: c.couponType,
+            expiry: c.validityEnd ?? 'No expiry',
+          }));
+        }
       },
       error: () => {
         this.messageService.add({
@@ -289,16 +294,18 @@ export class CreateEventPage implements OnInit {
 
   onCouponCreated(raw: CouponPayload): void {
     const isPercentage = raw.couponType === 'percentage';
-    const discountStr = isPercentage 
-      ? raw.discountValue + '%' 
-      : '₱' + (raw.discountValue || 0);
-      
-    this.linkedCoupons = [...this.linkedCoupons, {
-      code: raw.couponCode,
-      discountValue: discountStr,
-      couponType: raw.couponType === 'percentage' ? 'Percentage Discount' : 'Fixed Amount Discount',
-      expiry: raw.validityEnd ? new Date(raw.validityEnd).toLocaleDateString() : 'None'
-    }];
+    const discountStr = isPercentage ? raw.discountValue + '%' : '₱' + (raw.discountValue || 0);
+
+    this.linkedCoupons = [
+      ...this.linkedCoupons,
+      {
+        code: raw.couponCode,
+        discountValue: discountStr,
+        couponType:
+          raw.couponType === 'percentage' ? 'Percentage Discount' : 'Fixed Amount Discount',
+        expiry: raw.validityEnd ? new Date(raw.validityEnd).toLocaleDateString() : 'None',
+      },
+    ];
     this.showCreateCouponDrawer = false;
     this.form.markAsDirty();
   }
@@ -328,14 +335,15 @@ export class CreateEventPage implements OnInit {
       eventStart: raw.actualStartDate,
       eventEnd: raw.actualEndDate,
       status: raw.enableImmediately ? PromotionStatus.ACTIVE : PromotionStatus.INACTIVE,
-      couponIds: this.linkedCoupons.map((c) => c.code),
+      couponIds: this.linkedCoupons.map(c => c.code),
     };
 
     this.confirmationService.confirm({
       header: this.mode === 'edit' ? 'Confirm Event Update' : 'Confirm Event Creation',
-      message: this.mode === 'edit'
-        ? 'Save the changes to this promotional event?'
-        : 'Create this promotional event now?',
+      message:
+        this.mode === 'edit'
+          ? 'Save the changes to this promotional event?'
+          : 'Create this promotional event now?',
       icon: 'pi pi-calendar-plus',
       acceptLabel: this.mode === 'edit' ? 'Save Event' : 'Create Event',
       rejectLabel: 'Review Again',
@@ -384,9 +392,10 @@ export class CreateEventPage implements OnInit {
         this.messageService.add({
           severity: 'success',
           summary: this.mode === 'edit' ? 'Event Updated' : 'Event Created',
-          detail: this.mode === 'edit'
-            ? 'The event has been updated successfully.'
-            : 'The event has been created successfully.',
+          detail:
+            this.mode === 'edit'
+              ? 'The event has been updated successfully.'
+              : 'The event has been created successfully.',
         });
         this.router?.navigate(['/promotions/events']);
       },

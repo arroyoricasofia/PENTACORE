@@ -14,8 +14,7 @@ export class ProductImageApiService {
     const formData = new FormData();
     formData.append('image', file);
 
-    return this.http
-      .post<ProductImage>(`${this.base}/${productId}/images`, formData);
+    return this.http.post<ProductImage>(`${this.base}/${productId}/images`, formData);
   }
 
   delete(productId: number, imageId: number): Observable<void> {

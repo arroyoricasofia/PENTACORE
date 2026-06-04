@@ -12,7 +12,10 @@ describe('PurchaseOrderDetailsPage', () => {
 
   beforeEach(async () => {
     const mockActivatedRoute = {
-      snapshot: { paramMap: { get: () => null } },
+      snapshot: {
+        paramMap: { get: () => null },
+        queryParamMap: { get: () => null },
+      },
     };
 
     await TestBed.configureTestingModule({

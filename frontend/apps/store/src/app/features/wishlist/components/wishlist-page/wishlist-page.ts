@@ -10,7 +10,6 @@ import { CartStore } from '@cart-store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
-
 export interface WishlistVariant {
   id: string;
   size: string;
@@ -35,12 +34,7 @@ export interface WishlistProduct {
 
 @Component({
   selector: 'app-wishlist-page',
-  imports: [
-    CommonModule,
-    FormsModule,
-    ButtonModule,
-    CheckboxModule,
-  ],
+  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule],
   templateUrl: './wishlist-page.html',
   styleUrl: './wishlist-page.scss',
 })
@@ -85,9 +79,8 @@ export class WishlistPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private cartStore = inject(CartStore);
-  private authService = inject(AuthService);
+  protected authService = inject(AuthService);
   protected getImageUrl = getImageUrl;
-
 
   // ─── Select All ───────────────────────────────────────────────────────────
   get allSelected(): boolean {
@@ -160,7 +153,7 @@ export class WishlistPage implements OnInit {
         severity: 'warn',
         summary: 'Authentication Required',
         detail: 'You must be registered and logged in to add an item to the cart.',
-        life: 4000
+        life: 4000,
       });
       this.router.navigate(['/auth/login']);
       return;

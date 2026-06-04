@@ -39,9 +39,15 @@
     <!-- Orders List -->
     <div class="ordersList">
       @if (isLoading) {
-        <div class="loadingState" style="text-align: center; padding: 2rem;">
-          <p-progressSpinner styleClass="w-3rem h-3rem" strokeWidth="4" animationDuration=".5s"></p-progressSpinner>
-          <div style="margin-top: 1rem; color: #64748b; font-size: 0.875rem;">Fetching orders...</div>
+        <div class="loadingState" style="text-align: center; padding: 2rem">
+          <p-progressSpinner
+            styleClass="w-3rem h-3rem"
+            strokeWidth="4"
+            animationDuration=".5s"
+          ></p-progressSpinner>
+          <div style="margin-top: 1rem; color: #64748b; font-size: 0.875rem">
+            Fetching orders...
+          </div>
         </div>
       } @else {
         @for (order of filteredOrders; track order.id) {

@@ -4,6 +4,8 @@ import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { belongsTo, hasMany, column } from '@adonisjs/lucid/orm'
 import RefundRequestItem from '#models/refund_request_item'
 import User from '#models/user'
+import Warehouse from '#models/warehouse'
+import InventoryOrder from '#models/inventory_order'
 
 export default class RefundRequest extends RefundRequestSchema {
   @column({
@@ -27,8 +29,34 @@ export default class RefundRequest extends RefundRequestSchema {
   })
   declare reviewer: BelongsTo<typeof User>
 
+  @belongsTo(() => User, {
+    foreignKey: 'receivedBy',
+  })
+  declare receiver: BelongsTo<typeof User>
+
+  @belongsTo(() => User, {
+    foreignKey: 'payoutConfirmedBy',
+  })
+  declare payoutConfirmedByUser: BelongsTo<typeof User>
+
+  @column()
+  declare warehouseId: string | null
+
+  @belongsTo(() => Warehouse, {
+    foreignKey: 'warehouseId',
+  })
+  declare warehouse: BelongsTo<typeof Warehouse>
+
   @hasMany(() => RefundRequestItem, {
     foreignKey: 'refundRequestId',
   })
   declare items: HasMany<typeof RefundRequestItem>
+
+  @column()
+  declare returnOrderId: string | null
+
+  @belongsTo(() => InventoryOrder, {
+    foreignKey: 'returnOrderId',
+  })
+  declare returnOrder: BelongsTo<typeof InventoryOrder>
 }

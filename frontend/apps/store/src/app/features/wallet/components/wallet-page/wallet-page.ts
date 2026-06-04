@@ -51,7 +51,7 @@ export class WalletPage implements OnInit {
   loadWallet(): void {
     this.loading = true;
     this.walletApi.getWallet(1, 8).subscribe({
-      next: (res) => {
+      next: res => {
         try {
           this.balance = res?.balance || 0;
           this.balanceAsOf = new Date().toLocaleDateString('en-US', {
@@ -60,7 +60,7 @@ export class WalletPage implements OnInit {
             day: 'numeric',
           });
 
-          const pending = (res?.pendingTopUps || []).map((p) => ({
+          const pending = (res?.pendingTopUps || []).map(p => ({
             _dateVal: new Date(p.createdAt).getTime(),
             id: p.id,
             type: 'Top Up' as TransactionType,
@@ -74,9 +74,9 @@ export class WalletPage implements OnInit {
             status: 'Pending' as TransactionStatus,
           }));
 
-          const completed = (res?.transactions?.data || []).map((tx) => ({
+          const completed = (res?.transactions?.data || []).map(tx => ({
             _dateVal: new Date(tx.createdAt).getTime(),
-            ...this.mapTransaction(tx)
+            ...this.mapTransaction(tx),
           }));
 
           this.transactions = [...pending, ...completed]
@@ -99,7 +99,7 @@ export class WalletPage implements OnInit {
           this.cdr.markForCheck();
         }
       },
-      error: (err) => {
+      error: err => {
         console.error('[loadWallet] API request error:', err);
         this.loading = false;
         this.messageService.add({

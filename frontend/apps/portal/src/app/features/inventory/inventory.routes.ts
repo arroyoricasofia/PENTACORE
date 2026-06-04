@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { InventoryPage } from './components/inventory-page/inventory-page';
-import {InventoryContainer} from './components/inventory-container/inventory-container';
+import { InventoryContainer } from './components/inventory-container/inventory-container';
 import { StockMovementsPage } from './components/stock-movements-page/stock-movements-page';
 import { WarehouseConfigurationPage } from './components/warehouse-configuration-page/warehouse-configuration-page';
 // import {PhysicalCountsPage} from './components/physical-counts-page/physical-counts-page';
@@ -13,7 +13,7 @@ export const INVENTORY_ROUTES: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'inventory'
+        redirectTo: 'inventory',
       },
       {
         path: 'inventory',
@@ -31,6 +31,6 @@ export const INVENTORY_ROUTES: Routes = [
       //   path: 'counting',
       //   component: PhysicalCountsPage,
       // },
-    ]
+    ],
   },
 ];

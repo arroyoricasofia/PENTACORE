@@ -1,11 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {
-  CustomerSocialCreateRequest,
-  CustomerSocialUpdateRequest,
-} from '@pentacore/validators';
+import { CustomerSocialCreateRequest, CustomerSocialUpdateRequest } from '@pentacore/validators';
 import { Observable } from 'rxjs';
-import { CustomerSocial } from '@pentacore/models'
+import { CustomerSocial } from '@pentacore/models';
 
 @Injectable({
   providedIn: 'root',
@@ -13,11 +10,11 @@ import { CustomerSocial } from '@pentacore/models'
 export class CustomerSocialsApiService {
   private http = inject(HttpClient);
 
-  create(customerId: string, dto: CustomerSocialCreateRequest) : Observable<CustomerSocial> {
+  create(customerId: string, dto: CustomerSocialCreateRequest): Observable<CustomerSocial> {
     return this.http.post<CustomerSocial>(`customers/${customerId}/socials`, dto);
   }
 
-  update(id: number, dto: CustomerSocialUpdateRequest) : Observable<CustomerSocial> {
+  update(id: number, dto: CustomerSocialUpdateRequest): Observable<CustomerSocial> {
     return this.http.patch<CustomerSocial>(`customer-socials/${id}`, dto);
   }
 

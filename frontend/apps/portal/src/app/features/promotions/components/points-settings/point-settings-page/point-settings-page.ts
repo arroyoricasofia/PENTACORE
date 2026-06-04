@@ -15,7 +15,10 @@ import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
-import { PointsSettingsApiService, PointSettingRecord } from '../../../services/points-settings-api';
+import {
+  PointsSettingsApiService,
+  PointSettingRecord,
+} from '../../../services/points-settings-api';
 import { PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
 
@@ -63,12 +66,12 @@ export class PointSettingsPage implements OnInit {
   loadSettings(): void {
     this.loading = true;
     this.pointSettingsApi.getAll({ query: undefined, page: 1, pageSize: 50 }).subscribe({
-      next: (res) => {
+      next: res => {
         this.settings = res.settings;
         this.loading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Error loading point settings', err);
         this.messageService.add({
           severity: 'error',

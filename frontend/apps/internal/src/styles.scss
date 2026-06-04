@@ -6,13 +6,21 @@ $xl: 1280px;
 
 @mixin screen($size) {
   @if $size == sm {
-    @media (max-width: #{$sm}) { @content; }
+    @media (max-width: #{$sm}) {
+      @content;
+    }
   } @else if $size == md {
-    @media (max-width: #{$md}) { @content; }
+    @media (max-width: #{$md}) {
+      @content;
+    }
   } @else if $size == lg {
-    @media (max-width: #{$lg}) { @content; }
+    @media (max-width: #{$lg}) {
+      @content;
+    }
   } @else if $size == xl {
-    @media (max-width: #{$xl}) { @content; }
+    @media (max-width: #{$xl}) {
+      @content;
+    }
   }
 }
 
@@ -28,7 +36,7 @@ $xl: 1280px;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
-  
+
   @include screen(sm) {
     flex-direction: column;
     align-items: stretch;
@@ -40,7 +48,7 @@ $xl: 1280px;
       min-width: auto !important;
       width: 100% !important;
     }
-    
+
     p-inputtext {
       width: 100%;
     }
@@ -58,11 +66,11 @@ $xl: 1280px;
       table-layout: auto !important;
       min-width: 100%;
     }
-    
+
     @include mobile {
-       .p-datatable-thead > tr > th {
-         white-space: nowrap;
-       }
+      .p-datatable-thead > tr > th {
+        white-space: nowrap;
+      }
     }
   }
 }
@@ -85,29 +93,39 @@ $xl: 1280px;
 .responsive-grid {
   display: grid;
   gap: 1rem;
-  
+
   &.cols-2 {
     grid-template-columns: repeat(2, 1fr);
-    @include screen(md) { grid-template-columns: 1fr; }
+    @include screen(md) {
+      grid-template-columns: 1fr;
+    }
   }
-  
+
   &.cols-3 {
     grid-template-columns: repeat(3, 1fr);
-    @include screen(lg) { grid-template-columns: repeat(2, 1fr); }
-    @include screen(md) { grid-template-columns: 1fr; }
+    @include screen(lg) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @include screen(md) {
+      grid-template-columns: 1fr;
+    }
   }
-  
+
   &.cols-4 {
     grid-template-columns: repeat(4, 1fr);
-    @include screen(lg) { grid-template-columns: repeat(2, 1fr); }
-    @include screen(md) { grid-template-columns: 1fr; }
+    @include screen(lg) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @include screen(md) {
+      grid-template-columns: 1fr;
+    }
   }
 }
 
 // Fix for PrimeNG Dialogs on mobile
 ::ng-deep .p-dialog {
   max-width: calc(100vw - 2rem) !important;
-  
+
   @include screen(sm) {
     max-width: calc(100vw - 1rem) !important;
     width: 95vw !important;

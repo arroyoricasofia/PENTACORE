@@ -1,20 +1,8 @@
 import { computed, inject } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { AuditLogsApiService } from '../services/audit-logs-api';
 import { AuditLog, Meta } from '@pentacore/models';
 
@@ -46,7 +34,7 @@ export const AuditLogsStore = signalStore(
   { providedIn: 'root' },
   withState<AuditLogsState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     totalRecords: computed(() => store.meta()?.total ?? 0),
     apiParams: computed(() => ({
       page: store.page(),
@@ -56,8 +44,7 @@ export const AuditLogsStore = signalStore(
   })),
 
   withMethods((store, api = inject(AuditLogsApiService)) => {
-    const reload = () =>
-      patchState(store, (state) => ({ refreshTrigger: state.refreshTrigger + 1 }));
+    const reload = () => patchState(store, state => ({ refreshTrigger: state.refreshTrigger + 1 }));
 
     return {
       setPage: (page: number) => patchState(store, { page }),
@@ -68,10 +55,10 @@ export const AuditLogsStore = signalStore(
       openDetails: rxMethod<number>(
         pipe(
           tap(() => patchState(store, { loading: true, detailsVisible: true })),
-          switchMap((id) =>
+          switchMap(id =>
             api.get(id).pipe(
               tapResponse({
-                next: (log) => patchState(store, { selectedLog: log, loading: false }),
+                next: log => patchState(store, { selectedLog: log, loading: false }),
                 error: (err: unknown) => {
                   console.error('[AuditLogsStore] openDetails error:', err);
                   patchState(store, {
@@ -91,10 +78,10 @@ export const AuditLogsStore = signalStore(
           debounceTime(100),
           distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
           tap(() => patchState(store, { loading: true, error: null })),
-          switchMap((params) =>
+          switchMap(params =>
             api.getAll({ page: params.page, pageSize: params.pageSize }).pipe(
               tapResponse({
-                next: (response) => {
+                next: response => {
                   patchState(store, {
                     logs: response.data,
                     meta: response.meta,
@@ -117,7 +104,7 @@ export const AuditLogsStore = signalStore(
       delete: rxMethod<number>(
         pipe(
           tap(() => patchState(store, { loading: true })),
-          switchMap((id) =>
+          switchMap(id =>
             api.delete(id).pipe(
               tapResponse({
                 next: () => {

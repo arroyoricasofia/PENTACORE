@@ -119,13 +119,11 @@ export class CouponsDetailsPage implements OnInit {
       .pipe(
         debounceTime(300),
         distinctUntilChanged(),
-        switchMap((query) =>
-          this.customersApi.getAll({ query, page: 1 })
-        )
+        switchMap(query => this.customersApi.getAll({ query, page: 1 }))
       )
       .subscribe({
-        next: (res) => {
-          this.customerSuggestions = res.customers.map((c) => ({
+        next: res => {
+          this.customerSuggestions = res.customers.map(c => ({
             id: c.id,
             label: `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() || c.email,
             email: c.email,
@@ -143,7 +141,7 @@ export class CouponsDetailsPage implements OnInit {
     this.cdr.detectChanges();
 
     this.couponApi.get(id).subscribe({
-      next: (res) => {
+      next: res => {
         const data = res as unknown as ExtendedCoupon & {
           activeUsers?: ActiveUser[];
           usageHistory?: UsageHistoryEntry[];
@@ -176,7 +174,7 @@ export class CouponsDetailsPage implements OnInit {
         this.loading = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to load coupon details:', err);
         this.loading = false;
         this.cdr.detectChanges();
@@ -203,30 +201,32 @@ export class CouponsDetailsPage implements OnInit {
     if (!this.selectedCustomer || !this.giveQuantity || this.giveQuantity < 1) return;
 
     this.giving.set(true);
-    this.couponApi.giveCoupon(this.couponId, {
-      userId: this.selectedCustomer.id,
-      quantity: this.giveQuantity,
-    }).subscribe({
-      next: (res) => {
-        this.giving.set(false);
-        this.showGiveModal = false;
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Coupon Given',
-          detail: `${res.given} copy/copies of "${res.couponCode}" successfully given to the customer.`,
-        });
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.giving.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Failed to Give Coupon',
-          detail: err.error?.message || err.message || 'An unexpected error occurred.',
-        });
-        this.cdr.markForCheck();
-      },
-    });
+    this.couponApi
+      .giveCoupon(this.couponId, {
+        userId: this.selectedCustomer.id,
+        quantity: this.giveQuantity,
+      })
+      .subscribe({
+        next: res => {
+          this.giving.set(false);
+          this.showGiveModal = false;
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Coupon Given',
+            detail: `${res.given} copy/copies of "${res.couponCode}" successfully given to the customer.`,
+          });
+          this.cdr.markForCheck();
+        },
+        error: err => {
+          this.giving.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Failed to Give Coupon',
+            detail: err.error?.message || err.message || 'An unexpected error occurred.',
+          });
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   goToEdit(): void {

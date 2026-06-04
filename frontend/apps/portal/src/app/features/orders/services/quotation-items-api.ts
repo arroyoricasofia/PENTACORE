@@ -9,17 +9,27 @@ import { QuotationItemCreateRequest, QuotationItemUpdateRequest } from '@pentaco
 })
 export class QuotationItemsApiService {
   private http = inject(HttpClient);
-  
+
   private getBase(quotationId: string) {
     return `quotations/${quotationId}/items`;
   }
 
-  store(quotationId: string, dto: QuotationItemCreateRequest): Observable<{ data: CustomerOrderItem }> {
+  store(
+    quotationId: string,
+    dto: QuotationItemCreateRequest
+  ): Observable<{ data: CustomerOrderItem }> {
     return this.http.post<{ data: CustomerOrderItem }>(this.getBase(quotationId), dto);
   }
 
-  update(quotationId: string, itemId: number, dto: QuotationItemUpdateRequest): Observable<{ data: CustomerOrderItem }> {
-    return this.http.patch<{ data: CustomerOrderItem }>(`${this.getBase(quotationId)}/${itemId}`, dto);
+  update(
+    quotationId: string,
+    itemId: number,
+    dto: QuotationItemUpdateRequest
+  ): Observable<{ data: CustomerOrderItem }> {
+    return this.http.patch<{ data: CustomerOrderItem }>(
+      `${this.getBase(quotationId)}/${itemId}`,
+      dto
+    );
   }
 
   destroy(quotationId: string, itemId: number): Observable<void> {

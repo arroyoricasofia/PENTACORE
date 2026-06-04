@@ -115,7 +115,10 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   activeMenuConversation: ConversationDto | null = null;
 
   // Cache previously loaded messages for immediate display
-  messagesCache = new Map<string, { messages: MessageDto[]; hasMore: boolean; oldestId: string | undefined }>();
+  messagesCache = new Map<
+    string,
+    { messages: MessageDto[]; hasMore: boolean; oldestId: string | undefined }
+  >();
 
   ngOnInit(): void {
     this.titleService.setTitle('Chat | Pentacore');
@@ -144,13 +147,13 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   loadConversations(): void {
     this.isLoadingConversations = true;
     this.chatApi.getConversations().subscribe({
-      next: (res) => {
+      next: res => {
         this.conversations = res?.conversations || [];
         this.conversationsMeta = res?.meta || null;
         this.isLoadingConversations = false;
         this.cdr.detectChanges();
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to load conversations', err);
         this.isLoadingConversations = false;
         this.messageService.add({
@@ -226,9 +229,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     const list = this.conversations || [];
     if (!this.searchQuery.trim()) return list;
     const query = this.searchQuery.toLowerCase();
-    return list.filter((c) =>
-      this.getConversationName(c).toLowerCase().includes(query)
-    );
+    return list.filter(c => this.getConversationName(c).toLowerCase().includes(query));
   }
 
   // ── Messages ───────────────────────────────────────────────
@@ -239,13 +240,13 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     }
 
     this.chatApi.getMessages(conversationId, before).subscribe({
-      next: (res) => {
+      next: res => {
         if (this.selectedConversation?.id === conversationId) {
           if (!before) {
             if (silent && this.messages.length > 0) {
               const existingIds = new Set(this.messages.map(m => m.id));
               const newMessages = res.messages.filter(m => !existingIds.has(m.id));
-              
+
               if (newMessages.length > 0) {
                 this.messages = [...this.messages, ...newMessages];
                 this.shouldScrollToBottom = true;
@@ -274,7 +275,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
           }
         }
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to load messages', err);
         if (this.selectedConversation?.id === conversationId) {
           if (!silent) {
@@ -296,14 +297,20 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   loadPreviousMessages(): void {
-    if (!this.selectedConversation || !this.hasMore || this.isLoadingOlderMessages || !this.oldestMessageId) return;
+    if (
+      !this.selectedConversation ||
+      !this.hasMore ||
+      this.isLoadingOlderMessages ||
+      !this.oldestMessageId
+    )
+      return;
 
     this.isLoadingOlderMessages = true;
     const previousScrollHeight = this.messageContainer?.nativeElement?.scrollHeight ?? 0;
     const cursorId = this.oldestMessageId;
 
     this.chatApi.getMessages(this.selectedConversation.id, cursorId).subscribe({
-      next: (res) => {
+      next: res => {
         this.messages = [...res.messages, ...this.messages];
         this.hasMore = res.hasMore;
         // Advance cursor to the oldest message now in view
@@ -319,7 +326,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
           }
         });
       },
-      error: (err) => {
+      error: err => {
         console.error('Failed to load older messages', err);
         this.isLoadingOlderMessages = false;
         this.cdr.detectChanges();
@@ -346,7 +353,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
           this.isSending = false;
           this.cdr.detectChanges();
         },
-        error: (err) => {
+        error: err => {
           console.error('Failed to send message', err);
           this.isSending = false;
           this.messageService.add({
@@ -372,14 +379,14 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
   markAsRead(conversationId: string): void {
     this.chatApi.markAsRead(conversationId).subscribe({
-      next: (res) => {
-        const conv = this.conversations.find((c) => c.id === res.conversationId);
+      next: res => {
+        const conv = this.conversations.find(c => c.id === res.conversationId);
         if (conv) {
           conv.unreadCount = 0;
           this.cdr.detectChanges();
         }
       },
-      error: (err) => console.error('Failed to mark as read', err),
+      error: err => console.error('Failed to mark as read', err),
     });
   }
 
@@ -403,15 +410,15 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     this.unsubscribeFromChannel();
 
     this.chatApi.getStream(conversationId).subscribe({
-      next: (streamInfo) => {
+      next: streamInfo => {
         this.activeChannel = streamInfo.channel;
         this.transmitSub = this.transmitService
           .subscribe<TransmitPayload>(streamInfo.channel)
-          .subscribe((payload) => {
+          .subscribe(payload => {
             this.handleTransmitPayload(payload);
           });
       },
-      error: (err) => console.error('Failed to subscribe to stream', err),
+      error: err => console.error('Failed to subscribe to stream', err),
     });
   }
 
@@ -435,7 +442,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     // New message
     const message = payload as MessageDto;
     if (message.conversationId === this.selectedConversation?.id) {
-      const exists = this.messages.some((m) => m.id === message.id);
+      const exists = this.messages.some(m => m.id === message.id);
       if (!exists) {
         this.messages.push(message);
         this.shouldScrollToBottom = true;
@@ -472,7 +479,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private subscribeToGlobalChannel(): void {
     this.globalSub = this.transmitService
       .subscribe<TransmitPayload>(this.GLOBAL_CHANNEL)
-      .subscribe((payload) => {
+      .subscribe(payload => {
         this.handleGlobalEvent(payload);
       });
   }
@@ -484,7 +491,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
     if ('type' in payload && payload.type === 'read_receipt') {
       const receipt = payload as ReadReceiptPayload;
-      const conv = this.conversations.find((c) => c.id === receipt.conversationId);
+      const conv = this.conversations.find(c => c.id === receipt.conversationId);
       if (conv) {
         conv.unreadCount = 0;
         this.cdr.detectChanges();
@@ -493,7 +500,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     }
 
     const message = payload as MessageDto;
-    const existingIndex = this.conversations.findIndex((c) => c.id === message.conversationId);
+    const existingIndex = this.conversations.findIndex(c => c.id === message.conversationId);
 
     if (existingIndex >= 0) {
       // Move conversation to the top
@@ -512,18 +519,22 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     } else {
       // New conversation (e.g., first Facebook message) — fetch it
       this.chatApi.getConversation(message.conversationId).subscribe({
-        next: (newConv) => {
+        next: newConv => {
           // Ensure it's a number. If the DB count query was slightly stale relative to the commit,
           // forcibly set it to 1 since we know this new conversation was just created by an inbound message.
           newConv.unreadCount = Number(newConv.unreadCount) || 0;
-          if (message.direction === MessageDirection.INBOUND && newConv.unreadCount === 0 && this.selectedConversation?.id !== newConv.id) {
+          if (
+            message.direction === MessageDirection.INBOUND &&
+            newConv.unreadCount === 0 &&
+            this.selectedConversation?.id !== newConv.id
+          ) {
             newConv.unreadCount = 1;
           }
 
           this.conversations.unshift(newConv);
           this.cdr.detectChanges();
         },
-        error: (err) => console.error('Failed to fetch new conversation', err),
+        error: err => console.error('Failed to fetch new conversation', err),
       });
     }
   }
@@ -555,7 +566,10 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     // Optimistic update
     conversation.isBlocked = !conversation.isBlocked;
     if (this.selectedConversation?.id === conversation.id) {
-      this.selectedConversation = { ...this.selectedConversation, isBlocked: conversation.isBlocked };
+      this.selectedConversation = {
+        ...this.selectedConversation,
+        isBlocked: conversation.isBlocked,
+      };
     }
     this.cdr.detectChanges();
 
@@ -571,7 +585,10 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
         // Revert
         conversation.isBlocked = !conversation.isBlocked;
         if (this.selectedConversation?.id === conversation.id) {
-          this.selectedConversation = { ...this.selectedConversation, isBlocked: conversation.isBlocked };
+          this.selectedConversation = {
+            ...this.selectedConversation,
+            isBlocked: conversation.isBlocked,
+          };
         }
         this.messageService.add({
           severity: 'error',

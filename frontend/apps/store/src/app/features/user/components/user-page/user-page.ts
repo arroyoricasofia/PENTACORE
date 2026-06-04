@@ -58,11 +58,14 @@ export class UserPage implements OnInit {
       addressLine: u.customerProfile?.shippingAddress?.addressLine || '',
       city: u.customerProfile?.shippingAddress?.cityMunicipality || '',
       province: u.customerProfile?.shippingAddress?.province || '',
-      address: [
-        u.customerProfile?.shippingAddress?.addressLine,
-        u.customerProfile?.shippingAddress?.cityMunicipality,
-        u.customerProfile?.shippingAddress?.province
-      ].filter(Boolean).join(', ') || 'N/A'
+      address:
+        [
+          u.customerProfile?.shippingAddress?.addressLine,
+          u.customerProfile?.shippingAddress?.cityMunicipality,
+          u.customerProfile?.shippingAddress?.province,
+        ]
+          .filter(Boolean)
+          .join(', ') || 'N/A',
     };
   });
 
@@ -103,58 +106,70 @@ export class UserPage implements OnInit {
     const u = this.user();
     if (!u) return;
 
-    this.authService.updateProfile(u.id, {
-      firstName: updated.fullName.split(' ')[0] || '',
-      lastName: updated.fullName.split(' ').slice(1).join(' ') || '',
-      companyName: updated.companyName,
-      contactNo: updated.mobileNumber != null ? String(updated.mobileNumber) : null,
-      addressLine: updated.addressLine,
-      cityMunicipality: updated.city,
-      province: updated.province,
-    }).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Profile has been updated successfully.',
-        });
-      },
-      error: (err: HttpErrorResponse) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to update profile. Please try again.',
-        });
-        console.error('Profile update failed', err);
-      },
-    });
+    this.authService
+      .updateProfile(u.id, {
+        firstName: updated.fullName.split(' ')[0] || '',
+        lastName: updated.fullName.split(' ').slice(1).join(' ') || '',
+        companyName: updated.companyName,
+        contactNo: updated.mobileNumber != null ? String(updated.mobileNumber) : null,
+        addressLine: updated.addressLine,
+        cityMunicipality: updated.city,
+        province: updated.province,
+      })
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Profile has been updated successfully.',
+          });
+        },
+        error: (err: HttpErrorResponse) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to update profile. Please try again.',
+          });
+          console.error('Profile update failed', err);
+        },
+      });
   }
 
   onBeginSetup(): void {
     this.twoFaLoading.set(true);
     this.twoFaError.set(null);
-    this.authService.setupTwoFactor().pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
-      next: ({ qrCodeDataUrl }) => {
-        this.twoFaQrCode.set(qrCodeDataUrl);
-        this.twoFaStep.set('setup-qr');
-      },
-      error: () => this.twoFaError.set('Failed to start 2FA setup. Please try again.'),
-    });
+    this.authService
+      .setupTwoFactor()
+      .pipe(finalize(() => this.twoFaLoading.set(false)))
+      .subscribe({
+        next: ({ qrCodeDataUrl }) => {
+          this.twoFaQrCode.set(qrCodeDataUrl);
+          this.twoFaStep.set('setup-qr');
+        },
+        error: () => this.twoFaError.set('Failed to start 2FA setup. Please try again.'),
+      });
   }
 
   onConfirmSetup(): void {
-    if (this.setupCodeControl.invalid) { this.setupCodeControl.markAsTouched(); return; }
+    if (this.setupCodeControl.invalid) {
+      this.setupCodeControl.markAsTouched();
+      return;
+    }
     this.twoFaLoading.set(true);
     this.twoFaError.set(null);
-    this.authService.confirmTwoFactorSetup(this.setupCodeControl.value!).pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
-      next: ({ recoveryCodes }) => {
-        this.twoFaRecoveryCodes.set(recoveryCodes);
-        this.twoFaStep.set('recovery-codes');
-        this.setupCodeControl.reset();
-        this.authService.checkAuth().subscribe();
-      },
-      error: (err: HttpErrorResponse) => this.twoFaError.set(err.error?.message || 'Invalid code. Please scan the QR code again.'),
-    });
+    this.authService
+      .confirmTwoFactorSetup(this.setupCodeControl.value!)
+      .pipe(finalize(() => this.twoFaLoading.set(false)))
+      .subscribe({
+        next: ({ recoveryCodes }) => {
+          this.twoFaRecoveryCodes.set(recoveryCodes);
+          this.twoFaStep.set('recovery-codes');
+          this.setupCodeControl.reset();
+          this.authService.checkAuth().subscribe();
+        },
+        error: (err: HttpErrorResponse) =>
+          this.twoFaError.set(err.error?.message || 'Invalid code. Please scan the QR code again.'),
+      });
   }
 
   onShowDisable(): void {
@@ -164,18 +179,29 @@ export class UserPage implements OnInit {
   }
 
   onConfirmDisable(): void {
-    if (this.disableCodeControl.invalid) { this.disableCodeControl.markAsTouched(); return; }
+    if (this.disableCodeControl.invalid) {
+      this.disableCodeControl.markAsTouched();
+      return;
+    }
     this.twoFaLoading.set(true);
     this.twoFaError.set(null);
-    this.authService.disableTwoFactor(this.disableCodeControl.value!).pipe(finalize(() => this.twoFaLoading.set(false))).subscribe({
-      next: () => {
-        this.twoFaStep.set('idle');
-        this.disableCodeControl.reset();
-        this.messageService.add({ severity: 'success', summary: 'Success', detail: 'Two-factor authentication disabled.' });
-        this.authService.checkAuth().subscribe();
-      },
-      error: (err: HttpErrorResponse) => this.twoFaError.set(err.error?.message || 'Invalid code. Please try again.'),
-    });
+    this.authService
+      .disableTwoFactor(this.disableCodeControl.value!)
+      .pipe(finalize(() => this.twoFaLoading.set(false)))
+      .subscribe({
+        next: () => {
+          this.twoFaStep.set('idle');
+          this.disableCodeControl.reset();
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Two-factor authentication disabled.',
+          });
+          this.authService.checkAuth().subscribe();
+        },
+        error: (err: HttpErrorResponse) =>
+          this.twoFaError.set(err.error?.message || 'Invalid code. Please try again.'),
+      });
   }
 
   onSetupDone(): void {
@@ -188,23 +214,26 @@ export class UserPage implements OnInit {
     if (this.sendingVerification() || this.verificationSent()) return;
     this.sendingVerification.set(true);
     const frontendUrl = window.location.origin;
-    this.authApi.sendVerification(frontendUrl).pipe(finalize(() => this.sendingVerification.set(false))).subscribe({
-      next: () => {
-        this.verificationSent.set(true);
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Verification email sent',
-          detail: 'Check your inbox and click the link to verify your email address.',
-        });
-      },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to send verification email. Please try again.',
-        });
-      },
-    });
+    this.authApi
+      .sendVerification(frontendUrl)
+      .pipe(finalize(() => this.sendingVerification.set(false)))
+      .subscribe({
+        next: () => {
+          this.verificationSent.set(true);
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Verification email sent',
+            detail: 'Check your inbox and click the link to verify your email address.',
+          });
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to send verification email. Please try again.',
+          });
+        },
+      });
   }
 
   ngOnInit() {

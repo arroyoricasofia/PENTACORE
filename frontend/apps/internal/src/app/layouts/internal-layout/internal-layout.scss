@@ -57,7 +57,7 @@ $md: 768px;
     margin-left: 50px; // align with collapsed sidebar width
 
     @media (max-width: $md) {
-      margin-left: 0; 
+      margin-left: 0;
     }
   }
 }
@@ -86,10 +86,10 @@ $md: 768px;
     width: 40px;
     height: 40px;
     padding: 0;
-    
+
     &:not(.sidebar-collapsed) {
-       left: calc(240px + 1rem) !important;
-       background-color: var(--p-white-50);
+      left: calc(240px + 1rem) !important;
+      background-color: var(--p-white-50);
     }
   }
 

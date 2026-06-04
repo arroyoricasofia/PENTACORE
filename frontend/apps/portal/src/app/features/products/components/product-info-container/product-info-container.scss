@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding:  0 0 var(--p-padding-lg) 0;
+  padding: 0 0 var(--p-padding-lg) 0;
 }
 
 .pageTitle {
@@ -40,7 +40,9 @@
   border: none;
   border-radius: 0;
   background: transparent;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
   cursor: pointer;
 
   i {

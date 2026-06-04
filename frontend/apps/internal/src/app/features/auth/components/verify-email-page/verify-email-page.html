@@ -10,7 +10,11 @@
   <div class="loginContainer verify-container" role="status" [attr.aria-live]="'polite'">
     @switch (state()) {
       @case ('idle') {
-        <i class="pi pi-envelope verify-icon" aria-hidden="true" style="color: var(--p-blue-600);"></i>
+        <i
+          class="pi pi-envelope verify-icon"
+          aria-hidden="true"
+          style="color: var(--p-blue-600)"
+        ></i>
         <h2 class="verify-title">Verify your email</h2>
         <p class="verify-desc">Click the button below to confirm your email address.</p>
         <p-button
@@ -42,7 +46,8 @@
         <i class="pi pi-clock verify-icon expired" aria-hidden="true"></i>
         <h2 class="verify-title">Link expired</h2>
         <p class="verify-desc">
-          This verification link has expired. Try logging in again — a new link will be sent to your email automatically.
+          This verification link has expired. Try logging in again — a new link will be sent to your
+          email automatically.
         </p>
         <p-button
           label="Back to Login"
@@ -55,9 +60,7 @@
       @case ('invalid') {
         <i class="pi pi-times-circle verify-icon invalid" aria-hidden="true"></i>
         <h2 class="verify-title">Invalid link</h2>
-        <p class="verify-desc">
-          This verification link is not valid or has already been used.
-        </p>
+        <p class="verify-desc">This verification link is not valid or has already been used.</p>
         <p-button
           label="Back to Login"
           severity="secondary"

@@ -3,7 +3,7 @@
     <h2>Notifications</h2>
   </div>
 
-  @if (loading()) {
+  @if (loading() && notifications().length === 0) {
     <div class="loading-state">
       <i class="pi pi-spinner pi-spin"></i>
       <span>Loading notifications...</span>
@@ -18,7 +18,7 @@
     <div class="notification-list">
       @for (n of notifications(); track n.id) {
         <div
-          class="notification-item"
+          class="notification-card"
           [class.unread]="!n.isRead"
           (click)="onNotificationClick(n)"
           role="button"
@@ -26,20 +26,32 @@
           [attr.aria-label]="n.title"
           (keydown.enter)="onNotificationClick(n)"
         >
-          <div class="notification-indicator">
+          <!-- Left side: Notification Type Icon & Unread Dot -->
+          <div class="notification-icon-wrapper">
+            <div
+              class="icon-circle"
+              [class]="n.notificationType ? n.notificationType.toLowerCase() : 'default'"
+            >
+              <i [class]="getNotificationIcon(n.notificationType)"></i>
+            </div>
             @if (!n.isRead) {
-              <span class="unread-dot" aria-label="Unread"></span>
+              <span class="unread-indicator" aria-label="Unread"></span>
             }
           </div>
 
-          <div class="notification-content">
-            <div class="notification-meta">
+          <!-- Middle/Right side: Content & Action Link -->
+          <div class="notification-details">
+            <div class="details-header">
               <span class="notification-title">{{ n.title }}</span>
               <span class="notification-time">{{ n.createdAt | date: 'medium' }}</span>
             </div>
             <p class="notification-body">{{ n.content }}</p>
             @if (n.actionUrl) {
-              <span class="notification-link">View details &rarr;</span>
+              <div class="details-footer">
+                <span class="notification-link">
+                  View details <i class="pi pi-arrow-right ml-1"></i>
+                </span>
+              </div>
             }
           </div>
         </div>
@@ -48,15 +60,13 @@
 
     @if (hasNextPage) {
       <div class="pagination mt-4">
-        <button
-          pButton
+        <p-button
           [text]="true"
           [loading]="loading()"
+          icon="pi pi-refresh"
+          label="Load more"
           (click)="nextPage()"
-        >
-          <i pButtonIcon class="pi pi-refresh"></i>
-          Load more
-        </button>
+        />
       </div>
     }
   }

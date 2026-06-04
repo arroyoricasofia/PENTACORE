@@ -69,6 +69,20 @@ export default class AuthController {
     })
   }
 
+  async checkEmail({ request, response }: HttpContext) {
+    const email = request.input('email')
+    if (!email) {
+      return response.badRequest({ message: 'Email is required' })
+    }
+
+    const user = await User.findBy('email', email)
+    if (user) {
+      return response.ok({ available: false })
+    }
+
+    return response.ok({ available: true })
+  }
+
   async customerLogin({ logger, request, response, auth, session }: HttpContext) {
     logger.info('logging in customer', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())

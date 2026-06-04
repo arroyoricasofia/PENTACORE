@@ -9,6 +9,7 @@ export type ScannedRoutes = {
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
     'auth.register': { paramsTuple?: []; params?: {} }
+    'auth.check_email': { paramsTuple?: []; params?: {} }
     'auth.employee_login': { paramsTuple?: []; params?: {} }
     'auth.customer_login': { paramsTuple?: []; params?: {} }
     'auth.root_login': { paramsTuple?: []; params?: {} }
@@ -21,6 +22,7 @@ export type ScannedRoutes = {
     'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
     'auth.reset_password': { paramsTuple?: []; params?: {} }
     'xendit_webhooks.receive': { paramsTuple?: []; params?: {} }
+    'xendit_webhooks.receive_payment_method': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
@@ -160,6 +162,7 @@ export type ScannedRoutes = {
     'transfer_orders.store': { paramsTuple?: []; params?: {} }
     'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.update_items': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
@@ -218,6 +221,12 @@ export type ScannedRoutes = {
     'wallets.index': { paramsTuple?: []; params?: {} }
     'wallets.top_up': { paramsTuple?: []; params?: {} }
     'wallets.withdraw': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.index': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.show_customer_methods': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_payment_methods.store': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.auth': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_payment_methods.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_payment_methods.set_default': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'payment_approvals.index': { paramsTuple?: []; params?: {} }
     'payment_approvals.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
@@ -351,6 +360,8 @@ export type ScannedRoutes = {
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
     'wallets.index': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.index': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.show_customer_methods': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'payment_approvals.index': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -450,6 +461,8 @@ export type ScannedRoutes = {
     'notifications.index': { paramsTuple?: []; params?: {} }
     'notifications.unread_count': { paramsTuple?: []; params?: {} }
     'wallets.index': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.index': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.show_customer_methods': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'payment_approvals.index': { paramsTuple?: []; params?: {} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -484,6 +497,7 @@ export type ScannedRoutes = {
     'subscribe': { paramsTuple?: []; params?: {} }
     'unsubscribe': { paramsTuple?: []; params?: {} }
     'auth.register': { paramsTuple?: []; params?: {} }
+    'auth.check_email': { paramsTuple?: []; params?: {} }
     'auth.employee_login': { paramsTuple?: []; params?: {} }
     'auth.customer_login': { paramsTuple?: []; params?: {} }
     'auth.root_login': { paramsTuple?: []; params?: {} }
@@ -491,6 +505,7 @@ export type ScannedRoutes = {
     'auth.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.resend_verification_email': { paramsTuple?: []; params?: {} }
     'xendit_webhooks.receive': { paramsTuple?: []; params?: {} }
+    'xendit_webhooks.receive_payment_method': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
     'variations.pickup_availability': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
@@ -518,6 +533,7 @@ export type ScannedRoutes = {
     'purchase_requisitions.store': { paramsTuple?: []; params?: {} }
     'transfer_orders.store': { paramsTuple?: []; params?: {} }
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
     'customer_orders.store': { paramsTuple?: []; params?: {} }
     'customer_orders.regenerate_payment_code': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -530,6 +546,8 @@ export type ScannedRoutes = {
     'refund_requests.items.store': { paramsTuple: [ParamValue]; params: {'refund_request_id': ParamValue} }
     'wallets.top_up': { paramsTuple?: []; params?: {} }
     'wallets.withdraw': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.store': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.auth': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
     'system_administrators.store': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }
@@ -616,6 +634,7 @@ export type ScannedRoutes = {
     'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
     'notifications.mark_as_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.mark_all_as_read': { paramsTuple?: []; params?: {} }
+    'customer_payment_methods.set_default': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'payment_approvals.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'system_admins.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -658,6 +677,7 @@ export type ScannedRoutes = {
     'refund_requests.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
     'audit_logs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_payment_methods.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'system_administrators.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

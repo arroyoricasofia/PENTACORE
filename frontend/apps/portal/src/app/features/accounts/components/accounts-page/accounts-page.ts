@@ -178,7 +178,7 @@ export class AccountsPage implements OnInit {
       detail: `${employee.name} has been added successfully.`,
       life: 4000,
     });
-    
+
     // Clear filters to ensure the new account is visible
     this.searchQuery = '';
     this.store.setSearch('');
@@ -189,7 +189,7 @@ export class AccountsPage implements OnInit {
 
     this.store.setPage(1);
     this.store.reload();
-    
+
     // Reset PrimeNG table's internal pagination state
     if (this.accountsTable) {
       this.accountsTable.first = 0;

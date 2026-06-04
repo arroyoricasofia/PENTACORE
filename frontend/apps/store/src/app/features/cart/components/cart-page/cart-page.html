@@ -1,7 +1,13 @@
 <div class="cart-container-outer">
   <header class="header-nav">
-    <p-button icon="pi pi-angle-left" (click)="navigateToPreviousPage()" (keydown.enter)="navigateToPreviousPage()"
-  (keydown.space)="navigateToPreviousPage()" variant="text" [rounded]="true"/>
+    <p-button
+      icon="pi pi-angle-left"
+      (click)="navigateToPreviousPage()"
+      (keydown.enter)="navigateToPreviousPage()"
+      (keydown.space)="navigateToPreviousPage()"
+      variant="text"
+      [rounded]="true"
+    />
     <h1>Your Cart</h1>
   </header>
 
@@ -22,26 +28,37 @@
             <span class="checkmark"></span>
             Select All
           </label>
-          <button class="btn-delete" (click)="onDeleteSelected()" [disabled]="store.isAnythingUpdating()">
+          <button
+            class="btn-delete"
+            (click)="onDeleteSelected()"
+            [disabled]="store.isAnythingUpdating()"
+          >
             <i class="pi pi-trash"></i> Delete
           </button>
         }
       </div>
 
-        @if (store.error()) {
-          <div class="error-container p-4 mb-4 rounded-lg bg-red-50 border border-red-200">
-            <div class="flex items-center gap-3">
-              <i class="pi pi-exclamation-circle text-red-500 text-xl"></i>
-              <div class="flex-1">
-                <p class="text-red-700 font-medium">Failed to load cart items</p>
-                <p class="text-red-600 text-sm opacity-80">{{ store.error() }}</p>
-              </div>
-              <p-button label="Retry" icon="pi pi-refresh" (click)="store.loadItems()" severity="danger" [text]="true" size="small"/>
+      @if (store.error()) {
+        <div class="error-container p-4 mb-4 rounded-lg bg-red-50 border border-red-200">
+          <div class="flex items-center gap-3">
+            <i class="pi pi-exclamation-circle text-red-500 text-xl"></i>
+            <div class="flex-1">
+              <p class="text-red-700 font-medium">Failed to load cart items</p>
+              <p class="text-red-600 text-sm opacity-80">{{ store.error() }}</p>
             </div>
+            <p-button
+              label="Retry"
+              icon="pi pi-refresh"
+              (click)="store.loadItems()"
+              severity="danger"
+              [text]="true"
+              size="small"
+            />
           </div>
-        }
+        </div>
+      }
 
-        <div class="items-container">
+      <div class="items-container">
         @if (store.loading() && store.items().length === 0) {
           @for (n of [1, 2, 3]; track n) {
             <div class="product-card">
@@ -57,21 +74,34 @@
                   <p-skeleton width="30%" height="1rem"></p-skeleton>
                   <p-skeleton width="30%" height="1rem"></p-skeleton>
                 </div>
-                <div class="qty-bar mt-3" style="border:none;">
-                   <p-skeleton width="80px" height="32px"></p-skeleton>
+                <div class="qty-bar mt-3" style="border: none">
+                  <p-skeleton width="80px" height="32px"></p-skeleton>
                 </div>
               </div>
             </div>
           }
         } @else {
           @for (item of store.items(); track item.id) {
-          <div class="product-card" [class.is-selected]="item.selected" [class.is-updating]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">
-            <div class="col-check">
-              <label class="custom-check">
-                <input type="checkbox" [checked]="item.selected" (click)="store.toggleCheck(item.id)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()" />
-                <span class="checkmark"></span>
-              </label>
-            </div>
+            <div
+              class="product-card"
+              [class.is-selected]="item.selected"
+              [class.is-updating]="
+                store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
+              "
+            >
+              <div class="col-check">
+                <label class="custom-check">
+                  <input
+                    type="checkbox"
+                    [checked]="item.selected"
+                    (click)="store.toggleCheck(item.id)"
+                    [disabled]="
+                      store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
+                    "
+                  />
+                  <span class="checkmark"></span>
+                </label>
+              </div>
 
               <div class="col-image">
                 <div class="image-frame">
@@ -95,14 +125,23 @@
                 </div>
 
                 <div class="qty-bar">
-                  <button (click)="onDecrement(item)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">-</button>
-                  <input
-                    type="number"
-                    [ngModel]="item.quantity"
-                    min="1"
-                    readonly
-                  />
-                  <button (click)="store.increment(item.id)" [disabled]="store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()">+</button>
+                  <button
+                    (click)="onDecrement(item)"
+                    [disabled]="
+                      store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
+                    "
+                  >
+                    -
+                  </button>
+                  <input type="number" [ngModel]="item.quantity" min="1" readonly />
+                  <button
+                    (click)="store.increment(item.id)"
+                    [disabled]="
+                      store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
+                    "
+                  >
+                    +
+                  </button>
                 </div>
               </div>
             </div>
@@ -136,4 +175,3 @@
     </aside>
   </div>
 </div>
-

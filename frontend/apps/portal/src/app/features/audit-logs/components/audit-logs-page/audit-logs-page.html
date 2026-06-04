@@ -58,7 +58,7 @@
           </tr>
         </ng-template>
         <ng-template #body let-log>
-          <tr (click)="openDetails(log.id)" style="cursor: pointer;">
+          <tr (click)="openDetails(log.id)" style="cursor: pointer">
             <td>{{ log.createdAt | date: 'short' }}</td>
             <td>{{ log.event }}</td>
             <td>{{ log.auditableType }}</td>
@@ -89,10 +89,21 @@
     </div>
   </div>
 } @else {
-  <div class="empty-state" style="padding: 3rem; text-align: center; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
-    <p style="font-size: 1.2rem; font-weight: 600; color: #374151;">Restricted Access</p>
-    <p style="color: #6b7280;">You do not have permission to view system audit logs.</p>
+  <div
+    class="empty-state"
+    style="
+      padding: 3rem;
+      text-align: center;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    "
+  >
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view system audit logs.</p>
   </div>
 }
 

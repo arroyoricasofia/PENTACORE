@@ -2,7 +2,13 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
-import { SalesIndex, SalesSummary, SalesTimeSeries, ProductPerformance, StockoutRisk } from '@pentacore/models';
+import {
+  SalesIndex,
+  SalesSummary,
+  SalesTimeSeries,
+  ProductPerformance,
+  StockoutRisk,
+} from '@pentacore/models';
 import { SalesIndexRequest } from '@pentacore/validators';
 
 @Injectable({
@@ -36,7 +42,9 @@ export class SalesApiService {
     return this.http.get<StockoutRisk[]>(`${this.base}/stockout-risk`);
   }
 
-  getForecast(payload: { features: Record<string, number>[] }): Observable<{ predictions: number[][] }> {
+  getForecast(payload: {
+    features: Record<string, number>[];
+  }): Observable<{ predictions: number[][] }> {
     return this.http.post<{ predictions: number[][] }>(`${this.base}/forecast`, payload);
   }
 }

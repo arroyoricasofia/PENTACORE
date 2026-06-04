@@ -12,7 +12,7 @@
       <div class="formCol">
         <div class="fieldGroup">
           <label class="fieldLabel" for="warehouse"
-          >Warehouse <span class="required">*</span></label
+            >Warehouse <span class="required">*</span></label
           >
           <p-select
             inputId="warehouse"
@@ -54,7 +54,12 @@
 
       <div class="formColFull">
         <div class="fieldGroup">
-          <label class="fieldLabel" for="details">Details @if(reason === 'Other') { <span class="required">*</span> }</label>
+          <label class="fieldLabel" for="details"
+            >Details
+            @if (reason === 'Other') {
+              <span class="required">*</span>
+            }
+          </label>
           <textarea
             pTextarea
             id="details"
@@ -155,10 +160,14 @@
     </p-table>
   </div>
 
-
   <div class="footerBar">
     <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
-    <p-button label="Create Request" severity="primary" (onClick)="onCreateRequest()" [loading]="isSubmitting" />
+    <p-button
+      label="Create Request"
+      severity="primary"
+      (onClick)="onCreateRequest()"
+      [loading]="isSubmitting"
+    />
   </div>
 </div>
 
@@ -169,5 +178,3 @@
   [warehouseId]="selectedWarehouse"
   (itemsSelected)="onItemsAdded($event)"
 />
-
-

@@ -103,9 +103,11 @@ export class WarehouseDetailsPage implements OnInit {
           staff: staff.map((s: UserWithPivot) => ({
             id: s.id,
             name: `${s.firstName} ${s.lastName}`,
-            role: s.$extras?.pivot_role || (s.roles && s.roles.length > 0
+            role:
+              s.$extras?.pivot_role ||
+              (s.roles && s.roles.length > 0
                 ? s.roles.map(r => r.roleName).join(', ')
-                : (s.userType || 'Staff Member')),
+                : s.userType || 'Staff Member'),
           })),
         };
 

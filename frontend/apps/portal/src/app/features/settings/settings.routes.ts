@@ -5,5 +5,5 @@ export const SETTINGS_ROUTES: Routes = [
   {
     path: '',
     component: SettingsPage,
-  }
+  },
 ];

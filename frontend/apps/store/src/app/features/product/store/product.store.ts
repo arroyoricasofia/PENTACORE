@@ -1,19 +1,9 @@
 import { computed, inject, Injector } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { pipe, switchMap, tap } from 'rxjs';
-import {
-  ProductsApi,
-  ProductDetailResponse,
-  EdgebandingOption,
-} from '../services/products-api';
+import { ProductsApi, ProductDetailResponse, EdgebandingOption } from '../services/products-api';
 import { AttributeValue } from '@pentacore/models';
 
 export interface ProductState {
@@ -44,20 +34,22 @@ export const ProductStore = signalStore(
   { providedIn: 'root' },
   withState<ProductState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     currentVariation: computed(() => {
       const product = store.product();
       if (!product || !product.variations) return null;
 
       const selected = store.selectedAttributes();
 
-      return product.variations.find(v => {
-        return Object.entries(selected).every(([attrName, attrValue]) => {
-          return v.attributeValues?.some((av: AttributeValue) =>
-            av.attribute?.name === attrName && av.value === attrValue
-          );
-        });
-      }) || null;
+      return (
+        product.variations.find(v => {
+          return Object.entries(selected).every(([attrName, attrValue]) => {
+            return v.attributeValues?.some(
+              (av: AttributeValue) => av.attribute?.name === attrName && av.value === attrValue
+            );
+          });
+        }) || null
+      );
     }),
 
     totalEdgebandingCost: computed(() => {
@@ -72,7 +64,7 @@ export const ProductStore = signalStore(
     }),
   })),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     productIncrement: computed(() => store.product()?.increment ?? 1),
     currentStock: computed(() => {
       const v = store.currentVariation();
@@ -98,7 +90,7 @@ export const ProductStore = signalStore(
 
   withMethods((store, api = inject(ProductsApi), injector = inject(Injector)) => ({
     setAttribute: (attributeName: string, value: string) => {
-      patchState(store, (state) => ({
+      patchState(store, state => ({
         selectedAttributes: { ...state.selectedAttributes, [attributeName]: value },
       }));
     },
@@ -111,14 +103,14 @@ export const ProductStore = signalStore(
     },
 
     toggleEdgebanding: (option: EdgebandingOption) => {
-      patchState(store, (state) => {
-        const isSelected = state.selectedEdgebanding.some((o) => o.id === option.id);
+      patchState(store, state => {
+        const isSelected = state.selectedEdgebanding.some(o => o.id === option.id);
         let currentSelected = [...state.selectedEdgebanding];
         const currentLengths = { ...state.edgebandingLengths };
         const currentQuantities = { ...state.edgebandingQuantities };
 
         if (isSelected) {
-          currentSelected = currentSelected.filter((o) => o.id !== option.id);
+          currentSelected = currentSelected.filter(o => o.id !== option.id);
           delete currentLengths[option.id];
           delete currentQuantities[option.id];
         } else {
@@ -136,13 +128,13 @@ export const ProductStore = signalStore(
     },
 
     setEdgebandingLength: (id: number, length: number) => {
-      patchState(store, (state) => ({
+      patchState(store, state => ({
         edgebandingLengths: { ...state.edgebandingLengths, [id]: length },
       }));
     },
 
     setEdgebandingQuantity: (id: number, quantity: number) => {
-      patchState(store, (state) => ({
+      patchState(store, state => ({
         edgebandingQuantities: { ...state.edgebandingQuantities, [id]: quantity },
       }));
     },
@@ -155,15 +147,15 @@ export const ProductStore = signalStore(
 
     loadProduct: rxMethod<string | number>(
       pipe(
-        tap((_id) => {
+        tap(_id => {
           patchState(store, { loading: true, error: null });
         }),
-        switchMap((id) =>
+        switchMap(id =>
           api.getProduct(id).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 const initialAttributes: Record<string, string> = {};
-                response.attributes?.forEach((attr) => {
+                response.attributes?.forEach(attr => {
                   if (attr.values.length > 0) {
                     initialAttributes[attr.name] = attr.values[0];
                   }
@@ -180,7 +172,8 @@ export const ProductStore = signalStore(
                 const errorMessage =
                   err instanceof Error
                     ? err.message
-                    : (err as { error?: { message?: string } })?.error?.message ?? 'Failed to load product';
+                    : ((err as { error?: { message?: string } })?.error?.message ??
+                      'Failed to load product');
                 patchState(store, { error: errorMessage, loading: false });
               },
             })

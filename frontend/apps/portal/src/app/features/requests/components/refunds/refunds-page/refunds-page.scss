@@ -52,52 +52,81 @@ $md: 768px;
 }
 
 .type-badge {
-  display: inline-block;
-  padding: 0.4rem 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.85rem;
   border-radius: 2rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 
   &.badge-partial {
-    background-color: var(--p-purple-50);
-    color: var(--p-purple-700);
+    background-color: #f3e8ff;
+    color: #7c22d4;
+    border: 1px solid #d8b4fe;
   }
 
   &.badge-full {
-    background-color: var(--p-orange-50);
-    color: var(--p-orange-700);
+    background-color: #ffedd5;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
   }
 }
 
 .badge {
-  display: inline-block;
-  padding: 0.4rem 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.85rem;
   border-radius: 2rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
 
-  &.badge-accepted {
-    background-color: var(--p-green-50);
-    color: var(--p-green-700);
-  }
-
-  &.badge-completed {
-    background-color: var(--p-grey-50);
-    color: var(--p-grey-600);
-  }
-
-  &.badge-rejected {
-    background-color: var(--p-red-50);
-    color: var(--p-red-700);
-  }
-
+  // Pending / Under Review — Blue
   &.badge-pending {
-    background-color: var(--p-blue-50);
-    color: var(--p-blue-700);
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
   }
 
+  // Approved/Accepted — Soft green
+  &.badge-accepted {
+    background-color: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+  }
+
+  // Awaiting Return — Amber
   &.badge-awaiting {
-    background-color: var(--p-yellow-50);
-    color: var(--p-yellow-700);
+    background-color: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+  }
+
+  // Awaiting Payout — Orange / gold
+  &.badge-payout {
+    background-color: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+  }
+
+  // Completed — Emerald (matches detail page pill)
+  &.badge-completed {
+    background-color: #d1fae5;
+    color: #065f46;
+    border: 1px solid #34d399;
+    box-shadow: 0 1px 3px rgba(16, 185, 129, 0.08);
+  }
+
+  // Rejected — Red
+  &.badge-rejected {
+    background-color: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
   }
 }

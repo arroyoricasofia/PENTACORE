@@ -13,7 +13,7 @@
     <div class="login-card">
       <div class="card-header">
         <i class="pi pi-box" style="font-size: 1.3rem; color: #0d47a1; margin-right: 0.5rem"></i>
-        <span>Welcome to PentaCore</span>
+        <span>Welcome to Pentacore</span>
       </div>
 
       <div class="social-stack" [class.social-stack--highlighted]="oauthError()">
@@ -34,7 +34,9 @@
           <div>
             <strong>Social account detected</strong>
             <p>{{ oauthError()!.message }}</p>
-            <a routerLink="/auth/forgot-password" class="oauth-reset-link">Set a password instead →</a>
+            <a routerLink="/auth/forgot-password" class="oauth-reset-link"
+              >Set a password instead →</a
+            >
           </div>
         </div>
       }
@@ -52,7 +54,12 @@
               [class.ng-invalid]="emailControl.invalid && emailControl.touched"
             />
             @if (emailControl.touched && emailControl.hasError('required')) {
-              <p-message severity="error" size="small" variant="simple" content="Email is required" />
+              <p-message
+                severity="error"
+                size="small"
+                variant="simple"
+                content="Email is required"
+              />
             } @else if (emailControl.touched && emailControl.hasError('email')) {
               <p-message
                 severity="error"
@@ -88,7 +95,15 @@
             }
           </div>
 
-          <p-button label="Login" severity="primary" [rounded]="true" type="submit" [loading]="loading()" [disabled]="loading()" styleClass="login-btn" />
+          <p-button
+            label="Login"
+            severity="primary"
+            [rounded]="true"
+            type="submit"
+            [loading]="loading()"
+            [disabled]="loading()"
+            styleClass="login-btn"
+          />
 
           <div class="forgot-password-link">
             <a routerLink="/auth/forgot-password">Forgot password?</a>

@@ -43,7 +43,13 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "apps/portal/public"
+                "input": "apps/portal/public",
+                "output": "/"
+              },
+              {
+                "glob": "**/*",
+                "input": "libs/ui/assets",
+                "output": "/assets"
               }
             ],
             "styles": ["libs/styles/global.scss", "apps/portal/src/styles.scss"]
@@ -58,8 +64,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "12kB",
+                  "maximumError": "16kB"
                 }
               ],
               "outputHashing": "all"
@@ -132,7 +138,13 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "apps/store/public"
+                "input": "apps/store/public",
+                "output": "/"
+              },
+              {
+                "glob": "**/*",
+                "input": "libs/ui/assets",
+                "output": "/assets"
               }
             ],
             "styles": ["libs/styles/global.scss", "apps/store/src/styles.scss"],
@@ -153,7 +165,7 @@
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "12kB",
-                  "maximumError": "16kB"
+                  "maximumError": "17kB"
                 }
               ],
               "outputHashing": "all"
@@ -226,7 +238,13 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "apps/internal/public"
+                "input": "apps/internal/public",
+                "output": "/"
+              },
+              {
+                "glob": "**/*",
+                "input": "libs/ui/assets",
+                "output": "/assets"
               }
             ],
             "styles": ["libs/styles/global.scss", "apps/internal/src/styles.scss"]

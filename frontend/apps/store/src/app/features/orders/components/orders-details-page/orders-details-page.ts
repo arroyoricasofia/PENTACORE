@@ -1,4 +1,13 @@
-import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef, PLATFORM_ID, effect, untracked } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnInit,
+  OnDestroy,
+  ChangeDetectorRef,
+  PLATFORM_ID,
+  effect,
+  untracked,
+} from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
@@ -110,8 +119,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (!this.order?.statusHistory) return [];
 
     const history = this.order.statusHistory;
-    const findStatus = (status: CustomerOrderStatus) =>
-      history.find((h) => h.status === status);
+    const findStatus = (status: CustomerOrderStatus) => history.find(h => h.status === status);
 
     const timeline = [];
 
@@ -125,13 +133,16 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (shipped) timeline.push({ label: 'Shipped on', value: this.formatDate(shipped.createdAt) });
 
     const delivered = findStatus(CustomerOrderStatus.DELIVERED);
-    if (delivered) timeline.push({ label: 'Delivered on', value: this.formatDate(delivered.createdAt) });
+    if (delivered)
+      timeline.push({ label: 'Delivered on', value: this.formatDate(delivered.createdAt) });
 
     const completed = findStatus(CustomerOrderStatus.COMPLETED);
-    if (completed) timeline.push({ label: 'Completed on', value: this.formatDate(completed.createdAt) });
+    if (completed)
+      timeline.push({ label: 'Completed on', value: this.formatDate(completed.createdAt) });
 
     const returned = findStatus(CustomerOrderStatus.RETURNED);
-    if (returned) timeline.push({ label: 'Returned on', value: this.formatDate(returned.createdAt) });
+    if (returned)
+      timeline.push({ label: 'Returned on', value: this.formatDate(returned.createdAt) });
 
     return timeline;
   }
@@ -165,7 +176,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
             });
             this.fetchOrderDetails(this.order!.id);
           },
-          error: (err) => {
+          error: err => {
             this.messageService.add({
               severity: 'error',
               summary: 'Update Failed',
@@ -226,7 +237,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (!this.order?.statusHistory) return null;
     const allowedStatuses = [CustomerOrderStatus.DELIVERED, CustomerOrderStatus.COMPLETED];
     const entry = this.order.statusHistory
-      .filter((h) => allowedStatuses.includes(h.status as CustomerOrderStatus))
+      .filter(h => allowedStatuses.includes(h.status as CustomerOrderStatus))
       .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
       .at(0);
     return entry ? new Date(entry.createdAt) : null;
@@ -252,7 +263,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (!this.order.items) return 0;
     return this.order.items.reduce((acc, item) => {
       const unitPrice = (item as unknown as Record<string, unknown>)['unitPrice'];
-      const price = unitPrice !== undefined ? Number(unitPrice) : (item.variation?.price || 0);
+      const price = unitPrice !== undefined ? Number(unitPrice) : item.variation?.price || 0;
       return acc + price * (item.quantity || 0);
     }, 0);
   }
@@ -262,19 +273,25 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     const raw = this.order as unknown as Record<string, unknown>;
     // Prefer explicit approval flags over status inference
     if (raw['isPaymentApproved'] ?? raw['is_payment_approved']) return true;
-    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as unknown[] | undefined;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | unknown[]
+      | undefined;
     if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) return true;
     return false;
   }
 
   /** Order is waiting for customer to pay — no approval evidence yet. */
   get isPendingPayment(): boolean {
-    return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed;
+    return (
+      this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed
+    );
   }
 
   /** Payment was submitted (e.g. proof uploaded / Xendit webhook) and staff needs to approve. */
   get isForPaymentApproval(): boolean {
-    return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && this.isOrderPaymentConfirmed;
+    return (
+      this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && this.isOrderPaymentConfirmed
+    );
   }
 
   get isAwaitingStock(): boolean {
@@ -339,7 +356,27 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
 
   /** Customer can request cancellation while order is pending payment (unpaid). */
   get showCancelOrder(): boolean {
-    return this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed;
+    return (
+      this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed
+    );
+  }
+
+  /** Customer can request cancellation/refund for paid orders that are not yet received. */
+  get showPreReceiptCancel(): boolean {
+    if (!this.order) return false;
+    const isPaid = this.isOrderPaymentConfirmed;
+    const preReceiptStatuses = new Set([
+      CustomerOrderStatus.PENDING,
+      CustomerOrderStatus.AWAITING_STOCK,
+      CustomerOrderStatus.FOR_PICKUP,
+      CustomerOrderStatus.FOR_DELIVERY,
+      CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP,
+      CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY,
+      CustomerOrderStatus.IN_TRANSIT,
+      CustomerOrderStatus.FAILED_TRANSIT,
+      CustomerOrderStatus.PARTIALLY_COMPLETED,
+    ]);
+    return isPaid && preReceiptStatuses.has(this.order.status as CustomerOrderStatus);
   }
 
   get showPayNow(): boolean {
@@ -365,30 +402,30 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (type === 'PENTACORE_WALLET') return 'PentaCore Wallet';
 
     const channelLabels: Record<string, string> = {
-      'GCASH': 'GCash',
-      'MAYA': 'Maya',
-      'GRABPAY': 'GrabPay',
-      'SHOPEEPAY': 'ShopeePay',
+      GCASH: 'GCash',
+      MAYA: 'Maya',
+      GRABPAY: 'GrabPay',
+      SHOPEEPAY: 'ShopeePay',
       '7ELEVEN': '7-Eleven',
-      'CEBUANA': 'Cebuana',
-      'LBC': 'LBC',
-      'PALAWAN': 'Palawan',
-      'MLHUILLIER': 'MLhuillier',
-      'ECPAY': 'ECPay',
-      'BPI': 'BPI',
-      'BDO': 'BDO',
-      'UNIONBANK': 'UnionBank',
-      'RCBC': 'RCBC',
-      'METROBANK': 'Metrobank',
+      CEBUANA: 'Cebuana',
+      LBC: 'LBC',
+      PALAWAN: 'Palawan',
+      MLHUILLIER: 'MLhuillier',
+      ECPAY: 'ECPay',
+      BPI: 'BPI',
+      BDO: 'BDO',
+      UNIONBANK: 'UnionBank',
+      RCBC: 'RCBC',
+      METROBANK: 'Metrobank',
     };
 
     const typeLabels: Record<string, string> = {
-      'EWALLET': 'E-Wallet',
-      'OVER_THE_COUNTER': 'Over-the-Counter',
-      'DIRECT_DEBIT': 'Bank Transfer',
-      'VIRTUAL_ACCOUNT': 'Bank Transfer',
-      'CARD': 'Credit/Debit Card',
-      'QR_CODE': 'QR Code',
+      EWALLET: 'E-Wallet',
+      OVER_THE_COUNTER: 'Over-the-Counter',
+      DIRECT_DEBIT: 'Bank Transfer',
+      VIRTUAL_ACCOUNT: 'Bank Transfer',
+      CARD: 'Credit/Debit Card',
+      QR_CODE: 'QR Code',
     };
 
     const channelName = channel ? channelLabels[channel] || channel : null;
@@ -424,7 +461,8 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
 
     this.confirmationService.confirm({
       header: 'Regenerate Payment Code',
-      message: 'Your previous code may have expired. Generate a new one? This will invalidate any existing code.',
+      message:
+        'Your previous code may have expired. Generate a new one? This will invalidate any existing code.',
       icon: 'pi pi-refresh',
       acceptLabel: 'Regenerate',
       rejectLabel: 'Cancel',
@@ -450,7 +488,9 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
             this.messageService.add({
               severity: 'error',
               summary: 'Regeneration Failed',
-              detail: apiError.error?.message || 'Could not regenerate the payment code. Please try again.',
+              detail:
+                apiError.error?.message ||
+                'Could not regenerate the payment code. Please try again.',
             });
             this.cdr.markForCheck();
           },
@@ -466,7 +506,10 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   }
 
   getItemImage(item: CustomerOrderItem): string {
-    const path = item.variation?.image?.imageUrl || item.variation?.product?.thumbnail?.imageUrl || item.variation?.product?.images?.[0]?.imageUrl;
+    const path =
+      item.variation?.image?.imageUrl ||
+      item.variation?.product?.thumbnail?.imageUrl ||
+      item.variation?.product?.images?.[0]?.imageUrl;
     return getImageUrl(path);
   }
 }

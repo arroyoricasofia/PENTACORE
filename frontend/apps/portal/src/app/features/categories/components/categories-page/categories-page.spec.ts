@@ -23,8 +23,8 @@ describe('CategoriesPage', () => {
       providers: [
         { provide: CategoriesApiService, useValue: categoriesApiMock },
         Title,
-        ConfirmationService
-      ]
+        ConfirmationService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CategoriesPage);

@@ -1,1 +1,164 @@
-<p>payment-method-select works!</p>
+<div class="payment-selector">
+  <!-- Category tabs -->
+  <div class="payment-type-tabs" role="tablist" aria-label="Payment method categories">
+    <!-- Saved Methods tab — shown when user is logged in -->
+    @if (userId()) {
+      <button
+        class="payment-type-tab payment-type-tab--saved"
+        [class.active]="selectedPaymentType() === SAVED_METHOD_TYPE"
+        (click)="selectPaymentType(SAVED_METHOD_TYPE)"
+        [attr.aria-selected]="selectedPaymentType() === SAVED_METHOD_TYPE"
+        role="tab"
+        id="tab-SAVED"
+      >
+        <i class="pi pi-star-fill mr-1"></i>
+        Saved
+      </button>
+    }
+    @for (group of paymentGroups; track group.type) {
+      <button
+        class="payment-type-tab"
+        [class.active]="selectedPaymentType() === group.type"
+        (click)="selectPaymentType(group.type)"
+        [attr.aria-selected]="selectedPaymentType() === group.type"
+        role="tab"
+        [id]="'tab-' + group.type"
+      >
+        <i [class]="group.icon" class="mr-1"></i>
+        {{ group.label }}
+      </button>
+    }
+  </div>
+
+  <!-- Saved Methods Grid / Empty State -->
+  @if (selectedPaymentType() === SAVED_METHOD_TYPE) {
+    @if (hasSavedMethods()) {
+      <div class="saved-methods-grid" role="group" aria-label="Saved payment methods">
+        @for (method of activeSavedMethods(); track method.id) {
+          <button
+            class="saved-method-btn"
+            [class.active]="selectedSavedMethod()?.id === method.id"
+            (click)="selectSavedMethod(method)"
+            [attr.aria-pressed]="selectedSavedMethod()?.id === method.id"
+            [id]="'saved-method-' + method.id"
+          >
+            <img
+              [src]="getSavedMethodIcon(method)"
+              [alt]="method.displayName"
+              class="saved-method-icon"
+            />
+            <div class="saved-method-details">
+              <span class="saved-method-name">{{ method.displayName }}</span>
+              @if (method.maskedAccount) {
+                <span class="saved-method-account">{{ method.maskedAccount }}</span>
+              } @else {
+                <span class="saved-method-account">Linked Account</span>
+              }
+              @if (method.isDefault) {
+                <span class="saved-method-default">Default</span>
+              }
+            </div>
+            @if (selectedSavedMethod()?.id === method.id) {
+              <i class="pi pi-check-circle saved-method-check"></i>
+            }
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="saved-methods-empty-state">
+        <i class="pi pi-credit-card empty-icon"></i>
+        <span class="empty-title">No Saved Payment Methods</span>
+        <p class="empty-desc">
+          Securely link GCash, Maya, or your bank account to purchase faster next time without
+          leaving checkout.
+        </p>
+        <div class="empty-actions">
+          <a routerLink="/account/payment" target="_blank" class="link-method-btn">
+            <i class="pi pi-external-link mr-2"></i>
+            Link a Payment Method
+          </a>
+          <p-button
+            label="Refresh List"
+            icon="pi pi-refresh"
+            [loading]="isLoadingSavedMethods()"
+            (click)="loadSavedMethods()"
+            [outlined]="true"
+            [rounded]="true"
+            severity="secondary"
+          />
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Payment information -->
+  @if (selectedPaymentType() === 'PENTACORE_WALLET') {
+    <div class="payment-cash-info wallet-info">
+      <i class="pi pi-wallet text-primary mr-2"></i>
+      <span>
+        Available Balance: <strong>₱ {{ walletBalance() | number: '1.2-2' }}</strong
+        >.
+        @if (walletBalance() < total()) {
+          <span class="text-red-500 ml-1">Insufficient balance. Please top up first.</span>
+        } @else {
+          Your balance will be deducted instantly upon checkout.
+        }
+      </span>
+    </div>
+  } @else {
+    <div class="payment-cash-info">
+      <i class="pi pi-info-circle text-primary mr-2"></i>
+      <span
+        >Select a payment channel below. Your payment will be processed and queued for staff
+        confirmation.</span
+      >
+    </div>
+  }
+
+  <!-- Channel grid for digital payments -->
+  @if (
+    activePaymentGroup &&
+    activePaymentGroup.channels.length > 0 &&
+    selectedPaymentType() !== 'PENTACORE_WALLET' &&
+    selectedPaymentType() !== SAVED_METHOD_TYPE
+  ) {
+    <div
+      class="payment-channel-grid"
+      role="group"
+      [attr.aria-label]="activePaymentGroup.label + ' options'"
+    >
+      @for (ch of activePaymentGroup.channels; track ch.code) {
+        <button
+          class="payment-channel-btn"
+          [class.active]="selectedChannel()?.code === ch.code"
+          [class.disabled]="isChannelDisabled(ch)"
+          (click)="selectChannel(ch)"
+          [attr.aria-pressed]="selectedChannel()?.code === ch.code"
+          [attr.aria-label]="'Pay with ' + ch.label"
+          [id]="'channel-' + ch.code"
+          [pTooltip]="getChannelTooltip(ch)"
+          tooltipPosition="top"
+          [disabled]="isChannelDisabled(ch)"
+        >
+          <img [src]="getChannelIcon(ch)" [alt]="ch.label" class="channel-btn-icon" />
+          <span class="channel-name" [class.text-gray-400]="isChannelDisabled(ch)">
+            {{ ch.label }}
+            @if (getMatchingSavedMethod(ch); as saved) {
+              <span class="saved-badge">
+                <i class="pi pi-star-fill"></i> Saved ({{ saved.maskedAccount || 'Linked' }})
+              </span>
+            }
+          </span>
+          @if (selectedChannel()?.code === ch.code) {
+            <i class="pi pi-check-circle channel-checked"></i>
+          }
+        </button>
+      }
+    </div>
+    @if (activePaymentGroup && !selectedChannel()) {
+      <small class="text-red-400 mt-1 block"
+        >Please select a specific {{ activePaymentGroup.label }} channel to proceed.</small
+      >
+    }
+  }
+</div>

@@ -212,7 +212,7 @@ export default class FulfillmentService {
             userId: order.userId,
             title: 'Backorder Complete',
             content: `The pending stocks for your order ${trackingId} have successfully arrived! Your order is now fully ready for release.`,
-            actionUrl: `/checkout/status/${trackingId}`,
+            actionUrl: `/account/orders/${order.id}/details`,
             notificationType: 'BACKORDER_FULFILLED',
           })
           .catch((err) => logger.error({ err }, 'Failed to send backorder notification'))
@@ -222,7 +222,7 @@ export default class FulfillmentService {
             userId: order.userId,
             title: 'Order Ready for Pickup',
             content: `Your order ${trackingId} is fully allocated and ready for pickup at our warehouse.`,
-            actionUrl: `/checkout/status/${trackingId}`,
+            actionUrl: `/account/orders/${order.id}/details`,
             notificationType: 'ORDER_READY_PICKUP',
           })
           .catch((err) => logger.error({ err }, 'Failed to send ready-for-pickup notification'))
@@ -232,7 +232,7 @@ export default class FulfillmentService {
             userId: order.userId,
             title: 'Order Packed',
             content: `Your order ${trackingId} has been packed and is scheduled for future dispatch.`,
-            actionUrl: `/checkout/status/${trackingId}`,
+            actionUrl: `/account/orders/${order.id}/details`,
             notificationType: 'ORDER_PACKED',
           })
           .catch((err) => logger.error({ err }, 'Failed to send order-packed notification'))

@@ -12,20 +12,20 @@ describe('OrdersPage', () => {
   let fixture: ComponentFixture<OrdersPage>;
 
   const mockRouter = {
-    navigate: vi.fn()
+    navigate: vi.fn(),
   };
 
   const mockOrdersApiService = {
     getOrders: vi.fn().mockReturnValue(of([])),
-    updateOrderStatus: vi.fn().mockReturnValue(of({}))
+    updateOrderStatus: vi.fn().mockReturnValue(of({})),
   };
 
   const mockMessageService = {
-    add: vi.fn()
+    add: vi.fn(),
   };
 
   const mockConfirmationService = {
-    confirm: vi.fn()
+    confirm: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -36,8 +36,8 @@ describe('OrdersPage', () => {
         { provide: Router, useValue: mockRouter },
         { provide: OrdersApiService, useValue: mockOrdersApiService },
         { provide: MessageService, useValue: mockMessageService },
-        { provide: ConfirmationService, useValue: mockConfirmationService }
-      ]
+        { provide: ConfirmationService, useValue: mockConfirmationService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(OrdersPage);

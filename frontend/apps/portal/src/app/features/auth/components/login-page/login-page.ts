@@ -1,6 +1,12 @@
 import { Title } from '@angular/platform-browser';
 import { Component, inject, signal, OnInit } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -74,7 +80,7 @@ export class LoginPage implements OnInit {
     const { email, password, rememberMe } = this.form.getRawValue();
 
     this.auth.login({ email, password, rememberMe }).subscribe({
-      next: (res) => {
+      next: res => {
         this.loading.set(false);
         if ('requiresEmailVerification' in res && res.requiresEmailVerification) {
           this.pendingEmail.set(email);

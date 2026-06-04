@@ -1,19 +1,8 @@
 import { computed, inject } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import {
-  debounceTime,
-  pipe,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { debounceTime, pipe, switchMap, tap } from 'rxjs';
 import { CustomerOrdersApiService } from '../services/customer-orders-api';
 import { CustomerOrder, Meta, CustomerOrderStatus } from '@pentacore/models';
 import { CustomerOrderUpdateRequest } from '@pentacore/validators';
@@ -52,7 +41,7 @@ export const CustomerOrdersStore = signalStore(
   { providedIn: 'root' },
   withState<CustomerOrdersState>(initialState),
 
-  withComputed((store) => ({
+  withComputed(store => ({
     apiParams: computed(() => ({
       page: store.page(),
       status: store.status() || undefined,
@@ -88,7 +77,7 @@ export const CustomerOrdersStore = signalStore(
         switchMap(() =>
           api.getAll(store.apiParams()).pipe(
             tapResponse({
-              next: (response) => {
+              next: response => {
                 patchState(store, {
                   orders: response.data,
                   meta: response.meta,
@@ -109,23 +98,24 @@ export const CustomerOrdersStore = signalStore(
     ),
 
     updateOrder: rxMethod<{ id: string; dto: CustomerOrderUpdateRequest }>(
-        pipe(
-            tap(() => patchState(store, { loading: true })),
-            switchMap(({ id, dto }) => 
-                api.update(id, dto).pipe(
-                    tapResponse({
-                        next: () => {
-                            patchState(store, { loading: false });
-                            // Option: refresh the list or update the item in the array
-                        },
-                        error: (err: unknown) => patchState(store, { 
-                          loading: false, 
-                          error: (err as { message?: string }).message || 'Update failed' 
-                        })
-                    })
-                )
-            )
+      pipe(
+        tap(() => patchState(store, { loading: true })),
+        switchMap(({ id, dto }) =>
+          api.update(id, dto).pipe(
+            tapResponse({
+              next: () => {
+                patchState(store, { loading: false });
+                // Option: refresh the list or update the item in the array
+              },
+              error: (err: unknown) =>
+                patchState(store, {
+                  loading: false,
+                  error: (err as { message?: string }).message || 'Update failed',
+                }),
+            })
+          )
         )
-    )
+      )
+    ),
   }))
 );

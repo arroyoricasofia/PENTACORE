@@ -101,9 +101,9 @@ export class AccountsApiService {
     if (scope) {
       params = params.set('scope', scope);
     }
-    return this.http.get<RawUser[]>(`${this.base}/names`, { params }).pipe(
-      map(response => response.map(user => this.mapUser(user)))
-    );
+    return this.http
+      .get<RawUser[]>(`${this.base}/names`, { params })
+      .pipe(map(response => response.map(user => this.mapUser(user))));
   }
 
   getAccounts(request?: GetAccountsRequest): Observable<GetAccountsResponse> {

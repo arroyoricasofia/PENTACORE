@@ -40,8 +40,8 @@ describe('CreateProduct', () => {
         { provide: CategoriesApiService, useValue: categoriesApiMock },
         { provide: ProductApiService, useValue: productApiMock },
         Title,
-        ConfirmationService
-      ]
+        ConfirmationService,
+      ],
     })
       .overrideTemplate(CreateProduct, '<div></div>')
       .compileComponents();

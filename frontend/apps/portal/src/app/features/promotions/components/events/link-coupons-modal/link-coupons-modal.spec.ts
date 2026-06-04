@@ -8,9 +8,8 @@ describe('LinkCouponsModal', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [LinkCouponsModal]
-    })
-    .compileComponents();
+      imports: [LinkCouponsModal],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(LinkCouponsModal);
     component = fixture.componentInstance;

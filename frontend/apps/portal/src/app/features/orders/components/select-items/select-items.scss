@@ -98,7 +98,9 @@
     padding: 0.2rem 0.35rem;
     border-radius: 4px;
     color: #9ca3af;
-    transition: color 0.15s, background 0.15s;
+    transition:
+      color 0.15s,
+      background 0.15s;
     line-height: 1;
 
     &:hover {
@@ -148,9 +150,15 @@
     }
   }
 
-  .colProduct { width: 50%; }
-  .colPrice { width: 25%; }
-  .colStock { width: 25%; }
+  .colProduct {
+    width: 50%;
+  }
+  .colPrice {
+    width: 25%;
+  }
+  .colStock {
+    width: 25%;
+  }
 
   .tableRow {
     border-bottom: 1px solid #f3f4f6;
@@ -196,7 +204,9 @@
   font-size: 0.875rem;
   padding: 3rem 1rem !important;
 
-  p { margin-top: 0.5rem; }
+  p {
+    margin-top: 0.5rem;
+  }
 }
 
 /* ── Selected Item View ── */
@@ -261,11 +271,22 @@
       padding: 0.2rem 0.5rem;
       border-radius: 4px;
 
-      i { font-size: 0.6rem; }
+      i {
+        font-size: 0.6rem;
+      }
 
-      &.usable { color: #16a34a; background: #dcfce7; }
-      &.semi-damaged { color: #d97706; background: #fef3c7; }
-      &.damaged { color: #dc2626; background: #fee2e2; }
+      &.usable {
+        color: #16a34a;
+        background: #dcfce7;
+      }
+      &.semi-damaged {
+        color: #d97706;
+        background: #fef3c7;
+      }
+      &.damaged {
+        color: #dc2626;
+        background: #fee2e2;
+      }
     }
   }
 }
@@ -281,7 +302,9 @@
     display: block;
     margin-bottom: 0.75rem;
 
-    .required { color: #dc2626; }
+    .required {
+      color: #dc2626;
+    }
   }
 }
 
@@ -340,7 +363,9 @@
   }
 
   &.usable {
-    .card-icon { color: #16a34a; }
+    .card-icon {
+      color: #16a34a;
+    }
     &.active {
       background: #f0fdf4;
       border-color: #22c55e;
@@ -349,7 +374,9 @@
   }
 
   &.semi-damaged {
-    .card-icon { color: #d97706; }
+    .card-icon {
+      color: #d97706;
+    }
     &.active {
       background: #fffbeb;
       border-color: #f59e0b;
@@ -358,7 +385,9 @@
   }
 
   &.damaged {
-    .card-icon { color: #dc2626; }
+    .card-icon {
+      color: #dc2626;
+    }
     &.active {
       background: #fef2f2;
       border-color: #ef4444;

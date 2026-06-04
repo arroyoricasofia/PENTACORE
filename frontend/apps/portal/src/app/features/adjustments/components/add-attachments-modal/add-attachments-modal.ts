@@ -24,8 +24,20 @@ interface SelectedFile {
 
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [
-  'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg',
-  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt',
+  'jpg',
+  'jpeg',
+  'png',
+  'gif',
+  'bmp',
+  'webp',
+  'svg',
+  'pdf',
+  'doc',
+  'docx',
+  'xls',
+  'xlsx',
+  'csv',
+  'txt',
 ];
 
 @Component({

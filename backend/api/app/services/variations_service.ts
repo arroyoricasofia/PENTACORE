@@ -161,7 +161,9 @@ export default class VariationsService {
     const variation = await Variation.query()
       .where('id', variationId)
       .if(!includeDeleted, (query) => query.whereNull('deleted_at'))
-      .preload('product')
+      .preload('product', (productQuery) => {
+        productQuery.preload('category')
+      })
       .firstOrFail()
 
     await this.verifyProduct(productId, variation)
@@ -384,7 +386,9 @@ export default class VariationsService {
     logger.info(`Fetching stocks for variations: ${ids.join(', ')}`)
     return Variation.query()
       .whereIn('id', ids)
-      .preload('product')
+      .preload('product', (productQuery) => {
+        productQuery.preload('category')
+      })
       .preload('stocks', (stocksQuery) => {
         stocksQuery.preload('warehouse', (warehouseQuery) => {
           if (!includeInactive) {

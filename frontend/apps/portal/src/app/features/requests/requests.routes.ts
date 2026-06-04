@@ -14,7 +14,7 @@ export const REQUESTS_ROUTES: Routes = [
           {
             path: 'refunds',
             loadComponent: () =>
-              import('./components/refunds/refunds-page/refunds-page').then((m) => m.RefundsPage),
+              import('./components/refunds/refunds-page/refunds-page').then(m => m.RefundsPage),
           },
           /*
           {
@@ -26,7 +26,7 @@ export const REQUESTS_ROUTES: Routes = [
           {
             path: 'feedback',
             loadComponent: () =>
-              import('./components/feedback/feedback-page/feedback-page').then((m) => m.FeedbackPage),
+              import('./components/feedback/feedback-page/feedback-page').then(m => m.FeedbackPage),
           },
           {
             path: '',
@@ -39,7 +39,7 @@ export const REQUESTS_ROUTES: Routes = [
         path: 'refunds/:request_id',
         loadComponent: () =>
           import('./components/shared/request-details-page/request-details-page').then(
-            (m) => m.RequestDetailsPage
+            m => m.RequestDetailsPage
           ),
         data: { type: 'refunds' },
       },
@@ -56,7 +56,7 @@ export const REQUESTS_ROUTES: Routes = [
         path: 'feedback/:feedback_id',
         loadComponent: () =>
           import('./components/feedback/feedback-details-page/feedback-details-page').then(
-            (m) => m.FeedbackDetailsPage
+            m => m.FeedbackDetailsPage
           ),
       },
     ],
