@@ -30,7 +30,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
 
   @column({
     serializeAs: 'xenditId',
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -45,7 +45,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
 
   @column({
     serializeAs: 'paymentUrl',
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -59,7 +59,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
   declare paymentUrl: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -73,7 +73,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
   declare customerEmail: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -87,7 +87,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
   declare customerPhone: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -101,7 +101,7 @@ export default class CustomerOrder extends CustomerOrderSchema {
   declare shippingAddress: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {

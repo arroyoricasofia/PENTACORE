@@ -80,7 +80,7 @@ export default class User extends compose(BaseModel, AuthFinder) {
   declare lastLoginAt: DateTime | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {

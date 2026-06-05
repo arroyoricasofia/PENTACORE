@@ -31,7 +31,7 @@ export default class OAuthProvider extends BaseModel {
   declare avatarUrl: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -45,7 +45,7 @@ export default class OAuthProvider extends BaseModel {
   declare accessToken: string
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {

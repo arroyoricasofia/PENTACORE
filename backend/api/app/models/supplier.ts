@@ -16,7 +16,7 @@ export default class Supplier extends BaseModel {
   declare name: string
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -30,7 +30,7 @@ export default class Supplier extends BaseModel {
   declare email: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {

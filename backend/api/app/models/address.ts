@@ -20,7 +20,7 @@ export default class Address extends BaseModel {
   declare userId: string
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -34,7 +34,7 @@ export default class Address extends BaseModel {
   declare addressLine: string
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -51,7 +51,7 @@ export default class Address extends BaseModel {
   declare cityMunicipalityCode: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -68,7 +68,7 @@ export default class Address extends BaseModel {
   declare provinceCode: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -85,7 +85,7 @@ export default class Address extends BaseModel {
   declare barangayCode: string | null
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
@@ -99,7 +99,7 @@ export default class Address extends BaseModel {
   declare street: string
 
   @column({
-    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
       try {
