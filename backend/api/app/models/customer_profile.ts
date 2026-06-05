@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
+import encryption from '@adonisjs/core/services/encryption'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DeliveryMethod, PaymentMethod } from '@pentacore/models'
 import User from '#models/user'
@@ -12,8 +13,19 @@ export default class CustomerProfile extends BaseModel {
   @column()
   declare userId: string
 
-  @column()
-  declare xenditCustomerId: string
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
+  declare xenditCustomerId: string | null
 
   @column()
   declare companyName: string | null

@@ -1,8 +1,21 @@
 <div class="returns-container" [formGroup]="returnForm">
-  <h1>{{ isPreReceipt ? 'Cancel Order' : 'Return Request' }}</h1>
+  <h1>{{ isPreReceipt ? 'Cancel Order' : 'Request Refund' }}</h1>
 
-  @if (!isPreReceipt) {
-    <div class="policy-banner"><i class="pi pi-info-circle"></i> Return Policy</div>
+  @if (!isPreReceipt && returnPolicies.length > 0) {
+    <div class="policy-banner">
+      <div class="policy-banner-header">
+        <i class="pi pi-info-circle"></i>
+        <span>Return Policy</span>
+      </div>
+      <div class="policy-banner-content">
+        @for (policy of returnPolicies; track policy.name) {
+          <div class="policy-item">
+            <span class="policy-title">{{ policy.name }}:</span>
+            <div class="policy-body" [innerHTML]="policy.content"></div>
+          </div>
+        }
+      </div>
+    </div>
   }
 
   @if (loading) {
@@ -31,31 +44,8 @@
   @if (!loading && order) {
     <div class="layout-grid">
       <main class="form-card">
-        <h2>{{ isPreReceipt ? 'Cancellation Request Form' : 'Return Request Form' }}</h2>
 
-        <section class="field">
-          <fieldset>
-            <legend>Request Type</legend>
-            <div class="radio-group">
-              <label
-                ><input type="radio" formControlName="requestType" value="Full Refund" /> Full
-                Refund</label
-              >
-              @if (false) {
-                <label
-                  ><input type="radio" formControlName="requestType" value="Partial Refund" />
-                  Partial Refund</label
-                >
-              }
-              @if (false) {
-                <label
-                  ><input type="radio" formControlName="requestType" value="Item Change" /> Item
-                  Change</label
-                >
-              }
-            </div>
-          </fieldset>
-        </section>
+
 
         <section class="field">
           <p class="field-label">
@@ -236,7 +226,7 @@
           }}"
         />
         @if (!isPreReceipt) {
-          <p class="disclaimer">By submitting, you agree to our return policy.</p>
+          <p class="disclaimer">By submitting, you agree to our <span class="policy-link">return policy</span>.</p>
         }
       </aside>
     </div>

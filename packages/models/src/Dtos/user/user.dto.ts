@@ -33,5 +33,6 @@ export interface User {
     warehouseAccess?: string[]
     customerProfile: CustomerProfile | null
     customerSocials: CustomerSocial[] | null
+    ordersCount?: number | null
     accessContext?: AccessContext | null
 }

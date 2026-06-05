@@ -82,8 +82,10 @@
             </div>
 
             <div class="card-info">
-              <span class="info-item">{{ customer.id }}</span>
               <span class="info-item">{{ customer.email }}</span>
+              @if (customer.contactNo) {
+                <span class="info-item">{{ customer.contactNo }}</span>
+              }
             </div>
 
             <div class="card-meta">

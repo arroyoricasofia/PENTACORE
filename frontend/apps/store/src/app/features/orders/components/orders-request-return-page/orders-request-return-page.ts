@@ -78,7 +78,7 @@ export class OrdersRequestReturnPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Request Return');
+    this.titleService.setTitle('Request Refund');
     this.initForm();
 
     this.route.paramMap.subscribe(params => {
@@ -111,7 +111,7 @@ export class OrdersRequestReturnPage implements OnInit {
 
         // Dynamically set title based on status
         const isPreReceipt = order.status !== 'delivered' && order.status !== 'completed';
-        this.titleService.setTitle(isPreReceipt ? 'Cancel Order' : 'Request Return');
+        this.titleService.setTitle(isPreReceipt ? 'Cancel Order' : 'Request Refund');
 
         this.loading = false;
         this.cdr.markForCheck();
@@ -131,6 +131,22 @@ export class OrdersRequestReturnPage implements OnInit {
 
   get currentType(): string {
     return this.returnForm.get('requestType')?.value;
+  }
+
+  get returnPolicies(): { name: string; content: string }[] {
+    if (!this.order || !this.order.items) return [];
+    const policiesMap = new Map<number, { name: string; content: string }>();
+    for (const item of this.order.items) {
+      const product = item.variation?.product;
+      const policy = product?.returnPolicy;
+      if (policy && policy.id && policy.content) {
+        policiesMap.set(policy.id, {
+          name: policy.name,
+          content: policy.content,
+        });
+      }
+    }
+    return Array.from(policiesMap.values());
   }
 
   get refundAmount(): number {
@@ -252,7 +268,7 @@ export class OrdersRequestReturnPage implements OnInit {
     };
 
     this.confirmationService.confirm({
-      header: 'Submit Return Request',
+      header: 'Submit Refund Request',
       message: 'Submit this refund request for review? You can track its status after submission.',
       icon: 'pi pi-send',
       acceptLabel: 'Submit Request',
@@ -264,14 +280,14 @@ export class OrdersRequestReturnPage implements OnInit {
             this.messageService.add({
               severity: 'success',
               summary: 'Success',
-              detail: 'Return request submitted successfully',
+              detail: 'Refund request submitted successfully',
             });
             setTimeout(() => {
               void this.router.navigate(['/account/returns']);
             }, 1500);
           },
           error: err => {
-            console.error('Failed to submit return request', err);
+            console.error('Failed to submit refund request', err);
             this.messageService.add({
               severity: 'error',
               summary: 'Error',

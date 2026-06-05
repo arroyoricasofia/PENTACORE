@@ -1,4 +1,5 @@
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
+import encryption from '@adonisjs/core/services/encryption'
 import { compose } from '@adonisjs/core/helpers'
 import hash from '@adonisjs/core/services/hash'
 import {
@@ -78,7 +79,18 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column.dateTime({ serializeAs: 'lastLoginAt' })
   declare lastLoginAt: DateTime | null
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare twoFactorSecret: string | null
 
   @column()
@@ -90,6 +102,11 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @computed()
   get isTwoFactorEnabled() {
     return this.twoFactorConfirmedAt !== null
+  }
+
+  @computed()
+  get ordersCount(): number {
+    return Number(this.$extras.ordersCount ?? 0)
   }
 
   @column.dateTime({ autoCreate: true, serializeAs: 'createdAt' })

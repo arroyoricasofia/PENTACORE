@@ -76,6 +76,7 @@ export class CustomersPage implements OnInit {
       name: `${c.firstName} ${c.lastName}`,
       type: c.userType === UserType.CUSTOMER ? 'Registered' : 'Guest',
       email: c.email,
+      contactNo: c.contactNo,
       lastOnline: c.lastLoginAt ? this.datePipe.transform(c.lastLoginAt, 'MMMM d, y') : 'Never',
       orders: c.ordersCount ?? 0,
     }));

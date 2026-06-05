@@ -4,6 +4,7 @@ import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Address from '#models/address'
 import PurchaseOrder from '#models/purchase_order'
 import { randomUUID } from 'node:crypto'
+import encryption from '@adonisjs/core/services/encryption'
 
 export default class Supplier extends BaseModel {
   static selfAssignPrimaryKey = true
@@ -14,10 +15,32 @@ export default class Supplier extends BaseModel {
   @column()
   declare name: string
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare email: string | null
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare phoneNumber: string | null
 
   @column()

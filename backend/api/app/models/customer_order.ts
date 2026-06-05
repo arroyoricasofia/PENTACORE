@@ -3,6 +3,7 @@ import Variation from '#models/variation'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import ReleaseForm from '#models/release_form'
 import { belongsTo, column, computed, hasMany, manyToMany, beforeCreate } from '@adonisjs/lucid/orm'
+import encryption from '@adonisjs/core/services/encryption'
 import CustomerOrderItem from '#models/customer_order_item'
 import CustomerCoupon from '#models/customer_coupon'
 import Warehouse from '#models/warehouse'
@@ -27,11 +28,91 @@ export default class CustomerOrder extends CustomerOrderSchema {
   @column({ serializeAs: 'channelCode' })
   declare channelCode: string | null
 
-  @column({ serializeAs: 'xenditId' })
+  @column({
+    serializeAs: 'xenditId',
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare xenditId: string | null
 
-  @column({ serializeAs: 'paymentUrl' })
+  @column({
+    serializeAs: 'paymentUrl',
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare paymentUrl: string | null
+
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
+  declare customerEmail: string | null
+
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
+  declare customerPhone: string | null
+
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
+  declare shippingAddress: string | null
+
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
+  declare billingAddress: string | null
 
   @column({ serializeAs: 'isDirectCheckout' })
   declare isDirectCheckout: boolean

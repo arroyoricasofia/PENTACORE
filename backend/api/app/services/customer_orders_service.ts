@@ -777,6 +777,7 @@ export class CustomerOrdersService {
               productQuery.preload('images')
               productQuery.preload('thumbnail')
               productQuery.preload('category')
+              productQuery.preload('returnPolicy')
             })
           })
         })

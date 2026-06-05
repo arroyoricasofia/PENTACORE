@@ -6,6 +6,7 @@ import User from '#models/user'
 import Supplier from '#models/supplier'
 import Warehouse from '#models/warehouse'
 import { randomUUID } from 'node:crypto'
+import encryption from '@adonisjs/core/services/encryption'
 
 export default class Address extends BaseModel {
   static selfAssignPrimaryKey = true
@@ -18,31 +19,97 @@ export default class Address extends BaseModel {
   @column()
   declare userId: string
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare addressLine: string
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare cityMunicipality: string
 
   @column()
   declare cityMunicipalityCode: string | null
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare province: string | null
 
   @column()
   declare provinceCode: string | null
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare barangay: string
 
   @column()
   declare barangayCode: string | null
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare street: string
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare postalCode: string
 
   @column.dateTime({ autoCreate: true, serializeAs: null })

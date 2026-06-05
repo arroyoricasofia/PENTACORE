@@ -10,8 +10,6 @@
 **/.pnpm-store
 
 # Build outputs (Angular, Adonis, TSC)
-**/dist
-**/build
 **/.angular
 **/coverage
 **/tsconfig.lib.tsbuildinfo

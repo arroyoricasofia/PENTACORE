@@ -1,4 +1,5 @@
 import { BaseModel, beforeCreate, belongsTo, column } from '@adonisjs/lucid/orm'
+import encryption from '@adonisjs/core/services/encryption'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { PROVIDER } from '@pentacore/models'
 import { DateTime } from 'luxon'
@@ -29,10 +30,32 @@ export default class OAuthProvider extends BaseModel {
   @column()
   declare avatarUrl: string | null
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare accessToken: string
 
-  @column()
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        const decrypted = encryption.decrypt<string>(value)
+        return decrypted === null ? value : decrypted
+      } catch {
+        return value
+      }
+    },
+  })
   declare refreshToken: string | null
 
   @column.dateTime()
