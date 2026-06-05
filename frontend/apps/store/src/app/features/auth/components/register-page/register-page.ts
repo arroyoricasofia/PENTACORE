@@ -212,6 +212,26 @@ export class RegisterPage implements OnInit {
     return 'transparent';
   }
 
+  get hasMinLength(): boolean {
+    return (this.passwordControl.value || '').length >= 8;
+  }
+
+  get hasUppercase(): boolean {
+    return /[A-Z]/.test(this.passwordControl.value || '');
+  }
+
+  get hasLowercase(): boolean {
+    return /[a-z]/.test(this.passwordControl.value || '');
+  }
+
+  get hasNumber(): boolean {
+    return /[0-9]/.test(this.passwordControl.value || '');
+  }
+
+  get hasSpecialChar(): boolean {
+    return /[@$!%*?&]/.test(this.passwordControl.value || '');
+  }
+
   onRegister(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {

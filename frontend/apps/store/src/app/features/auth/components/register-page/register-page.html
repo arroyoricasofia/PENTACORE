@@ -162,6 +162,29 @@
                       {{ passwordStrengthLabel }} Password
                     </div>
                   </div>
+
+                  <ul class="password-checklist">
+                    <li [class.met]="hasMinLength">
+                      <i class="pi" [ngClass]="hasMinLength ? 'pi-check-circle' : 'pi-circle'"></i>
+                      <span>At least 8 characters</span>
+                    </li>
+                    <li [class.met]="hasUppercase">
+                      <i class="pi" [ngClass]="hasUppercase ? 'pi-check-circle' : 'pi-circle'"></i>
+                      <span>One uppercase letter (A-Z)</span>
+                    </li>
+                    <li [class.met]="hasLowercase">
+                      <i class="pi" [ngClass]="hasLowercase ? 'pi-check-circle' : 'pi-circle'"></i>
+                      <span>One lowercase letter (a-z)</span>
+                    </li>
+                    <li [class.met]="hasNumber">
+                      <i class="pi" [ngClass]="hasNumber ? 'pi-check-circle' : 'pi-circle'"></i>
+                      <span>One numeric digit (0-9)</span>
+                    </li>
+                    <li [class.met]="hasSpecialChar">
+                      <i class="pi" [ngClass]="hasSpecialChar ? 'pi-check-circle' : 'pi-circle'"></i>
+                      <span>One special character (e.g., @$!%*?&)</span>
+                    </li>
+                  </ul>
                 }
                 @if (passwordControl.touched && passwordControl.hasError('required')) {
                   <p-message

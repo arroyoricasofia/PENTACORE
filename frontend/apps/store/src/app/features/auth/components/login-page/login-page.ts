@@ -94,7 +94,7 @@ export class LoginPage implements OnInit {
         this.messageService.add({
           severity: 'success',
           summary: 'Login Successful',
-          detail: 'Welcome back to PentaCore.',
+          detail: 'Welcome back to Pentacore.',
         });
         void this.router.navigate(['/']);
       },
