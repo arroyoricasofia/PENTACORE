@@ -24,6 +24,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { CheckboxModule } from 'primeng/checkbox';
 
 import { CartStore } from '../../../cart/store/cart.store';
 import { CheckoutStore } from '../../store/checkout.store';
@@ -136,6 +137,7 @@ export interface PaymentMethodProp {
     PaymentMethodSelect,
     CouponSelect,
     OrderStatusDialogue,
+    CheckboxModule,
   ],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',

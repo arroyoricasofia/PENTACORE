@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { AuthApiService } from '../../services/auth-api';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -11,7 +12,7 @@ import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-reset-password-page',
-  imports: [RouterModule, ButtonModule, PasswordModule, Message, ProgressSpinner, FormsModule],
+  imports: [CommonModule, RouterModule, ButtonModule, PasswordModule, Message, ProgressSpinner, FormsModule],
   templateUrl: './reset-password-page.html',
   styleUrl: './reset-password-page.scss',
 })
@@ -99,6 +100,26 @@ export class ResetPasswordPage implements OnInit {
     if (label === 'Medium') return 'var(--p-orange-500)';
     if (label === 'Strong') return 'var(--p-green-500)';
     return 'transparent';
+  }
+
+  get hasMinLength(): boolean {
+    return (this.newPassword || '').length >= 8;
+  }
+
+  get hasUppercase(): boolean {
+    return /[A-Z]/.test(this.newPassword || '');
+  }
+
+  get hasLowercase(): boolean {
+    return /[a-z]/.test(this.newPassword || '');
+  }
+
+  get hasNumber(): boolean {
+    return /[0-9]/.test(this.newPassword || '');
+  }
+
+  get hasSpecialChar(): boolean {
+    return /[@$!%*?&]/.test(this.newPassword || '');
   }
 
   passwordPatternValid(): boolean {

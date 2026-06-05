@@ -64,10 +64,12 @@
                   optionLabel="label"
                   optionValue="value"
                   dataKey="id"
-                  placeholder="Select a saved address"
+                  [placeholder]="addressOptions().length === 0 ? 'No saved addresses. Please add a new address.' : 'Select a saved address'"
                   [filter]="true"
                   filterBy="label"
                   class="w-full"
+                  styleClass="w-full"
+                  [disabled]="addressOptions().length === 0"
                   appendTo="body"
                   scrollHeight="220px"
                 />
@@ -75,7 +77,8 @@
                   <p-button
                     [text]="true"
                     size="small"
-                    class="p-0 mt-2"
+                    styleClass="p-0 mt-2 font-semibold text-primary"
+                    icon="pi pi-check-circle"
                     label="Set selected as default"
                     [loading]="checkoutStore.isSettingDefaultAddress()"
                     [disabled]="checkoutStore.isSettingDefaultAddress()"
@@ -89,7 +92,7 @@
                   severity="primary"
                   icon="pi pi-plus"
                   (click)="openNewAddressForm()"
-                  class="w-full mb-4"
+                  styleClass="w-full mb-4"
                   label="Add New Address"
                 />
               }
@@ -181,12 +184,12 @@
                   </div>
 
                   <div class="set-default-row">
-                    <input
-                      id="new-address-default"
-                      type="checkbox"
+                    <p-checkbox
+                      inputId="new-address-default"
+                      [binary]="true"
                       [ngModel]="setNewAddressAsDefault()"
                       (ngModelChange)="setNewAddressAsDefault.set(!!$event)"
-                    />
+                    ></p-checkbox>
                     <label for="new-address-default">Set this as my default shipping address</label>
                   </div>
 
@@ -195,14 +198,14 @@
                       [outlined]="true"
                       severity="secondary"
                       (click)="closeNewAddressForm()"
-                      class="flex-1"
+                      styleClass="w-full"
                       label="Cancel"
                     />
                     <p-button
                       [disabled]="!canSaveAddress || checkoutStore.isSavingAddress()"
                       [loading]="checkoutStore.isSavingAddress()"
                       (click)="saveNewAddress()"
-                      class="flex-1"
+                      styleClass="w-full"
                       label="Save Address"
                     />
                   </div>

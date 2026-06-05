@@ -28,11 +28,53 @@ export default class CustomerPaymentMethodsService {
   constructor(protected payments: PaymentsService) {}
 
   async index(userId: string) {
-    return CustomerPaymentMethod.query()
+    const localMethods = await CustomerPaymentMethod.query()
       .where('userId', userId)
       .whereIn('status', ['ACTIVE', 'PENDING', 'REQUIRES_ACTION'])
       .orderBy('isDefault', 'desc')
       .orderBy('createdAt', 'desc')
+
+    const pendingMethods = localMethods.filter(
+      (m) => m.status === 'PENDING' || m.status === 'REQUIRES_ACTION'
+    )
+
+    if (pendingMethods.length > 0) {
+      await Promise.allSettled(
+        pendingMethods.map(async (method) => {
+          try {
+            const result = await xenditClient.PaymentMethod.getPaymentMethodByID({
+              paymentMethodId: method.xenditPaymentMethodId,
+            })
+
+            const status = result.status ?? 'PENDING'
+            if (status !== method.status) {
+              method.merge(
+                this.toLocalAttributes(userId, method.xenditCustomerId, result, method.channelCode)
+              )
+              await method.save()
+
+              if (method.status === 'ACTIVE') {
+                await this.ensureDefault(method)
+              }
+            }
+          } catch (err) {
+            paymentLogger.error(
+              { err, paymentMethodId: method.xenditPaymentMethodId },
+              'Failed to sync payment method status from Xendit'
+            )
+          }
+        })
+      )
+
+      // Re-query to get the latest updated statuses
+      return CustomerPaymentMethod.query()
+        .where('userId', userId)
+        .whereIn('status', ['ACTIVE', 'PENDING', 'REQUIRES_ACTION'])
+        .orderBy('isDefault', 'desc')
+        .orderBy('createdAt', 'desc')
+    }
+
+    return localMethods
   }
 
   async create(user: User, request: CreateCustomerPaymentMethodRequest) {
@@ -175,9 +217,9 @@ export default class CustomerPaymentMethodsService {
   ) {
     const frontendUrl = (env.get('FRONTEND_URL') || 'http://localhost:4200').replace(/\/$/, '')
     const returnUrls = {
-      successReturnUrl: `${frontendUrl}/account/payment-methods?status=success`,
-      failureReturnUrl: `${frontendUrl}/account/payment-methods?status=failure`,
-      cancelReturnUrl: `${frontendUrl}/account/payment-methods?status=cancel`,
+      successReturnUrl: `${frontendUrl}/account/payment?status=success`,
+      failureReturnUrl: `${frontendUrl}/account/payment?status=failure`,
+      cancelReturnUrl: `${frontendUrl}/account/payment?status=cancel`,
     }
 
     const base = {
