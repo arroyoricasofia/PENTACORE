@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on:  ubuntu-latest
@@ -22,7 +26,10 @@ jobs:
 
       - name: Deploy
         run: |
-          ssh -i ~/.ssh/deploy_key ${{ secrets.DO_USER }}@${{ secrets.DO_HOST }} << 'EOF'
+          ssh -i ~/.ssh/deploy_key \
+              -o ServerAliveInterval=60 \
+              -o ServerAliveCountMax=10 \
+              ${{ secrets.DO_USER }}@${{ secrets.DO_HOST }} << 'EOF'
             cd /opt/pentacore
 
             git pull origin main
