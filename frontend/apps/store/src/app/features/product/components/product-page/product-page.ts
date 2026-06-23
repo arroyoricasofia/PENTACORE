@@ -141,7 +141,7 @@ export class ProductPage implements OnInit {
               productId: product.id,
               variationId: variation.id,
               name: product.name,
-              image: getImageUrl(product.images?.[0]),
+              image: product.images?.[0] || '',
               price: variation.price ?? 0,
               qty: quantity,
               specs:

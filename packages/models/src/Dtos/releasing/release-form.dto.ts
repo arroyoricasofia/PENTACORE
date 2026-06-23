@@ -1,10 +1,12 @@
 import type { User } from '../user/user.dto.js'
 import type { CustomerOrder } from './customer-order.dto.js'
 import type { ReleaseItem } from './release-item.dto.js'
+import type { FileDto } from '../shared/file.dto.js'
 
 export interface ReleaseForm {
     id: string
     orderId: string | null
+    status: string
     releaseNumber: number
     releaseName: string
     warehouseId: string | null
@@ -12,10 +14,10 @@ export interface ReleaseForm {
     checkedBy: string | null
     notes: string | null
     createdAt: string
-    updatedAt: string
-    images: string[] | null
+    images: FileDto[] | null
     customerOrder: CustomerOrder | null
     releaser: User | null
     checker: User | null
     items: ReleaseItem[] | null
 }
+

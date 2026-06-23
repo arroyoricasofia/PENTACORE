@@ -338,10 +338,11 @@ export class ProductDetailsPage implements OnInit {
   getVariantImageUrl(variant: Variation): string {
     const fallback = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG';
     if (variant.image?.imageUrl) return variant.image.imageUrl;
+    if (variant.image?.url) return variant.image.url;
     if (variant.imageId == null) return fallback;
     const product = this.store.productInfo();
     const found = (product?.images ?? []).find(img => img.id === variant.imageId);
-    return found?.imageUrl ?? fallback;
+    return found?.imageUrl ?? found?.url ?? fallback;
   }
 
   formatPrice(price: number | null | undefined): string {

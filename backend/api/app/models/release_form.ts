@@ -1,12 +1,13 @@
 import { ReleaseFormSchema } from '#database/schema'
-import { belongsTo, hasMany, beforeCreate, column } from '@adonisjs/lucid/orm'
+import { belongsTo, hasMany, beforeCreate, column, computed } from '@adonisjs/lucid/orm'
 import CustomerOrder from '#models/customer_order'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Warehouse from '#models/warehouse'
 import ReleaseItem from '#models/release_item'
 import User from '#models/user'
+import File from '#models/file'
 import { randomUUID } from 'node:crypto'
-import { CustomerOrderReleaseStatus } from '@pentacore/models'
+import { CustomerOrderReleaseStatus, FileType } from '@pentacore/models'
 
 export default class ReleaseForm extends ReleaseFormSchema {
   @column()
@@ -17,9 +18,6 @@ export default class ReleaseForm extends ReleaseFormSchema {
 
   @column()
   declare releaseName: string
-
-  @column()
-  declare pdfPath: string | null
 
   @beforeCreate()
   static assignUuid(releaseForm: ReleaseForm) {
@@ -46,11 +44,25 @@ export default class ReleaseForm extends ReleaseFormSchema {
   })
   declare checker: BelongsTo<typeof User>
 
-  @column({
-    prepare: (value) => (value ? JSON.stringify(value) : null),
-    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
+  @hasMany(() => File, {
+    foreignKey: 'resourceId',
+    onQuery: (query) =>
+      query
+        .where('resourceType', 'release_form')
+        .where('fileType', FileType.IMAGE)
+        .orderBy('createdAt', 'asc'),
   })
-  declare images: any | null
+  declare imagesRelation: HasMany<typeof File>
+
+  @computed()
+  get images(): any[] {
+    if (!this.imagesRelation) return []
+    return this.imagesRelation.map((file) => ({
+      id: file.id,
+      imageUrl: file.url,
+      order: file.sortOrder ?? 0,
+    }))
+  }
 
   @hasMany(() => ReleaseItem)
   declare items: HasMany<typeof ReleaseItem>

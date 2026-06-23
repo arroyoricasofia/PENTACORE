@@ -10,7 +10,7 @@ import {
 } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Category from '#models/category'
-import ProductImage from '#models/product_image'
+import File from '#models/file'
 import Variation from '#models/variation'
 import SubCategory from '#models/sub_category'
 import ReturnPolicy from '#models/return_policy'
@@ -49,7 +49,7 @@ export default class Product extends BaseModel {
   declare increment: number | null
 
   @column()
-  declare thumbnailImageId: number | null
+  declare thumbnailFileId: string | null
 
   @column()
   declare returnPolicyId: number | null
@@ -114,15 +114,29 @@ export default class Product extends BaseModel {
   @belongsTo(() => Variation, { foreignKey: 'associatedVariationId' })
   declare associatedVariation: BelongsTo<typeof Variation>
 
-  @belongsTo(() => ProductImage, { foreignKey: 'thumbnailImageId' })
-  declare thumbnail: BelongsTo<typeof ProductImage>
+  @belongsTo(() => File, { foreignKey: 'thumbnailFileId' })
+  declare thumbnail: BelongsTo<typeof File>
 
   @belongsTo(() => ReturnPolicy)
   declare returnPolicy: BelongsTo<typeof ReturnPolicy>
 
-  @hasMany(() => ProductImage)
-  declare images: HasMany<typeof ProductImage>
-
   @hasMany(() => Variation)
   declare variations: HasMany<typeof Variation>
+
+  @hasMany(() => File, {
+    foreignKey: 'resourceId',
+    onQuery: (query) => query.where('resourceType', 'product').orderBy('sortOrder', 'asc'),
+  })
+  declare imagesRelation: HasMany<typeof File>
+
+  @computed()
+  get images(): any[] {
+    if (!this.imagesRelation) return []
+    return this.imagesRelation.map((file) => ({
+      id: file.id,
+      imageUrl: file.url,
+      order: file.sortOrder ?? 0,
+      productId: this.id,
+    }))
+  }
 }

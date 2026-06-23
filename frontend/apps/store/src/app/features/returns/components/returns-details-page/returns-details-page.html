@@ -79,8 +79,8 @@
       <div class="section-card">
         <h3 class="section-subheading">Evidence Images</h3>
         <div class="images-grid">
-          @for (img of req.images; track img) {
-            <img [src]="getImageUrl(img)" class="refund-image" alt="Refund image" />
+          @for (img of req.images; track img.id) {
+            <img [src]="getImageUrl(img.imageUrl)" class="refund-image" alt="Refund image" />
           }
         </div>
       </div>

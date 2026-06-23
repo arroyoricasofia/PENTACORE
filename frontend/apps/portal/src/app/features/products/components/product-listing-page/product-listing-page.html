@@ -30,7 +30,7 @@
               [attr.aria-label]="'View image ' + (idx + 1)"
               onerror="this.src = 'https://placehold.co/60x60/e5e7eb/9ca3af?text=IMG'"
             />
-            @if (img.id === product.thumbnailImageId) {
+            @if (img.id === product.thumbnailFileId) {
               <div
                 class="p-1"
                 style="
@@ -106,7 +106,7 @@
         @if (
           product.images &&
           product.images.length > 0 &&
-          product.images[selectedImageIndex].id !== product.thumbnailImageId
+          product.images[selectedImageIndex].id !== product.thumbnailFileId
         ) {
           <div style="position: absolute; top: 12px; right: 12px; display: flex; gap: 0.5rem">
             @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {

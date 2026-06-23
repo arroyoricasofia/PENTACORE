@@ -1,6 +1,35 @@
 // chat-page.scss
 $md: 768px;
 
+:host {
+  display: block;
+  height: 100%;
+}
+
+::ng-deep .main-content:has(app-chat-page) {
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 55px) !important;
+
+  @media (max-width: $md) {
+    height: calc(100vh - 60px) !important;
+  }
+
+  .content-inner {
+    height: 100% !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 // ── Page Header ──────────────────────────────────────────────
 .pageHeader {
   padding: 1rem 1.5rem;
@@ -21,7 +50,9 @@ $md: 768px;
 // ── Wrapper ──────────────────────────────────────────────────
 .chat-wrapper {
   display: flex;
-  height: calc(100vh - 8rem);
+  flex: 1;
+  height: auto;
+  min-height: 0;
   gap: 0;
   margin: 0 1.5rem 1.5rem;
   border: 1px solid var(--p-grey-100);
@@ -31,7 +62,7 @@ $md: 768px;
 
   @media (max-width: $md) {
     flex-direction: column;
-    height: calc(100vh - 6rem);
+    height: auto;
     margin: 0;
     border: none;
     border-radius: 0;

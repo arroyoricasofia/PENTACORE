@@ -3,8 +3,8 @@ import { ProductType } from '../../enums/product_type.js'
 import type { SubCategory } from '../sub-category/sub-category.dto.js'
 import type { Category } from '../category/category.dto.js'
 import type { Variation } from '../variation/variation.dto.js'
-import type { ProductImage } from '../product-image/product-image.dto.js'
 import type { ReturnPolicy } from '../return-policy/return-policy.dto.js'
+import type { FileDto } from '../shared/file.dto.js'
 
 export interface Product {
     id: number
@@ -16,7 +16,7 @@ export interface Product {
     description: string | null
     measurement: Measurement | null
     associatedVariationId: number | null
-    thumbnailImageId: number | null
+    thumbnailFileId: string | null
     returnPolicyId: number | null
     increment: number | null
     defaultVariationId: number | null
@@ -31,6 +31,6 @@ export interface Product {
     defaultVariation: Variation | null
     associatedVariation: Variation | null
     variations: Variation[] | null
-    images: ProductImage[] | null
-    thumbnail: ProductImage | null
-}
+    images: FileDto[] | null
+    thumbnail: FileDto | null
+}

@@ -248,10 +248,10 @@
                 @if (isHistoryImagesExpanded(history.id)) {
                   <div class="historyPhotosSection">
                     <div class="historyPhotosGrid">
-                      @for (imgUrl of history.images; track imgUrl) {
+                      @for (img of history.images; track img.id) {
                         <div class="historyPhotoWrapper">
                           <p-image
-                            [src]="getImageUrl(imgUrl)"
+                            [src]="getImageUrl(img.imageUrl)"
                             alt="Release Photo"
                             [preview]="true"
                             width="70"

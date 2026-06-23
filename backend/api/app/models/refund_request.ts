@@ -6,14 +6,9 @@ import RefundRequestItem from '#models/refund_request_item'
 import User from '#models/user'
 import Warehouse from '#models/warehouse'
 import InventoryOrder from '#models/inventory_order'
+import File from '#models/file'
 
 export default class RefundRequest extends RefundRequestSchema {
-  @column({
-    prepare: (value) => (value ? JSON.stringify(value) : null),
-    consume: (value) => (typeof value === 'string' ? JSON.parse(value) : value),
-  })
-  declare images: string[] | null
-
   @belongsTo(() => CustomerOrder, {
     foreignKey: 'orderId',
   })
@@ -59,4 +54,10 @@ export default class RefundRequest extends RefundRequestSchema {
     foreignKey: 'returnOrderId',
   })
   declare returnOrder: BelongsTo<typeof InventoryOrder>
+
+  @hasMany(() => File, {
+    foreignKey: 'resourceId',
+    onQuery: (query) => query.where('resourceType', 'refund_request'),
+  })
+  declare imagesRelation: HasMany<typeof File>
 }

@@ -6,15 +6,17 @@ import {
   CreateCustomerOrderReleaseRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
-import { WarehouseReleaseQueueDto } from '@pentacore/models'
-import { randomUUID } from 'node:crypto'
-import drive from '@adonisjs/drive/services/main'
+import { WarehouseReleaseQueueDto, FileResourceType, FileType } from '@pentacore/models'
 import UnifiedPolicy from '#policies/unified_policy'
 import { PermissionAction } from '@pentacore/models'
+import { FilesService } from '#services/files_service'
 
 @inject()
 export default class CustomerOrderReleasesController {
-  constructor(protected customerOrderReleases: CustomerOrderReleasesService) {}
+  constructor(
+    protected customerOrderReleases: CustomerOrderReleasesService,
+    protected filesService: FilesService
+  ) {}
   async index({ logger, request, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_READ)
     logger.trace('Getting release forms', request.qs())
@@ -136,18 +138,22 @@ export default class CustomerOrderReleasesController {
       extnames: ['jpg', 'jpeg', 'png', 'webp'],
     })
 
-    const imageUrls: string[] = []
+    const imageFileIds: string[] = []
     for (const file of imageFiles) {
       if (file.isValid) {
-        const fileName = `releases/${validateRequest.data.customerOrderId}/${randomUUID()}.${file.extname}`
-        await file.moveToDisk(fileName, 'fs')
-        const fileUrl = await drive.use('fs').getUrl(fileName)
-        imageUrls.push(fileUrl)
+        const uploadedFile = await this.filesService.uploadMultipart(file, {
+          resourceType: FileResourceType.RELEASE_FORM,
+          resourceId: null,
+          fileType: FileType.IMAGE,
+          uploadedBy: user.id,
+          folder: 'release-forms',
+        })
+        imageFileIds.push(uploadedFile.id)
       }
     }
 
     const releaseForm = await this.customerOrderReleases.createReleaseForm(
-      { ...validateRequest.data, images: imageUrls },
+      { ...validateRequest.data, imageFileIds },
       user.id
     )
     return response.created(releaseForm)

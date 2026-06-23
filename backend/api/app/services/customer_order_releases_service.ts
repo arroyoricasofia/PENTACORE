@@ -10,6 +10,8 @@ import {
   SupplyType,
   StockMovementTransaction,
   StockMovementReference,
+  FileResourceType,
+  FileType,
   type WarehouseReleaseQueueDto,
 } from '@pentacore/models'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
@@ -30,13 +32,15 @@ import { buffer as streamToBuffer } from 'node:stream/consumers'
 import AuditService from '#services/audit_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
+import { FilesService } from '#services/files_service'
 
 @inject()
 export class CustomerOrderReleasesService {
   constructor(
     protected notifications: NotificationsService,
     protected audit: AuditService,
-    protected stocks: StocksService
+    protected stocks: StocksService,
+    protected filesService: FilesService
   ) {}
 
   private isPdfBuffer(value: Buffer): boolean {
@@ -260,7 +264,6 @@ export class CustomerOrderReleasesService {
       releaseForm.releaseName = releaseName
       releaseForm.releasedBy = userId
       releaseForm.checkedBy = request.checkedBy
-      releaseForm.images = request.images ?? null
       releaseForm.useTransaction(trx)
 
       await releaseForm.save()
@@ -443,6 +446,12 @@ export class CustomerOrderReleasesService {
         })
       }
 
+      await trx.commit()
+
+      if (request.imageFileIds && request.imageFileIds.length > 0) {
+        await this.filesService.associateFiles(request.imageFileIds, releaseForm.id, userId)
+      }
+
       return releaseForm
     })
 
@@ -492,6 +501,7 @@ export class CustomerOrderReleasesService {
         releaseQuery
           .preload('releaser')
           .preload('checker')
+          .preload('imagesRelation')
           .preload('items', (itemQuery) => {
             itemQuery.preload('orderItem', (orderItemQuery) => {
               orderItemQuery.preload('variation', (variationQuery) => {
@@ -533,13 +543,18 @@ export class CustomerOrderReleasesService {
 
     const releaseName = releaseForm.releaseName || `release-form-${releaseId}`
 
-    // 1. Check if PDF already exists in storage
-    if (releaseForm.pdfPath) {
+    // 1. Check if PDF already exists in storage via FilesService
+    const existingPdf = await this.filesService.findForResource(
+      FileResourceType.RELEASE_FORM,
+      releaseId,
+      FileType.PDF
+    )
+    if (existingPdf) {
       try {
-        const exists = await drive.use('fs').exists(releaseForm.pdfPath)
+        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.key!)
         if (exists) {
           logger.info('Serving existing PDF from storage for release ID: %s', releaseId)
-          const pdfStream = await drive.use('fs').getStream(releaseForm.pdfPath)
+          const pdfStream = await drive.use(existingPdf.disk as any).getStream(existingPdf.key!)
           const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
 
           if (this.isPdfBuffer(pdfBuffer)) {
@@ -565,13 +580,14 @@ export class CustomerOrderReleasesService {
     logger.info('Generating new PDF for release ID: %s', releaseId)
     const pdfBuffer = await this.generateReleaseFormBuffer(releaseForm)
 
-    // 3. Save to storage for future requests
+    // 3. Save to storage for future requests via FilesService
     try {
       const fileName = `releases/pdfs/${releaseName}_${DateTime.now().toMillis()}.pdf`
-      await drive.use('fs').put(fileName, pdfBuffer)
-
-      releaseForm.pdfPath = fileName
-      await releaseForm.save()
+      await this.filesService.uploadBuffer(pdfBuffer, fileName, {
+        resourceType: FileResourceType.RELEASE_FORM,
+        resourceId: releaseId,
+        fileType: FileType.PDF,
+      })
       logger.info('Saved generated PDF to storage: %s', fileName)
     } catch (err) {
       logger.error('Failed to save generated PDF to storage for release ID: %s', releaseId, err)

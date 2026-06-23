@@ -10,12 +10,7 @@ export default class extends BaseSchema {
         .references('variations.id')
         .onDelete('CASCADE')
 
-      table
-        .integer('thumbnail_image_id')
-        .unsigned()
-        .nullable()
-        .references('product_images.id')
-        .onDelete('SET NULL')
+      table.uuid('thumbnail_file_id').nullable().references('files.id').onDelete('SET NULL')
 
       table
         .integer('default_variation_id')
@@ -25,7 +20,7 @@ export default class extends BaseSchema {
         .onDelete('SET NULL')
 
       table.index('associated_variation_id')
-      table.index('thumbnail_image_id')
+      table.index('thumbnail_file_id')
       table.index('default_variation_id')
     })
   }
@@ -33,6 +28,8 @@ export default class extends BaseSchema {
   async down() {
     this.schema.alterTable('products', (table) => {
       table.dropColumn('associated_variation_id')
+      table.dropColumn('thumbnail_file_id')
+      table.dropColumn('default_variation_id')
     })
   }
 }

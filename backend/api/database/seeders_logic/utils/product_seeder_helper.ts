@@ -4,10 +4,10 @@ import Category from '#models/category'
 import SubCategory from '#models/sub_category'
 import Attribute from '#models/attribute'
 import AttributeValue from '#models/attribute_value'
-import ProductImage from '#models/product_image'
+import File from '#models/file'
 import Warehouse from '#models/warehouse'
 import WarehouseStockBatch from '#models/warehouse_stock_batch'
-import { StockSourceType } from '@pentacore/models'
+import { StockSourceType, FileType, FileResourceType } from '@pentacore/models'
 import WarehouseStock from '#models/warehouse_stock'
 
 export class ProductSeederHelper {
@@ -54,21 +54,24 @@ export class ProductSeederHelper {
       )
 
       // 3. Handle Product Images
-      const imageByKey = new Map<string, ProductImage>()
+      const imageByKey = new Map<string, File>()
 
       const imageItems = Array.isArray(item.images) ? item.images : []
 
       if (imageItems.length > 0) {
         for (const [index, imageItem] of imageItems.entries()) {
-          const productImage = await ProductImage.updateOrCreate(
+          const productImage = await File.updateOrCreate(
             {
-              productId: product.id,
-              imageUrl: imageItem.imageUrl,
+              resourceType: FileResourceType.PRODUCT,
+              resourceId: String(product.id),
+              url: imageItem.imageUrl,
             },
             {
-              productId: product.id,
-              imageUrl: imageItem.imageUrl,
-              order: imageItem.order ?? index + 1,
+              resourceType: FileResourceType.PRODUCT,
+              resourceId: String(product.id),
+              url: imageItem.imageUrl,
+              fileType: FileType.IMAGE,
+              sortOrder: imageItem.order ?? index + 1,
             }
           )
 
@@ -78,24 +81,27 @@ export class ProductSeederHelper {
         const thumbnail = imageByKey.get(item.thumbnailImageKey) ?? imageByKey.values().next().value
 
         if (thumbnail) {
-          product.thumbnailImageId = thumbnail.id
+          product.thumbnailFileId = thumbnail.id
           await product.save()
         }
       } else {
-        const image = await ProductImage.updateOrCreate(
+        const image = await File.updateOrCreate(
           {
-            productId: product.id,
-            imageUrl: `https://placehold.co/600x400?text=${encodeURIComponent(item.name)}`,
+            resourceType: FileResourceType.PRODUCT,
+            resourceId: String(product.id),
+            url: `https://placehold.co/600x400?text=${encodeURIComponent(item.name)}`,
           },
           {
-            productId: product.id,
-            imageUrl: `https://placehold.co/600x400?text=${encodeURIComponent(item.name)}`,
-            order: 1,
+            resourceType: FileResourceType.PRODUCT,
+            resourceId: String(product.id),
+            url: `https://placehold.co/600x400?text=${encodeURIComponent(item.name)}`,
+            fileType: FileType.IMAGE,
+            sortOrder: 1,
           }
         )
 
         imageByKey.set('main', image)
-        product.thumbnailImageId = image.id
+        product.thumbnailFileId = image.id
         await product.save()
       }
 
@@ -113,7 +119,7 @@ export class ProductSeederHelper {
             buyingPrice: varItem.buyingPrice || 0,
             imageId: varItem.imageKey
               ? (imageByKey.get(varItem.imageKey)?.id ?? null)
-              : product.thumbnailImageId,
+              : product.thumbnailFileId,
             isAvailable: true,
           }
         )

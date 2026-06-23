@@ -12,7 +12,7 @@ import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relat
 import Product from '#models/product'
 import Adjustment from '#models/adjustment'
 import AttributeValue from '#models/attribute_value'
-import ProductImage from '#models/product_image'
+import File from '#models/file'
 import InventoryOrder from '#models/inventory_order'
 import PhysicalCountReport from '#models/physical_count_report'
 import StockMovement from '#models/stock_movement'
@@ -55,7 +55,7 @@ export default class Variation extends BaseModel {
   declare srp: number
 
   @column()
-  declare imageId: number | null
+  declare imageId: string | null
 
   @column()
   declare forReview: boolean
@@ -117,10 +117,10 @@ export default class Variation extends BaseModel {
   @belongsTo(() => Product)
   declare product: BelongsTo<typeof Product>
 
-  @belongsTo(() => ProductImage, {
+  @belongsTo(() => File, {
     foreignKey: 'imageId',
   })
-  declare image: BelongsTo<typeof ProductImage>
+  declare image: BelongsTo<typeof File>
 
   @manyToMany(() => Adjustment, {
     pivotTable: 'adjustment_items',

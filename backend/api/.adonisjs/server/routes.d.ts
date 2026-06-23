@@ -290,6 +290,8 @@ export type ScannedRoutes = {
     'sales.performance': { paramsTuple?: []; params?: {} }
     'sales.stockout_risk': { paramsTuple?: []; params?: {} }
     'sales.forecast': { paramsTuple?: []; params?: {} }
+    'health_checks.live': { paramsTuple?: []; params?: {} }
+    'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -391,6 +393,8 @@ export type ScannedRoutes = {
     'sales.time_series': { paramsTuple?: []; params?: {} }
     'sales.performance': { paramsTuple?: []; params?: {} }
     'sales.stockout_risk': { paramsTuple?: []; params?: {} }
+    'health_checks.live': { paramsTuple?: []; params?: {} }
+    'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -492,6 +496,8 @@ export type ScannedRoutes = {
     'sales.time_series': { paramsTuple?: []; params?: {} }
     'sales.performance': { paramsTuple?: []; params?: {} }
     'sales.stockout_risk': { paramsTuple?: []; params?: {} }
+    'health_checks.live': { paramsTuple?: []; params?: {} }
+    'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'subscribe': { paramsTuple?: []; params?: {} }

@@ -4,6 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import CustomerOrder from '#models/customer_order'
 import RefundRequest from '#models/refund_request'
+import { FilesService } from '#services/files_service'
 import RefundRequestItem from '#models/refund_request_item'
 import CustomerOrderItem from '#models/customer_order_item'
 import OrderStatusHistory from '#models/order_status_history'
@@ -51,7 +52,8 @@ export class RefundRequestsService {
     protected notifications: NotificationsService,
     protected wallets: WalletsService,
     protected audit: AuditService,
-    protected payments: PaymentsService
+    protected payments: PaymentsService,
+    protected filesService: FilesService
   ) {}
 
   private formatPayload(model: any) {
@@ -80,6 +82,7 @@ export class RefundRequestsService {
       reason: refund.reason,
       status: refund.status,
       notes: refund.notes ?? null,
+      images: refund.imagesRelation ? refund.imagesRelation.map((f: any) => f.url) : [],
       order: refund.order
         ? {
             ...refund.order,
@@ -161,14 +164,11 @@ export class RefundRequestsService {
       .preload('receiver')
       .preload('payoutConfirmedByUser')
       .preload('warehouse')
+      .preload('imagesRelation')
       .preload('items', (q) =>
         q.preload('orderItem', (oi) =>
           oi.preload('variation', (v) =>
-            v
-              .preload('image', (iq) => iq.select('id', 'imageUrl'))
-              .preload('product', (p) =>
-                p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
-              )
+            v.preload('image').preload('product', (p) => p.preload('thumbnail'))
           )
         )
       )
@@ -188,9 +188,7 @@ export class RefundRequestsService {
     const rescued = await query
       .whereIn('id', missingIds)
       .preload('variation', (v) =>
-        v
-          .preload('image', (iq) => iq.select('id', 'imageUrl'))
-          .preload('product', (p) => p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl')))
+        v.preload('image').preload('product', (p) => p.preload('thumbnail'))
       )
 
     const rescuedMap = new Map(rescued.map((oi) => [Number(oi.id), oi]))
@@ -210,14 +208,11 @@ export class RefundRequestsService {
       .preload('order', (q) => q.preload('statusHistory').preload('warehouse'))
       .preload('customer')
       .preload('reviewer')
+      .preload('imagesRelation')
       .preload('items', (q) =>
         q.preload('orderItem', (oi) =>
           oi.preload('variation', (v) =>
-            v
-              .preload('image', (iq) => iq.select('id', 'imageUrl'))
-              .preload('product', (p) =>
-                p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
-              )
+            v.preload('image').preload('product', (p) => p.preload('thumbnail'))
           )
         )
       )
@@ -333,14 +328,11 @@ export class RefundRequestsService {
       .preload('receiver')
       .preload('payoutConfirmedByUser')
       .preload('warehouse')
+      .preload('imagesRelation')
       .preload('items', (q) =>
         q.preload('orderItem', (oi) =>
           oi.preload('variation', (v) =>
-            v
-              .preload('image', (iq) => iq.select('id', 'imageUrl'))
-              .preload('product', (p) =>
-                p.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
-              )
+            v.preload('image').preload('product', (p) => p.preload('thumbnail'))
           )
         )
       )
@@ -436,7 +428,6 @@ export class RefundRequestsService {
           status: RefundRequestStatus.PENDING,
           reason: request.reason,
           totalRefund: '0',
-          images: request.images ?? null,
           notes: request.notes ?? null,
         },
         { client: trx }
@@ -506,6 +497,15 @@ export class RefundRequestsService {
       )
 
       await trx.commit()
+
+      if (request.imageFileIds && request.imageFileIds.length > 0) {
+        await this.filesService.associateFiles(
+          request.imageFileIds,
+          refundRequest.id.toString(),
+          targetCustomerId
+        )
+      }
+
       paymentLogger.info({ id: refundRequest.id }, 'Refund request created')
 
       await refundRequest.load('items', (q) =>

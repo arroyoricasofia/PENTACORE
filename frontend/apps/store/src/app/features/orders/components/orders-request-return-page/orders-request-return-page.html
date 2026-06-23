@@ -147,9 +147,9 @@
           <p>Images (up to 8)</p>
           <div class="evidence-upload-container">
             <div class="images-preview-grid">
-              @for (img of uploadedImages; track img; let idx = $index) {
+              @for (img of uploadedImages; track img.fileId; let idx = $index) {
                 <div class="preview-card">
-                  <img [src]="getImageUrl(img)" alt="preview" />
+                  <img [src]="getImageUrl(img.url)" alt="preview" />
                   <button
                     type="button"
                     class="btn-remove-img"

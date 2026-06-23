@@ -6,7 +6,7 @@ import { pipe, switchMap, tap, Observable } from 'rxjs';
 import { ProductApiService } from '../services/product-api';
 import { VariationApiService } from '../services/variation-api';
 import { ProductImageApiService } from '../services/product-image-api';
-import { Product, Variation } from '@pentacore/models';
+import { FileDto, Product, Variation } from '@pentacore/models';
 import {
   ProductUpdateBasicInfoRequest,
   ProductUpdateIncrementRequest,
@@ -209,17 +209,24 @@ export const ProductDetailStore = signalStore(
           tap(createdImage => {
             const current = store.productInfo();
             if (!current) return;
+            const mappedImage = {
+              id: createdImage.id,
+              imageUrl: createdImage.imageUrl ?? createdImage.url,
+              url: createdImage.url,
+              order: createdImage.order ?? 0,
+              productId: product.id,
+            };
             patchState(store, {
               productInfo: {
                 ...current,
-                images: [...(current.images ?? []), createdImage],
+                images: [...(current.images ?? []), mappedImage as unknown as FileDto],
               },
             });
           })
         );
       },
 
-      setDefaultImage(imageId: number): ReturnType<typeof imageApi.setDefault> {
+      setDefaultImage(imageId: string): ReturnType<typeof imageApi.setDefault> {
         const product = store.productInfo();
         if (!product) throw new Error('No product loaded');
 
@@ -230,14 +237,14 @@ export const ProductDetailStore = signalStore(
             patchState(store, {
               productInfo: {
                 ...current,
-                thumbnailImageId: imageId,
+                thumbnailFileId: imageId,
               },
             });
           })
         );
       },
 
-      deleteImage(imageId: number): Observable<void> {
+      deleteImage(imageId: string): Observable<void> {
         const product = store.productInfo();
         if (!product) throw new Error('No product loaded');
 
@@ -249,8 +256,8 @@ export const ProductDetailStore = signalStore(
             patchState(store, {
               productInfo: {
                 ...current,
-                thumbnailImageId:
-                  current.thumbnailImageId === imageId ? null : current.thumbnailImageId,
+                thumbnailFileId:
+                  current.thumbnailFileId === imageId ? null : current.thumbnailFileId,
                 images: current.images?.filter(img => img.id !== imageId) ?? [],
                 variations:
                   current.variations?.map(v =>
@@ -262,7 +269,7 @@ export const ProductDetailStore = signalStore(
         );
       },
 
-      setVariationImage(variationId: number, imageId: number): Observable<void> {
+      setVariationImage(variationId: number, imageId: string): Observable<void> {
         const product = store.productInfo();
         if (!product) throw new Error('No product loaded');
 

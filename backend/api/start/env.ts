@@ -62,7 +62,6 @@ export default await Env.create(new URL('../', import.meta.url), {
   | Variables for configuring the drive package
   |----------------------------------------------------------
   */
-  DRIVE_DISK: Env.schema.enum(['fs'] as const),
 
   APP_NAME: Env.schema.string(),
   APP_VERSION: Env.schema.string(),
@@ -91,4 +90,17 @@ export default await Env.create(new URL('../', import.meta.url), {
   ROOT_EMAIL: Env.schema.string(),
   ROOT_PASSWORD: Env.schema.string(),
   MODEL_API_URL: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Digital Ocean Spaces
+  |----------------------------------------------------------
+  */
+
+  DRIVE_DISK: Env.schema.enum(['spaces', 'fs'] as const),
+  SPACES_KEY: Env.schema.string(),
+  SPACES_SECRET: Env.schema.string(),
+  SPACES_REGION: Env.schema.string(),
+  SPACES_BUCKET: Env.schema.string(),
+  SPACES_ENDPOINT: Env.schema.string(),
 })

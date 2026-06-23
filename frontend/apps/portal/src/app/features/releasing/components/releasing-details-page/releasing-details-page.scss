@@ -672,6 +672,8 @@
   margin-bottom: 0.5rem;
 }
 .historyPhotosGrid {
+  display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
 }
 .historyPhotoWrapper {
