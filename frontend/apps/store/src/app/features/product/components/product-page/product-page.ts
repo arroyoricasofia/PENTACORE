@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, effect } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +17,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
+import { Meta, Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-product-page',
@@ -43,12 +44,43 @@ export class ProductPage implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private cartStore = inject(CartStore);
+  private titleService = inject(Title);
+  private metaService: Meta = inject(Meta);
   protected authService = inject(AuthService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   readonly getImageUrl = getImageUrl;
 
   selectedImage = '';
+
+  constructor() {
+    effect(() => {
+      const product = this.store.product();
+      if (product) {
+        this.titleService.setTitle(`${product.name} | PentaCore`);
+        this.metaService.updateTag({
+          name: 'description',
+          content: `${product.description || 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.'}`,
+        });
+        this.metaService.updateTag({ property: 'og:title', content: `${product.name} | PentaCore` });
+        this.metaService.updateTag({
+          property: 'og:description',
+          content: `${product.description || 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.'}`,
+        });
+      } else {
+        this.titleService.setTitle('Product | PentaCore');
+        this.metaService.updateTag({
+          name: 'description',
+          content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
+        });
+        this.metaService.updateTag({ property: 'og:title', content: 'Product | PentaCore' });
+        this.metaService.updateTag({
+          property: 'og:description',
+          content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
+        });
+      }
+    });
+  }
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('slug-and-id');

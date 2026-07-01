@@ -2,6 +2,7 @@ nav {
   position: sticky;
   top: 0;
   z-index: 100;
+  border-bottom: 2px solid var(--p-gray-100);
 
   .search-container {
     display: grid;

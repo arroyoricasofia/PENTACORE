@@ -10,6 +10,7 @@ import { Popover, PopoverModule } from 'primeng/popover';
 import { NotificationsStateService } from '../../../../features/notifications/services/notifications-state.service';
 import { NotificationsPopup } from '../../../../features/notifications/components/notifications-popup/notifications-popup';
 import { CartStore } from '@cart-store';
+import {AuthService} from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-registered-header',
@@ -30,6 +31,7 @@ export class RegisteredHeader {
   protected notifications = inject(NotificationsStateService);
   protected cartStore = inject(CartStore);
   readonly store = inject(ProductsStore);
+  protected authService = inject(AuthService);
   private router = inject(Router);
 
   @ViewChild('notifPopover') notifPopover!: Popover;

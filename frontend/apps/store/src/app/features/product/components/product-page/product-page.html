@@ -55,7 +55,8 @@
       <p class="error-message">{{ store.error() }}</p>
       <p-button label="Go Back" (click)="navigateToPreviousPage()" />
     </div>
-  } @else if (store.product(); as p) {
+  } @else if (store.product()) {
+    @let p = store.product()!;
     <div class="product-main-grid">
       <div class="image-section">
         <div class="thumbnail-column">
@@ -152,7 +153,7 @@
         @if (!authService.hasShoppingAccess()) {
           <div class="employee-warning">
             <i class="pi pi-exclamation-triangle"></i>
-            <span>Shopping features are disabled for employee accounts.</span>
+            <span>Shopping features are disabled for employees.</span>
           </div>
         }
 

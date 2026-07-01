@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Title } from '@angular/platform-browser';
+import {Meta, Title} from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { CarouselModule } from 'primeng/carousel';
@@ -45,6 +45,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 })
 export class HomePage implements OnInit {
   private titleService = inject(Title);
+  private metaService: Meta = inject(Meta);
   readonly store = inject(ProductsStore);
   readonly categoryApi = inject(ShopCategoryApi);
   private shopApi = inject(ShopApi);
@@ -73,8 +74,19 @@ export class HomePage implements OnInit {
   private router = inject(Router);
 
   ngOnInit() {
-    this.titleService.setTitle('Home');
+    this.titleService.setTitle('Shop Products | PentaCore');
     this.loadCategories();
+
+    this.metaService.updateTag({
+      name: 'description',
+      content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
+    });
+
+    this.metaService.updateTag({ property: 'og:title', content: 'Shop Products | PentaCore' });
+    this.metaService.updateTag({
+      property: 'og:description',
+      content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
+    });
   }
 
   loadCategories() {

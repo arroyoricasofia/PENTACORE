@@ -8,6 +8,7 @@ nav {
     position: relative;
     padding: 0.75rem 5%;
     background: var(--p-white-50);
+    border-bottom: 2px solid var(--p-gray-100);
 
     @media (max-width: 960px) {
       grid-template-columns: 1fr auto;
