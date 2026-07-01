@@ -3,7 +3,7 @@ import { beforeCreate, belongsTo, hasMany } from '@adonisjs/lucid/orm'
 import User from '#models/user'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Conversation from '#models/conversation'
-import Attachment from '#models/attachment'
+import File from '#models/file'
 import { randomUUID } from 'node:crypto'
 
 export default class Message extends MessageSchema {
@@ -24,8 +24,9 @@ export default class Message extends MessageSchema {
   })
   declare sender: BelongsTo<typeof User>
 
-  @hasMany(() => Attachment, {
-    foreignKey: 'messageId',
+  @hasMany(() => File, {
+    foreignKey: 'resourceId',
+    onQuery: (query) => query.where('resourceType', 'message'),
   })
-  declare attachments: HasMany<typeof Attachment>
+  declare attachments: HasMany<typeof File>
 }

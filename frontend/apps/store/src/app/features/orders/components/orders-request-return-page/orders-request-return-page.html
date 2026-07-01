@@ -63,9 +63,9 @@
                 <img
                   [src]="
                     getImageUrl(
-                      item.variation?.image?.imageUrl ||
-                        item.variation?.product?.thumbnail?.imageUrl ||
-                        item.variation?.product?.images?.[0]?.imageUrl
+                      item.variation?.image?.url ||
+                        item.variation?.product?.thumbnail?.url ||
+                        item.variation?.product?.images?.[0]?.url
                     ) || 'https://placehold.co/80x80?text=IMG'
                   "
                   alt="product"
@@ -147,9 +147,9 @@
           <p>Images (up to 8)</p>
           <div class="evidence-upload-container">
             <div class="images-preview-grid">
-              @for (img of uploadedImages; track img; let idx = $index) {
+              @for (img of uploadedImages; track img.fileId; let idx = $index) {
                 <div class="preview-card">
-                  <img [src]="getImageUrl(img)" alt="preview" />
+                  <img [src]="getImageUrl(img.url)" alt="preview" />
                   <button
                     type="button"
                     class="btn-remove-img"

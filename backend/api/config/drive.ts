@@ -10,6 +10,17 @@ const driveConfig = defineConfig({
    * services each using the same or a different driver.
    */
   services: {
+    spaces: services.s3({
+      credentials: {
+        accessKeyId: env.get('SPACES_KEY'),
+        secretAccessKey: env.get('SPACES_SECRET'),
+      },
+      region: env.get('SPACES_REGION'),
+      bucket: env.get('SPACES_BUCKET'),
+      endpoint: env.get('SPACES_ENDPOINT'),
+      visibility: 'private', // default; product images and message attachments override to 'public' per-upload
+    }),
+
     fs: services.fs({
       location: app.makePath('uploads'),
       serveFiles: true,

@@ -3,14 +3,16 @@ import {
   ConversationChannel,
   MessageDirection,
   UserType,
+  FileResourceType,
+  FileType,
   type AttachmentDto,
   type MessageDto,
 } from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import Message from '#models/message'
-import Attachment from '#models/attachment'
+import File from '#models/file'
 import Conversation from '#models/conversation'
-import AttachmentsService from '#services/attachments_service'
+import { FilesService } from '#services/files_service'
 import FacebookService from '#services/facebook_service'
 import { inject } from '@adonisjs/core'
 import { type MultipartFile } from '@adonisjs/core/bodyparser'
@@ -18,11 +20,13 @@ import transmit from '@adonisjs/transmit/services/main'
 import User from '#models/user'
 import { DateTime } from 'luxon'
 import env from '#start/env'
+import axios from 'axios'
+import { randomUUID } from 'node:crypto'
 
 @inject()
 export default class MessagesService {
   constructor(
-    protected attachments: AttachmentsService,
+    protected filesService: FilesService,
     protected facebook: FacebookService
   ) {}
 
@@ -90,7 +94,16 @@ export default class MessagesService {
     )
 
     return {
-      messages: messages.map((m) => m.toJSON()),
+      messages: messages.map((m) => {
+        const json = m.toJSON()
+        json.attachments = (m.attachments ?? []).map((a) => ({
+          id: a.id,
+          messageId: String(a.resourceId ?? m.id),
+          url: a.url,
+          uploadedAt: a.createdAt?.toISO() ?? '',
+        }))
+        return json
+      }),
       hasMore,
     }
   }
@@ -129,8 +142,19 @@ export default class MessagesService {
 
     if (files && files.length > 0) {
       for (const file of files) {
-        const attachment = await this.attachments.upload(message.id, file)
-        uploadedAttachments.push(attachment)
+        const uploaded = await this.filesService.uploadMultipart(file, {
+          resourceType: FileResourceType.MESSAGE,
+          resourceId: message.id,
+          fileType: FileType.ATTACHMENT,
+          uploadedBy: sender.id,
+          folder: 'attachments',
+        })
+        uploadedAttachments.push({
+          id: uploaded.id,
+          messageId: message.id,
+          url: uploaded.url ?? '',
+          uploadedAt: uploaded.createdAt.toISO() ?? '',
+        })
       }
       logger.info('Uploaded %d attachments for message %s', uploadedAttachments.length, message.id)
     }
@@ -266,9 +290,9 @@ export default class MessagesService {
         createdAt: existingMessage.createdAt?.toISO() ?? '',
         attachments: existingMessage.attachments.map((a) => ({
           id: a.id,
-          messageId: a.messageId,
-          url: a.url,
-          uploadedAt: a.uploadedAt?.toISO() ?? '',
+          messageId: String(a.resourceId ?? existingMessage.id),
+          url: a.url ?? '',
+          uploadedAt: a.createdAt?.toISO() ?? '',
         })),
       }
     }
@@ -288,17 +312,61 @@ export default class MessagesService {
 
     logger.info('Created Facebook message %s (mid: %s)', message.id, fbMessage.mid)
 
-    const attachments: Attachment[] = []
+    const attachments: File[] = []
     if (fbMessage.attachments) {
       for (const att of fbMessage.attachments) {
         if (att.payload.url) {
-          const attachment = await Attachment.create({
-            messageId: message.id,
-            url: att.payload.url,
-            uploadedAt: DateTime.now(),
-          })
-          attachments.push(attachment)
-          logger.info('Created attachment %s for message %s', attachment.id, message.id)
+          try {
+            const response = await axios.get(att.payload.url, { responseType: 'arraybuffer' })
+            const buffer = Buffer.from(response.data)
+
+            const contentType = response.headers['content-type']
+            const mimeType = Array.isArray(contentType) ? contentType[0] : contentType
+
+            // Try to infer extension
+            const cleanUrl = att.payload.url.split('?')[0]
+            let ext = cleanUrl.split('.').pop()?.toLowerCase() ?? ''
+            if (!ext || ext.length > 5 || /[^a-z0-9]/.test(ext)) {
+              if (mimeType) {
+                const parts = mimeType.split('/')
+                if (parts.length === 2) {
+                  ext = parts[1]
+                }
+              }
+              if (!ext) ext = 'bin'
+            }
+
+            const uniqueName = `${randomUUID()}.${ext}`
+            const filename = `attachments/${uniqueName}`
+
+            const attachment = await this.filesService.uploadBuffer(buffer, filename, {
+              resourceType: FileResourceType.MESSAGE,
+              resourceId: message.id,
+              fileType: FileType.ATTACHMENT,
+              mimeType: mimeType || undefined,
+            })
+            attachments.push(attachment)
+            logger.info(
+              'Downloaded and created Facebook attachment %s for message %s',
+              attachment.id,
+              message.id
+            )
+          } catch (err: any) {
+            logger.error('Failed to download Facebook attachment: %O', err)
+            // Fallback: store direct Facebook URL
+            const attachment = await File.create({
+              resourceType: FileResourceType.MESSAGE,
+              resourceId: message.id,
+              fileType: FileType.ATTACHMENT,
+              url: att.payload.url,
+            })
+            attachments.push(attachment)
+            logger.info(
+              'Created fallback Facebook attachment %s for message %s',
+              attachment.id,
+              message.id
+            )
+          }
         }
       }
     }
@@ -316,9 +384,9 @@ export default class MessagesService {
       createdAt: message.createdAt?.toISO() ?? '',
       attachments: attachments.map((a) => ({
         id: a.id,
-        messageId: a.messageId,
-        url: a.url,
-        uploadedAt: a.uploadedAt?.toISO() ?? '',
+        messageId: String(a.resourceId ?? message.id),
+        url: a.url ?? '',
+        uploadedAt: a.createdAt?.toISO() ?? '',
       })),
     }
 

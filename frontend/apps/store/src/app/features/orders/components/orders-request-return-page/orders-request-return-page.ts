@@ -50,7 +50,7 @@ export class OrdersRequestReturnPage implements OnInit {
   order: CustomerOrder | null = null;
   loading = true;
   submitting = false;
-  uploadedImages: string[] = [];
+  uploadedImages: { url: string; fileId: string }[] = [];
   uploading = false;
 
   reasons = [
@@ -205,7 +205,7 @@ export class OrdersRequestReturnPage implements OnInit {
 
       this.returnsApi.uploadImage(file).subscribe({
         next: res => {
-          this.uploadedImages.push(res.url);
+          this.uploadedImages.push(res);
           uploadedCount++;
           if (uploadedCount === totalFiles) {
             this.uploading = false;
@@ -263,7 +263,7 @@ export class OrdersRequestReturnPage implements OnInit {
       refundMethod,
       reason: `${formValue.reason}${formValue.description ? ': ' + formValue.description : ''}`,
       items: items,
-      images: this.uploadedImages.length > 0 ? this.uploadedImages : undefined,
+      imageFileIds: this.uploadedImages.length > 0 ? this.uploadedImages.map(img => img.fileId) : undefined,
       notes,
     };
 

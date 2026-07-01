@@ -122,11 +122,17 @@
               </div>
               <div class="infoContainer" style="padding: 1rem">
                 <div class="image-grid">
-                  @for (img of request.images; track img) {
+                  @for (img of request.images; track img.id) {
                     <div class="image-placeholder">
-                      <a [href]="getImageUrl(img)" target="_blank">
-                        <img [src]="getImageUrl(img)" alt="Evidence" />
-                      </a>
+                      <p-image
+                        [src]="getImageUrl(img.url)"
+                        alt="Evidence"
+                        [preview]="true"
+                        width="120"
+                        height="120"
+                        appendTo="body"
+                        imageStyleClass="refund-evidence-photo"
+                      />
                     </div>
                   }
                 </div>

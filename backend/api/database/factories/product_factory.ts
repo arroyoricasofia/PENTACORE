@@ -10,7 +10,7 @@ export const ProductFactory = factory
       name,
       description: faker.commerce.productDescription(),
       defaultVariationId: null as any,
-      thumbnailImageId: null,
+      thumbnailFileId: null,
       associatedVariationId: null,
     }
   })

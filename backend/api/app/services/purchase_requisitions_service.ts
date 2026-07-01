@@ -5,10 +5,11 @@ import {
   type PurchaseRequisitionCreateRequest,
   type PurchaseRequisitionUpdateRequest,
 } from '@pentacore/validators'
-import { PurchaseRequisitionStatus } from '@pentacore/models'
+import { PurchaseRequisitionStatus, FileResourceType, FileType } from '@pentacore/models'
 import PurchaseRequisition from '#models/purchase_requisition'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
+import { FilesService } from '#services/files_service'
 import puppeteer from 'puppeteer'
 import { generatePurchaseRequisitionHtml } from '#services/purchase_requisition_template'
 import drive from '@adonisjs/drive/services/main'
@@ -20,7 +21,10 @@ import { inject } from '@adonisjs/core'
 
 @inject()
 export default class PurchaseRequisitionsService {
-  constructor(protected audit: AuditService) {}
+  constructor(
+    protected audit: AuditService,
+    protected filesService: FilesService
+  ) {}
   async index(request: PurchaseRequisitionIndexRequest) {
     const startedAt = Date.now()
     logger.info('Purchase requisitions index requested', {
@@ -297,8 +301,14 @@ export default class PurchaseRequisitionsService {
       })
 
       // Invalidate and regenerate PDF on update
-      requisition.pdfPath = null
-      await requisition.save()
+      const existingPdf = await this.filesService.findForResource(
+        FileResourceType.PURCHASE_REQUISITION,
+        id,
+        FileType.PDF
+      )
+      if (existingPdf) {
+        await this.filesService.deleteFile(existingPdf.id)
+      }
       this.downloadRequisition(id).catch((err) => {
         logger.error('Failed to regenerate PDF for requisition %s', id, err)
       })
@@ -395,13 +405,20 @@ export default class PurchaseRequisitionsService {
 
     const requisitionName = requisition.name || `purchase-requisition-${requisitionId}`
 
-    // 1. Check if PDF already exists in storage
-    if (requisition.pdfPath) {
+    // 1. Check if PDF already exists in storage via FilesService
+    const existingPdf = await this.filesService.findForResource(
+      FileResourceType.PURCHASE_REQUISITION,
+      requisitionId,
+      FileType.PDF
+    )
+    if (existingPdf) {
       try {
-        const exists = await drive.use('fs').exists(requisition.pdfPath)
+        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
         if (exists) {
           logger.info('Serving existing PDF from storage for requisition ID: %s', requisitionId)
-          const pdfStream = await drive.use('fs').getStream(requisition.pdfPath)
+          const pdfStream = await drive
+            .use(existingPdf.disk as any)
+            .getStream(existingPdf.getPathOnDisk())
           const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
 
           if (this.isPdfBuffer(pdfBuffer)) {
@@ -427,13 +444,14 @@ export default class PurchaseRequisitionsService {
     logger.info('Generating new PDF for requisition ID: %s', requisitionId)
     const pdfBuffer = await this.generateRequisitionBuffer(requisition)
 
-    // 3. Save to storage for future requests
+    // 3. Save to storage for future requests via FilesService
     try {
       const fileName = `requisitions/pdfs/${requisitionName}_${DateTime.now().toMillis()}.pdf`
-      await drive.use('fs').put(fileName, pdfBuffer)
-
-      requisition.pdfPath = fileName
-      await requisition.save()
+      await this.filesService.uploadBuffer(pdfBuffer, fileName, {
+        resourceType: FileResourceType.PURCHASE_REQUISITION,
+        resourceId: requisitionId,
+        fileType: FileType.PDF,
+      })
       logger.info('Saved generated PDF to storage: %s', fileName)
     } catch (err) {
       logger.error(

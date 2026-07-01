@@ -109,19 +109,6 @@ export class AdjustmentSchema extends BaseModel {
   declare deletedAt: DateTime | null
 }
 
-export class AttachmentSchema extends BaseModel {
-  static $columns = ['id', 'messageId', 'url', 'uploadedAt'] as const
-  $columns = AttachmentSchema.$columns
-  @column({ isPrimary: true })
-  declare id: string
-  @column()
-  declare messageId: string
-  @column()
-  declare url: string
-  @column.dateTime()
-  declare uploadedAt: DateTime
-}
-
 export class AttributeValueSchema extends BaseModel {
   static $columns = ['id', 'attributeId', 'value', 'createdAt', 'updatedAt', 'deletedAt'] as const
   $columns = AttributeValueSchema.$columns
@@ -566,7 +553,6 @@ export class CustomerOrderSchema extends BaseModel {
     'customerCouponId',
     'couponCode',
     'isDirectCheckout',
-    'pdfPath',
     'createdAt',
     'updatedAt',
     'paymentMethodType',
@@ -611,8 +597,6 @@ export class CustomerOrderSchema extends BaseModel {
   declare couponCode: string | null
   @column()
   declare isDirectCheckout: boolean
-  @column()
-  declare pdfPath: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -821,6 +805,63 @@ export class FacebookPageSchema extends BaseModel {
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class FileSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'resourceType',
+    'resourceId',
+    'fileType',
+    'url',
+    'disk',
+    'key',
+    'originalFilename',
+    'size',
+    'checksum',
+    'mimeType',
+    'visibility',
+    'uploadedBy',
+    'sortOrder',
+    'isDefault',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = FileSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare resourceType: string
+  @column()
+  declare resourceId: string | null
+  @column()
+  declare fileType: string
+  @column()
+  declare url: string | null
+  @column()
+  declare disk: string
+  @column()
+  declare key: string | null
+  @column()
+  declare originalFilename: string | null
+  @column()
+  declare size: bigint | number | null
+  @column()
+  declare checksum: string | null
+  @column()
+  declare mimeType: string | null
+  @column()
+  declare visibility: string
+  @column()
+  declare uploadedBy: string | null
+  @column()
+  declare sortOrder: number | null
+  @column()
+  declare isDefault: boolean | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class InventoryOrderItemSchema extends BaseModel {
@@ -1389,23 +1430,6 @@ export class ProductCouponSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
-export class ProductImageSchema extends BaseModel {
-  static $columns = ['id', 'productId', 'imageUrl', 'order', 'createdAt', 'updatedAt'] as const
-  $columns = ProductImageSchema.$columns
-  @column({ isPrimary: true })
-  declare id: number
-  @column()
-  declare productId: number
-  @column()
-  declare imageUrl: string
-  @column()
-  declare order: number
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
 export class ProductSchema extends BaseModel {
   static $columns = [
     'id',
@@ -1420,9 +1444,8 @@ export class ProductSchema extends BaseModel {
     'updatedAt',
     'deletedAt',
     'increment',
-    'defaultImage',
     'associatedVariationId',
-    'thumbnailImageId',
+    'thumbnailFileId',
     'defaultVariationId',
   ] as const
   $columns = ProductSchema.$columns
@@ -1451,11 +1474,9 @@ export class ProductSchema extends BaseModel {
   @column()
   declare increment: number | null
   @column()
-  declare defaultImage: number | null
-  @column()
   declare associatedVariationId: number | null
   @column()
-  declare thumbnailImageId: number | null
+  declare thumbnailFileId: string | null
   @column()
   declare defaultVariationId: number | null
 }
@@ -1532,7 +1553,6 @@ export class PurchaseRequisitionSchema extends BaseModel {
     'id',
     'name',
     'warehouseId',
-    'pdfPath',
     'createdBy',
     'note',
     'status',
@@ -1546,8 +1566,6 @@ export class PurchaseRequisitionSchema extends BaseModel {
   declare name: string | null
   @column()
   declare warehouseId: string | null
-  @column()
-  declare pdfPath: string | null
   @column()
   declare createdBy: string
   @column()
@@ -1619,7 +1637,6 @@ export class RefundRequestSchema extends BaseModel {
     'createdAt',
     'updatedAt',
     'notes',
-    'images',
     'returnOrderId',
   ] as const
   $columns = RefundRequestSchema.$columns
@@ -1662,8 +1679,6 @@ export class RefundRequestSchema extends BaseModel {
   @column()
   declare notes: string | null
   @column()
-  declare images: any | null
-  @column()
   declare returnOrderId: string | null
 }
 
@@ -1678,8 +1693,6 @@ export class ReleaseFormSchema extends BaseModel {
     'releasedBy',
     'checkedBy',
     'notes',
-    'images',
-    'pdfPath',
     'createdAt',
   ] as const
   $columns = ReleaseFormSchema.$columns
@@ -1701,10 +1714,6 @@ export class ReleaseFormSchema extends BaseModel {
   declare checkedBy: string | null
   @column()
   declare notes: string | null
-  @column()
-  declare images: any | null
-  @column()
-  declare pdfPath: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
 }
@@ -2077,7 +2086,7 @@ export class VariationSchema extends BaseModel {
   @column()
   declare srp: string | null
   @column()
-  declare imageId: number | null
+  declare imageId: string | null
   @column()
   declare forReview: boolean | null
   @column.dateTime({ autoCreate: true })

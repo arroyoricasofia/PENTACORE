@@ -101,9 +101,9 @@ export class CustomerOrdersService {
       .preload('customerCoupon')
       .preload('items', (q) => {
         q.preload('variation', (vq) => {
-          vq.preload('image', (iq) => iq.select('id', 'imageUrl'))
+          vq.preload('image', (iq) => iq.select('id', 'url'))
           vq.preload('product', (pq) => {
-            pq.preload('thumbnail', (tq) => tq.select('id', 'imageUrl'))
+            pq.preload('thumbnail', (tq) => tq.select('id', 'url'))
             pq.preload('category')
           })
         })
@@ -774,7 +774,7 @@ export class CustomerOrdersService {
           itemsQuery.preload('variation', (variationQuery) => {
             variationQuery.preload('image')
             variationQuery.preload('product', (productQuery) => {
-              productQuery.preload('images')
+              productQuery.preload('imagesRelation')
               productQuery.preload('thumbnail')
               productQuery.preload('category')
               productQuery.preload('returnPolicy')
@@ -1124,7 +1124,7 @@ export class CustomerOrdersService {
         itemsQuery.preload('variation', (variationQuery) => {
           variationQuery.preload('image')
           variationQuery.preload('product', (productQuery) => {
-            productQuery.preload('images')
+            productQuery.preload('imagesRelation')
             productQuery.preload('thumbnail')
             productQuery.preload('category')
           })

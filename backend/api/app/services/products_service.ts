@@ -162,7 +162,7 @@ export default class ProductsService {
         'categoryId',
         'subCategoryId',
         'defaultVariationId',
-        'thumbnailImageId',
+        'thumbnailFileId',
         'increment'
       )
       .withScopes((scopes) => scopes.ignoreDeleted())
@@ -176,14 +176,15 @@ export default class ProductsService {
         categoryQuery.select('id', 'name', 'slug', 'measurement')
       })
       .preload('defaultVariation', (variationQuery) => {
-        variationQuery.withScopes((s) => s.ignoreDeleted())
-        variationQuery.select('id', 'productId', 'sku', 'price', 'srp', 'isAvailable', 'forReview')
-        variationQuery.preload('stocks', (stocksQuery) => {
-          stocksQuery.select('good', 'variationId')
-        })
+        variationQuery
+          .withScopes((s) => s.ignoreDeleted())
+          .select('id', 'productId', 'sku', 'price', 'srp', 'isAvailable', 'forReview')
+          .preload('stocks', (stocksQuery) => {
+            stocksQuery.select('good', 'variationId')
+          })
       })
       .preload('thumbnail', (thumbnailQuery) => {
-        thumbnailQuery.select('id', 'order', 'imageUrl', 'productId')
+        thumbnailQuery.select('id', 'url', 'disk', 'mimeType', 'key', 'originalFilename')
       })
       .withCount('variations', (variationsCount) => {
         variationsCount.as('variationsCount')
@@ -315,7 +316,7 @@ export default class ProductsService {
 
     const product = await query
       .preload('thumbnail', (thumbnailQuery) => {
-        thumbnailQuery.select('id', 'order', 'imageUrl', 'productId')
+        thumbnailQuery.select('id', 'url', 'sortOrder')
       })
       .preload('defaultVariation', (variationQuery) => {
         variationQuery.withScopes((s) => s.ignoreDeleted())
@@ -324,8 +325,8 @@ export default class ProductsService {
           stocksQuery.select('good', 'variationId')
         })
       })
-      .preload('images', (q) => {
-        q.orderBy('order', 'asc')
+      .preload('imagesRelation', (q) => {
+        q.orderBy('sortOrder', 'asc')
       })
       .preload('category', (categoryQuery) => {
         categoryQuery.select('id', 'name', 'slug', 'measurement')

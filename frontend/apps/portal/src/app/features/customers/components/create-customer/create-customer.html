@@ -118,8 +118,10 @@
             [loading]="isLoadingProvinces()"
             [filter]="true"
             filterBy="name"
+            [showClear]="true"
             (onChange)="onProvinceChange($event.value)"
             styleClass="w-full"
+            appendTo="body"
           />
         </div>
       </div>
@@ -136,8 +138,10 @@
             [loading]="isLoadingCities()"
             [filter]="true"
             filterBy="name"
-            [disabled]="cities().length === 0"
+            [showClear]="true"
+            (onChange)="onCityChange($event.value)"
             styleClass="w-full"
+            appendTo="body"
           />
         </div>
       </div>

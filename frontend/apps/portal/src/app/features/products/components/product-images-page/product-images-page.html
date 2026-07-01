@@ -25,11 +25,11 @@
       @for (image of store.productInfo()?.images; track image.id) {
         <div
           class="image-card"
-          [class.default]="image.id === store.productInfo()?.thumbnailImageId"
+          [class.default]="image.id === store.productInfo()?.thumbnailFileId"
         >
           <div class="image-wrapper">
-            <img [src]="getImageUrl(image.imageUrl)" alt="Product Image" />
-            @if (image.id === store.productInfo()?.thumbnailImageId) {
+            <img [src]="getImageUrl(image.url)" alt="Product Image" />
+            @if (image.id === store.productInfo()?.thumbnailFileId) {
               <div class="default-badge">Default</div>
             }
           </div>
@@ -37,7 +37,7 @@
             @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
               <p-button
                 [icon]="
-                  image.id === store.productInfo()?.thumbnailImageId
+                  image.id === store.productInfo()?.thumbnailFileId
                     ? 'pi pi-star-fill'
                     : 'pi pi-star'
                 "
@@ -46,7 +46,7 @@
                 pTooltip="Set as Default"
                 tooltipPosition="bottom"
                 [style]="
-                  image.id === store.productInfo()?.thumbnailImageId ? { color: '#eab308' } : {}
+                  image.id === store.productInfo()?.thumbnailFileId ? { color: '#eab308' } : {}
                 "
                 (click)="onSetDefault(image)"
               />

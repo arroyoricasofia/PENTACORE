@@ -57,7 +57,7 @@ function mapDtoToUi(dto: CartItemDto): CartItem {
     price: dto.variation?.price || 0,
     quantity: dto.quantity,
     increment: dto.variation?.product?.increment ?? 1,
-    imageUrl: getImageUrl(dto.variation?.image?.imageUrl),
+    imageUrl: getImageUrl(dto.variation?.image?.url),
     selected: dto.checked,
     specs:
       dto.variation?.attributeValues?.map(

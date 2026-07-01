@@ -507,9 +507,9 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
 
   getItemImage(item: CustomerOrderItem): string {
     const path =
-      item.variation?.image?.imageUrl ||
-      item.variation?.product?.thumbnail?.imageUrl ||
-      item.variation?.product?.images?.[0]?.imageUrl;
+      item.variation?.image?.url ||
+      item.variation?.product?.thumbnail?.url ||
+      item.variation?.product?.images?.[0]?.url;
     return getImageUrl(path);
   }
 }

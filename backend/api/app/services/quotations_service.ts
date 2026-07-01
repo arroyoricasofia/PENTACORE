@@ -18,7 +18,10 @@ import {
   PaymentApprovalStatus,
   PaymentApprovalType,
   UserType,
+  FileResourceType,
+  FileType,
 } from '@pentacore/models'
+import { FilesService } from '#services/files_service'
 import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators'
 import { DateTime } from 'luxon'
 import AuditService from '#services/audit_service'
@@ -32,7 +35,8 @@ import { generateQuotationHtml } from '#services/quotation_template'
 export class QuotationsService {
   constructor(
     protected stocks: StocksService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected filesService: FilesService
   ) {}
 
   async store(request: QuotationCreateRequest, actor?: User, ctx?: HttpContext) {
@@ -127,11 +131,11 @@ export class QuotationsService {
         customerCouponId = customerCoupon.id
       }
 
-      // Create order
+      const deliveryCharge = request.deliveryCharge ?? 0
       const VAT_RATE = 0.12
       const taxableAmount = subtotal - discountTotal
       const vatAmount = Number((taxableAmount * VAT_RATE).toFixed(2))
-      const totalAmount = Number((taxableAmount + vatAmount).toFixed(2))
+      const totalAmount = Number((taxableAmount + vatAmount + deliveryCharge).toFixed(2))
       const order = await CustomerOrder.create(
         {
           userId: userId,
@@ -147,7 +151,7 @@ export class QuotationsService {
           totalAmount: totalAmount.toFixed(2),
           customerCouponId,
           couponCode,
-          shippingAmount: '0.00',
+          shippingAmount: (request.deliveryCharge ?? 0).toFixed(2),
         },
         { client: trx }
       )
@@ -283,13 +287,20 @@ export class QuotationsService {
 
     const quotationName = order.trackingId || `quotation-${orderId}`
 
-    // 1. Serve existing stored PDF if valid
-    if (order.pdfPath) {
+    // 1. Serve existing stored PDF if valid via FilesService
+    const existingPdf = await this.filesService.findForResource(
+      FileResourceType.CUSTOMER_ORDER,
+      orderId,
+      FileType.PDF
+    )
+    if (existingPdf) {
       try {
-        const exists = await drive.use('fs').exists(order.pdfPath)
+        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
         if (exists) {
           logger.info('Serving existing PDF from storage for quotation ID: %s', orderId)
-          const pdfStream = await drive.use('fs').getStream(order.pdfPath)
+          const pdfStream = await drive
+            .use(existingPdf.disk as any)
+            .getStream(existingPdf.getPathOnDisk())
           const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
           if (this.isPdfBuffer(pdfBuffer)) {
             return { pdfBuffer, quotationName }
@@ -310,12 +321,14 @@ export class QuotationsService {
     logger.info('Generating new PDF for quotation ID: %s', orderId)
     const pdfBuffer = await this.generateQuotationBuffer(order)
 
-    // 3. Persist to storage
+    // 3. Persist to storage via FilesService
     try {
       const fileName = `quotations/pdfs/${quotationName}_${DateTime.now().toMillis()}.pdf`
-      await drive.use('fs').put(fileName, pdfBuffer)
-      order.pdfPath = fileName
-      await order.save()
+      await this.filesService.uploadBuffer(pdfBuffer, fileName, {
+        resourceType: FileResourceType.CUSTOMER_ORDER,
+        resourceId: orderId,
+        fileType: FileType.PDF,
+      })
       logger.info('Saved generated PDF to storage: %s', fileName)
     } catch (err) {
       logger.error('Failed to save generated PDF to storage for quotation ID: %s', orderId, err)
@@ -435,7 +448,7 @@ export class QuotationsService {
     }
   }
 
-  async submitPaymentProof(id: string, proofUrl: string, actor?: User) {
+  async submitPaymentProof(id: string, actor?: User) {
     logger.info('QuotationsService submitPaymentProof called', { id })
     const trx = await db.transaction()
 
@@ -462,13 +475,24 @@ export class QuotationsService {
     }
 
     try {
+      const proofFile = await this.filesService.findForResource(
+        FileResourceType.CUSTOMER_ORDER,
+        id,
+        FileType.PAYMENT_RECEIPT
+      )
+      const proofUrl = proofFile ? await this.filesService.getUrl(proofFile) : null
+
       await PaymentApproval.create(
         {
           targetType: PaymentApprovalType.QUOTATION_PAYMENT,
           targetId: order.id,
           status: PaymentApprovalStatus.PENDING,
           requestedByUserId: actor?.id ?? null,
-          metadata: { source: 'quotation', amount: Number(order.totalAmount), proofUrl },
+          metadata: {
+            source: 'quotation',
+            amount: Number(order.totalAmount),
+            proofUrl,
+          },
         },
         { client: trx }
       )

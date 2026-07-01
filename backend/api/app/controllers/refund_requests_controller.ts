@@ -10,15 +10,17 @@ import {
   RefundRequestConfirmPayoutSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
-import { UserType, PermissionAction } from '@pentacore/models'
+import { UserType, PermissionAction, FileResourceType, FileType } from '@pentacore/models'
 import UnifiedPolicy from '#policies/unified_policy'
-import drive from '@adonisjs/drive/services/main'
-import { randomUUID } from 'node:crypto'
+import { FilesService } from '#services/files_service'
 const paymentLogger = logger.use('payments')
 
 @inject()
 export default class RefundRequestsController {
-  constructor(protected service: RefundRequestsService) {}
+  constructor(
+    protected service: RefundRequestsService,
+    protected filesService: FilesService
+  ) {}
 
   async index({ auth, request, response, bouncer }: HttpContext) {
     paymentLogger.trace({}, 'RefundRequestsController index called')
@@ -217,7 +219,7 @@ export default class RefundRequestsController {
     return response.ok({ data: result })
   }
 
-  async uploadImage({ request, response }: HttpContext) {
+  async uploadImage({ request, response, auth }: HttpContext) {
     paymentLogger.trace({}, 'RefundRequestsController uploadImage called')
     const image = request.file('image', {
       size: '5mb',
@@ -232,10 +234,14 @@ export default class RefundRequestsController {
       return response.badRequest({ message: image.errors })
     }
 
-    const fileName = `refund-requests/${randomUUID()}.${image.extname}`
-    await image.moveToDisk(fileName)
+    const file = await this.filesService.uploadMultipart(image, {
+      resourceType: FileResourceType.REFUND_REQUEST,
+      resourceId: null,
+      fileType: FileType.IMAGE,
+      uploadedBy: auth.user!.id,
+      folder: 'refund-requests',
+    })
 
-    const imageUrl = await drive.use('fs').getUrl(fileName)
-    return response.created({ url: imageUrl })
+    return response.created({ url: file.url, fileId: file.id })
   }
 }

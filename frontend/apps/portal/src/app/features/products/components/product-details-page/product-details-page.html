@@ -95,10 +95,10 @@
       <div class="imageGallery">
         @for (img of product.images ?? []; track img.id) {
           <img
-            [src]="getImageUrl(img.imageUrl)"
+            [src]="getImageUrl(img.url)"
             [alt]="product.name"
-            [class.thumbnailImg]="img.id === product.thumbnailImageId"
-            [class.galleryImg]="img.id !== product.thumbnailImageId"
+            [class.thumbnailImg]="img.id === product.thumbnailFileId"
+            [class.galleryImg]="img.id !== product.thumbnailFileId"
             onerror="this.src = 'https://placehold.co/80x80/e5e7eb/9ca3af?text=IMG'"
           />
         }

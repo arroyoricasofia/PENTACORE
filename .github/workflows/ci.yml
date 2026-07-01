@@ -67,6 +67,11 @@ jobs:
       APP_URL: ${{ secrets.APP_URL }}
       XENDIT_SECRET_KEY: ${{ secrets.XENDIT_SECRET_KEY }}
       XENDIT_WEBHOOK_TOKEN: ${{ secrets.XENDIT_WEBHOOK_TOKEN }}
+      SPACES_KEY: string
+      SPACES_SECRET: string
+      SPACES_REGION: string
+      SPACES_BUCKET: uploads
+      SPACES_ENDPOINT: https://string.com
       APP_NAME: Pentacore
       APP_VERSION: 0.0.0
       APP_ENV: staging

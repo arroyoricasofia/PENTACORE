@@ -27,6 +27,7 @@ export const controllers = {
   FacebookPages: () => import('#controllers/facebook_pages_controller'),
   FacebookWebhooks: () => import('#controllers/facebook_webhooks_controller'),
   GuestCustomers: () => import('#controllers/guest_customers_controller'),
+  HealthChecks: () => import('#controllers/health_checks_controller'),
   Inventories: () => import('#controllers/inventories_controller'),
   InventoryOrderItems: () => import('#controllers/inventory_order_items_controller'),
   InventoryOrders: () => import('#controllers/inventory_orders_controller'),

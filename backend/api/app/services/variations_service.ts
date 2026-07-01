@@ -11,7 +11,7 @@ import Variation from '#models/variation'
 import { VariationUpdateRequest } from '@pentacore/validators/variation/variation_update_request.validator.js'
 import Warehouse from '#models/warehouse'
 import WarehouseStock from '#models/warehouse_stock'
-import ProductImage from '#models/product_image'
+import File from '#models/file'
 import BusinessException from '#exceptions/business_exception'
 import AuditService from '#services/audit_service'
 import type User from '#models/user'
@@ -32,7 +32,7 @@ export default class VariationsService {
         avQuery.select('id', 'value', 'attributeId')
       })
       .preload('image', (imgQuery) => {
-        imgQuery.select('id', 'imageUrl')
+        imgQuery.select('id', 'url')
       })
       .preload('stocks')
 
@@ -170,7 +170,7 @@ export default class VariationsService {
     return variation
   }
 
-  async setImage(productId: number, variationId: number, imageId: number) {
+  async setImage(productId: number, variationId: number, imageId: string) {
     logger.info(`Setting image ${imageId} for variation ${variationId}`)
     const variation = await Variation.findOrFail(variationId)
 
@@ -181,9 +181,12 @@ export default class VariationsService {
       throw new BusinessException('Variation already has this image set', { status: 400 })
     }
 
-    const image = await ProductImage.findOrFail(imageId)
+    const image = await File.findOrFail(imageId)
 
-    if (image.productId !== variation.productId) {
+    if (
+      image.resourceType !== 'product' ||
+      String(image.resourceId) !== String(variation.productId)
+    ) {
       logger.warn(
         `Image ${imageId} does not belong to the same product as variation ${variationId}`
       )

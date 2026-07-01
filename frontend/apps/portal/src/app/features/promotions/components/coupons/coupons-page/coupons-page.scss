@@ -9,6 +9,7 @@ $md: 768px;
   border-radius: var(--p-border-radius-md);
   padding: 0.5rem;
   margin: 0.5rem 0;
+  gap: 1rem;
 
   @media (max-width: $md) {
     flex-direction: column;

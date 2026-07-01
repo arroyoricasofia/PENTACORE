@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
@@ -6,7 +6,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ProductDetailStore } from '../../store/product-detail.store';
-import { ProductImage, PermissionAction } from '@pentacore/models';
+import { FileDto, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
@@ -22,6 +22,7 @@ export class ProductImagesPage {
   store = inject(ProductDetailStore);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
 
   readonly getImageUrl = getImageUrl;
@@ -34,6 +35,7 @@ export class ProductImagesPage {
     const file = target.files?.[0];
     if (file) {
       this.isUploading = true;
+      this.cdr.markForCheck();
       this.store.uploadImage(file).subscribe({
         next: () => {
           this.isUploading = false;
@@ -42,6 +44,7 @@ export class ProductImagesPage {
             summary: 'Success',
             detail: 'Image uploaded successfully',
           });
+          this.cdr.markForCheck();
         },
         error: err => {
           this.isUploading = false;
@@ -50,6 +53,7 @@ export class ProductImagesPage {
             summary: 'Error',
             detail: err.error?.message || 'Failed to upload image',
           });
+          this.cdr.markForCheck();
         },
       });
     }
@@ -57,7 +61,7 @@ export class ProductImagesPage {
     target.value = '';
   }
 
-  onDeleteImage(image: ProductImage): void {
+  onDeleteImage(image: FileDto): void {
     this.confirmationService.confirm({
       message: 'Are you sure you want to delete this image?',
       header: 'Confirm Deletion',
@@ -70,6 +74,7 @@ export class ProductImagesPage {
               summary: 'Success',
               detail: 'Image deleted successfully',
             });
+            this.cdr.markForCheck();
           },
           error: err => {
             this.messageService.add({
@@ -77,14 +82,15 @@ export class ProductImagesPage {
               summary: 'Error',
               detail: err.error?.message || 'Failed to delete image',
             });
+            this.cdr.markForCheck();
           },
         });
       },
     });
   }
 
-  onSetDefault(image: ProductImage): void {
-    if (image.id === this.store.productInfo()?.thumbnailImageId) {
+  onSetDefault(image: FileDto): void {
+    if (image.id === this.store.productInfo()?.thumbnailFileId) {
       return;
     }
 
@@ -95,6 +101,7 @@ export class ProductImagesPage {
           summary: 'Success',
           detail: 'Default image set successfully',
         });
+        this.cdr.markForCheck();
       },
       error: err => {
         this.messageService.add({
@@ -102,6 +109,7 @@ export class ProductImagesPage {
           summary: 'Error',
           detail: err.error?.message || 'Failed to set default image',
         });
+        this.cdr.markForCheck();
       },
     });
   }

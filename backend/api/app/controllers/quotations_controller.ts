@@ -7,12 +7,15 @@ import {
   UuidSchema,
 } from '@pentacore/validators'
 import UnifiedPolicy from '#policies/unified_policy'
-import { PermissionAction } from '@pentacore/models'
-import drive from '@adonisjs/drive/services/main'
+import { PermissionAction, FileResourceType, FileType } from '@pentacore/models'
+import { FilesService } from '#services/files_service'
 
 @inject()
 export default class QuotationsController {
-  constructor(protected quotations: QuotationsService) {}
+  constructor(
+    protected quotations: QuotationsService,
+    protected filesService: FilesService
+  ) {}
 
   async store({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('QuotationsController store called', { body: request.body() })
@@ -86,12 +89,15 @@ export default class QuotationsController {
       return response.badRequest({ message: proofFile.errors })
     }
 
-    const fileName = `payment-proofs/${validateId.data.id}-${Date.now()}.${proofFile.extname}`
-    await proofFile.moveToDisk(fileName)
+    await this.filesService.uploadMultipart(proofFile, {
+      resourceType: FileResourceType.CUSTOMER_ORDER,
+      resourceId: validateId.data.id,
+      fileType: FileType.PAYMENT_RECEIPT,
+      uploadedBy: auth.user?.id,
+      folder: 'payment-proofs',
+    })
 
-    const proofUrl = await drive.use('fs').getUrl(fileName)
-
-    const order = await this.quotations.submitPaymentProof(validateId.data.id, proofUrl, auth.user)
+    const order = await this.quotations.submitPaymentProof(validateId.data.id, auth.user)
     logger.trace('QuotationsController confirm succeeded', { orderId: order.id })
     return response.ok({ data: order })
   }

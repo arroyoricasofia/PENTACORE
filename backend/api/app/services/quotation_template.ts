@@ -260,16 +260,16 @@ export function generateQuotationHtml(order: CustomerOrder): string {
           <td class="val-cell">-</td>
         </tr>
         <tr>
-          <td class="label-cell grand">GRAND TOTAL</td>
-          <td class="val-cell grand">${fmt(total)}</td>
-        </tr>
-        <tr>
           <td class="label-cell">VAT INCLUSIVE</td>
           <td class="val-cell">${fmt(vatAmount)}</td>
         </tr>
         <tr>
           <td class="label-cell">SI/TAX</td>
           <td class="val-cell">-</td>
+        </tr>
+        <tr>
+          <td class="label-cell grand">GRAND TOTAL</td>
+          <td class="val-cell grand">${fmt(total)}</td>
         </tr>
       </table>
     </div>

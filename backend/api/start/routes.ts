@@ -488,6 +488,10 @@ router
     router.get('/sales/performance', [controllers.Sales, 'performance'])
     router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
     router.post('/sales/forecast', [controllers.Sales, 'forecast'])
+
+    // Health Checks
+    router.get('/health/live', [controllers.HealthChecks, 'live'])
+    router.get('/health/ready', [controllers.HealthChecks, 'ready'])
   })
   .use([middleware.auth(), middleware.twoFactor()])
   .use(throttle)

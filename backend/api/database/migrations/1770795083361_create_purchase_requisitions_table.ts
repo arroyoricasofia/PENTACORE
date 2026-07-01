@@ -9,7 +9,7 @@ export default class extends BaseSchema {
       table.uuid('id').primary()
       table.string('name').unique()
       table.uuid('warehouse_id').nullable().references('warehouses.id').onDelete('CASCADE')
-      table.string('pdf_path').nullable()
+
       table.uuid('created_by').notNullable().references('users.id').onDelete('CASCADE')
       table.text('note').nullable()
       table

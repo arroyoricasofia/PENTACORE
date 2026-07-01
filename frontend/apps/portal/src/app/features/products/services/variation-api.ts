@@ -48,7 +48,7 @@ export class VariationApiService {
     return this.http.patch<void>(`${this.url(productId, id)}/restore`, null);
   }
 
-  setImage(productId: number, id: number, imageId: number): Observable<void> {
+  setImage(productId: number, id: number, imageId: string): Observable<void> {
     return this.http.patch<void>(`${this.url(productId, id)}/set-image/${imageId}`, {});
   }
 

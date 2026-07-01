@@ -4,6 +4,7 @@ import type { CustomerOrder } from '../releasing/customer-order.dto.js'
 import type { User } from '../user/user.dto.js'
 import type { RefundRequestItem } from './refund-request-item.dto.js'
 import type { Warehouse } from '../warehouse/warehouse.dto.js'
+import type { FileDto } from '../shared/file.dto.js'
 
 export interface RefundRequest {
   id: number
@@ -21,6 +22,8 @@ export interface RefundRequest {
   payoutConfirmedAt: string | null
   returnTrackingNumber: string | null
   returnCourier: string | null
+  notes: string | null
+  returnOrderId: string | null
   createdAt: string
   updatedAt: string
   order: CustomerOrder | null
@@ -30,11 +33,11 @@ export interface RefundRequest {
   payoutConfirmedByUser: User | null
   payoutApprovedByUser?: User | null
   items: RefundRequestItem[] | null
-  notes: string | null
-  images: string[] | null
+  images: FileDto[] | null
   hasPendingPayoutApproval?: boolean
   warehouseId: string | null
   warehouse?: Warehouse | null
 }
+
 
 

@@ -16,6 +16,7 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { InputTextModule } from 'primeng/inputtext';
+import { ImageModule } from 'primeng/image';
 import { RefundsStore } from '../../../store/refunds.store';
 import { RefundRequestStatus, RefundType, SupplyType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
@@ -40,6 +41,7 @@ import { Subscription } from 'rxjs';
     ToastModule,
     RadioButtonModule,
     InputTextModule,
+    ImageModule,
   ],
   providers: [MessageService],
   templateUrl: './request-details-page.html',

@@ -238,21 +238,34 @@ export class ProductListingPage implements OnInit {
     }
 
     this.imageUploading = true;
+    this.cdr.markForCheck();
     this.store.uploadImage(file).subscribe({
       next: () => {
         this.imageUploading = false;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Product image uploaded successfully.',
+        });
         // reset input so same file can be uploaded again if deleted
         this.fileInput.nativeElement.value = '';
+        this.cdr.markForCheck();
       },
       error: (err: unknown) => {
         console.error('Failed to upload image', err);
         this.imageUploading = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Upload Failed',
+          detail: (err instanceof Error ? err.message : null) || 'Failed to upload product image.',
+        });
         this.fileInput.nativeElement.value = '';
+        this.cdr.markForCheck();
       },
     });
   }
 
-  setAsDefaultImage(imageId: number): void {
+  setAsDefaultImage(imageId: string): void {
     if (this.settingDefaultImage) return;
     this.settingDefaultImage = true;
 
@@ -267,7 +280,7 @@ export class ProductListingPage implements OnInit {
     });
   }
 
-  deleteSelectedImage(imageId: number): void {
+  deleteSelectedImage(imageId: string): void {
     if (this.imageDeleting) return;
 
     this.confirmationService.confirm({
@@ -315,7 +328,7 @@ export class ProductListingPage implements OnInit {
     this.selectedVariantForImage = null;
   }
 
-  assignImageToVariant(imageId: number): void {
+  assignImageToVariant(imageId: string): void {
     if (this.settingVariationImage || !this.selectedVariantForImage) return;
     this.settingVariationImage = true;
 
@@ -349,11 +362,11 @@ export class ProductListingPage implements OnInit {
 
   getVariantImageUrl(variant: Variation): string {
     const fallback = 'https://placehold.co/48x48/e5e7eb/9ca3af?text=IMG';
-    if (variant.image?.imageUrl) return this.getImageUrl(variant.image.imageUrl);
+    if (variant.image?.url) return this.getImageUrl(variant.image.url);
     if (variant.imageId == null) return fallback;
     const product = this.store.productInfo();
     const found = (product?.images ?? []).find(img => img.id === variant.imageId);
-    return found ? this.getImageUrl(found.imageUrl) : fallback;
+    return found ? this.getImageUrl(found.url) : fallback;
   }
 
   setAsDefaultVariation(variationId: number): void {
