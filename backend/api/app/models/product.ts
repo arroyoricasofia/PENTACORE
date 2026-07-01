@@ -134,7 +134,7 @@ export default class Product extends BaseModel {
     if (!this.imagesRelation) return []
     return this.imagesRelation.map((file) => ({
       id: file.id,
-      imageUrl: file.url,
+      url: file.url,
       order: file.sortOrder ?? 0,
       productId: this.id,
     }))

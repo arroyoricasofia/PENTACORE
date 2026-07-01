@@ -49,11 +49,11 @@ export class ProductsApi {
 
         const images: string[] = [];
         if (p.thumbnail) {
-          images.push(p.thumbnail.imageUrl);
+          images.push(p.thumbnail.url);
         }
         if (p.images && p.images.length > 0) {
           images.push(
-            ...p.images.filter(img => img.id !== p.thumbnail?.id).map(img => img.imageUrl)
+            ...p.images.filter(img => img.id !== p.thumbnail?.id).map(img => img.url)
           );
         }
 

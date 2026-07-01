@@ -79,6 +79,7 @@ export class CreateCustomer implements OnInit {
 
   ngOnInit(): void {
     this.loadProvinces();
+    this.loadAllCities();
   }
 
   loadProvinces() {
@@ -95,10 +96,28 @@ export class CreateCustomer implements OnInit {
       });
   }
 
+  loadAllCities() {
+    this.isLoadingCities.set(true);
+    this.addressApi
+      .getCitiesMunicipalities()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => {
+          this.cities.set(data);
+          this.isLoadingCities.set(false);
+        },
+        error: () => this.isLoadingCities.set(false),
+      });
+  }
+
   onProvinceChange(province: Psgc | null) {
     this.form.patchValue({ cityMunicipality: null });
-    this.cities.set([]);
-    if (!province) return;
+
+    if (!province) {
+      // Province cleared — restore the full city list
+      this.loadAllCities();
+      return;
+    }
 
     this.isLoadingCities.set(true);
     this.addressApi
@@ -112,6 +131,27 @@ export class CreateCustomer implements OnInit {
         },
         error: () => this.isLoadingCities.set(false),
       });
+  }
+
+  onCityChange(city: PsgcCityMunicipality | null) {
+    if (!city) return;
+    const currentProvince = this.form.get('province')?.value;
+    if (!currentProvince && city.provinceCode) {
+      const province = this.provinces().find((p) => p.code === city.provinceCode);
+      if (province) {
+        this.form.patchValue({ province });
+        // Optionally reload cities for that province to keep the list focused,
+        // or just let the user see the selected city. Let's filter cities to that province.
+        this.addressApi
+          .getCitiesMunicipalities(province.code)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: data => {
+              this.cities.set(data);
+            },
+          });
+      }
+    }
   }
 
   isInvalid(field: string): boolean {
@@ -204,6 +244,6 @@ export class CreateCustomer implements OnInit {
 
   resetForm() {
     this.form.reset();
-    this.cities.set([]);
+    this.loadAllCities();
   }
 }

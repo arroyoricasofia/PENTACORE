@@ -36,7 +36,7 @@ export class VariationApi {
             sku: v.sku,
             price: v.price || 0,
             stock: 10,
-            image: v.image?.imageUrl || '',
+            image: v.image?.url || '',
             attributes:
               v.attributeValues?.map(av => ({
                 name: av.attribute?.name || '',

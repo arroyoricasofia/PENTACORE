@@ -27,10 +27,10 @@ export class FilesService {
     }
   ): Promise<File> {
     const disk = env.get('DRIVE_DISK', 'fs')
-    const folder = options.folder || options.resourceType.replace(/_/g, '-')
+    const folder = options.folder || this.getFolder(options.resourceType, options.fileType)
     const extension = file.extname || 'bin'
     const uniqueName = `${randomUUID()}.${extension}`
-    const key = `${folder}/${uniqueName}`
+    const pathOnDisk = `${folder}/${uniqueName}`
 
     let checksum: string | null = null
     const size = file.size
@@ -45,10 +45,14 @@ export class FilesService {
       }
     }
 
-    // Move to disk
-    await file.moveToDisk(key, disk)
+    // Determine visibility: product images and message attachments are public; everything else private.
+    const visibility = this.isPublicResource(options.resourceType) ? 'public' : 'private'
 
-    const url = await drive.use(disk).getUrl(key)
+    // Move to disk using correct AdonisJS 6 signature: moveToDisk(location, options)
+    await file.moveToDisk(pathOnDisk, { disk, visibility })
+
+    const url =
+      disk === 'fs' || visibility === 'public' ? await drive.use(disk).getUrl(pathOnDisk) : ''
 
     return await File.create({
       resourceType: options.resourceType,
@@ -56,7 +60,8 @@ export class FilesService {
       fileType: options.fileType,
       url,
       disk,
-      key,
+      key: uniqueName, // Save only the file key itself (filename)
+      visibility,
       originalFilename: file.clientName,
       size,
       checksum,
@@ -73,7 +78,7 @@ export class FilesService {
    */
   async uploadBuffer(
     buffer: Buffer,
-    filename: string, // e.g. 'releases/pdfs/REL-06-2026-001_<ts>.pdf'
+    fileName: string, // e.g. 'releases/pdfs/REL-06-2026-001_<ts>.pdf' (or just filename)
     options: {
       resourceType: FileResourceType
       resourceId: string
@@ -82,10 +87,25 @@ export class FilesService {
     }
   ): Promise<File> {
     const disk = env.get('DRIVE_DISK', 'fs')
-    await drive.use(disk).put(filename, buffer)
+
+    // If fileName contains slashes, extract the folder and the actual filename.
+    let folder = this.getFolder(options.resourceType, options.fileType)
+    let actualFilename = fileName
+    if (fileName.includes('/')) {
+      const parts = fileName.split('/')
+      actualFilename = parts.pop()!
+      folder = parts.join('/')
+    }
+    const pathOnDisk = `${folder}/${actualFilename}`
+
+    // Determine visibility: buffers are always private (PDFs, etc.)
+    const visibility = this.isPublicResource(options.resourceType) ? 'public' : 'private'
+    await drive.use(disk).put(pathOnDisk, buffer, { visibility })
 
     const checksum = createHash('sha256').update(buffer).digest('hex')
-    const url = await drive.use(disk).getUrl(filename)
+    // Store URL: always for local fs disk, and only for public files on cloud disks.
+    const url =
+      disk === 'fs' || visibility === 'public' ? await drive.use(disk).getUrl(pathOnDisk) : ''
     const size = buffer.length
     const mimeType = options.mimeType || 'application/pdf'
 
@@ -95,8 +115,9 @@ export class FilesService {
       fileType: options.fileType,
       url,
       disk,
-      key: filename,
-      originalFilename: filename.split('/').pop(),
+      key: actualFilename, // Save only the file key itself (filename)
+      originalFilename: actualFilename,
+      visibility,
       size,
       checksum,
       mimeType,
@@ -104,19 +125,75 @@ export class FilesService {
   }
 
   /**
+   * Get the folder name for a resource and file type.
+   */
+  getFolder(resourceType: FileResourceType, fileType: FileType): string {
+    switch (resourceType) {
+      case FileResourceType.PRODUCT:
+        return 'products'
+      case FileResourceType.MESSAGE:
+        return 'attachments'
+      case FileResourceType.RELEASE_FORM:
+        return fileType === FileType.PDF ? 'releases/pdfs' : 'release-forms'
+      case FileResourceType.CUSTOMER_ORDER:
+        return fileType === FileType.PDF ? 'quotations/pdfs' : 'payment-proofs'
+      case FileResourceType.PURCHASE_REQUISITION:
+        return 'purchase-requisitions/pdfs'
+      case FileResourceType.REFUND_REQUEST:
+        return 'refund-requests'
+      default:
+        return resourceType.replace(/_/g, '-')
+    }
+  }
+
+  /**
+   * Returns true for resource types whose files are always publicly accessible.
+   * Product images and message attachments are public; all other types (PDFs,
+   * payment proofs, release forms, etc.) are private.
+   */
+  private isPublicResource(resourceType: FileResourceType): boolean {
+    return resourceType === FileResourceType.PRODUCT
+  }
+
+  async getUrl(file: File): Promise<string> {
+    // fs disk or public file — use stored URL
+    if (!file.disk || file.disk === 'fs' || this.isPublicResource(file.resourceType)) {
+      return file.url || ''
+    }
+
+    // private Spaces file — generate fresh presigned URL using the reconstructed disk path
+    const pathOnDisk = file.getPathOnDisk()
+    if (!pathOnDisk) return file.url || ''
+    return await drive.use(file.disk as any).getSignedUrl(pathOnDisk, { expiresIn: '30m' })
+  }
+
+  /**
    * Retrieve the File record for a resource (PDF cache lookup).
    * Returns null if not found — caller decides whether to regenerate.
    */
+
   async findForResource(
     resourceType: FileResourceType,
     resourceId: string,
     fileType: FileType
   ): Promise<File | null> {
-    return await File.query()
+    const file = await File.query()
       .where('resourceType', resourceType)
       .where('resourceId', resourceId)
       .where('fileType', fileType)
       .first()
+
+    if (!file) {
+      return null
+    }
+
+    if (file.disk === 'fs' || file.visibility === 'public') {
+      return file
+    }
+
+    const signedUrl = await this.getUrl(file)
+
+    return file.merge({ url: signedUrl })
   }
 
   /**
@@ -131,7 +208,7 @@ export class FilesService {
     if (fileType) {
       query.where('fileType', fileType)
     }
-    return await query.orderBy('sortOrder', 'asc')
+    return query.orderBy('sortOrder', 'asc')
   }
 
   /**
@@ -154,10 +231,14 @@ export class FilesService {
     const file = await File.query().where('id', fileId).firstOrFail()
 
     if (file.key && file.disk) {
+      const pathOnDisk = file.getPathOnDisk()
       try {
-        await drive.use(file.disk as any).delete(file.key)
+        await drive.use(file.disk as any).delete(pathOnDisk)
       } catch (err) {
-        logger.error(`Failed to delete backing file from disk ${file.disk} at ${file.key}: %O`, err)
+        logger.error(
+          `Failed to delete backing file from disk ${file.disk} at ${pathOnDisk}: %O`,
+          err
+        )
       }
     }
 

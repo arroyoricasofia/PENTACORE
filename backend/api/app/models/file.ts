@@ -27,7 +27,7 @@ export default class File extends BaseModel {
   declare fileType: FileType
 
   @column()
-  declare url: string
+  declare url: string | null
 
   @column()
   declare disk: string | null
@@ -49,6 +49,9 @@ export default class File extends BaseModel {
 
   @column()
   declare uploadedBy: string | null
+
+  @column()
+  declare visibility: 'public' | 'private'
 
   @column()
   declare sortOrder: number | null
@@ -75,11 +78,6 @@ export default class File extends BaseModel {
   declare uploader: BelongsTo<typeof User>
 
   @computed()
-  get imageUrl(): string {
-    return this.url
-  }
-
-  @computed()
   get order(): number {
     return this.sortOrder ?? 0
   }
@@ -87,5 +85,35 @@ export default class File extends BaseModel {
   @computed()
   get productId(): number | null {
     return this.resourceType === 'product' && this.resourceId ? Number(this.resourceId) : null
+  }
+
+  getPathOnDisk(): string {
+    if (!this.key) return ''
+    if (this.key.includes('/')) {
+      return this.key
+    }
+
+    let folder = this.resourceType.replace(/_/g, '-')
+    switch (this.resourceType) {
+      case 'product':
+        folder = 'products'
+        break
+      case 'message':
+        folder = 'attachments'
+        break
+      case 'release_form':
+        folder = this.fileType === 'pdf' ? 'releases/pdfs' : 'release-forms'
+        break
+      case 'customer_order':
+        folder = this.fileType === 'pdf' ? 'quotations/pdfs' : 'payment-proofs'
+        break
+      case 'purchase_requisition':
+        folder = 'purchase-requisitions/pdfs'
+        break
+      case 'refund_request':
+        folder = 'refund-requests'
+        break
+    }
+    return `${folder}/${this.key}`
   }
 }

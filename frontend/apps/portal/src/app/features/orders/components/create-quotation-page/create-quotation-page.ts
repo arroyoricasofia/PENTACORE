@@ -586,6 +586,7 @@ export class CreateQuotationPage implements OnInit {
       customerEmail: normalizedVal.customerEmail || undefined,
       customerPhone: normalizedVal.contactNo,
       shippingMethod: normalizedVal.shippingMethod,
+      deliveryCharge: normalizedVal.deliveryCharge ?? 0,
       socials: (normalizedVal.socials as SocialFormValue[])
         .map((s: SocialFormValue) => ({
           platform: s.platform as SocialPlatform,

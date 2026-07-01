@@ -215,15 +215,15 @@ export class OrdersPage implements OnInit {
     if (items.length > 0) {
       const firstItem = items[0];
       // Try variation image first
-      if (firstItem.variation?.image?.imageUrl) {
-        return getImageUrl(firstItem.variation.image.imageUrl);
+      if (firstItem.variation?.image?.url) {
+        return getImageUrl(firstItem.variation.image.url);
       }
       // Try product thumbnail second
-      if (firstItem.variation?.product?.thumbnail?.imageUrl) {
-        return getImageUrl(firstItem.variation.product.thumbnail.imageUrl);
+      if (firstItem.variation?.product?.thumbnail?.url) {
+        return getImageUrl(firstItem.variation.product.thumbnail.url);
       }
       // Fallback to first product image
-      const image = firstItem.variation?.product?.images?.[0]?.imageUrl;
+      const image = firstItem.variation?.product?.images?.[0]?.url;
       if (image) return getImageUrl(image);
     }
     return getImageUrl(undefined);

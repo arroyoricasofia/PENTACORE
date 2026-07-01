@@ -152,7 +152,7 @@ export default class MessagesService {
         uploadedAttachments.push({
           id: uploaded.id,
           messageId: message.id,
-          url: uploaded.url,
+          url: uploaded.url ?? '',
           uploadedAt: uploaded.createdAt.toISO() ?? '',
         })
       }
@@ -291,7 +291,7 @@ export default class MessagesService {
         attachments: existingMessage.attachments.map((a) => ({
           id: a.id,
           messageId: String(a.resourceId ?? existingMessage.id),
-          url: a.url,
+          url: a.url ?? '',
           uploadedAt: a.createdAt?.toISO() ?? '',
         })),
       }
@@ -385,7 +385,7 @@ export default class MessagesService {
       attachments: attachments.map((a) => ({
         id: a.id,
         messageId: String(a.resourceId ?? message.id),
-        url: a.url,
+        url: a.url ?? '',
         uploadedAt: a.createdAt?.toISO() ?? '',
       })),
     }

@@ -19,30 +19,33 @@ import { PaymentsService } from '#services/payments_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import {
-  RefundRequestStatus,
   CustomerOrderStatus,
-  SupplyType,
-  StockMovementTransaction,
-  StockMovementReference,
+  FileResourceType,
+  FileType,
+  InventoryOrderStatus,
+  InventoryOrderType,
   PaymentApprovalStatus,
   PaymentApprovalType,
   PaymentMethodType,
-  RefundReason,
   PaymentRequestCurrency,
-  InventoryOrderType,
-  InventoryOrderStatus,
   ReceivingType,
+  RefundReason,
+  RefundRequestStatus,
+  StockMovementReference,
+  StockMovementTransaction,
+  SupplyType,
   UserType,
 } from '@pentacore/models'
 import {
-  RefundRequestCreateRequest,
-  RefundRequestUpdateRequest,
-  RefundRequestIndexRequest,
-  RefundRequestConfirmReturnRequest,
-  RefundRequestConfirmPayoutRequest,
   ConfirmInventoryOrderItem,
+  RefundRequestConfirmPayoutRequest,
+  RefundRequestConfirmReturnRequest,
+  RefundRequestCreateRequest,
+  RefundRequestIndexRequest,
+  RefundRequestUpdateRequest,
 } from '@pentacore/validators'
 import emitter from '@adonisjs/core/services/emitter'
+
 const paymentLogger = logger.use('payments')
 
 @inject()
@@ -56,98 +59,104 @@ export class RefundRequestsService {
     protected filesService: FilesService
   ) {}
 
-  private formatPayload(model: any) {
+  private async formatPayload(model: RefundRequest) {
     if (!model) return model
-    let refund = model
-    if (typeof model.toJSON === 'function') {
-      refund = model.toJSON()
+
+    // Use filesService.listForResource so resource_id is matched as a string,
+    // avoiding the bigint-vs-text type mismatch that breaks Lucid's hasMany preload.
+    const fileRecords = await this.filesService.listForResource(
+      FileResourceType.REFUND_REQUEST,
+      String(model.id),
+      FileType.IMAGE
+    )
+    const images = await Promise.all(
+      fileRecords.map(async (f) => ({
+        id: f.id,
+        url: await this.filesService.getUrl(f),
+      }))
+    )
+
+    // Map order
+    let order
+    if (model.order) {
+      const orderJson = model.order.serialize()
+      order = {
+        ...orderJson,
+        trackingIdNumber: model.order.trackingIdNumber,
+        trackingId: `ORD-${String(model.order.trackingIdNumber || '').padStart(6, '0')}`,
+        warehouse: model.order.warehouse ? model.order.warehouse.serialize() : undefined,
+      }
     }
-    return {
-      ...refund,
-      id: Number(refund.id),
-      orderId: refund.order_id || refund.orderId,
-      customerId: refund.customer_id || refund.customerId,
-      refundType: refund.refund_type || refund.refundType,
-      totalRefund: refund.total_refund || refund.totalRefund,
-      refundMethod: refund.refund_method || refund.refundMethod,
-      reviewedBy: refund.reviewed_by || refund.reviewedBy,
-      receivedBy: refund.received_by || refund.receivedBy,
-      receivedAt: refund.received_at || refund.receivedAt,
-      payoutConfirmedBy: refund.payout_confirmed_by || refund.payoutConfirmedBy,
-      payoutConfirmedAt: refund.payout_confirmed_at || refund.payoutConfirmedAt,
-      returnTrackingNumber: refund.return_tracking_number || refund.returnTrackingNumber,
-      returnCourier: refund.return_courier || refund.returnCourier,
-      createdAt: refund.created_at || refund.createdAt,
-      updatedAt: refund.updated_at || refund.updatedAt,
-      reason: refund.reason,
-      status: refund.status,
-      notes: refund.notes ?? null,
-      images: refund.imagesRelation ? refund.imagesRelation.map((f: any) => f.url) : [],
-      order: refund.order
-        ? {
-            ...refund.order,
-            trackingIdNumber: refund.order.tracking_id_number || refund.order.trackingIdNumber,
-            trackingId:
-              refund.order.trackingId ||
-              `ORD-${String(refund.order.tracking_id_number || '').padStart(6, '0')}`,
-            warehouse: refund.order.warehouse
-              ? typeof refund.order.warehouse.toJSON === 'function'
-                ? refund.order.warehouse.toJSON()
-                : refund.order.warehouse
-              : undefined,
+
+    // Map items
+    const items = model.items
+      ? model.items.map((item) => {
+          const rawOrderItem = item.orderItem
+          let orderItem: any = null
+          if (rawOrderItem) {
+            const rawVariation = rawOrderItem.variation
+            let variation: any = null
+            if (rawVariation) {
+              const rawProduct = rawVariation.product
+              variation = {
+                ...rawVariation.serialize(),
+                image: rawVariation.image ? rawVariation.image.serialize() : null,
+                product: rawProduct
+                  ? {
+                      ...rawProduct.serialize(),
+                      thumbnail: rawProduct.thumbnail ? rawProduct.thumbnail.serialize() : null,
+                      images: rawProduct.images ?? [],
+                    }
+                  : null,
+              }
+            }
+            orderItem = {
+              ...rawOrderItem.serialize(),
+              variation,
+            }
           }
+          return {
+            id: Number(item.id),
+            refundRequestId: Number(item.refundRequestId),
+            orderItemId: Number(item.orderItemId),
+            refundAmount: item.refundAmount,
+            condition: item.condition,
+            isRestocked: item.isRestocked,
+            orderItem,
+          }
+        })
+      : []
+
+    return {
+      id: Number(model.id),
+      orderId: model.orderId,
+      customerId: model.customerId,
+      refundType: model.refundType,
+      status: model.status,
+      warehouseId: model.warehouseId,
+      reason: model.reason,
+      totalRefund: model.totalRefund,
+      refundMethod: model.refundMethod,
+      receivedBy: model.receivedBy,
+      receivedAt: model.receivedAt?.toISO() ?? null,
+      payoutConfirmedBy: model.payoutConfirmedBy,
+      payoutConfirmedAt: model.payoutConfirmedAt?.toISO() ?? null,
+      returnTrackingNumber: model.returnTrackingNumber,
+      returnCourier: model.returnCourier,
+      reviewedBy: model.reviewedBy,
+      notes: model.notes,
+      returnOrderId: model.returnOrderId,
+      createdAt: model.createdAt.toISO() ?? '',
+      updatedAt: model.updatedAt.toISO() ?? '',
+      images,
+      order,
+      customer: model.customer ? model.customer.serialize() : undefined,
+      receiver: model.receiver ? model.receiver.serialize() : undefined,
+      payoutConfirmedByUser: model.payoutConfirmedByUser
+        ? model.payoutConfirmedByUser.serialize()
         : undefined,
-      customer: refund.customer ? { ...refund.customer } : undefined,
-      receiver: refund.receiver ? { ...refund.receiver } : undefined,
-      payoutConfirmedByUser: refund.payoutConfirmedByUser
-        ? { ...refund.payoutConfirmedByUser }
-        : undefined,
-      warehouseId: refund.warehouse_id || refund.warehouseId || null,
-      warehouse: refund.warehouse
-        ? typeof refund.warehouse.toJSON === 'function'
-          ? refund.warehouse.toJSON()
-          : refund.warehouse
-        : undefined,
-      items: refund.items
-        ? refund.items.map((item: any) => {
-            const rawOrderItem = item.orderItem ?? item.order_item ?? null
-            let orderItem: any = null
-            if (rawOrderItem) {
-              const rawVariation = rawOrderItem.variation ?? null
-              let variation: any = null
-              if (rawVariation) {
-                const rawProduct = rawVariation.product ?? null
-                variation = {
-                  ...rawVariation,
-                  image: rawVariation.image ?? null,
-                  product: rawProduct
-                    ? {
-                        ...rawProduct,
-                        thumbnail: rawProduct.thumbnail ?? null,
-                        images: rawProduct.images ?? [],
-                      }
-                    : null,
-                }
-              }
-              orderItem = {
-                ...rawOrderItem,
-                variation,
-              }
-            }
-            return {
-              ...item,
-              id: Number(item.id),
-              refundRequestId: Number(item.refund_request_id || item.refundRequestId),
-              orderItemId: Number(item.order_item_id || item.orderItemId),
-              refundAmount: item.refund_amount || item.refundAmount,
-              condition: item.condition,
-              isRestocked: item.is_restocked ?? item.isRestocked ?? false,
-              createdAt: item.created_at || item.createdAt,
-              updatedAt: item.updated_at || item.updatedAt,
-              orderItem,
-            }
-          })
-        : undefined,
+      warehouse: model.warehouse ? model.warehouse.serialize() : undefined,
+      items,
     }
   }
 
@@ -164,7 +173,6 @@ export class RefundRequestsService {
       .preload('receiver')
       .preload('payoutConfirmedByUser')
       .preload('warehouse')
-      .preload('imagesRelation')
       .preload('items', (q) =>
         q.preload('orderItem', (oi) =>
           oi.preload('variation', (v) =>
@@ -208,7 +216,6 @@ export class RefundRequestsService {
       .preload('order', (q) => q.preload('statusHistory').preload('warehouse'))
       .preload('customer')
       .preload('reviewer')
-      .preload('imagesRelation')
       .preload('items', (q) =>
         q.preload('orderItem', (oi) =>
           oi.preload('variation', (v) =>
@@ -285,13 +292,14 @@ export class RefundRequestsService {
     const pendingIds = new Set(pendingApprovals.map((pa) => Number(pa.targetId)))
     const approvedMap = new Map(approvedApprovals.map((pa) => [Number(pa.targetId), pa.decidedBy]))
 
-    json.data = json.data.map((refund: any) => {
-      const formatted = this.formatPayload(refund) as any
-      formatted.hasPendingPayoutApproval = pendingIds.has(Number(formatted.id))
-      formatted.payoutApprovedByUser = approvedMap.get(Number(formatted.id))?.toJSON() ?? null
-      return formatted
-    })
-
+    json.data = await Promise.all(
+      paginated.all().map(async (refundModel: any) => {
+        const formatted = (await this.formatPayload(refundModel)) as any
+        formatted.hasPendingPayoutApproval = pendingIds.has(Number(formatted.id))
+        formatted.payoutApprovedByUser = approvedMap.get(Number(formatted.id))?.toJSON() ?? null
+        return formatted
+      })
+    )
     return json
   }
 
@@ -328,7 +336,6 @@ export class RefundRequestsService {
       .preload('receiver')
       .preload('payoutConfirmedByUser')
       .preload('warehouse')
-      .preload('imagesRelation')
       .preload('items', (q) =>
         q.preload('orderItem', (oi) =>
           oi.preload('variation', (v) =>
@@ -344,8 +351,10 @@ export class RefundRequestsService {
     const refundRequest = await query.firstOrFail()
     await this.rescueOrderItems(refundRequest.items)
 
-    const payload = this.formatPayload(refundRequest) as any
-    return await this.enrichSinglePayload(payload, id)
+    const payload = (await this.formatPayload(refundRequest)) as any
+    const enriched = await this.enrichSinglePayload(payload, id)
+    paymentLogger.info({ responseBody: enriched }, 'Refund request details response body')
+    return enriched
   }
 
   async store(
@@ -529,7 +538,7 @@ export class RefundRequestsService {
         })
       }
 
-      return this.formatPayload(refundRequest) as RefundRequest
+      return (await this.formatPayload(refundRequest)) as any
     } catch (error) {
       await trx.rollback()
       paymentLogger.error(error, 'Failed to create refund request')
@@ -562,7 +571,7 @@ export class RefundRequestsService {
       })
     }
 
-    return this.formatPayload(refundRequest) as RefundRequest
+    return (await this.formatPayload(refundRequest)) as any
   }
 
   async destroy(id: number, actor?: User, ctx?: HttpContext, expire: boolean = false) {
@@ -571,24 +580,25 @@ export class RefundRequestsService {
     paymentLogger.info({ id, expire }, `RefundRequestsService destroy called`)
 
     const trx = await db.transaction()
+
+    const refundRequest = await RefundRequest.query({ client: trx })
+      .where('id', id)
+      .preload('items', (q) => q.preload('orderItem'))
+      .firstOrFail()
+
+    const oldValues = refundRequest.toJSON()
+
+    const allowedStatuses = new Set([
+      RefundRequestStatus.PENDING,
+      RefundRequestStatus.UNDER_REVIEW,
+      RefundRequestStatus.AWAITING_RETURN,
+    ])
+
+    if (!allowedStatuses.has(refundRequest.status as RefundRequestStatus)) {
+      throw new Error(`Cannot cancel refund request ${id}: status is ${refundRequest.status}`)
+    }
+
     try {
-      const refundRequest = await RefundRequest.query({ client: trx })
-        .where('id', id)
-        .preload('items', (q) => q.preload('orderItem'))
-        .firstOrFail()
-
-      const oldValues = refundRequest.toJSON()
-
-      const allowedStatuses = new Set([
-        RefundRequestStatus.PENDING,
-        RefundRequestStatus.UNDER_REVIEW,
-        RefundRequestStatus.AWAITING_RETURN,
-      ])
-
-      if (!allowedStatuses.has(refundRequest.status as RefundRequestStatus)) {
-        throw new Error(`Cannot cancel refund request ${id}: status is ${refundRequest.status}`)
-      }
-
       // If the request is AWAITING_RETURN, cancel the return order and re-reserve unreleased stock
       if (refundRequest.status === RefundRequestStatus.AWAITING_RETURN) {
         if (refundRequest.returnOrderId) {
@@ -1095,7 +1105,7 @@ export class RefundRequestsService {
       await emitter.emit('refund:payout_confirmed', refundRequest)
 
       const fullRefund = await this.showFull(refundRequest.id)
-      const payload = this.formatPayload(fullRefund) as any
+      const payload = (await this.formatPayload(fullRefund)) as any
       return await this.enrichSinglePayload(payload, Number(refundRequest.id))
     } catch (error) {
       await trx.rollback()

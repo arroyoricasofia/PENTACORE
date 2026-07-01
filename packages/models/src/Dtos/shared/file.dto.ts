@@ -7,8 +7,6 @@ export interface FileDto {
     resourceId: string | null
     fileType: FileType
     url: string
-    /** @computed alias for url — serialized by the backend File model */
-    imageUrl: string
     /** @computed alias for sortOrder — serialized by the backend File model */
     order: number
     disk: string | null
@@ -23,4 +21,4 @@ export interface FileDto {
     createdAt: string | null
     updatedAt: string | null
 }
-
+

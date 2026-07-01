@@ -18,7 +18,7 @@ const driveConfig = defineConfig({
       region: env.get('SPACES_REGION'),
       bucket: env.get('SPACES_BUCKET'),
       endpoint: env.get('SPACES_ENDPOINT'),
-      visibility: 'public',
+      visibility: 'private', // default; product images and message attachments override to 'public' per-upload
     }),
 
     fs: services.fs({

@@ -9,13 +9,14 @@ import {
   Warehouse,
 } from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { ImageModule } from 'primeng/image';
 
 import { ReturnsContainerPage } from '../returns-container-page/returns-container-page';
 
 @Component({
   selector: 'app-returns-details-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ImageModule],
   templateUrl: './returns-details-page.html',
   styleUrl: './returns-details-page.scss',
 })

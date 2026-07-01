@@ -516,7 +516,35 @@ export class CustomerOrderReleasesService {
       .firstOrFail()
 
     logger.info(`Successfully fetched release details for order ID: ${orderId}`)
-    return order.toJSON()
+
+    // Resolve image URLs on Lucid model instances before serialization
+    if (order.releaseForms) {
+      for (const form of order.releaseForms) {
+        if (form.imagesRelation && Array.isArray(form.imagesRelation)) {
+          for (const f of form.imagesRelation) {
+            f.url = await this.filesService.getUrl(f)
+          }
+        }
+      }
+    }
+
+    const json = order.toJSON() as any
+
+    if (json.releaseForms) {
+      for (const form of json.releaseForms) {
+        if (form.imagesRelation && Array.isArray(form.imagesRelation)) {
+          form.images = form.imagesRelation.map((f: any) => {
+            return {
+              id: f.id,
+              url: f.url,
+              imageUrl: f.url,
+              order: f.sortOrder ?? 0,
+            }
+          })
+        }
+      }
+    }
+    return json
   }
 
   async downloadReleaseForm(
@@ -543,7 +571,6 @@ export class CustomerOrderReleasesService {
 
     const releaseName = releaseForm.releaseName || `release-form-${releaseId}`
 
-    // 1. Check if PDF already exists in storage via FilesService
     const existingPdf = await this.filesService.findForResource(
       FileResourceType.RELEASE_FORM,
       releaseId,
@@ -551,10 +578,12 @@ export class CustomerOrderReleasesService {
     )
     if (existingPdf) {
       try {
-        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.key!)
+        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
         if (exists) {
           logger.info('Serving existing PDF from storage for release ID: %s', releaseId)
-          const pdfStream = await drive.use(existingPdf.disk as any).getStream(existingPdf.key!)
+          const pdfStream = await drive
+            .use(existingPdf.disk as any)
+            .getStream(existingPdf.getPathOnDisk())
           const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
 
           if (this.isPdfBuffer(pdfBuffer)) {

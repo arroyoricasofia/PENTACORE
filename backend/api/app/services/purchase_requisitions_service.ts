@@ -413,10 +413,12 @@ export default class PurchaseRequisitionsService {
     )
     if (existingPdf) {
       try {
-        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.key!)
+        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
         if (exists) {
           logger.info('Serving existing PDF from storage for requisition ID: %s', requisitionId)
-          const pdfStream = await drive.use(existingPdf.disk as any).getStream(existingPdf.key!)
+          const pdfStream = await drive
+            .use(existingPdf.disk as any)
+            .getStream(existingPdf.getPathOnDisk())
           const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
 
           if (this.isPdfBuffer(pdfBuffer)) {

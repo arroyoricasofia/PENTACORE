@@ -83,8 +83,8 @@ export class ChooseOptionsModal implements OnChanges {
   }
 
   get displayImage(): string {
-    const vImage = this.selectedVariation?.image?.imageUrl;
-    const pImage = this.product?.thumbnail?.imageUrl;
+    const vImage = this.selectedVariation?.image?.url;
+    const pImage = this.product?.thumbnail?.url;
     const rawImage = vImage || pImage;
     return rawImage ? getImageUrl(rawImage) : 'assets/placeholder.png';
   }
@@ -210,7 +210,7 @@ export class ChooseOptionsModal implements OnChanges {
       productId: this.product.id,
       variationId: this.selectedVariation.id,
       name: this.product.name,
-      image: this.product.thumbnail?.imageUrl || '',
+      image: this.product.thumbnail?.url || '',
       price: this.selectedVariation.price ?? this.product.defaultVariation?.price ?? 0,
       qty: this.quantity,
       specs:

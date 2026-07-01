@@ -211,7 +211,6 @@ export const ProductDetailStore = signalStore(
             if (!current) return;
             const mappedImage = {
               id: createdImage.id,
-              imageUrl: createdImage.imageUrl ?? createdImage.url,
               url: createdImage.url,
               order: createdImage.order ?? 0,
               productId: product.id,

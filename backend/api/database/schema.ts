@@ -820,6 +820,7 @@ export class FileSchema extends BaseModel {
     'size',
     'checksum',
     'mimeType',
+    'visibility',
     'uploadedBy',
     'sortOrder',
     'isDefault',
@@ -836,9 +837,9 @@ export class FileSchema extends BaseModel {
   @column()
   declare fileType: string
   @column()
-  declare url: string
+  declare url: string | null
   @column()
-  declare disk: string | null
+  declare disk: string
   @column()
   declare key: string | null
   @column()
@@ -849,6 +850,8 @@ export class FileSchema extends BaseModel {
   declare checksum: string | null
   @column()
   declare mimeType: string | null
+  @column()
+  declare visibility: string
   @column()
   declare uploadedBy: string | null
   @column()

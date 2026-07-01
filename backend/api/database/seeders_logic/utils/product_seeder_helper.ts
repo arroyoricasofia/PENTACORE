@@ -9,6 +9,53 @@ import Warehouse from '#models/warehouse'
 import WarehouseStockBatch from '#models/warehouse_stock_batch'
 import { StockSourceType, FileType, FileResourceType } from '@pentacore/models'
 import WarehouseStock from '#models/warehouse_stock'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createHash } from 'node:crypto'
+
+/**
+ * Derive a MIME type from a file extension.
+ */
+function inferMimeType(filePath: string): string {
+  const ext = path.extname(filePath).toLowerCase()
+  switch (ext) {
+    case '.jpg':
+    case '.jpeg':
+      return 'image/jpeg'
+    case '.png':
+      return 'image/png'
+    case '.gif':
+      return 'image/gif'
+    case '.webp':
+      return 'image/webp'
+    case '.svg':
+      return 'image/svg+xml'
+    default:
+      return 'application/octet-stream'
+  }
+}
+
+/**
+ * Read a file from the local uploads directory, returning its byte size and
+ * SHA-256 checksum. Returns nulls if the file cannot be read (e.g. not found).
+ *
+ * @param imageUrl  The URL path stored in the JSON, e.g. "/uploads/products/..."
+ */
+async function getFileMetadata(
+  imageUrl: string
+): Promise<{ size: number | null; checksum: string | null }> {
+  try {
+    // process.cwd() is the backend/api directory at runtime; uploads/ lives there.
+    const absolutePath = path.join(process.cwd(), imageUrl)
+    const stat = await fs.promises.stat(absolutePath)
+    const buffer = await fs.promises.readFile(absolutePath)
+    const checksum = createHash('sha256').update(buffer).digest('hex')
+    return { size: stat.size, checksum }
+  } catch {
+    // File not present on this machine (e.g. CI) — non-fatal, leave as null.
+    return { size: null, checksum: null }
+  }
+}
 
 export class ProductSeederHelper {
   public static async seed(jsonData: any[]) {
@@ -60,17 +107,35 @@ export class ProductSeederHelper {
 
       if (imageItems.length > 0) {
         for (const [index, imageItem] of imageItems.entries()) {
+          // Strip the leading '/uploads/' prefix to get the key — the path
+          // relative to the drive root, e.g. "products/boards/.../white.jpg".
+          // getPathOnDisk() on the File model returns the key as-is when it
+          // contains a slash, so this is consistent with how real uploads work.
+          const key = imageItem.imageUrl.replace(/^\/uploads\//, '')
+          const originalFilename = path.basename(imageItem.imageUrl)
+          const mimeType = inferMimeType(imageItem.imageUrl)
+          const { size, checksum } = await getFileMetadata(imageItem.imageUrl)
+
           const productImage = await File.updateOrCreate(
             {
+              // Match on the stable key, not the URL, to avoid duplicates if
+              // the URL format ever changes.
               resourceType: FileResourceType.PRODUCT,
               resourceId: String(product.id),
-              url: imageItem.imageUrl,
+              key,
             },
             {
               resourceType: FileResourceType.PRODUCT,
               resourceId: String(product.id),
-              url: imageItem.imageUrl,
               fileType: FileType.IMAGE,
+              url: imageItem.imageUrl,
+              disk: 'fs',
+              key,
+              visibility: 'public',
+              originalFilename,
+              mimeType,
+              size,
+              checksum,
               sortOrder: imageItem.order ?? index + 1,
             }
           )
@@ -85,17 +150,22 @@ export class ProductSeederHelper {
           await product.save()
         }
       } else {
+        // No images provided — store a placeholder record.
+        // Placeholder is an external URL so size/checksum cannot be computed.
+        const placeholderUrl = `https://placehold.co/600x400?text=${encodeURIComponent(item.name)}`
         const image = await File.updateOrCreate(
           {
             resourceType: FileResourceType.PRODUCT,
             resourceId: String(product.id),
-            url: `https://placehold.co/600x400?text=${encodeURIComponent(item.name)}`,
+            url: placeholderUrl,
           },
           {
             resourceType: FileResourceType.PRODUCT,
             resourceId: String(product.id),
-            url: `https://placehold.co/600x400?text=${encodeURIComponent(item.name)}`,
+            url: placeholderUrl,
             fileType: FileType.IMAGE,
+            disk: 'fs',
+            visibility: 'public',
             sortOrder: 1,
           }
         )

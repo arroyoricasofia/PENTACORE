@@ -14,6 +14,7 @@ export const QuotationCreateRequestSchema = z.object({
   customerEmail: z.string().email().optional(),
   customerPhone: z.string().optional(),
   shippingMethod: z.enum(DeliveryMethod),
+  deliveryCharge: z.coerce.number().min(0).optional().default(0),
   socials: z.array(CustomerSocialCreateRequestSchema).optional(),
   couponId: z.coerce.number().positive().optional(),
   items: z.array(z.object({

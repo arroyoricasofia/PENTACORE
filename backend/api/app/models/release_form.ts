@@ -59,7 +59,7 @@ export default class ReleaseForm extends ReleaseFormSchema {
     if (!this.imagesRelation) return []
     return this.imagesRelation.map((file) => ({
       id: file.id,
-      imageUrl: file.url,
+      url: file.url,
       order: file.sortOrder ?? 0,
     }))
   }

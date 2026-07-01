@@ -28,7 +28,7 @@
           [class.default]="image.id === store.productInfo()?.thumbnailFileId"
         >
           <div class="image-wrapper">
-            <img [src]="getImageUrl(image.imageUrl)" alt="Product Image" />
+            <img [src]="getImageUrl(image.url)" alt="Product Image" />
             @if (image.id === store.productInfo()?.thumbnailFileId) {
               <div class="default-badge">Default</div>
             }

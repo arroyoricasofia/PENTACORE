@@ -25,7 +25,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
       (item) => `
     <tr>
       <td class="td-qty">${item.quantity}</td>
-      <td class="td-unit"></td>
+      <td class="td-unit">${(item as any).orderItem?.variation?.product?.measurement || 'pcs'}</td>
       <td>${(item as any).orderItem?.variation?.name || 'Unknown Item'}</td>
     </tr>
   `

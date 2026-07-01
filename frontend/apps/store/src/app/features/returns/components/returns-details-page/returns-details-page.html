@@ -45,9 +45,9 @@
           <img
             [src]="
               getImageUrl(
-                item.orderItem?.variation?.image?.imageUrl ||
-                  item.orderItem?.variation?.product?.thumbnail?.imageUrl ||
-                  item.orderItem?.variation?.product?.images?.[0]?.imageUrl
+                item.orderItem?.variation?.image?.url ||
+                  item.orderItem?.variation?.product?.thumbnail?.url ||
+                  item.orderItem?.variation?.product?.images?.[0]?.url
               )
             "
             [alt]="item.orderItem?.variation?.product?.name"
@@ -80,7 +80,15 @@
         <h3 class="section-subheading">Evidence Images</h3>
         <div class="images-grid">
           @for (img of req.images; track img.id) {
-            <img [src]="getImageUrl(img.imageUrl)" class="refund-image" alt="Refund image" />
+            <p-image
+              [src]="getImageUrl(img.url)"
+              alt="Refund image"
+              [preview]="true"
+              width="120"
+              height="120"
+              appendTo="body"
+              imageStyleClass="refund-evidence-photo"
+            />
           }
         </div>
       </div>

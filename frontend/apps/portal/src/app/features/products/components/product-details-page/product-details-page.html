@@ -95,7 +95,7 @@
       <div class="imageGallery">
         @for (img of product.images ?? []; track img.id) {
           <img
-            [src]="getImageUrl(img.imageUrl)"
+            [src]="getImageUrl(img.url)"
             [alt]="product.name"
             [class.thumbnailImg]="img.id === product.thumbnailFileId"
             [class.galleryImg]="img.id !== product.thumbnailFileId"

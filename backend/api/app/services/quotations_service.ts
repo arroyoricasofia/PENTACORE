@@ -131,11 +131,11 @@ export class QuotationsService {
         customerCouponId = customerCoupon.id
       }
 
-      // Create order
+      const deliveryCharge = request.deliveryCharge ?? 0
       const VAT_RATE = 0.12
       const taxableAmount = subtotal - discountTotal
       const vatAmount = Number((taxableAmount * VAT_RATE).toFixed(2))
-      const totalAmount = Number((taxableAmount + vatAmount).toFixed(2))
+      const totalAmount = Number((taxableAmount + vatAmount + deliveryCharge).toFixed(2))
       const order = await CustomerOrder.create(
         {
           userId: userId,
@@ -151,7 +151,7 @@ export class QuotationsService {
           totalAmount: totalAmount.toFixed(2),
           customerCouponId,
           couponCode,
-          shippingAmount: '0.00',
+          shippingAmount: (request.deliveryCharge ?? 0).toFixed(2),
         },
         { client: trx }
       )
@@ -295,10 +295,12 @@ export class QuotationsService {
     )
     if (existingPdf) {
       try {
-        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.key!)
+        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
         if (exists) {
           logger.info('Serving existing PDF from storage for quotation ID: %s', orderId)
-          const pdfStream = await drive.use(existingPdf.disk as any).getStream(existingPdf.key!)
+          const pdfStream = await drive
+            .use(existingPdf.disk as any)
+            .getStream(existingPdf.getPathOnDisk())
           const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
           if (this.isPdfBuffer(pdfBuffer)) {
             return { pdfBuffer, quotationName }
@@ -473,13 +475,24 @@ export class QuotationsService {
     }
 
     try {
+      const proofFile = await this.filesService.findForResource(
+        FileResourceType.CUSTOMER_ORDER,
+        id,
+        FileType.PAYMENT_RECEIPT
+      )
+      const proofUrl = proofFile ? await this.filesService.getUrl(proofFile) : null
+
       await PaymentApproval.create(
         {
           targetType: PaymentApprovalType.QUOTATION_PAYMENT,
           targetId: order.id,
           status: PaymentApprovalStatus.PENDING,
           requestedByUserId: actor?.id ?? null,
-          metadata: { source: 'quotation', amount: Number(order.totalAmount) },
+          metadata: {
+            source: 'quotation',
+            amount: Number(order.totalAmount),
+            proofUrl,
+          },
         },
         { client: trx }
       )

@@ -63,9 +63,9 @@
                 <img
                   [src]="
                     getImageUrl(
-                      item.variation?.image?.imageUrl ||
-                        item.variation?.product?.thumbnail?.imageUrl ||
-                        item.variation?.product?.images?.[0]?.imageUrl
+                      item.variation?.image?.url ||
+                        item.variation?.product?.thumbnail?.url ||
+                        item.variation?.product?.images?.[0]?.url
                     ) || 'https://placehold.co/80x80?text=IMG'
                   "
                   alt="product"

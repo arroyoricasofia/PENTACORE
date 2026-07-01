@@ -149,9 +149,9 @@
               role="button"
             >
               <div class="product-image">
-                @if (product.thumbnail?.imageUrl) {
+                @if (product.thumbnail?.url) {
                   <img
-                    [src]="getImageUrl(product.thumbnail?.imageUrl)"
+                    [src]="getImageUrl(product.thumbnail?.url)"
                     [alt]="product.name"
                     loading="lazy"
                   />
@@ -258,9 +258,9 @@
                 role="button"
               >
                 <div class="product-image">
-                  @if (product.thumbnail?.imageUrl) {
+                  @if (product.thumbnail?.url) {
                     <img
-                      [src]="getImageUrl(product.thumbnail?.imageUrl)"
+                      [src]="getImageUrl(product.thumbnail?.url)"
                       [alt]="product.name"
                       loading="lazy"
                     />
