@@ -57,23 +57,23 @@ export class ProductPage implements OnInit {
     effect(() => {
       const product = this.store.product();
       if (product) {
-        this.titleService.setTitle(`${product.name} | PentaCore`);
+        this.titleService.setTitle(`${product.name} | Pentacore`);
         this.metaService.updateTag({
           name: 'description',
           content: `${product.description || 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.'}`,
         });
-        this.metaService.updateTag({ property: 'og:title', content: `${product.name} | PentaCore` });
+        this.metaService.updateTag({ property: 'og:title', content: `${product.name} | Pentacore` });
         this.metaService.updateTag({
           property: 'og:description',
           content: `${product.description || 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.'}`,
         });
       } else {
-        this.titleService.setTitle('Product | PentaCore');
+        this.titleService.setTitle('Product | Pentacore');
         this.metaService.updateTag({
           name: 'description',
           content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
         });
-        this.metaService.updateTag({ property: 'og:title', content: 'Product | PentaCore' });
+        this.metaService.updateTag({ property: 'og:title', content: 'Product | Pentacore' });
         this.metaService.updateTag({
           property: 'og:description',
           content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
