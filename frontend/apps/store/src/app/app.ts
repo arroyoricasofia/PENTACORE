@@ -10,6 +10,7 @@ import { ConfirmationService } from 'primeng/api';
   imports: [RouterOutlet, ToastModule, ConfirmDialogModule],
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  standalone: true,
 })
 export class App {
   protected readonly title = signal('store');
