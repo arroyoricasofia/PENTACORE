@@ -96,7 +96,7 @@ export default class Address extends BaseModel {
       }
     },
   })
-  declare street: string
+  declare street: string | null
 
   @column({
     prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),

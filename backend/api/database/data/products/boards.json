@@ -1530,7 +1530,6 @@
     "subCategory": "Melamine Laminated",
     "description": "A High-quality marine plywood with a mulbery wood grain melamine laminated surface.",
     "images": [
-
       {
         "key": "18mm-double",
         "imageUrl": "/uploads/products/boards/marine/melamine/woodgrains/mulberry/mulberry 18mm df.jpg",
@@ -2094,7 +2093,7 @@
     "images": [
       {
         "key": "white-hpl-laminate",
-        "imageUrl": " /uploads/products/boards/laminates/solid colors/white/white hpl.jpg",
+        "imageUrl": "/uploads/products/boards/laminates/solid colors/white/white hpl.jpg",
         "order": 1
       }
     ],
@@ -2256,7 +2255,7 @@
     "images": [
       {
         "key": "acasia-hpl-laminate",
-        "imageUrl": "/uploads/products/boards/laminates/woodgrains/acasia/acasia hpl.jpg",
+        "imageUrl": "/uploads/products/boards/laminates/woodgrains/acacia/acacia hpl.jpg",
         "order": 1
       }
     ],

@@ -119,7 +119,13 @@ export class WarehousePage implements OnInit {
       return 'No Address';
     }
 
-    return [address.addressLine, address.street, address.cityMunicipality, address.province]
+    return [
+      address.addressLine,
+      address.street,
+      address.barangay,
+      address.cityMunicipality,
+      address.province,
+    ]
       .filter((value, index, values) => Boolean(value) && values.indexOf(value) === index)
       .join(', ');
   }
@@ -129,7 +135,6 @@ export class WarehousePage implements OnInit {
   onSearch(event: { query: string }): void {
     const q = event.query.toLowerCase().trim();
 
-    // Suggest based on loaded warehouses
     const matches = new Set<string>();
     this.warehouses.forEach(w => {
       if (w.name.toLowerCase().includes(q)) matches.add(w.name);
@@ -139,7 +144,6 @@ export class WarehousePage implements OnInit {
 
     this.searchSuggestions = Array.from(matches);
 
-    // Also trigger server-side search if needed
     if (q.length > 2) {
       this.loadWarehouses({ query: q });
     }
