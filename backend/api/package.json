@@ -30,6 +30,7 @@
     "#types/*": "./app/types/*.js",
     "#abilities/*": "./app/abilities/*.js",
     "#helpers/*": "./app/helpers/*.js",
+    "#templates/*": "./app/templates/*.js",
     "#database/*": "./database/*.js",
     "#start/*": "./start/*.js",
     "#tasks/*": "./tasks/*.js",
