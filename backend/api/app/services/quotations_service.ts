@@ -29,7 +29,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import puppeteer from 'puppeteer'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
-import { generateQuotationHtml } from '#services/quotation_template'
+import { generateQuotationHtml } from '#templates/quotation_template'
 
 @inject()
 export class QuotationsService {

@@ -729,6 +729,54 @@ export class DiscountSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class EmailJobSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'idempotencyKey',
+    'type',
+    'recipient',
+    'payload',
+    'priority',
+    'status',
+    'attempts',
+    'maxAttempts',
+    'nextAttemptAt',
+    'processingStartedAt',
+    'lastError',
+    'sentAt',
+    'createdAt',
+  ] as const
+  $columns = EmailJobSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare idempotencyKey: string
+  @column()
+  declare type: string
+  @column()
+  declare recipient: string
+  @column()
+  declare payload: any
+  @column()
+  declare priority: number
+  @column()
+  declare status: string
+  @column()
+  declare attempts: number
+  @column()
+  declare maxAttempts: number
+  @column.dateTime()
+  declare nextAttemptAt: DateTime
+  @column.dateTime()
+  declare processingStartedAt: DateTime | null
+  @column()
+  declare lastError: string | null
+  @column.dateTime()
+  declare sentAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+}
+
 export class EventCouponSchema extends BaseModel {
   static $columns = ['id', 'eventId', 'couponId', 'createdAt', 'updatedAt'] as const
   $columns = EventCouponSchema.$columns

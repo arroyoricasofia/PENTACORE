@@ -14,7 +14,7 @@ import {
   PaymentApprovalType,
 } from '@pentacore/models'
 import { PaymentsService } from '#services/payments_service'
-import XenditPaymentMethodBuilder from '#services/xendit_payment_method_builder'
+import XenditPaymentMethodBuilder from '#helpers/xendit_payment_method_builder'
 import { randomUUID } from 'node:crypto'
 import type { TopUpWalletRequest } from '@pentacore/validators'
 import PaymentApproval from '#models/payment_approval'

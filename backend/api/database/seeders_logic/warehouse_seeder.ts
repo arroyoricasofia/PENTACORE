@@ -5,29 +5,31 @@ import warehouseData from '../data/warehouses.json' with { type: 'json' }
 
 export default class WarehouseSeeder extends BaseSeeder {
   async run() {
+    const nullableString = (value?: string | null) => {
+      const trimmed = value?.trim()
+      return trimmed ? trimmed : null
+    }
+
     for (const data of warehouseData) {
-      // 1. Check if warehouse already exists to get its addressId
       let warehouse = await Warehouse.findBy('name', data.name)
       let address: Address
 
       if (warehouse) {
-        // Update existing address
         address = await Address.findOrFail(warehouse.addressId)
         address.merge({
           addressLine: data.address.addressLine,
-          street: data.address.street,
+          street: nullableString(data.address.street),
           barangay: data.address.barangay,
-          cityMunicipality: data.address.city, // Mapping 'city' to 'cityMunicipality'
+          cityMunicipality: data.address.city,
           province: data.address.province,
           postalCode: data.address.postalCode,
           countryId: data.address.countryId,
         })
         await address.save()
       } else {
-        // Create new address
         address = await Address.create({
           addressLine: data.address.addressLine,
-          street: data.address.street,
+          street: nullableString(data.address.street),
           barangay: data.address.barangay,
           cityMunicipality: data.address.city,
           province: data.address.province,
@@ -36,7 +38,6 @@ export default class WarehouseSeeder extends BaseSeeder {
         })
       }
 
-      // 2. Create or Update the Warehouse
       await Warehouse.updateOrCreate(
         { name: data.name },
         {
