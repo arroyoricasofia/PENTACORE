@@ -135,6 +135,7 @@ export default class AuthController {
       }
 
       if (user.isTwoFactorEnabled) {
+        session.regenerate()
         session.put('two_factor_user_id', user.id)
         return response.ok({ requiresTwoFactor: true })
       }
@@ -197,6 +198,7 @@ export default class AuthController {
       }
 
       if (user.isTwoFactorEnabled) {
+        session.regenerate()
         session.put('two_factor_user_id', user.id)
         return response.ok({ requiresTwoFactor: true })
       }
@@ -284,6 +286,7 @@ export default class AuthController {
       }
 
       if (user.isTwoFactorEnabled) {
+        session.regenerate()
         session.put('two_factor_user_id', user.id)
         return response.ok({ requiresTwoFactor: true })
       }

@@ -6,7 +6,7 @@ import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import hash from '@adonisjs/core/services/hash'
 import { Exception } from '@adonisjs/core/exceptions'
-import mail from '@adonisjs/mail/services/main'
+import { EmailQueueService } from '#services/email_queue_service'
 import env from '#start/env'
 import string from '@adonisjs/core/helpers/string'
 import { PaymentsService } from '#services/payments_service'
@@ -17,6 +17,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export class AuthService {
+  private emailQueue = new EmailQueueService()
+
   constructor(
     protected payments: PaymentsService,
     protected audit: AuditService
@@ -245,14 +247,12 @@ export class AuthService {
 
     const resetUrl = `${frontendUrl || env.get('FRONTEND_URL')}/auth/reset-password?token=${token}`
 
-    await mail.send((message) => {
-      message
-        .to(email)
-        .from(env.get('MAIL_FROM_ADDRESS'))
-        .subject('Reset your password')
-        .html(
-          `<p>Click <a href="${resetUrl}">here</a> to reset your password. Link expires in 1 hour.</p>`
-        )
+    await this.emailQueue.enqueue({
+      type: 'password_reset',
+      recipient: email,
+      payload: { resetUrl, firstName: user.firstName },
+      priority: 1, // highest — user is blocked waiting on this
+      idempotencyKey: `password_reset:${token}`,
     })
   }
 
@@ -272,23 +272,15 @@ export class AuthService {
 
     const verifyUrl = `${frontendUrl}/auth/verify-email?token=${user.emailVerificationToken}`
 
-    await mail.send((message) => {
-      message
-        .to(user.email)
-        .from(env.get('MAIL_FROM_ADDRESS'))
-        .subject('Verify your email address')
-        .html(
-          `<div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-            <h2>Verify your email</h2>
-            <p>Hi ${user.firstName},</p>
-            <p>Click the button below to verify your email address. This link expires in 24 hours.</p>
-            <a href="${verifyUrl}" style="display:inline-block;padding:12px 28px;background:#2563eb;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;">Verify Email</a>
-            <p style="margin-top:1.5rem;color:#6b7280;font-size:0.85rem;">If you didn't request this, you can safely ignore this email.</p>
-          </div>`
-        )
+    await this.emailQueue.enqueue({
+      type: 'email_verification',
+      recipient: user.email,
+      payload: { verifyUrl, firstName: user.firstName },
+      priority: 2,
+      idempotencyKey: `email_verification:${user.emailVerificationToken}`,
     })
 
-    logger.info('Verification email sent', { email: user.email })
+    logger.info('Verification email queued', { email: user.email })
   }
 
   async verifyEmail(token: string) {
