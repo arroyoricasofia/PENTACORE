@@ -12,14 +12,14 @@
         authService.hasPermission(PermissionAction.QUOTATION_READ)
       ) {
         <p-button
-          label="Download PDF"
+          [label]="order.isPaymentApproved ? 'Download Sales Invoice' : 'Download Quotation'"
           icon="pi pi-file-pdf"
           [outlined]="true"
           severity="secondary"
-          [loading]="downloadingPdf"
-          (click)="downloadPdf()"
+          [loading]="order.isPaymentApproved ? downloadingInvoicePdf : downloadingPdf"
+          (click)="order.isPaymentApproved ? downloadInvoicePdf() : downloadPdf()"
           id="btn-download-quotation-pdf"
-          aria-label="Download quotation as PDF"
+          [ariaLabel]="order.isPaymentApproved ? 'Download sales invoice as PDF' : 'Download quotation as PDF'"
         />
       }
     </div>

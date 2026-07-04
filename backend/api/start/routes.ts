@@ -150,6 +150,7 @@ router
     router.resource('quotations', controllers.Quotations).apiOnly().except(['index', 'show'])
     router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
     router.get('quotations/:id/pdf', [controllers.Quotations, 'downloadPdf'])
+    router.get('quotations/:id/invoice/pdf', [controllers.Quotations, 'downloadSalesInvoicePdf'])
 
     // Quotation Items
     router

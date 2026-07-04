@@ -126,4 +126,29 @@ export default class QuotationsController {
     response.header('Cache-Control', 'no-store')
     return response.send(pdfBuffer)
   }
+
+  async downloadSalesInvoicePdf({ logger, params, response, bouncer }: HttpContext) {
+    logger.trace('QuotationsController downloadSalesInvoicePdf called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_READ)
+    const validateId = UuidSchema.safeParse(params)
+
+    if (!validateId.success) {
+      return response.badRequest(validateId.error)
+    }
+
+    const { pdfBuffer, invoiceName } = await this.quotations.downloadSalesInvoicePdf(
+      validateId.data.id
+    )
+
+    logger.trace('QuotationsController downloadSalesInvoicePdf serving PDF', {
+      invoiceName,
+      bytes: pdfBuffer.length,
+    })
+
+    response.header('Content-Type', 'application/pdf')
+    response.header('Content-Disposition', `attachment; filename="${invoiceName}.pdf"`)
+    response.header('Content-Length', String(pdfBuffer.length))
+    response.header('Cache-Control', 'no-store')
+    return response.send(pdfBuffer)
+  }
 }

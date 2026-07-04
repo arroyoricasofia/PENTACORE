@@ -30,6 +30,7 @@ import puppeteer from 'puppeteer'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
 import { generateQuotationHtml } from '#templates/quotation_template'
+import { generateSalesInvoiceHtml } from '#templates/sales_invoice_template'
 
 @inject()
 export class QuotationsService {
@@ -75,7 +76,6 @@ export class QuotationsService {
         }
       })
 
-      // Coupon logic — dynamically mint a CustomerCoupon for the guest
       let discountTotal = 0
       let couponCode: string | null = null
       let customerCouponId: number | null = null
@@ -116,7 +116,6 @@ export class QuotationsService {
           })
         }
 
-        // Mint a CustomerCoupon for the guest customer
         const customerCoupon = await CustomerCoupon.create(
           {
             customerId: userId,
@@ -162,10 +161,8 @@ export class QuotationsService {
           .update({ orderId: order.id })
       }
 
-      // Create items
       await order.useTransaction(trx).related('items').createMany(orderItemsData)
 
-      // Create status history — PENDING_PAYMENT (no stock reservation yet)
       await OrderStatusHistory.create(
         {
           orderId: order.id,
@@ -174,7 +171,6 @@ export class QuotationsService {
         { client: trx }
       )
 
-      // Cache guest-customer address
       const user = await User.query({ client: trx })
         .where('id', userId)
         .preload('customerProfile', (q) => q.preload('shippingAddress'))
@@ -219,7 +215,6 @@ export class QuotationsService {
           await user.customerProfile.save()
         }
 
-        // Sync guest-customer socials
         if (request.socials && request.socials.length > 0) {
           await user.useTransaction(trx).related('customerSocials').query().delete()
           await user.related('customerSocials').createMany(request.socials)
@@ -243,7 +238,6 @@ export class QuotationsService {
         })
       }
 
-      // Background PDF pre-generation (fire-and-forget)
       this.downloadQuotationPdf(order.id).catch((err) => {
         logger.error('Failed to pre-generate PDF for quotation %s: %o', order.id, err)
       })
@@ -287,7 +281,6 @@ export class QuotationsService {
 
     const quotationName = order.trackingId || `quotation-${orderId}`
 
-    // 1. Serve existing stored PDF if valid via FilesService
     const existingPdf = await this.filesService.findForResource(
       FileResourceType.CUSTOMER_ORDER,
       orderId,
@@ -317,11 +310,9 @@ export class QuotationsService {
       }
     }
 
-    // 2. Generate new PDF
     logger.info('Generating new PDF for quotation ID: %s', orderId)
     const pdfBuffer = await this.generateQuotationBuffer(order)
 
-    // 3. Persist to storage via FilesService
     try {
       const fileName = `quotations/pdfs/${quotationName}_${DateTime.now().toMillis()}.pdf`
       await this.filesService.uploadBuffer(pdfBuffer, fileName, {
@@ -363,6 +354,63 @@ export class QuotationsService {
       })
 
       logger.info('Successfully generated PDF buffer for quotation ID: %s', order.id)
+      return Buffer.from(pdfBuffer)
+    } finally {
+      await browser.close()
+    }
+  }
+
+  async downloadSalesInvoicePdf(
+    orderId: string
+  ): Promise<{ pdfBuffer: Buffer; invoiceName: string }> {
+    logger.info('Processing sales invoice download request for quotation/order ID: %s', orderId)
+
+    const order = await CustomerOrder.query()
+      .where('id', orderId)
+      .preload('customer', (q) => {
+        q.preload('customerProfile')
+      })
+      .preload('items', (q) => {
+        q.preload('variation', (v) => {
+          v.preload('product', (pq) => pq.preload('category'))
+        })
+      })
+      .preload('statusHistory')
+      .firstOrFail()
+
+    const invoiceName = `${order.trackingId || `invoice-${orderId}`}-invoice`
+    const pdfBuffer = await this.generateSalesInvoiceBuffer(order)
+
+    return { pdfBuffer, invoiceName }
+  }
+
+  private async generateSalesInvoiceBuffer(order: CustomerOrder): Promise<Buffer> {
+    const htmlContent = generateSalesInvoiceHtml(order)
+
+    const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    }
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+      launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
+    } else {
+      launchOptions.channel = 'chrome'
+    }
+
+    const browser = await puppeteer.launch(launchOptions)
+
+    try {
+      const page = await browser.newPage()
+      await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
+
+      const pdfBuffer = await page.pdf({
+        width: '11cm',
+        height: '15cm',
+        landscape: false,
+        printBackground: true,
+      })
+
+      logger.info('Successfully generated sales invoice PDF buffer for order ID: %s', order.id)
       return Buffer.from(pdfBuffer)
     } finally {
       await browser.close()
@@ -426,7 +474,6 @@ export class QuotationsService {
       )
     }
 
-    // Clean up minted coupon if any
     if (order.customerCouponId) {
       await CustomerCoupon.query().where('id', order.customerCouponId).delete()
     }

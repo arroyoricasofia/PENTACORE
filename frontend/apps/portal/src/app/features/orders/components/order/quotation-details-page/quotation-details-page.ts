@@ -123,6 +123,7 @@ export class QuotationDetailsPage implements OnInit {
 
   items: MappedOrderItem[] = [];
   downloadingPdf = false;
+  downloadingInvoicePdf = false;
 
   get canInitiateRefund(): boolean {
     if (!this.order) return false;
@@ -221,7 +222,6 @@ export class QuotationDetailsPage implements OnInit {
             ? 'Payment Under Review'
             : this.order.status || 'PENDING';
 
-          // Cast items to the local detail interface to ensure property visibility
           const orderItems = (this.order.items || []) as unknown as QuotationItemDetail[];
 
           this.items = orderItems.map(item => ({
@@ -280,6 +280,38 @@ export class QuotationDetailsPage implements OnInit {
           detail: 'Could not download the quotation PDF. Please try again.',
         });
         this.downloadingPdf = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  downloadInvoicePdf(): void {
+    if (!this.orderId) return;
+
+    this.downloadingInvoicePdf = true;
+    this.quotationsApi.downloadSalesInvoicePdf(this.orderId).subscribe({
+      next: blob => {
+        const trackingId = this.order?.trackingId || this.orderId || 'invoice';
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `${trackingId}-invoice.pdf`;
+        anchor.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+        this.downloadingInvoicePdf = false;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        console.error('Failed to download sales invoice PDF', err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Download Failed',
+          detail: 'Could not download the sales invoice PDF. Please try again.',
+        });
+        this.downloadingInvoicePdf = false;
         this.cdr.markForCheck();
       },
     });
