@@ -11,16 +11,30 @@
         authService.hasPermission(PermissionAction.ORDER_READ) ||
         authService.hasPermission(PermissionAction.QUOTATION_READ)
       ) {
-        <p-button
-          [label]="order.isPaymentApproved ? 'Download Sales Invoice' : 'Download Quotation'"
-          icon="pi pi-file-pdf"
-          [outlined]="true"
-          severity="secondary"
-          [loading]="order.isPaymentApproved ? downloadingInvoicePdf : downloadingPdf"
-          (click)="order.isPaymentApproved ? downloadInvoicePdf() : downloadPdf()"
-          id="btn-download-quotation-pdf"
-          [ariaLabel]="order.isPaymentApproved ? 'Download sales invoice as PDF' : 'Download quotation as PDF'"
-        />
+        <div class="flex gap-2">
+          <p-button
+            label="Download Quotation"
+            icon="pi pi-file-pdf"
+            [outlined]="true"
+            severity="secondary"
+            [loading]="downloadingPdf"
+            (click)="downloadPdf()"
+            id="btn-download-quotation-pdf"
+            aria-label="Download quotation as PDF"
+          />
+          @if (order.isPaymentApproved) {
+            <p-button
+              label="Download Sales Invoice"
+              icon="pi pi-file-pdf"
+              [outlined]="true"
+              severity="success"
+              [loading]="downloadingInvoicePdf"
+              (click)="downloadInvoicePdf()"
+              id="btn-download-invoice-pdf"
+              aria-label="Download sales invoice as PDF"
+            />
+          }
+        </div>
       }
     </div>
 
