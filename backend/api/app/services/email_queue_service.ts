@@ -71,7 +71,7 @@ export class EmailQueueService {
     priority?: number
     idempotencyKey?: string
   }): Promise<EmailJob> {
-    return EmailJob.create({
+    const job = await EmailJob.create({
       idempotencyKey: params.idempotencyKey ?? randomUUID(),
       type: params.type,
       recipient: params.recipient,
@@ -80,6 +80,13 @@ export class EmailQueueService {
       status: 'pending',
       nextAttemptAt: DateTime.now(),
     })
+
+    // Trigger immediate background processing without awaiting to keep HTTP response instant
+    this.processQueue().catch((err) => {
+      logger.error({ err }, 'EmailQueueService: failed immediate background processing trigger')
+    })
+
+    return job
   }
 
   /**
