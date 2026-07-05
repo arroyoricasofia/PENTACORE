@@ -33,6 +33,7 @@ interface QuotationDetail extends CustomerOrder {
   subtotal?: string;
   discountTotal?: string;
   shippingAmount?: string;
+  isDirectCheckout?: boolean;
   paymentApprovals?:
     | { status: string; createdAt: string; metadata?: Record<string, unknown> }[]
     | null;

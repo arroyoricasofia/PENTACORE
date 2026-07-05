@@ -13,14 +13,14 @@
       ) {
         <div class="flex gap-2">
           <p-button
-            label="Download Quotation"
+            [label]="order.isDirectCheckout ? 'Download Order' : 'Download Quotation'"
             icon="pi pi-file-pdf"
             [outlined]="true"
             severity="secondary"
             [loading]="downloadingPdf"
             (click)="downloadPdf()"
             id="btn-download-quotation-pdf"
-            aria-label="Download quotation as PDF"
+            [attr.aria-label]="order.isDirectCheckout ? 'Download order as PDF' : 'Download quotation as PDF'"
           />
           @if (order.isPaymentApproved) {
             <p-button
@@ -60,10 +60,11 @@
               (click)="cancelOrder()"
             />
           }
-          @if (canInitiateRefund) {
+          @if (canInitiateRefund && !order.isDirectCheckout) {
             <p-button
               label="Request Return/Refund"
               icon="pi pi-backward"
+
               [outlined]="true"
               severity="warn"
               size="small"
@@ -74,6 +75,7 @@
             (status === CustomerOrderStatus.PENDING_PAYMENT ||
               status === CustomerOrderStatus.PENDING) &&
             !isPaymentUnderReview &&
+            !order.isDirectCheckout &&
             authService.hasPermission(PermissionAction.QUOTATION_MANAGE)
           ) {
             <p-button
@@ -87,7 +89,7 @@
           @if (isPaymentUnderReview) {
             <p-message
               severity="info"
-              text="Payment image submitted and is pending approval."
+              [text]="order.isDirectCheckout ? 'Payment is pending verification.' : 'Payment image submitted and is pending approval.'"
               styleClass="p-2 m-0"
             />
           }
@@ -105,7 +107,7 @@
         </div>
         <div class="meta-item">
           <span class="label">Order Type:</span>
-          <span class="value">Quotation</span>
+          <span class="value">{{ order.isDirectCheckout ? 'Store Order' : 'Quotation' }}</span>
         </div>
         <div class="meta-item">
           <span class="label">Warehouse:</span>

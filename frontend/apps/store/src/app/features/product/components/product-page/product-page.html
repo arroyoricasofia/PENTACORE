@@ -128,7 +128,7 @@
           }
 
           <div class="field">
-            <label for="quantity-input">Quantity</label>
+            <label for="quantity-input">Quantity ({{ store.product()?.measurement }})</label>
             <p-inputNumber
               inputId="quantity-input"
               [ngModel]="store.quantity()"
