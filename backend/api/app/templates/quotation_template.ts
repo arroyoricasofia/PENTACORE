@@ -30,8 +30,6 @@ export function generateQuotationHtml(order: CustomerOrder): string {
   const items = order.items || []
 
   const MIN_ROWS = 15
-  const isDelivery =
-    order.shippingMethod === 'delivery' || order.shippingMethod === 'COMPANY_DELIVERY'
 
   let itemRowsHtml = items
     .map((item) => {
@@ -55,20 +53,7 @@ export function generateQuotationHtml(order: CustomerOrder): string {
     })
     .join('')
 
-  if (isDelivery && shippingAmount >= 0) {
-    itemRowsHtml += `
-      <tr>
-        <td class="cell-center">1</td>
-        <td class="cell-center">lot</td>
-        <td>COMPANY DELIVERY</td>
-        <td class="cell-right">${fmt(shippingAmount)}</td>
-        <td class="cell-center"></td>
-        <td class="cell-right">-</td>
-        <td class="cell-right">${fmt(shippingAmount)}</td>
-      </tr>`
-  }
-
-  const listLength = items.length + (isDelivery ? 1 : 0)
+  const listLength = items.length
   const emptyCount = Math.max(0, MIN_ROWS - listLength)
   const emptyRowsHtml = Array.from({ length: emptyCount })
     .map(

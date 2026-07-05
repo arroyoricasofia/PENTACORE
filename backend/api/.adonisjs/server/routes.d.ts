@@ -73,6 +73,7 @@ export type ScannedRoutes = {
     'quotations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.download_sales_invoice_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.items.store': { paramsTuple: [ParamValue]; params: {'quotation_id': ParamValue} }
     'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'quotations.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
@@ -326,6 +327,7 @@ export type ScannedRoutes = {
     'guest_customers.index': { paramsTuple?: []; params?: {} }
     'guest_customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.download_sales_invoice_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -429,6 +431,7 @@ export type ScannedRoutes = {
     'guest_customers.index': { paramsTuple?: []; params?: {} }
     'guest_customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.download_sales_invoice_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
