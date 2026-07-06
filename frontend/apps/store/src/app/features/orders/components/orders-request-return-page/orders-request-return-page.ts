@@ -273,6 +273,13 @@ export class OrdersRequestReturnPage implements OnInit {
       icon: 'pi pi-send',
       acceptLabel: 'Submit Request',
       rejectLabel: 'Review Details',
+      acceptButtonProps: {
+        severity: 'primary',
+      },
+      rejectButtonProps: {
+        severity: 'secondary',
+        outlined: true,
+      },
       accept: () => {
         this.submitting = true;
         this.returnsApi.createReturn(payload).subscribe({

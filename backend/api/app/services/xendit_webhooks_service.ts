@@ -276,6 +276,8 @@ export class XenditWebhooksService {
       'Refund webhook: refund failed, reverting status to AWAITING_PAYOUT'
     )
     refundRequest.status = RefundRequestStatus.AWAITING_PAYOUT
+    refundRequest.payoutConfirmedBy = null
+    refundRequest.payoutConfirmedAt = null
     const failureCode = data.failure_code ? ` (Code: ${data.failure_code})` : ''
     refundRequest.notes = `Xendit Refund failed${failureCode}`.slice(0, 500)
     await refundRequest.save()

@@ -238,7 +238,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     const blocked = new Set([
       CustomerOrderStatus.CANCEL_REQUESTED,
       CustomerOrderStatus.CANCELLED,
-      CustomerOrderStatus.FOR_RETURN,
       CustomerOrderStatus.RETURNED,
       CustomerOrderStatus.PARTIALLY_RETURNED,
     ]);
@@ -261,7 +260,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       case CustomerOrderStatus.CANCEL_REQUESTED:
         return 'Cancel Requested';
       case CustomerOrderStatus.FOR_RETURN:
-        return 'For Return';
+        return 'Completed';
       case CustomerOrderStatus.RETURNED:
         return 'Returned';
       case CustomerOrderStatus.PARTIALLY_RETURNED:
@@ -275,8 +274,8 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     const status = this.order?.status;
     if (status === CustomerOrderStatus.FOR_PICKUP || status === CustomerOrderStatus.FOR_DELIVERY) {
       return {
-        backgroundColor: '#dcfce7',
-        color: '#15803d',
+        backgroundColor: '#dbeafe',
+        color: '#1d4ed8',
         border: '1.5px solid #86efac',
         borderRadius: '1rem',
         fontSize: '0.78rem',
@@ -284,10 +283,12 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         padding: '0.25rem 0.75rem',
       };
     }
-    if (status === CustomerOrderStatus.COMPLETED) {
+    if (status === CustomerOrderStatus.COMPLETED ||
+      status === CustomerOrderStatus.FOR_RETURN
+    ) {
       return {
-        backgroundColor: '#dbeafe',
-        color: '#1d4ed8',
+        backgroundColor: '#dcfce7',
+        color: '#15803d',
         border: '1.5px solid #93c5fd',
         borderRadius: '1rem',
         fontSize: '0.78rem',
@@ -298,7 +299,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     if (
       status === CustomerOrderStatus.CANCEL_REQUESTED ||
       status === CustomerOrderStatus.CANCELLED ||
-      status === CustomerOrderStatus.FOR_RETURN ||
       status === CustomerOrderStatus.RETURNED ||
       status === CustomerOrderStatus.PARTIALLY_RETURNED
     ) {
@@ -687,6 +687,13 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       header: 'Confirm Release',
       message: `Are you sure you want to release ${selected.length} item(s)? This action will reduce inventory levels.`,
       icon: 'pi pi-exclamation-triangle',
+      acceptButtonProps: {
+        severity: 'primary',
+      },
+      rejectButtonProps: {
+        severity: 'secondary',
+        outlined: true,
+      },
       accept: () => {
         const items: Record<string, number> = {};
         selected.forEach(i => {

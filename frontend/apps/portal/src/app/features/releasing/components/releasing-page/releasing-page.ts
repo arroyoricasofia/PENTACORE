@@ -493,7 +493,6 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     if (status === CustomerOrderStatus.FOR_DELIVERY) return 'For Delivery';
     if (status === CustomerOrderStatus.CANCEL_REQUESTED) return 'Cancel Requested';
     if (status === CustomerOrderStatus.CANCELLED) return 'Cancelled';
-    if (status === CustomerOrderStatus.FOR_RETURN) return 'For Return';
     if (status === CustomerOrderStatus.RETURNED) return 'Returned';
     if (status === CustomerOrderStatus.PARTIALLY_RETURNED) return 'Partially Returned';
     if (status === CustomerOrderStatus.PARTIALLY_COMPLETED) return 'Partially Completed';
@@ -514,7 +513,6 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     if (
       status === CustomerOrderStatus.CANCEL_REQUESTED ||
       status === CustomerOrderStatus.CANCELLED ||
-      status === CustomerOrderStatus.FOR_RETURN ||
       status === CustomerOrderStatus.RETURNED ||
       status === CustomerOrderStatus.PARTIALLY_RETURNED ||
       status === CustomerOrderStatus.FAILED_TRANSIT
@@ -535,7 +533,6 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     if (
       status === CustomerOrderStatus.CANCEL_REQUESTED ||
       status === CustomerOrderStatus.CANCELLED ||
-      status === CustomerOrderStatus.FOR_RETURN ||
       status === CustomerOrderStatus.RETURNED ||
       status === CustomerOrderStatus.PARTIALLY_RETURNED ||
       status === CustomerOrderStatus.FAILED_TRANSIT
