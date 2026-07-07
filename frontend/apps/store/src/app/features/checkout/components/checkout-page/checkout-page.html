@@ -64,7 +64,11 @@
                   optionLabel="label"
                   optionValue="value"
                   dataKey="id"
-                  [placeholder]="addressOptions().length === 0 ? 'No saved addresses. Please add a new address.' : 'Select a saved address'"
+                  [placeholder]="
+                    addressOptions().length === 0
+                      ? 'No saved addresses. Please add a new address.'
+                      : 'Select a saved address'
+                  "
                   [filter]="true"
                   filterBy="label"
                   class="w-full"

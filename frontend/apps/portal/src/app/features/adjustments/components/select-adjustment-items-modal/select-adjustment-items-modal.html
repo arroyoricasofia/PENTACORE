@@ -119,7 +119,9 @@
   <!-- Footer -->
   <ng-template #footer>
     <div class="modalFooter">
-      <span class="selectedCount">{{ selectedCount }} item{{ selectedCount !== 1 ? 's' : '' }} selected</span>
+      <span class="selectedCount"
+        >{{ selectedCount }} item{{ selectedCount !== 1 ? 's' : '' }} selected</span
+      >
       <div class="footerActions">
         <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="onClose()" />
         <p-button

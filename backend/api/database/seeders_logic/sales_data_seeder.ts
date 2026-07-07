@@ -32,10 +32,10 @@ export default class SalesDataSeeder extends BaseSeeder {
 
     const statuses = [CustomerOrderStatus.COMPLETED, CustomerOrderStatus.DELIVERED]
 
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 1000; i++) {
       const customer = customers[Math.floor(Math.random() * customers.length)]
       const warehouse = warehouses[Math.floor(Math.random() * warehouses.length)]
-      const randomDaysAgo = Math.floor(Math.random() * 30)
+      const randomDaysAgo = Math.floor(Math.random() * 365)
       const createdAt = DateTime.now()
         .minus({ days: randomDaysAgo })
         .set({

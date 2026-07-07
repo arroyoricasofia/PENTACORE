@@ -137,7 +137,7 @@ export class CreateCustomer implements OnInit {
     if (!city) return;
     const currentProvince = this.form.get('province')?.value;
     if (!currentProvince && city.provinceCode) {
-      const province = this.provinces().find((p) => p.code === city.provinceCode);
+      const province = this.provinces().find(p => p.code === city.provinceCode);
       if (province) {
         this.form.patchValue({ province });
         // Optionally reload cities for that province to keep the list focused,

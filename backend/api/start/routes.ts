@@ -489,6 +489,11 @@ router
     router.get('/sales/performance', [controllers.Sales, 'performance'])
     router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
     router.post('/sales/forecast', [controllers.Sales, 'forecast'])
+    router.get('/sales/predictions', [controllers.Sales, 'getPredictions'])
+    router.get('/sales/predictions/status', [controllers.Sales, 'getPredictionsStatus'])
+    router.get('/sales/historical-demand', [controllers.Sales, 'getHistoricalDemand'])
+    router.get('/sales/sku-metrics', [controllers.Sales, 'getSkuMetrics'])
+    router.get('/sales/forecast-variance', [controllers.Sales, 'getForecastVariance']).use([])
 
     // Health Checks
     router.get('/health/live', [controllers.HealthChecks, 'live'])

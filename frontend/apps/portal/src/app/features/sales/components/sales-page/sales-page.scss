@@ -1,6 +1,5 @@
 $md: 768px;
 
-// ─── Layout ───────────────────────────────────────────────────────────────────
 .sales-dashboard {
   min-height: calc(100vh - 120px);
   display: flex;
@@ -9,7 +8,6 @@ $md: 768px;
   box-sizing: border-box;
 }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
 .dashboard-header {
   display: flex;
   align-items: center;
@@ -53,7 +51,6 @@ $md: 768px;
   }
 }
 
-// ─── KPI Cards ────────────────────────────────────────────────────────────────
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -155,7 +152,6 @@ $md: 768px;
   }
 }
 
-// ─── Shared Card Styles ───────────────────────────────────────────────────────
 .section-card,
 .product-performance-card,
 .forecast-card {
@@ -191,10 +187,9 @@ $md: 768px;
   letter-spacing: -0.01em;
 }
 
-// ─── Bottom Grid ──────────────────────────────────────────────────────────────
 .bottom-grid {
   display: grid;
-  grid-template-columns: 1fr 420px;
+  grid-template-columns: 1fr;
   gap: 1.25rem;
   align-items: stretch;
 
@@ -203,12 +198,251 @@ $md: 768px;
   }
 }
 
-// ─── Tab Bar ──────────────────────────────────────────────────────────────────
+.forecast-section-card {
+  ::ng-deep .p-card {
+    border-radius: 12px;
+    border: 1px solid var(--p-grey-50);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+    .p-card-body {
+      padding: 0;
+    }
+    .p-card-content {
+      padding: 0;
+    }
+  }
+}
+
+.forecast-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.06), rgba(59, 130, 246, 0.04));
+  border-bottom: 1px solid var(--p-grey-50);
+  flex-wrap: wrap;
+}
+
+.forecast-header-icon {
+  font-size: 1.1rem;
+}
+
+.forecast-header-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--p-grey-600);
+}
+
+.forecast-header-value {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--p-grey-800);
+}
+
+.forecast-header-separator {
+  color: var(--p-grey-300);
+  font-size: 0.8125rem;
+}
+
+.forecast-body {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.forecast-product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.forecast-product-name {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--p-grey-900);
+  letter-spacing: -0.01em;
+}
+
+.forecast-product-sku {
+  font-size: 0.8125rem;
+  color: var(--p-grey-400);
+  font-weight: 500;
+}
+
+.forecast-sku-metrics {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  background: rgba(59, 130, 246, 0.06);
+  border-radius: 8px;
+  border: 1px solid rgba(59, 130, 246, 0.12);
+  flex-wrap: wrap;
+}
+
+.sku-metrics-icon {
+  font-size: 1rem;
+}
+
+.sku-metrics-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--p-grey-600);
+}
+
+.sku-metrics-value {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--p-grey-800);
+}
+
+.stockout-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+
+  i {
+    font-size: 1.1rem;
+    margin-top: 0.1rem;
+  }
+
+  &.warning {
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.2);
+    color: #92400e;
+
+    i {
+      color: #f59e0b;
+    }
+  }
+
+  &.success {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    color: #065f46;
+
+    i {
+      color: #10b981;
+    }
+  }
+}
+
+.stockout-alert-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.stockout-alert-title {
+  font-weight: 600;
+}
+
+.stockout-alert-detail {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.forecast-chart-container {
+  min-height: 280px;
+}
+
+.forecast-chart-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+}
+
+.forecast-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.forecast-placeholder-icon {
+  font-size: 2.5rem;
+  color: var(--p-grey-300);
+  margin-bottom: 0.75rem;
+}
+
+.forecast-placeholder-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--p-grey-700);
+  margin: 0 0 0.375rem;
+}
+
+.forecast-placeholder-text {
+  font-size: 0.875rem;
+  color: var(--p-grey-400);
+  margin: 0;
+  max-width: 400px;
+}
+
+.tab-header-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
 .tab-bar {
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 1rem;
   flex-wrap: wrap;
+}
+
+.search-bar-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .p-input-icon-left {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    width: 240px;
+
+    i {
+      position: absolute;
+      left: 0.75rem;
+      color: var(--p-grey-400);
+      font-size: 0.875rem;
+      pointer-events: none;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.4rem 0.75rem 0.4rem 2.25rem;
+      font-size: 0.8125rem;
+      border-radius: 6px;
+      border: 1px solid var(--p-grey-50);
+      background: var(--p-white-50);
+      color: var(--p-grey-800);
+      font-family: inherit;
+      outline: none;
+      transition: all 0.15s ease;
+
+      &::placeholder {
+        color: var(--p-grey-400);
+      }
+
+      &:focus {
+        border-color: var(--p-blue-500);
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+      }
+    }
+  }
 }
 
 .tab-btn {
@@ -236,7 +470,6 @@ $md: 768px;
   }
 }
 
-// ─── Performance Table ────────────────────────────────────────────────────────
 ::ng-deep .performance-table {
   &.p-datatable {
     .p-datatable-thead > tr > th {
@@ -329,7 +562,6 @@ $md: 768px;
   text-align: center;
 }
 
-// ─── Paginator ────────────────────────────────────────────────────────────────
 ::ng-deep .p-paginator {
   padding: 0.75rem 0 0;
   border-top: 1px solid var(--p-grey-50);
@@ -410,5 +642,74 @@ $md: 768px;
   p {
     margin: 0;
     font-size: 0.875rem;
+  }
+}
+
+.model-accuracy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 20px;
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+  letter-spacing: 0.01em;
+}
+
+.model-rmse-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.2rem 0.55rem;
+  border-radius: 20px;
+  background: #f5f3ff;
+  color: #7c3aed;
+  border: 1px solid #ddd6fe;
+  letter-spacing: 0.01em;
+  cursor: help;
+}
+
+::ng-deep .performance-table {
+  .p-datatable-tbody > tr.anomalous-row {
+    background-color: rgba(239, 68, 68, 0.05) !important;
+
+    &:hover {
+      background-color: rgba(239, 68, 68, 0.08) !important;
+    }
+
+    &.p-highlight {
+      background: var(--p-blue-50) !important;
+      color: var(--p-blue-900) !important;
+    }
+  }
+
+  td.name-cell {
+    max-width: 250px;
+    word-break: break-word;
+  }
+}
+
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+
+  &.stockout {
+    color: #ef4444;
+  }
+
+  &.overstock {
+    color: #ef4444;
+  }
+
+  &.stable {
+    color: inherit;
   }
 }

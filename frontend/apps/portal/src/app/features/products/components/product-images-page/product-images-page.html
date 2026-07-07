@@ -23,10 +23,7 @@
   @if (store.productInfo()?.images?.length) {
     <div class="image-grid">
       @for (image of store.productInfo()?.images; track image.id) {
-        <div
-          class="image-card"
-          [class.default]="image.id === store.productInfo()?.thumbnailFileId"
-        >
+        <div class="image-card" [class.default]="image.id === store.productInfo()?.thumbnailFileId">
           <div class="image-wrapper">
             <img [src]="getImageUrl(image.url)" alt="Product Image" />
             @if (image.id === store.productInfo()?.thumbnailFileId) {

@@ -263,7 +263,8 @@ export class OrdersRequestReturnPage implements OnInit {
       refundMethod,
       reason: `${formValue.reason}${formValue.description ? ': ' + formValue.description : ''}`,
       items: items,
-      imageFileIds: this.uploadedImages.length > 0 ? this.uploadedImages.map(img => img.fileId) : undefined,
+      imageFileIds:
+        this.uploadedImages.length > 0 ? this.uploadedImages.map(img => img.fileId) : undefined,
       notes,
     };
 

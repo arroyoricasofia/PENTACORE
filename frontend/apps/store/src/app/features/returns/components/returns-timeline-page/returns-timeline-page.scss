@@ -35,13 +35,19 @@
 
 @keyframes activePulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(13, 71, 161, 0.25), 0 0 0 1px var(--p-blue-600);
+    box-shadow:
+      0 0 0 0 rgba(13, 71, 161, 0.25),
+      0 0 0 1px var(--p-blue-600);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(13, 71, 161, 0), 0 0 0 1px var(--p-blue-600);
+    box-shadow:
+      0 0 0 8px rgba(13, 71, 161, 0),
+      0 0 0 1px var(--p-blue-600);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(13, 71, 161, 0), 0 0 0 1px var(--p-blue-600);
+    box-shadow:
+      0 0 0 0 rgba(13, 71, 161, 0),
+      0 0 0 1px var(--p-blue-600);
   }
 }
 
@@ -186,4 +192,3 @@
     font-size: 0.75rem;
   }
 }
-

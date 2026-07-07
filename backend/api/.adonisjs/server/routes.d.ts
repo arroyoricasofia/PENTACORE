@@ -291,6 +291,11 @@ export type ScannedRoutes = {
     'sales.performance': { paramsTuple?: []; params?: {} }
     'sales.stockout_risk': { paramsTuple?: []; params?: {} }
     'sales.forecast': { paramsTuple?: []; params?: {} }
+    'sales.get_predictions': { paramsTuple?: []; params?: {} }
+    'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
+    'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
+    'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
+    'sales.get_forecast_variance': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -395,6 +400,11 @@ export type ScannedRoutes = {
     'sales.time_series': { paramsTuple?: []; params?: {} }
     'sales.performance': { paramsTuple?: []; params?: {} }
     'sales.stockout_risk': { paramsTuple?: []; params?: {} }
+    'sales.get_predictions': { paramsTuple?: []; params?: {} }
+    'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
+    'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
+    'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
+    'sales.get_forecast_variance': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -499,6 +509,11 @@ export type ScannedRoutes = {
     'sales.time_series': { paramsTuple?: []; params?: {} }
     'sales.performance': { paramsTuple?: []; params?: {} }
     'sales.stockout_risk': { paramsTuple?: []; params?: {} }
+    'sales.get_predictions': { paramsTuple?: []; params?: {} }
+    'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
+    'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
+    'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
+    'sales.get_forecast_variance': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
