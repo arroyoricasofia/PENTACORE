@@ -1113,6 +1113,33 @@ export class MessageSchema extends BaseModel {
   declare readAt: DateTime | null
 }
 
+export class ModelPredictionSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'skuId',
+    'storeId',
+    'weekStart',
+    'predictedDemand',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = ModelPredictionSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare skuId: string
+  @column()
+  declare storeId: string
+  @column.date()
+  declare weekStart: DateTime
+  @column()
+  declare predictedDemand: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class NotificationSchema extends BaseModel {
   static $columns = [
     'id',
@@ -1428,6 +1455,39 @@ export class PhysicalCountVarianceSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class PipelineRunSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'startedAt',
+    'completedAt',
+    'status',
+    'errorMessage',
+    'createdAt',
+    'updatedAt',
+    'validationRmse',
+    'validationMape',
+  ] as const
+  $columns = PipelineRunSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare startedAt: DateTime
+  @column.dateTime()
+  declare completedAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare errorMessage: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare validationRmse: number | null
+  @column()
+  declare validationMape: number | null
 }
 
 export class PointSettingSchema extends BaseModel {

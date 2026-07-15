@@ -1,4 +1,5 @@
 import { inject } from '@adonisjs/core'
+import transmit from '@adonisjs/transmit/services/main'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
@@ -151,6 +152,7 @@ export class RefundRequestsService {
       images,
       order,
       customer: model.customer ? model.customer.serialize() : undefined,
+      reviewer: model.reviewer ? model.reviewer.serialize() : undefined,
       receiver: model.receiver ? model.receiver.serialize() : undefined,
       payoutConfirmedByUser: model.payoutConfirmedByUser
         ? model.payoutConfirmedByUser.serialize()
@@ -1061,6 +1063,7 @@ export class RefundRequestsService {
 
       refundRequest.payoutConfirmedBy = employeeId
       refundRequest.payoutConfirmedAt = DateTime.now()
+      refundRequest.refundMethod = data.payoutMethod
       refundRequest.notes = data.payoutNote ?? refundRequest.notes
       await refundRequest.useTransaction(trx).save()
 
@@ -1334,6 +1337,43 @@ export class RefundRequestsService {
           notificationType: 'REFUND_RETURN_RECEIVED',
         })
         .catch((err) => logger.error('Failed to send return-received notification', err))
+    }
+  }
+
+  /**
+   * Reverts any stale Xendit refund requests that have been awaiting payout for
+   * more than 24 hours without a webhook response, allowing staff to retry them.
+   */
+  async revertStaleXenditRefunds(): Promise<void> {
+    const cutoff = DateTime.now().minus({ hours: 24 }).toSQL()!
+    const staleRequests = await RefundRequest.query()
+      .where('status', RefundRequestStatus.AWAITING_PAYOUT)
+      .whereNotNull('payoutConfirmedBy')
+      .where('refundMethod', 'xendit')
+      .where('payoutConfirmedAt', '<', cutoff)
+
+    if (staleRequests.length === 0) return
+
+    paymentLogger.warn(
+      { count: staleRequests.length },
+      'Reverting stale Xendit refund requests that timed out after 24 hours'
+    )
+
+    for (const request of staleRequests) {
+      request.payoutConfirmedBy = null
+      request.payoutConfirmedAt = null
+      request.notes =
+        `Xendit refund timed out (no response received within 24 hours). Reverted to allow retry.`.slice(
+          0,
+          500
+        )
+      await request.save()
+
+      // Broadcast update to real-time UI subscribers
+      transmit.broadcast(`refunds/${request.id}`, {
+        status: RefundRequestStatus.AWAITING_PAYOUT,
+        error: 'TIMEOUT',
+      })
     }
   }
 }

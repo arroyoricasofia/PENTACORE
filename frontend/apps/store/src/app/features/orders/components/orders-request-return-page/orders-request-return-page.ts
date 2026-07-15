@@ -263,7 +263,8 @@ export class OrdersRequestReturnPage implements OnInit {
       refundMethod,
       reason: `${formValue.reason}${formValue.description ? ': ' + formValue.description : ''}`,
       items: items,
-      imageFileIds: this.uploadedImages.length > 0 ? this.uploadedImages.map(img => img.fileId) : undefined,
+      imageFileIds:
+        this.uploadedImages.length > 0 ? this.uploadedImages.map(img => img.fileId) : undefined,
       notes,
     };
 
@@ -273,6 +274,13 @@ export class OrdersRequestReturnPage implements OnInit {
       icon: 'pi pi-send',
       acceptLabel: 'Submit Request',
       rejectLabel: 'Review Details',
+      acceptButtonProps: {
+        severity: 'primary',
+      },
+      rejectButtonProps: {
+        severity: 'secondary',
+        outlined: true,
+      },
       accept: () => {
         this.submitting = true;
         this.returnsApi.createReturn(payload).subscribe({

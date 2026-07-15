@@ -25,4 +25,3 @@ export class ProductImageApiService {
     return this.http.patch<void>(`${this.base}/${productId}/images/${imageId}/default`, {});
   }
 }
-

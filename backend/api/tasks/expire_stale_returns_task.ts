@@ -49,6 +49,14 @@ export default class ExpireStaleReturnsTask {
       const { RefundRequestsService } = await import('#services/refund_requests_service')
       const refundRequestsService = await app.container.make(RefundRequestsService)
 
+      // Revert stale Xendit payouts that have timed out
+      try {
+        log.info('ExpireStaleReturnsTask: scanning for stale Xendit payouts')
+        await refundRequestsService.revertStaleXenditRefunds()
+      } catch (err) {
+        log.error({ err }, 'ExpireStaleReturnsTask: failed to revert stale Xendit payouts')
+      }
+
       for (const request of staleRequests) {
         try {
           log.info({ id: request.id }, 'ExpireStaleReturnsTask: expiring return request')

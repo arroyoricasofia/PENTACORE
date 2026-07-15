@@ -12,7 +12,15 @@ import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-reset-password-page',
-  imports: [CommonModule, RouterModule, ButtonModule, PasswordModule, Message, ProgressSpinner, FormsModule],
+  imports: [
+    CommonModule,
+    RouterModule,
+    ButtonModule,
+    PasswordModule,
+    Message,
+    ProgressSpinner,
+    FormsModule,
+  ],
   templateUrl: './reset-password-page.html',
   styleUrl: './reset-password-page.scss',
 })

@@ -12,6 +12,7 @@ import EdgebandSeeder from '../seeders_logic/edgeband_seeder.ts'
 import BoardSeeder from '../seeders_logic/board_seeder.ts'
 import WarehouseSeeder from '../seeders_logic/warehouse_seeder.ts'
 import RolePermissionSeeder from '../seeders_logic/role_permission_seeder.ts'
+import SalesDataSeeder from '../seeders_logic/sales_data_seeder.ts'
 import usersData from '../data/users.json' with { type: 'json' }
 import { UserType, WarehouseScope } from '@pentacore/models'
 
@@ -89,6 +90,11 @@ export default class MainSeeder extends BaseSeeder {
         })
         .create()
     }
+
+    // -------------------------------------------------------
+    // 5. Sales / Order History (mock data for analytics)
+    // -------------------------------------------------------
+    await new SalesDataSeeder(this.client).run()
 
     console.log('Database seeded successfully!')
   }

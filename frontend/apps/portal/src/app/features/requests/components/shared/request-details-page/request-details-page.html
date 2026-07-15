@@ -166,7 +166,7 @@
           <!-- Actions -->
           @if (authService.hasPermission(PermissionAction.REFUND_APPROVE)) {
             @if (canAct || canConfirmReturn || canConfirmPayout) {
-              <div class="card">
+              <div class="card" style="position: relative;">
                 <div class="headerContainer">
                   <h2 class="header">Actions</h2>
                 </div>
@@ -209,7 +209,7 @@
                     </div>
                   }
 
-                  @if (canConfirmPayout) {
+                  @if (canConfirmPayout && !awaitingXenditConfirmation) {
                     <p-button
                       label="Confirm Payout"
                       icon="pi pi-wallet"
@@ -242,6 +242,15 @@
                     </div>
                   }
                 </div>
+                @if (awaitingXenditConfirmation) {
+                  <div class="card-loading-overlay">
+                    <i class="pi pi-spin pi-spinner" style="font-size: 2.25rem; color: var(--yellow-600)"></i>
+                    <p style="margin: 0.75rem 0 0.25rem 0; font-size: 0.95rem; font-weight: 700; color: #854d0e">Awaiting Xendit Confirmation</p>
+                    <p style="margin: 0; font-size: 0.8rem; color: var(--text-color-secondary); line-height: 1.4">
+                      The refund has been submitted to Xendit. This section will unlock automatically once payment confirmation is received.
+                    </p>
+                  </div>
+                }
               </div>
             }
           }
@@ -695,11 +704,12 @@
           </span>
         </div>
       } @else {
-        <div class="dialog-info-box info-green mt">
-          <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
+        <div class="dialog-info-box info-yellow mt">
+          <i class="pi pi-clock" style="color: var(--yellow-600)"></i>
           <span style="margin-left: 0.5rem; font-size: 0.9rem">
-            The Xendit refund will be <strong>initiated immediately</strong>. Funds will be returned
-            to the customer's original payment channel.
+            A Xendit refund will be <strong>initiated immediately</strong>. Funds will be returned
+            to the customer's original payment channel. The refund request will be marked
+            <strong>Completed</strong> once Xendit confirms the transfer — this may take a moment.
           </span>
         </div>
       }

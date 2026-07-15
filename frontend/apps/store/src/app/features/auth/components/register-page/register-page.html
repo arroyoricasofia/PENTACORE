@@ -181,7 +181,10 @@
                       <span>One numeric digit (0-9)</span>
                     </li>
                     <li [class.met]="hasSpecialChar">
-                      <i class="pi" [ngClass]="hasSpecialChar ? 'pi-check-circle' : 'pi-circle'"></i>
+                      <i
+                        class="pi"
+                        [ngClass]="hasSpecialChar ? 'pi-check-circle' : 'pi-circle'"
+                      ></i>
                       <span>One special character (e.g., @$!%*?&)</span>
                     </li>
                   </ul>

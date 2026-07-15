@@ -164,6 +164,7 @@ export * from './facebook_pages/facebook_pages.validator.js'
 
 // Sales
 export * from './sales/sales_index_request.validator.js'
+export * from './sales/sales_predictions_request.validator.js'
 
 // Roles
 export * from './roles/role_create_request.validator.js'

@@ -9,7 +9,6 @@ import { DeliveryMethod } from '@pentacore/models'
 export const CustomerOrderFactory = factory
   .define(CustomerOrder, ({ faker }) => {
     return {
-      trackingIdNumber: faker.number.int({ min: 100000, max: 999999 }),
       customerEmail: faker.internet.email(),
       customerPhone: faker.phone.number(),
       shippingAddress: faker.location.streetAddress(),

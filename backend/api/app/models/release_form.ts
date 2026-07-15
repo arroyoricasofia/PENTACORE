@@ -55,6 +55,7 @@ export default class ReleaseForm extends ReleaseFormSchema {
   declare imagesRelation: HasMany<typeof File>
 
   @computed()
+  // @ts-ignore
   get images(): any[] {
     if (!this.imagesRelation) return []
     return this.imagesRelation.map((file) => ({

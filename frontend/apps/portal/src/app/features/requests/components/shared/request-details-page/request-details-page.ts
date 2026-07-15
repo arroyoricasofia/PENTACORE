@@ -77,6 +77,9 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
   /** Tracks whether the employee has modified any dialog field. */
   isDirty = false;
 
+  /** True after a Xendit payout is submitted; cleared only when the webhook confirms or fails. */
+  awaitingXenditConfirmation = false;
+
   private transmitSub: Subscription | null = null;
 
   readonly conditionOptions = [
@@ -114,7 +117,10 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
         });
       } else if (action === 'confirmPayout') {
         const isXendit = this.payoutMethod === 'xendit';
-        if (!isXendit) {
+        if (isXendit) {
+          // Don't show success yet — wait for Xendit webhook to confirm
+          this.awaitingXenditConfirmation = true;
+        } else {
           this.messageService.add({
             severity: 'success',
             summary: 'Payout Confirmed',
@@ -140,8 +146,15 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
     // ASSIGNMENT TRIGGER: Automatically mark a PENDING refund as UNDER_REVIEW when viewed.
     effect(() => {
       const refund = this.store.selectedRefund();
-      if (refund && refund.status === RefundRequestStatus.PENDING) {
-        this.store.markAsUnderReview(Number(refund.id));
+      if (refund) {
+        if (refund.status === RefundRequestStatus.PENDING) {
+          this.store.markAsUnderReview(Number(refund.id));
+        }
+        if (refund.status === RefundRequestStatus.AWAITING_PAYOUT && refund.payoutConfirmedBy) {
+          this.awaitingXenditConfirmation = true;
+        } else {
+          this.awaitingXenditConfirmation = false;
+        }
       }
     });
   }
@@ -163,6 +176,7 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
         .subscribe<RefundUpdateEvent>(`refunds/${this.requestId}`)
         .subscribe(event => {
           if (event.status === RefundRequestStatus.COMPLETED) {
+            this.awaitingXenditConfirmation = false;
             this.messageService.add({
               severity: 'success',
               summary: 'Payout Confirmed',
@@ -171,6 +185,7 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
             });
             this.store.refresh();
           } else if (event.status === RefundRequestStatus.AWAITING_PAYOUT && event.error) {
+            this.awaitingXenditConfirmation = false;
             this.messageService.add({
               severity: 'error',
               summary: 'Payout Failed',

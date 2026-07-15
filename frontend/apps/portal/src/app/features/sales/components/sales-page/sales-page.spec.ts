@@ -9,6 +9,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { SalesApiService } from '../../services/sales-api';
 import { ProductApiService } from '../../../products/services/product-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
 // Mock Canvas getContext
 if (typeof HTMLCanvasElement !== 'undefined') {
@@ -48,13 +49,14 @@ describe('SalesPage', () => {
   let fixture: ComponentFixture<SalesPage>;
 
   const salesApiMock = {
-    getSales: vi.fn().mockReturnValue(
-      of({
-        summary: { totalSales: 0, averageOrderValue: 0, orderCount: 0, conversionRate: 0 },
-        stockoutRisk: [],
-        timeSeries: [],
-      })
+    getSummary: vi.fn().mockReturnValue(
+      of({ totalSales: 0, averageOrderValue: 0, orderCount: 0, conversionRate: 0 })
     ),
+    getPerformance: vi.fn().mockReturnValue(of([])),
+    getPredictionsStatus: vi.fn().mockReturnValue(of({ latestRun: null })),
+    getForecastVariance: vi.fn().mockReturnValue(of({ overForecasted: [], underForecasted: [] })),
+    getHistoricalDemand: vi.fn().mockReturnValue(of([])),
+    getPredictions: vi.fn().mockReturnValue(of([])),
   };
 
   const productApiMock = {
@@ -66,12 +68,17 @@ describe('SalesPage', () => {
     ),
   };
 
+  const warehouseApiMock = {
+    getAll: vi.fn().mockReturnValue(of([])),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [SalesPage],
       providers: [
         { provide: SalesApiService, useValue: salesApiMock },
         { provide: ProductApiService, useValue: productApiMock },
+        { provide: WarehouseApiService, useValue: warehouseApiMock },
         provideNoopAnimations(),
         Title,
       ],

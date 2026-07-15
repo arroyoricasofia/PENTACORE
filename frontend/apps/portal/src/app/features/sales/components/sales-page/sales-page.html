@@ -1,15 +1,9 @@
 @if (authService.hasPermission(PermissionAction.SALES_READ)) {
   <div class="sales-dashboard">
-    <!-- Header -->
     <div class="dashboard-header">
       <h1 class="page-title">Sales</h1>
-      <button pButton class="p-button-outlined p-button-sm time-range-btn" icon="pi pi-calendar">
-        <span>Time Range: 30 Days</span>
-        <i class="pi pi-chevron-down ml-2"></i>
-      </button>
     </div>
 
-    <!-- KPI Cards -->
     <div class="kpi-grid">
       @for (card of kpiCards(); track card.title) {
         <div class="kpi-card">
@@ -49,29 +43,123 @@
       }
     </div>
 
-    <!-- Bottom Section -->
     <div class="bottom-grid">
-      <!-- Products -->
+      <div class="forecast-section-card">
+        <p-card>
+          <div class="forecast-header">
+            <i class="pi pi-cog forecast-header-icon" style="font-size: 1rem; color: #8b5cf6;"></i>
+            <span class="forecast-header-label">Global Reliability:</span>
+            <span class="forecast-header-value">
+              {{ modelAccuracyLabel() ?? '—' }} Accuracy
+            </span>
+            <span class="forecast-header-separator">|</span>
+            <span class="forecast-header-value">
+              ± {{ modelRmse() !== null ? (modelRmse()! | number: '1.0-1') : '—' }} units Avg. Deviation
+            </span>
+          </div>
+
+          @if (selectedProduct(); as product) {
+            <div class="forecast-body">
+              <div class="forecast-product-info">
+                <h3 class="forecast-product-name">{{ product.productName }}</h3>
+                <span class="forecast-product-sku">SKU: {{ product.sku }}</span>
+              </div>
+
+              @if (selectedSkuAccuracy() !== null) {
+                <div class="forecast-sku-metrics">
+                  <i class="pi pi-chart-bar sku-metrics-icon" style="font-size: 1rem; color: #3b82f6;"></i>
+                  <span class="sku-metrics-label">SKU-Level Metrics (Last 4 Weeks):</span>
+                  <span class="sku-metrics-value">
+                    Accuracy: {{ (selectedSkuAccuracy()! | number: '1.0-1') }}%
+                    (MAPE: {{ (selectedSkuMape()! | number: '1.0-1') }}%)
+                  </span>
+                  <span class="forecast-header-separator">|</span>
+                  <span class="sku-metrics-value">
+                    Avg. Deviation: ± {{ (selectedSkuRmse()! | number: '1.0-1') }} units (RMSE)
+                  </span>
+                </div>
+              }
+
+
+              @if (isLoadingForecast()) {
+                <div class="forecast-chart-loading">
+                  <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: var(--p-grey-400);"></i>
+                </div>
+              } @else if (forecastChartData) {
+                <div class="forecast-chart-container">
+                  <p-chart type="line" [data]="forecastChartData" [options]="forecastChartOptions"></p-chart>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="forecast-placeholder">
+              <i class="pi pi-chart-line forecast-placeholder-icon"></i>
+              <h3 class="forecast-placeholder-title">Select a Product</h3>
+              <p class="forecast-placeholder-text">
+                Choose an item from the performance table below to visualize its historical sales and future forecasts.
+              </p>
+            </div>
+          }
+        </p-card>
+      </div>
+
       <div class="product-performance-card">
         <p-card>
           <div class="section-header">
             <h2 class="section-title">Products</h2>
           </div>
 
-          <!-- Tabs -->
-          <div class="tab-bar">
-            @for (tab of tabs; track tab.value) {
-              <button
-                class="tab-btn"
-                [class.active]="activeTab === tab.value"
-                (click)="setActiveTab(tab)"
-              >
-                {{ tab.label }}
-              </button>
-            }
+          <div class="tab-header-container">
+            <div class="tab-bar">
+              @for (tab of tabs; track tab.value) {
+                <button
+                  class="tab-btn"
+                  [class.active]="activeTab === tab.value"
+                  (click)="setActiveTab(tab)"
+                >
+                  {{ tab.label }}
+                </button>
+              }
+            </div>
+
+            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+              @if (warehouses().length > 0) {
+                <p-select
+                  [options]="warehouses()"
+                  [(ngModel)]="selectedWarehouseId"
+                  optionLabel="label"
+                  optionValue="value"
+                  (ngModelChange)="onWarehouseChange()"
+                  class="warehouseSelect"
+                >
+                  <ng-template #selectedItem let-item>
+                    <div
+                      class="warehouseBtnContent"
+                      style="display: flex; align-items: center; gap: 0.5rem"
+                    >
+                      <i class="pi pi-building"></i>
+                      <span>{{ item?.label }}</span>
+                    </div>
+                  </ng-template>
+                </p-select>
+              }
+
+              <div class="search-bar-wrapper">
+                <span class="p-input-icon-left">
+                  <i class="pi pi-search"></i>
+                  <input
+                    pInputText
+                    type="text"
+                    [(ngModel)]="searchQuery"
+                    (ngModelChange)="onSearchChange()"
+                    placeholder="Search SKU or name..."
+                    class="search-input"
+                  />
+                </span>
+              </div>
+            </div>
           </div>
 
-          <!-- Table -->
           <p-table
             [value]="paginatedProducts()"
             [showCurrentPageReport]="false"
@@ -84,49 +172,149 @@
           >
             <ng-template pTemplate="header">
               <tr>
-                <th>SKU</th>
                 <th>Product Name</th>
-                <th>Current Stock</th>
-                <th>Next Week Demand</th>
-                <th>Trend</th>
+                @if (activeTab === 'all') {
+                  <th>Last 4 Wks Avg Demand</th>
+                  <th>Forecasted 4 Wks Avg Demand</th>
+                  <th>Actual (Last Wk)</th>
+                  <th>Predicted (Last Wk)</th>
+                  <th>Variance</th>
+                  <th>Risk</th>
+                } @else {
+                  <th>Last 4 Wks Avg Demand</th>
+                  <th>Forecasted 4 Wks Avg Demand</th>
+                  <th>Actual (Last Wk)</th>
+                  <th>Predicted (Last Wk)</th>
+                  <th>Variance</th>
+                }
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-product>
-              <tr [pSelectableRow]="product">
-                <td class="sku-cell">{{ product.sku }}</td>
-                <td class="name-cell">{{ product.productName }}</td>
-                <td class="stock-cell">{{ product.totalStock }}</td>
-                <td class="demand-cell">
-                  {{ product.nextWeekDemand !== undefined ? product.nextWeekDemand : '...' }}
+              <tr
+                [pSelectableRow]="product"
+                [class.anomalous-row]="activeTab === 'all' && isAnomalous(product.sku)"
+              >
+                <td class="name-cell">
+                  <div style="display: flex; flex-direction: column">
+                    <span style="font-weight: 500">{{ product.productName }}</span>
+                    <span
+                      style="font-size: 0.7rem; font-family: monospace; color: var(--p-grey-400)"
+                      >{{ product.sku }}</span
+                    >
+                  </div>
                 </td>
-                <td class="trend-cell">
-                  @if (product.mockTrendScore > 15) {
-                    <span class="trend-badge positive">
-                      <i class="pi pi-arrow-up"></i>
-                      {{ product.mockTrendScore }}%
+                @if (activeTab === 'all') {
+                  <td class="demand-cell">
+                    {{
+                      product.last4WeeksAvgDemand !== undefined
+                        ? (product.last4WeeksAvgDemand | number: '1.0-4')
+                        : '—'
+                    }}
+                  </td>
+                  <td class="demand-cell">
+                    @if (product.forecastedDemand !== undefined) {
+                      <span>{{ product.forecastedDemand | number: '1.0-4' }}/wk</span>
+                      <span style="color: var(--p-grey-400); font-size: 0.9em;"> · {{ (product.forecastedDemand * 4) | number: '1.0-4' }} total</span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="demand-cell">
+                    {{
+                      product.lastWeekActual !== undefined
+                        ? (product.lastWeekActual | number: '1.0-0')
+                        : '—'
+                    }}
+                  </td>
+                  <td class="demand-cell">
+                    {{
+                      product.lastWeekPredicted !== undefined
+                        ? (product.lastWeekPredicted | number: '1.0-0')
+                        : '—'
+                    }}
+                  </td>
+                  <td class="demand-cell">
+                    @if (product.variance !== undefined) {
+                      <span
+                        [class]="
+                          product.variance < 0 ? 'trend-badge negative' : 'trend-badge positive'
+                        "
+                      >
+                        {{ product.variance > 0 ? '+' : ''
+                        }}{{ product.variance | number: '1.0-0' }}
+                      </span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    @let risk = getStockoutRiskLabel(product.sku);
+                    <span
+                      class="risk-badge"
+                      [class.stockout]="risk === 'Stockout'"
+                      [class.overstock]="risk === 'Overstock'"
+                      [class.stable]="risk === 'Stable'"
+                    >
+                      {{ risk }}
                     </span>
-                  } @else if (product.mockTrendScore < -15) {
-                    <span class="trend-badge negative">
-                      <i class="pi pi-arrow-down"></i>
-                      {{ -product.mockTrendScore }}%
-                    </span>
-                  } @else {
-                    <span class="trend-badge neutral"> Stable </span>
-                  }
-                </td>
+                  </td>
+                } @else {
+                  <td class="demand-cell">
+                    {{
+                      product.last4WeeksAvgDemand !== undefined
+                        ? (product.last4WeeksAvgDemand | number: '1.0-4')
+                        : '—'
+                    }}
+                  </td>
+                  <td class="demand-cell">
+                    @if (product.forecastedDemand !== undefined) {
+                      <span>{{ product.forecastedDemand | number: '1.0-4' }}/wk</span>
+                      <span style="color: var(--p-grey-400); font-size: 0.9em;"> · {{ (product.forecastedDemand * 4) | number: '1.0-4' }} total</span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="demand-cell">
+                    {{
+                      product.lastWeekActual !== undefined
+                        ? (product.lastWeekActual | number: '1.0-0')
+                        : '—'
+                    }}
+                  </td>
+                  <td class="demand-cell">
+                    {{
+                      product.lastWeekPredicted !== undefined
+                        ? (product.lastWeekPredicted | number: '1.0-0')
+                        : '—'
+                    }}
+                  </td>
+                  <td class="demand-cell">
+                    @if (product.variance !== undefined) {
+                      <span
+                        [class]="
+                          product.variance < 0 ? 'trend-badge negative' : 'trend-badge positive'
+                        "
+                      >
+                        {{ product.variance > 0 ? '+' : ''
+                        }}{{ product.variance | number: '1.0-0' }}
+                      </span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                }
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td colspan="5" class="text-center py-4">No data available</td>
+                <td [attr.colspan]="activeTab === 'all' ? 7 : 6" class="text-center py-4">No data available</td>
               </tr>
             </ng-template>
           </p-table>
 
-          <!-- Pagination -->
           <p-paginator
             [rows]="rowsPerPage"
-            [totalRecords]="totalRecords"
+            [totalRecords]="totalRecords()"
             [first]="currentPage() * rowsPerPage"
             (onPageChange)="onPageChange($event)"
             [showCurrentPageReport]="false"
@@ -134,87 +322,6 @@
             [showFirstLastIcon]="false"
           >
           </p-paginator>
-        </p-card>
-      </div>
-
-      <!-- Sales Forecasting -->
-      <div class="forecast-card">
-        <p-card>
-          <div class="section-header">
-            <h2 class="section-title">Demand Forecast</h2>
-          </div>
-
-          @if (selectedProduct(); as product) {
-            @if (isLoadingForecast()) {
-              <div
-                class="empty-state"
-                style="padding: 3rem 1rem; text-align: center; color: #6b7280"
-              >
-                <i
-                  class="pi pi-spin pi-spinner"
-                  style="font-size: 2rem; margin-bottom: 1rem; color: #3b82f6"
-                ></i>
-                <p>Generating forecast...</p>
-              </div>
-            } @else if (forecastChartData) {
-              <div style="position: relative; height: 300px; width: 100%; margin-bottom: 1.5rem">
-                <p-chart
-                  type="line"
-                  [data]="forecastChartData"
-                  [options]="forecastChartOptions"
-                  height="100%"
-                ></p-chart>
-              </div>
-
-              <!-- Status message -->
-              @if (product.nextWeekDemand !== undefined) {
-                <div
-                  class="stock-status"
-                  [ngClass]="
-                    (product.totalStock || 0) >= product.nextWeekDemand
-                      ? 'sufficient'
-                      : 'insufficient'
-                  "
-                >
-                  <i
-                    class="pi"
-                    [ngClass]="
-                      (product.totalStock || 0) >= product.nextWeekDemand
-                        ? 'pi-check-circle'
-                        : 'pi-exclamation-triangle'
-                    "
-                    style="font-size: 1.5rem"
-                  ></i>
-                  <div>
-                    <h4>
-                      {{
-                        (product.totalStock || 0) >= product.nextWeekDemand
-                          ? 'Sufficient Stock'
-                          : 'Stockout Risk'
-                      }}
-                    </h4>
-                    <p>
-                      Current inventory ({{ product.totalStock || 0 }}) is
-                      {{
-                        (product.totalStock || 0) >= product.nextWeekDemand
-                          ? 'sufficient to cover'
-                          : 'insufficient to cover'
-                      }}
-                      the forecasted demand ({{ product.nextWeekDemand }}).
-                    </p>
-                  </div>
-                </div>
-              }
-            }
-          } @else {
-            <div class="empty-state" style="padding: 3rem 1rem; text-align: center; color: #6b7280">
-              <i
-                class="pi pi-chart-line"
-                style="font-size: 2rem; margin-bottom: 1rem; color: #9ca3af"
-              ></i>
-              <p>Please select a product from the table to view its forecast.</p>
-            </div>
-          }
         </p-card>
       </div>
     </div>

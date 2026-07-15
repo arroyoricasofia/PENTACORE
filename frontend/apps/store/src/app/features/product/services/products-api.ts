@@ -52,9 +52,7 @@ export class ProductsApi {
           images.push(p.thumbnail.url);
         }
         if (p.images && p.images.length > 0) {
-          images.push(
-            ...p.images.filter(img => img.id !== p.thumbnail?.id).map(img => img.url)
-          );
+          images.push(...p.images.filter(img => img.id !== p.thumbnail?.id).map(img => img.url));
         }
 
         const attributeMap = new Map<string, Set<string>>();
