@@ -1,1 +1,218 @@
-<p>discrepancy-reports-page works!</p>
+<p-toast />
+
+@if (authService.hasPermission(PermissionAction.DISCREPANCIES_READ)) {
+  <div class="discrepancyPage">
+    <div class="pageTitle"><p>Discrepancy Reports</p></div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="searchContainer">
+        <p-inputgroup styleClass="p-inputtext-sm">
+          <p-inputgroup-addon>
+            <p-button icon="pi pi-search" variant="text" />
+          </p-inputgroup-addon>
+          <p-autocomplete
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchChange()"
+            (completeMethod)="onSearch($event)"
+            (onSelect)="onSearchSelect()"
+            (onClear)="onSearchClear()"
+            placeholder="Search by reason, description or warehouse"
+            [fluid]="true"
+            appendTo="body"
+            class="searchInput"
+          />
+          @if (searchQuery) {
+            <p-inputgroup-addon (click)="onSearchClear()" class="clearAddon">
+              <i class="pi pi-times-circle"></i>
+            </p-inputgroup-addon>
+          }
+        </p-inputgroup>
+      </div>
+
+      <div class="toolbarRight">
+        @if (warehouseOptions.length > 1) {
+          <p-select
+            [options]="warehouseOptions"
+            [(ngModel)]="selectedWarehouse"
+            optionLabel="label"
+            optionValue="value"
+            (ngModelChange)="onWarehouseChange()"
+            class="warehouseSelect"
+          >
+            <ng-template #selectedItem let-item>
+              <div class="warehouseItem">
+                <i class="pi pi-building"></i>
+                <span>{{ item?.label }}</span>
+              </div>
+            </ng-template>
+          </p-select>
+        }
+      </div>
+    </div>
+
+    <!-- Tabs Row -->
+    <div class="tabsRow">
+      <div class="statusTabs">
+        @for (tab of tabs; track tab.value) {
+          <button
+            class="tabBtn"
+            [class.activeTab]="activeTab === tab.value"
+            (click)="setTab(tab.value)"
+          >
+            <span class="tabLabel">{{ tab.label }}</span>
+          </button>
+        }
+      </div>
+      @if (authService.hasPermission(PermissionAction.DISCREPANCIES_CREATE)) {
+        <p-button
+          label="New Report"
+          icon="pi pi-plus"
+          severity="primary"
+          (onClick)="onCreateNew()"
+          class="createBtn"
+          size="small"
+        />
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
+    }
+
+    <!-- Loading State (Skeleton) -->
+    @if (isLoading() && displayedReports().length === 0) {
+      <div class="reportList">
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <div class="reportCard skeletonCard">
+            <div class="reportRow">
+              <div class="reportInfo">
+                <p-skeleton width="8rem" height="1.25rem" styleClass="mb-2" />
+                <p-skeleton width="12rem" height="1rem" styleClass="mb-1" />
+                <p-skeleton width="10rem" height="0.875rem" />
+              </div>
+              <div class="reportMeta">
+                <p-skeleton width="6rem" height="1rem" />
+              </div>
+              <div class="reportStatus">
+                <p-skeleton width="7rem" height="2rem" borderRadius="20px" />
+              </div>
+              <div class="reportActions">
+                <p-skeleton width="5rem" height="2.25rem" />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Reports List -->
+    @if (displayedReports().length > 0 || !isLoading()) {
+      <div
+        class="reportList"
+        [class.listLoading]="isLoading() && displayedReports().length > 0"
+      >
+        @if (displayedReports().length === 0) {
+          <div class="emptyState">
+            <i class="pi pi-file-excel emptyIcon"></i>
+            <p>No discrepancy reports found.</p>
+          </div>
+        }
+
+        @for (report of displayedReports(); track report.id) {
+          <div
+            class="reportCard"
+            role="button"
+            tabindex="0"
+            (click)="onViewDetails(report)"
+            (keydown.enter)="onViewDetails(report)"
+            (keydown.space)="onViewDetails(report)"
+          >
+            <div class="reportRow">
+
+              <!-- Report Info -->
+              <div class="reportInfo">
+                <p class="reportReason">{{ getReasonLabel(report.reason) }}</p>
+                <p class="reportWarehouse">{{ report.warehouse?.name ?? 'N/A' }}</p>
+                <p class="reportCount">{{ getItemCount(report) }}</p>
+              </div>
+
+              <!-- Supervisor -->
+              <div class="reportSupervisor">
+                <i class="pi pi-user supervisorIcon"></i>
+                <span>{{ report.supervisor?.name ?? report.supervisor?.firstName ?? 'N/A' }}</span>
+              </div>
+
+              <!-- Date -->
+              <div class="reportDate">
+                <i class="pi pi-calendar calIcon"></i>
+                <span>{{ getDateLabel(report) }}</span>
+              </div>
+
+              <!-- Status Chip -->
+              <div class="reportStatus">
+                <div class="statusChip" [ngClass]="getStatusClass(report.status)">
+                  <span class="statusDot" [ngClass]="getDotClass(report.status)"></span>
+                  <span>{{ getStatusLabel(report.status) }}</span>
+                </div>
+              </div>
+
+              <!-- Actions (stop event propagation so button click doesn't also fire card click) -->
+              <div
+                class="reportActions"
+                role="presentation"
+                (click)="$event.stopPropagation()"
+                (keydown)="$event.stopPropagation()"
+              >
+                @if (report.status === 'pending') {
+                  @if (authService.hasPermission(PermissionAction.DISCREPANCIES_APPROVE)) {
+                    <p-button
+                      label="Review"
+                      icon="pi pi-check-circle"
+                      (onClick)="onViewDetails(report)"
+                      class="reviewBtn"
+                      severity="secondary"
+                      size="small"
+                    />
+                  } @else {
+                    <p-button
+                      label="Details"
+                      severity="secondary"
+                      [outlined]="true"
+                      (onClick)="onViewDetails(report)"
+                      size="small"
+                    />
+                  }
+                } @else {
+                  <p-button
+                    label="Details"
+                    severity="secondary"
+                    [outlined]="true"
+                    (onClick)="onViewDetails(report)"
+                    size="small"
+                  />
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (meta()) {
+        <p-paginator
+          [rows]="pageSize"
+          [totalRecords]="meta()!.total"
+          [first]="(currentPage - 1) * pageSize"
+          (onPageChange)="onPageChange($event)"
+          styleClass="reportsPaginator"
+        />
+      }
+    }
+  </div>
+} @else {
+  <div class="empty-state" style="padding: 3rem; text-align: center">
+    <i class="pi pi-lock" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+    <p style="font-size: 1.2rem; font-weight: 600; color: #374151">Restricted Access</p>
+    <p style="color: #6b7280">You do not have permission to view discrepancy reports.</p>
+  </div>
+}

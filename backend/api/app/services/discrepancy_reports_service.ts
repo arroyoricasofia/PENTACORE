@@ -1,21 +1,444 @@
-﻿import { inject } from '@adonisjs/core'
+import { inject } from '@adonisjs/core'
 import { FilesService } from '#services/files_service'
+import StocksService from '#services/stocks_service'
+import AuditService from '#services/audit_service'
+import DiscrepancyReport from '#models/discrepancy_report'
+import DiscrepancyReportItem from '#models/discrepancy_report_item'
+import File from '#models/file'
+import User from '#models/user'
+import db from '@adonisjs/lucid/services/db'
+import type { HttpContext } from '@adonisjs/core/http'
+import {
+  DiscrepancyReportStatus,
+  FileResourceType,
+  StockMovementReference,
+  StockMovementTransaction,
+  SupplyType,
+  WarehouseScope,
+} from '@pentacore/models'
+import {
+  CreateDiscrepancyReportRequest,
+  DiscrepancyReportIndexParams,
+  UpdateDiscrepancyReportRequest,
+} from '@pentacore/validators'
+import logger from '@adonisjs/core/services/logger'
 
 @inject()
 export class DiscrepancyReportsService {
-  constructor(protected filesService: FilesService) {}
+  constructor(
+    protected filesService: FilesService,
+    protected stocks: StocksService,
+    protected audit: AuditService
+  ) {}
 
-  DiscrepancyReportsIndex() {}
+  async discrepancyReportsIndex(params: DiscrepancyReportIndexParams, user: User) {
+    logger.info('Fetching discrepancy reports', { params, userId: user.id })
+    const query = DiscrepancyReport.query()
 
-  GetDiscrepancyReport() {}
+    const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+    const allowedIds = (((user as any).warehouses as { id: string }[]) ?? []).map((w) => w.id)
 
-  CreateDiscrepancyReport() {}
+    if (isRestricted) {
+      if (params.warehouseId) {
+        if (!allowedIds.includes(params.warehouseId)) {
+          throw new Error('Access denied to requested warehouse')
+        }
+        query.where('warehouse_id', params.warehouseId)
+      } else {
+        query.whereIn('warehouse_id', allowedIds)
+      }
+    } else if (params.warehouseId) {
+      query.where('warehouse_id', params.warehouseId)
+    }
 
-  UpdateDiscrepancyReport() {}
+    if (params.query) {
+      const q = `%${params.query}%`
+      query
+        .leftJoin('warehouses', 'warehouses.id', 'discrepancy_reports.warehouse_id')
+        .where((inner) => {
+          inner
+            .whereILike('discrepancy_reports.reason', q)
+            .orWhereILike('discrepancy_reports.description', q)
+            .orWhereILike('warehouses.name', q)
+        })
+        .select('discrepancy_reports.*')
+    }
 
-  DeleteDiscrepancyReport() {}
+    if (params.status && params.status.length > 0) {
+      query.whereIn('status', params.status)
+    }
 
-  ApproveDiscrepancyReport() {}
+    const reports = await query
+      .preload('warehouse')
+      .preload('creator')
+      .preload('supervisor')
+      .preload('completer')
+      .orderBy('created_at', 'desc')
+      .paginate(params.page ?? 1, params.pageSize ?? 20)
 
-  RejectDiscrepancyReport() {}
+    logger.info('Discrepancy reports fetched', { count: reports.length })
+    return reports
+  }
+
+  async getDiscrepancyReport(id: string) {
+    logger.info('Fetching discrepancy report details', { id })
+
+    return await DiscrepancyReport.query()
+      .where('id', id)
+      .preload('warehouse')
+      .preload('creator')
+      .preload('supervisor')
+      .preload('completer')
+      .preload('items', (itemQuery) => {
+        itemQuery.preload('variation', (variationQuery) => {
+          variationQuery.preload('product')
+        })
+      })
+      .preload('attachments')
+      .firstOrFail()
+  }
+
+  async createDiscrepancyReport(
+    userId: string,
+    dto: CreateDiscrepancyReportRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    logger.info('Creating discrepancy report', { userId, warehouseId: dto.warehouseId })
+
+    const trx = await db.transaction()
+
+    try {
+      const report = await DiscrepancyReport.create(
+        {
+          inventoryOrderId: dto.inventoryOrderId ?? null,
+          pallet: dto.pallet ?? null,
+          reason: dto.reason,
+          warehouseId: dto.warehouseId,
+          description: dto.description ?? '',
+          status: DiscrepancyReportStatus.PENDING,
+          createdBy: userId,
+          warehouseSupervisor: dto.warehouseSupervisorId,
+        },
+        { client: trx }
+      )
+
+      for (const item of dto.items) {
+        await DiscrepancyReportItem.create(
+          {
+            discrepancyReportId: report.id,
+            variationId: item.variationId,
+            status: item.status ?? 1,
+            semiDamaged: item.semiDamaged,
+            damaged: item.damaged,
+          },
+          { client: trx }
+        )
+      }
+
+      // Handle attachments via mapping IDs to resourceId
+      if (dto.attachmentIds && dto.attachmentIds.length > 0) {
+        if (dto.attachmentIds.length > 8) {
+          throw new Error('Maximum of 8 attachments allowed')
+        }
+        for (const fileId of dto.attachmentIds) {
+          const file = await File.findOrFail(fileId)
+          file.useTransaction(trx).merge({
+            resourceId: report.id,
+            resourceType: FileResourceType.DISCREPANCY_REPORT,
+          })
+          await file.save()
+        }
+      }
+
+      await trx.commit()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'discrepancy_report.created',
+          auditableType: 'DiscrepancyReport',
+          auditableId: report.id,
+          newValues: report.toJSON(),
+          ctx,
+        })
+      }
+
+      logger.info('Discrepancy report created', { reportId: report.id })
+      return await this.getDiscrepancyReport(report.id)
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Failed to create discrepancy report', { error })
+      throw error
+    }
+  }
+
+  async updateDiscrepancyReport(
+    id: string,
+    dto: UpdateDiscrepancyReportRequest,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    logger.info('Updating discrepancy report', { id })
+
+    const report = await DiscrepancyReport.findOrFail(id)
+    const oldValues = report.toJSON()
+
+    if (report.status !== DiscrepancyReportStatus.PENDING) {
+      throw new Error('Only pending discrepancy reports can be updated')
+    }
+
+    const trx = await db.transaction()
+
+    try {
+      report.useTransaction(trx).merge({
+        inventoryOrderId: dto.inventoryOrderId !== undefined ? dto.inventoryOrderId : report.inventoryOrderId,
+        pallet: dto.pallet !== undefined ? dto.pallet : report.pallet,
+        reason: dto.reason !== undefined ? dto.reason : report.reason,
+        warehouseId: dto.warehouseId !== undefined ? dto.warehouseId : report.warehouseId,
+        description: dto.description !== undefined ? dto.description : report.description,
+        warehouseSupervisor:
+          dto.warehouseSupervisorId !== undefined ? dto.warehouseSupervisorId : report.warehouseSupervisor,
+      })
+      await report.save()
+
+      if (dto.items) {
+        await DiscrepancyReportItem.query({ client: trx })
+          .where('discrepancy_report_id', report.id)
+          .delete()
+
+        for (const item of dto.items) {
+          await DiscrepancyReportItem.create(
+            {
+              discrepancyReportId: report.id,
+              variationId: item.variationId,
+              status: item.status ?? 1,
+              semiDamaged: item.semiDamaged,
+              damaged: item.damaged,
+            },
+            { client: trx }
+          )
+        }
+      }
+
+      if (dto.attachmentIds) {
+        if (dto.attachmentIds.length > 8) {
+          throw new Error('Maximum of 8 attachments allowed')
+        }
+
+        // Dissociate old files
+        await File.query({ client: trx })
+          .where('resource_id', report.id)
+          .where('resource_type', FileResourceType.DISCREPANCY_REPORT)
+          .update({ resourceId: null, resourceType: null })
+
+        // Link new files
+        for (const fileId of dto.attachmentIds) {
+          const file = await File.findOrFail(fileId)
+          file.useTransaction(trx).merge({
+            resourceId: report.id,
+            resourceType: FileResourceType.DISCREPANCY_REPORT,
+          })
+          await file.save()
+        }
+      }
+
+      await trx.commit()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'discrepancy_report.updated',
+          auditableType: 'DiscrepancyReport',
+          auditableId: report.id,
+          oldValues,
+          newValues: report.toJSON(),
+          ctx,
+        })
+      }
+
+      logger.info('Discrepancy report updated', { reportId: report.id })
+      return await this.getDiscrepancyReport(report.id)
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Failed to update discrepancy report', { id, error })
+      throw error
+    }
+  }
+
+  async deleteDiscrepancyReport(id: string, actor?: User, ctx?: HttpContext) {
+    logger.info('Deleting discrepancy report', { id })
+
+    const report = await DiscrepancyReport.findOrFail(id)
+    const oldValues = report.toJSON()
+
+    if (report.status !== DiscrepancyReportStatus.PENDING) {
+      throw new Error('Only pending discrepancy reports can be deleted')
+    }
+
+    const trx = await db.transaction()
+
+    try {
+      // Dissociate associated files
+      await File.query({ client: trx })
+        .where('resource_id', report.id)
+        .where('resource_type', FileResourceType.DISCREPANCY_REPORT)
+        .update({ resourceId: null, resourceType: null })
+
+      await DiscrepancyReportItem.query({ client: trx })
+        .where('discrepancy_report_id', report.id)
+        .delete()
+
+      await report.useTransaction(trx).delete()
+      await trx.commit()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'discrepancy_report.deleted',
+          auditableType: 'DiscrepancyReport',
+          auditableId: report.id,
+          oldValues,
+          ctx,
+        })
+      }
+
+      logger.info('Discrepancy report deleted', { reportId: id })
+      return true
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Failed to delete discrepancy report', { id, error })
+      throw error
+    }
+  }
+
+  async approveDiscrepancyReport(
+    id: string,
+    reviewerId: string,
+    remarks: string | undefined,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    logger.info('Approving discrepancy report', { id, reviewerId })
+
+    const report = await DiscrepancyReport.findOrFail(id)
+    const oldValues = report.toJSON()
+
+    if (report.status !== DiscrepancyReportStatus.PENDING) {
+      throw new Error('Only pending discrepancy reports can be approved')
+    }
+
+    const trx = await db.transaction()
+
+    try {
+      const items = await DiscrepancyReportItem.query({ client: trx }).where('discrepancy_report_id', report.id)
+
+      for (const item of items) {
+        const totalDamaged = item.semiDamaged + item.damaged
+        if (totalDamaged <= 0) continue
+
+        // Deduct from GOOD stock
+        await this.stocks.updateStock(
+          report.warehouseId,
+          item.variationId,
+          -totalDamaged,
+          SupplyType.GOOD,
+          StockMovementTransaction.ADJUSTMENT,
+          StockMovementReference.DiscrepancyReport,
+          report.id,
+          trx
+        )
+
+        // Credit SEMI_DAMAGED stock
+        if (item.semiDamaged > 0) {
+          await this.stocks.updateStock(
+            report.warehouseId,
+            item.variationId,
+            item.semiDamaged,
+            SupplyType.SEMI_DAMAGED,
+            StockMovementTransaction.ADJUSTMENT,
+            StockMovementReference.DiscrepancyReport,
+            report.id,
+            trx
+          )
+        }
+
+        // Credit DAMAGED stock
+        if (item.damaged > 0) {
+          await this.stocks.updateStock(
+            report.warehouseId,
+            item.variationId,
+            item.damaged,
+            SupplyType.DAMAGED,
+            StockMovementTransaction.ADJUSTMENT,
+            StockMovementReference.DiscrepancyReport,
+            report.id,
+            trx
+          )
+        }
+      }
+
+      report.useTransaction(trx).merge({
+        status: DiscrepancyReportStatus.APPROVED,
+        completedBy: reviewerId,
+        remarks: remarks ?? null,
+      })
+      await report.save()
+
+      await trx.commit()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'discrepancy_report.approved',
+          auditableType: 'DiscrepancyReport',
+          auditableId: report.id,
+          oldValues,
+          newValues: report.toJSON(),
+          ctx,
+        })
+      }
+
+      logger.info('Discrepancy report approved', { reportId: report.id })
+      return await this.getDiscrepancyReport(report.id)
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Failed to approve discrepancy report', { id, error })
+      throw error
+    }
+  }
+
+  async rejectDiscrepancyReport(
+    id: string,
+    reviewerId: string,
+    remarks: string | undefined,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    logger.info('Rejecting discrepancy report', { id, reviewerId })
+
+    const report = await DiscrepancyReport.findOrFail(id)
+    const oldValues = report.toJSON()
+
+    if (report.status !== DiscrepancyReportStatus.PENDING) {
+      throw new Error('Only pending discrepancy reports can be rejected')
+    }
+
+    report.merge({
+      status: DiscrepancyReportStatus.REJECTED,
+      completedBy: reviewerId,
+      remarks: remarks ?? null,
+    })
+    await report.save()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'discrepancy_report.rejected',
+        auditableType: 'DiscrepancyReport',
+        auditableId: report.id,
+        oldValues,
+        newValues: report.toJSON(),
+        ctx,
+      })
+    }
+
+    logger.info('Discrepancy report rejected', { reportId: report.id })
+    return await this.getDiscrepancyReport(report.id)
+  }
 }

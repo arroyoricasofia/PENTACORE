@@ -13,7 +13,7 @@ export default class InsufficientStockException extends Exception {
   ) {
     super(
       `Insufficient stock for variation ${variationId} in warehouse ${warehouseId} (${supply}): ` +
-      `${available} available, ${requested} requested`,
+        `${available} available, ${requested} requested`,
       { status: 422, code: 'E_INSUFFICIENT_STOCK' }
     )
   }

@@ -557,7 +557,7 @@ export class DiscrepancyReportItemSchema extends BaseModel {
 }
 
 export class DiscrepancyReportSchema extends BaseModel {
-  static $columns = ['id', 'inventoryOrderId', 'pallet', 'reason', 'warehouseId', 'description', 'status', 'createdBy', 'warehouseSupervisor', 'completedBy', 'createdAt', 'updatedAt'] as const
+  static $columns = ['id', 'inventoryOrderId', 'pallet', 'reason', 'warehouseId', 'description', 'status', 'createdBy', 'warehouseSupervisor', 'completedBy', 'remarks', 'createdAt', 'updatedAt'] as const
   $columns = DiscrepancyReportSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -579,6 +579,8 @@ export class DiscrepancyReportSchema extends BaseModel {
   declare warehouseSupervisor: string
   @column()
   declare completedBy: string | null
+  @column()
+  declare remarks: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

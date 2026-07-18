@@ -6,6 +6,8 @@ import DiscrepancyReportItem from '#models/discrepancy_report_item'
 import { randomUUID } from 'node:crypto'
 import User from '#models/user'
 import Warehouse from '#models/warehouse'
+import File from '#models/file'
+import { FileResourceType } from '@pentacore/models'
 
 export default class DiscrepancyReport extends DiscrepancyReportSchema {
   static selfAssignPrimaryKey = true
@@ -28,6 +30,12 @@ export default class DiscrepancyReport extends DiscrepancyReportSchema {
 
   @hasMany(() => DiscrepancyReportItem)
   declare items: HasMany<typeof DiscrepancyReportItem>
+
+  @hasMany(() => File, {
+    foreignKey: 'resourceId',
+    onQuery: (query) => query.where('resourceType', FileResourceType.DISCREPANCY_REPORT),
+  })
+  declare attachments: HasMany<typeof File>
 
   @belongsTo(() => Warehouse)
   declare warehouse: BelongsTo<typeof Warehouse>

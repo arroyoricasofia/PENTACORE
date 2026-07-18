@@ -21,6 +21,7 @@ export default class extends BaseSchema {
       table.uuid('created_by').references('users.id').notNullable()
       table.uuid('warehouse_supervisor').references('users.id').notNullable()
       table.uuid('completed_by').references('users.id')
+      table.string('remarks').defaultTo('')
 
       table.timestamp('created_at')
       table.timestamp('updated_at')
