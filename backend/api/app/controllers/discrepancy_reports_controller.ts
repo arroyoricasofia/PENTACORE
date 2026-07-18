@@ -34,7 +34,10 @@ export default class DiscrepancyReportsController {
     await user.load('warehouses')
 
     try {
-      const reports = await this.discrepancyReports.discrepancyReportsIndex(validateRequest.data, user)
+      const reports = await this.discrepancyReports.discrepancyReportsIndex(
+        validateRequest.data,
+        user
+      )
       return response.ok(reports)
     } catch (error) {
       logger.error('Failed to retrieve discrepancy reports', { error })
@@ -71,7 +74,7 @@ export default class DiscrepancyReportsController {
     logger.trace('DiscrepancyReportsController show called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_READ)
 
-    const validateId = z.string().uuid().safeParse(params.id)
+    const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
       return response.badRequest(validateId.error.message)
     }
@@ -89,7 +92,7 @@ export default class DiscrepancyReportsController {
     logger.trace('DiscrepancyReportsController update called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_CREATE)
 
-    const validateId = z.string().uuid().safeParse(params.id)
+    const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
       return response.badRequest(validateId.error.message)
     }
@@ -119,7 +122,7 @@ export default class DiscrepancyReportsController {
     logger.trace('DiscrepancyReportsController destroy called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_CREATE)
 
-    const validateId = z.string().uuid().safeParse(params.id)
+    const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
       return response.badRequest(validateId.error.message)
     }
@@ -139,7 +142,7 @@ export default class DiscrepancyReportsController {
     logger.trace('DiscrepancyReportsController approve called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_APPROVE)
 
-    const validateId = z.string().uuid().safeParse(params.id)
+    const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
       return response.badRequest(validateId.error.message)
     }
@@ -170,7 +173,7 @@ export default class DiscrepancyReportsController {
     logger.trace('DiscrepancyReportsController reject called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_APPROVE)
 
-    const validateId = z.string().uuid().safeParse(params.id)
+    const validateId = z.uuid().safeParse(params.id)
     if (!validateId.success) {
       return response.badRequest(validateId.error.message)
     }
