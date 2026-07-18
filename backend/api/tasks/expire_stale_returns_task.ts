@@ -6,7 +6,7 @@ import RefundRequest from '#models/refund_request'
 import { RefundRequestStatus } from '@pentacore/models'
 
 // Lazily resolve logger to prevent boot-time crashes when files are eager loaded
-const getLogger = () => logger.use('payments')
+const paymentsLogger = () => logger.use('payments')
 
 export default class ExpireStaleReturnsTask {
   private job: CronJob
@@ -21,11 +21,11 @@ export default class ExpireStaleReturnsTask {
       true,
       'Asia/Manila'
     )
-    getLogger().info('ExpireStaleReturnsTask initialized (runs hourly)')
+    paymentsLogger().info('ExpireStaleReturnsTask initialized (runs hourly)')
   }
 
   async run() {
-    const log = getLogger()
+    const log = paymentsLogger()
     log.info('ExpireStaleReturnsTask: scanning for stale returns awaiting item drop-off')
 
     try {

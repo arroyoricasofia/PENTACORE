@@ -535,11 +535,44 @@ export class DiscountSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
-export class DiscrepancyReportSchema extends BaseModel {
-  static $columns = ['id', 'createdAt', 'updatedAt'] as const
-  $columns = DiscrepancyReportSchema.$columns
+export class DiscrepancyReportItemSchema extends BaseModel {
+  static $columns = ['id', 'discrepancyReportId', 'variationId', 'status', 'semiDamaged', 'damaged', 'createdAt', 'updatedAt'] as const
+  $columns = DiscrepancyReportItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare discrepancyReportId: string | null
+  @column()
+  declare variationId: number
+  @column()
+  declare status: number
+  @column()
+  declare semiDamaged: number
+  @column()
+  declare damaged: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class DiscrepancyReportSchema extends BaseModel {
+  static $columns = ['id', 'inventoryOrderId', 'pallet', 'variationId', 'reason', 'status', 'description', 'createdAt', 'updatedAt'] as const
+  $columns = DiscrepancyReportSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare inventoryOrderId: string | null
+  @column()
+  declare pallet: number | null
+  @column()
+  declare variationId: number
+  @column()
+  declare reason: string | null
+  @column()
+  declare status: string | null
+  @column()
+  declare description: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -714,7 +747,7 @@ export class InventoryOrderStaffSchema extends BaseModel {
 }
 
 export class InventoryOrderSchema extends BaseModel {
-  static $columns = ['id', 'name', 'type', 'status', 'expectedDeliveryDate', 'completedAt', 'warehouseId', 'note', 'createdBy', 'verifiedBy', 'receivingStatus', 'createdAt', 'updatedAt'] as const
+  static $columns = ['id', 'name', 'type', 'status', 'expectedDeliveryDate', 'pallets', 'completedAt', 'warehouseId', 'note', 'createdBy', 'verifiedBy', 'receivingStatus', 'createdAt', 'updatedAt'] as const
   $columns = InventoryOrderSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -726,6 +759,8 @@ export class InventoryOrderSchema extends BaseModel {
   declare status: string | null
   @column.date()
   declare expectedDeliveryDate: DateTime | null
+  @column()
+  declare pallets: number | null
   @column.dateTime()
   declare completedAt: DateTime | null
   @column()
@@ -1207,7 +1242,7 @@ export class PsgcProvinceSchema extends BaseModel {
 }
 
 export class PurchaseOrderSchema extends BaseModel {
-  static $columns = ['id', 'inventoryOrderId', 'budgetingId', 'purchaseRequisitionId', 'createdAt', 'updatedAt'] as const
+  static $columns = ['id', 'inventoryOrderId', 'budgetingId', 'purchaseRequisitionId', 'pallets', 'createdAt', 'updatedAt'] as const
   $columns = PurchaseOrderSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -1217,6 +1252,8 @@ export class PurchaseOrderSchema extends BaseModel {
   declare budgetingId: number | null
   @column()
   declare purchaseRequisitionId: string
+  @column()
+  declare pallets: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1237,7 +1274,7 @@ export class PurchaseRequisitionItemSchema extends BaseModel {
 }
 
 export class PurchaseRequisitionSchema extends BaseModel {
-  static $columns = ['id', 'name', 'warehouseId', 'createdBy', 'note', 'status', 'createdAt', 'updatedAt'] as const
+  static $columns = ['id', 'name', 'warehouseId', 'createdBy', 'note', 'status', 'pallets', 'createdAt', 'updatedAt'] as const
   $columns = PurchaseRequisitionSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -1251,6 +1288,8 @@ export class PurchaseRequisitionSchema extends BaseModel {
   declare note: string | null
   @column()
   declare status: string
+  @column()
+  declare pallets: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

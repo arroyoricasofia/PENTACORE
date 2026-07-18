@@ -11,6 +11,7 @@ export default class extends BaseSchema {
       table.enum('type', Object.values(InventoryOrderType))
       table.enum('status', Object.values(InventoryOrderStatus))
       table.date('expected_delivery_date')
+      table.integer('pallets').unsigned().defaultTo(0)
       table.dateTime('completed_at').nullable()
       table.uuid('warehouse_id').unsigned().references('warehouses.id').onDelete('CASCADE')
       table.string('note').nullable()

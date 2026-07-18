@@ -1,0 +1,16 @@
+﻿export enum DiscrepancyReportReason {
+    MISHANDLED = 'mishandled',
+    DAMAGED_IN_TRANSIT = 'damaged_in_transit',
+    DAMAGED_DURING_LOADING = 'damaged_during_loading',
+    DAMAGED_DURING_UNLOADING = 'damaged_during_unloading',
+    DAMAGED_DURING_STORAGE = 'damaged_during_storage',
+    FOUND_DAMAGED = 'found_damaged',
+    DEFECTIVE_ON_ARRIVAL = 'defective_on_arrival',
+    PACKAGING_FAILURE = 'packaging_failure',
+    WATER_DAMAGE = 'water_damage',
+    PEST_DAMAGE = 'pest_damage',
+    EXPIRED = 'expired',
+    THEFT_OR_LOSS = 'theft_or_loss',
+    EQUIPMENT_MALFUNCTION = 'equipment_malfunction',
+    OTHER = 'other',
+}
