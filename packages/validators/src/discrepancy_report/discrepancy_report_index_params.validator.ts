@@ -3,7 +3,7 @@ import { DiscrepancyReportStatus } from '@pentacore/models'
 
 export const DiscrepancyReportIndexParamsSchema = z.object({
   page: z.coerce.number().int().positive().optional().default(1),
-  pageSize: z.coerce.number().int().positive().optional().default(20),
+  pageSize: z.coerce.number().int().positive().optional().default(10),
   warehouseId: z.string().uuid().optional(),
   status: z.preprocess(
     (val) => (typeof val === 'string' ? [val] : val),

@@ -80,6 +80,18 @@
       <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
     }
 
+    <!-- Top Paginator (shown when data is loaded) -->
+    @if (meta() && !isLoading()) {
+      <p-paginator
+        [rows]="pageSize"
+        [totalRecords]="meta()!.total"
+        [first]="(currentPage - 1) * pageSize"
+        [rowsPerPageOptions]="[5, 10, 20]"
+        (onPageChange)="onPageChange($event)"
+        styleClass="reportsPaginator"
+      />
+    }
+
     <!-- Loading State (Skeleton) -->
     @if (isLoading() && displayedReports().length === 0) {
       <div class="reportList">
@@ -203,6 +215,7 @@
           [rows]="pageSize"
           [totalRecords]="meta()!.total"
           [first]="(currentPage - 1) * pageSize"
+          [rowsPerPageOptions]="[5, 10, 20]"
           (onPageChange)="onPageChange($event)"
           styleClass="reportsPaginator"
         />

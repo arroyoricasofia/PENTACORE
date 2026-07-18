@@ -122,7 +122,7 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
   searchQuery = '';
   activeTab: TabKey = 'all';
   selectedWarehouse = '';
-  pageSize = 20;
+  pageSize = 10;
   currentPage = 1;
 
   warehouseOptions: { label: string; value: string }[] = [];
@@ -180,7 +180,15 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
           this.reports.set([]);
           this.meta.set(null);
         }
-        this.displayedReports.set(this.reports());
+        const sorted =
+          this.activeTab === 'all'
+            ? [...this.reports()].sort((a, b) => {
+                const aIsPending = a.status === DiscrepancyReportStatus.PENDING ? 0 : 1;
+                const bIsPending = b.status === DiscrepancyReportStatus.PENDING ? 0 : 1;
+                return aIsPending - bIsPending;
+              })
+            : this.reports();
+        this.displayedReports.set(sorted);
         this.isLoading.set(false);
         this.cdr.detectChanges();
       });
