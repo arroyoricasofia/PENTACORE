@@ -191,13 +191,16 @@ export class DiscrepancyReportsService {
 
     try {
       report.useTransaction(trx).merge({
-        inventoryOrderId: dto.inventoryOrderId !== undefined ? dto.inventoryOrderId : report.inventoryOrderId,
+        inventoryOrderId:
+          dto.inventoryOrderId !== undefined ? dto.inventoryOrderId : report.inventoryOrderId,
         pallet: dto.pallet !== undefined ? dto.pallet : report.pallet,
         reason: dto.reason !== undefined ? dto.reason : report.reason,
         warehouseId: dto.warehouseId !== undefined ? dto.warehouseId : report.warehouseId,
         description: dto.description !== undefined ? dto.description : report.description,
         warehouseSupervisor:
-          dto.warehouseSupervisorId !== undefined ? dto.warehouseSupervisorId : report.warehouseSupervisor,
+          dto.warehouseSupervisorId !== undefined
+            ? dto.warehouseSupervisorId
+            : report.warehouseSupervisor,
       })
       await report.save()
 
@@ -264,7 +267,7 @@ export class DiscrepancyReportsService {
     }
   }
 
-  async deleteDiscrepancyReport(id: string, actor?: User, ctx?: HttpContext) {
+  async deleteDiscrepancyReport(id: string, actor: User, ctx?: HttpContext) {
     logger.info('Deleting discrepancy report', { id })
 
     const report = await DiscrepancyReport.findOrFail(id)
@@ -274,10 +277,13 @@ export class DiscrepancyReportsService {
       throw new Error('Only pending discrepancy reports can be deleted')
     }
 
+    if (actor.id !== report.createdBy) {
+      throw new Error('Pending discrepancy reports cannot be deleted by other users')
+    }
+
     const trx = await db.transaction()
 
     try {
-      // Dissociate associated files
       await File.query({ client: trx })
         .where('resource_id', report.id)
         .where('resource_type', FileResourceType.DISCREPANCY_REPORT)
@@ -328,7 +334,10 @@ export class DiscrepancyReportsService {
     const trx = await db.transaction()
 
     try {
-      const items = await DiscrepancyReportItem.query({ client: trx }).where('discrepancy_report_id', report.id)
+      const items = await DiscrepancyReportItem.query({ client: trx }).where(
+        'discrepancy_report_id',
+        report.id
+      )
 
       for (const item of items) {
         const totalDamaged = item.semiDamaged + item.damaged
