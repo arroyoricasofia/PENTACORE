@@ -428,7 +428,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
       rejectLabel: 'Stay',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['/discrepancy-reports']),
+      accept: () => this.router.navigate(['/discrepancies']),
     });
   }
 

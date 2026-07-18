@@ -46,9 +46,12 @@ export default class StocksService {
     const newQuantity = previousQuantity + quantity
 
     if (newQuantity < 0) {
+      await stock.load((loader) => {
+        loader.load('variation', (v) => v.select('name')).load('warehouse', (w) => w.select('name'))
+      })
       throw new InsufficientStockException(
-        warehouseId,
-        variationId,
+        stock.warehouse.name,
+        stock.variation.name,
         supply,
         previousQuantity,
         Math.abs(quantity)

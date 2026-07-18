@@ -1,1 +1,280 @@
-<p>discrepancy-reports-details-page works!</p>
+<div class="detailsPage">
+  <!-- Page Header -->
+  <div class="pageHeader">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onBack()" />
+    <h1 class="pageTitle">Report Details</h1>
+
+    @if (canCancel()) {
+      <p-button
+        label="Cancel Report"
+        severity="danger"
+        [outlined]="true"
+        size="small"
+        icon="pi pi-trash"
+        (onClick)="onCancelReport()"
+        class="cancelBtn"
+      />
+    }
+  </div>
+
+  @if (isLoading()) {
+    <div class="spinnerContainer">
+      <p-progressspinner ariaLabel="loading" />
+    </div>
+  } @else if (errorMessage()) {
+    <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
+  } @else if (report()) {
+    <!-- Status summary banner -->
+    <div class="statusBanner sectionCard">
+      <div class="metaGrid">
+        <div class="metaItem">
+          <span class="metaLabel">Status</span>
+          <div class="statusChip" [ngClass]="getStatusClass(report()?.status)">
+            <span class="statusDot" [ngClass]="getDotClass(report()?.status)"></span>
+            <span>{{ getStatusLabel(report()?.status) }}</span>
+          </div>
+        </div>
+
+        <div class="metaItem">
+          <span class="metaLabel">Warehouse</span>
+          <span class="metaValue">{{ report()?.warehouse?.name ?? 'N/A' }}</span>
+        </div>
+
+        <div class="metaItem">
+          <span class="metaLabel">Supervisor</span>
+          <span class="metaValue">{{ getUserName(report()?.supervisor) }}</span>
+        </div>
+
+        <div class="metaItem">
+          <span class="metaLabel">Submitted By</span>
+          <span class="metaValue">{{ getUserName(report()?.creator) }}</span>
+        </div>
+
+        <div class="metaItem">
+          <span class="metaLabel">Submitted On</span>
+          <span class="metaValue">{{ getFormattedDate(report()?.createdAt) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Description & Context -->
+    <div class="sectionCard infoCard">
+      <div class="cardHeader">
+        <h2 class="header">Report Information</h2>
+      </div>
+      <div class="infoGrid">
+        <div class="infoItem">
+          <span class="infoLabel">Reason</span>
+          <span class="infoValue reasonText">{{ getReasonLabel(report()!.reason) }}</span>
+        </div>
+        <div class="infoItem">
+          <span class="infoLabel">Pallet Number</span>
+          <span class="infoValue">{{ report()?.pallet ?? 'N/A' }}</span>
+        </div>
+        @if (report()?.completedBy) {
+          <div class="infoItem">
+            <span class="infoLabel">Reviewed By</span>
+            <span class="infoValue">{{ getUserName(report()?.completer) }}</span>
+          </div>
+          <div class="infoItem">
+            <span class="infoLabel">Reviewed On</span>
+            <span class="infoValue">{{ getFormattedDate(report()?.updatedAt) }}</span>
+          </div>
+        }
+        <div class="infoItem fullWidth">
+          <span class="infoLabel">Description / Remarks</span>
+          <p class="descriptionText">{{ report()?.description || 'No description provided.' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Discrepancy Items Table -->
+    <div class="sectionCard">
+      <div class="cardHeader">
+        <h2 class="header">Discrepancy Items</h2>
+      </div>
+      <p-table [value]="items" styleClass="detailsTable">
+        <ng-template #header>
+          <tr>
+            <th>Product</th>
+            <th class="colQty">Semi-Damaged Qty</th>
+            <th class="colQty">Damaged Qty</th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-item>
+          <tr>
+            <td>
+              <div class="productCell">
+                <span class="productName">{{ item.variation?.product?.name ?? 'Unknown Product' }}</span>
+                <span class="productMeta">{{ item.variation?.name ?? 'N/A' }}</span>
+                <span class="productSku">{{ item.variation?.sku ?? 'N/A' }}</span>
+              </div>
+            </td>
+            <td class="colQty font-semibold text-amber-600">{{ item.semiDamaged }}</td>
+            <td class="colQty font-semibold text-red-600">{{ item.damaged }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <!-- Attachments Section -->
+    <div class="sectionCard">
+      <div class="cardHeader">
+        <h2 class="header">Attachments</h2>
+      </div>
+      <div class="attachmentsList">
+        @if (attachments.length === 0) {
+          <div class="emptyAttachments">
+            <i class="pi pi-paperclip"></i>
+            <span>No attachments uploaded for this report.</span>
+          </div>
+        } @else {
+          @for (file of attachments; track file.id) {
+            <div class="attachmentCard" (click)="previewAttachment(file)">
+              <div class="attachmentIcon">
+                @if (getFileType((file.originalFilename ?? file.key) ?? '') === 'image') {
+                  <img [src]="getImageUrl(file.url)" class="thumbnailImg" alt="Attachment thumbnail" />
+                } @else if (getFileType((file.originalFilename ?? file.key) ?? '') === 'video') {
+                  <i class="pi pi-video"></i>
+                } @else if (getFileType((file.originalFilename ?? file.key) ?? '') === 'pdf') {
+                  <i class="pi pi-file-pdf"></i>
+                } @else {
+                  <i class="pi pi-file"></i>
+                }
+              </div>
+              <div class="attachmentInfo">
+                <span class="attachmentName">{{ file.originalFilename ?? file.key }}</span>
+                <span class="attachmentMeta">{{ file.size ? (file.size / (1024 * 1024)).toFixed(2) + ' MB' : '' }}</span>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Supervisor Review Remarks (If Completed/Reviewed) -->
+    @if (!isPending && report()?.remarks) {
+      <div class="sectionCard remarksCard">
+        <div class="cardHeader">
+          <h2 class="header">Completion Remarks</h2>
+        </div>
+        <div class="remarksBox">
+          <p class="remarksText">{{ report()?.remarks }}</p>
+        </div>
+      </div>
+    }
+
+    <!-- Supervisor Review Action Panel -->
+    @if (isPending && authService.hasPermission(PermissionAction.DISCREPANCIES_APPROVE)) {
+      <div class="sectionCard reviewCard">
+        <div class="cardHeader">
+          <h2 class="header">Review & Action</h2>
+        </div>
+        <div class="reviewForm">
+          <div class="fieldGroup">
+            <label class="fieldLabel" for="remarks">Review Remarks / Notes</label>
+            <textarea
+              pTextarea
+              id="remarks"
+              [(ngModel)]="remarks"
+              placeholder="Enter details about why this report is approved or rejected (e.g. stock adjustment details, investigation results)..."
+              class="formTextarea"
+              rows="3"
+            ></textarea>
+          </div>
+
+          <div class="actionButtons">
+            <p-button
+              label="Reject Report"
+              severity="danger"
+              [outlined]="true"
+              (onClick)="onReject()"
+              icon="pi pi-times-circle"
+            />
+            <p-button
+              label="Approve & Adjust Stock"
+              severity="success"
+              (onClick)="onApprove()"
+              icon="pi pi-check-circle"
+            />
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+<!-- Review Action Confirmation Dialogs -->
+@if (selectedAction) {
+  <p-dialog
+    [visible]="true"
+    [header]="selectedAction === 'approve' ? 'Approve Report' : 'Reject Report'"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '450px' }"
+    (visibleChange)="selectedAction = null"
+  >
+    <div class="confirmDialogBody">
+      <i
+        [class]="selectedAction === 'approve' ? 'pi pi-check-circle text-green-500' : 'pi pi-times-circle text-red-500'"
+        style="font-size: 2.5rem; margin-bottom: 1rem"
+      ></i>
+      <p class="confirmText">
+        Are you sure you want to <strong>{{ selectedAction }}</strong> this discrepancy report?
+        @if (selectedAction === 'approve') {
+          This will automatically adjust the warehouse stock levels.
+        }
+      </p>
+      @if (remarks.trim()) {
+        <div class="enteredRemarks">
+          <strong>Remarks:</strong>
+          <p>{{ remarks }}</p>
+        </div>
+      }
+    </div>
+    <ng-template #footer>
+      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="selectedAction = null" />
+      <p-button
+        [label]="selectedAction === 'approve' ? 'Approve' : 'Reject'"
+        [severity]="selectedAction === 'approve' ? 'success' : 'danger'"
+        [loading]="isSubmitting()"
+        (onClick)="onConfirmAction()"
+      />
+    </ng-template>
+  </p-dialog>
+}
+
+<!-- Attachment Preview Dialog -->
+<p-dialog
+  [(visible)]="showPreviewModal"
+  [header]="previewTitle"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '700px', maxWidth: '96vw' }"
+  styleClass="previewDialog"
+  appendTo="body"
+>
+  <div class="previewContent">
+    @if (previewType === 'image') {
+      <img [src]="safePreviewUrl" alt="Preview" class="mediaPreview" />
+    } @else if (previewType === 'video') {
+      <video [src]="safePreviewUrl" controls class="mediaPreview"></video>
+    } @else if (previewType === 'pdf') {
+      <iframe [src]="safePreviewUrl" class="pdfPreview"></iframe>
+    } @else {
+      <div class="otherPreview">
+        <i class="pi pi-file" style="font-size: 3rem; color: #6b7280; margin-bottom: 1rem"></i>
+        <p>Preview not available for this file type.</p>
+        <a [href]="previewUrl" target="_blank" class="downloadLink">
+          <i class="pi pi-download"></i> Download File
+        </a>
+      </div>
+    }
+  </div>
+</p-dialog>
+
+<p-toast />
+<p-confirmdialog />

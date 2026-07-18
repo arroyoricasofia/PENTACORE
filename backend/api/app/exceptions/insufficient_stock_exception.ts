@@ -5,14 +5,14 @@ export default class InsufficientStockException extends Exception {
   static code = 'E_INSUFFICIENT_STOCK'
 
   constructor(
-    public warehouseId: string,
-    public variationId: number,
+    public warehouse: string,
+    public variation: string,
     public supply: string,
     public available: number,
     public requested: number
   ) {
     super(
-      `Insufficient stock for variation ${variationId} in warehouse ${warehouseId} (${supply}): ` +
+      `Insufficient stock for variation ${variation} in warehouse ${warehouse} (${supply}): ` +
         `${available} available, ${requested} requested`,
       { status: 422, code: 'E_INSUFFICIENT_STOCK' }
     )
