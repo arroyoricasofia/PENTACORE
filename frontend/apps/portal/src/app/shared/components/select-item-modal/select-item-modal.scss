@@ -1,0 +1,283 @@
+// select-item-modal.scss
+
+// ── Force dialog width & remove padding from content/footer ──
+::ng-deep .selectItemDialog {
+  // Lock dialog to a comfortable width; shrinks on small screens
+  width: min(860px, 96vw) !important;
+
+  .p-dialog-header {
+    padding: 1rem 1.25rem 0.875rem;
+    border-bottom: 1px solid #e5e7eb;
+
+    .p-dialog-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #111827;
+    }
+  }
+
+  // Remove PrimeNG's default padding so table reaches edge-to-edge
+  .p-dialog-content {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .p-dialog-footer {
+    padding: 0 !important;
+    border-top: 1px solid #e5e7eb;
+  }
+}
+
+// ── Search bar ─────────────────────────────────────────────
+.modalSearch {
+  padding: 0.875rem 1rem 0.75rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+// ── "All warehouses" info hint ─────────────────────────────
+.warehouseHint {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: #6b7280;
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 0.45rem 1rem;
+
+  i {
+    font-size: 0.8rem;
+    color: #9ca3af;
+    flex-shrink: 0;
+  }
+}
+
+// ── Table wrapper ──────────────────────────────────────────
+.tableWrapper {
+  overflow-x: auto;   // horizontal scroll on narrow screens
+  overflow-y: auto;
+  max-height: 400px;
+  -webkit-overflow-scrolling: touch;
+}
+
+// ── Table base ─────────────────────────────────────────────
+.inventoryTable {
+  width: 100%;
+  min-width: 540px;   // prevents collapse on very small viewports
+  border-collapse: collapse;
+  table-layout: auto; // let the browser distribute columns naturally
+}
+
+// ── colgroup sizing ────────────────────────────────────────
+col.colCheck   { width: 42px; }
+col.colProduct { width: auto; }   // stretches to fill remaining space
+col.colNum     { width: 76px; }
+col.colStatus  { width: 100px; }
+col.colUnit    { width: 64px; }
+
+// ── Sticky header ──────────────────────────────────────────
+.tableHeader {
+  background: #dbeafe;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  th {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.775rem;
+    font-weight: 600;
+    color: #1d4ed8;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1.5px solid #bfdbfe;
+  }
+}
+
+// Checkbox header cell
+.thCheck {
+  text-align: center;
+  padding-left: 0.875rem !important;
+  padding-right: 0.25rem !important;
+}
+
+// Number column headers (right-align with coloured accent)
+.thNum {
+  text-align: right;
+  padding-right: 0.875rem !important;
+}
+.thGood    { color: #15803d; }
+.thSemi    { color: #b45309; }
+.thDamaged { color: #b91c1c; }
+
+// Unit header (centered)
+.thUnit {
+  text-align: center;
+}
+
+// ── Data rows ──────────────────────────────────────────────
+.tableRow {
+  border-bottom: 1px solid #f3f4f6;
+  cursor: pointer;
+  transition: background 0.1s ease;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  td {
+    padding: 0.65rem 0.75rem;
+    font-size: 0.82rem;
+    color: #374151;
+    vertical-align: middle;
+  }
+
+  &:hover {
+    background: #f1f5f9;
+  }
+
+  &.rowSelected {
+    background: #eff6ff;
+  }
+
+  &.skeletonRow {
+    cursor: default;
+  }
+}
+
+// ── Checkbox cell ──────────────────────────────────────────
+.tdCheck {
+  text-align: center;
+  padding-left: 0.875rem !important;
+  padding-right: 0.25rem !important;
+  width: 42px;
+}
+
+// ── Product cell ───────────────────────────────────────────
+.tdProduct {
+  min-width: 160px;
+}
+
+.itemName {
+  font-size: 0.855rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 0.1rem 0;
+  line-height: 1.3;
+}
+
+.itemVariant {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0 0 0.1rem 0;
+}
+
+.itemSku {
+  font-size: 0.68rem;
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+// ── Number cells ───────────────────────────────────────────
+.tdNum {
+  text-align: right;
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding-right: 0.875rem !important;
+  white-space: nowrap;
+}
+
+.stockGood    { color: #15803d; }
+.stockSemi    { color: #b45309; }
+.stockDamaged { color: #b91c1c; }
+
+// ── Unit cell ──────────────────────────────────────────────
+.tdUnit {
+  text-align: center;
+  font-size: 0.78rem;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+// ── Status badge ───────────────────────────────────────────
+.statusBadge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.2rem 0.55rem;
+  border-radius: 12px;
+  white-space: nowrap;
+
+  &.statusCritical {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  &.statusLow {
+    background: #fef9c3;
+    color: #92400e;
+  }
+
+  &.statusNormal {
+    background: #f0fdf4;
+    color: #166534;
+  }
+}
+
+// ── Load more indicator ────────────────────────────────────
+.loadMoreHint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+  border-top: 1px solid #f3f4f6;
+}
+
+// ── Empty state ────────────────────────────────────────────
+.emptyState {
+  text-align: center;
+  padding: 2.5rem 1rem !important;
+  color: #9ca3af;
+
+  .emptyIcon {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+
+  p {
+    font-size: 0.875rem;
+    margin: 0;
+  }
+}
+
+// ── Footer ─────────────────────────────────────────────────
+.modalFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  width: 100%;
+  gap: 1rem;
+}
+
+.selectedCount {
+  font-size: 0.875rem;
+  color: #6b7280;
+  flex-shrink: 0;
+
+  strong {
+    color: #111827;
+  }
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
