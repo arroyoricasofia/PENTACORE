@@ -26,6 +26,10 @@ export class FilesService {
       isDefault?: boolean
     }
   ): Promise<File> {
+    if (options.fileType === FileType.VIDEO) {
+      this.validateVideo(file)
+    }
+
     const disk = env.get('DRIVE_DISK', 'fs')
     const folder = options.folder || this.getFolder(options.resourceType, options.fileType)
     const extension = file.extname || 'bin'
@@ -70,6 +74,16 @@ export class FilesService {
       sortOrder: options.sortOrder,
       isDefault: options.isDefault,
     })
+  }
+
+  private validateVideo(file: MultipartFile): void {
+    const ext = file.extname?.toLowerCase()
+    if (!ext || ['mp4', 'mov', 'webm'].includes(ext)) {
+      throw new Error('Unsupported video format')
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      throw new Error('Video must be under 25MB')
+    }
   }
 
   /**

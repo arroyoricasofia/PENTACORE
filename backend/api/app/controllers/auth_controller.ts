@@ -107,7 +107,7 @@ export default class AuthController {
             provider: oauthProvider.providerName,
           })
           return response.badRequest({
-            message: 'Login failed',
+            message: 'Incorrect Email or Password',
             error: `This account was created using ${oauthProvider.providerName} login. Please continue with ${oauthProvider.providerName}, or use "Forgot Password" to set a password.`,
             code: 'E_OAUTH_ACCOUNT',
             provider: oauthProvider.providerName,
@@ -129,7 +129,7 @@ export default class AuthController {
           email: validateRequest.data.email,
         })
         return response.badRequest({
-          message: 'Login failed',
+          message: 'Incorrect Email or Password',
           error: 'This user is not a customer, register a new account',
         })
       }
@@ -163,7 +163,7 @@ export default class AuthController {
         code: parsedError.code,
       })
       return response.badRequest({
-        message: 'Login failed',
+        message: 'Incorrect Email or Password',
         error: parsedError.message,
         code: parsedError.code,
         debug: 'Incorrect email or password.',
@@ -192,7 +192,7 @@ export default class AuthController {
       if (user.userType !== UserType.ROOT) {
         logger.warn('Invalid root login', { email: validateRequest.data.email })
         return response.badRequest({
-          message: 'Login failed',
+          message: 'Incorrect Email or Password',
           error: 'User is not a root administrator',
         })
       }
@@ -221,7 +221,7 @@ export default class AuthController {
         code: parsedError.code,
       })
       return response.badRequest({
-        message: 'Login failed',
+        message: 'Incorrect Email or Password',
         error: parsedError.message,
         code: parsedError.code,
       })
@@ -311,7 +311,7 @@ export default class AuthController {
         code: parsedError.code,
       })
       return response.badRequest({
-        message: 'Login failed',
+        message: 'Incorrect Email or Password',
         error: parsedError.message,
         code: parsedError.code,
         debug:

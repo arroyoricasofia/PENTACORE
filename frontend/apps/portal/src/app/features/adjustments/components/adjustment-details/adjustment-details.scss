@@ -454,3 +454,31 @@
   margin: 0;
   line-height: 1.55;
 }
+
+.newStock.negStock {
+  color: #dc2626 !important;
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+}
+
+.warning-banner-red {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  box-sizing: border-box;
+
+  i {
+    color: #dc2626;
+    font-size: 1.25rem;
+  }
+
+  span {
+    color: #991b1b;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+}

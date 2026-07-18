@@ -15,6 +15,7 @@ import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import AuditService from '#services/audit_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
+import InsufficientStockException from '#exceptions/insufficient_stock_exception'
 
 @inject()
 export default class StocksService {
@@ -45,9 +46,12 @@ export default class StocksService {
     const newQuantity = previousQuantity + quantity
 
     if (newQuantity < 0) {
-      throw new Error(
-        `Insufficient stock: warehouseId=${warehouseId} variationId=${variationId} ` +
-          `supply=${supply} available=${previousQuantity} requested=${Math.abs(quantity)}`
+      throw new InsufficientStockException(
+        warehouseId,
+        variationId,
+        supply,
+        previousQuantity,
+        Math.abs(quantity)
       )
     }
 
@@ -69,13 +73,8 @@ export default class StocksService {
 
       stock.useTransaction(trx).setQuantity(supply, newQuantity)
 
-      // Auto-toggle availability for fast-moving items based on good stock level.
-      // A single efficient join fetches the product type without an extra round-trip.
       const productType = await this.getProductType(variationId, trx)
       if (productType !== ProductType.SLOW) {
-        // Auto-activate when good stock is available.
-        // We do NOT auto-deactivate when stock drops to zero,
-        // so the item remains orderable and can show as "Out of Stock" or "Needs Fulfillment".
         if (stock.good > 0 && !stock.isActive) {
           stock.isActive = true
           logger.info('Auto-activated warehouse stock (fast-moving item with good supply)', {

@@ -185,7 +185,7 @@
               </td>
               @if (isPending) {
                 <td class="text-center">
-                  <span class="stockVal newStock"
+                  <span class="stockVal newStock" [class.negStock]="getNewStock(item) < 0"
                     >{{ getNewStock(item) }} {{ item.product?.measurement || 'pcs' }}</span
                   >
                 </td>
@@ -256,6 +256,12 @@
                   rows="4"
                 ></textarea>
               </div>
+              @if (selectedAction === 'accept' && hasNegativeNewStock()) {
+                <div class="warning-banner-red" style="margin: 1rem 1.5rem;">
+                  <i class="pi pi-exclamation-triangle"></i>
+                  <span>Cannot approve: one or more items will have a negative stock level after adjustment.</span>
+                </div>
+              }
             </div>
           } @else {
             <div class="actionsBody">
@@ -302,7 +308,7 @@
             label="Confirm"
             severity="primary"
             (onClick)="onConfirm()"
-            [disabled]="!selectedAction || isSubmitting()"
+            [disabled]="!selectedAction || isSubmitting() || (selectedAction === 'accept' && hasNegativeNewStock())"
             [loading]="isSubmitting()"
           />
         </div>

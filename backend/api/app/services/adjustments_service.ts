@@ -261,20 +261,18 @@ export default class AdjustmentsService {
     try {
       const items = await adjustment.related('items').query().pivotColumns(['quantity', 'supply'])
 
-      await Promise.all(
-        items.map((item) =>
-          this.stocks.updateStock(
-            adjustment.warehouseId,
-            item.id,
-            Number(item.$extras.pivot_quantity || item.$extras.quantity || 0),
-            item.$extras.pivot_supply || item.$extras.supply,
-            StockMovementTransaction.ADJUSTMENT,
-            StockMovementReference.StockAdjustment,
-            adjustment.id,
-            trx
-          )
+      for (const item of items) {
+        await this.stocks.updateStock(
+          adjustment.warehouseId,
+          item.id,
+          Number(item.$extras.pivot_quantity || item.$extras.quantity || 0),
+          item.$extras.pivot_supply || item.$extras.supply,
+          StockMovementTransaction.ADJUSTMENT,
+          StockMovementReference.StockAdjustment,
+          adjustment.id,
+          trx
         )
-      )
+      }
     } catch (error) {
       await trx.rollback()
       logger.error('Failed to update stock for adjustment approval', { adjustmentId, error })
