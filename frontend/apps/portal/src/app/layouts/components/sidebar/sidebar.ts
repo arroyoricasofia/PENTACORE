@@ -51,6 +51,12 @@ export class Sidebar {
           permission: PermissionAction.INVENTORY_READ,
         },
         {
+          label: 'Discrepancies',
+          icon: 'pi pi-fw pi-exclamation-triangle',
+          routerLink: '/discrepancies',
+          permission: PermissionAction.DISCREPANCIES_READ,
+        },
+        {
           label: 'Releasing',
           icon: 'pi pi-fw pi-clipboard',
           routerLink: '/releasing',

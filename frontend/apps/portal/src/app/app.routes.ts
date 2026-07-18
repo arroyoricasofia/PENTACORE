@@ -39,6 +39,7 @@ export const routes: Routes = [
         ['/payment-approvals', PermissionAction.PAYMENT_APPROVAL_MANAGE],
         ['/facebook-pages', PermissionAction.FACEBOOK_PAGES_MANAGE],
         ['/chat', PermissionAction.CHAT_READ],
+        ['/discrepancies', PermissionAction.DISCREPANCIES_READ],
       ];
 
       for (const [route, permission] of routePermissions) {
@@ -110,6 +111,13 @@ export const routes: Routes = [
         data: { permission: PermissionAction.RECEIVING_READ },
         loadChildren: () =>
           import('./features/receiving/receiving.routes').then(m => m.RECEIVING_ROUTES),
+      },
+      {
+        path: 'discrepancies',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.DISCREPANCIES_READ },
+        loadChildren: () =>
+          import('./features/discrepancy-reports/discrepancy-reports.routes').then(m => m.DISCREPANCY_REPORTS_ROUTES),
       },
       {
         path: 'releasing',

@@ -1,9 +1,11 @@
 import { DiscrepancyReportSchema } from '#database/schema'
-import { beforeCreate, hasMany, manyToMany } from '@adonisjs/lucid/orm'
+import { beforeCreate, belongsTo, hasMany, manyToMany } from '@adonisjs/lucid/orm'
 import Variation from '#models/variation'
-import type { HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
+import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import DiscrepancyReportItem from '#models/discrepancy_report_item'
 import { randomUUID } from 'node:crypto'
+import User from '#models/user'
+import Warehouse from '#models/warehouse'
 
 export default class DiscrepancyReport extends DiscrepancyReportSchema {
   static selfAssignPrimaryKey = true
@@ -26,4 +28,16 @@ export default class DiscrepancyReport extends DiscrepancyReportSchema {
 
   @hasMany(() => DiscrepancyReportItem)
   declare items: HasMany<typeof DiscrepancyReportItem>
+
+  @belongsTo(() => Warehouse)
+  declare warehouse: BelongsTo<typeof Warehouse>
+
+  @belongsTo(() => User, { foreignKey: 'createdBy' })
+  declare creator: BelongsTo<typeof User>
+
+  @belongsTo(() => User, { foreignKey: 'completedBy' })
+  declare completer: BelongsTo<typeof User>
+
+  @belongsTo(() => User, { foreignKey: 'warehouseSupervisor' })
+  declare supervisor: BelongsTo<typeof User>
 }

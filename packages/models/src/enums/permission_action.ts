@@ -73,4 +73,9 @@ export enum PermissionAction {
     PAYMENT_APPROVAL_READ = 'payment_approvals:read',
     PAYMENT_APPROVAL_MANAGE = 'payment_approvals:manage',
     FACEBOOK_PAGES_MANAGE = 'facebook_pages:manage',
+
+    // Discrepancies
+    DISCREPANCIES_READ = 'discrepancies:read',
+    DISCREPANCIES_CREATE = 'discrepancies:create',
+    DISCREPANCIES_APPROVE = 'discrepancies:approve',
 }

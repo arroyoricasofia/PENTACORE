@@ -212,3 +212,10 @@ export * from './system_admin/create_system_admin.validator.js'
 export * from './two_factor/two_factor_challenge_request.validator.js'
 export * from './two_factor/two_factor_code_request.validator.js'
 export * from './two_factor/recovery_code.validator.js'
+
+// Discrepancy Reports
+export * from './discrepancy_report/approve_discrepancy_report_request.validator.js'
+export * from './discrepancy_report/create_discrepancy_report_request.validator.js'
+export * from './discrepancy_report/discrepancy_report_index_params.validator.js'
+export * from './discrepancy_report/discrepancy_report_item.validator.js'
+export * from './discrepancy_report/update_discrepancy_report_request.validator.js'

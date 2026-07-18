@@ -60,6 +60,8 @@ export * from './enums/warehouse_availability_status.js'
 export * from './enums/file_resource_type.js'
 export * from './enums/file_type.js'
 export * from './enums/warehouse_item_status.js'
+export * from './enums/discrepancy_report_reason.js'
+export * from './enums/discrepancy_report_status.js'
 
 
 // dtos
