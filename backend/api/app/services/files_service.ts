@@ -87,7 +87,7 @@ export class FilesService {
 
   private validateVideo(file: MultipartFile): void {
     const ext = file.extname?.toLowerCase()
-    if (!ext || ['mp4', 'mov', 'webm'].includes(ext)) {
+    if (!ext || !['mp4', 'mov', 'webm'].includes(ext)) {
       throw new Error('Unsupported video format')
     }
     if (file.size > 25 * 1024 * 1024) {

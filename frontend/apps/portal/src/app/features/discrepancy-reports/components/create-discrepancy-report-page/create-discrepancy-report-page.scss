@@ -1,0 +1,376 @@
+// create-discrepancy-report-page.scss
+
+.createReportPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 5rem;
+}
+
+// ── Page Header ────────────────────────────────────────────
+.pageHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pageTitle {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.sectionCard {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+
+  > * {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.headerContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--p-grey-50);
+}
+
+.header {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  color: #111827;
+}
+
+// ── Form Formats ───────────────────────────────────────────
+.requestForm {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-top: 1.25rem;
+  padding-bottom: 1.5rem;
+}
+
+.formCol {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.formColFull {
+  flex: 1 1 100%;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fieldLabel {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.formTextarea {
+  width: 100%;
+  font-size: 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+
+  &:focus {
+    border-color: #3b82f6;
+  }
+}
+
+:deep(.formSelect) {
+  .p-select {
+    border-radius: 6px;
+    font-size: 0.875rem;
+    width: 100%;
+  }
+}
+
+:deep(.formInputNumber) {
+  .p-inputnumber {
+    width: 100%;
+  }
+  .p-inputtext {
+    width: 100%;
+    border-radius: 6px;
+    font-size: 0.875rem;
+  }
+}
+
+// ── Discrepancy Table ──────────────────────────────────────
+::ng-deep .reportsTable {
+  .p-datatable-thead > tr > th {
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .p-datatable-tbody > tr > td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+
+  .p-datatable-tfoot > tr > td {
+    padding: 0.75rem 1rem;
+    border-color: #e5e7eb;
+    background: #fff;
+  }
+}
+
+.productCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.productName {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.productMeta {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.productSku {
+  font-size: 0.75rem;
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+}
+
+.colQty {
+  width: 180px;
+}
+
+.colAction {
+  width: 50px;
+  text-align: center;
+}
+
+.qtyCell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.unitText {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+// Qty Input Number overrides
+:deep(.qtyInputNumber) {
+  .p-inputnumber {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    overflow: hidden;
+    height: 32px;
+    width: 90px;
+    background: #fff;
+  }
+
+  .p-inputtext {
+    border: none !important;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #1e293b;
+    width: 54px !important;
+    padding: 0 !important;
+
+    &:focus {
+      box-shadow: none !important;
+    }
+  }
+
+  .p-inputnumber-button-group {
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid #e2e8f0;
+    width: 36px;
+    height: 100%;
+  }
+
+  .p-inputnumber-button {
+    background: #f8fafc !important;
+    border: none !important;
+    color: #64748b !important;
+    width: 100% !important;
+    height: 16px !important;
+    padding: 0 !important;
+
+    &:first-child {
+      border-bottom: 1px solid #e2e8f0 !important;
+    }
+
+    .p-icon {
+      font-size: 0.6rem;
+    }
+  }
+}
+
+.add-item-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+// ── Attachments List ───────────────────────────────────────
+.attachmentsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  padding-bottom: 1.5rem;
+}
+
+.emptyAttachments {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #9ca3af;
+  font-size: 0.82rem;
+  padding: 0.5rem 0;
+
+  i {
+    font-size: 1rem;
+  }
+}
+
+.attachmentCard {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  min-width: 180px;
+  max-width: 240px;
+  position: relative;
+  transition: opacity 0.15s;
+
+  &.isUploading {
+    opacity: 0.7;
+  }
+}
+
+.attachmentIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: #eff6ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  i {
+    font-size: 0.9rem;
+    color: #3b82f6;
+  }
+}
+
+.attachmentInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.attachmentName {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attachmentMeta {
+  font-size: 0.7rem;
+  color: #9ca3af;
+}
+
+.attachmentRemove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #9ca3af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 4px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+
+  &:hover {
+    color: #dc2626;
+    background: #fee2e2;
+  }
+
+  i {
+    font-size: 0.75rem;
+  }
+}
+
+// Native file input hide
+.hidden-upload {
+  display: none !important;
+}
+
+// ── Footer Bar ─────────────────────────────────────────────
+.footerBar {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 2rem;
+  background: #fff;
+  border-top: 1px solid var(--p-grey-50);
+  z-index: 100;
+}
+
+.required {
+  color: #ef4444;
+}
+
+.error-msg {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}

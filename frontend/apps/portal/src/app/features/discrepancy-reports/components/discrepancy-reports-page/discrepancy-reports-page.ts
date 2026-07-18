@@ -288,7 +288,7 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
 
   // ── Navigation ────────────────────────────────────────────
   onCreateNew(): void {
-    this.router.navigate(['/discrepancy-reports/create']);
+    this.router.navigate(['/discrepancies/create']);
   }
 
   onViewDetails(report: DiscrepancyReport): void {
