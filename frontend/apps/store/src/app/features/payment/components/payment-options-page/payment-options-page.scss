@@ -2,53 +2,19 @@
   display: block;
 }
 
-/* ─── Page Layout ─────────────────────────────────────────────────────────── */
-.pm-page {
-  padding: 1.5rem 0 3rem;
-}
-
-.pm-header {
+.page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1.75rem;
   gap: 1rem;
 }
 
-.pm-title {
-  font-size: 1.35rem;
+.page-title {
+  font-size: 22px;
   font-weight: 700;
-  color: var(--p-black-50);
   margin: 0;
 }
 
-/* ─── Add Button ──────────────────────────────────────────────────────────── */
-.add-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 1.1rem;
-  background: var(--p-yellow-200);
-  color: var(--p-purple-200);
-  border: none;
-  border-radius: var(--p-border-radius-xl);
-  font-weight: 700;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background 0.15s;
-
-  &:hover {
-    background: var(--p-yellow-100);
-  }
-
-  &--large {
-    padding: 0.7rem 1.5rem;
-    font-size: 1rem;
-    margin-top: 1rem;
-  }
-}
-
-/* ─── Loading ─────────────────────────────────────────────────────────────── */
 .loading-state {
   display: flex;
   flex-direction: column;
@@ -59,16 +25,16 @@
   font-size: 0.9rem;
 }
 
-/* ─── Empty State ─────────────────────────────────────────────────────────── */
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  margin-top: 1rem;
   padding: 4rem 1rem;
   text-align: center;
   background: var(--p-white-50);
-  border: 1.5px dashed var(--p-blue-300);
+  border: 1.5px solid var(--p-blue-300);
   border-radius: var(--p-border-radius-xl);
 
   .empty-icon {

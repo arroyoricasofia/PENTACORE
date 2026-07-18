@@ -1,5 +1,5 @@
 .returns-container {
-  padding: 1.5rem;
+  padding: 0rem;
   max-width: 1200px;
   margin: 0 auto;
 
@@ -50,14 +50,6 @@
         }
       }
     }
-  }
-
-  h1 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--p-blue-700);
-    margin: 0 0 1.5rem;
-    letter-spacing: -0.025em;
   }
 
   .form-card {
@@ -544,6 +536,24 @@
     color: var(--p-blue-600);
     text-decoration: underline;
     font-weight: 600;
+  }
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 1rem;
+
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--p-black-50);
+    margin: 0;
+
+    @media (max-width: 576px) {
+      font-size: 16px;
+    }
   }
 }
 

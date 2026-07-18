@@ -3,16 +3,18 @@
 
   .page-title {
     font-size: 22px;
+    font-weight: 700;
+    color: var(--p-black-50);
     margin-bottom: 0.5rem;
   }
 }
 
 .container-card {
   border: 1px solid var(--p-grey-50);
+  background: var(--p-white-50);
   border-radius: 8px;
   padding: 1.5rem;
   margin-bottom: var(--p-margin-3xl);
-  box-shadow: var(--pc-surface-shadow-md);
 
   .container-title {
     font-size: 1.2rem;

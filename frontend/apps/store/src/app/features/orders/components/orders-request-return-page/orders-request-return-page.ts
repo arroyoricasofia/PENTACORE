@@ -11,7 +11,9 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
-import { ButtonModule } from 'primeng/button';
+import { ButtonModule } from 'primeng/button'; 
+import { TextareaModule } from 'primeng/textarea';
+import { Select } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { ReturnsApiService } from '../../../returns/services/returns-api.service';
@@ -29,6 +31,8 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
     CardModule,
     DividerModule,
     ButtonModule,
+    TextareaModule,
+    Select,
   ],
   templateUrl: './orders-request-return-page.html',
   styleUrl: './orders-request-return-page.scss',
@@ -306,5 +310,29 @@ export class OrdersRequestReturnPage implements OnInit {
         });
       },
     });
+  }
+
+  goBack() {
+    if (this.returnForm.dirty) {
+      this.confirmationService.confirm({
+        header: 'Discard Changes?',
+        message: 'Are you sure you want to go back? Any unsaved changes will be lost.',
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: 'Discard & Go Back',
+        rejectLabel: 'Keep Editing',
+        acceptButtonProps: {
+          severity: 'danger',
+        },
+        rejectButtonProps: {
+          severity: 'outlined',
+          outlined: true,
+        },
+        accept: () => {
+          this.router.navigate(['/account/orders', this.order?.id, 'details']);
+        },
+      });
+    } else {
+      this.router.navigate(['/account/orders', this.order?.id, 'details']);
+    }
   }
 }

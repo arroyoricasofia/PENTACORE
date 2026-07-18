@@ -1,9 +1,12 @@
-<div class="pm-page">
-  <div class="pm-header">
-    <h1 class="pm-title">Payment Methods</h1>
-    <button class="add-btn" (click)="openAddModal()" id="btn-add-payment-method">
-      <i class="pi pi-plus"></i> Add Method
-    </button>
+<div class="page-container">
+  <div class="page-header">
+    <h1 class="page-title">Payment Methods</h1>
+    <p-button
+      (onClick)="openAddModal()"
+      id="btn-add-payment-method"
+      icon="pi pi-plus"
+      label="Add Method"
+    ></p-button>
   </div>
 
   <!-- Loading skeleton -->
@@ -22,9 +25,12 @@
       </div>
       <h3>No saved payment methods</h3>
       <p>Add an e-wallet or bank account to speed up your checkouts.</p>
-      <button class="add-btn add-btn--large" (click)="openAddModal()">
-        <i class="pi pi-plus"></i> Add Payment Method
-      </button>
+      <p-button
+        id="btn-add-payment-method"
+        icon="pi pi-plus"
+        label="Add Method"
+        (onClick)="openAddModal()"
+      ></p-button>
     </div>
   }
 
