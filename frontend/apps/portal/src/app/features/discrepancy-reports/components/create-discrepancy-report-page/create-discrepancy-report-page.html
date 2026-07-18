@@ -17,6 +17,7 @@
             inputId="warehouse"
             [options]="warehouseOptions"
             [(ngModel)]="selectedWarehouse"
+            (ngModelChange)="onWarehouseChange()"
             optionLabel="label"
             optionValue="value"
             placeholder="Select Warehouse"
@@ -40,7 +41,8 @@
             [(ngModel)]="selectedSupervisor"
             optionLabel="label"
             optionValue="value"
-            placeholder="Select Supervisor"
+            [placeholder]="selectedWarehouse ? 'Select Supervisor' : 'Select Warehouse First'"
+            [disabled]="!selectedWarehouse"
             styleClass="formSelect"
             [invalid]="isSupervisorInvalid"
             [loading]="isLoadingSupervisors"
@@ -177,6 +179,7 @@
                 label="Choose Item"
                 icon="pi pi-plus"
                 [outlined]="true"
+                [disabled]="!selectedWarehouse"
                 (onClick)="onChooseItem()"
               />
               @if (isItemsEmpty) {
@@ -221,10 +224,21 @@
         </div>
       } @else {
         @for (att of attachments; track $index) {
-          <div class="attachmentCard" [class.isUploading]="att.uploading">
+          <div
+            class="attachmentCard"
+            [class.isUploading]="att.uploading"
+            [class.clickableCard]="!att.uploading"
+            (click)="previewAttachment(att)"
+          >
             <div class="attachmentIcon">
               @if (att.uploading) {
                 <i class="pi pi-spin pi-spinner"></i>
+              } @else if (att.fileType === 'image' && att.url) {
+                <img [src]="getImageUrl(att.url)" class="thumbnailImg" alt="Attachment thumbnail" />
+              } @else if (att.fileType === 'video') {
+                <i class="pi pi-video"></i>
+              } @else if (att.fileType === 'pdf') {
+                <i class="pi pi-file-pdf"></i>
               } @else {
                 <i class="pi pi-file"></i>
               }
@@ -234,7 +248,11 @@
               <span class="attachmentMeta">{{ att.size }}</span>
             </div>
             @if (!att.uploading) {
-              <button class="attachmentRemove" (click)="removeAttachment($index)" title="Remove attachment">
+              <button
+                class="attachmentRemove"
+                (click)="removeAttachment($index); $event.stopPropagation()"
+                title="Remove attachment"
+              >
                 <i class="pi pi-times"></i>
               </button>
             }
@@ -243,6 +261,36 @@
       }
     </div>
   </div>
+
+  <!-- Attachment Preview Dialog -->
+  <p-dialog
+    [(visible)]="showPreviewModal"
+    [header]="previewTitle"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '700px', maxWidth: '96vw' }"
+    styleClass="previewDialog"
+    appendTo="body"
+  >
+    <div class="previewContent">
+      @if (previewType === 'image') {
+        <img [src]="safePreviewUrl" alt="Preview" class="mediaPreview" />
+      } @else if (previewType === 'video') {
+        <video [src]="safePreviewUrl" controls class="mediaPreview"></video>
+      } @else if (previewType === 'pdf') {
+        <iframe [src]="safePreviewUrl" class="pdfPreview"></iframe>
+      } @else {
+        <div class="otherPreview">
+          <i class="pi pi-file" style="font-size: 3rem; color: #6b7280; margin-bottom: 1rem"></i>
+          <p>Preview not available for this file type.</p>
+          <a [href]="previewUrl" target="_blank" class="downloadLink">
+            <i class="pi pi-download"></i> Download File
+          </a>
+        </div>
+      }
+    </div>
+  </p-dialog>
 
   <div class="footerBar">
     <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />

@@ -1,8 +1,9 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -13,18 +14,21 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
+import { DialogModule } from 'primeng/dialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import {
   DiscrepancyReportReason,
   Warehouse,
   User,
+  WarehouseScope,
 } from '@pentacore/models';
 import { CreateDiscrepancyReportRequest } from '@pentacore/validators';
 
 import { DiscrepancyReportsApiService } from '../../services/discrepancy-reports-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 import {
   SelectItemModal,
   SelectedItem,
@@ -55,6 +59,7 @@ interface ReportItem {
     ConfirmDialogModule,
     ToastModule,
     MessageModule,
+    DialogModule,
     SelectItemModal,
   ],
   providers: [MessageService, ConfirmationService],
@@ -69,7 +74,10 @@ export class CreateDiscrepancyReportPage implements OnInit {
   private api = inject(DiscrepancyReportsApiService);
   private warehouseApi = inject(WarehouseApiService);
   private accountsApi = inject(AccountsApiService);
+  private sanitizer = inject(DomSanitizer);
   private cdr = inject(ChangeDetectorRef);
+
+  protected getImageUrl = getImageUrl;
 
   // ── Form State ────────────────────────────────────────────
   selectedWarehouse = '';
@@ -81,7 +89,21 @@ export class CreateDiscrepancyReportPage implements OnInit {
 
   // Attachment pre-uploads
   attachmentIds: string[] = [];
-  attachments: { id: string; name: string; size: string; uploading: boolean }[] = [];
+  attachments: {
+    id: string;
+    name: string;
+    size: string;
+    uploading: boolean;
+    url?: string;
+    fileType?: 'image' | 'video' | 'pdf' | 'other';
+  }[] = [];
+
+  // Preview modals
+  showPreviewModal = false;
+  previewUrl = '';
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewType: 'image' | 'video' | 'pdf' | 'other' = 'other';
+  previewTitle = '';
 
   // Dropdown lists
   warehouseOptions: { label: string; value: string }[] = [];
@@ -131,7 +153,6 @@ export class CreateDiscrepancyReportPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Create Discrepancy Report | Pentacore');
     this.loadWarehouses();
-    this.loadSupervisors();
   }
 
   private loadWarehouses(): void {
@@ -155,14 +176,43 @@ export class CreateDiscrepancyReportPage implements OnInit {
     });
   }
 
-  private loadSupervisors(): void {
+  onWarehouseChange(): void {
+    this.selectedSupervisor = '';
+    this.reportItems = [];
+    if (this.selectedWarehouse) {
+      this.loadSupervisorsForWarehouse(this.selectedWarehouse);
+    } else {
+      this.supervisorOptions = [];
+    }
+    this.cdr.detectChanges();
+  }
+
+  private loadSupervisorsForWarehouse(warehouseId: string): void {
     this.isLoadingSupervisors = true;
-    this.accountsApi.getNames('specific').subscribe({
-      next: users => {
-        this.supervisorOptions = users.map(u => ({
+    this.supervisorOptions = [];
+    this.cdr.detectChanges();
+
+    // Fetch global employees and specific employees assigned to this warehouse
+    forkJoin({
+      global: this.accountsApi.getAccounts({ scope: WarehouseScope.ALL, limit: 100, page: 1 }),
+      specific: this.accountsApi.getAccounts({ scope: WarehouseScope.SPECIFIC, warehouses: [warehouseId], limit: 100, page: 1 }),
+    }).subscribe({
+      next: ({ global, specific }) => {
+        const mergedUsers = [...(global.data ?? []), ...(specific.data ?? [])];
+
+        // Deduplicate users by ID
+        const uniqueUsersMap = new Map<string, User>();
+        mergedUsers.forEach(u => {
+          if (u.id) uniqueUsersMap.set(u.id, u);
+        });
+
+        const usersList = Array.from(uniqueUsersMap.values());
+
+        this.supervisorOptions = usersList.map(u => ({
           label: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
-          value: u.id,
+          value: u.id!,
         }));
+
         this.isLoadingSupervisors = false;
         this.cdr.detectChanges();
       },
@@ -171,7 +221,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
-          detail: 'Failed to load supervisor options.',
+          detail: 'Failed to load supervisors for the selected warehouse.',
         });
         this.cdr.detectChanges();
       },
@@ -219,6 +269,14 @@ export class CreateDiscrepancyReportPage implements OnInit {
   }
 
   // ── File Attachments (Sequential uploading) ────────────────
+  private getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
@@ -235,7 +293,24 @@ export class CreateDiscrepancyReportPage implements OnInit {
 
     files.forEach(file => {
       const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
-      const att = { id: '', name: file.name, size: sizeStr, uploading: true };
+      const fileType = this.getFileType(file.name);
+
+      const att: {
+        id: string;
+        name: string;
+        size: string;
+        uploading: boolean;
+        url?: string;
+        fileType: 'image' | 'video' | 'pdf' | 'other';
+      } = {
+        id: '',
+        name: file.name,
+        size: sizeStr,
+        uploading: true,
+        fileType,
+        url: ''
+      };
+
       this.attachments.push(att);
       this.cdr.detectChanges();
 
@@ -243,6 +318,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
         next: res => {
           att.uploading = false;
           att.id = res.fileId;
+          att.url = res.url;
           this.attachmentIds.push(res.fileId);
           this.cdr.detectChanges();
         },
@@ -269,6 +345,16 @@ export class CreateDiscrepancyReportPage implements OnInit {
       this.attachmentIds = this.attachmentIds.filter(id => id !== att.id);
     }
     this.attachments.splice(idx, 1);
+  }
+
+  previewAttachment(att: any): void {
+    if (att.uploading || !att.url) return;
+    this.previewUrl = getImageUrl(att.url);
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
+    this.previewType = att.fileType || 'other';
+    this.previewTitle = att.name;
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
   }
 
   // ── Form submission ───────────────────────────────────────
@@ -317,7 +403,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
           next: () => {
             this.isSubmitting = false;
             this.cdr.detectChanges();
-            this.router.navigate(['/discrepancy-reports'], { queryParams: { toast: 'created' } });
+            this.router.navigate(['/discrepancies'], { queryParams: { toast: 'created' } });
           },
           error: err => {
             this.isSubmitting = false;

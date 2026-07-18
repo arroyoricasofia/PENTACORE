@@ -292,7 +292,7 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
   }
 
   onViewDetails(report: DiscrepancyReport): void {
-    this.router.navigate(['/discrepancy-reports', report.id]);
+    this.router.navigate(['/discrepancies', report.id]);
   }
 
   // ── Display helpers ───────────────────────────────────────
