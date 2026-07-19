@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -14,6 +15,9 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { DialogModule } from 'primeng/dialog';
+import { SelectModule } from 'primeng/select';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
 import { MessageService, ConfirmationService } from 'primeng/api';
 
 import {
@@ -24,11 +28,15 @@ import {
   User,
   PermissionAction,
   FileDto,
+  WarehouseScope,
 } from '@pentacore/models';
+import { UpdateDiscrepancyReportRequest } from '@pentacore/validators';
 
 import { DiscrepancyReportsApiService } from '../../services/discrepancy-reports-api';
+import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { SelectItemModal, SelectedItem } from '../../../../shared/components/select-item-modal/select-item-modal';
 
 interface ExtendedDiscrepancyReport extends DiscrepancyReport {
   attachments?: FileDto[] | null;
@@ -48,6 +56,10 @@ interface ExtendedDiscrepancyReport extends DiscrepancyReport {
     DialogModule,
     MessageModule,
     SkeletonModule,
+    SelectModule,
+    InputNumberModule,
+    InputTextModule,
+    SelectItemModal,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './discrepancy-reports-details-page.html',
@@ -58,6 +70,7 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private api = inject(DiscrepancyReportsApiService);
+  private accountsApi = inject(AccountsApiService);
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
   private confirmationService = inject(ConfirmationService);
@@ -71,6 +84,20 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
   isLoading = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
+
+  // Edit Mode variables
+  isEditing = signal<boolean>(false);
+  editableDescription = '';
+  editableReason: DiscrepancyReportReason | '' = '';
+  editableSupervisor = '';
+  editablePallet: number | null = null;
+  editableItems = signal<any[]>([]);
+  supervisorOptions = signal<{ label: string; value: string }[]>([]);
+  showItemsModal = false;
+  reasonOptions = Object.values(DiscrepancyReportReason).map(val => ({
+    label: this.getReasonLabel(val),
+    value: val,
+  }));
 
   remarks = '';
   selectedAction: 'approve' | 'reject' | null = null;
@@ -225,6 +252,178 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
 
   onBack(): void {
     this.router.navigate(['/discrepancies']);
+  }
+
+  // ── Edit Mode Handlers ─────────────────────────────────────
+  startEditing(): void {
+    const r = this.report();
+    if (!r) return;
+
+    this.editableDescription = r.description || '';
+    this.editableReason = r.reason || '';
+    this.editableSupervisor = r.warehouseSupervisor || '';
+    this.editablePallet = r.pallet ?? null;
+
+    const mapped = (r.items || []).map((item, index) => ({
+      id: `existing-${index}`,
+      variationId: item.variationId,
+      productName: item.variation?.product?.name || 'Unknown Product',
+      variant: item.variation?.name || 'N/A',
+      sku: item.variation?.sku || 'N/A',
+      unit: (item.variation?.product as any)?.measurement || 'pcs',
+      semiDamaged: item.semiDamaged,
+      damaged: item.damaged,
+      sourceSupply: item.sourceSupply || 'good',
+      status: item.status || 1,
+    }));
+    this.editableItems.set(mapped);
+
+    if (r.warehouseId) {
+      this.loadSupervisorsForWarehouse(r.warehouseId);
+    }
+
+    this.isEditing.set(true);
+    this.cdr.detectChanges();
+  }
+
+  cancelEditing(): void {
+    this.isEditing.set(false);
+    this.cdr.detectChanges();
+  }
+
+  private loadSupervisorsForWarehouse(warehouseId: string): void {
+    this.supervisorOptions.set([]);
+    forkJoin({
+      global: this.accountsApi.getAccounts({ scope: WarehouseScope.ALL, limit: 100, page: 1 }),
+      specific: this.accountsApi.getAccounts({ scope: WarehouseScope.SPECIFIC, warehouses: [warehouseId], limit: 100, page: 1 }),
+    }).subscribe({
+      next: ({ global, specific }) => {
+        const mergedUsers = [...(global.data ?? []), ...(specific.data ?? [])];
+        const uniqueUsersMap = new Map<string, User>();
+        mergedUsers.forEach(u => {
+          if (u.id) uniqueUsersMap.set(u.id, u);
+        });
+        const usersList = Array.from(uniqueUsersMap.values());
+        this.supervisorOptions.set(
+          usersList.map(u => ({
+            label: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
+            value: u.id!,
+          }))
+        );
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to load supervisor options.',
+        });
+      },
+    });
+  }
+
+  onChooseItem(): void {
+    this.showItemsModal = true;
+  }
+
+  onItemsSelected(selected: SelectedItem[]): void {
+    const current = this.editableItems();
+    const nextItems = [...current];
+    selected.forEach(item => {
+      const exists = nextItems.some(existing => existing.variationId === item.variationId);
+      if (!exists) {
+        nextItems.push({
+          id: `new-${Date.now()}-${item.variationId}`,
+          variationId: item.variationId,
+          productName: item.productName,
+          variant: item.variant,
+          sku: item.sku,
+          unit: item.unit,
+          semiDamaged: 0,
+          damaged: 0,
+          sourceSupply: 'good',
+        });
+      }
+    });
+    this.editableItems.set(nextItems);
+    this.cdr.detectChanges();
+  }
+
+  removeEditableItem(itemId: string): void {
+    this.editableItems.set(this.editableItems().filter(i => i.id !== itemId));
+    this.cdr.detectChanges();
+  }
+
+  saveChanges(): void {
+    const r = this.report();
+    if (!r) return;
+
+    if (!this.editableReason || !this.editableSupervisor) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please fill in Reason and Warehouse Supervisor.',
+      });
+      return;
+    }
+
+    if (this.editableItems().length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please add at least one item.',
+      });
+      return;
+    }
+
+    if (!this.editableItems().every(item => item.semiDamaged > 0 || item.damaged > 0)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Each item must have a positive quantity for semi-damaged or damaged stock.',
+      });
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    this.cdr.detectChanges();
+
+    const dto: UpdateDiscrepancyReportRequest = {
+      reason: this.editableReason as DiscrepancyReportReason,
+      description: this.editableDescription.trim() || null,
+      warehouseSupervisorId: this.editableSupervisor,
+      pallet: this.editablePallet,
+      items: this.editableItems().map(item => ({
+        variationId: item.variationId,
+        semiDamaged: item.semiDamaged,
+        damaged: item.damaged,
+        sourceSupply: item.sourceSupply as 'good' | 'semi_damaged',
+        status: item.status || 1,
+      })),
+    };
+
+    this.api.update(r.id, dto).subscribe({
+      next: updated => {
+        this.isSubmitting.set(false);
+        this.isEditing.set(false);
+        this.report.set(updated as ExtendedDiscrepancyReport);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Discrepancy report updated successfully.',
+        });
+        this.cdr.detectChanges();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isSubmitting.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Update Failed',
+          detail: err.error?.message || 'Failed to update discrepancy report.',
+        });
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   // ── Preview Handlers ──────────────────────────────────────

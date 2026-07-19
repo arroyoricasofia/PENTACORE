@@ -5,15 +5,49 @@
     <h1 class="pageTitle">Report Details</h1>
 
     @if (canCancel()) {
-      <p-button
-        label="Cancel Report"
-        severity="danger"
-        [outlined]="true"
-        size="small"
-        icon="pi pi-trash"
-        (onClick)="onCancelReport()"
-        class="cancelBtn"
-      />
+      @if (isEditing()) {
+        <div style="display: flex; gap: 0.5rem;">
+          <p-button
+            label="Cancel"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-times"
+            (onClick)="cancelEditing()"
+            [disabled]="isSubmitting()"
+          />
+          <p-button
+            label="Save Changes"
+            severity="success"
+            size="small"
+            icon="pi pi-save"
+            [loading]="isSubmitting()"
+            (onClick)="saveChanges()"
+          />
+        </div>
+      } @else {
+        <div style="display: flex; gap: 0.5rem;">
+          <p-button
+            label="Edit Report"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-pencil"
+            (onClick)="startEditing()"
+            [disabled]="selectedAction !== null || isSubmitting()"
+          />
+          <p-button
+            label="Cancel Report"
+            severity="danger"
+            [outlined]="true"
+            size="small"
+            icon="pi pi-trash"
+            (onClick)="onCancelReport()"
+            class="cancelBtn"
+            [disabled]="selectedAction !== null || isSubmitting()"
+          />
+        </div>
+      }
     }
   </div>
 
@@ -42,7 +76,20 @@
 
         <div class="metaItem">
           <span class="metaLabel">Supervisor</span>
-          <span class="metaValue">{{ getUserName(report()?.supervisor) }}</span>
+          @if (isEditing()) {
+            <p-select
+              [(ngModel)]="editableSupervisor"
+              [options]="supervisorOptions()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select supervisor"
+              class="w-full"
+              styleClass="editMetaSelect"
+              appendTo="body"
+            />
+          } @else {
+            <span class="metaValue">{{ getUserName(report()?.supervisor) }}</span>
+          }
         </div>
 
         <div class="metaItem">
@@ -65,11 +112,34 @@
       <div class="infoGrid">
         <div class="infoItem">
           <span class="infoLabel">Reason</span>
-          <span class="infoValue reasonText">{{ getReasonLabel(report()!.reason) }}</span>
+          @if (isEditing()) {
+            <p-select
+              [(ngModel)]="editableReason"
+              [options]="reasonOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select reason"
+              class="w-full"
+              styleClass="editMetaSelect"
+              appendTo="body"
+            />
+          } @else {
+            <span class="infoValue reasonText">{{ getReasonLabel(report()!.reason) }}</span>
+          }
         </div>
         <div class="infoItem">
           <span class="infoLabel">Pallet Number</span>
-          <span class="infoValue">{{ report()?.pallet ?? 'N/A' }}</span>
+          @if (isEditing()) {
+            <p-inputnumber
+              [(ngModel)]="editablePallet"
+              [min]="0"
+              placeholder="N/A"
+              class="w-full"
+              styleClass="w-full"
+            />
+          } @else {
+            <span class="infoValue">{{ report()?.pallet ?? 'N/A' }}</span>
+          }
         </div>
         @if (report()?.completedBy) {
           <div class="infoItem">
@@ -83,47 +153,135 @@
         }
         <div class="infoItem fullWidth">
           <span class="infoLabel">Description / Remarks</span>
-          <p class="descriptionText">{{ report()?.description || 'No description provided.' }}</p>
+          @if (isEditing()) {
+            <textarea
+              pTextarea
+              [(ngModel)]="editableDescription"
+              placeholder="Enter details about the discrepancy..."
+              class="formTextarea"
+              rows="3"
+            ></textarea>
+          } @else {
+            <p class="descriptionText">{{ report()?.description || 'No description provided.' }}</p>
+          }
         </div>
       </div>
     </div>
 
     <!-- Discrepancy Items Table -->
     <div class="sectionCard">
-      <div class="cardHeader">
+      <div class="cardHeader" style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; padding-bottom: 0.5rem;">
         <h2 class="header">Discrepancy Items</h2>
+        @if (isEditing()) {
+          <p-button
+            label="Choose Item"
+            icon="pi pi-plus"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            (onClick)="onChooseItem()"
+          />
+        }
       </div>
-      <p-table [value]="items" styleClass="detailsTable">
-        <ng-template #header>
-          <tr>
-            <th>Product</th>
-            <th>Source Stock</th>
-            <th class="colQty">Semi-Damaged Qty</th>
-            <th class="colQty">Damaged Qty</th>
-          </tr>
-        </ng-template>
 
-        <ng-template #body let-item>
-          <tr>
-            <td>
-              <div class="productCell">
-                <span class="productName">{{ item.variation?.product?.name ?? 'Unknown Product' }}</span>
-                <span class="productMeta">{{ item.variation?.name ?? 'N/A' }}</span>
-                <span class="productSku">{{ item.variation?.sku ?? 'N/A' }}</span>
-              </div>
-            </td>
-            <td>
-              <span class="font-medium">
-                {{ item.sourceSupply === 'semi_damaged' ? 'Semi-Damaged' : 'Good Supplies' }}
-              </span>
-            </td>
-            <td class="colQty font-semibold text-amber-600">
-              {{ item.sourceSupply === 'semi_damaged' ? '-' : item.semiDamaged }}
-            </td>
-            <td class="colQty font-semibold text-red-600">{{ item.damaged }}</td>
-          </tr>
-        </ng-template>
-      </p-table>
+      @if (isEditing()) {
+        <p-table [value]="editableItems()" styleClass="detailsTable reportsTable">
+          <ng-template #header>
+            <tr>
+              <th>Product</th>
+              <th class="colSource">Source Stock</th>
+              <th class="colQty">Semi-Damaged Qty</th>
+              <th class="colQty">Damaged Qty</th>
+              <th class="colAction"></th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-item let-index="rowIndex">
+            <tr>
+              <td>
+                <div class="productCell">
+                  <span class="productName">{{ item.productName }}</span>
+                  <span class="productMeta">{{ item.variant }}</span>
+                  <span class="productSku">{{ item.sku }}</span>
+                  <span class="unitBadge" *ngIf="item.unit">{{ item.unit }}</span>
+                </div>
+              </td>
+              <td class="colSource">
+                <p-select
+                  [(ngModel)]="item.sourceSupply"
+                  [options]="[{ label: 'Good Supplies', value: 'good' }, { label: 'Semi-Damaged', value: 'semi_damaged' }]"
+                  optionLabel="label"
+                  optionValue="value"
+                  (onChange)="item.sourceSupply === 'semi_damaged' ? (item.semiDamaged = 0) : null"
+                  styleClass="w-full"
+                  appendTo="body"
+                />
+              </td>
+              <td class="colQty">
+                <p-inputnumber
+                  [(ngModel)]="item.semiDamaged"
+                  [showButtons]="true"
+                  [min]="0"
+                  [disabled]="item.sourceSupply === 'semi_damaged'"
+                  styleClass="qtyInputNumber"
+                  placeholder="0"
+                />
+              </td>
+              <td class="colQty">
+                <p-inputnumber
+                  [(ngModel)]="item.damaged"
+                  [showButtons]="true"
+                  [min]="0"
+                  styleClass="qtyInputNumber"
+                  placeholder="0"
+                />
+              </td>
+              <td class="colAction">
+                <p-button
+                  icon="pi pi-times"
+                  [text]="true"
+                  severity="secondary"
+                  size="small"
+                  [rounded]="true"
+                  (onClick)="removeEditableItem(item.id)"
+                />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      } @else {
+        <p-table [value]="items" styleClass="detailsTable">
+          <ng-template #header>
+            <tr>
+              <th>Product</th>
+              <th>Source Stock</th>
+              <th class="colQty">Semi-Damaged Qty</th>
+              <th class="colQty">Damaged Qty</th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-item>
+            <tr>
+              <td>
+                <div class="productCell">
+                  <span class="productName">{{ item.variation?.product?.name ?? 'Unknown Product' }}</span>
+                  <span class="productMeta">{{ item.variation?.name ?? 'N/A' }}</span>
+                  <span class="productSku">{{ item.variation?.sku ?? 'N/A' }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="font-medium">
+                  {{ item.sourceSupply === 'semi_damaged' ? 'Semi-Damaged' : 'Good Supplies' }}
+                </span>
+              </td>
+              <td class="colQty font-semibold text-amber-600">
+                {{ item.sourceSupply === 'semi_damaged' ? '-' : item.semiDamaged }}
+              </td>
+              <td class="colQty font-semibold text-red-600">{{ item.damaged }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
     </div>
 
     <!-- Attachments Section -->
@@ -181,7 +339,7 @@
     }
 
     <!-- Supervisor Review Action Panel -->
-    @if (isPending && authService.hasPermission(PermissionAction.DISCREPANCIES_APPROVE)) {
+    @if (isPending && !isEditing() && authService.hasPermission(PermissionAction.DISCREPANCIES_APPROVE)) {
       <div class="sectionCard reviewCard">
         <div class="cardHeader">
           <h2 class="header">Review & Action</h2>
@@ -293,3 +451,11 @@
 
 <p-toast />
 <p-confirmdialog />
+
+@if (report()) {
+  <app-select-item-modal
+    [(visible)]="showItemsModal"
+    [warehouseId]="report()!.warehouseId"
+    (itemsSelected)="onItemsSelected($event)"
+  />
+}
