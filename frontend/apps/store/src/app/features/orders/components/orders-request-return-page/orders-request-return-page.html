@@ -1,5 +1,10 @@
 <div class="returns-container" [formGroup]="returnForm">
-  <h1>{{ isPreReceipt ? 'Cancel Order' : 'Request Refund' }}</h1>
+  <div class="page-header">
+    <button pButton iconOnly [text]="true" rounded (click)="goBack()" aria-label="Back">
+      <i class="pi pi-chevron-left"></i>
+    </button>
+    <h2>{{ isPreReceipt ? 'Cancel Order' : 'Request Refund' }}</h2>
+  </div>
 
   @if (!isPreReceipt && returnPolicies.length > 0) {
     <div class="policy-banner">
@@ -122,21 +127,25 @@
 
         <section class="field">
           <label for="reason">Reason for Request <span class="required">*</span></label>
-          <select id="reason" formControlName="reason" class="themed-input">
-            <option [ngValue]="null" disabled>Select a reason</option>
-            @for (r of reasonsList; track r.value) {
-              <option [value]="r.value">{{ r.label }}</option>
-            }
-          </select>
+          <p-select
+            id="reason"
+            [options]="reasonsList"
+            optionLabel="label"
+            optionValue="value"
+            formControlName="reason"
+            placeholder="Select a reason"
+          ></p-select>
         </section>
 
         <section class="field">
           <label for="description">Description</label>
           <textarea
             id="description"
+            pTextarea
             formControlName="description"
-            class="themed-input"
+            class="w-full"
             rows="4"
+            [autoResize]="true"
           ></textarea>
         </section>
 

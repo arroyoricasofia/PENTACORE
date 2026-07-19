@@ -276,14 +276,13 @@ export class CreateCouponsPage implements OnInit {
       }
     });
 
-    // Initialize with current values
     this.onCouponTypeChange(this.form.get('couponType')?.value);
   }
 
   private onCouponTypeChange(type: string): void {
     const capCtrl = this.form.get('discountCap');
     if (type === 'percentage') {
-      capCtrl?.setValidators([Validators.required, Validators.min(0.01)]);
+      capCtrl?.setValidators([Validators.min(0.01)]);
     } else {
       capCtrl?.clearValidators();
       capCtrl?.setValue(null);
@@ -321,7 +320,6 @@ export class CreateCouponsPage implements OnInit {
     const productIdsCtrl = this.form.get('productIds');
     const categoryIdsCtrl = this.form.get('categoryIds');
 
-    // Clear all validators first
     productCtrl?.clearValidators();
     productIdsCtrl?.clearValidators();
     categoryIdsCtrl?.clearValidators();
@@ -513,7 +511,7 @@ export class CreateCouponsPage implements OnInit {
   onDurationShortcutToggle(): void {
     if (this.useDurationShortcut) {
       if (!this.shortcutDurationDays) {
-        this.shortcutDurationDays = 7; // Default 7 days
+        this.shortcutDurationDays = 7; 
       }
       this.updateValidityEndFromShortcut();
     }
@@ -526,7 +524,6 @@ export class CreateCouponsPage implements OnInit {
     const startValue = this.form.get('validityStart')?.value;
     const start = startValue ? new Date(startValue) : new Date();
 
-    // If start date was empty, set it to today
     if (!startValue) {
       this.form.get('validityStart')?.setValue(start, { emitEvent: false });
     }

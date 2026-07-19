@@ -1,5 +1,4 @@
 .page-container {
-  padding: 20px;
   background-color: var(--p-blue-50);
   min-height: 100vh;
 
@@ -15,7 +14,7 @@
   margin-bottom: 16px;
 
   h2 {
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 700;
     color: var(--p-black-50);
     margin: 0;
@@ -39,10 +38,41 @@
 
 .filter-section {
   animation: slideDown 0.3s ease-out;
+  padding: 1rem;
+  margin-bottom: 2rem;
   border: 1px solid var(--p-grey-100);
   background: var(--p-white-50);
   border-radius: var(--p-border-radius-lg);
   box-shadow: var(--pc-surface-shadow-md);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+
+  @media (min-width: 992px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.filter-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: end;
+  margin-top: 1rem;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+
+  button {
+    max-width: 200px;
+
+    @media (max-width: 768px) {
+      max-width: 100%;
+    }
+  }
 }
 
 @keyframes slideDown {

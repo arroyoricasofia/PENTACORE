@@ -5,6 +5,8 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { InputTextModule } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
 import { Title } from '@angular/platform-browser';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ReturnsApiService } from '../../services/returns-api.service';
@@ -15,7 +17,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 @Component({
   selector: 'app-returns-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, TagModule, ReactiveFormsModule, InputTextModule, Select],
+  imports: [CommonModule, ButtonModule, TagModule, ReactiveFormsModule, InputTextModule, Select, IconFieldModule, InputIconModule],
   templateUrl: './returns-page.html',
   styleUrl: './returns-page.scss',
 })

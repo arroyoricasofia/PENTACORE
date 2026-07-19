@@ -1,5 +1,4 @@
 <div class="page-wrapper" [class.embedded-mode]="isEmbedded">
-  <!-- Header -->
   @if (!isEmbedded) {
     <div class="page-header">
       <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="goBack()" />
@@ -27,14 +26,13 @@
     </div>
   } @else {
     <form [formGroup]="form" class="coupon-form">
-      <!-- ── Basic Information ─────────────────────────────────────────────── -->
       <div class="form-section">
         <div class="headerContainer">
           <h2 class="header">Basic Information</h2>
         </div>
         <div class="field-row">
           <div class="form-field">
-            <label class="field-label" for="couponCode">Coupon Code</label>
+            <label class="field-label required" for="couponCode">Coupon Code</label>
             <input
               pInputText
               id="couponCode"
@@ -47,7 +45,7 @@
             }
           </div>
           <div class="form-field">
-            <label class="field-label" for="couponType">Coupon Type</label>
+            <label class="field-label required" for="couponType">Coupon Type</label>
             <p-select
               inputId="couponType"
               formControlName="couponType"
@@ -64,14 +62,13 @@
         </div>
       </div>
 
-      <!-- ── Discount Configuration ────────────────────────────────────────── -->
       <div class="form-section">
         <div class="headerContainer">
           <h2 class="header">Discount Configuration</h2>
         </div>
         <div class="field-row">
           <div class="form-field">
-            <label class="field-label" for="discountValue">Discount Value</label>
+            <label class="field-label required" for="discountValue">Discount Value</label>
             <p-inputnumber
               inputId="discountValue"
               formControlName="discountValue"
@@ -87,7 +84,7 @@
           </div>
           @if (form.get('couponType')?.value === 'percentage') {
             <div class="form-field">
-              <label class="field-label" for="discountCap">Discount Cap</label>
+              <label class="field-label optional" for="discountCap">Discount Cap</label>
               <p-inputnumber
                 inputId="discountCap"
                 formControlName="discountCap"
@@ -104,7 +101,7 @@
           }
         </div>
         <div class="form-field" style="margin-top: 0.75rem">
-          <label class="field-label" for="minimumPurchaseValue">Minimum Purchase Value</label>
+          <label class="field-label optional" for="minimumPurchaseValue">Minimum Purchase Value</label>
           <p-inputnumber
             inputId="minimumPurchaseValue"
             formControlName="minimumPurchaseValue"
@@ -116,10 +113,9 @@
         </div>
       </div>
 
-      <!-- ── Applicability ─────────────────────────────────────────────────── -->
       <div class="form-section">
         <div class="headerContainer">
-          <h2 class="header">Applicability</h2>
+          <h2 class="header required">Applicability</h2>
         </div>
 
         <div class="radio-stack mb-4">
@@ -211,7 +207,6 @@
         }
       </div>
 
-      <!-- ── Eligibility (Hidden) ───────────────────────────────────────────────────── -->
       <div class="form-section hidden" [hidden]="true">
         <div class="headerContainer">
           <h2 class="header">Eligibility</h2>
@@ -229,7 +224,6 @@
           />
         </div>
 
-        <!-- Event-based -->
         @if (eligibilityType === 'event') {
           <div class="form-field">
             <label class="field-label" for="eventName">Event Name</label>
@@ -277,7 +271,6 @@
           </div>
         }
 
-        <!-- New User -->
         @if (eligibilityType === 'new_user') {
           <div class="form-field">
             <label class="field-label" for="eligibilityCondition">Eligibility Condition</label>
@@ -306,7 +299,6 @@
           </div>
         }
 
-        <!-- User Tenure -->
         @if (eligibilityType === 'tenure') {
           <div class="inline-field">
             <span class="inline-label">Customer account must be at least</span>
@@ -340,7 +332,6 @@
           </div>
         }
 
-        <!-- Age-based -->
         @if (eligibilityType === 'age') {
           <div class="form-field">
             <label class="field-label" for="ageBirthday">Minimum User Age</label>
@@ -387,13 +378,12 @@
         }
       </div>
 
-      <!-- ── Validity Period ───────────────────────────────────────────────── -->
       <div class="form-section">
         <div class="headerContainer">
-          <h2 class="header">Validity Period</h2>
+          <h2 class="header required">Validity Period</h2>
         </div>
 
-        <div class="checkbox-row" style="margin-bottom: 1rem">
+        <div class="checkbox-row">
           <p-checkbox formControlName="neverExpires" [binary]="true" inputId="neverExpires" />
           <label for="neverExpires" class="check-label"
             >No expiry date (coupon never expires)</label
@@ -448,7 +438,7 @@
             }
           </div>
 
-          <div class="checkbox-row" style="margin-top: 0.5rem; padding-left: 0">
+          <div class="checkbox-row">
             <p-checkbox
               [(ngModel)]="useDurationShortcut"
               [ngModelOptions]="{ standalone: true }"
@@ -467,7 +457,6 @@
         }
       </div>
 
-      <!-- ── Points Requirement (Hidden) ────────────────────────────────────────────── -->
       <div class="form-section hidden" [hidden]="true">
         <div class="headerContainer">
           <h2 class="header">Points Requirement</h2>
@@ -484,10 +473,9 @@
         </div>
       </div>
 
-      <!-- ── Limits ──────────────────────────────────────────────── -->
       <div class="form-section">
         <div class="headerContainer">
-          <h2 class="header">Limits</h2>
+          <h2 class="header required">Limits</h2>
         </div>
         <div class="checkbox-row">
           <p-checkbox
@@ -510,7 +498,7 @@
         }
         @if (form.get('totalRedemptions')?.value) {
           <div class="form-field" style="margin-top: 0.75rem; margin-left: 2rem">
-            <label class="field-label" for="totalRedemptionsLimit">Limit Count</label>
+            <label class="field-label required" for="totalRedemptionsLimit">Limit Count</label>
             <p-inputnumber
               inputId="totalRedemptionsLimit"
               formControlName="totalRedemptionsLimit"
@@ -526,7 +514,6 @@
         }
       </div>
 
-      <!-- ── Status ───────────────────────────────────────────────────────── -->
       <div class="form-section">
         <div class="headerContainer">
           <h2 class="header">Status</h2>
@@ -552,7 +539,6 @@
         </div>
       }
 
-      <!-- ── Footer ───────────────────────────────────────────────────────── -->
       <div class="form-footer">
         <p-button label="Cancel" [outlined]="true" severity="secondary" (onClick)="onCancel()" />
         <p-button

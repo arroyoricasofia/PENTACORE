@@ -4,36 +4,38 @@
     <div class="header-actions">
       <button
         pButton
-        class="p-button-text"
+        iconOnly
+        [outlined]="true"
+        rounded
         (click)="toggleFilters()"
+        [icon]="showFilters() ? 'pi pi-times' : 'pi pi-filter'"
         [class.active-filter]="showFilters()"
         aria-label="Toggle Filters"
       >
-        <i pButtonIcon class="pi pi-filter"></i>
       </button>
     </div>
   </div>
 
   @if (showFilters()) {
-    <div class="filter-section card mb-4 p-3" [formGroup]="filterForm">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 align-items-end">
-        <div class="flex flex-col gap-2">
+    <div class="filter-section container-card" [formGroup]="filterForm">
+      <div class="filter-grid">
+        <div class="search-field">
           <label for="search" class="text-sm font-semibold">Search Request or Order</label>
-          <span class="p-input-icon-left w-full">
-            <i class="pi pi-search"></i>
+          <p-iconfield class="w-full">
+            <p-inputicon class="pi pi-search" />
             <input
               id="search"
-              pInputText
+              pInputText  
               type="text"
               formControlName="query"
               placeholder="Enter ID or tracking..."
               class="w-full"
               (keyup.enter)="onFilter()"
             />
-          </span>
+          </p-iconfield>
         </div>
 
-        <div class="flex flex-col gap-2">
+        <div class="status-field">
           <label for="status" class="text-sm font-semibold">Status</label>
           <p-select
             id="status"
@@ -45,7 +47,7 @@
           ></p-select>
         </div>
 
-        <div class="flex gap-2">
+        <div class="filter-buttons">
           <button
             pButton
             aria-label="Filter"
