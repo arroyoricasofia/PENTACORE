@@ -60,6 +60,8 @@ export * from './enums/warehouse_availability_status.js'
 export * from './enums/file_resource_type.js'
 export * from './enums/file_type.js'
 export * from './enums/warehouse_item_status.js'
+export * from './enums/discrepancy_report_reason.js'
+export * from './enums/discrepancy_report_status.js'
 
 
 // dtos
@@ -123,3 +125,5 @@ export * from './Dtos/customer-returns/refund-request-item.dto.js'
 export * from './Dtos/notification/notification.dto.js'
 export * from './Dtos/audit_log/audit_log.dto.js'
 export * from './Dtos/customer-payment-method/customer-payment-method.dto.js'
+export * from './Dtos/discrepancy-report/discrepancy-report.dto.js'
+

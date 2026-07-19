@@ -392,6 +392,15 @@ router
       .apiOnly()
       .except(['index', 'show'])
 
+    // Discrepancy Reports
+    router
+      .resource('discrepancy-reports', controllers.DiscrepancyReports)
+      .apiOnly()
+      .only(['index', 'show', 'store', 'update', 'destroy'])
+    router.post('discrepancy-reports/upload', [controllers.DiscrepancyReports, 'uploadAttachment'])
+    router.patch('discrepancy-reports/:id/approve', [controllers.DiscrepancyReports, 'approve'])
+    router.patch('discrepancy-reports/:id/reject', [controllers.DiscrepancyReports, 'reject'])
+
     // Audit Logs
     router.resource('audit-logs', controllers.AuditLogs).apiOnly().except(['store', 'update'])
 

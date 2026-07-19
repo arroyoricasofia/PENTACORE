@@ -22,6 +22,7 @@ export const controllers = {
   CustomerPaymentMethods: () => import('#controllers/customer_payment_methods_controller'),
   CustomerSocials: () => import('#controllers/customer_socials_controller'),
   Customers: () => import('#controllers/customers_controller'),
+  DiscrepancyReports: () => import('#controllers/discrepancy_reports_controller'),
   Employees: () => import('#controllers/employees_controller'),
   Events: () => import('#controllers/events_controller'),
   FacebookPages: () => import('#controllers/facebook_pages_controller'),

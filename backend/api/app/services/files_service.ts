@@ -19,15 +19,28 @@ export class FilesService {
     options: {
       resourceType: FileResourceType
       resourceId: string | null // null = pre-upload (e.g. refund request images)
-      fileType: FileType
+      fileType?: FileType
       uploadedBy?: string // user UUID
       folder?: string // disk sub-folder, e.g. 'products'
       sortOrder?: number
       isDefault?: boolean
     }
   ): Promise<File> {
+    const ext = file.extname?.toLowerCase() || ''
+    const fileType =
+      options.fileType ||
+      (['mp4', 'mov', 'webm'].includes(ext)
+        ? FileType.VIDEO
+        : ext === 'pdf'
+          ? FileType.PDF
+          : FileType.IMAGE)
+
+    if (fileType === FileType.VIDEO) {
+      this.validateVideo(file)
+    }
+
     const disk = env.get('DRIVE_DISK', 'fs')
-    const folder = options.folder || this.getFolder(options.resourceType, options.fileType)
+    const folder = options.folder || this.getFolder(options.resourceType, fileType)
     const extension = file.extname || 'bin'
     const uniqueName = `${randomUUID()}.${extension}`
     const pathOnDisk = `${folder}/${uniqueName}`
@@ -57,7 +70,7 @@ export class FilesService {
     return await File.create({
       resourceType: options.resourceType,
       resourceId: options.resourceId,
-      fileType: options.fileType,
+      fileType,
       url,
       disk,
       key: uniqueName, // Save only the file key itself (filename)
@@ -72,10 +85,16 @@ export class FilesService {
     })
   }
 
-  /**
-   * Persist an in-memory buffer (auto-generated PDF) to disk and
-   * create a File record. Used by all three PDF services.
-   */
+  private validateVideo(file: MultipartFile): void {
+    const ext = file.extname?.toLowerCase()
+    if (!ext || !['mp4', 'mov', 'webm'].includes(ext)) {
+      throw new Error('Unsupported video format')
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      throw new Error('Video must be under 25MB')
+    }
+  }
+
   async uploadBuffer(
     buffer: Buffer,
     fileName: string, // e.g. 'releases/pdfs/REL-06-2026-001_<ts>.pdf' (or just filename)

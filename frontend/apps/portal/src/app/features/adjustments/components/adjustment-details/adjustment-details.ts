@@ -138,6 +138,10 @@ export class AdjustmentDetails implements OnInit {
     return adj?.status === AdjustmentStatus.PENDING && adj?.createdBy === user?.id;
   });
 
+  hasNegativeNewStock = computed(() => {
+    return this.items.some(item => this.getNewStock(item) < 0);
+  });
+
   get isPending(): boolean {
     return this.adjustment()?.status === AdjustmentStatus.PENDING;
   }

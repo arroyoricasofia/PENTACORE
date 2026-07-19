@@ -173,8 +173,9 @@
 
 <p-toast />
 
-<app-select-adjustment-items-modal
+<app-select-item-modal
   [(visible)]="showItemsModal"
   [warehouseId]="selectedWarehouse"
+  header="Select Items for Adjustment"
   (itemsSelected)="onItemsAdded($event)"
 />

@@ -18,6 +18,7 @@ import TransferOrder from '#models/transfer_order'
 import InventoryOrderItem from '#models/inventory_order_item'
 import Warehouse from '#models/warehouse'
 import RefundRequest from '#models/refund_request'
+import DiscrepancyReport from '#models/discrepancy_report'
 
 export default class InventoryOrder extends BaseModel {
   @column({ isPrimary: true })
@@ -114,4 +115,7 @@ export default class InventoryOrder extends BaseModel {
 
   @hasMany(() => InventoryOrderItem)
   declare items: HasMany<typeof InventoryOrderItem>
+
+  @hasMany(() => DiscrepancyReport)
+  declare discrepancyReports: HasMany<typeof DiscrepancyReport>
 }

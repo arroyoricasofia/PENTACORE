@@ -211,6 +211,14 @@ export type ScannedRoutes = {
     'refund_requests.items.store': { paramsTuple: [ParamValue]; params: {'refund_request_id': ParamValue} }
     'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
     'refund_requests.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
+    'discrepancy_reports.index': { paramsTuple?: []; params?: {} }
+    'discrepancy_reports.store': { paramsTuple?: []; params?: {} }
+    'discrepancy_reports.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discrepancy_reports.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discrepancy_reports.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discrepancy_reports.upload_attachment': { paramsTuple?: []; params?: {} }
+    'discrepancy_reports.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discrepancy_reports.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'audit_logs.index': { paramsTuple?: []; params?: {} }
     'audit_logs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'audit_logs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -364,6 +372,8 @@ export type ScannedRoutes = {
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.index': { paramsTuple?: []; params?: {} }
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discrepancy_reports.index': { paramsTuple?: []; params?: {} }
+    'discrepancy_reports.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'audit_logs.index': { paramsTuple?: []; params?: {} }
     'audit_logs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.index': { paramsTuple?: []; params?: {} }
@@ -473,6 +483,8 @@ export type ScannedRoutes = {
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.index': { paramsTuple?: []; params?: {} }
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discrepancy_reports.index': { paramsTuple?: []; params?: {} }
+    'discrepancy_reports.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'audit_logs.index': { paramsTuple?: []; params?: {} }
     'audit_logs.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.index': { paramsTuple?: []; params?: {} }
@@ -568,6 +580,8 @@ export type ScannedRoutes = {
     'refund_requests.store': { paramsTuple?: []; params?: {} }
     'refund_requests.upload_image': { paramsTuple?: []; params?: {} }
     'refund_requests.items.store': { paramsTuple: [ParamValue]; params: {'refund_request_id': ParamValue} }
+    'discrepancy_reports.store': { paramsTuple?: []; params?: {} }
+    'discrepancy_reports.upload_attachment': { paramsTuple?: []; params?: {} }
     'wallets.top_up': { paramsTuple?: []; params?: {} }
     'wallets.withdraw': { paramsTuple?: []; params?: {} }
     'customer_payment_methods.store': { paramsTuple?: []; params?: {} }
@@ -656,6 +670,9 @@ export type ScannedRoutes = {
     'refund_requests.confirm_payout': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.under_review': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
+    'discrepancy_reports.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discrepancy_reports.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'discrepancy_reports.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.mark_as_read': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.mark_all_as_read': { paramsTuple?: []; params?: {} }
     'customer_payment_methods.set_default': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -699,6 +716,7 @@ export type ScannedRoutes = {
     'cart.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
+    'discrepancy_reports.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'audit_logs.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notifications.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_payment_methods.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -731,6 +749,7 @@ export type ScannedRoutes = {
     'customer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'refund_request_id': ParamValue,'id': ParamValue} }
+    'discrepancy_reports.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'percentage_coupons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

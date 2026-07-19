@@ -13,9 +13,9 @@ import { TableModule } from 'primeng/table';
 import { InputNumberModule } from 'primeng/inputnumber';
 
 import {
-  SelectAdjustmentItemsModal,
-  AdjustmentInventoryItem,
-} from '../select-adjustment-items-modal/select-adjustment-items-modal';
+  SelectItemModal,
+  SelectedItem,
+} from '../../../../shared/components/select-item-modal/select-item-modal';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
@@ -50,7 +50,7 @@ interface AdjustmentItem {
     DatePickerModule,
     TableModule,
     InputNumberModule,
-    SelectAdjustmentItemsModal,
+    SelectItemModal,
     ConfirmDialogModule,
     ToastModule,
   ],
@@ -158,9 +158,10 @@ export class CreateAdjustments implements OnInit {
     this.showItemsModal = true;
   }
 
-  onItemsAdded(selected: AdjustmentInventoryItem[]): void {
+  onItemsAdded(selected: SelectedItem[]): void {
     selected.forEach(item => {
-      const supplyType = item.supply || SupplyType.GOOD;
+      // Default to GOOD (usable) stock; users can change it per row in the table.
+      const supplyType = SupplyType.GOOD;
 
       const isDuplicate = this.adjustmentItems.some(
         existing => existing.variationId === item.variationId && existing.stockType === supplyType

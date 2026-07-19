@@ -3,4 +3,5 @@ export enum FileType {
     PDF = 'pdf',
     ATTACHMENT = 'attachment',
     PAYMENT_RECEIPT = 'payment_receipt',
+    VIDEO = 'video',
 }

@@ -729,6 +729,81 @@ export class DiscountSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class DiscrepancyReportItemSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'discrepancyReportId',
+    'variationId',
+    'status',
+    'semiDamaged',
+    'damaged',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = DiscrepancyReportItemSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare discrepancyReportId: string | null
+  @column()
+  declare variationId: number
+  @column()
+  declare status: number
+  @column()
+  declare semiDamaged: number
+  @column()
+  declare damaged: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class DiscrepancyReportSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'inventoryOrderId',
+    'pallet',
+    'reason',
+    'warehouseId',
+    'description',
+    'status',
+    'createdBy',
+    'warehouseSupervisor',
+    'completedBy',
+    'remarks',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = DiscrepancyReportSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare inventoryOrderId: string | null
+  @column()
+  declare pallet: number | null
+  @column()
+  declare reason: string
+  @column()
+  declare warehouseId: string
+  @column()
+  declare description: string | null
+  @column()
+  declare status: string | null
+  @column()
+  declare createdBy: string
+  @column()
+  declare warehouseSupervisor: string
+  @column()
+  declare completedBy: string | null
+  @column()
+  declare remarks: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class EmailJobSchema extends BaseModel {
   static $columns = [
     'id',
@@ -966,6 +1041,7 @@ export class InventoryOrderSchema extends BaseModel {
     'type',
     'status',
     'expectedDeliveryDate',
+    'pallets',
     'completedAt',
     'warehouseId',
     'note',
@@ -986,6 +1062,8 @@ export class InventoryOrderSchema extends BaseModel {
   declare status: string | null
   @column.date()
   declare expectedDeliveryDate: DateTime | null
+  @column()
+  declare pallets: number | null
   @column.dateTime()
   declare completedAt: DateTime | null
   @column()
@@ -1625,6 +1703,7 @@ export class PurchaseOrderSchema extends BaseModel {
     'inventoryOrderId',
     'budgetingId',
     'purchaseRequisitionId',
+    'pallets',
     'createdAt',
     'updatedAt',
   ] as const
@@ -1637,6 +1716,8 @@ export class PurchaseOrderSchema extends BaseModel {
   declare budgetingId: number | null
   @column()
   declare purchaseRequisitionId: string
+  @column()
+  declare pallets: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1664,6 +1745,7 @@ export class PurchaseRequisitionSchema extends BaseModel {
     'createdBy',
     'note',
     'status',
+    'pallets',
     'createdAt',
     'updatedAt',
   ] as const
@@ -1680,6 +1762,8 @@ export class PurchaseRequisitionSchema extends BaseModel {
   declare note: string | null
   @column()
   declare status: string
+  @column()
+  declare pallets: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

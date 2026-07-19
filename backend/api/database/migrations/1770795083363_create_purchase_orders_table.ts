@@ -23,6 +23,7 @@ export default class extends BaseSchema {
         .notNullable()
         .references('purchase_requisitions.id')
         .onDelete('RESTRICT')
+      table.integer('pallets').unsigned().defaultTo(0)
       table.timestamp('created_at')
       table.timestamp('updated_at')
 

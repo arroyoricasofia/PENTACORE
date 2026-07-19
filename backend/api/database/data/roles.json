@@ -17,7 +17,9 @@
       "inventory:update",
       "releasing:read",
       "receiving:read",
-      "adjustments:read"
+      "adjustments:read",
+      "discrepancies:read",
+      "discrepancies:create"
     ]
   },
   {
@@ -29,7 +31,9 @@
       "warehouses:read",
       "releasing:read",
       "receiving:read",
-      "adjustments:read"
+      "adjustments:read",
+      "discrepancies:read",
+      "discrepancies:create"
     ]
   },
   {
