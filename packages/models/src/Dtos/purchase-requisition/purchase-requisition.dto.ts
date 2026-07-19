@@ -9,6 +9,8 @@ export interface PurchaseRequisition {
   status: string
   createdAt: string | null
   updatedAt: string | null
+  expectedPallets?: number | null
+  pallets?: number | null
   items?: PurchaseRequisitionItem[]
   creator?: { id: string; firstName: string; lastName: string } | null
   warehouse?: { id: string; name: string } | null

@@ -3,6 +3,7 @@ import {ConfirmInventoryOrderItemSchema} from "../inventory_order/confirm_invent
 
 export const ConfirmPurchaseOrderRequestSchema = z.object({
     note: z.string().optional(),
+    receivedPallets: z.coerce.number().int().nonnegative().nullable().optional(),
     items: z.array(ConfirmInventoryOrderItemSchema),
     staff: z.string().array().default([]),
     warehouseId: z.string().uuid().optional(),
