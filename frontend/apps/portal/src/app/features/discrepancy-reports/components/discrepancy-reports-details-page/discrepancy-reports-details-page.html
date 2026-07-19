@@ -97,6 +97,7 @@
         <ng-template #header>
           <tr>
             <th>Product</th>
+            <th>Source Stock</th>
             <th class="colQty">Semi-Damaged Qty</th>
             <th class="colQty">Damaged Qty</th>
           </tr>
@@ -111,7 +112,14 @@
                 <span class="productSku">{{ item.variation?.sku ?? 'N/A' }}</span>
               </div>
             </td>
-            <td class="colQty font-semibold text-amber-600">{{ item.semiDamaged }}</td>
+            <td>
+              <span class="font-medium">
+                {{ item.sourceSupply === 'semi_damaged' ? 'Semi-Damaged' : 'Good Supplies' }}
+              </span>
+            </td>
+            <td class="colQty font-semibold text-amber-600">
+              {{ item.sourceSupply === 'semi_damaged' ? '-' : item.semiDamaged }}
+            </td>
             <td class="colQty font-semibold text-red-600">{{ item.damaged }}</td>
           </tr>
         </ng-template>

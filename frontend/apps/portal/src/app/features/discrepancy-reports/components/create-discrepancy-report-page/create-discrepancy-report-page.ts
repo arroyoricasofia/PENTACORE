@@ -43,6 +43,7 @@ interface ReportItem {
   unit: string;
   semiDamaged: number;
   damaged: number;
+  sourceSupply: 'good' | 'semi_damaged';
 }
 
 interface AttachmentEntry {
@@ -256,6 +257,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
           unit: item.unit,
           semiDamaged: 0,
           damaged: 0,
+          sourceSupply: 'good',
         });
       }
     });
@@ -363,11 +365,18 @@ export class CreateDiscrepancyReportPage implements OnInit {
   onSubmit(): void {
     this.submitted = true;
 
-    if (this.reportItems.length > 0 && this.reportItems.some(item => item.semiDamaged === 0 && item.damaged === 0)) {
+    const hasInvalidQty = this.reportItems.some(item => {
+      if (item.sourceSupply === 'semi_damaged') {
+        return item.damaged === 0;
+      }
+      return item.semiDamaged === 0 && item.damaged === 0;
+    });
+
+    if (this.reportItems.length > 0 && hasInvalidQty) {
       this.messageService.add({
         severity: 'error',
         summary: 'Invalid Quantities',
-        detail: 'All items must have at least one damaged or semi-damaged quantity greater than 0.',
+        detail: 'All items must have at least one valid reported quantity greater than 0.',
       });
       return;
     }
@@ -396,6 +405,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
             variationId: item.variationId,
             semiDamaged: item.semiDamaged,
             damaged: item.damaged,
+            sourceSupply: item.sourceSupply,
             status: 1,
           })),
           attachmentIds: this.attachmentIds.length > 0 ? this.attachmentIds : undefined,

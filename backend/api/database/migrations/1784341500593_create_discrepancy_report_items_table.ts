@@ -1,5 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { SupplyType } from '@pentacore/models/enums/supply_type.js'
+import { SupplyType } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'discrepancy_report_items'

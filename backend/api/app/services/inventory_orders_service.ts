@@ -9,6 +9,8 @@ import {
   InventoryOrderItemRequest,
 } from '@pentacore/validators'
 import {
+  DiscrepancyReportReason,
+  DiscrepancyReportStatus,
   InventoryOrderStatus,
   InventoryOrderType,
   ReceivingStatus,
@@ -24,6 +26,8 @@ import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
 import InventoryOrder from '#models/inventory_order'
 import InventoryOrderItem from '#models/inventory_order_item'
+import DiscrepancyReport from '#models/discrepancy_report'
+import DiscrepancyReportItem from '#models/discrepancy_report_item'
 import { BatchSource } from '#services/warehouse_stock_batch_service'
 import AuditService from '#services/audit_service'
 import { NotificationsService } from '#services/notifications_service'
@@ -300,6 +304,7 @@ export default class InventoryOrdersService {
     referenceId: string,
     staff?: string[],
     note?: string,
+    receivedPallets?: number | null,
     warehouseId?: string,
     transaction?: TransactionClientContract,
     actor?: User,
@@ -312,6 +317,7 @@ export default class InventoryOrdersService {
       inventoryOrderId,
       userId,
       itemCount: items.length,
+      receivedPallets,
       transactionType,
       referenceType,
       referenceId,
@@ -383,6 +389,9 @@ export default class InventoryOrdersService {
       if (warehouseId) {
         order.useTransaction(trx).warehouseId = warehouseId
       }
+      if (receivedPallets !== undefined) {
+        order.useTransaction(trx).receivedPallets = receivedPallets
+      }
       order.useTransaction(trx).verifiedBy = userId
       order.useTransaction(trx).completedAt = DateTime.now()
 
@@ -390,6 +399,12 @@ export default class InventoryOrdersService {
         variationId: number
         quantity: number
         supply: SupplyType
+      }> = []
+
+      const discrepancyItems: Array<{
+        variationId: number
+        semiDamaged: number
+        damaged: number
       }> = []
 
       for (const item of expectedItems) {
@@ -425,6 +440,14 @@ export default class InventoryOrdersService {
             variationId: orderItem.variationId,
             quantity: item.receivedDamaged,
             supply: SupplyType.DAMAGED,
+          })
+        }
+
+        if ((item.receivedSemiDamaged || 0) > 0 || (item.receivedDamaged || 0) > 0) {
+          discrepancyItems.push({
+            variationId: orderItem.variationId,
+            semiDamaged: item.receivedSemiDamaged || 0,
+            damaged: item.receivedDamaged || 0,
           })
         }
       }
@@ -465,6 +488,14 @@ export default class InventoryOrdersService {
               variationId: item.variationId,
               quantity: item.receivedDamaged,
               supply: SupplyType.DAMAGED,
+            })
+          }
+
+          if ((item.receivedSemiDamaged || 0) > 0 || (item.receivedDamaged || 0) > 0) {
+            discrepancyItems.push({
+              variationId: item.variationId,
+              semiDamaged: item.receivedSemiDamaged || 0,
+              damaged: item.receivedDamaged || 0,
             })
           }
         }
@@ -545,6 +576,37 @@ export default class InventoryOrdersService {
           order.warehouseId!,
           trx
         )
+      }
+
+      if (discrepancyItems.length > 0) {
+        const supervisorId = staff && staff.length > 0 ? staff[0] : userId
+        const report = await DiscrepancyReport.create(
+          {
+            inventoryOrderId: order.id,
+            pallet: receivedPallets ?? null,
+            reason: DiscrepancyReportReason.FOUND_DAMAGED,
+            warehouseId: order.warehouseId,
+            description: `Auto-generated discrepancy report from confirmation of receipt for ${order.name || order.id}.`,
+            status: DiscrepancyReportStatus.PENDING,
+            createdBy: userId,
+            warehouseSupervisor: supervisorId,
+          },
+          { client: trx }
+        )
+
+        for (const dItem of discrepancyItems) {
+          await DiscrepancyReportItem.create(
+            {
+              discrepancyReportId: report.id,
+              variationId: dItem.variationId,
+              status: 1,
+              semiDamaged: dItem.semiDamaged,
+              damaged: dItem.damaged,
+              sourceSupply: 'good',
+            },
+            { client: trx }
+          )
+        }
       }
 
       if (ownsTransaction) {

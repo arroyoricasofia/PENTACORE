@@ -98,6 +98,24 @@
             </div>
           </div>
 
+          @if (requisition.expectedPallets !== null && requisition.expectedPallets !== undefined) {
+            <div class="detailRow">
+              <span class="detailLabel">Expected Pallets:</span>
+              <div class="field-wrap w-full">
+                <span class="viewValue">{{ requisition.expectedPallets }}</span>
+              </div>
+            </div>
+          }
+
+          @if (requisition.purchaseOrder?.inventoryOrder?.receivedPallets !== null && requisition.purchaseOrder?.inventoryOrder?.receivedPallets !== undefined) {
+            <div class="detailRow">
+              <span class="detailLabel">Received Pallets:</span>
+              <div class="field-wrap w-full">
+                <span class="viewValue">{{ requisition.purchaseOrder?.inventoryOrder?.receivedPallets }}</span>
+              </div>
+            </div>
+          }
+
           <div class="detailRow">
             <span class="detailLabel">Note:</span>
             <div class="field-wrap w-full">

@@ -152,6 +152,24 @@
               </div>
             </div>
 
+            @if (order.expectedPallets !== null && order.expectedPallets !== undefined) {
+              <div class="detailRow">
+                <span class="detailLabel">Expected Pallets:</span>
+                <div class="field-wrap w-full">
+                  <span class="viewValue">{{ order.expectedPallets }}</span>
+                </div>
+              </div>
+            }
+
+            @if (order.receivedPallets !== null && order.receivedPallets !== undefined) {
+              <div class="detailRow">
+                <span class="detailLabel">Received Pallets:</span>
+                <div class="field-wrap w-full">
+                  <span class="viewValue">{{ order.receivedPallets }}</span>
+                </div>
+              </div>
+            }
+
             <div class="detailRow">
               <span class="detailLabel">Note:</span>
               <div class="field-wrap w-full">

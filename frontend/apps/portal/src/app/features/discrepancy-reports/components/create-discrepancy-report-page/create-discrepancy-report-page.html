@@ -119,6 +119,7 @@
       <ng-template #header>
         <tr>
           <th>Product</th>
+          <th class="colSource">Source Stock</th>
           <th class="colQty">Semi-Damaged Qty</th>
           <th class="colQty">Damaged Qty</th>
           <th class="colAction"></th>
@@ -132,31 +133,38 @@
               <span class="productName">{{ item.productName }}</span>
               <span class="productMeta">{{ item.variant }}</span>
               <span class="productSku">{{ item.sku }}</span>
+              <span class="unitBadge" *ngIf="item.unit">{{ item.unit }}</span>
             </div>
           </td>
-          <td class="colQty">
-            <div class="qtyCell">
-              <p-inputnumber
-                [(ngModel)]="item.semiDamaged"
-                [showButtons]="true"
-                [min]="0"
-                styleClass="qtyInputNumber"
-                placeholder="0"
-              />
-              <span class="unitText">{{ item.unit }}</span>
-            </div>
+          <td class="colSource">
+            <p-select
+              [(ngModel)]="item.sourceSupply"
+              [options]="[{ label: 'Good Supplies', value: 'good' }, { label: 'Semi-Damaged', value: 'semi_damaged' }]"
+              optionLabel="label"
+              optionValue="value"
+              (onChange)="item.sourceSupply === 'semi_damaged' ? (item.semiDamaged = 0) : null"
+              styleClass="w-full"
+              appendTo="body"
+            />
           </td>
           <td class="colQty">
-            <div class="qtyCell">
-              <p-inputnumber
-                [(ngModel)]="item.damaged"
-                [showButtons]="true"
-                [min]="0"
-                styleClass="qtyInputNumber"
-                placeholder="0"
-              />
-              <span class="unitText">{{ item.unit }}</span>
-            </div>
+            <p-inputnumber
+              [(ngModel)]="item.semiDamaged"
+              [showButtons]="true"
+              [min]="0"
+              [disabled]="item.sourceSupply === 'semi_damaged'"
+              styleClass="qtyInputNumber"
+              placeholder="0"
+            />
+          </td>
+          <td class="colQty">
+            <p-inputnumber
+              [(ngModel)]="item.damaged"
+              [showButtons]="true"
+              [min]="0"
+              styleClass="qtyInputNumber"
+              placeholder="0"
+            />
           </td>
           <td class="colAction">
             <p-button
@@ -173,7 +181,7 @@
 
       <ng-template #footer>
         <tr>
-          <td colspan="4" class="addItemRow">
+          <td colspan="5" class="addItemRow">
             <div class="add-item-wrap">
               <p-button
                 label="Choose Item"

@@ -267,6 +267,22 @@
                 }
               </div>
             }
+            @if (order && order.expectedPallets !== null && order.expectedPallets !== undefined) {
+              <div class="formField">
+                <label class="fieldLabel">Expected Pallets: <strong style="font-size: 1.1rem; color: #1e293b;">{{ order.expectedPallets }}</strong></label>
+              </div>
+            }
+            <div class="formField">
+              <label class="fieldLabel" for="receivedPallets">Received Pallets</label>
+              <p-inputnumber
+                id="receivedPallets"
+                [(ngModel)]="confirmation.receivedPallets"
+                [showButtons]="true"
+                [min]="0"
+                styleClass="w-full"
+                placeholder="Enter received pallets amount"
+              />
+            </div>
             <div class="formField">
               <label class="fieldLabel" for="notes">Receiver's Notes</label>
               <textarea

@@ -536,7 +536,7 @@ export class DiscountSchema extends BaseModel {
 }
 
 export class DiscrepancyReportItemSchema extends BaseModel {
-  static $columns = ['id', 'discrepancyReportId', 'variationId', 'status', 'semiDamaged', 'damaged', 'createdAt', 'updatedAt', 'sourceSupply'] as const
+  static $columns = ['id', 'discrepancyReportId', 'variationId', 'status', 'sourceSupply', 'semiDamaged', 'damaged', 'createdAt', 'updatedAt'] as const
   $columns = DiscrepancyReportItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -547,6 +547,8 @@ export class DiscrepancyReportItemSchema extends BaseModel {
   @column()
   declare status: number
   @column()
+  declare sourceSupply: string
+  @column()
   declare semiDamaged: number
   @column()
   declare damaged: number
@@ -554,8 +556,6 @@ export class DiscrepancyReportItemSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
-  @column()
-  declare sourceSupply: string
 }
 
 export class DiscrepancyReportSchema extends BaseModel {
@@ -757,7 +757,7 @@ export class InventoryOrderStaffSchema extends BaseModel {
 }
 
 export class InventoryOrderSchema extends BaseModel {
-  static $columns = ['id', 'name', 'type', 'status', 'expectedDeliveryDate', 'pallets', 'completedAt', 'warehouseId', 'note', 'createdBy', 'verifiedBy', 'receivingStatus', 'createdAt', 'updatedAt', 'expectedPallets', 'receivedPallets'] as const
+  static $columns = ['id', 'name', 'type', 'status', 'expectedDeliveryDate', 'completedAt', 'warehouseId', 'note', 'expectedPallets', 'receivedPallets', 'createdBy', 'verifiedBy', 'receivingStatus', 'createdAt', 'updatedAt'] as const
   $columns = InventoryOrderSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -769,14 +769,16 @@ export class InventoryOrderSchema extends BaseModel {
   declare status: string | null
   @column.date()
   declare expectedDeliveryDate: DateTime | null
-  @column()
-  declare pallets: number | null
   @column.dateTime()
   declare completedAt: DateTime | null
   @column()
   declare warehouseId: string | null
   @column()
   declare note: string | null
+  @column()
+  declare expectedPallets: number | null
+  @column()
+  declare receivedPallets: number | null
   @column()
   declare createdBy: string
   @column()
@@ -787,10 +789,6 @@ export class InventoryOrderSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
-  @column()
-  declare expectedPallets: number | null
-  @column()
-  declare receivedPallets: number | null
 }
 
 export class InventorySnapshotItemSchema extends BaseModel {
@@ -1288,7 +1286,7 @@ export class PurchaseRequisitionItemSchema extends BaseModel {
 }
 
 export class PurchaseRequisitionSchema extends BaseModel {
-  static $columns = ['id', 'name', 'warehouseId', 'createdBy', 'note', 'status', 'pallets', 'createdAt', 'updatedAt', 'expectedPallets'] as const
+  static $columns = ['id', 'name', 'warehouseId', 'createdBy', 'note', 'status', 'pallets', 'createdAt', 'updatedAt'] as const
   $columns = PurchaseRequisitionSchema.$columns
   @column({ isPrimary: true })
   declare id: string
@@ -1308,8 +1306,6 @@ export class PurchaseRequisitionSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
-  @column()
-  declare expectedPallets: number | null
 }
 
 export class RateLimitSchema extends BaseModel {

@@ -54,6 +54,7 @@ interface OrderInfo {
   source: string;
   status: InventoryOrderStatus;
   name?: string;
+  expectedPallets?: number | null;
 }
 
 interface EditableOrderItem {
@@ -100,6 +101,7 @@ interface Confirmation {
   warehouseSupervisor: string;
   notes: string;
   warehouseId: string;
+  receivedPallets: number | null;
 }
 
 @Component({
@@ -166,6 +168,7 @@ export class ReceivingConfirmPage implements OnInit {
     warehouseSupervisor: '',
     notes: '',
     warehouseId: '',
+    receivedPallets: null,
   };
 
   isVariationSelectorVisible = false;
@@ -319,6 +322,7 @@ export class ReceivingConfirmPage implements OnInit {
       warehouseId: order.warehouseId,
       status: order.status,
       name: order.name,
+      expectedPallets: order.expectedPallets,
     };
 
     const defaultVal = order.warehouseId;
@@ -808,6 +812,7 @@ export class ReceivingConfirmPage implements OnInit {
       note: normalizedNote,
       items: payloadItems,
       staff: staffIds,
+      receivedPallets: this.confirmation.receivedPallets !== null ? Number(this.confirmation.receivedPallets) : null,
       warehouseId: this.isReturnOrder ? this.confirmation.warehouseId : undefined,
     };
 

@@ -47,12 +47,15 @@ interface SelectOption {
 interface OrderInfo {
   id: string;
   mode: OrderMode;
+  name?: string;
   type: InventoryOrderType;
   source: string;
   warehouseId: string;
   warehouseName?: string;
   status: InventoryOrderStatus;
   receivingStatus: ReceivingStatus | null;
+  expectedPallets?: number | null;
+  receivedPallets?: number | null;
 }
 
 interface EditableOrderItem {
@@ -302,6 +305,8 @@ export class ReceivingDetailsPage implements OnInit {
       warehouseName: order.warehouse?.name,
       status: order.status,
       receivingStatus: order.receivingStatus ?? null,
+      expectedPallets: order.expectedPallets,
+      receivedPallets: order.receivedPallets,
     };
 
     this.editableOrderName = order.name || '';
