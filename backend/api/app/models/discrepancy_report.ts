@@ -8,6 +8,7 @@ import User from '#models/user'
 import Warehouse from '#models/warehouse'
 import File from '#models/file'
 import { FileResourceType } from '@pentacore/models'
+import InventoryOrder from '#models/inventory_order'
 
 export default class DiscrepancyReport extends DiscrepancyReportSchema {
   static selfAssignPrimaryKey = true
@@ -48,4 +49,7 @@ export default class DiscrepancyReport extends DiscrepancyReportSchema {
 
   @belongsTo(() => User, { foreignKey: 'warehouseSupervisor' })
   declare supervisor: BelongsTo<typeof User>
+
+  @belongsTo(() => InventoryOrder)
+  declare inventoryOrder: BelongsTo<typeof InventoryOrder>
 }

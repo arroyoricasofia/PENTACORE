@@ -401,7 +401,6 @@ router
     router.patch('discrepancy-reports/:id/approve', [controllers.DiscrepancyReports, 'approve'])
     router.patch('discrepancy-reports/:id/reject', [controllers.DiscrepancyReports, 'reject'])
 
-
     // Audit Logs
     router.resource('audit-logs', controllers.AuditLogs).apiOnly().except(['store', 'update'])
 

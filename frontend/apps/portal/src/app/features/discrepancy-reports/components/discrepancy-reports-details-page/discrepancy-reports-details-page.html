@@ -131,7 +131,14 @@
           </div>
         } @else {
           @for (file of attachments; track file.id) {
-            <div class="attachmentCard" (click)="previewAttachment(file)">
+            <div
+              class="attachmentCard"
+              role="button"
+              tabindex="0"
+              (click)="previewAttachment(file)"
+              (keydown.enter)="previewAttachment(file)"
+              (keydown.space)="previewAttachment(file)"
+            >
               <div class="attachmentIcon">
                 @if (getFileType((file.originalFilename ?? file.key) ?? '') === 'image') {
                   <img [src]="getImageUrl(file.url)" class="thumbnailImg" alt="Attachment thumbnail" />

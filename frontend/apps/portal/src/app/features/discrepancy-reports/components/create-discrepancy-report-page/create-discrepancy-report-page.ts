@@ -45,6 +45,15 @@ interface ReportItem {
   damaged: number;
 }
 
+interface AttachmentEntry {
+  id: string;
+  name: string;
+  size: string;
+  uploading: boolean;
+  url?: string;
+  fileType?: 'image' | 'video' | 'pdf' | 'other';
+}
+
 @Component({
   selector: 'app-create-discrepancy-report-page',
   imports: [
@@ -89,14 +98,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
 
   // Attachment pre-uploads
   attachmentIds: string[] = [];
-  attachments: {
-    id: string;
-    name: string;
-    size: string;
-    uploading: boolean;
-    url?: string;
-    fileType?: 'image' | 'video' | 'pdf' | 'other';
-  }[] = [];
+  attachments: AttachmentEntry[] = [];
 
   // Preview modals
   showPreviewModal = false;
@@ -347,7 +349,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
     this.attachments.splice(idx, 1);
   }
 
-  previewAttachment(att: any): void {
+  previewAttachment(att: AttachmentEntry): void {
     if (att.uploading || !att.url) return;
     this.previewUrl = getImageUrl(att.url);
     this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);

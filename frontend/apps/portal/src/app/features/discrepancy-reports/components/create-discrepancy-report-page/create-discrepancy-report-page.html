@@ -228,7 +228,11 @@
             class="attachmentCard"
             [class.isUploading]="att.uploading"
             [class.clickableCard]="!att.uploading"
+            role="button"
+            tabindex="0"
             (click)="previewAttachment(att)"
+            (keydown.enter)="previewAttachment(att)"
+            (keydown.space)="previewAttachment(att)"
           >
             <div class="attachmentIcon">
               @if (att.uploading) {
