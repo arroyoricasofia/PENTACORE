@@ -324,6 +324,7 @@ export class ReceivingConfirmPage implements OnInit {
       name: order.name,
       expectedPallets: order.expectedPallets,
     };
+    this.confirmation.receivedPallets = order.expectedPallets ?? null;
 
     const defaultVal = order.warehouseId;
     const exists = this.warehouseOptions.some(opt => opt.value === defaultVal);

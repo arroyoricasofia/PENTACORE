@@ -79,7 +79,7 @@ export default class PurchaseOrdersService {
         trx
       )
 
-      order.expectedPallets = requisition.expectedPallets
+      order.expectedPallets = request.expectedPallets ?? requisition.expectedPallets
       await order.useTransaction(trx).save()
 
       logger.info('Linked inventory order created for purchase order', {

@@ -227,7 +227,7 @@
   opacity: 1 !important;
 }
 
-::ng-deep .p-inputnumber {
+::ng-deep .verificationTable .p-inputnumber {
   width: 104px;
 }
 
@@ -240,6 +240,15 @@
   color: #334155 !important;
   background: #ffffff !important;
   border-color: #94a3b8 !important;
+}
+
+::ng-deep .confirmationForm {
+  .p-inputnumber {
+    width: 100% !important;
+  }
+  .p-inputtext {
+    width: 100% !important;
+  }
 }
 
 .totalValue {

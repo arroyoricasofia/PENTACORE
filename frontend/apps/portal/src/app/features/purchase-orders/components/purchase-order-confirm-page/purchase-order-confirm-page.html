@@ -30,6 +30,13 @@
           <span class="formValue">{{ requisition.name }}</span>
         </div>
 
+        @if (requisition.expectedPallets !== null && requisition.expectedPallets !== undefined) {
+          <div class="formRow">
+            <span class="formLabel">Expected Pallets (Req):</span>
+            <span class="formValue">{{ requisition.expectedPallets }}</span>
+          </div>
+        }
+
         <div class="formRow">
           <span class="formLabel">Warehouse:</span>
           <span class="formValue">{{ requisition.warehouse?.name || 'Unknown' }}</span>
@@ -110,6 +117,19 @@
               @if (isDateInvalid) {
                 <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Required </span>
               }
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Expected Pallets:</span>
+            <div class="field-wrap">
+              <p-inputnumber
+                [(ngModel)]="expectedPallets"
+                [showButtons]="true"
+                [min]="0"
+                placeholder="Enter expected pallets"
+                class="palletsInput"
+              />
             </div>
           </div>
         </div>

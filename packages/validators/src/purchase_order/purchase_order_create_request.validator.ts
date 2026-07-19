@@ -7,6 +7,7 @@ export const PurchaseOrderCreateRequestSchema = z.object({
     expectedDeliveryDate: z.coerce.date(),
     note: z.string().trim().min(1).optional(),
     purchaseRequisitionId: z.uuid(),
+    expectedPallets: z.number().int().nonnegative().nullish(),
     items: z.array(InventoryOrderItemRequestSchema).min(1),
 });
 
