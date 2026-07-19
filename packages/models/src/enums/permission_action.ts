@@ -70,6 +70,7 @@ export enum PermissionAction {
     DASHBOARD_READ = 'dashboard:read',
     RECEIVING_READ = 'receiving:read',
     RECEIVING_MANAGE = 'receiving:manage',
+    RECEIVING_CONFIRM = 'receiving:confirm',
     PAYMENT_APPROVAL_READ = 'payment_approvals:read',
     PAYMENT_APPROVAL_MANAGE = 'payment_approvals:manage',
     FACEBOOK_PAGES_MANAGE = 'facebook_pages:manage',
