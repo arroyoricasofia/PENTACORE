@@ -54,6 +54,12 @@ export default class InventoryOrder extends BaseModel {
   @column()
   declare receivingStatus: ReceivingStatus | null
 
+  @column()
+  declare expectedPallets: number | null
+
+  @column()
+  declare receivedPallets: number | null
+
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 

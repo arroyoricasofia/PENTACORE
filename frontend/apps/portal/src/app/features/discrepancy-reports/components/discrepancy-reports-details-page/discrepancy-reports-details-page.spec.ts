@@ -14,12 +14,7 @@ describe('DiscrepancyReportsDetailsPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [DiscrepancyReportsDetailsPage],
-      providers: [
-        provideRouter([]),
-        provideNoopAnimations(),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideRouter([]), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting()],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 

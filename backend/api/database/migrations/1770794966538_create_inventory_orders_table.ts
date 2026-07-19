@@ -15,6 +15,8 @@ export default class extends BaseSchema {
       table.dateTime('completed_at').nullable()
       table.uuid('warehouse_id').unsigned().references('warehouses.id').onDelete('CASCADE')
       table.string('note').nullable()
+      table.integer('expected_pallets').unsigned().nullable()
+      table.integer('received_pallets').unsigned().nullable()
       table.uuid('created_by').references('users.id').onDelete('SET NULL').notNullable()
       table.uuid('verified_by').references('users.id').onDelete('SET NULL')
       table.enum('receiving_status', Object.values(ReceivingStatus)).nullable()
