@@ -481,7 +481,10 @@ router
     // Messages
     router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
     router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
-    router.get('/conversations/:conversation_id/get-sender/:message_id', [controllers.Messages, 'getSenderName'])
+    router.get('/conversations/:conversation_id/get-sender/:message_id', [
+      controllers.Messages,
+      'getSenderName',
+    ])
     router.post('/conversations/:conversation_id/typing', [controllers.Messages, 'typing'])
     router.patch('/conversations/:conversation_id/messages/read', [
       controllers.Messages,

@@ -111,9 +111,9 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
   // Typing indicators state
   typingUsers: string[] = [];
-  private typingTimeouts = new Map<string, any>();
+  private typingTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
   private lastTypingSent: number | null = null;
-  private stopTypingTimeout: any = null;
+  private stopTypingTimeout: ReturnType<typeof setTimeout> | null = null;
 
   private transmitSub: Subscription | null = null;
   private globalSub: Subscription | null = null;
