@@ -50,6 +50,8 @@ function getStatusLabel(status: DiscrepancyReportStatus): string {
       return 'For Review';
     case DiscrepancyReportStatus.APPROVED:
       return 'Approved';
+    case DiscrepancyReportStatus.PENDING_RECEIPT:
+      return 'Pending';
     case DiscrepancyReportStatus.REJECTED:
       return 'Rejected';
     default:
@@ -316,6 +318,8 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
     switch (status) {
       case DiscrepancyReportStatus.PENDING:
         return 'chipPending';
+      case DiscrepancyReportStatus.PENDING_RECEIPT:
+        return 'chipPendingReceipt';
       case DiscrepancyReportStatus.APPROVED:
         return 'chipApproved';
       case DiscrepancyReportStatus.REJECTED:
@@ -329,6 +333,8 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
     switch (status) {
       case DiscrepancyReportStatus.PENDING:
         return 'dotAmber';
+      case DiscrepancyReportStatus.PENDING_RECEIPT:
+        return 'dotPurple';
       case DiscrepancyReportStatus.APPROVED:
         return 'dotGreen';
       case DiscrepancyReportStatus.REJECTED:
@@ -348,10 +354,5 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
     if (report.status === DiscrepancyReportStatus.APPROVED) return `Approved: ${d}`;
     if (report.status === DiscrepancyReportStatus.REJECTED) return `Rejected: ${d}`;
     return `Submitted: ${d}`;
-  }
-
-  getItemCount(report: DiscrepancyReport): string {
-    const count = report.items?.length ?? 0;
-    return `${count} item${count !== 1 ? 's' : ''}`;
   }
 }

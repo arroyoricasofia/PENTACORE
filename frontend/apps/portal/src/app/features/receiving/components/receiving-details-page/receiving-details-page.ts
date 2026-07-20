@@ -188,10 +188,9 @@ export class ReceivingDetailsPage implements OnInit {
 
   get canFinalizeOrder(): boolean {
     return (
-      !this.isViewOnly &&
       !this.isEditing &&
       this.order?.status === InventoryOrderStatus.RECEIVED &&
-      this.authService.hasPermission(PermissionAction.RECEIVING_MANAGE)
+      this.authService.hasPermission(PermissionAction.RECEIVING_CONFIRM)
     );
   }
 

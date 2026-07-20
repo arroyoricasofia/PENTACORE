@@ -1248,7 +1248,12 @@ export class RefundRequestsService {
 
   async confirmRefundReturn(
     returnOrderId: string,
-    expectedItems: Extract<ConfirmInventoryOrderItem, { receivingType: ReceivingType.EXPECTED }>[],
+    expectedItems: Array<{
+      itemId: number
+      receivedGood: number
+      receivedDamaged: number
+      receivedSemiDamaged: number
+    }>,
     receivedByUserId: string,
     warehouseId: string,
     trx: any

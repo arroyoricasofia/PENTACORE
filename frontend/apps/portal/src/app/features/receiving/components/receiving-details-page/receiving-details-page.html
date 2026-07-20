@@ -321,7 +321,7 @@
                   </div>
                   <div>
                     <p-button
-                      label="View, Edit & Upload Files"
+                      label="View Details"
                       icon="pi pi-external-link"
                       severity="secondary"
                       size="small"
@@ -482,7 +482,7 @@
           />
         }
 
-        @if (canConfirmOrder) {
+        @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_CONFIRM)) {
           <p-button
             label="Confirm Receipt"
             severity="primary"

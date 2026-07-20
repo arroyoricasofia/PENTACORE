@@ -10,7 +10,6 @@ import {
   ConfirmDiscrepancyReport,
 } from '@pentacore/validators'
 import {
-  DiscrepancyReportReason,
   DiscrepancyReportStatus,
   InventoryOrderStatus,
   InventoryOrderType,
@@ -28,7 +27,6 @@ import User from '#models/user'
 import File from '#models/file'
 import db from '@adonisjs/lucid/services/db'
 import InventoryOrder from '#models/inventory_order'
-import InventoryOrderItem from '#models/inventory_order_item'
 import DiscrepancyReport from '#models/discrepancy_report'
 import DiscrepancyReportItem from '#models/discrepancy_report_item'
 import { BatchSource } from '#services/warehouse_stock_batch_service'
@@ -74,10 +72,11 @@ export default class InventoryOrdersService {
         `
         CASE status
           WHEN 'pending' THEN 1
-          WHEN 'shipped' THEN 2
-          WHEN 'completed' THEN 3
-          WHEN 'cancelled' THEN 4
-          ELSE 5
+          WHEN 'received' THEN 2
+          WHEN 'shipped' THEN 3
+          WHEN 'completed' THEN 4
+          WHEN 'cancelled' THEN 5
+          ELSE 6
         END ASC
       `
       )
@@ -400,9 +399,7 @@ export default class InventoryOrdersService {
       }
 
       // Map expected items for quick lookup
-      const expectedItemsById = new Map(
-        order.items.map((item) => [item.id, item] as const)
-      )
+      const expectedItemsById = new Map(order.items.map((item) => [item.id, item] as const))
 
       for (const item of expectedItems) {
         const orderItem = expectedItemsById.get(item.itemId)
@@ -439,7 +436,8 @@ export default class InventoryOrdersService {
               pallet: d.pallet ?? null,
               reason: d.reason,
               warehouseId: order.warehouseId,
-              description: d.description || `Drafted discrepancy report for ${order.name || order.id}.`,
+              description:
+                d.description || `Drafted discrepancy report for ${order.name || order.id}.`,
               status: DiscrepancyReportStatus.PENDING_RECEIPT,
               createdBy: userId,
               warehouseSupervisor: d.warehouseSupervisorId,
@@ -479,7 +477,7 @@ export default class InventoryOrdersService {
 
       // Normalize items to compute correct status (separating discrepancy quantities)
       const normalizedItemsForStatus = items.map((item) => {
-        let itemVarId = 0
+        let itemVarId: number
         if (item.receivingType === ReceivingType.EXPECTED) {
           itemVarId = expectedItemsById.get(item.itemId)?.variationId || 0
         } else {
@@ -767,17 +765,13 @@ export default class InventoryOrdersService {
         // it overflows that budget or arrives in the wrong bucket.
         switch (originalItem.supply) {
           case SupplyType.GOOD:
-            // A GOOD-supply line should arrive in good condition.
             unexpectedItemDamage = receivedDamaged + receivedSemiDamaged
             break
           case SupplyType.DAMAGED:
-            // Intentionally shipped as damaged — only the excess is unexpected;
-            // semi-damaged is still an unexpected cross-bucket arrival.
             unexpectedItemDamage =
               receivedSemiDamaged + Math.max(0, receivedDamaged - originalItem.expectedAmount)
             break
           case SupplyType.SEMI_DAMAGED:
-            // Mirror of the DAMAGED case for semi-damaged shipments.
             unexpectedItemDamage =
               receivedDamaged + Math.max(0, receivedSemiDamaged - originalItem.expectedAmount)
             break
@@ -915,7 +909,11 @@ export default class InventoryOrdersService {
           stockUpdates.push({ variationId, quantity: goodQty, supply: SupplyType.GOOD })
         }
         if (semiDamagedQty > 0) {
-          stockUpdates.push({ variationId, quantity: semiDamagedQty, supply: SupplyType.SEMI_DAMAGED })
+          stockUpdates.push({
+            variationId,
+            quantity: semiDamagedQty,
+            supply: SupplyType.SEMI_DAMAGED,
+          })
         }
         if (damagedQty > 0) {
           stockUpdates.push({ variationId, quantity: damagedQty, supply: SupplyType.DAMAGED })
@@ -978,7 +976,12 @@ export default class InventoryOrdersService {
         const fromWarehouseId = order.transferOrder.fromWarehouseId
         for (const item of order.items) {
           // Unreserve expected amount from origin
-          await this.stocks.unreserveStock(fromWarehouseId, item.variationId, item.expectedAmount, trx)
+          await this.stocks.unreserveStock(
+            fromWarehouseId,
+            item.variationId,
+            item.expectedAmount,
+            trx
+          )
 
           // Deduct total received amount from origin
           const totalReceived = item.received || 0
@@ -1029,7 +1032,7 @@ export default class InventoryOrdersService {
         await this.discrepancyReports.approveDiscrepancyReport(
           report.id,
           userId,
-          `Automatically approved on final inventory order confirmation for ${order.name || order.id}.`,
+          `Approved inventory order confirmation for ${order.name || order.id}.`,
           actor,
           ctx,
           trx

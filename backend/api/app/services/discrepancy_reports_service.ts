@@ -71,13 +71,25 @@ export class DiscrepancyReportsService {
       query.whereIn('status', params.status)
     }
 
+    query
+      .orderByRaw(
+        `
+        CASE status
+          WHEN 'pending' THEN 1
+          WHEN 'pending_receipt' THEN 2
+          WHEN 'approved' THEN 3
+          WHEN 'rejected' THEN 4
+          ELSE 5
+        END ASC
+      `
+      )
+      .orderBy('created_at', 'desc')
+
     const reports = await query
       .preload('warehouse')
       .preload('creator')
-      .preload('supervisor')
       .preload('completer')
-      .orderBy('created_at', 'desc')
-      .paginate(params.page ?? 1, params.pageSize ?? 20)
+      .paginate(params.page ?? 1, params.pageSize ?? 10)
 
     logger.info('Discrepancy reports fetched', { count: reports.length })
     return reports

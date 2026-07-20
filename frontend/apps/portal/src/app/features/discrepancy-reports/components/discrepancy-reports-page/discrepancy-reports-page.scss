@@ -239,8 +239,8 @@ $md: 768px;
   margin: 0;
 }
 
-// ── Supervisor ─────────────────────────────────────────────
-.reportSupervisor {
+// ── Creator ─────────────────────────────────────────────
+.reportCreator {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -258,7 +258,7 @@ $md: 768px;
     text-overflow: ellipsis;
   }
 
-  .supervisorIcon {
+  .creatorIcon {
     color: #6b7280;
     font-size: 0.8rem;
     flex-shrink: 0;
@@ -346,6 +346,10 @@ $md: 768px;
     background: #fee2e2;
     color: #991b1b;
   }
+  &.chipPendingReceipt {
+    background: #ede9fe;
+    color: #4c1d95;
+  }
 }
 
 .statusDot {
@@ -361,6 +365,9 @@ $md: 768px;
   }
   &.dotRed {
     background: #ef4444;
+  }
+  &.dotPurple {
+    background: #7c3aed;
   }
 }
 
