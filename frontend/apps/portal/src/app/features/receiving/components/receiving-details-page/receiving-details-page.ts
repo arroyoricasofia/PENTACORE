@@ -36,16 +36,21 @@ import {
   TransferOrder,
   Variation,
   PermissionAction,
+  DiscrepancyReport, User, FileDto,
 } from '@pentacore/models';
 import { finalize, forkJoin, Observable, timeout } from 'rxjs';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
 type OrderMode = 'PO' | 'TO';
 
-
 interface SelectOption {
   label: string;
   value: string;
+}
+
+interface ExtendedDiscrepancyReport extends Omit<DiscrepancyReport, 'supervisor'> {
+  attachments?: FileDto[] | null;
+  supervisor?: User;
 }
 
 interface OrderInfo {
@@ -60,6 +65,7 @@ interface OrderInfo {
   receivingStatus: ReceivingStatus | null;
   expectedPallets?: number | null;
   receivedPallets?: number | null;
+  discrepancyReports?: ExtendedDiscrepancyReport[];
 }
 
 interface EditableOrderItem {
@@ -152,7 +158,7 @@ export class ReceivingDetailsPage implements OnInit {
 
   order: OrderInfo | null = null;
   items: EditableOrderItem[] = [];
-  linkedDiscrepancies: any[] = [];
+  linkedDiscrepancies: ExtendedDiscrepancyReport[] = [];
 
   editableOrderName = '';
   editableSourceWarehouseId = '';
@@ -334,7 +340,7 @@ export class ReceivingDetailsPage implements OnInit {
       receivedPallets: order.receivedPallets,
     };
 
-    this.linkedDiscrepancies = (order as any).discrepancyReports || [];
+    this.linkedDiscrepancies = (order as { discrepancyReports?: ExtendedDiscrepancyReport[] }).discrepancyReports || [];
 
     this.editableOrderName = order.name || '';
     this.editableExpectedArrival = order.expectedDeliveryDate
@@ -890,9 +896,9 @@ export class ReceivingDetailsPage implements OnInit {
     return 'other';
   }
 
-  previewAttachment(file: { originalFilename?: string; key?: string; url?: string }): void {
+  previewAttachment(file: FileDto): void {
     if (!file.url) return;
-    const name = file.originalFilename || file.key || 'Attachment Preview';
+    const name = file.originalFilename ?? file.key ?? 'Attachment Preview';
     this.previewUrl = getImageUrl(file.url);
     this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
     this.previewType = this.getFileType(name);

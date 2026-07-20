@@ -154,11 +154,7 @@ export default class InventoryOrdersController {
       .authorize('warehouseAction', inventoryOrder.warehouseId, PermissionAction.RECEIVING_CONFIRM)
 
     try {
-      await this.inventoryOrders.finalizeInventoryOrder(
-        validateId.data,
-        auth.user!.id,
-        auth.user!
-      )
+      await this.inventoryOrders.finalizeInventoryOrder(validateId.data, auth.user!.id, auth.user!)
       logger.trace('Inventory order finalized successfully')
       return response.ok({ message: 'Inventory order finalized successfully' })
     } catch (error) {

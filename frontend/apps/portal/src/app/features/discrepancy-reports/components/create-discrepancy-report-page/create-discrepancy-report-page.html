@@ -133,7 +133,9 @@
               <span class="productName">{{ item.productName }}</span>
               <span class="productMeta">{{ item.variant }}</span>
               <span class="productSku">{{ item.sku }}</span>
-              <span class="unitBadge" *ngIf="item.unit">{{ item.unit }}</span>
+              @if (item.unit) {
+                <span class="unitBadge">{{ item.unit }}</span>
+              }
             </div>
           </td>
           <td class="colSource">

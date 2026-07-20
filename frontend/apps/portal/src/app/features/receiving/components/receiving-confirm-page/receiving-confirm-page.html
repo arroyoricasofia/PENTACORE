@@ -198,7 +198,14 @@
           <div class="discrepancyDraftList">
             @for (d of draftDiscrepancies; track d.id; let idx = $index) {
               <div class="discrepancyDraftCard">
-                <div class="discrepancyDraftHeader" (click)="d.isCollapsed = !d.isCollapsed">
+                <div
+                  class="discrepancyDraftHeader"
+                  role="button"
+                  tabindex="0"
+                  (click)="d.isCollapsed = !d.isCollapsed"
+                  (keydown.enter)="d.isCollapsed = !d.isCollapsed"
+                  (keydown.space)="d.isCollapsed = !d.isCollapsed; $event.preventDefault()"
+                >
                   <div class="draftHeaderLeft">
                     <i class="pi" [ngClass]="d.isCollapsed ? 'pi-chevron-right' : 'pi-chevron-down'"></i>
                     <span class="draftReportTitle">Discrepancy Report #{{ idx + 1 }}</span>
@@ -226,8 +233,9 @@
                   <div class="discrepancyDraftBody">
                     <div class="discrepancyFields">
                       <div class="formField">
-                        <label class="fieldLabel">Reason <span class="required">*</span></label>
+                        <label class="fieldLabel" [attr.for]="'reason-' + idx">Reason <span class="required">*</span></label>
                         <p-select
+                          [inputId]="'reason-' + idx"
                           [(ngModel)]="d.reason"
                           [options]="reasonOptions"
                           optionLabel="label"
@@ -238,8 +246,9 @@
                         />
                       </div>
                       <div class="formField">
-                        <label class="fieldLabel">Warehouse Supervisor <span class="required">*</span></label>
+                        <label class="fieldLabel" [attr.for]="'supervisor-' + idx">Warehouse Supervisor <span class="required">*</span></label>
                         <p-select
+                          [inputId]="'supervisor-' + idx"
                           [(ngModel)]="d.warehouseSupervisorId"
                           [options]="supervisorOptions"
                           optionLabel="label"
@@ -489,7 +498,7 @@
             }
             @if (order && order.expectedPallets !== null && order.expectedPallets !== undefined) {
               <div class="formField">
-                <label class="fieldLabel">Expected Pallets: <strong style="font-size: 1.1rem; color: #1e293b;">{{ order.expectedPallets }}</strong></label>
+                <div class="fieldLabel">Expected Pallets: <strong style="font-size: 1.1rem; color: #1e293b;">{{ order.expectedPallets }}</strong></div>
               </div>
             }
             <div class="formField">

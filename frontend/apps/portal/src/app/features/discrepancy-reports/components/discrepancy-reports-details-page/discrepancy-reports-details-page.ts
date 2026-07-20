@@ -42,6 +42,28 @@ interface ExtendedDiscrepancyReport extends DiscrepancyReport {
   attachments?: FileDto[] | null;
 }
 
+interface EditableDiscrepancyItem {
+  id: string;
+  variationId: number;
+  productName: string;
+  variant: string;
+  sku: string;
+  unit: string;
+  semiDamaged: number;
+  damaged: number;
+  sourceSupply: string;
+  status?: number;
+}
+
+interface EditableDiscrepancyAttachment {
+  id: string;
+  name: string | null;
+  size: string;
+  uploading: boolean;
+  url?: string;
+  key?: string | null;
+}
+
 @Component({
   selector: 'app-discrepancy-reports-details-page',
   imports: [
@@ -91,8 +113,8 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
   editableReason: DiscrepancyReportReason | '' = '';
   editableSupervisor = '';
   editablePallet: number | null = null;
-  editableItems = signal<any[]>([]);
-  editableAttachments = signal<any[]>([]);
+  editableItems = signal<EditableDiscrepancyItem[]>([]);
+  editableAttachments = signal<EditableDiscrepancyAttachment[]>([]);
   supervisorOptions = signal<{ label: string; value: string }[]>([]);
   showItemsModal = false;
   reasonOptions = Object.values(DiscrepancyReportReason).map(val => ({
@@ -279,7 +301,7 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
       productName: item.variation?.product?.name || 'Unknown Product',
       variant: item.variation?.name || 'N/A',
       sku: item.variation?.sku || 'N/A',
-      unit: (item.variation?.product as any)?.measurement || 'pcs',
+      unit: (item.variation?.product as { measurement?: string })?.measurement || 'pcs',
       semiDamaged: item.semiDamaged,
       damaged: item.damaged,
       sourceSupply: item.sourceSupply || 'good',

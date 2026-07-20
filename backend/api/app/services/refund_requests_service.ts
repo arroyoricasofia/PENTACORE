@@ -29,7 +29,6 @@ import {
   PaymentApprovalType,
   PaymentMethodType,
   PaymentRequestCurrency,
-  ReceivingType,
   RefundReason,
   RefundRequestStatus,
   StockMovementReference,
@@ -38,7 +37,6 @@ import {
   UserType,
 } from '@pentacore/models'
 import {
-  ConfirmInventoryOrderItem,
   RefundRequestConfirmPayoutRequest,
   RefundRequestConfirmReturnRequest,
   RefundRequestCreateRequest,
@@ -1277,7 +1275,7 @@ export class RefundRequestsService {
       'Refund request status updated to AWAITING_PAYOUT'
     )
 
-    const confirmedByVariationId = new Map<number, ConfirmInventoryOrderItem>()
+    const confirmedByVariationId = new Map<number, (typeof expectedItems)[number]>()
     for (const item of expectedItems) {
       const orderItem = await InventoryOrderItem.findOrFail(item.itemId, { client: trx })
       confirmedByVariationId.set(orderItem.variationId, item)

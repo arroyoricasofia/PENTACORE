@@ -19,10 +19,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import {
   InventoryOrderStatus,
   InventoryOrderType,
-  ReceivingType,
   StockMovementTransaction,
   StockMovementReference,
-  SupplyType,
 } from '@pentacore/models'
 @inject()
 export default class TransferOrdersService {

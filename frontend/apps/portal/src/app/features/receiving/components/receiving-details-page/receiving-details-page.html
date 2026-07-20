@@ -336,7 +336,7 @@
                     <strong>Reason:</strong> {{ getDiscrepancyReasonLabel(dr.reason) }}
                   </div>
                   <div>
-                    <strong>Supervisor:</strong> {{ (dr.supervisor?.name ?? (dr.supervisor?.firstName + ' ' + dr.supervisor?.lastName) ?? dr.warehouseSupervisor) || 'N/A' }}
+                    <strong>Supervisor:</strong> {{ dr.supervisor ? (dr.supervisor.name || (dr.supervisor.firstName + ' ' + dr.supervisor.lastName)) : (dr.warehouseSupervisor || 'N/A') }}
                   </div>
                   <div>
                     <strong>Pallet Number:</strong> {{ dr.pallet !== null ? dr.pallet : 'N/A' }}
@@ -399,7 +399,7 @@
                           style="display: inline-flex; align-items: center; gap: 0.5rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.35rem 0.6rem; font-size: 0.75rem; color: #334155; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer;"
                         >
                           <div style="width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 3px; background: #f1f5f9; flex-shrink: 0;">
-                            @if (file.url && (file.originalFilename || file.key).match('\\.(jpg|jpeg|png|gif|webp|svg)$')) {
+                            @if (file.url && (file.originalFilename ?? file.key ?? '').match('\\.(jpg|jpeg|png|gif|webp|svg)$')) {
                               <img [src]="getImageUrl(file.url)" style="width: 100%; height: 100%; object-fit: cover;" alt="Preview" />
                             } @else {
                               <i class="pi pi-paperclip" style="font-size: 0.75rem; color: #64748b;"></i>
