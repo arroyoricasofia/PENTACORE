@@ -303,45 +303,110 @@
 
     <!-- Attachments Section -->
     <div class="sectionCard">
-      <div class="cardHeader">
+      <div class="cardHeader" style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.5rem; padding-bottom: 0.5rem;">
         <h2 class="header">Attachments</h2>
-      </div>
-      <div class="attachmentsList">
-        @if (attachments.length === 0) {
-          <div class="emptyAttachments">
-            <i class="pi pi-paperclip"></i>
-            <span>No attachments uploaded for this report.</span>
+        @if (isEditing()) {
+          <div class="fileUploadWrapper">
+            <input
+              type="file"
+              #fileInput
+              style="display: none"
+              multiple
+              (change)="onFileSelected($event)"
+            />
+            <p-button
+              label="Upload Files"
+              icon="pi pi-upload"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="fileInput.click()"
+            />
           </div>
-        } @else {
-          @for (file of attachments; track file.id) {
-            <div
-              class="attachmentCard"
-              role="button"
-              tabindex="0"
-              (click)="previewAttachment(file)"
-              (keydown.enter)="previewAttachment(file)"
-              (keydown.space)="previewAttachment(file)"
-            >
-              <div class="attachmentIcon">
-                @if (getFileType((file.originalFilename ?? file.key) ?? '') === 'image') {
-                  <img [src]="getImageUrl(file.url)" class="thumbnailImg" alt="Attachment thumbnail" />
-                } @else if (getFileType((file.originalFilename ?? file.key) ?? '') === 'video') {
-                  <i class="pi pi-video"></i>
-                } @else if (getFileType((file.originalFilename ?? file.key) ?? '') === 'pdf') {
-                  <i class="pi pi-file-pdf"></i>
-                } @else {
-                  <i class="pi pi-file"></i>
-                }
-              </div>
-              <div class="attachmentInfo">
-                <span class="attachmentName">{{ file.originalFilename ?? file.key }}</span>
-                <span class="attachmentMeta">{{ file.size ? (file.size / (1024 * 1024)).toFixed(2) + ' MB' : '' }}</span>
-              </div>
-            </div>
-          }
         }
       </div>
+
+      @if (isEditing()) {
+        <div class="attachmentsList">
+          @if (editableAttachments().length === 0) {
+            <div class="emptyAttachments">
+              <i class="pi pi-paperclip"></i>
+              <span>No attachments uploaded for this report.</span>
+            </div>
+          } @else {
+            @for (file of editableAttachments(); track $index) {
+              <div class="attachmentCard editCard" style="display: flex; align-items: center; justify-content: space-between; position: relative;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0;">
+                  <div class="attachmentIcon">
+                    @if (file.uploading) {
+                      <i class="pi pi-spin pi-spinner"></i>
+                    } @else if (getFileType((file.name ?? file.key) ?? '') === 'image') {
+                      <img [src]="getImageUrl(file.url)" class="thumbnailImg" alt="Attachment thumbnail" />
+                    } @else if (getFileType((file.name ?? file.key) ?? '') === 'video') {
+                      <i class="pi pi-video"></i>
+                    } @else if (getFileType((file.name ?? file.key) ?? '') === 'pdf') {
+                      <i class="pi pi-file-pdf"></i>
+                    } @else {
+                      <i class="pi pi-file"></i>
+                    }
+                  </div>
+                  <div class="attachmentInfo" style="min-width: 0;">
+                    <span class="attachmentName" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">{{ file.name }}</span>
+                    <span class="attachmentMeta">{{ file.size }}</span>
+                  </div>
+                </div>
+                @if (!file.uploading) {
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    [rounded]="true"
+                    (onClick)="removeAttachment($index)"
+                  />
+                }
+              </div>
+            }
+          }
+        </div>
+      } @else {
+        <div class="attachmentsList">
+          @if (attachments.length === 0) {
+            <div class="emptyAttachments">
+              <i class="pi pi-paperclip"></i>
+              <span>No attachments uploaded for this report.</span>
+            </div>
+          } @else {
+            @for (file of attachments; track file.id) {
+              <div
+                class="attachmentCard"
+                role="button"
+                tabindex="0"
+                (click)="previewAttachment(file)"
+                (keydown.enter)="previewAttachment(file)"
+                (keydown.space)="previewAttachment(file)"
+              >
+                <div class="attachmentIcon">
+                  @if (getFileType((file.originalFilename ?? file.key) ?? '') === 'image') {
+                    <img [src]="getImageUrl(file.url)" class="thumbnailImg" alt="Attachment thumbnail" />
+                  } @else if (getFileType((file.originalFilename ?? file.key) ?? '') === 'video') {
+                    <i class="pi pi-video"></i>
+                  } @else if (getFileType((file.originalFilename ?? file.key) ?? '') === 'pdf') {
+                    <i class="pi pi-file-pdf"></i>
+                  } @else {
+                    <i class="pi pi-file"></i>
+                  }
+                </div>
+                <div class="attachmentInfo">
+                  <span class="attachmentName">{{ file.originalFilename ?? file.key }}</span>
+                  <span class="attachmentMeta">{{ file.size ? (file.size / (1024 * 1024)).toFixed(2) + ' MB' : '' }}</span>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      }
     </div>
+
 
     <!-- Supervisor Review Remarks (If Completed/Reviewed) -->
     @if (!isPending && report()?.remarks) {

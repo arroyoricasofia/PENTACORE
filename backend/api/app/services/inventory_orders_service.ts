@@ -586,6 +586,16 @@ export default class InventoryOrdersService {
       logger.info(`[getInventoryOrder] transferOrder loaded, loading staff...`)
       await order.load('staff')
 
+      logger.info(`[getInventoryOrder] loading discrepancyReports...`)
+      await order.load('discrepancyReports', (drQuery) => {
+        drQuery.preload('items', (driQuery) => {
+          driQuery.preload('variation', (vQuery) => {
+            vQuery.preload('product')
+          })
+        })
+        drQuery.preload('attachments')
+      })
+
       logger.info(`[getInventoryOrder] All relations loaded for order ID: ${inventoryOrderId}`)
       return order
     } catch (error) {

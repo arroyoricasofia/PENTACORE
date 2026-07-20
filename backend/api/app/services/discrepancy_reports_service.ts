@@ -187,7 +187,10 @@ export class DiscrepancyReportsService {
     const report = await DiscrepancyReport.findOrFail(id)
     const oldValues = report.toJSON()
 
-    if (report.status !== DiscrepancyReportStatus.PENDING) {
+    if (
+      report.status !== DiscrepancyReportStatus.PENDING &&
+      report.status !== DiscrepancyReportStatus.PENDING_RECEIPT
+    ) {
       throw new Error('Only pending discrepancy reports can be updated')
     }
 

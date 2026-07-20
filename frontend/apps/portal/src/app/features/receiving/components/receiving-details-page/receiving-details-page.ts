@@ -1,4 +1,4 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +13,9 @@ import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TextareaModule } from 'primeng/textarea';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
 import { AuthService } from '../../../../core/services/auth-service';
+
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
@@ -36,8 +38,10 @@ import {
   PermissionAction,
 } from '@pentacore/models';
 import { finalize, forkJoin, Observable, timeout } from 'rxjs';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 type OrderMode = 'PO' | 'TO';
+
 
 interface SelectOption {
   label: string;
@@ -98,6 +102,7 @@ interface Totals {
     TextareaModule,
     SelectFromInventoryModal,
     ConfirmDialogModule,
+    DialogModule,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './receiving-details-page.html',
@@ -118,8 +123,18 @@ export class ReceivingDetailsPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   readonly PermissionAction = PermissionAction;
-
   readonly OrderStatus = InventoryOrderStatus;
+  protected getImageUrl = getImageUrl;
+  private sanitizer = inject(DomSanitizer);
+
+
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewUrl = '';
+  previewType = '';
+  previewTitle = '';
+  showPreviewModal = false;
+
+
 
   orderId: string | null = null;
   isViewOnly = false;
@@ -137,6 +152,7 @@ export class ReceivingDetailsPage implements OnInit {
 
   order: OrderInfo | null = null;
   items: EditableOrderItem[] = [];
+  linkedDiscrepancies: any[] = [];
 
   editableOrderName = '';
   editableSourceWarehouseId = '';
@@ -318,6 +334,8 @@ export class ReceivingDetailsPage implements OnInit {
       expectedPallets: order.expectedPallets,
       receivedPallets: order.receivedPallets,
     };
+
+    this.linkedDiscrepancies = (order as any).discrepancyReports || [];
 
     this.editableOrderName = order.name || '';
     this.editableExpectedArrival = order.expectedDeliveryDate
@@ -816,5 +834,73 @@ export class ReceivingDetailsPage implements OnInit {
       },
     });
   }
+
+  onViewDiscrepancy(id: string): void {
+    this.router.navigate(['/discrepancies', id]);
+  }
+
+  getDiscrepancyStatusClass(status: string): string {
+    switch (status) {
+      case 'pending':
+      case 'pending_receipt':
+        return 'statusPending';
+      case 'approved':
+        return 'statusCompleted';
+      case 'rejected':
+        return 'statusCancelled';
+      default:
+        return 'statusPending';
+    }
+  }
+
+  getDiscrepancyStatusLabel(status: string): string {
+    switch (status) {
+      case 'pending':
+        return 'Pending Review';
+      case 'pending_receipt':
+        return 'Awaiting Order Finalization';
+      case 'approved':
+        return 'Approved';
+      case 'rejected':
+        return 'Rejected';
+      default:
+        return status;
+    }
+  }
+
+  getDiscrepancyReasonLabel(reason: string): string {
+    switch (reason) {
+      case 'damage':
+        return 'Damaged Goods';
+      case 'shortage':
+        return 'Shortage / Missing';
+      case 'overage':
+        return 'Overage / Excess';
+      case 'other':
+        return 'Other';
+      default:
+        return reason;
+    }
+  }
+
+  protected getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
+  previewAttachment(file: { originalFilename?: string; key?: string; url?: string }): void {
+    if (!file.url) return;
+    const name = file.originalFilename || file.key || 'Attachment Preview';
+    this.previewUrl = getImageUrl(file.url);
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
+    this.previewType = this.getFileType(name);
+    this.previewTitle = name;
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
+  }
 }
+
 

@@ -92,6 +92,7 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
   editableSupervisor = '';
   editablePallet: number | null = null;
   editableItems = signal<any[]>([]);
+  editableAttachments = signal<any[]>([]);
   supervisorOptions = signal<{ label: string; value: string }[]>([]);
   showItemsModal = false;
   reasonOptions = Object.values(DiscrepancyReportReason).map(val => ({
@@ -112,7 +113,11 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
   canCancel = computed(() => {
     const r = this.report();
     const user = this.authService.currentUser();
-    return r?.status === DiscrepancyReportStatus.PENDING && r?.createdBy === user?.id;
+    return (
+      (r?.status === DiscrepancyReportStatus.PENDING ||
+        r?.status === DiscrepancyReportStatus.PENDING_RECEIPT) &&
+      r?.createdBy === user?.id
+    );
   });
 
   get isPending(): boolean {
@@ -281,6 +286,15 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
       status: item.status || 1,
     }));
     this.editableItems.set(mapped);
+    this.editableAttachments.set(
+      (r.attachments || []).map(a => ({
+        id: a.id,
+        name: a.originalFilename || a.key,
+        size: a.size ? (a.size / (1024 * 1024)).toFixed(2) + ' MB' : '',
+        uploading: false,
+        url: a.url,
+      }))
+    );
 
     if (r.warehouseId) {
       this.loadSupervisorsForWarehouse(r.warehouseId);
@@ -292,6 +306,72 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
 
   cancelEditing(): void {
     this.isEditing.set(false);
+    this.cdr.detectChanges();
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const files = Array.from(input.files);
+    if (this.editableAttachments().length + files.length > 8) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Limit Exceeded',
+        detail: 'You can upload a maximum of 8 attachments.',
+      });
+      return;
+    }
+
+    files.forEach(file => {
+      const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+      const att: {
+        id: string;
+        name: string;
+        size: string;
+        uploading: boolean;
+        url?: string;
+      } = {
+        id: '',
+        name: file.name,
+        size: sizeStr,
+        uploading: true,
+        url: '',
+      };
+
+      const nextAtts = [...this.editableAttachments(), att];
+      this.editableAttachments.set(nextAtts);
+      this.cdr.detectChanges();
+
+      this.api.uploadAttachment(file).subscribe({
+        next: res => {
+          att.uploading = false;
+          att.id = res.fileId;
+          att.url = res.url;
+          this.editableAttachments.set([...this.editableAttachments()]);
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          att.uploading = false;
+          this.editableAttachments.set(this.editableAttachments().filter(a => a !== att));
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Upload Failed',
+            detail: `Failed to upload "${file.name}": ${err.error?.message || err.message}`,
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    });
+
+    input.value = '';
+  }
+
+  removeAttachment(idx: number): void {
+    const nextAtts = [...this.editableAttachments()];
+    nextAtts.splice(idx, 1);
+    this.editableAttachments.set(nextAtts);
     this.cdr.detectChanges();
   }
 
@@ -397,6 +477,7 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
       description: this.editableDescription.trim() || null,
       warehouseSupervisorId: this.editableSupervisor,
       pallet: this.editablePallet,
+      attachmentIds: this.editableAttachments().map(a => a.id).filter(id => !!id),
       items: this.editableItems().map(item => ({
         variationId: item.variationId,
         semiDamaged: item.semiDamaged,

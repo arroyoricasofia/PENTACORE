@@ -1,4 +1,4 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +12,8 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TextareaModule } from 'primeng/textarea';
+import { DialogModule } from 'primeng/dialog';
+
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
@@ -19,6 +21,7 @@ import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { DiscrepancyReportsApiService } from '../../../discrepancy-reports/services/discrepancy-reports-api';
 import {
   InventoryOrder,
   InventoryOrderItem,
@@ -42,6 +45,9 @@ import {
 import { finalize, timeout } from 'rxjs';
 import { SelectItemModal, SelectedItem } from '../../../../shared/components/select-item-modal/select-item-modal';
 import { DiscrepancyReportReason } from '@pentacore/models';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+
+
 
 type OrderMode = 'PO' | 'TO' | 'RET';
 
@@ -65,7 +71,16 @@ export interface DraftDiscrepancy {
   pallet: number | null;
   items: DraftDiscrepancyItem[];
   isCollapsed: boolean;
+  attachmentIds: string[];
+  attachments: {
+    id: string;
+    name: string;
+    size: string;
+    uploading: boolean;
+    url?: string;
+  }[];
 }
+
 
 interface SelectOption {
   label: string;
@@ -137,6 +152,7 @@ interface Confirmation {
     SelectFromInventoryModal,
     SelectItemModal,
     TextareaModule,
+    DialogModule,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './receiving-confirm-page.html',
@@ -152,14 +168,25 @@ export class ReceivingConfirmPage implements OnInit {
   private inventoryOrderApi = inject(InventoryOrderApiService);
   private purchaseOrderApi = inject(PurchaseOrderApiService);
   private transferOrderApi = inject(TransferOrderApiService);
+  private discrepancyReportsApi = inject(DiscrepancyReportsApiService);
   private accountsApi = inject(AccountsApiService);
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
+  private sanitizer = inject(DomSanitizer);
   protected authService = inject(AuthService);
+
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewUrl = '';
+  previewType = '';
+  previewTitle = '';
+  showPreviewModal = false;
+
 
   readonly PermissionAction = PermissionAction;
   readonly OrderStatus = InventoryOrderStatus;
   readonly ReceivingType = ReceivingType;
+  protected getImageUrl = getImageUrl;
+
 
   orderId: string | null = null;
   isLoading = false;
@@ -821,6 +848,7 @@ export class ReceivingConfirmPage implements OnInit {
         reason: d.reason,
         description: d.description?.trim() || null,
         warehouseSupervisorId: d.warehouseSupervisorId,
+        attachmentIds: d.attachmentIds.filter(id => !!id),
         items: d.items.map(di => ({
           variationId: di.variationId,
           semiDamaged: di.semiDamaged || 0,
@@ -875,6 +903,8 @@ export class ReceivingConfirmPage implements OnInit {
       pallet: null,
       items: [],
       isCollapsed: false,
+      attachmentIds: [],
+      attachments: [],
     });
     this.recalcTotals();
   }
@@ -883,6 +913,93 @@ export class ReceivingConfirmPage implements OnInit {
     this.draftDiscrepancies.splice(index, 1);
     this.recalcTotals();
   }
+
+  protected getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
+  onFileSelectedForDraft(event: Event, draftIndex: number): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const draft = this.draftDiscrepancies[draftIndex];
+    if (!draft) return;
+
+    const files = Array.from(input.files);
+    if (draft.attachments.length + files.length > 8) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Limit Exceeded',
+        detail: 'You can upload a maximum of 8 attachments per discrepancy report.',
+      });
+      return;
+    }
+
+    files.forEach(file => {
+      const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+      const att = {
+        id: '',
+        name: file.name,
+        size: sizeStr,
+        uploading: true,
+        url: '',
+      };
+
+      draft.attachments.push(att);
+      this.cdr.detectChanges();
+
+      this.discrepancyReportsApi.uploadAttachment(file).subscribe({
+        next: res => {
+          att.uploading = false;
+          att.id = res.fileId;
+          att.url = res.url;
+          draft.attachmentIds.push(res.fileId);
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          att.uploading = false;
+          draft.attachments = draft.attachments.filter(a => a !== att);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Upload Failed',
+            detail: `Failed to upload "${file.name}": ${err.error?.message || err.message}`,
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    });
+
+    input.value = '';
+  }
+
+  removeAttachmentFromDraft(draftIndex: number, fileIndex: number): void {
+    const draft = this.draftDiscrepancies[draftIndex];
+    if (!draft) return;
+
+    const att = draft.attachments[fileIndex];
+    if (att && att.id) {
+      draft.attachmentIds = draft.attachmentIds.filter(id => id !== att.id);
+    }
+    draft.attachments.splice(fileIndex, 1);
+    this.cdr.detectChanges();
+  }
+
+  previewAttachment(file: { name: string; url?: string }): void {
+    if (!file.url) return;
+    this.previewUrl = getImageUrl(file.url);
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
+    this.previewType = this.getFileType(file.name);
+    this.previewTitle = file.name || 'Attachment Preview';
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
+  }
+
+
 
   onChooseDiscrepancyItem(index: number): void {
     this.activeDiscrepancyIndex = index;
