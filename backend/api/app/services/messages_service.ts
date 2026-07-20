@@ -408,4 +408,11 @@ export default class MessagesService {
     if (audioExts.includes(ext)) return 'audio'
     return 'file'
   }
+
+  public async getSenderName(id: string): Promise<string> {
+    logger.info('getting sender name', id)
+
+    const message = await Message.findOrFail(id)
+    return message.sender.firstName + ' ' + message.sender.lastName
+  }
 }

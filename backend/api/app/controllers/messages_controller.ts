@@ -113,4 +113,24 @@ export default class MessageController {
       return response.internalServerError({ message: 'Unable to mark messages as read' })
     }
   }
+
+  async getSenderName({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CHAT_READ)
+    logger.trace('Getting conversation name', { params })
+    const validateMessageId = z.uuid().safeParse(params.message_id)
+
+    if (!validateMessageId.success) {
+      logger.warn('Invalid message ID', { params, error: validateMessageId.error })
+      return response.badRequest(validateMessageId.error)
+    }
+
+    try {
+      const result = await this.messages.getSenderName(validateMessageId.data)
+      logger.info('Successfully retrieved sender name', result)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to retrieve sender name', error)
+      return response.internalServerError({ message: 'Unable to retrieve sender name' })
+    }
+  }
 }

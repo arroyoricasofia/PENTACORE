@@ -481,6 +481,7 @@ router
     // Messages
     router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
     router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
+    router.get('/conversations/:conversation_id/get-sender/:message_id', [controllers.Messages, 'getSenderName'])
     router.patch('/conversations/:conversation_id/messages/read', [
       controllers.Messages,
       'markAsRead',
