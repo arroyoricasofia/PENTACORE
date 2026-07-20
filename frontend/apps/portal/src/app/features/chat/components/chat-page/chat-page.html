@@ -159,6 +159,7 @@
                     class="message-row"
                     [class.msg-outbound]="msg.direction === MessageDirection.OUTBOUND"
                     [class.msg-inbound]="msg.direction === MessageDirection.INBOUND"
+                    [class.has-sender-info]="showSenderNames[msg.id]"
                   >
                     <div class="bubble-container">
                       @if (msg.direction === MessageDirection.OUTBOUND) {
