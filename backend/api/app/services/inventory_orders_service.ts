@@ -610,6 +610,7 @@ export default class InventoryOrdersService {
           })
         })
         drQuery.preload('attachments')
+        drQuery.preload('supervisor')
       })
 
       logger.info(`[getInventoryOrder] All relations loaded for order ID: ${inventoryOrderId}`)

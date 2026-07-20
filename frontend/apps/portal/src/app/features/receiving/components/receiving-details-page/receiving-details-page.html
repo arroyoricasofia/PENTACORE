@@ -336,7 +336,7 @@
                     <strong>Reason:</strong> {{ getDiscrepancyReasonLabel(dr.reason) }}
                   </div>
                   <div>
-                    <strong>Supervisor:</strong> {{ dr.warehouseSupervisor || 'N/A' }}
+                    <strong>Supervisor:</strong> {{ (dr.supervisor?.name ?? (dr.supervisor?.firstName + ' ' + dr.supervisor?.lastName) ?? dr.warehouseSupervisor) || 'N/A' }}
                   </div>
                   <div>
                     <strong>Pallet Number:</strong> {{ dr.pallet !== null ? dr.pallet : 'N/A' }}
@@ -482,7 +482,7 @@
           />
         }
 
-        @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+        @if (canConfirmOrder) {
           <p-button
             label="Confirm Receipt"
             severity="primary"
