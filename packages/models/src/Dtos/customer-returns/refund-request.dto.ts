@@ -34,6 +34,7 @@ export interface RefundRequest {
   payoutApprovedByUser?: User | null
   items: RefundRequestItem[] | null
   images: FileDto[] | null
+  videos: FileDto[] | null
   hasPendingPayoutApproval?: boolean
   warehouseId: string | null
   warehouse?: Warehouse | null

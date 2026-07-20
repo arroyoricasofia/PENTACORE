@@ -54,7 +54,7 @@ export class OrdersRequestReturnPage implements OnInit {
   order: CustomerOrder | null = null;
   loading = true;
   submitting = false;
-  uploadedImages: { url: string; fileId: string }[] = [];
+  uploadedFiles: { url: string; fileId: string; isVideo: boolean; name: string }[] = [];
   uploading = false;
 
   reasons = [
@@ -79,6 +79,12 @@ export class OrdersRequestReturnPage implements OnInit {
       ];
     }
     return this.reasons;
+  }
+
+  get isSubmitDisabled(): boolean {
+    if (this.returnForm.invalid || this.submitting) return true;
+    if (!this.isPreReceipt && this.uploadedFiles.length === 0) return true;
+    return false;
   }
 
   ngOnInit(): void {
@@ -166,12 +172,15 @@ export class OrdersRequestReturnPage implements OnInit {
     const files = input.files;
     if (!files || files.length === 0) return;
 
-    const remainingSlots = 8 - this.uploadedImages.length;
+    const VIDEO_EXTS = ['mp4', 'mov', 'avi', 'mkv', 'webm'];
+    const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+
+    const remainingSlots = 8 - this.uploadedFiles.length;
     if (remainingSlots <= 0) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Limit Reached',
-        detail: 'You can upload a maximum of 8 images.',
+        detail: 'You can upload a maximum of 8 files.',
       });
       return;
     }
@@ -181,7 +190,7 @@ export class OrdersRequestReturnPage implements OnInit {
       this.messageService.add({
         severity: 'info',
         summary: 'Limit Warning',
-        detail: `Only the first ${remainingSlots} selected image(s) will be uploaded.`,
+        detail: `Only the first ${remainingSlots} selected file(s) will be uploaded.`,
       });
       filesToUpload = filesToUpload.slice(0, remainingSlots);
     }
@@ -193,40 +202,51 @@ export class OrdersRequestReturnPage implements OnInit {
     const totalFiles = filesToUpload.length;
 
     filesToUpload.forEach(file => {
-      if (file.size > 5 * 1024 * 1024) {
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      const isVideo = VIDEO_EXTS.includes(ext);
+      const isImage = IMAGE_EXTS.includes(ext);
+
+      if (!isVideo && !isImage) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Unsupported File',
+          detail: `${file.name} is not a supported image or video format.`,
+        });
+        uploadedCount++;
+        if (uploadedCount === totalFiles) { this.uploading = false; this.cdr.markForCheck(); }
+        return;
+      }
+
+      const maxSize = isVideo ? 20 * 1024 * 1024 : 5 * 1024 * 1024;
+      if (file.size > maxSize) {
         this.messageService.add({
           severity: 'error',
           summary: 'File Too Large',
-          detail: `${file.name} exceeds the 5MB size limit.`,
+          detail: isVideo
+            ? `${file.name} exceeds the 20MB video size limit.`
+            : `${file.name} exceeds the 5MB image size limit.`,
         });
         uploadedCount++;
-        if (uploadedCount === totalFiles) {
-          this.uploading = false;
-          this.cdr.markForCheck();
-        }
+        if (uploadedCount === totalFiles) { this.uploading = false; this.cdr.markForCheck(); }
         return;
       }
 
       this.returnsApi.uploadImage(file).subscribe({
         next: res => {
-          this.uploadedImages.push(res);
+          this.uploadedFiles.push({ ...res, isVideo: res.isVideo ?? isVideo, name: file.name });
           uploadedCount++;
-          if (uploadedCount === totalFiles) {
-            this.uploading = false;
-          }
+          if (uploadedCount === totalFiles) { this.uploading = false; }
           this.cdr.markForCheck();
         },
         error: err => {
-          console.error('Failed to upload image', err);
+          console.error('Failed to upload file', err);
           this.messageService.add({
             severity: 'error',
             summary: 'Upload Failed',
             detail: `Failed to upload ${file.name}.`,
           });
           uploadedCount++;
-          if (uploadedCount === totalFiles) {
-            this.uploading = false;
-          }
+          if (uploadedCount === totalFiles) { this.uploading = false; }
           this.cdr.markForCheck();
         },
       });
@@ -235,8 +255,8 @@ export class OrdersRequestReturnPage implements OnInit {
     input.value = '';
   }
 
-  removeImage(index: number) {
-    this.uploadedImages.splice(index, 1);
+  removeFile(index: number) {
+    this.uploadedFiles.splice(index, 1);
     this.cdr.markForCheck();
   }
 
@@ -247,6 +267,15 @@ export class OrdersRequestReturnPage implements OnInit {
         severity: 'warn',
         summary: 'Request Incomplete',
         detail: 'Complete the required return request details before submitting.',
+      });
+      return;
+    }
+
+    if (!this.isPreReceipt && this.uploadedFiles.length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Proof Required',
+        detail: 'Please upload at least one image or video as proof before submitting a refund request.',
       });
       return;
     }
@@ -267,8 +296,8 @@ export class OrdersRequestReturnPage implements OnInit {
       refundMethod,
       reason: `${formValue.reason}${formValue.description ? ': ' + formValue.description : ''}`,
       items: items,
-      imageFileIds:
-        this.uploadedImages.length > 0 ? this.uploadedImages.map(img => img.fileId) : undefined,
+      evidenceFileIds:
+        this.uploadedFiles.length > 0 ? this.uploadedFiles.map(f => f.fileId) : undefined,
       notes,
     };
 

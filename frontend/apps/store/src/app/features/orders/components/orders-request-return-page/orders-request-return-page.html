@@ -150,23 +150,48 @@
         </section>
 
         <section class="field">
-          <p>Images (up to 8)</p>
+          <p class="field-label">
+            Proof Media (Images / Videos)
+            @if (!isPreReceipt) {
+              <span class="required"> * Required</span>
+            }
+          </p>
+          <div class="upload-hint">
+            <i class="pi pi-info-circle hint-icon"></i>
+            <div class="hint-details">
+              @if (!isPreReceipt) {
+                <p class="hint-main">At least <strong>1 image or video</strong> is required to submit a refund request.</p>
+              } @else {
+                <p class="hint-main">Uploading proof is optional for order cancellations.</p>
+              }
+              <p class="hint-sub">
+                <strong>Images:</strong> JPG, PNG, WEBP &mdash; max 5MB each &nbsp;|&nbsp;
+                <strong>Videos:</strong> MP4, MOV, AVI, MKV, WEBM &mdash; max 20MB each &nbsp;|&nbsp;
+                Up to 8 files total.
+              </p>
+            </div>
+          </div>
           <div class="evidence-upload-container">
             <div class="images-preview-grid">
-              @for (img of uploadedImages; track img.fileId; let idx = $index) {
+              @for (file of uploadedFiles; track file.fileId; let idx = $index) {
                 <div class="preview-card">
-                  <img [src]="getImageUrl(img.url)" alt="preview" />
+                  @if (file.isVideo) {
+                    <video [src]="getImageUrl(file.url)" class="preview-video" muted playsinline></video>
+                    <span class="video-badge"><i class="pi pi-play-circle"></i></span>
+                  } @else {
+                    <img [src]="getImageUrl(file.url)" alt="preview" />
+                  }
                   <button
                     type="button"
                     class="btn-remove-img"
-                    (click)="removeImage(idx)"
-                    aria-label="Remove image"
+                    (click)="removeFile(idx)"
+                    aria-label="Remove file"
                   >
                     <i class="pi pi-times"></i>
                   </button>
                 </div>
               }
-              @if (uploadedImages.length < 8) {
+              @if (uploadedFiles.length < 8) {
                 <div
                   class="upload-trigger-box"
                   [class.uploading]="uploading"
@@ -175,13 +200,13 @@
                   (keydown.space)="fileInp.click()"
                   role="button"
                   tabindex="0"
-                  aria-label="Add photo"
+                  aria-label="Add photo or video"
                 >
                   <input
                     type="file"
                     #fileInp
                     (change)="onFilesSelected($event)"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm"
                     multiple
                     hidden
                   />
@@ -190,14 +215,15 @@
                     <span class="upload-text">Uploading...</span>
                   } @else {
                     <i class="pi pi-camera upload-icon"></i>
-                    <span class="upload-text">Add Photo</span>
-                    <span class="upload-count">({{ uploadedImages.length }}/8)</span>
+                    <span class="upload-text">Add Photo / Video</span>
+                    <span class="upload-count">({{ uploadedFiles.length }}/8)</span>
                   }
                 </div>
               }
             </div>
           </div>
         </section>
+
       </main>
 
       <aside class="summary-card">
@@ -225,7 +251,7 @@
 
         <p-button
           severity="primary"
-          [disabled]="returnForm.invalid || submitting"
+          [disabled]="isSubmitDisabled"
           (click)="submitRequest()"
           label="{{
             submitting ? 'Submitting...' : isPreReceipt ? 'Submit Cancellation' : 'Submit Request'

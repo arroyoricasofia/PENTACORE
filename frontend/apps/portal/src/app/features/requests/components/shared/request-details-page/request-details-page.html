@@ -140,6 +140,26 @@
             </div>
           }
 
+          <!-- Evidence Videos -->
+          @if (request.videos && request.videos.length > 0) {
+            <div class="card">
+              <div class="headerContainer">
+                <h2 class="header">Videos</h2>
+              </div>
+              <div class="infoContainer" style="padding: 1rem">
+                <div class="video-grid">
+                  @for (vid of request.videos; track vid.id) {
+                    <video
+                      [src]="getImageUrl(vid.url)"
+                      controls
+                      class="refund-evidence-video"
+                    ></video>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+
           <!-- Return Tracking (shown when available) -->
           @if (request.returnTrackingNumber || request.returnCourier || request.warehouse) {
             <div class="card">

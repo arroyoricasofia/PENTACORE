@@ -10,7 +10,7 @@ export const RefundRequestCreateSchema = z.object({
     quantity: z.coerce.number().positive(),
   })).min(1),
   refundMethod: z.enum(['wallet', 'xendit', 'manual']).optional(),
-  imageFileIds: z.array(z.string().uuid()).max(8).optional(),
+  evidenceFileIds: z.array(z.string().uuid()).max(8).optional(),
   notes: z.string().optional(),
 })
 

@@ -65,14 +65,20 @@ export class RefundRequestsService {
     // avoiding the bigint-vs-text type mismatch that breaks Lucid's hasMany preload.
     const fileRecords = await this.filesService.listForResource(
       FileResourceType.REFUND_REQUEST,
-      String(model.id),
-      FileType.IMAGE
+      String(model.id)
     )
-    const images = await Promise.all(
-      fileRecords.map(async (f) => ({
-        id: f.id,
-        url: await this.filesService.getUrl(f),
-      }))
+    const images: { id: string; url: string }[] = []
+    const videos: { id: string; url: string }[] = []
+    await Promise.all(
+      fileRecords.map(async (f) => {
+        const url = await this.filesService.getUrl(f)
+        const fileData = { id: f.id, url }
+        if (f.fileType === FileType.VIDEO) {
+          videos.push(fileData)
+        } else {
+          images.push(fileData)
+        }
+      })
     )
 
     // Map order
@@ -148,6 +154,7 @@ export class RefundRequestsService {
       createdAt: model.createdAt.toISO() ?? '',
       updatedAt: model.updatedAt.toISO() ?? '',
       images,
+      videos,
       order,
       customer: model.customer ? model.customer.serialize() : undefined,
       reviewer: model.reviewer ? model.reviewer.serialize() : undefined,
@@ -410,6 +417,13 @@ export class RefundRequestsService {
           )
         }
       }
+
+      // Require at least one evidence file (image or video) for post-receipt refunds
+      if (!request.evidenceFileIds || request.evidenceFileIds.length === 0) {
+        throw new Error(
+          'At least one image or video proof is required for post-receipt refund requests.'
+        )
+      }
     }
     let targetCustomerId = customerId
     if (
@@ -507,9 +521,9 @@ export class RefundRequestsService {
 
       await trx.commit()
 
-      if (request.imageFileIds && request.imageFileIds.length > 0) {
+      if (request.evidenceFileIds && request.evidenceFileIds.length > 0) {
         await this.filesService.associateFiles(
-          request.imageFileIds,
+          request.evidenceFileIds,
           refundRequest.id.toString(),
           targetCustomerId
         )

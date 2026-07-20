@@ -93,6 +93,22 @@
         </div>
       </div>
     }
+
+    @if (req.videos && req.videos.length > 0) {
+      <div class="divider"></div>
+      <div class="section-card">
+        <h3 class="section-subheading">Evidence Videos</h3>
+        <div class="videos-grid">
+          @for (vid of req.videos; track vid.id) {
+            <video
+              [src]="getImageUrl(vid.url)"
+              controls
+              class="refund-evidence-video"
+            ></video>
+          }
+        </div>
+      </div>
+    }
   } @else {
     <div class="loading-wrapper">
       <p>Loading return details...</p>

@@ -220,28 +220,41 @@ export default class RefundRequestsController {
   }
 
   async uploadImage({ request, response, auth }: HttpContext) {
-    paymentLogger.trace({}, 'RefundRequestsController uploadImage called')
-    const image = request.file('image', {
-      size: '5mb',
-      extnames: ['jpg', 'png', 'jpeg', 'webp'],
+    paymentLogger.trace({}, 'RefundRequestsController uploadFile called')
+
+    const VIDEO_EXTS = ['mp4', 'mov', 'avi', 'mkv', 'webm']
+    const IMAGE_EXTS = ['jpg', 'png', 'jpeg', 'webp']
+
+    const file = request.file('image', {
+      size: '20mb',
+      extnames: [...IMAGE_EXTS, ...VIDEO_EXTS],
     })
 
-    if (!image) {
-      return response.badRequest({ message: 'Image file is required' })
+    if (!file) {
+      return response.badRequest({ message: 'A file (image or video) is required' })
     }
 
-    if (!image.isValid) {
-      return response.badRequest({ message: image.errors })
+    if (!file.isValid) {
+      return response.badRequest({ message: file.errors })
     }
 
-    const file = await this.filesService.uploadMultipart(image, {
+    const ext = (file.extname ?? '').toLowerCase()
+    const isVideo = VIDEO_EXTS.includes(ext)
+
+    if (!isVideo && file.size > 5 * 1024 * 1024) {
+      return response.badRequest({ message: 'Image files must be 5MB or smaller' })
+    }
+
+    const fileType = isVideo ? FileType.VIDEO : FileType.IMAGE
+
+    const saved = await this.filesService.uploadMultipart(file, {
       resourceType: FileResourceType.REFUND_REQUEST,
       resourceId: null,
-      fileType: FileType.IMAGE,
+      fileType,
       uploadedBy: auth.user!.id,
       folder: 'refund-requests',
     })
 
-    return response.created({ url: file.url, fileId: file.id })
+    return response.created({ url: saved.url, fileId: saved.id, isVideo })
   }
 }
