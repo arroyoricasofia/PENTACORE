@@ -37,6 +37,7 @@ export const ConfirmDiscrepancyReportSchema = z.object({
     description: z.string().max(2000).nullable().optional(),
     warehouseSupervisorId: z.string().uuid(),
     items: z.array(DiscrepancyReportItemRequestSchema).min(1),
+    attachmentIds: z.array(z.uuid()).optional(),
 });
 
 export type ConfirmDiscrepancyReport = z.infer<typeof ConfirmDiscrepancyReportSchema>;

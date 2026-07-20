@@ -20,10 +20,12 @@ import {
   StockMovementTransaction,
   SupplyType,
   WarehouseScope,
+  FileResourceType,
 } from '@pentacore/models'
 import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
+import File from '#models/file'
 import db from '@adonisjs/lucid/services/db'
 import InventoryOrder from '#models/inventory_order'
 import InventoryOrderItem from '#models/inventory_order_item'
@@ -457,6 +459,20 @@ export default class InventoryOrdersService {
               },
               { client: trx }
             )
+          }
+
+          if (d.attachmentIds && d.attachmentIds.length > 0) {
+            if (d.attachmentIds.length > 8) {
+              throw new Error('Maximum of 8 attachments allowed')
+            }
+            for (const fileId of d.attachmentIds) {
+              const file = await File.findOrFail(fileId)
+              file.useTransaction(trx).merge({
+                resourceId: report.id,
+                resourceType: FileResourceType.DISCREPANCY_REPORT,
+              })
+              await file.save()
+            }
           }
         }
       }

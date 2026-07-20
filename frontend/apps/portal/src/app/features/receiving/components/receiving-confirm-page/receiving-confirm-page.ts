@@ -32,6 +32,7 @@ import {
   TransferOrder,
   Variation,
   PermissionAction,
+  DiscrepancyReportReason,
 } from '@pentacore/models';
 import {
   SelectFromInventoryModal,
@@ -44,7 +45,6 @@ import {
 } from '@pentacore/validators';
 import { finalize, timeout } from 'rxjs';
 import { SelectItemModal, SelectedItem } from '../../../../shared/components/select-item-modal/select-item-modal';
-import { DiscrepancyReportReason } from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
 
@@ -598,6 +598,13 @@ export class ReceivingConfirmPage implements OnInit {
   }
 
   recalcTotals(): void {
+    for (const d of this.draftDiscrepancies) {
+      for (const di of d.items) {
+        if (di.sourceSupply === 'semi_damaged') {
+          di.semiDamaged = 0;
+        }
+      }
+    }
     this.totals.expected = this.items.reduce((sum, item) => sum + item.amount, 0);
     this.totals.totalReceived = this.items.reduce((sum, item) => sum + item.good, 0);
     this.buildDiscrepancies();
@@ -1038,22 +1045,23 @@ export class ReceivingConfirmPage implements OnInit {
 
   getReasonLabel(reason: string | undefined): string {
     if (!reason) return '';
-    switch (reason) {
-      case 'found_damaged':
-        return 'Found Damaged';
-      case 'incorrect_item':
-        return 'Incorrect Item Sent';
-      case 'shortage':
-        return 'Shortage / Missing Stock';
-      case 'overage':
-        return 'Overage / Excess Stock';
-      case 'expired':
-        return 'Expired Goods';
-      case 'other':
-        return 'Other Reason';
-      default:
-        return reason;
-    }
+    const map: Record<string, string> = {
+      [DiscrepancyReportReason.MISHANDLED]: 'Mishandled',
+      [DiscrepancyReportReason.DAMAGED_IN_TRANSIT]: 'Damaged in Transit',
+      [DiscrepancyReportReason.DAMAGED_DURING_LOADING]: 'Damaged During Loading',
+      [DiscrepancyReportReason.DAMAGED_DURING_UNLOADING]: 'Damaged During Unloading',
+      [DiscrepancyReportReason.DAMAGED_DURING_STORAGE]: 'Damaged During Storage',
+      [DiscrepancyReportReason.FOUND_DAMAGED]: 'Found Damaged',
+      [DiscrepancyReportReason.DEFECTIVE_ON_ARRIVAL]: 'Defective on Arrival',
+      [DiscrepancyReportReason.PACKAGING_FAILURE]: 'Packaging Failure',
+      [DiscrepancyReportReason.WATER_DAMAGE]: 'Water Damage',
+      [DiscrepancyReportReason.PEST_DAMAGE]: 'Pest Damage',
+      [DiscrepancyReportReason.EXPIRED]: 'Expired',
+      [DiscrepancyReportReason.THEFT_OR_LOSS]: 'Theft or Loss',
+      [DiscrepancyReportReason.EQUIPMENT_MALFUNCTION]: 'Equipment Malfunction',
+      [DiscrepancyReportReason.OTHER]: 'Other',
+    };
+    return map[reason] ?? reason;
   }
 
   navigateToReceive(): void {

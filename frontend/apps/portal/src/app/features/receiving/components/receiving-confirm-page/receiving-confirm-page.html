@@ -325,6 +325,7 @@
                                     [disabled]="di.sourceSupply === 'semi_damaged'"
                                     size="small"
                                     inputStyleClass="qtyInput"
+                                    [style]="di.sourceSupply === 'semi_damaged' ? { opacity: 0.5, 'pointer-events': 'none', 'background-color': '#f1f5f9' } : null"
                                     (ngModelChange)="recalcTotals()"
                                   />
                                 </td>
