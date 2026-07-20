@@ -288,6 +288,7 @@ export type ScannedRoutes = {
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.get_sender_name': { paramsTuple: [ParamValue,ParamValue]; params: {'conversation_id': ParamValue,'message_id': ParamValue} }
+    'messages.typing': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
     'facebook_pages.index': { paramsTuple?: []; params?: {} }
@@ -600,6 +601,7 @@ export type ScannedRoutes = {
     'roles.store': { paramsTuple?: []; params?: {} }
     'conversations.store': { paramsTuple?: []; params?: {} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'messages.typing': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
     'facebook_pages.store': { paramsTuple?: []; params?: {} }
     'sales.forecast': { paramsTuple?: []; params?: {} }

@@ -425,4 +425,15 @@ export default class MessagesService {
 
     return message.sender.firstName + ' ' + message.sender.lastName
   }
+
+  public async broadcastTyping(conversationId: string, user: User, isTyping: boolean) {
+    const payload = {
+      type: 'typing' as const,
+      conversationId,
+      userId: user.id,
+      name: user.firstName + ' ' + user.lastName,
+      isTyping,
+    }
+    transmit.broadcast(`conversations/${conversationId}/messages`, payload)
+  }
 }

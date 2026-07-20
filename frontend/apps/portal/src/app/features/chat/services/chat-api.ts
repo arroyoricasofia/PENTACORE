@@ -116,6 +116,10 @@ export class ChatApiService {
       responseType: 'text',
     });
   }
+
+  sendTypingStatus(conversationId: string, isTyping: boolean): Observable<void> {
+    return this.http.post<void>(`${this.base}/${conversationId}/typing`, { isTyping });
+  }
 }
 
 interface StreamResponse {

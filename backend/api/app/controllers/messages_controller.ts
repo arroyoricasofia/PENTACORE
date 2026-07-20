@@ -133,4 +133,23 @@ export default class MessageController {
       return response.internalServerError({ message: 'Unable to retrieve sender name' })
     }
   }
+
+  async typing({ logger, params, request, auth, response }: HttpContext) {
+    logger.trace('Received typing event', { params })
+    const user = auth.getUserOrFail()
+    const validateConversationId = z.uuid().safeParse(params.conversation_id)
+    const isTyping = request.input('isTyping') === true
+
+    if (!validateConversationId.success) {
+      return response.badRequest(validateConversationId.error)
+    }
+
+    try {
+      await this.messages.broadcastTyping(validateConversationId.data, user, isTyping)
+      return response.noContent()
+    } catch (error) {
+      logger.error('Unable to broadcast typing event', error)
+      return response.internalServerError({ message: 'Unable to broadcast typing event' })
+    }
+  }
 }
