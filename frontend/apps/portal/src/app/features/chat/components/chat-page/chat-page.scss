@@ -376,16 +376,73 @@ $md: 768px;
   }
 }
 
-.bubble {
+.message-row {
+  display: flex;
+  flex-direction: column;
   max-width: 70%;
-  padding: 0.65rem 1rem;
-  border-radius: 12px;
   position: relative;
-  word-wrap: break-word;
 
   @media (max-width: $md) {
     max-width: 85%;
   }
+
+  &.msg-inbound {
+    align-self: flex-start;
+  }
+
+  &.msg-outbound {
+    align-self: flex-end;
+  }
+}
+
+.bubble-container {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  position: relative;
+  width: 100%;
+}
+
+.info-btn {
+  opacity: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+  color: var(--p-grey-400);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s, color 0.2s, background-color 0.2s;
+  order: -1;
+  flex-shrink: 0;
+
+  &:hover {
+    color: var(--p-blue-600);
+    background-color: var(--p-grey-100);
+  }
+
+  &.active {
+    opacity: 1;
+    color: var(--p-blue-600);
+  }
+
+  i {
+    font-size: 0.85rem;
+  }
+}
+
+.message-row:hover .info-btn {
+  opacity: 1;
+}
+
+.bubble {
+  padding: 0.65rem 1rem;
+  border-radius: 12px;
+  position: relative;
+  word-wrap: break-word;
+  width: 100%;
 
   .message-text {
     margin: 0;
@@ -394,19 +451,43 @@ $md: 768px;
   }
 }
 
-.msg-inbound {
-  align-self: flex-start;
+.msg-inbound .bubble {
   background-color: #fff;
   border: 1px solid var(--p-grey-100);
   border-radius: 4px 12px 12px 12px;
   color: var(--p-black-50);
 }
 
-.msg-outbound {
-  align-self: flex-end;
+.msg-outbound .bubble {
   background: linear-gradient(135deg, var(--p-blue-600), var(--p-blue-700));
   color: #fff;
   border-radius: 12px 4px 12px 12px;
+}
+
+.sender-info {
+  font-size: 0.7rem;
+  color: var(--p-grey-500);
+  margin-top: 0.2rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.msg-outbound .sender-info {
+  align-self: flex-end;
+  margin-right: 0.5rem;
+}
+
+.msg-inbound .sender-info {
+  align-self: flex-start;
+  margin-left: 0.5rem;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .message-meta {

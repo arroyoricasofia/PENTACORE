@@ -96,6 +96,11 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   searchQuery = '';
   selectedFiles: File[] = [];
 
+  // Sender names cache and UI states
+  senderNames: Record<string, string> = {};
+  loadingSenderNames: Record<string, boolean> = {};
+  showSenderNames: Record<string, boolean> = {};
+
   private transmitSub: Subscription | null = null;
   private globalSub: Subscription | null = null;
   private activeChannel: string | null = null;
@@ -597,6 +602,32 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
         });
         this.cdr.detectChanges();
       },
+    });
+  }
+
+  toggleSenderName(messageId: string): void {
+    this.showSenderNames[messageId] = !this.showSenderNames[messageId];
+    if (this.showSenderNames[messageId] && !this.senderNames[messageId]) {
+      this.fetchSenderName(messageId);
+    }
+  }
+
+  fetchSenderName(messageId: string): void {
+    if (!this.selectedConversation) return;
+    this.loadingSenderNames[messageId] = true;
+    this.cdr.markForCheck();
+
+    this.chatApi.getSenderName(this.selectedConversation.id, messageId).subscribe({
+      next: name => {
+        this.senderNames[messageId] = name;
+        this.loadingSenderNames[messageId] = false;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        console.error('Error getting sender name:', err);
+        this.loadingSenderNames[messageId] = false;
+        this.cdr.markForCheck();
+      }
     });
   }
 }

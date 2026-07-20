@@ -156,49 +156,80 @@
                 }
                 @for (msg of messages; track msg.id) {
                   <div
-                    class="bubble"
+                    class="message-row"
                     [class.msg-outbound]="msg.direction === MessageDirection.OUTBOUND"
                     [class.msg-inbound]="msg.direction === MessageDirection.INBOUND"
                   >
-                    @if (msg.body) {
-                      <p class="message-text">{{ msg.body }}</p>
-                    }
+                    <div class="bubble-container">
+                      @if (msg.direction === MessageDirection.OUTBOUND) {
+                        <button
+                          class="info-btn"
+                          [class.active]="showSenderNames[msg.id]"
+                          (click)="toggleSenderName(msg.id)"
+                          [pTooltip]="showSenderNames[msg.id] ? 'Hide sender info' : 'View sender info'"
+                          tooltipPosition="top"
+                          type="button"
+                          aria-label="View sender info"
+                        >
+                          <i [class]="loadingSenderNames[msg.id] ? 'pi pi-spin pi-spinner' : 'pi pi-info-circle'"></i>
+                        </button>
+                      }
 
-                    @if (msg.attachments && msg.attachments.length > 0) {
-                      <div class="attachments">
-                        @for (att of msg.attachments; track att.id) {
-                          @if (isImageAttachment(att.url)) {
-                            <p-image
-                              [src]="getAttachmentUrl(att.url)"
-                              alt="Attachment"
-                              imageClass="attachment-image"
-                              [preview]="true"
-                            />
-                          } @else {
-                            <a
-                              [href]="getAttachmentUrl(att.url)"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class="attachment-file"
-                            >
-                              <i class="pi pi-file"></i>
-                              <span>Attachment</span>
-                            </a>
+                      <div class="bubble">
+                        @if (msg.body) {
+                          <p class="message-text">{{ msg.body }}</p>
+                        }
+
+                        @if (msg.attachments && msg.attachments.length > 0) {
+                          <div class="attachments">
+                            @for (att of msg.attachments; track att.id) {
+                              @if (isImageAttachment(att.url)) {
+                                <p-image
+                                  [src]="getAttachmentUrl(att.url)"
+                                  alt="Attachment"
+                                  imageClass="attachment-image"
+                                  [preview]="true"
+                                />
+                              } @else {
+                                <a
+                                  [href]="getAttachmentUrl(att.url)"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  class="attachment-file"
+                                >
+                                  <i class="pi pi-file"></i>
+                                  <span>Attachment</span>
+                                </a>
+                              }
+                            }
+                          </div>
+                        }
+
+                        <div class="message-meta">
+                          <span class="message-time">{{ msg.createdAt | date: 'shortTime' }}</span>
+                          @if (msg.direction === MessageDirection.OUTBOUND && msg.isRead) {
+                            <i
+                              class="pi pi-check-circle read-indicator"
+                              pTooltip="Read"
+                              tooltipPosition="top"
+                            ></i>
                           }
+                        </div>
+                      </div>
+                    </div>
+
+                    @if (showSenderNames[msg.id]) {
+                      <div class="sender-info">
+                        @if (loadingSenderNames[msg.id]) {
+                          <i class="pi pi-spin pi-spinner" style="font-size: 0.65rem;"></i>
+                          <span>Loading sender...</span>
+                        } @else if (senderNames[msg.id]) {
+                          <span>sent by {{ senderNames[msg.id] }}</span>
+                        } @else {
+                          <span>Unknown sender</span>
                         }
                       </div>
                     }
-
-                    <div class="message-meta">
-                      <span class="message-time">{{ msg.createdAt | date: 'shortTime' }}</span>
-                      @if (msg.direction === MessageDirection.OUTBOUND && msg.isRead) {
-                        <i
-                          class="pi pi-check-circle read-indicator"
-                          pTooltip="Read"
-                          tooltipPosition="top"
-                        ></i>
-                      }
-                    </div>
                   </div>
                 }
               }

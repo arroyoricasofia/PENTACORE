@@ -414,6 +414,10 @@ export default class MessagesService {
 
     const message = await Message.findOrFail(id)
 
+    await message.load('sender', (q) => {
+      q.select('firstName', 'lastName')
+    })
+
     if (message.direction !== MessageDirection.OUTBOUND) {
       logger.error('only outbound messages are allowed')
       throw new Error('Only employee messages are allowed')

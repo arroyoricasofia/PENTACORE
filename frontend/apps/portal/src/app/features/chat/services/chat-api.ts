@@ -112,7 +112,9 @@ export class ChatApiService {
   }
 
   getSenderName(conversationId: string, messageId: string): Observable<string> {
-    return this.http.get<string>(`${this.base}/${conversationId}/get-sender-name/${messageId}`);
+    return this.http.get(`${this.base}/${conversationId}/get-sender/${messageId}`, {
+      responseType: 'text',
+    });
   }
 }
 
