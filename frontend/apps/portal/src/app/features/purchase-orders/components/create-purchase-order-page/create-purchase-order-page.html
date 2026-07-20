@@ -45,6 +45,19 @@
         </div>
       </div>
 
+      <div class="formRow">
+        <span class="formLabel">Expected Pallets:</span>
+        <div class="field-wrap">
+          <p-inputnumber
+            [(ngModel)]="expectedPallets"
+            [showButtons]="true"
+            [min]="0"
+            styleClass="w-full"
+            placeholder="Optional expected pallets amount"
+          />
+        </div>
+      </div>
+
       <div class="formRow twoCol">
         <span class="formLabel">Note:</span>
         <div class="field-wrap w-full">

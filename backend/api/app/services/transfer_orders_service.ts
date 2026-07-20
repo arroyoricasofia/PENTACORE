@@ -19,10 +19,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import {
   InventoryOrderStatus,
   InventoryOrderType,
-  ReceivingType,
   StockMovementTransaction,
   StockMovementReference,
-  SupplyType,
 } from '@pentacore/models'
 @inject()
 export default class TransferOrdersService {
@@ -122,100 +120,12 @@ export default class TransferOrdersService {
         request.staff,
         request.note,
         undefined,
-        trx
+        undefined,
+        trx,
+        undefined,
+        undefined,
+        request.discrepancies
       )
-
-      logger.info('unreserving stock from origin warehouse')
-      await inventoryOrder.load('items')
-      for (const item of inventoryOrder.items) {
-        logger.info('Transfer confirm unreserve attempt', {
-          orderId,
-          transferOrderId: transferOrder.id,
-          fromWarehouseId: transferOrder.fromWarehouseId,
-          variationId: item.variationId,
-          supply: item.supply,
-          expectedAmount: item.expectedAmount,
-        })
-
-        await this.stocks.unreserveStock(
-          transferOrder.fromWarehouseId,
-          item.variationId,
-          item.expectedAmount,
-          trx
-        )
-      }
-
-      logger.info('reducing stocks from origin warehouse')
-      const expectedItemsById = new Map(
-        inventoryOrder.items.map((item) => [item.id, item] as const)
-      )
-
-      for (const item of request.items) {
-        if (item.receivingType === ReceivingType.EXPECTED) {
-          const orderItem = expectedItemsById.get(item.itemId)
-          if (!orderItem) {
-            throw new Exception('Expected item does not belong to this transfer order.', {
-              status: 400,
-            })
-          }
-
-          const totalReceived =
-            (item.receivedGood || 0) + (item.receivedSemiDamaged || 0) + (item.receivedDamaged || 0)
-
-          if (totalReceived > 0) {
-            logger.info('Transfer confirm source deduction (expected item)', {
-              orderId,
-              transferOrderId: transferOrder.id,
-              fromWarehouseId: transferOrder.fromWarehouseId,
-              itemId: item.itemId,
-              variationId: orderItem.variationId,
-              originalExpectedSupply: orderItem.supply,
-              deductingQuantity: totalReceived,
-            })
-
-            await this.stocks.updateStock(
-              transferOrder.fromWarehouseId,
-              orderItem.variationId,
-              -totalReceived,
-              orderItem.supply,
-              StockMovementTransaction.TRANSFER,
-              StockMovementReference.TransferOrder,
-              transferOrder.id.toString(),
-              trx
-            )
-          }
-
-          continue
-        }
-
-        // Unexpected items were not planned; the origin is assumed to have sent them
-        // in Good condition. Deduct totalReceived from GOOD, matching the same
-        // logic as expected items (transit damage doesn't affect the origin bucket).
-        const totalUnexpectedReceived =
-          (item.receivedGood || 0) + (item.receivedSemiDamaged || 0) + (item.receivedDamaged || 0)
-
-        if (totalUnexpectedReceived > 0) {
-          logger.info('Transfer confirm source deduction (unexpected item)', {
-            orderId,
-            transferOrderId: transferOrder.id,
-            fromWarehouseId: transferOrder.fromWarehouseId,
-            variationId: item.variationId,
-            supply: SupplyType.GOOD,
-            deductingQuantity: totalUnexpectedReceived,
-          })
-
-          await this.stocks.updateStock(
-            transferOrder.fromWarehouseId,
-            item.variationId,
-            -totalUnexpectedReceived,
-            SupplyType.GOOD,
-            StockMovementTransaction.TRANSFER,
-            StockMovementReference.TransferOrder,
-            transferOrder.id.toString(),
-            trx
-          )
-        }
-      }
 
       await trx.commit()
       logger.info('Transfer order confirmed successfully')

@@ -16,8 +16,7 @@ export default class extends BaseSchema {
         .enum('status', Object.values(PurchaseRequisitionStatus))
         .notNullable()
         .defaultTo(PurchaseRequisitionStatus.PENDING)
-      table.integer('pallets').unsigned().defaultTo(0)
-
+      table.integer('pallets').unsigned().nullable()
       table.timestamp('created_at')
       table.timestamp('updated_at')
 

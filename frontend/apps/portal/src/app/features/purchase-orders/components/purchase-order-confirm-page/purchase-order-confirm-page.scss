@@ -340,6 +340,18 @@
   flex-wrap: wrap;
 }
 
+::ng-deep .palletsInput {
+  .p-inputnumber {
+    width: 100%;
+    min-width: 250px;
+  }
+  .p-inputtext {
+    width: 100%;
+    min-width: 250px;
+    font-size: 0.875rem;
+  }
+}
+
 @media (max-width: 1024px) {
   .formRow,
   .detailRow {

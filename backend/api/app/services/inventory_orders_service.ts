@@ -7,8 +7,10 @@ import {
   ConfirmInventoryOrderItem,
   InventoryOrderIndexRequest,
   InventoryOrderItemRequest,
+  ConfirmDiscrepancyReport,
 } from '@pentacore/validators'
 import {
+  DiscrepancyReportStatus,
   InventoryOrderStatus,
   InventoryOrderType,
   ReceivingStatus,
@@ -17,17 +19,21 @@ import {
   StockMovementTransaction,
   SupplyType,
   WarehouseScope,
+  FileResourceType,
 } from '@pentacore/models'
 import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
+import File from '#models/file'
 import db from '@adonisjs/lucid/services/db'
 import InventoryOrder from '#models/inventory_order'
-import InventoryOrderItem from '#models/inventory_order_item'
+import DiscrepancyReport from '#models/discrepancy_report'
+import DiscrepancyReportItem from '#models/discrepancy_report_item'
 import { BatchSource } from '#services/warehouse_stock_batch_service'
 import AuditService from '#services/audit_service'
 import { NotificationsService } from '#services/notifications_service'
 import { RefundRequestsService } from '#services/refund_requests_service'
+import { DiscrepancyReportsService } from '#services/discrepancy_reports_service'
 import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
@@ -37,7 +43,8 @@ export default class InventoryOrdersService {
     protected fulfillment: FulfillmentService,
     protected audit: AuditService,
     protected notifications: NotificationsService,
-    protected refundRequests: RefundRequestsService
+    protected refundRequests: RefundRequestsService,
+    protected discrepancyReports: DiscrepancyReportsService
   ) {}
   async inventoryOrdersIndex(request: InventoryOrderIndexRequest, user: User) {
     logger.info('Fetching inventory orders with filters:', { ...request, userId: user.id })
@@ -65,10 +72,11 @@ export default class InventoryOrdersService {
         `
         CASE status
           WHEN 'pending' THEN 1
-          WHEN 'shipped' THEN 2
-          WHEN 'completed' THEN 3
-          WHEN 'cancelled' THEN 4
-          ELSE 5
+          WHEN 'received' THEN 2
+          WHEN 'shipped' THEN 3
+          WHEN 'completed' THEN 4
+          WHEN 'cancelled' THEN 5
+          ELSE 6
         END ASC
       `
       )
@@ -300,10 +308,12 @@ export default class InventoryOrdersService {
     referenceId: string,
     staff?: string[],
     note?: string,
+    receivedPallets?: number | null,
     warehouseId?: string,
     transaction?: TransactionClientContract,
     actor?: User,
-    ctx?: HttpContext
+    ctx?: HttpContext,
+    discrepancies?: ConfirmDiscrepancyReport[]
   ) {
     const startedAt = Date.now()
     const ownsTransaction = !transaction
@@ -312,6 +322,7 @@ export default class InventoryOrdersService {
       inventoryOrderId,
       userId,
       itemCount: items.length,
+      receivedPallets,
       transactionType,
       referenceType,
       referenceId,
@@ -383,50 +394,25 @@ export default class InventoryOrdersService {
       if (warehouseId) {
         order.useTransaction(trx).warehouseId = warehouseId
       }
-      order.useTransaction(trx).verifiedBy = userId
-      order.useTransaction(trx).completedAt = DateTime.now()
+      if (receivedPallets !== undefined) {
+        order.useTransaction(trx).receivedPallets = receivedPallets
+      }
 
-      const stockUpdates: Array<{
-        variationId: number
-        quantity: number
-        supply: SupplyType
-      }> = []
+      // Map expected items for quick lookup
+      const expectedItemsById = new Map(order.items.map((item) => [item.id, item] as const))
 
       for (const item of expectedItems) {
-        const orderItem = await InventoryOrderItem.findOrFail(item.itemId, { client: trx })
-
-        if (orderItem.inventoryOrderId !== inventoryOrderId) {
+        const orderItem = expectedItemsById.get(item.itemId)
+        if (!orderItem) {
           throw new Exception(`Item ${item.itemId} does not belong to this order`, { status: 400 })
         }
 
         orderItem.useTransaction(trx).merge({
           received: item.receivedGood || 0,
-          receivedDamaged: item.receivedDamaged || 0,
-          receivedSemiDamaged: item.receivedSemiDamaged || 0,
+          receivedDamaged: 0,
+          receivedSemiDamaged: 0,
         })
         await orderItem.save()
-
-        if (item.receivedGood) {
-          stockUpdates.push({
-            variationId: orderItem.variationId,
-            quantity: item.receivedGood,
-            supply: SupplyType.GOOD,
-          })
-        }
-        if (item.receivedSemiDamaged) {
-          stockUpdates.push({
-            variationId: orderItem.variationId,
-            quantity: item.receivedSemiDamaged,
-            supply: SupplyType.SEMI_DAMAGED,
-          })
-        }
-        if (item.receivedDamaged) {
-          stockUpdates.push({
-            variationId: orderItem.variationId,
-            quantity: item.receivedDamaged,
-            supply: SupplyType.DAMAGED,
-          })
-        }
       }
 
       if (unexpectedItems.length > 0) {
@@ -435,117 +421,104 @@ export default class InventoryOrdersService {
           expectedAmount: 0,
           supply: SupplyType.GOOD,
           received: item.receivedGood || 0,
-          receivedDamaged: item.receivedDamaged || 0,
-          receivedSemiDamaged: item.receivedSemiDamaged || 0,
+          receivedDamaged: 0,
+          receivedSemiDamaged: 0,
         }))
         await order.useTransaction(trx).related('items').createMany(unexpectedItemsData)
+      }
 
-        logger.info('Inventory order confirm persisted unexpected items', {
-          inventoryOrderId,
-          unexpectedItemCount: unexpectedItemsData.length,
-        })
+      // Create discrepancy reports (if any) with PENDING_RECEIPT status
+      if (discrepancies && discrepancies.length > 0) {
+        for (const d of discrepancies) {
+          const report = await DiscrepancyReport.create(
+            {
+              inventoryOrderId: order.id,
+              pallet: d.pallet ?? null,
+              reason: d.reason,
+              warehouseId: order.warehouseId,
+              description:
+                d.description || `Drafted discrepancy report for ${order.name || order.id}.`,
+              status: DiscrepancyReportStatus.PENDING_RECEIPT,
+              createdBy: userId,
+              warehouseSupervisor: d.warehouseSupervisorId,
+            },
+            { client: trx }
+          )
 
-        for (const item of unexpectedItems) {
-          if (item.receivedGood) {
-            stockUpdates.push({
-              variationId: item.variationId,
-              quantity: item.receivedGood,
-              supply: SupplyType.GOOD,
-            })
+          for (const dItem of d.items) {
+            await DiscrepancyReportItem.create(
+              {
+                discrepancyReportId: report.id,
+                variationId: dItem.variationId,
+                status: 1,
+                semiDamaged: dItem.semiDamaged ?? 0,
+                damaged: dItem.damaged ?? 0,
+                sourceSupply: dItem.sourceSupply || 'good',
+              },
+              { client: trx }
+            )
           }
-          if (item.receivedSemiDamaged) {
-            stockUpdates.push({
-              variationId: item.variationId,
-              quantity: item.receivedSemiDamaged,
-              supply: SupplyType.SEMI_DAMAGED,
-            })
-          }
-          if (item.receivedDamaged) {
-            stockUpdates.push({
-              variationId: item.variationId,
-              quantity: item.receivedDamaged,
-              supply: SupplyType.DAMAGED,
-            })
+
+          if (d.attachmentIds && d.attachmentIds.length > 0) {
+            if (d.attachmentIds.length > 8) {
+              throw new Error('Maximum of 8 attachments allowed')
+            }
+            for (const fileId of d.attachmentIds) {
+              const file = await File.findOrFail(fileId)
+              file.useTransaction(trx).merge({
+                resourceId: report.id,
+                resourceType: FileResourceType.DISCREPANCY_REPORT,
+              })
+              await file.save()
+            }
           }
         }
       }
 
-      logger.info('Inventory order confirm prepared stock updates', {
-        inventoryOrderId,
-        stockUpdateCount: stockUpdates.length,
-      })
-
-      for (const update of stockUpdates) {
-        logger.info('Inventory order confirm executing stock update', {
-          inventoryOrderId,
-          warehouseId: order.warehouseId,
-          variationId: update.variationId,
-          quantity: update.quantity,
-          supply: update.supply,
-          transactionType,
-          referenceType,
-          referenceId,
-          source,
-        })
-        await this.stocks.updateStock(
-          order.warehouseId,
-          update.variationId,
-          update.quantity,
-          update.supply,
-          transactionType,
-          referenceType,
-          referenceId,
-          trx,
-          source
-        )
-      }
-
-      logger.info('Inventory order confirm stock updates applied', {
-        inventoryOrderId,
-        stockUpdateCount: stockUpdates.length,
-      })
-
-      // Trigger FIFO allocation for each variation that received "good" stock
-      if (order.warehouseId) {
-        const goodVariationIds = new Set(
-          stockUpdates
-            .filter((u) => u.supply === SupplyType.GOOD && u.quantity > 0)
-            .map((u) => u.variationId)
-        )
-        for (const variationId of goodVariationIds) {
-          logger.info('Inventory order confirm triggering FIFO allocation', {
-            inventoryOrderId,
-            warehouseId: order.warehouseId,
-            variationId,
-          })
-          await this.fulfillment.processAllocations(order.warehouseId, variationId, trx)
+      // Normalize items to compute correct status (separating discrepancy quantities)
+      const normalizedItemsForStatus = items.map((item) => {
+        let itemVarId: number
+        if (item.receivingType === ReceivingType.EXPECTED) {
+          itemVarId = expectedItemsById.get(item.itemId)?.variationId || 0
+        } else {
+          itemVarId = item.variationId
         }
-        logger.info('Inventory order confirm FIFO allocation triggered', {
-          inventoryOrderId,
-          variationIds: [...goodVariationIds],
-        })
-      }
 
-      // ── Calculate Receiving Status ──────────────────────────────
-      const receivingStatus = this.calculateReceivingStatus(order, items)
+        let damaged = 0
+        let semiDamaged = 0
+        if (discrepancies) {
+          for (const d of discrepancies) {
+            for (const di of d.items) {
+              if (di.variationId === itemVarId) {
+                damaged += di.damaged || 0
+                if (di.sourceSupply === 'good') {
+                  semiDamaged += di.semiDamaged || 0
+                }
+              }
+            }
+          }
+        }
+
+        const totalReceived = item.receivedGood || 0
+        const calcGood = Math.max(0, totalReceived - (damaged + semiDamaged))
+
+        return {
+          ...item,
+          receivedGood: calcGood,
+          receivedDamaged: damaged || null,
+          receivedSemiDamaged: semiDamaged || null,
+        } as ConfirmInventoryOrderItem
+      })
+
+      const receivingStatus = this.calculateReceivingStatus(order, normalizedItemsForStatus)
       logger.info('Inventory order confirm calculated receiving status', {
         inventoryOrderId,
         receivingStatus,
       })
 
       order.useTransaction(trx).receivingStatus = receivingStatus
-      order.useTransaction(trx).status = InventoryOrderStatus.COMPLETED
+      order.useTransaction(trx).status = InventoryOrderStatus.RECEIVED
       await order.save()
-
-      if (order.type === InventoryOrderType.RETURN) {
-        await this.refundRequests.confirmRefundReturn(
-          order.id,
-          expectedItems,
-          userId,
-          order.warehouseId!,
-          trx
-        )
-      }
 
       if (ownsTransaction) {
         logger.info('Inventory order confirm committing owned transaction', { inventoryOrderId })
@@ -626,6 +599,17 @@ export default class InventoryOrdersService {
 
       logger.info(`[getInventoryOrder] transferOrder loaded, loading staff...`)
       await order.load('staff')
+
+      logger.info(`[getInventoryOrder] loading discrepancyReports...`)
+      await order.load('discrepancyReports', (drQuery) => {
+        drQuery.preload('items', (driQuery) => {
+          driQuery.preload('variation', (vQuery) => {
+            vQuery.preload('product')
+          })
+        })
+        drQuery.preload('attachments')
+        drQuery.preload('supervisor')
+      })
 
       logger.info(`[getInventoryOrder] All relations loaded for order ID: ${inventoryOrderId}`)
       return order
@@ -781,17 +765,13 @@ export default class InventoryOrdersService {
         // it overflows that budget or arrives in the wrong bucket.
         switch (originalItem.supply) {
           case SupplyType.GOOD:
-            // A GOOD-supply line should arrive in good condition.
             unexpectedItemDamage = receivedDamaged + receivedSemiDamaged
             break
           case SupplyType.DAMAGED:
-            // Intentionally shipped as damaged — only the excess is unexpected;
-            // semi-damaged is still an unexpected cross-bucket arrival.
             unexpectedItemDamage =
               receivedSemiDamaged + Math.max(0, receivedDamaged - originalItem.expectedAmount)
             break
           case SupplyType.SEMI_DAMAGED:
-            // Mirror of the DAMAGED case for semi-damaged shipments.
             unexpectedItemDamage =
               receivedDamaged + Math.max(0, receivedSemiDamaged - originalItem.expectedAmount)
             break
@@ -846,5 +826,247 @@ export default class InventoryOrdersService {
     })
 
     return status
+  }
+
+  async finalizeInventoryOrder(
+    inventoryOrderId: string,
+    userId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    const startedAt = Date.now()
+    logger.info('Inventory order finalize requested', { inventoryOrderId, userId })
+
+    const trx = await db.transaction()
+
+    try {
+      const order = await InventoryOrder.findOrFail(inventoryOrderId, { client: trx })
+      const oldValues = order.toJSON()
+
+      if (order.status !== InventoryOrderStatus.RECEIVED) {
+        throw new Exception('Only received orders can be finalized.', { status: 400 })
+      }
+
+      if (order.type === InventoryOrderType.PURCHASE) {
+        await order.load('purchaseOrder')
+      } else if (order.type === InventoryOrderType.TRANSFER) {
+        await order.load('transferOrder')
+      } else if (order.type === InventoryOrderType.RETURN) {
+        await order.load('refundRequest')
+      }
+      await order.load('items')
+
+      const source: BatchSource =
+        order.type === InventoryOrderType.PURCHASE
+          ? { supplierId: null }
+          : order.type === InventoryOrderType.TRANSFER
+            ? { sourceWarehouseId: order.transferOrder.fromWarehouseId }
+            : { supplierId: null }
+
+      // Get linked PENDING_RECEIPT discrepancy reports
+      const linkedDiscrepancies = await DiscrepancyReport.query({ client: trx })
+        .where('inventory_order_id', order.id)
+        .where('status', DiscrepancyReportStatus.PENDING_RECEIPT)
+        .preload('items')
+
+      // Calculate totals and apply stock updates
+      const stockUpdates: Array<{
+        variationId: number
+        quantity: number
+        supply: SupplyType
+      }> = []
+
+      // Track mapped items for return refund confirm
+      const mappedExpectedItemsForReturn: Array<{
+        itemId: number
+        receivedGood: number
+        receivedDamaged: number
+        receivedSemiDamaged: number
+      }> = []
+
+      for (const item of order.items) {
+        const variationId = item.variationId
+
+        // Sum up discrepancy items for this variation
+        let damagedQty = 0
+        let semiDamagedQty = 0
+
+        for (const dr of linkedDiscrepancies) {
+          for (const di of dr.items) {
+            if (di.variationId === variationId) {
+              damagedQty += di.damaged || 0
+              if (di.sourceSupply === 'good') {
+                semiDamagedQty += di.semiDamaged || 0
+              }
+            }
+          }
+        }
+
+        const totalReceived = item.received || 0
+        const goodQty = Math.max(0, totalReceived - (damagedQty + semiDamagedQty))
+
+        if (goodQty > 0) {
+          stockUpdates.push({ variationId, quantity: goodQty, supply: SupplyType.GOOD })
+        }
+        if (semiDamagedQty > 0) {
+          stockUpdates.push({
+            variationId,
+            quantity: semiDamagedQty,
+            supply: SupplyType.SEMI_DAMAGED,
+          })
+        }
+        if (damagedQty > 0) {
+          stockUpdates.push({ variationId, quantity: damagedQty, supply: SupplyType.DAMAGED })
+        }
+
+        // Keep track of counts for return order confirmation
+        mappedExpectedItemsForReturn.push({
+          itemId: item.id,
+          receivedGood: goodQty,
+          receivedDamaged: damagedQty,
+          receivedSemiDamaged: semiDamagedQty,
+        })
+      }
+
+      // 1. Target warehouse stock increases
+      const trxType =
+        order.type === InventoryOrderType.PURCHASE
+          ? StockMovementTransaction.PURCHASE
+          : order.type === InventoryOrderType.TRANSFER
+            ? StockMovementTransaction.TRANSFER
+            : StockMovementTransaction.RETURN
+
+      const refType =
+        order.type === InventoryOrderType.PURCHASE
+          ? StockMovementReference.PurchaseOrder
+          : order.type === InventoryOrderType.TRANSFER
+            ? StockMovementReference.TransferOrder
+            : StockMovementReference.ReturnOrder
+
+      const refId =
+        order.type === InventoryOrderType.PURCHASE
+          ? order.purchaseOrder?.id.toString()
+          : order.type === InventoryOrderType.TRANSFER
+            ? order.transferOrder?.id.toString()
+            : order.refundRequest?.id.toString() || order.id
+
+      for (const update of stockUpdates) {
+        logger.info('Inventory order finalize: target stock update', {
+          inventoryOrderId,
+          warehouseId: order.warehouseId,
+          variationId: update.variationId,
+          quantity: update.quantity,
+          supply: update.supply,
+        })
+        await this.stocks.updateStock(
+          order.warehouseId,
+          update.variationId,
+          update.quantity,
+          update.supply,
+          trxType,
+          refType,
+          refId,
+          trx,
+          source
+        )
+      }
+
+      // 2. Origin warehouse stock decreases (if TRANSFER)
+      if (order.type === InventoryOrderType.TRANSFER && order.transferOrder) {
+        const fromWarehouseId = order.transferOrder.fromWarehouseId
+        for (const item of order.items) {
+          // Unreserve expected amount from origin
+          await this.stocks.unreserveStock(
+            fromWarehouseId,
+            item.variationId,
+            item.expectedAmount,
+            trx
+          )
+
+          // Deduct total received amount from origin
+          const totalReceived = item.received || 0
+          if (totalReceived > 0) {
+            await this.stocks.updateStock(
+              fromWarehouseId,
+              item.variationId,
+              -totalReceived,
+              item.supply,
+              StockMovementTransaction.TRANSFER,
+              StockMovementReference.TransferOrder,
+              order.transferOrder.id.toString(),
+              trx
+            )
+          }
+        }
+      }
+
+      // 3. Process return order refund requests
+      if (order.type === InventoryOrderType.RETURN) {
+        await this.refundRequests.confirmRefundReturn(
+          order.id,
+          mappedExpectedItemsForReturn,
+          userId,
+          order.warehouseId!,
+          trx
+        )
+      }
+
+      // 4. Trigger FIFO allocations for received good stock
+      if (order.warehouseId) {
+        const goodVariationIds = new Set(
+          stockUpdates
+            .filter((u) => u.supply === SupplyType.GOOD && u.quantity > 0)
+            .map((u) => u.variationId)
+        )
+        for (const variationId of goodVariationIds) {
+          await this.fulfillment.processAllocations(order.warehouseId, variationId, trx)
+        }
+      }
+
+      // 5. Approve all linked PENDING_RECEIPT discrepancy reports
+      for (const report of linkedDiscrepancies) {
+        // Temp change status so approveDiscrepancyReport allows it
+        report.useTransaction(trx).status = DiscrepancyReportStatus.PENDING
+        await report.save()
+
+        await this.discrepancyReports.approveDiscrepancyReport(
+          report.id,
+          userId,
+          `Approved inventory order confirmation for ${order.name || order.id}.`,
+          actor,
+          ctx,
+          trx
+        )
+      }
+
+      // Update parent order details
+      order.useTransaction(trx).verifiedBy = userId
+      order.useTransaction(trx).completedAt = DateTime.now()
+      order.useTransaction(trx).status = InventoryOrderStatus.COMPLETED
+      await order.save()
+
+      await trx.commit()
+      logger.info('Inventory order finalized successfully', {
+        inventoryOrderId,
+        durationMs: Date.now() - startedAt,
+      })
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'inventory_order.finalized',
+          auditableType: 'InventoryOrder',
+          auditableId: order.id,
+          oldValues,
+          newValues: order.toJSON(),
+          ctx,
+        })
+      }
+
+      return order
+    } catch (error) {
+      await trx.rollback()
+      logger.error('Inventory order finalize failed', { inventoryOrderId, error })
+      throw error
+    }
   }
 }

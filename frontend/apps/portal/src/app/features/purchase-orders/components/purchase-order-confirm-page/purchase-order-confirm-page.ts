@@ -89,6 +89,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
 
   proformaInvoiceNumber = '';
   expectedArrivalDate: Date | null = null;
+  expectedPallets: number | null = null;
   selectedWarehouseId: string | null = null;
   warehouseOptions: { label: string; value: string }[] = [];
   items: ConfirmItem[] = [];
@@ -142,6 +143,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
         next: requisition => {
           this.requisition = requisition;
           this.selectedWarehouseId = requisition.warehouseId;
+          this.expectedPallets = requisition.expectedPallets ?? null;
 
           if (this.requisition.status !== PurchaseRequisitionStatus.PENDING) {
             this.loadError = 'This requisition has already been processed.';
@@ -367,6 +369,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
       warehouseId: this.selectedWarehouseId as string,
       expectedDeliveryDate: this.expectedArrivalDate,
       purchaseRequisitionId: this.requisition.id,
+      expectedPallets: this.expectedPallets,
       items: this.items.map(i => ({
         variationId: i.variationId,
         amount: i.amount,

@@ -6,8 +6,11 @@ import DiscrepancyReport from '#models/discrepancy_report'
 import DiscrepancyReportItem from '#models/discrepancy_report_item'
 import File from '#models/file'
 import User from '#models/user'
+import WarehouseStock from '#models/warehouse_stock'
+import InsufficientStockException from '#exceptions/insufficient_stock_exception'
 import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
+import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   DiscrepancyReportStatus,
   FileResourceType,
@@ -68,13 +71,25 @@ export class DiscrepancyReportsService {
       query.whereIn('status', params.status)
     }
 
+    query
+      .orderByRaw(
+        `
+        CASE status
+          WHEN 'pending' THEN 1
+          WHEN 'pending_receipt' THEN 2
+          WHEN 'approved' THEN 3
+          WHEN 'rejected' THEN 4
+          ELSE 5
+        END ASC
+      `
+      )
+      .orderBy('created_at', 'desc')
+
     const reports = await query
       .preload('warehouse')
       .preload('creator')
-      .preload('supervisor')
       .preload('completer')
-      .orderBy('created_at', 'desc')
-      .paginate(params.page ?? 1, params.pageSize ?? 20)
+      .paginate(params.page ?? 1, params.pageSize ?? 10)
 
     logger.info('Discrepancy reports fetched', { count: reports.length })
     return reports
@@ -131,6 +146,7 @@ export class DiscrepancyReportsService {
             status: item.status ?? 1,
             semiDamaged: item.semiDamaged,
             damaged: item.damaged,
+            sourceSupply: item.sourceSupply ?? 'good',
           },
           { client: trx }
         )
@@ -183,7 +199,10 @@ export class DiscrepancyReportsService {
     const report = await DiscrepancyReport.findOrFail(id)
     const oldValues = report.toJSON()
 
-    if (report.status !== DiscrepancyReportStatus.PENDING) {
+    if (
+      report.status !== DiscrepancyReportStatus.PENDING &&
+      report.status !== DiscrepancyReportStatus.PENDING_RECEIPT
+    ) {
       throw new Error('Only pending discrepancy reports can be updated')
     }
 
@@ -217,6 +236,7 @@ export class DiscrepancyReportsService {
               status: item.status ?? 1,
               semiDamaged: item.semiDamaged,
               damaged: item.damaged,
+              sourceSupply: item.sourceSupply ?? 'good',
             },
             { client: trx }
           )
@@ -320,18 +340,29 @@ export class DiscrepancyReportsService {
     reviewerId: string,
     remarks: string | undefined,
     actor?: User,
-    ctx?: HttpContext
+    ctx?: HttpContext,
+    transaction?: TransactionClientContract
   ) {
     logger.info('Approving discrepancy report', { id, reviewerId })
 
     const report = await DiscrepancyReport.findOrFail(id)
     const oldValues = report.toJSON()
 
-    if (report.status !== DiscrepancyReportStatus.PENDING) {
+    if (report.status === DiscrepancyReportStatus.PENDING_RECEIPT && !transaction) {
+      throw new Error(
+        'Discrepancy reports linked to an inventory order confirmation must be approved through the receiving finalization process.'
+      )
+    }
+
+    if (
+      report.status !== DiscrepancyReportStatus.PENDING &&
+      report.status !== DiscrepancyReportStatus.PENDING_RECEIPT
+    ) {
       throw new Error('Only pending discrepancy reports can be approved')
     }
 
-    const trx = await db.transaction()
+    const ownsTransaction = !transaction
+    const trx = transaction || (await db.transaction())
 
     try {
       const items = await DiscrepancyReportItem.query({ client: trx }).where(
@@ -340,37 +371,40 @@ export class DiscrepancyReportsService {
       )
 
       for (const item of items) {
-        const totalDamaged = item.semiDamaged + item.damaged
-        if (totalDamaged <= 0) continue
+        if (item.sourceSupply === 'semi_damaged') {
+          if (item.damaged <= 0) continue
 
-        // Deduct from GOOD stock
-        await this.stocks.updateStock(
-          report.warehouseId,
-          item.variationId,
-          -totalDamaged,
-          SupplyType.GOOD,
-          StockMovementTransaction.ADJUSTMENT,
-          StockMovementReference.DiscrepancyReport,
-          report.id,
-          trx
-        )
+          const stock = await WarehouseStock.query({ client: trx })
+            .where('warehouse_id', report.warehouseId)
+            .where('variation_id', item.variationId)
+            .preload('variation')
+            .preload('warehouse')
+            .first()
 
-        // Credit SEMI_DAMAGED stock
-        if (item.semiDamaged > 0) {
+          const semiDamagedStock = stock?.semiDamaged ?? 0
+          if (semiDamagedStock < item.damaged) {
+            throw new InsufficientStockException(
+              stock?.warehouse?.name || 'Warehouse',
+              stock?.variation?.name || `Item #${item.variationId}`,
+              SupplyType.SEMI_DAMAGED,
+              semiDamagedStock,
+              item.damaged
+            )
+          }
+
+          // Deduct from SEMI_DAMAGED stock
           await this.stocks.updateStock(
             report.warehouseId,
             item.variationId,
-            item.semiDamaged,
+            -item.damaged,
             SupplyType.SEMI_DAMAGED,
             StockMovementTransaction.ADJUSTMENT,
             StockMovementReference.DiscrepancyReport,
             report.id,
             trx
           )
-        }
 
-        // Credit DAMAGED stock
-        if (item.damaged > 0) {
+          // Credit DAMAGED stock
           await this.stocks.updateStock(
             report.warehouseId,
             item.variationId,
@@ -381,6 +415,50 @@ export class DiscrepancyReportsService {
             report.id,
             trx
           )
+        } else {
+          // GOOD stock source
+          const totalDamaged = item.semiDamaged + item.damaged
+          if (totalDamaged <= 0) continue
+
+          // Deduct from GOOD stock
+          await this.stocks.updateStock(
+            report.warehouseId,
+            item.variationId,
+            -totalDamaged,
+            SupplyType.GOOD,
+            StockMovementTransaction.ADJUSTMENT,
+            StockMovementReference.DiscrepancyReport,
+            report.id,
+            trx
+          )
+
+          // Credit SEMI_DAMAGED stock
+          if (item.semiDamaged > 0) {
+            await this.stocks.updateStock(
+              report.warehouseId,
+              item.variationId,
+              item.semiDamaged,
+              SupplyType.SEMI_DAMAGED,
+              StockMovementTransaction.ADJUSTMENT,
+              StockMovementReference.DiscrepancyReport,
+              report.id,
+              trx
+            )
+          }
+
+          // Credit DAMAGED stock
+          if (item.damaged > 0) {
+            await this.stocks.updateStock(
+              report.warehouseId,
+              item.variationId,
+              item.damaged,
+              SupplyType.DAMAGED,
+              StockMovementTransaction.ADJUSTMENT,
+              StockMovementReference.DiscrepancyReport,
+              report.id,
+              trx
+            )
+          }
         }
       }
 
@@ -391,7 +469,9 @@ export class DiscrepancyReportsService {
       })
       await report.save()
 
-      await trx.commit()
+      if (ownsTransaction) {
+        await trx.commit()
+      }
 
       if (actor) {
         await this.audit.log(actor, {
@@ -407,7 +487,9 @@ export class DiscrepancyReportsService {
       logger.info('Discrepancy report approved', { reportId: report.id })
       return await this.getDiscrepancyReport(report.id)
     } catch (error) {
-      await trx.rollback()
+      if (ownsTransaction) {
+        await trx.rollback()
+      }
       logger.error('Failed to approve discrepancy report', { id, error })
       throw error
     }
@@ -424,6 +506,12 @@ export class DiscrepancyReportsService {
 
     const report = await DiscrepancyReport.findOrFail(id)
     const oldValues = report.toJSON()
+
+    if (report.status === DiscrepancyReportStatus.PENDING_RECEIPT) {
+      throw new Error(
+        'Discrepancy reports linked to an inventory order confirmation must be rejected through the receiving finalization process.'
+      )
+    }
 
     if (report.status !== DiscrepancyReportStatus.PENDING) {
       throw new Error('Only pending discrepancy reports can be rejected')

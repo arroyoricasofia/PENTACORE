@@ -735,6 +735,7 @@ export class DiscrepancyReportItemSchema extends BaseModel {
     'discrepancyReportId',
     'variationId',
     'status',
+    'sourceSupply',
     'semiDamaged',
     'damaged',
     'createdAt',
@@ -749,6 +750,8 @@ export class DiscrepancyReportItemSchema extends BaseModel {
   declare variationId: number
   @column()
   declare status: number
+  @column()
+  declare sourceSupply: string
   @column()
   declare semiDamaged: number
   @column()
@@ -1041,10 +1044,11 @@ export class InventoryOrderSchema extends BaseModel {
     'type',
     'status',
     'expectedDeliveryDate',
-    'pallets',
     'completedAt',
     'warehouseId',
     'note',
+    'expectedPallets',
+    'receivedPallets',
     'createdBy',
     'verifiedBy',
     'receivingStatus',
@@ -1062,14 +1066,16 @@ export class InventoryOrderSchema extends BaseModel {
   declare status: string | null
   @column.date()
   declare expectedDeliveryDate: DateTime | null
-  @column()
-  declare pallets: number | null
   @column.dateTime()
   declare completedAt: DateTime | null
   @column()
   declare warehouseId: string | null
   @column()
   declare note: string | null
+  @column()
+  declare expectedPallets: number | null
+  @column()
+  declare receivedPallets: number | null
   @column()
   declare createdBy: string
   @column()

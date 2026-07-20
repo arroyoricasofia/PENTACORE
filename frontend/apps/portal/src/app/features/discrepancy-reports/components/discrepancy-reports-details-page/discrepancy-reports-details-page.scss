@@ -526,3 +526,119 @@
   align-items: center;
   padding: 4rem;
 }
+
+// ── Edit Mode Styles ────────────────────────────────────────
+::ng-deep .editMetaSelect {
+  width: 100%;
+  .p-select {
+    border-radius: 6px;
+    font-size: 0.85rem;
+    width: 100%;
+    height: 36px;
+  }
+}
+
+.colSource {
+  width: 160px;
+}
+
+.colAction {
+  width: 45px;
+  text-align: center;
+}
+
+.unitBadge {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: #9ca3af;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+::ng-deep .reportsTable {
+  .colQty {
+    width: 130px !important;
+    text-align: center !important;
+    padding-right: 0.5rem !important;
+  }
+}
+
+::ng-deep .qtyInputNumber {
+  width: 100%;
+
+  .p-inputnumber {
+    width: 100%;
+  }
+
+  .p-inputtext {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+.formTextarea {
+  width: 100%;
+  font-size: 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.6rem 0.875rem;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+
+  &:focus {
+    border-color: #3b82f6;
+  }
+}
+
+// ── Pending Receipt Lock Banner ─────────────────────────────
+.pendingReceiptBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
+  border: 1.5px solid #c4b5fd;
+  border-radius: 10px;
+}
+
+.pendingReceiptIcon {
+  font-size: 1.75rem;
+  color: #7c3aed;
+  flex-shrink: 0;
+  line-height: 1;
+  margin-top: 0.1rem;
+}
+
+.pendingReceiptText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pendingReceiptTitle {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #4c1d95;
+}
+
+.pendingReceiptDesc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #5b21b6;
+  max-width: 600px;
+}
+
+// ── Pending Receipt chip + dot ──────────────────────────────
+.chipPendingReceipt {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+
+.dotPurple {
+  background: #7c3aed;
+}

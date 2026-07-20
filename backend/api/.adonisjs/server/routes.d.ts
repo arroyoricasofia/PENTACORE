@@ -164,6 +164,7 @@ export type ScannedRoutes = {
     'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_orders.finalize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.update_items': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
@@ -286,6 +287,8 @@ export type ScannedRoutes = {
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'messages.get_sender_name': { paramsTuple: [ParamValue,ParamValue]; params: {'conversation_id': ParamValue,'message_id': ParamValue} }
+    'messages.typing': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.mark_as_read': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
     'facebook_pages.index': { paramsTuple?: []; params?: {} }
@@ -403,6 +406,7 @@ export type ScannedRoutes = {
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'messages.get_sender_name': { paramsTuple: [ParamValue,ParamValue]; params: {'conversation_id': ParamValue,'message_id': ParamValue} }
     'facebook_pages.index': { paramsTuple?: []; params?: {} }
     'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.index': { paramsTuple?: []; params?: {} }
@@ -514,6 +518,7 @@ export type ScannedRoutes = {
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'messages.get_sender_name': { paramsTuple: [ParamValue,ParamValue]; params: {'conversation_id': ParamValue,'message_id': ParamValue} }
     'facebook_pages.index': { paramsTuple?: []; params?: {} }
     'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.index': { paramsTuple?: []; params?: {} }
@@ -570,6 +575,7 @@ export type ScannedRoutes = {
     'transfer_orders.store': { paramsTuple?: []; params?: {} }
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_orders.finalize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
     'customer_orders.store': { paramsTuple?: []; params?: {} }
     'customer_orders.regenerate_payment_code': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -595,6 +601,7 @@ export type ScannedRoutes = {
     'roles.store': { paramsTuple?: []; params?: {} }
     'conversations.store': { paramsTuple?: []; params?: {} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
+    'messages.typing': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
     'facebook_pages.store': { paramsTuple?: []; params?: {} }
     'sales.forecast': { paramsTuple?: []; params?: {} }

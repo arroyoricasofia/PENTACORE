@@ -83,6 +83,7 @@ export class CreatePurchaseOrderPage implements OnInit {
 
   selectedWarehouse = 'all';
   orderNote = '';
+  expectedPallets: number | null = null;
 
   showSelectFromNeededModal = false;
   showSelectFromInventoryModal = false;
@@ -341,6 +342,7 @@ export class CreatePurchaseOrderPage implements OnInit {
     const payload: PurchaseRequisitionCreateRequest = {
       warehouseId: this.selectedWarehouse === 'all' ? null : this.selectedWarehouse,
       note: this.orderNote || undefined,
+      expectedPallets: this.expectedPallets !== null ? Number(this.expectedPallets) : null,
       items: this.items.map(i => ({
         variationId: i.variationId,
         amount: i.amount,

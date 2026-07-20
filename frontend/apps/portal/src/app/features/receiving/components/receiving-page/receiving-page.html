@@ -160,7 +160,7 @@
         <div class="orderActions">
           @if (
             (order.status === OrderStatus.PENDING || order.status === OrderStatus.SHIPPED) &&
-            authService.hasPermission(PermissionAction.RECEIVING_MANAGE)
+            authService.hasPermission(PermissionAction.RECEIVING_CONFIRM)
           ) {
             <p-button
               label="Review and Confirm"

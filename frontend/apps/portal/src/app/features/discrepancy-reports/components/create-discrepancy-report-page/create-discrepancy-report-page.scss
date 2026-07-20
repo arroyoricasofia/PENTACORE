@@ -95,7 +95,7 @@
   }
 }
 
-:deep(.formSelect) {
+::ng-deep .formSelect {
   .p-select {
     border-radius: 6px;
     font-size: 0.875rem;
@@ -103,7 +103,7 @@
   }
 }
 
-:deep(.formInputNumber) {
+::ng-deep .formInputNumber {
   .p-inputnumber {
     width: 100%;
   }
@@ -161,76 +161,40 @@
   font-family: 'Courier New', monospace;
 }
 
+.colSource {
+  width: 160px;
+}
+
 .colQty {
-  width: 180px;
+  width: 140px;
 }
 
 .colAction {
-  width: 50px;
+  width: 40px;
   text-align: center;
 }
 
-.qtyCell {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.unitBadge {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: #9ca3af;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.unitText {
-  font-size: 0.82rem;
-  color: #6b7280;
-}
+// Qty Input Number overrides — fill the colQty cell
+::ng-deep .qtyInputNumber {
+  width: 100%;
 
-// Qty Input Number overrides
-:deep(.qtyInputNumber) {
   .p-inputnumber {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    overflow: hidden;
-    height: 32px;
-    width: 90px;
-    background: #fff;
+    width: 100%;
   }
 
   .p-inputtext {
-    border: none !important;
+    width: 100%;
     text-align: center;
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: #1e293b;
-    width: 54px !important;
-    padding: 0 !important;
-
-    &:focus {
-      box-shadow: none !important;
-    }
-  }
-
-  .p-inputnumber-button-group {
-    display: flex;
-    flex-direction: column;
-    border-left: 1px solid #e2e8f0;
-    width: 36px;
-    height: 100%;
-  }
-
-  .p-inputnumber-button {
-    background: #f8fafc !important;
-    border: none !important;
-    color: #64748b !important;
-    width: 100% !important;
-    height: 16px !important;
-    padding: 0 !important;
-
-    &:first-child {
-      border-bottom: 1px solid #e2e8f0 !important;
-    }
-
-    .p-icon {
-      font-size: 0.6rem;
-    }
   }
 }
 

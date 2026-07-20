@@ -146,13 +146,12 @@
               <div class="reportInfo">
                 <p class="reportReason">{{ getReasonLabel(report.reason) }}</p>
                 <p class="reportWarehouse">{{ report.warehouse?.name ?? 'N/A' }}</p>
-                <p class="reportCount">{{ getItemCount(report) }}</p>
               </div>
 
-              <!-- Supervisor -->
-              <div class="reportSupervisor">
-                <i class="pi pi-user supervisorIcon"></i>
-                <span>{{ report.supervisor?.name ?? report.supervisor?.firstName ?? 'N/A' }}</span>
+              <!-- Creator -->
+              <div class="reportCreator">
+                <i class="pi pi-user creatorIcon"></i>
+                <span>{{ report.creator?.firstName + ' ' + report.creator?.lastName }}</span>
               </div>
 
               <!-- Date -->

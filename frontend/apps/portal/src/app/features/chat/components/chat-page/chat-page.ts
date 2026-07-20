@@ -46,7 +46,15 @@ interface ReadReceiptPayload {
   readAt: string;
 }
 
-type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload;
+interface TypingPayload {
+  type: 'typing';
+  conversationId: string;
+  userId: string;
+  name: string;
+  isTyping: boolean;
+}
+
+type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload | TypingPayload;
 
 @Component({
   selector: 'app-chat-page',
@@ -95,6 +103,17 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   newMessage = '';
   searchQuery = '';
   selectedFiles: File[] = [];
+
+  // Sender names cache and UI states
+  senderNames: Record<string, string> = {};
+  loadingSenderNames: Record<string, boolean> = {};
+  showSenderNames: Record<string, boolean> = {};
+
+  // Typing indicators state
+  typingUsers: string[] = [];
+  private typingTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
+  private lastTypingSent: number | null = null;
+  private stopTypingTimeout: ReturnType<typeof setTimeout> | null = null;
 
   private transmitSub: Subscription | null = null;
   private globalSub: Subscription | null = null;
@@ -180,6 +199,16 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
     // Optimistic unread reset
     conversation.unreadCount = 0;
+
+    // Clear typing indicators
+    this.typingUsers = [];
+    this.typingTimeouts.forEach(t => clearTimeout(t));
+    this.typingTimeouts.clear();
+    if (this.stopTypingTimeout) {
+      clearTimeout(this.stopTypingTimeout);
+      this.stopTypingTimeout = null;
+    }
+    this.lastTypingSent = null;
 
     this.selectedConversation = conversation;
 
@@ -351,6 +380,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
           this.newMessage = '';
           this.selectedFiles = [];
           this.isSending = false;
+          this.sendStopTyping();
           this.cdr.detectChanges();
         },
         error: err => {
@@ -436,6 +466,11 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private handleTransmitPayload(payload: TransmitPayload): void {
     if ('type' in payload && payload.type === 'read_receipt') {
       this.handleReadReceipt(payload as ReadReceiptPayload);
+      return;
+    }
+
+    if ('type' in payload && payload.type === 'typing') {
+      this.handleTypingEvent(payload as TypingPayload);
       return;
     }
 
@@ -598,5 +633,96 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  toggleSenderName(messageId: string): void {
+    this.showSenderNames[messageId] = !this.showSenderNames[messageId];
+    if (this.showSenderNames[messageId] && !this.senderNames[messageId]) {
+      this.fetchSenderName(messageId);
+    }
+  }
+
+  fetchSenderName(messageId: string): void {
+    if (!this.selectedConversation) return;
+    this.loadingSenderNames[messageId] = true;
+    this.cdr.markForCheck();
+
+    this.chatApi.getSenderName(this.selectedConversation.id, messageId).subscribe({
+      next: name => {
+        this.senderNames[messageId] = name;
+        this.loadingSenderNames[messageId] = false;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        console.error('Error getting sender name:', err);
+        this.loadingSenderNames[messageId] = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  onInputChange(): void {
+    if (!this.selectedConversation) return;
+
+    const now = Date.now();
+    if (!this.lastTypingSent || now - this.lastTypingSent > 2500) {
+      this.lastTypingSent = now;
+      this.chatApi.sendTypingStatus(this.selectedConversation.id, true).subscribe({
+        error: err => console.error('Failed to send typing status', err)
+      });
+    }
+
+    if (this.stopTypingTimeout) {
+      clearTimeout(this.stopTypingTimeout);
+    }
+    this.stopTypingTimeout = setTimeout(() => {
+      this.sendStopTyping();
+    }, 3000);
+  }
+
+  private sendStopTyping(): void {
+    if (!this.selectedConversation) return;
+    this.lastTypingSent = null;
+    if (this.stopTypingTimeout) {
+      clearTimeout(this.stopTypingTimeout);
+      this.stopTypingTimeout = null;
+    }
+    this.chatApi.sendTypingStatus(this.selectedConversation.id, false).subscribe({
+      error: err => console.error('Failed to send typing status', err)
+    });
+  }
+
+  private handleTypingEvent(payload: TypingPayload): void {
+    if (payload.conversationId !== this.selectedConversation?.id) return;
+    if (payload.userId === this.authService.currentUser()?.id) return;
+
+    const existingTimeout = this.typingTimeouts.get(payload.userId);
+    if (existingTimeout) {
+      clearTimeout(existingTimeout);
+      this.typingTimeouts.delete(payload.userId);
+    }
+
+    if (payload.isTyping) {
+      if (!this.typingUsers.includes(payload.name)) {
+        this.typingUsers.push(payload.name);
+      }
+      const timeoutId = setTimeout(() => {
+        this.removeTypingUser(payload.userId, payload.name);
+      }, 5000);
+      this.typingTimeouts.set(payload.userId, timeoutId);
+    } else {
+      this.removeTypingUser(payload.userId, payload.name);
+    }
+    this.cdr.detectChanges();
+  }
+
+  private removeTypingUser(userId: string, name: string): void {
+    this.typingUsers = this.typingUsers.filter(n => n !== name);
+    const timeoutId = this.typingTimeouts.get(userId);
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      this.typingTimeouts.delete(userId);
+    }
+    this.cdr.detectChanges();
   }
 }

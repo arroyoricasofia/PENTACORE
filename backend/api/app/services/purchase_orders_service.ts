@@ -79,6 +79,9 @@ export default class PurchaseOrdersService {
         trx
       )
 
+      order.expectedPallets = request.expectedPallets ?? requisition.pallets
+      await order.useTransaction(trx).save()
+
       logger.info('Linked inventory order created for purchase order', {
         inventoryOrderId: order.id,
         userId,
@@ -323,8 +326,12 @@ export default class PurchaseOrdersService {
         purchaseOrder.id.toString(),
         request.staff,
         request.note,
+        request.receivedPallets,
         undefined,
-        trx
+        trx,
+        undefined,
+        undefined,
+        request.discrepancies
       )
 
       logger.info('Purchase order confirm inventory sync completed', {

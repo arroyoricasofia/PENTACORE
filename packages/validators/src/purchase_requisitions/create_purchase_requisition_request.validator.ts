@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 export const PurchaseRequisitionCreateRequestSchema = z.object({
   warehouseId: z.uuid().nullable().optional(),
+  expectedPallets: z.coerce.number().int().nonnegative().nullable().optional(),
   note: z.string().trim().min(1).optional(),
   items: z.array(InventoryOrderItemRequestSchema).min(1),
 })

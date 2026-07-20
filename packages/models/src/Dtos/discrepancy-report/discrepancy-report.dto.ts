@@ -11,6 +11,7 @@ export interface DiscrepancyReportItem {
     status: number
     semiDamaged: number
     damaged: number
+    sourceSupply: string
     createdAt: string | null
     updatedAt: string | null
     variation?: Variation | null

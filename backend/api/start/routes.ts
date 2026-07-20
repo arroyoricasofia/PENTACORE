@@ -303,6 +303,7 @@ router
       .only(['store', 'update'])
     router.post('transfer-orders/:id/confirm', [controllers.TransferOrders, 'confirm'])
     router.post('return-orders/:id/confirm', [controllers.InventoryOrders, 'confirm'])
+    router.post('receiving/:id/finalize', [controllers.InventoryOrders, 'finalize'])
     router.patch('transfer-orders/:id/items', [controllers.TransferOrders, 'updateItems'])
 
     // Adjustments
@@ -480,6 +481,11 @@ router
     // Messages
     router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
     router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
+    router.get('/conversations/:conversation_id/get-sender/:message_id', [
+      controllers.Messages,
+      'getSenderName',
+    ])
+    router.post('/conversations/:conversation_id/typing', [controllers.Messages, 'typing'])
     router.patch('/conversations/:conversation_id/messages/read', [
       controllers.Messages,
       'markAsRead',
