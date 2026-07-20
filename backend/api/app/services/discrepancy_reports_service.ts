@@ -10,6 +10,7 @@ import WarehouseStock from '#models/warehouse_stock'
 import InsufficientStockException from '#exceptions/insufficient_stock_exception'
 import db from '@adonisjs/lucid/services/db'
 import type { HttpContext } from '@adonisjs/core/http'
+import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   DiscrepancyReportStatus,
   FileResourceType,
@@ -324,18 +325,29 @@ export class DiscrepancyReportsService {
     reviewerId: string,
     remarks: string | undefined,
     actor?: User,
-    ctx?: HttpContext
+    ctx?: HttpContext,
+    transaction?: TransactionClientContract
   ) {
     logger.info('Approving discrepancy report', { id, reviewerId })
 
     const report = await DiscrepancyReport.findOrFail(id)
     const oldValues = report.toJSON()
 
-    if (report.status !== DiscrepancyReportStatus.PENDING) {
+    if (report.status === DiscrepancyReportStatus.PENDING_RECEIPT && !transaction) {
+      throw new Error(
+        'Discrepancy reports linked to an inventory order confirmation must be approved through the receiving finalization process.'
+      )
+    }
+
+    if (
+      report.status !== DiscrepancyReportStatus.PENDING &&
+      report.status !== DiscrepancyReportStatus.PENDING_RECEIPT
+    ) {
       throw new Error('Only pending discrepancy reports can be approved')
     }
 
-    const trx = await db.transaction()
+    const ownsTransaction = !transaction
+    const trx = transaction || (await db.transaction())
 
     try {
       const items = await DiscrepancyReportItem.query({ client: trx }).where(
@@ -442,7 +454,9 @@ export class DiscrepancyReportsService {
       })
       await report.save()
 
-      await trx.commit()
+      if (ownsTransaction) {
+        await trx.commit()
+      }
 
       if (actor) {
         await this.audit.log(actor, {
@@ -458,7 +472,9 @@ export class DiscrepancyReportsService {
       logger.info('Discrepancy report approved', { reportId: report.id })
       return await this.getDiscrepancyReport(report.id)
     } catch (error) {
-      await trx.rollback()
+      if (ownsTransaction) {
+        await trx.rollback()
+      }
       logger.error('Failed to approve discrepancy report', { id, error })
       throw error
     }
@@ -475,6 +491,12 @@ export class DiscrepancyReportsService {
 
     const report = await DiscrepancyReport.findOrFail(id)
     const oldValues = report.toJSON()
+
+    if (report.status === DiscrepancyReportStatus.PENDING_RECEIPT) {
+      throw new Error(
+        'Discrepancy reports linked to an inventory order confirmation must be rejected through the receiving finalization process.'
+      )
+    }
 
     if (report.status !== DiscrepancyReportStatus.PENDING) {
       throw new Error('Only pending discrepancy reports can be rejected')

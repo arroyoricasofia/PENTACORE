@@ -38,9 +38,9 @@
         <div class="infoCard">
           <div class="cardTitle">Instructions</div>
           <p class="infoText">
-            Please verify each item's condition. Enter the quantity of units that are in
-            <strong>Good</strong>, <strong>Damaged</strong>, or
-            <strong>Semi-Damaged</strong> condition.
+            Enter the <strong>total quantity received</strong> for each item. If any items
+            arrived damaged or in poor condition, use the
+            <strong>Discrepancy Reports</strong> section below to record them.
             @if (isTransferOrder) {
               Expected amounts represent the quantity expected for the item's
               <strong>selected supply type</strong>.
@@ -49,7 +49,8 @@
             }
           </p>
           <p class="infoText">
-            If items arrived that were not in the order, use the "Add Item" button below.
+            If items arrived that were not in the order, use the "Add Item Not in Order" button.
+            A higher-level staff member will review and finalize the record.
           </p>
         </div>
       </div>
@@ -76,10 +77,7 @@
               @if (isTransferOrder) {
                 <th class="colSupplyType">Supply Type</th>
               }
-              <th class="colGood">Good</th>
-              <th class="colSemi">Semi Damaged</th>
-              <th class="colDamaged">Damaged</th>
-              <th class="colTotal">Total</th>
+              <th class="colGood">Received Qty</th>
               <th class="colDifference">Difference</th>
               <th class="colActions"></th>
             </tr>
@@ -113,31 +111,6 @@
                     inputStyleClass="qtyInput"
                     (ngModelChange)="onGroupedExpectedValuesChange(grouped)"
                   />
-                </td>
-                <td class="colSemi">
-                  <p-inputnumber
-                    [(ngModel)]="grouped.receivedSemiDamaged"
-                    [showButtons]="true"
-                    [min]="0"
-                    size="small"
-                    inputStyleClass="qtyInput"
-                    (ngModelChange)="onGroupedExpectedValuesChange(grouped)"
-                  />
-                </td>
-                <td class="colDamaged">
-                  <p-inputnumber
-                    [(ngModel)]="grouped.receivedDamaged"
-                    [showButtons]="true"
-                    [min]="0"
-                    size="small"
-                    inputStyleClass="qtyInput"
-                    (ngModelChange)="onGroupedExpectedValuesChange(grouped)"
-                  />
-                </td>
-                <td class="colTotal">
-                  <span class="totalValue"
-                    >{{ getGroupedTotalReceived(grouped) }} {{ grouped.unit }}</span
-                  >
                 </td>
                 <td class="colDifference">
                   <span class="diffValue" [ngClass]="getGroupedDiffClass(grouped)">
@@ -180,29 +153,6 @@
                     (ngModelChange)="recalcTotals()"
                   />
                 </td>
-                <td class="colSemi">
-                  <p-inputnumber
-                    [(ngModel)]="item.semiDamaged"
-                    [showButtons]="true"
-                    [min]="0"
-                    size="small"
-                    inputStyleClass="qtyInput"
-                    (ngModelChange)="recalcTotals()"
-                  />
-                </td>
-                <td class="colDamaged">
-                  <p-inputnumber
-                    [(ngModel)]="item.damaged"
-                    [showButtons]="true"
-                    [min]="0"
-                    size="small"
-                    inputStyleClass="qtyInput"
-                    (ngModelChange)="recalcTotals()"
-                  />
-                </td>
-                <td class="colTotal">
-                  <span class="totalValue">{{ item.totalReceived }} {{ item.unit }}</span>
-                </td>
                 <td class="colDifference">
                   <span class="diffValue" [ngClass]="getDiffClass(item)">
                     {{ getDifference(item) }} {{ item.unit }}
@@ -221,6 +171,199 @@
             }
           </tbody>
         </table>
+      </div>
+
+      <!-- ── Discrepancy Reports Section ─────────────────────────────── -->
+      <div class="section discrepanciesSection">
+        <div class="sectionHeaderRow">
+          <div class="sectionTitle">Discrepancy Reports</div>
+          <div class="sectionActions">
+            <p-button
+              label="Add Discrepancy Report"
+              icon="pi pi-plus"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (onClick)="addDraftDiscrepancy()"
+            />
+          </div>
+        </div>
+
+        @if (draftDiscrepancies.length === 0) {
+          <div class="emptyDiscrepancyCard">
+            <i class="pi pi-check-circle" style="font-size: 2.2rem; color: #10b981;"></i>
+            <p>No discrepancy reports drafted. All received items are assumed to be in good condition unless reported here.</p>
+          </div>
+        } @else {
+          <div class="discrepancyDraftList">
+            @for (d of draftDiscrepancies; track d.id; let idx = $index) {
+              <div class="discrepancyDraftCard">
+                <div class="discrepancyDraftHeader" (click)="d.isCollapsed = !d.isCollapsed">
+                  <div class="draftHeaderLeft">
+                    <i class="pi" [ngClass]="d.isCollapsed ? 'pi-chevron-right' : 'pi-chevron-down'"></i>
+                    <span class="draftReportTitle">Discrepancy Report #{{ idx + 1 }}</span>
+                    @if (d.reason) {
+                      <span class="reasonBadge">{{ getReasonLabel(d.reason) }}</span>
+                    } @else {
+                      <span class="reasonBadgeWarn">Select Reason</span>
+                    }
+                    @if (d.items.length > 0) {
+                      <span class="itemCountBadge">{{ d.items.length }} item(s)</span>
+                    }
+                  </div>
+                  <div class="draftHeaderRight">
+                    <p-button
+                      icon="pi pi-trash"
+                      severity="danger"
+                      [text]="true"
+                      [rounded]="true"
+                      (onClick)="$event.stopPropagation(); removeDraftDiscrepancy(idx)"
+                    />
+                  </div>
+                </div>
+
+                @if (!d.isCollapsed) {
+                  <div class="discrepancyDraftBody">
+                    <div class="discrepancyFields">
+                      <div class="formField">
+                        <label class="fieldLabel">Reason <span class="required">*</span></label>
+                        <p-select
+                          [(ngModel)]="d.reason"
+                          [options]="reasonOptions"
+                          optionLabel="label"
+                          optionValue="value"
+                          placeholder="Select reason"
+                          [style]="{ width: '100%' }"
+                          [appendTo]="'body'"
+                        />
+                      </div>
+                      <div class="formField">
+                        <label class="fieldLabel">Warehouse Supervisor <span class="required">*</span></label>
+                        <p-select
+                          [(ngModel)]="d.warehouseSupervisorId"
+                          [options]="supervisorOptions"
+                          optionLabel="label"
+                          optionValue="value"
+                          placeholder="Select supervisor"
+                          [style]="{ width: '100%' }"
+                          [appendTo]="'body'"
+                        />
+                      </div>
+                      <div class="formField">
+                        <label class="fieldLabel">Pallet Number</label>
+                        <p-inputnumber
+                          [(ngModel)]="d.pallet"
+                          [min]="0"
+                          placeholder="e.g. 3"
+                          styleClass="w-full"
+                        />
+                      </div>
+                      <div class="formField fullWidth">
+                        <label class="fieldLabel">Description / Remarks</label>
+                        <textarea
+                          class="notesInput"
+                          [(ngModel)]="d.description"
+                          placeholder="Describe the issue in detail..."
+                          rows="2"
+                        ></textarea>
+                      </div>
+                    </div>
+
+                    <div class="discrepancyItemsSection">
+                      <div class="discrepancyItemsHeader">
+                        <span class="discrepancyItemsTitle">Affected Items</span>
+                        <p-button
+                          label="Add Item"
+                          icon="pi pi-plus"
+                          severity="secondary"
+                          [outlined]="true"
+                          size="small"
+                          (onClick)="onChooseDiscrepancyItem(idx)"
+                        />
+                      </div>
+
+                      @if (d.items.length === 0) {
+                        <p class="noDiscrepancyItemsText">No items added yet. Click "Add Item" to select affected products.</p>
+                      } @else {
+                        <table class="discrepancyItemsTable">
+                          <thead>
+                            <tr>
+                              <th>Product</th>
+                              <th>Source Stock</th>
+                              <th>Semi-Damaged Qty</th>
+                              <th>Damaged Qty</th>
+                              <th>Total</th>
+                              <th></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (di of d.items; track di.id) {
+                              <tr>
+                                <td>
+                                  <div class="productCell">
+                                    <p class="itemName">{{ di.productName }}</p>
+                                    <p class="itemVariant">{{ di.variant }}</p>
+                                    <p class="itemSku">{{ di.sku }}</p>
+                                  </div>
+                                </td>
+                                <td>
+                                  <p-select
+                                    [(ngModel)]="di.sourceSupply"
+                                    [options]="[{ label: 'Good Stock', value: 'good' }, { label: 'Semi-Damaged Stock', value: 'semi_damaged' }]"
+                                    optionLabel="label"
+                                    optionValue="value"
+                                    [style]="{ width: '150px' }"
+                                    [appendTo]="'body'"
+                                    (ngModelChange)="recalcTotals()"
+                                  />
+                                </td>
+                                <td>
+                                  <p-inputnumber
+                                    [(ngModel)]="di.semiDamaged"
+                                    [showButtons]="true"
+                                    [min]="0"
+                                    [disabled]="di.sourceSupply === 'semi_damaged'"
+                                    size="small"
+                                    inputStyleClass="qtyInput"
+                                    (ngModelChange)="recalcTotals()"
+                                  />
+                                </td>
+                                <td>
+                                  <p-inputnumber
+                                    [(ngModel)]="di.damaged"
+                                    [showButtons]="true"
+                                    [min]="0"
+                                    size="small"
+                                    inputStyleClass="qtyInput"
+                                    (ngModelChange)="recalcTotals()"
+                                  />
+                                </td>
+                                <td>
+                                  <span class="totalValue">
+                                    {{ (di.sourceSupply === 'good' ? di.semiDamaged : 0) + di.damaged }} {{ di.unit }}
+                                  </span>
+                                </td>
+                                <td>
+                                  <p-button
+                                    icon="pi pi-trash"
+                                    severity="danger"
+                                    [text]="true"
+                                    [rounded]="true"
+                                    (onClick)="removeDiscrepancyItem(idx, di.id)"
+                                  />
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
       </div>
 
       <div class="section confirmationSection">
@@ -345,6 +488,11 @@
         [isTransferOrder]="isTransferOrder"
         (itemsSelected)="onVariationsSelected($event)"
       />
+
+      <app-select-item-modal
+        [(visible)]="showDiscrepancyItemsModal"
+        (itemsSelected)="onDiscrepancyItemsSelected($event)"
+      />
     } @else {
       <div
         class="restricted-container"
@@ -380,3 +528,6 @@
     </div>
   }
 </div>
+
+<p-toast />
+<p-confirmDialog />

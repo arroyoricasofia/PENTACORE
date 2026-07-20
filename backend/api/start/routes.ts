@@ -303,6 +303,7 @@ router
       .only(['store', 'update'])
     router.post('transfer-orders/:id/confirm', [controllers.TransferOrders, 'confirm'])
     router.post('return-orders/:id/confirm', [controllers.InventoryOrders, 'confirm'])
+    router.post('receiving/:id/finalize', [controllers.InventoryOrders, 'finalize'])
     router.patch('transfer-orders/:id/items', [controllers.TransferOrders, 'updateItems'])
 
     // Adjustments

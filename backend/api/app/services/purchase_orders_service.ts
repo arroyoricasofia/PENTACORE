@@ -328,7 +328,10 @@ export default class PurchaseOrdersService {
         request.note,
         request.receivedPallets,
         undefined,
-        trx
+        trx,
+        undefined,
+        undefined,
+        request.discrepancies
       )
 
       logger.info('Purchase order confirm inventory sync completed', {

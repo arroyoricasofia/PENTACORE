@@ -593,3 +593,52 @@
     border-color: #3b82f6;
   }
 }
+
+// ── Pending Receipt Lock Banner ─────────────────────────────
+.pendingReceiptBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
+  border: 1.5px solid #c4b5fd;
+  border-radius: 10px;
+}
+
+.pendingReceiptIcon {
+  font-size: 1.75rem;
+  color: #7c3aed;
+  flex-shrink: 0;
+  line-height: 1;
+  margin-top: 0.1rem;
+}
+
+.pendingReceiptText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pendingReceiptTitle {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #4c1d95;
+}
+
+.pendingReceiptDesc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #5b21b6;
+  max-width: 600px;
+}
+
+// ── Pending Receipt chip + dot ──────────────────────────────
+.chipPendingReceipt {
+  background: #ede9fe;
+  color: #4c1d95;
+}
+
+.dotPurple {
+  background: #7c3aed;
+}

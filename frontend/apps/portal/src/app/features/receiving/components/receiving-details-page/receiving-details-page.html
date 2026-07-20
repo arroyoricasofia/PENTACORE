@@ -301,6 +301,31 @@
         </table>
       </div>
 
+      @if (canFinalizeOrder) {
+        <div class="section finalizePanel">
+          <div class="finalizePanelHeader">
+            <div class="finalizePanelIcon">
+              <i class="pi pi-check-circle"></i>
+            </div>
+            <div class="finalizePanelText">
+              <p class="finalizePanelTitle">Ready for Finalization</p>
+              <p class="finalizePanelDesc">
+                The receiver has confirmed this shipment. Review the received quantities and any
+                attached discrepancy reports below, then finalize the order to apply all stock
+                changes to inventory.
+              </p>
+            </div>
+          </div>
+          <p-button
+            label="Finalize Order"
+            icon="pi pi-check-circle"
+            severity="success"
+            [loading]="isFinalizing"
+            (onClick)="onFinalize()"
+          />
+        </div>
+      }
+
       <div class="formFooter">
         <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
 
@@ -347,6 +372,16 @@
             severity="primary"
             (onClick)="navigateToConfirm()"
             class="confirmBtn"
+          />
+        }
+
+        @if (canFinalizeOrder) {
+          <p-button
+            label="Finalize Order"
+            icon="pi pi-check-circle"
+            severity="success"
+            [loading]="isFinalizing"
+            (onClick)="onFinalize()"
           />
         }
       </div>
@@ -403,3 +438,4 @@
 }
 
 <p-toast />
+<p-confirmDialog />

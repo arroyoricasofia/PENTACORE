@@ -119,6 +119,10 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
     return this.report()?.status === DiscrepancyReportStatus.PENDING;
   }
 
+  get isPendingReceipt(): boolean {
+    return this.report()?.status === DiscrepancyReportStatus.PENDING_RECEIPT;
+  }
+
   get items(): DiscrepancyReportItem[] {
     return this.report()?.items ?? [];
   }
@@ -470,6 +474,8 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
     switch (status) {
       case DiscrepancyReportStatus.PENDING:
         return 'chipPending';
+      case DiscrepancyReportStatus.PENDING_RECEIPT:
+        return 'chipPendingReceipt';
       case DiscrepancyReportStatus.APPROVED:
         return 'chipApproved';
       case DiscrepancyReportStatus.REJECTED:
@@ -484,6 +490,8 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
     switch (status) {
       case DiscrepancyReportStatus.PENDING:
         return 'For Review';
+      case DiscrepancyReportStatus.PENDING_RECEIPT:
+        return 'Pending Receipt';
       case DiscrepancyReportStatus.APPROVED:
         return 'Approved';
       case DiscrepancyReportStatus.REJECTED:
@@ -498,6 +506,8 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
     switch (status) {
       case DiscrepancyReportStatus.PENDING:
         return 'dotAmber';
+      case DiscrepancyReportStatus.PENDING_RECEIPT:
+        return 'dotPurple';
       case DiscrepancyReportStatus.APPROVED:
         return 'dotGreen';
       case DiscrepancyReportStatus.REJECTED:

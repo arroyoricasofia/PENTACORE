@@ -99,7 +99,7 @@ interface Totals {
     SelectFromInventoryModal,
     ConfirmDialogModule,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './receiving-details-page.html',
   styleUrl: './receiving-details-page.scss',
 })
@@ -125,6 +125,7 @@ export class ReceivingDetailsPage implements OnInit {
   isViewOnly = false;
   isLoading = false;
   isSavingEdits = false;
+  isFinalizing = false;
   loadError: string | null = null;
   editSubmitted = false;
   isCancellingOrder = false;
@@ -166,6 +167,15 @@ export class ReceivingDetailsPage implements OnInit {
       !this.isLoading &&
       !this.isSavingEdits &&
       this.isEditing
+    );
+  }
+
+  get canFinalizeOrder(): boolean {
+    return (
+      !this.isViewOnly &&
+      !this.isEditing &&
+      this.order?.status === InventoryOrderStatus.RECEIVED &&
+      this.authService.hasPermission(PermissionAction.RECEIVING_MANAGE)
     );
   }
 
@@ -376,6 +386,8 @@ export class ReceivingDetailsPage implements OnInit {
         return 'statusPending';
       case InventoryOrderStatus.SHIPPED:
         return 'statusForArrival';
+      case InventoryOrderStatus.RECEIVED:
+        return 'statusReceived';
       case InventoryOrderStatus.COMPLETED:
         return 'statusCompleted';
       case InventoryOrderStatus.CANCELLED:
@@ -391,6 +403,8 @@ export class ReceivingDetailsPage implements OnInit {
         return 'Pending';
       case InventoryOrderStatus.SHIPPED:
         return 'For Arrival';
+      case InventoryOrderStatus.RECEIVED:
+        return 'Received (Pending Finalization)';
       case InventoryOrderStatus.COMPLETED:
         return 'Completed';
       case InventoryOrderStatus.CANCELLED:
@@ -764,4 +778,43 @@ export class ReceivingDetailsPage implements OnInit {
       },
     });
   }
+
+  onFinalize(): void {
+    if (!this.order || !this.orderId) return;
+
+    this.confirmationService.confirm({
+      header: 'Finalize Inventory Order',
+      message:
+        'This will apply all received stock and approve attached discrepancy reports. This action cannot be undone. Proceed?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, Finalize',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.isFinalizing = true;
+        this.inventoryOrderApi
+          .finalize(this.orderId!)
+          .pipe(finalize(() => (this.isFinalizing = false)))
+          .subscribe({
+            next: () => {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Finalized',
+                detail: 'The inventory order has been finalized and stock has been updated.',
+              });
+              if (this.orderId) this.loadOrder(this.orderId);
+            },
+            error: err => {
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: err?.error?.message || 'Failed to finalize the order.',
+              });
+            },
+          });
+      },
+    });
+  }
 }
+

@@ -1,5 +1,6 @@
-﻿import { z } from 'zod';
-import {ReceivingType} from "@pentacore/models";
+import { z } from 'zod';
+import { ReceivingType, DiscrepancyReportReason } from "@pentacore/models";
+import { DiscrepancyReportItemRequestSchema } from "../discrepancy_report/discrepancy_report_item.validator.js";
 
 const nullableNumberOrZero = () =>
     z.coerce.number().transform(val => val === 0 ? null : val).nullable()
@@ -29,3 +30,13 @@ export interface NormalizedConfirmItem {
     receivedDamaged: number| null;
     receivedSemiDamaged: number| null;
 }
+
+export const ConfirmDiscrepancyReportSchema = z.object({
+    pallet: z.coerce.number().int().nonnegative().nullable().optional(),
+    reason: z.nativeEnum(DiscrepancyReportReason),
+    description: z.string().max(2000).nullable().optional(),
+    warehouseSupervisorId: z.string().uuid(),
+    items: z.array(DiscrepancyReportItemRequestSchema).min(1),
+});
+
+export type ConfirmDiscrepancyReport = z.infer<typeof ConfirmDiscrepancyReportSchema>;

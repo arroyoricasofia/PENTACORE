@@ -164,6 +164,7 @@ export type ScannedRoutes = {
     'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_orders.finalize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.update_items': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.index': { paramsTuple?: []; params?: {} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
@@ -570,6 +571,7 @@ export type ScannedRoutes = {
     'transfer_orders.store': { paramsTuple?: []; params?: {} }
     'transfer_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_orders.finalize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
     'customer_orders.store': { paramsTuple?: []; params?: {} }
     'customer_orders.regenerate_payment_code': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

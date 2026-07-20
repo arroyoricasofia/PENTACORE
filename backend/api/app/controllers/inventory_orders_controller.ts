@@ -123,13 +123,51 @@ export default class InventoryOrdersController {
         inventoryOrder.refundRequest ? inventoryOrder.refundRequest.id.toString() : validateId.data,
         validateRequest.data.staff,
         validateRequest.data.note,
-        validateRequest.data.warehouseId
+        validateRequest.data.receivedPallets,
+        validateRequest.data.warehouseId,
+        undefined,
+        auth.user!,
+        undefined,
+        validateRequest.data.discrepancies
       )
       logger.trace('Return order confirmed successfully')
       return response.ok({ message: 'Return order confirmed successfully' })
     } catch (error) {
       logger.error('Error confirming return order', error)
       return response.internalServerError({ message: 'Failed to confirm return order' })
+    }
+  }
+
+  async finalize({ logger, params, auth, response, bouncer }: HttpContext) {
+    logger.trace('Finalizing inventory order', { id: params.id })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid inventory order ID provided for finalization', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const inventoryOrder = await InventoryOrder.findOrFail(validateId.data)
+
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', inventoryOrder.warehouseId, PermissionAction.RECEIVING_CONFIRM)
+
+    try {
+      await this.inventoryOrders.finalizeInventoryOrder(
+        validateId.data,
+        auth.user!.id,
+        auth.user!
+      )
+      logger.trace('Inventory order finalized successfully')
+      return response.ok({ message: 'Inventory order finalized successfully' })
+    } catch (error) {
+      logger.error('Error finalizing inventory order', error)
+      const message = error instanceof Error ? error.message : String(error)
+      if (message.startsWith('Insufficient') || message.includes('Only received')) {
+        return response.status(422).send({ message })
+      }
+      return response.internalServerError({ message: 'Failed to finalize inventory order' })
     }
   }
 }

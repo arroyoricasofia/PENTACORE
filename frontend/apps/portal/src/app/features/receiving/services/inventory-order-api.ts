@@ -93,4 +93,8 @@ export class InventoryOrderApiService {
   confirmReturnOrder(inventoryOrderId: string, dto: Record<string, unknown>): Observable<void> {
     return this.http.post<void>(`return-orders/${inventoryOrderId}/confirm`, dto);
   }
+
+  finalize(id: string): Observable<void> {
+    return this.http.post<void>(`receiving/${id}/finalize`, {});
+  }
 }

@@ -58,6 +58,23 @@
   } @else if (errorMessage()) {
     <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
   } @else if (report()) {
+    <!-- PENDING_RECEIPT locked notice -->
+    @if (isPendingReceipt) {
+      <div class="pendingReceiptBanner">
+        <div class="pendingReceiptIcon">
+          <i class="pi pi-lock"></i>
+        </div>
+        <div class="pendingReceiptText">
+          <p class="pendingReceiptTitle">Awaiting Inventory Order Finalization</p>
+          <p class="pendingReceiptDesc">
+            This discrepancy report is linked to a receiving order that has not yet been finalized.
+            It cannot be approved or rejected manually. Once a higher-level staff member finalizes
+            the associated inventory order, this report will be automatically resolved.
+          </p>
+        </div>
+      </div>
+    }
+
     <!-- Status summary banner -->
     <div class="statusBanner sectionCard">
       <div class="metaGrid">
