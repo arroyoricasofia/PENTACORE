@@ -413,6 +413,12 @@ export default class MessagesService {
     logger.info('getting sender name', id)
 
     const message = await Message.findOrFail(id)
+
+    if (message.direction !== MessageDirection.OUTBOUND) {
+      logger.error('only outbound messages are allowed')
+      throw new Error('Only employee messages are allowed')
+    }
+
     return message.sender.firstName + ' ' + message.sender.lastName
   }
 }
