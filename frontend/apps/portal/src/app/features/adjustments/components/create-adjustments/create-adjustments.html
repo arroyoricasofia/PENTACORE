@@ -78,7 +78,7 @@
       <div class="formColFull">
         <div class="fieldGroup">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem;">
-            <label class="fieldLabel" style="margin: 0;">Attachments</label>
+            <p class="fieldLabel" style="margin: 0;">Attachments</p>
             <div>
               <input
                 #fileInput
@@ -140,7 +140,7 @@
                       icon="pi pi-trash"
                       class="p-button-danger p-button-text p-button-rounded p-button-sm"
                       (click)="$event.stopPropagation(); removeAttachment(fIdx)"
-                    ></button>
+                    >remove</button>
                   }
                 </div>
               }

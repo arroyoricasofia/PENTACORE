@@ -103,6 +103,19 @@ export function generateThemeShades(baseHex: string) {
   };
 }
 
+export interface BrandConfig {
+  company_name?: string;
+  portal_logo?: { url: string };
+  store_logo?: { url: string };
+  logo?: { url: string };
+  portal_favicon?: { url: string };
+  store_favicon?: { url: string };
+  favicon?: { url: string };
+  login_banner?: { url: string };
+  store_banners?: { url: string; title?: string; link?: string }[];
+  primary_color?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -123,15 +136,17 @@ export class BrandThemeService {
     try {
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
-        const config = JSON.parse(cached);
+        const config = JSON.parse(cached) as BrandConfig;
         this.applyConfig(config);
       }
-    } catch {}
+    } catch {
+      // Ignore cache load failure on boot
+    }
   }
 
   loadBrandSettings() {
     return this.http
-      .get<Record<string, any>>('brand', {
+      .get<BrandConfig>('brand', {
         headers: { 'Cache-Control': 'no-store' },
       })
       .pipe(
@@ -139,32 +154,34 @@ export class BrandThemeService {
           if (typeof window !== 'undefined' && window.localStorage) {
             try {
               localStorage.setItem(CACHE_KEY, JSON.stringify(config));
-            } catch {}
+            } catch {
+              // Ignore cache write failure
+            }
           }
           this.applyConfig(config);
         })
       );
   }
 
-  private applyConfig(config: Record<string, any>): void {
-    if (config['company_name']) {
-      this.companyName.set(config['company_name']);
+  private applyConfig(config: BrandConfig): void {
+    if (config.company_name) {
+      this.companyName.set(config.company_name);
     }
-    const portalLogo = config['portal_logo'] || config['logo'];
+    const portalLogo = config.portal_logo || config.logo;
     if (portalLogo?.url) {
       this.logoUrl.set(getImageUrl(portalLogo.url));
     }
 
-    const portalFavicon = config['portal_favicon'] || config['favicon'];
+    const portalFavicon = config.portal_favicon || config.favicon;
     if (portalFavicon?.url) {
       const fullFaviconUrl = getImageUrl(portalFavicon.url);
       this.faviconUrl.set(fullFaviconUrl);
       this.updateFavicon(fullFaviconUrl);
     }
 
-    if (config['primary_color']) {
-      this.primaryColor.set(config['primary_color']);
-      this.applyPrimaryColor(config['primary_color']);
+    if (config.primary_color) {
+      this.primaryColor.set(config.primary_color);
+      this.applyPrimaryColor(config.primary_color);
     }
   }
 

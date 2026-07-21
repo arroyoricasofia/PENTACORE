@@ -21,7 +21,7 @@
       </div>
       <div class="infoGrid">
         <div class="assetBlock">
-          <label class="assetLabel">Company / Brand Name</label>
+          <p class="assetLabel">Company / Brand Name</p>
           <div class="colorPickerRow">
             <input
               type="text"
@@ -53,7 +53,7 @@
       <div class="infoGrid">
         <!-- Portal Logo Uploader -->
         <div class="assetBlock">
-          <label class="assetLabel">Portal Logo</label>
+          <p class="assetLabel">Portal Logo</p>
           <div class="assetPreviewCard">
             <div class="previewContainer">
               @if (portalLogo()?.url) {
@@ -79,7 +79,7 @@
 
         <!-- Portal Favicon Uploader -->
         <div class="assetBlock">
-          <label class="assetLabel">Portal Favicon</label>
+          <p class="assetLabel">Portal Favicon</p>
           <div class="assetPreviewCard">
             <div class="previewContainer small">
               @if (portalFavicon()?.url) {
@@ -113,7 +113,7 @@
       <div class="infoGrid">
         <!-- Store Logo Uploader -->
         <div class="assetBlock">
-          <label class="assetLabel">Store Logo</label>
+          <p class="assetLabel">Store Logo</p>
           <div class="assetPreviewCard">
             <div class="previewContainer">
               @if (logo()?.url) {
@@ -139,7 +139,7 @@
 
         <!-- Store Favicon Uploader -->
         <div class="assetBlock">
-          <label class="assetLabel">Store Favicon</label>
+          <p class="assetLabel">Store Favicon</p>
           <div class="assetPreviewCard">
             <div class="previewContainer small">
               @if (favicon()?.url) {
@@ -225,7 +225,7 @@
           </div>
         } @else {
           <p-table [value]="storeBanners()" styleClass="detailsTable">
-            <ng-template #header>
+            <ng-template>
               <tr>
                 <th style="width: 160px">Banner</th>
                 <th>Title</th>
@@ -233,7 +233,7 @@
                 <th style="width: 80px" class="text-center">Action</th>
               </tr>
             </ng-template>
-            <ng-template #body let-banner let-i="rowIndex">
+            <ng-template let-banner let-i="rowIndex">
               <tr>
                 <td>
                   <img [src]="getImageUrl(banner.url)" alt="Banner" class="bannerTableImg" />

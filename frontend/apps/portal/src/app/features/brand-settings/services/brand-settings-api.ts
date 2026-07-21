@@ -10,12 +10,12 @@ export class BrandSettingsApiService {
   private base = 'brand';
 
   /** Fetch all brand settings map */
-  getSettings(): Observable<Record<string, any>> {
-    return this.http.get<Record<string, any>>(this.base);
+  getSettings(): Observable<Record<string, unknown>> {
+    return this.http.get<Record<string, unknown>>(this.base);
   }
 
   /** Update a key-value setting */
-  updateSetting(key: string, value: any): Observable<any> {
+  updateSetting(key: string, value: unknown): Observable<unknown> {
     return this.http.put(this.base, { key, value });
   }
 

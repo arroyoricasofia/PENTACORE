@@ -178,8 +178,7 @@ export class FilesService {
    */
   private isPublicResource(resourceType: FileResourceType): boolean {
     return (
-      resourceType === FileResourceType.PRODUCT ||
-      resourceType === FileResourceType.BRAND_ASSET
+      resourceType === FileResourceType.PRODUCT || resourceType === FileResourceType.BRAND_ASSET
     )
   }
 

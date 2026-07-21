@@ -8,7 +8,12 @@ import {
   hasOne,
   manyToMany,
 } from '@adonisjs/lucid/orm'
-import { InventoryOrderStatus, InventoryOrderType, ReceivingStatus, FileResourceType } from '@pentacore/models'
+import {
+  InventoryOrderStatus,
+  InventoryOrderType,
+  ReceivingStatus,
+  FileResourceType,
+} from '@pentacore/models'
 import type { BelongsTo, HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import User from '#models/user'
 import Variation from '#models/variation'

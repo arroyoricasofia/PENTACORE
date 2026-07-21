@@ -57,10 +57,7 @@ export default class BrandSettingsController {
     const user = auth.user!
     const { key, value } = validateRequest.data
 
-    const setting = await BrandSetting.updateOrCreate(
-      { key },
-      { value, updatedBy: user.id }
-    )
+    const setting = await BrandSetting.updateOrCreate({ key }, { value, updatedBy: user.id })
 
     // Associate file records in files table
     const fileIds: string[] = []

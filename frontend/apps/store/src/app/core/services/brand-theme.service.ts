@@ -104,6 +104,19 @@ export function generateThemeShades(baseHex: string) {
   };
 }
 
+export interface BrandConfig {
+  company_name?: string;
+  portal_logo?: { url: string };
+  store_logo?: { url: string };
+  logo?: { url: string };
+  portal_favicon?: { url: string };
+  store_favicon?: { url: string };
+  favicon?: { url: string };
+  login_banner?: { url: string };
+  store_banners?: StoreBannerItem[];
+  primary_color?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -126,15 +139,17 @@ export class BrandThemeService {
     try {
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
-        const config = JSON.parse(cached);
+        const config = JSON.parse(cached) as BrandConfig;
         this.applyConfig(config);
       }
-    } catch {}
+    } catch {
+      // Ignore cache load failure on boot
+    }
   }
 
   loadBrandSettings() {
     return this.http
-      .get<Record<string, any>>('brand', {
+      .get<BrandConfig>('brand', {
         headers: { 'Cache-Control': 'no-store' },
       })
       .pipe(
@@ -142,45 +157,47 @@ export class BrandThemeService {
           if (typeof window !== 'undefined' && window.localStorage) {
             try {
               localStorage.setItem(CACHE_KEY, JSON.stringify(config));
-            } catch {}
+            } catch {
+              // Ignore cache write failure
+            }
           }
           this.applyConfig(config);
         })
       );
   }
 
-  private applyConfig(config: Record<string, any>): void {
-    if (config['company_name']) {
-      this.companyName.set(config['company_name']);
+  private applyConfig(config: BrandConfig): void {
+    if (config.company_name) {
+      this.companyName.set(config.company_name);
     }
 
-    const storeLogo = config['store_logo'] || config['logo'];
+    const storeLogo = config.store_logo || config.logo;
     if (storeLogo?.url) {
       this.logoUrl.set(getImageUrl(storeLogo.url));
     }
 
-    const storeFavicon = config['store_favicon'] || config['favicon'];
+    const storeFavicon = config.store_favicon || config.favicon;
     if (storeFavicon?.url) {
       const fullFaviconUrl = getImageUrl(storeFavicon.url);
       this.faviconUrl.set(fullFaviconUrl);
       this.updateFavicon(fullFaviconUrl);
     }
 
-    if (config['login_banner']?.url) {
-      this.loginBannerUrl.set(getImageUrl(config['login_banner'].url));
+    if (config.login_banner?.url) {
+      this.loginBannerUrl.set(getImageUrl(config.login_banner.url));
     }
 
-    if (Array.isArray(config['store_banners'])) {
-      const banners = config['store_banners'].map((b: StoreBannerItem) => ({
+    if (Array.isArray(config.store_banners)) {
+      const banners = config.store_banners.map((b: StoreBannerItem) => ({
         ...b,
         fullUrl: getImageUrl(b.url),
       }));
       this.storeBanners.set(banners);
     }
 
-    if (config['primary_color']) {
-      this.primaryColor.set(config['primary_color']);
-      this.applyPrimaryColor(config['primary_color']);
+    if (config.primary_color) {
+      this.primaryColor.set(config.primary_color);
+      this.applyPrimaryColor(config.primary_color);
     }
   }
 

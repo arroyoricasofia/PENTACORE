@@ -1,5 +1,13 @@
 import { DateTime } from 'luxon'
-import { BaseModel, beforeCreate, belongsTo, column, manyToMany, scope, hasMany } from '@adonisjs/lucid/orm'
+import {
+  BaseModel,
+  beforeCreate,
+  belongsTo,
+  column,
+  manyToMany,
+  scope,
+  hasMany,
+} from '@adonisjs/lucid/orm'
 import type { BelongsTo, ManyToMany, HasMany } from '@adonisjs/lucid/types/relations'
 import { AdjustmentReason, AdjustmentStatus, FileResourceType } from '@pentacore/models'
 import User from '#models/user'

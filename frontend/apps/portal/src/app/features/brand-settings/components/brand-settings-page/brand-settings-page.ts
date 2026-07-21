@@ -12,7 +12,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
-import { forkJoin, Observable, of, switchMap } from 'rxjs';
+import { switchMap } from 'rxjs';
 import { StoreBannerItem } from '@pentacore/validators';
 import { BrandSettingsApiService } from '../../services/brand-settings-api';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
