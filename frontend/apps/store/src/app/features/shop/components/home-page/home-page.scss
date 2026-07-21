@@ -219,12 +219,12 @@
         margin: 0;
         font-size: 1.1rem;
         font-weight: 700;
-        color: var(--p-blue-700);
+        color: var(--brand-primary-color, var(--p-blue-700));
       }
 
       .toggle-icon {
         font-size: 0.9rem;
-        color: var(--p-blue-500);
+        color: var(--brand-primary-color, var(--p-blue-500));
         transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         &.rotated {
           transform: rotate(180deg);
@@ -275,7 +275,7 @@
           font-weight: 500;
           color: var(--p-text-color);
           &.active {
-            background-color: var(--p-blue-700);
+            background-color: var(--brand-primary-color, var(--p-blue-700));
             color: var(--p-white-50);
           }
         }
@@ -435,7 +435,7 @@
         }
         .price {
           font-size: 1.1rem;
-          color: var(--p-blue-400);
+          color: var(--brand-primary-color, var(--p-blue-400));
           font-weight: 700;
         }
       }

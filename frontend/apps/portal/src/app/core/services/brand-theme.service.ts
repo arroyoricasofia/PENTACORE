@@ -72,9 +72,18 @@ export class BrandThemeService {
 
   private applyPrimaryColor(color: string): void {
     if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--brand-primary-color', color);
-      document.documentElement.style.setProperty('--sidebar-bg', color);
-      document.documentElement.style.setProperty('--navbar-bg', color);
+      const root = document.documentElement;
+      root.style.setProperty('--brand-primary-color', color);
+      root.style.setProperty('--sidebar-bg', color);
+      root.style.setProperty('--navbar-bg', color);
+      root.style.setProperty('--p-primary-color', color);
+      root.style.setProperty('--p-primary-background', color);
+      root.style.setProperty('--p-primary-hover-background', color);
+      root.style.setProperty('--p-primary-active-background', color);
+      root.style.setProperty('--p-primary-border-color', color);
+      root.style.setProperty('--p-primary-500', color);
+      root.style.setProperty('--p-primary-600', color);
+      root.style.setProperty('--p-primary-700', color);
     }
   }
 

@@ -23,7 +23,7 @@
 // Tab bar — dark blue strip with white active tab (matches existing tabsSection style)
 .tabBar {
   display: flex;
-  background-color: var(--p-blue-600);
+  background-color: var(--brand-primary-color, var(--p-blue-600));
   border-radius: 10px 10px 0 0;
   overflow: hidden;
 }
