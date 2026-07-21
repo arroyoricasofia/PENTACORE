@@ -1,11 +1,7 @@
 :host {
   display: block;
-  min-height: calc(100vh - 4.5rem);
-  overflow-y: auto;
-
-  @media (max-width: 960px) {
-    min-height: calc(100vh - 3.5rem);
-  }
+  height: calc(100vh - 60px);
+  overflow: hidden;
 }
 
 ::ng-deep {
@@ -20,21 +16,33 @@
 
 .login-layout {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: row-reverse; // Banner on right, Form on left
   width: 100%;
-  min-height: 100%;
+  height: calc(100vh - 60px); // Fill viewport height under header
   box-sizing: border-box;
-  background-color: var(--p-primary-50);
-  padding: 2rem 1rem;
-  overflow-y: auto;
+  background-color: var(--p-white-50);
+  overflow: hidden;
 }
 .brand-section {
-  flex: 1;
+  flex: 1.2;
+  height: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 0 4%;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.9); // Semi-transparent white overlay to make text highly readable
+  }
 
   .brand-content {
     display: flex;
@@ -42,6 +50,8 @@
     align-items: center;
     gap: 20px;
     max-width: 650px;
+    position: relative;
+    z-index: 1;
   }
 
   img.main-logo {
@@ -62,9 +72,13 @@
 
 .form-section {
   flex: 1;
+  height: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
+  background-color: var(--p-primary-50);
+  padding: 2rem;
+  overflow-y: auto;
 }
 
 .login-card {
@@ -344,7 +358,8 @@
 }
 @media screen and (max-width: 768px) {
   :host {
-    overflow: hidden;
+    height: auto;
+    overflow: auto;
   }
   .login-layout {
     flex-direction: column;

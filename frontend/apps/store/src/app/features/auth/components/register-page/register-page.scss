@@ -1,27 +1,39 @@
 :host {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 70px);
-  overflow-y: auto;
+  height: calc(100vh - 70px);
+  overflow: hidden;
 }
 
 .login-layout {
   display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
+  flex-direction: row-reverse; // Banner on right, Form on left
   width: 100%;
+  height: calc(100vh - 70px); // Fill viewport height under header
   box-sizing: border-box;
-  background-color: var(--p-primary-50);
-  padding: 2rem 1rem;
+  background-color: var(--p-white-50);
+  overflow: hidden;
 }
-
 .brand-section {
-  flex: 1;
+  flex: 1.2;
+  height: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 0 4%;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.9); // Semi-transparent overlay for text readability
+  }
 
   .brand-content {
     display: flex;
@@ -29,10 +41,12 @@
     align-items: center;
     gap: 20px;
     max-width: 650px;
+    position: relative;
+    z-index: 1;
   }
 
   img.main-logo {
-    width: 280px;
+    width: 120px;
     height: auto;
     display: block;
   }
@@ -49,9 +63,13 @@
 
 .form-section {
   flex: 1;
+  height: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
+  background-color: var(--p-primary-50);
+  padding: 2rem;
+  overflow-y: auto;
 }
 
 .login-card {

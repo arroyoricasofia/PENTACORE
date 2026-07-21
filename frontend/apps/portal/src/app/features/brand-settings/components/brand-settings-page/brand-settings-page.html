@@ -200,7 +200,7 @@
       <div class="sectionHeader flex justify-between items-center">
         <div>
           <h2 class="sectionTitle">Store Banners</h2>
-          <span class="text-xs text-slate-500">Promotional carousel banners shown on the store home page (Max 8).</span>
+          <span class="text-xs text-slate-500">Promotional carousel banners shown on the store home page. Preferable ratio is Landscape (e.g. 21:9 or 3:1 ratio, 1920x820px) (Max 8).</span>
         </div>
         <div>
           <input type="file" #bannerInput style="display: none" (change)="uploadBanner($event)" accept="image/*" />
@@ -227,7 +227,7 @@
           <p-table [value]="storeBanners()" styleClass="detailsTable">
             <ng-template #header>
               <tr>
-                <th style="width: 80px">Banner</th>
+                <th style="width: 160px">Banner</th>
                 <th>Title</th>
                 <th>Link Destination</th>
                 <th style="width: 80px" class="text-center">Action</th>
@@ -278,6 +278,7 @@
     <div class="sectionCard">
       <div class="sectionHeader">
         <h2 class="sectionTitle">Store Customer Login Banner</h2>
+        <span class="text-xs text-slate-500 block mt-1">Full-height side banner shown on customer login & registration pages. Preferable ratio is Portrait (e.g. 9:16 or 4:5 ratio, 800x1200px).</span>
       </div>
       <div class="p-4">
         <div class="assetPreviewCard loginBannerCard">

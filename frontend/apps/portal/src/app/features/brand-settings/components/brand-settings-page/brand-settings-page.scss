@@ -93,9 +93,8 @@
   }
 
   &.loginBannerPreview {
-    width: 100%;
-    max-width: 500px;
-    height: 160px;
+    width: 150px;
+    height: 220px;
   }
 
   .previewImg {
@@ -127,8 +126,8 @@
 }
 
 .bannerTableImg {
-  width: 60px;
-  height: 36px;
+  width: 140px;
+  height: 60px;
   object-fit: cover;
   border-radius: 4px;
   border: 1px solid #cbd5e1;

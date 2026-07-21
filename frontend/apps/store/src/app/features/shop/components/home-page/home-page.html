@@ -53,18 +53,18 @@
       <section class="hero-section">
         <div class="hero-image">
           <p-carousel
-            [value]="showcaseImages"
+            [value]="brandThemeService.storeBanners().length > 0 ? brandThemeService.storeBanners() : showcaseImages"
             [numVisible]="1"
             [numScroll]="1"
             [circular]="true"
-            [autoplayInterval]="3000"
+            [autoplayInterval]="5000"
             [responsiveOptions]="responsiveOptions"
             [showIndicators]="true"
             [showNavigators]="false"
           >
-            <ng-template let-image pTemplate="item">
+            <ng-template let-item pTemplate="item">
               <div class="carousel-item-content">
-                <img [src]="image" alt="Interior Showcase" />
+                <img [src]="item.fullUrl || item" [alt]="item.title || 'Store Banner'" />
               </div>
             </ng-template>
           </p-carousel>
