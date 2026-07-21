@@ -7,7 +7,7 @@
   height: 3.5rem;
   border-radius: 50%;
   border: none;
-  background: var(--p-blue-400);
+  background: var(--p-primary-400);
   color: var(--p-white-50);
   font-size: 1.5rem;
   cursor: pointer;
@@ -89,7 +89,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background: var(--p-blue-400);
+  background: var(--p-primary-400);
   color: var(--p-white-50);
 
   strong {
@@ -147,7 +147,7 @@
   text-decoration: underline;
 
   &:hover {
-    color: var(--p-blue-400);
+    color: var(--p-primary-400);
   }
 
   &:disabled {
@@ -180,7 +180,7 @@
     color: var(--p-grey-700);
 
     a {
-      color: var(--p-blue-400);
+      color: var(--p-primary-400);
       text-decoration: none;
       font-weight: 500;
 
@@ -192,7 +192,7 @@
 
   &.inbound {
     align-self: flex-end;
-    background: var(--p-blue-400);
+    background: var(--p-primary-400);
     color: var(--p-white-50);
     border-bottom-right-radius: 2px;
   }
@@ -236,7 +236,7 @@
   transition: color 0.15s;
 
   &:hover {
-    color: var(--p-blue-400);
+    color: var(--p-primary-400);
   }
 }
 
@@ -250,12 +250,12 @@
   transition: border-color 0.15s;
 
   &:focus {
-    border-color: var(--p-blue-400);
+    border-color: var(--p-primary-400);
   }
 }
 
 .send-btn {
-  background: var(--p-blue-400);
+  background: var(--p-primary-400);
   border: none;
   color: var(--p-white-50);
   width: 2.2rem;
@@ -271,7 +271,7 @@
     transform 0.1s;
 
   &:hover:not(:disabled) {
-    background: var(--p-blue-400);
+    background: var(--p-primary-400);
     transform: scale(1.05);
   }
 

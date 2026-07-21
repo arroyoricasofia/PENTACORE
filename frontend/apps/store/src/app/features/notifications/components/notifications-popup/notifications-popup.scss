@@ -58,7 +58,7 @@
     }
 
     &.unread {
-      background-color: var(--p-blue-50);
+      background-color: var(--p-primary-50);
 
       .notification-title {
         font-weight: 600;
@@ -120,7 +120,7 @@
     height: 8px;
     min-width: 8px;
     border-radius: 50%;
-    background-color: var(--p-blue-500);
+    background-color: var(--p-primary-500);
     margin-top: 6px;
   }
 

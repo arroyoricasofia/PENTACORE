@@ -34,14 +34,14 @@
   padding: 4rem 1rem;
   text-align: center;
   background: var(--p-white-50);
-  border: 1.5px solid var(--p-blue-300);
+  border: 1.5px solid var(--p-primary-300);
   border-radius: var(--p-border-radius-xl);
 
   .empty-icon {
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: var(--p-blue-100);
+    background: var(--p-primary-100);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -49,7 +49,7 @@
 
     i {
       font-size: 1.75rem;
-      color: var(--p-blue-500);
+      color: var(--p-primary-500);
     }
   }
 
@@ -98,7 +98,7 @@
   gap: 1rem;
   padding: 0.9rem 1.1rem;
   background: var(--p-white-50);
-  border: 1.5px solid var(--p-blue-100);
+  border: 1.5px solid var(--p-primary-100);
   border-radius: var(--p-border-radius-lg);
   transition:
     border-color 0.15s,
@@ -106,13 +106,13 @@
   flex-wrap: wrap;
 
   &:hover {
-    border-color: var(--p-blue-400);
+    border-color: var(--p-primary-400);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   }
 
   &--default {
-    border-color: var(--p-blue-500);
-    background: var(--p-blue-50);
+    border-color: var(--p-primary-500);
+    background: var(--p-primary-50);
   }
 }
 
@@ -129,7 +129,7 @@
   height: 42px;
   object-fit: contain;
   border-radius: var(--p-border-radius-md);
-  border: 1px solid var(--p-blue-100);
+  border: 1px solid var(--p-primary-100);
   padding: 4px;
   background: var(--p-white-50);
   flex-shrink: 0;
@@ -201,7 +201,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.2rem 0.65rem;
-  background: var(--p-blue-500);
+  background: var(--p-primary-500);
   color: #fff;
   border-radius: 999px;
 }
@@ -209,9 +209,9 @@
 .btn-text {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--p-blue-500);
+  color: var(--p-primary-500);
   background: none;
-  border: 1px solid var(--p-blue-500);
+  border: 1px solid var(--p-primary-500);
   border-radius: var(--p-border-radius-sm);
   padding: 0.25rem 0.7rem;
   cursor: pointer;
@@ -219,7 +219,7 @@
   transition: background 0.15s;
 
   &:hover {
-    background: var(--p-blue-100);
+    background: var(--p-primary-100);
   }
 }
 
@@ -342,8 +342,8 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.85rem 0.5rem 0.65rem;
-  background: var(--p-blue-50);
-  border: 1.5px solid var(--p-blue-100);
+  background: var(--p-primary-50);
+  border: 1.5px solid var(--p-primary-100);
   border-radius: var(--p-border-radius-lg);
   cursor: pointer;
   transition:
@@ -353,14 +353,14 @@
   position: relative;
 
   &:hover:not(:disabled) {
-    border-color: var(--p-blue-400);
-    background: var(--p-blue-100);
+    border-color: var(--p-primary-400);
+    background: var(--p-primary-100);
     transform: translateY(-1px);
   }
 
   &--selected {
-    border-color: var(--p-blue-500) !important;
-    background: var(--p-blue-200) !important;
+    border-color: var(--p-primary-500) !important;
+    background: var(--p-primary-200) !important;
     box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
   }
 
@@ -398,11 +398,11 @@
   align-items: flex-start;
   gap: 0.5rem;
   background: #eff6ff;
-  border: 1px solid var(--p-blue-200);
+  border: 1px solid var(--p-primary-200);
   border-radius: var(--p-border-radius-md);
   padding: 0.65rem 0.85rem;
   font-size: 0.82rem;
-  color: var(--p-blue-700, #1d4ed8);
+  color: var(--p-primary-700, #1d4ed8);
   margin-bottom: 1.25rem;
 
   i {

@@ -438,7 +438,7 @@ $md: 768px;
       }
 
       &:focus {
-        border-color: var(--p-blue-500);
+        border-color: var(--p-primary-500);
         box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
       }
     }
@@ -457,15 +457,15 @@ $md: 768px;
   font-family: inherit;
 
   &:hover {
-    border-color: var(--p-blue-500);
-    color: var(--p-blue-700);
+    border-color: var(--p-primary-500);
+    color: var(--p-primary-700);
     background: #eff6ff;
   }
 
   &.active {
     font-weight: 600;
-    border-color: var(--p-blue-500);
-    color: var(--p-blue-700);
+    border-color: var(--p-primary-500);
+    color: var(--p-primary-700);
     background: #eff6ff;
   }
 }
@@ -490,8 +490,8 @@ $md: 768px;
       }
 
       &.p-highlight {
-        background: var(--p-blue-50) !important;
-        color: var(--p-blue-900) !important;
+        background: var(--p-primary-50) !important;
+        color: var(--p-primary-900) !important;
       }
 
       > td {
@@ -594,14 +594,14 @@ $md: 768px;
     margin: 0 2px;
 
     &:hover {
-      border-color: var(--p-blue-700);
-      color: var(--p-blue-500);
+      border-color: var(--p-primary-700);
+      color: var(--p-primary-500);
       background: transparent;
     }
 
     &.p-highlight {
-      background: var(--p-blue-500);
-      border-color: var(--p-blue-700);
+      background: var(--p-primary-500);
+      border-color: var(--p-primary-700);
       color: var(--p-white-50);
       font-weight: 600;
     }
@@ -683,8 +683,8 @@ $md: 768px;
     }
 
     &.p-highlight {
-      background: var(--p-blue-50) !important;
-      color: var(--p-blue-900) !important;
+      background: var(--p-primary-50) !important;
+      color: var(--p-primary-900) !important;
     }
   }
 

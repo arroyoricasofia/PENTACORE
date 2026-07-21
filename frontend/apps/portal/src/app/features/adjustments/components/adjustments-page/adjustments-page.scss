@@ -149,9 +149,9 @@ $md: 768px;
   }
 
   &.activeTab {
-    background: var(--p-blue-100);
-    border: 1.5px solid var(--p-blue-300);
-    color: var(--p-blue-400);
+    background: var(--p-primary-100);
+    border: 1.5px solid var(--p-primary-300);
+    color: var(--p-primary-400);
   }
 }
 
@@ -164,7 +164,7 @@ $md: 768px;
   font-weight: 600;
 
   &.activeCount {
-    background: var(--p-blue-400);
+    background: var(--p-primary-400);
     color: var(--p-white-50);
   }
 }
@@ -271,8 +271,8 @@ $md: 768px;
   justify-content: center;
 
   &.chipForApproval {
-    background: var(--p-blue-100);
-    color: var(--p-blue-700);
+    background: var(--p-primary-100);
+    color: var(--p-primary-700);
   }
   &.chipApproved {
     background: var(--p-grey-50);

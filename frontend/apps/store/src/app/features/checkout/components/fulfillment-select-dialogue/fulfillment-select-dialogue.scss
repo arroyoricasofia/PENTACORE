@@ -6,17 +6,17 @@
   background: var(--p-white-50);
 
   &:hover {
-    border-color: var(--p-blue-500);
+    border-color: var(--p-primary-500);
     box-shadow: var(--pc-surface-shadow-md);
-    background: var(--p-blue-50);
+    background: var(--p-primary-50);
   }
 
   &.active {
-    border-color: var(--p-blue-500);
+    border-color: var(--p-primary-500);
     background: var(--pc-blue-700-tint-5);
     .card-title,
     .warehouse-name {
-      color: var(--p-blue-500);
+      color: var(--p-primary-500);
     }
     .check-badge {
       opacity: 1;
@@ -52,7 +52,7 @@
     }
   }
   &.active .icon-wrapper {
-    background: var(--p-blue-500);
+    background: var(--p-primary-500);
     i {
       color: var(--p-white-50);
     }
@@ -70,7 +70,7 @@
       color: var(--p-green-600);
     }
     &.paid {
-      color: var(--p-blue-500);
+      color: var(--p-primary-500);
     }
   }
 }
@@ -81,7 +81,7 @@
   right: 10px;
   width: 22px;
   height: 22px;
-  background: var(--p-blue-500);
+  background: var(--p-primary-500);
   color: var(--p-white-50);
   border-radius: 50%;
   display: flex;

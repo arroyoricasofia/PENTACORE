@@ -119,6 +119,7 @@
                   <p-button
                     [label]="val"
                     [outlined]="store.selectedAttributes()[attr.name] !== val"
+                    [severity]="store.selectedAttributes()[attr.name] === val ? 'secondary' : 'primary'"
                     (click)="store.setAttribute(attr.name, val)"
                     size="small"
                   />
@@ -161,14 +162,14 @@
           <p-button
             label="Add to Cart"
             icon="pi pi-shopping-cart"
-            severity="secondary"
+            severity="primary"
             (click)="addToCart()"
             [rounded]="true"
             [disabled]="!authService.hasShoppingAccess()"
           />
           <p-button
             label="Buy now"
-            severity="primary"
+            severity="secondary"
             [rounded]="true"
             (click)="buyNow()"
             [disabled]="!authService.hasShoppingAccess()"

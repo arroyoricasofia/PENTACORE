@@ -109,6 +109,7 @@ export class AuthLayout {
       acceptLabel: 'Log Out',
       rejectLabel: 'Stay Signed In',
       acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
         this.auth.logout().subscribe({
           next: () => {

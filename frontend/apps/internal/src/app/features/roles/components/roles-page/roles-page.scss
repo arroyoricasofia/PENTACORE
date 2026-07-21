@@ -64,7 +64,7 @@
         }
 
         &.active {
-          background-color: var(--p-blue-200);
+          background-color: var(--p-primary-200);
         }
 
         h3 {
@@ -190,9 +190,9 @@
 
           &.enabled {
             background: #f0f7ff;
-            border-color: var(--p-blue-400);
+            border-color: var(--p-primary-400);
             .module-info i {
-              color: var(--p-blue-600);
+              color: var(--p-primary-600);
             }
           }
 

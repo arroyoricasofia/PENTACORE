@@ -74,7 +74,7 @@
     .base-price {
       font-size: 1rem;
       font-weight: 600;
-      color: var(--p-blue-600);
+      color: var(--brand-primary-color, var(--p-primary-600));
       margin: 0;
     }
 
@@ -177,13 +177,13 @@
   line-height: 1.4;
 
   &:hover {
-    border-color: var(--p-blue-600);
-    color: var(--p-blue-600);
+    border-color: var(--brand-primary-color, var(--p-primary-600));
+    color: var(--brand-primary-color, var(--p-primary-600));
   }
 
   &.selected {
-    background-color: var(--p-blue-700);
-    border-color: var(--p-blue-700);
+    background-color: var(--brand-primary-color, var(--p-primary-700));
+    border-color: var(--brand-primary-color, var(--p-primary-700));
     color: var(--p-white-50);
     font-weight: 600;
   }

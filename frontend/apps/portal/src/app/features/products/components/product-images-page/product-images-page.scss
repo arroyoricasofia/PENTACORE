@@ -36,8 +36,8 @@
       }
 
       &.default {
-        border-color: var(--p-blue-500);
-        box-shadow: 0 0 0 2px var(--p-blue-100);
+        border-color: var(--p-primary-500);
+        box-shadow: 0 0 0 2px var(--p-primary-100);
       }
 
       .image-wrapper {
@@ -58,7 +58,7 @@
           position: absolute;
           top: 0.5rem;
           right: 0.5rem;
-          background: var(--p-blue-500);
+          background: var(--p-primary-500);
           color: white;
           padding: 0.25rem 0.5rem;
           font-size: 0.75rem;

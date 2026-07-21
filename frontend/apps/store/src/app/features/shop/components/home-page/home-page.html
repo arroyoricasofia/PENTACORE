@@ -210,13 +210,14 @@
                     label="Add to Cart"
                     [outlined]="true"
                     size="small"
+                    severity="contrast"
                     icon="pi pi-shopping-cart"
                     (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
                     [disabled]="!authService.hasShoppingAccess()"
                   />
                   <p-button
                     label="Buy Now"
-                    severity="primary"
+                    severity="secondary"
                     size="small"
                     icon="pi pi-bolt"
                     (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"

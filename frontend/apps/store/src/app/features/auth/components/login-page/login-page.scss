@@ -25,7 +25,7 @@
   width: 100%;
   min-height: 100%;
   box-sizing: border-box;
-  background-color: var(--p-blue-50);
+  background-color: var(--p-primary-50);
   padding: 2rem 1rem;
   overflow-y: auto;
 }
@@ -51,7 +51,7 @@
   }
 
   h1 {
-    color: var(--p-blue-600);
+    color: var(--brand-primary-color, var(--p-primary-600));
     font-size: 1.6rem;
     font-weight: 800;
     line-height: 1.2;
@@ -73,7 +73,7 @@
   max-width: 360px;
   padding: 2rem;
   border-radius: 16px;
-  border: 1px solid var(--p-blue-300);
+  border: 1px solid var(--p-primary-300);
   box-shadow: var(--pc-surface-shadow-md);
 }
 
@@ -83,7 +83,7 @@
   justify-content: center;
   gap: 8px;
   margin-bottom: 1rem;
-  color: var(--p-blue-600);
+  color: var(--brand-primary-color, var(--p-primary-600));
   font-weight: 700;
   font-size: 1rem;
 }
@@ -92,8 +92,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  background: var(--p-blue-50);
-  border: 1px solid var(--p-blue-200);
+  background: var(--p-primary-50);
+  border: 1px solid var(--p-primary-200);
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 14px;
@@ -101,7 +101,7 @@
 
   > .pi {
     font-size: 1.1rem;
-    color: var(--p-blue-500);
+    color: var(--p-primary-500);
     margin-top: 2px;
     flex-shrink: 0;
   }
@@ -113,13 +113,13 @@
 
     strong {
       font-size: 0.85rem;
-      color: var(--p-blue-700);
+      color: var(--p-primary-700);
     }
 
     p {
       margin: 0;
       font-size: 0.8rem;
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
       line-height: 1.4;
     }
   }
@@ -127,13 +127,13 @@
   .oauth-reset-link {
     font-size: 0.8rem;
     font-weight: 700;
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     text-decoration: underline;
     cursor: pointer;
     margin-top: 4px;
 
     &:hover {
-      color: var(--p-blue-800);
+      color: var(--p-primary-800);
     }
   }
 }
@@ -156,7 +156,7 @@
   a {
     font-size: 0.82rem;
     font-weight: 600;
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     text-decoration: none;
     position: relative;
     cursor: pointer;
@@ -169,12 +169,12 @@
       left: 0;
       width: 0;
       height: 1.5px;
-      background: var(--p-blue-500);
+      background: var(--p-primary-500);
       transition: width 0.2s ease;
     }
 
     &:hover {
-      color: var(--p-blue-800);
+      color: var(--p-primary-800);
 
       &::after {
         width: 100%;
@@ -193,7 +193,7 @@
     border-radius 0.2s ease;
 
   &--highlighted {
-    box-shadow: 0 0 0 2px var(--p-blue-300);
+    box-shadow: 0 0 0 2px var(--p-primary-300);
     border-radius: 12px;
     padding: 6px;
   }
@@ -214,7 +214,7 @@
     transition: all 0.2s;
 
     &:hover {
-      background-color: var(--p-blue-50);
+      background-color: var(--p-primary-50);
       border-color: var(--p-grey-400);
     }
 
@@ -227,7 +227,7 @@
       align-items: center;
       justify-content: center;
       &.pi-facebook {
-        color: var(--p-blue-400) !important;
+        color: var(--p-primary-400) !important;
       }
       &.pi-google {
         color: transparent !important;
@@ -316,13 +316,13 @@
     color: var(--p-white-50);
     width: 100%;
     border-radius: 50px;
-    background: var(--p-blue-600);
+    background: var(--p-primary-600);
     border: none;
     padding: 10px;
     font-weight: bold;
     font-size: 1rem;
     &:hover {
-      background: var(--p-blue-700);
+      background: var(--p-primary-700);
     }
   }
 }
@@ -338,7 +338,7 @@
     text-decoration: underline;
     cursor: pointer;
     &:hover {
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
     }
   }
 }

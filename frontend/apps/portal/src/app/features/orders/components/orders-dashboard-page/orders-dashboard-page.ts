@@ -39,7 +39,7 @@ export class OrdersDashboardPage implements OnInit {
   }
 
   onView(_type: string): void {
-    // Intentionally empty
+    this.router.navigate(['/orders']);
   }
 
   onAction(_action: string, _customerName: string): void {
