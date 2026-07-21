@@ -8,11 +8,15 @@ import {
 } from '@pentacore/validators'
 import { z } from 'zod'
 import UnifiedPolicy from '#policies/unified_policy'
-import { PermissionAction } from '@pentacore/models'
+import { FileResourceType, PermissionAction } from '@pentacore/models'
+import { FilesService } from '#services/files_service'
 
 @inject()
 export default class AdjustmentsController {
-  constructor(protected adjustments: AdjustmentsService) {}
+  constructor(
+    protected adjustments: AdjustmentsService,
+    protected filesService: FilesService
+  ) {}
 
   async index({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('Retrieving adjustments index', { request, response })
@@ -191,6 +195,37 @@ export default class AdjustmentsController {
       return response.internalServerError({
         message: error instanceof Error ? error.message : 'unable to reject adjustment request',
       })
+    }
+  }
+
+  async uploadAttachment({ logger, request, response, auth, bouncer }: HttpContext) {
+    logger.trace('Adjustments uploadAttachment called')
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_CREATE)
+
+    const file = request.file('file', {
+      size: '25mb',
+      extnames: ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm'],
+    })
+
+    if (!file) {
+      return response.badRequest({ message: 'File is required' })
+    }
+
+    if (!file.isValid) {
+      return response.badRequest({ message: file.errors })
+    }
+
+    try {
+      const uploadedFile = await this.filesService.uploadMultipart(file, {
+        resourceType: FileResourceType.ADJUSTMENT,
+        resourceId: null,
+        uploadedBy: auth.user!.id,
+        folder: 'adjustments',
+      })
+      return response.created({ url: uploadedFile.url, fileId: uploadedFile.id })
+    } catch (error) {
+      logger.error('Failed to upload file attachment', { error })
+      return response.internalServerError({ message: 'Unable to upload file attachment' })
     }
   }
 }

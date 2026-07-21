@@ -11,6 +11,7 @@ import {
 import { Dialog } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
 import { AuthService } from '../../../core/services/auth-service';
+import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { CustomerChatLauncherService } from '../../../features/customer-chat/services/customer-chat-launcher.service';
 
 @Component({
@@ -22,6 +23,7 @@ import { CustomerChatLauncherService } from '../../../features/customer-chat/ser
 export class AuthLayout {
   displayContact = false;
   mobileMenuVisible = signal(false);
+  protected brandThemeService = inject(BrandThemeService);
   contactDialogStyle: Record<string, string> = {
     width: '300px',
     top: '60px',
@@ -107,6 +109,7 @@ export class AuthLayout {
       acceptLabel: 'Log Out',
       rejectLabel: 'Stay Signed In',
       acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
         this.auth.logout().subscribe({
           next: () => {

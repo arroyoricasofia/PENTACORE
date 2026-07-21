@@ -7,6 +7,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ProductsStore } from '../../../../features/shop/store/products.store';
 import { CartStore } from '../../../../features/cart/store/cart.store';
 import { BadgeModule } from 'primeng/badge';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-guest-header',
@@ -23,6 +24,7 @@ import { BadgeModule } from 'primeng/badge';
   styleUrl: './guest-header.scss',
 })
 export class GuestHeader {
+  protected readonly brandThemeService = inject(BrandThemeService);
   readonly store = inject(ProductsStore);
   readonly cartStore = inject(CartStore);
   private router = inject(Router);

@@ -79,4 +79,8 @@ export enum PermissionAction {
     DISCREPANCIES_READ = 'discrepancies:read',
     DISCREPANCIES_CREATE = 'discrepancies:create',
     DISCREPANCIES_APPROVE = 'discrepancies:approve',
+
+    // Brand Management
+    BRAND_READ = 'brand:read',
+    BRAND_MANAGE = 'brand:manage',
 }

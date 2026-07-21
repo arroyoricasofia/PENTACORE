@@ -34,6 +34,7 @@ import AuditService from '#services/audit_service'
 import { NotificationsService } from '#services/notifications_service'
 import { RefundRequestsService } from '#services/refund_requests_service'
 import { DiscrepancyReportsService } from '#services/discrepancy_reports_service'
+import { FilesService } from '#services/files_service'
 import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
@@ -44,7 +45,8 @@ export default class InventoryOrdersService {
     protected audit: AuditService,
     protected notifications: NotificationsService,
     protected refundRequests: RefundRequestsService,
-    protected discrepancyReports: DiscrepancyReportsService
+    protected discrepancyReports: DiscrepancyReportsService,
+    protected filesService: FilesService
   ) {}
   async inventoryOrdersIndex(request: InventoryOrderIndexRequest, user: User) {
     logger.info('Fetching inventory orders with filters:', { ...request, userId: user.id })
@@ -313,7 +315,8 @@ export default class InventoryOrdersService {
     transaction?: TransactionClientContract,
     actor?: User,
     ctx?: HttpContext,
-    discrepancies?: ConfirmDiscrepancyReport[]
+    discrepancies?: ConfirmDiscrepancyReport[],
+    attachmentIds?: string[]
   ) {
     const startedAt = Date.now()
     const ownsTransaction = !transaction
@@ -520,6 +523,10 @@ export default class InventoryOrdersService {
       order.useTransaction(trx).status = InventoryOrderStatus.RECEIVED
       await order.save()
 
+      if (attachmentIds && attachmentIds.length > 0) {
+        await this.filesService.associateFiles(attachmentIds, order.id, userId)
+      }
+
       if (ownsTransaction) {
         logger.info('Inventory order confirm committing owned transaction', { inventoryOrderId })
         await trx.commit()
@@ -599,6 +606,7 @@ export default class InventoryOrdersService {
 
       logger.info(`[getInventoryOrder] transferOrder loaded, loading staff...`)
       await order.load('staff')
+      await order.load('attachments')
 
       logger.info(`[getInventoryOrder] loading discrepancyReports...`)
       await order.load('discrepancyReports', (drQuery) => {

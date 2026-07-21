@@ -66,9 +66,9 @@
   }
 
   &.pill-ongoing {
-    background-color: var(--p-blue-100);
-    color: var(--p-blue-500);
-    border: 1px solid var(--p-blue-300);
+    background-color: var(--p-primary-100);
+    color: var(--p-primary-500);
+    border: 1px solid var(--p-primary-300);
   }
 
   &.pill-rejected {
@@ -168,7 +168,7 @@
 
   .order-price {
     font-weight: 700;
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     white-space: nowrap;
   }
 }
@@ -266,7 +266,7 @@
   .refund-amount {
     font-size: 1.4rem;
     font-weight: 700;
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     margin-top: 0.25rem;
   }
 }

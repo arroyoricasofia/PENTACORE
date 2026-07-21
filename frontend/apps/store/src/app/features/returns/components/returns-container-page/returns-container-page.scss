@@ -30,7 +30,7 @@
 }
 
 .sidebar-card {
-  border: 1px solid var(--p-blue-100);
+  border: 1px solid var(--p-primary-100);
   border-radius: 10px;
   padding: 1rem;
   display: flex;
@@ -66,13 +66,13 @@
 .amount-value {
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--p-blue-600);
+  color: var(--p-primary-600);
 }
 
 .amount-note {
   font-size: 0.75rem;
   color: var(--p-grey-500);
-  background: var(--p-blue-50);
+  background: var(--p-primary-50);
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
   line-height: 1.5;

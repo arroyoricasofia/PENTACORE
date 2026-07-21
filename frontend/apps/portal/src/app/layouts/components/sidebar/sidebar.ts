@@ -2,6 +2,7 @@ import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth-service';
+import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { PermissionAction, UserType } from '@pentacore/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
@@ -30,6 +31,7 @@ export class Sidebar {
   @Output() sidebarToggle = new EventEmitter<void>();
   isCollapsed = false;
   private auth = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -177,6 +179,12 @@ export class Sidebar {
           icon: 'pi pi-fw pi-clock',
           routerLink: '/audit-logs',
           roles: [UserType.ROOT, UserType.SYSTEM_ADMIN],
+        },
+        {
+          label: 'Brand',
+          icon: 'pi pi-fw pi-at',
+          routerLink: '/brand',
+          permission: PermissionAction.BRAND_READ,
         },
         {
           label: 'Accounts Management',

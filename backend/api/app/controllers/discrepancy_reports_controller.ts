@@ -12,7 +12,6 @@ import { z } from 'zod'
 import UnifiedPolicy from '#policies/unified_policy'
 import { FileResourceType, PermissionAction } from '@pentacore/models'
 import { FilesService } from '#services/files_service'
-import logger from '@adonisjs/core/services/logger'
 
 @inject()
 export default class DiscrepancyReportsController {
@@ -21,7 +20,7 @@ export default class DiscrepancyReportsController {
     protected filesService: FilesService
   ) {}
 
-  async index({ request, response, auth, bouncer }: HttpContext) {
+  async index({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('DiscrepancyReportsController index called')
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_READ)
 
@@ -45,7 +44,7 @@ export default class DiscrepancyReportsController {
     }
   }
 
-  async store({ request, response, auth, bouncer }: HttpContext) {
+  async store({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('DiscrepancyReportsController store called')
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_CREATE)
 
@@ -70,7 +69,7 @@ export default class DiscrepancyReportsController {
     }
   }
 
-  async show({ params, response, bouncer }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('DiscrepancyReportsController show called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_READ)
 
@@ -88,7 +87,7 @@ export default class DiscrepancyReportsController {
     }
   }
 
-  async update({ params, request, response, auth, bouncer }: HttpContext) {
+  async update({ logger, params, request, response, auth, bouncer }: HttpContext) {
     logger.trace('DiscrepancyReportsController update called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_CREATE)
 
@@ -118,7 +117,7 @@ export default class DiscrepancyReportsController {
     }
   }
 
-  async destroy({ params, response, auth, bouncer, request }: HttpContext) {
+  async destroy({ logger, params, response, auth, bouncer, request }: HttpContext) {
     logger.trace('DiscrepancyReportsController destroy called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_CREATE)
 
@@ -138,7 +137,7 @@ export default class DiscrepancyReportsController {
     }
   }
 
-  async approve({ params, request, response, auth, bouncer }: HttpContext) {
+  async approve({ logger, params, request, response, auth, bouncer }: HttpContext) {
     logger.trace('DiscrepancyReportsController approve called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_APPROVE)
 
@@ -169,7 +168,7 @@ export default class DiscrepancyReportsController {
     }
   }
 
-  async reject({ params, request, response, auth, bouncer }: HttpContext) {
+  async reject({ logger, params, request, response, auth, bouncer }: HttpContext) {
     logger.trace('DiscrepancyReportsController reject called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_APPROVE)
 
@@ -200,7 +199,7 @@ export default class DiscrepancyReportsController {
     }
   }
 
-  async uploadAttachment({ request, response, auth, bouncer }: HttpContext) {
+  async uploadAttachment({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('DiscrepancyReportsController uploadAttachment called')
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_CREATE)
 

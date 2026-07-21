@@ -164,7 +164,7 @@
   -webkit-box-orient: vertical;
 
   &:hover {
-    color: var(--p-blue-700);
+    color: var(--p-primary-700);
   }
 }
 
@@ -176,7 +176,7 @@
 .product-price {
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--p-blue-700);
+  color: var(--p-primary-700);
 }
 
 // ─── Product Actions ──────────────────────────────────────────────────────────
@@ -214,7 +214,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  background: var(--p-blue-50);
+  background: var(--p-primary-50);
   border: 1px solid var(--p-grey-400);
   border-radius: 8px;
   padding: 0.35rem 0.875rem;
@@ -248,7 +248,7 @@
   white-space: nowrap;
 
   &:hover {
-    background: var(--p-blue-50);
+    background: var(--p-primary-50);
   }
 }
 
@@ -265,7 +265,7 @@
   justify-content: space-between;
   padding: 1rem 1.25rem;
   gap: 1rem;
-  border-bottom: 1px solid var(--p-blue-50);
+  border-bottom: 1px solid var(--p-primary-50);
 
   &:last-child {
     border-bottom: none;

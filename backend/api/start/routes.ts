@@ -99,6 +99,9 @@ router
   .post('variations/pickup-availability', [controllers.Variations, 'pickupAvailability'])
   .use(throttle)
 
+// Brand Settings (public)
+router.get('brand', [controllers.BrandSettings, 'index'])
+
 // Auth (requires session)
 router
   .group(() => {
@@ -274,6 +277,7 @@ router
       .resource('inventory-orders', controllers.InventoryOrders)
       .apiOnly()
       .only(['index', 'show', 'destroy'])
+    router.post('inventory-orders/upload', [controllers.InventoryOrders, 'uploadAttachment'])
 
     // Inventory order items
     router
@@ -310,6 +314,7 @@ router
     router.resource('adjustments', controllers.Adjustments).apiOnly()
     router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
     router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
+    router.post('adjustments/upload', [controllers.Adjustments, 'uploadAttachment'])
 
     // Customer Orders
     router
@@ -462,6 +467,10 @@ router
     // Point Settings
     router.resource('point-settings', controllers.PointSettings).apiOnly()
     router.patch('point-settings/:id/toggle-status', [controllers.PointSettings, 'toggleStatus'])
+
+    // Brand Settings (admin)
+    router.put('brand', [controllers.BrandSettings, 'update'])
+    router.post('brand/upload', [controllers.BrandSettings, 'uploadAsset'])
 
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])

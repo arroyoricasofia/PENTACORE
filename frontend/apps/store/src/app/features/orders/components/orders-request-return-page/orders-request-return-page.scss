@@ -4,12 +4,12 @@
   margin: 0 auto;
 
   .policy-banner {
-    background: var(--p-blue-50);
-    border: 1px solid var(--p-blue-300);
+    background: var(--p-primary-50);
+    border: 1px solid var(--p-primary-300);
     padding: 16px;
     border-radius: 12px;
     margin-bottom: 24px;
-    color: var(--p-blue-700);
+    color: var(--p-primary-700);
 
     .policy-banner-header {
       display: flex;
@@ -18,7 +18,7 @@
       font-weight: 700;
       font-size: 1rem;
       margin-bottom: 12px;
-      border-bottom: 1px solid var(--p-blue-100);
+      border-bottom: 1px solid var(--p-primary-100);
       padding-bottom: 8px;
 
       i {
@@ -133,7 +133,7 @@
       margin: 2px 0;
     }
     .total-blue-text {
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
       font-weight: bold;
       font-size: 1.5rem;
       margin-top: 10px;
@@ -142,7 +142,7 @@
     &.replacement {
       border: 1px solid var(--p-grey-100);
       .unit-price {
-        color: var(--p-blue-600);
+        color: var(--p-primary-600);
         font-weight: bold;
       }
     }
@@ -174,7 +174,7 @@
   .themed-input {
     width: 100%;
     padding: 12px;
-    border: 1px solid var(--p-blue-600);
+    border: 1px solid var(--p-primary-600);
     border-radius: 2rem;
     outline: none;
   }
@@ -200,12 +200,12 @@
       margin: 15px 0;
       font-weight: 600;
       .price {
-        color: var(--p-blue-600);
+        color: var(--p-primary-600);
         font-size: 1.25rem;
       }
     }
     .alert-box {
-      background: var(--p-blue-100);
+      background: var(--p-primary-100);
       padding: 10px;
       font-size: 11px;
       border-radius: 4px;
@@ -261,7 +261,7 @@
         margin-bottom: 1.5rem;
       }
       .back-btn {
-        background: var(--p-blue-600);
+        background: var(--p-primary-600);
         color: var(--p-white-50);
         border: none;
         padding: 0.75rem 1.5rem;
@@ -290,7 +290,7 @@
     p {
       margin-top: 10px;
       font-weight: 600;
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
     }
   }
 
@@ -315,9 +315,9 @@
 
       .sum-count {
         font-weight: 600;
-        color: var(--p-blue-600);
+        color: var(--p-primary-600);
         font-size: 12px;
-        background: var(--p-blue-50);
+        background: var(--p-primary-50);
         padding: 2px 8px;
         border-radius: 4px;
         display: inline-block;
@@ -359,13 +359,13 @@
       background 0.2s;
 
     &.selected {
-      border-color: var(--p-blue-600);
-      background: var(--p-blue-50, #eff6ff);
+      border-color: var(--p-primary-600);
+      background: var(--p-primary-50, #eff6ff);
     }
 
     .method-icon {
       font-size: 1.5rem;
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
       min-width: 28px;
     }
 
@@ -387,11 +387,11 @@
   .method-notice {
     margin-top: 8px;
     padding: 10px 14px;
-    background: var(--p-blue-100);
-    border: 1px solid var(--p-blue-300, #93c5fd);
+    background: var(--p-primary-100);
+    border: 1px solid var(--p-primary-300, #93c5fd);
     border-radius: 8px;
     font-size: 0.82rem;
-    color: var(--p-blue-700, #1d4ed8);
+    color: var(--p-primary-700, #1d4ed8);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -413,8 +413,8 @@
 
   .upload-hint {
     font-size: 0.8rem;
-    background: var(--p-blue-50, #eff6ff);
-    border: 1px solid var(--p-blue-200, #bfdbfe);
+    background: var(--p-primary-50, #eff6ff);
+    border: 1px solid var(--p-primary-200, #bfdbfe);
     border-radius: 8px;
     padding: 10px 14px;
     display: flex;
@@ -424,7 +424,7 @@
     margin-bottom: 10px;
 
     .hint-icon {
-      color: var(--p-blue-600, #2563eb);
+      color: var(--p-primary-600, #2563eb);
       font-size: 1rem;
       margin-top: 2px;
       flex-shrink: 0;
@@ -437,7 +437,7 @@
     }
 
     .hint-main {
-      color: var(--p-blue-800, #1e40af);
+      color: var(--p-primary-800, #1e40af);
       font-size: 0.82rem;
       line-height: 1.4;
       margin: 0;
@@ -539,23 +539,23 @@
 
     .upload-trigger-box {
       aspect-ratio: 1;
-      border: 2px dashed var(--p-blue-400, #3b82f6);
-      background: var(--p-blue-50, #eff6ff);
+      border: 2px dashed var(--p-primary-400, #3b82f6);
+      background: var(--p-primary-50, #eff6ff);
       border-radius: 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      color: var(--p-blue-600, #2563eb);
+      color: var(--p-primary-600, #2563eb);
       transition:
         background-color 0.2s ease,
         border-color 0.2s ease;
       padding: 8px;
 
       &:hover {
-        background-color: var(--p-blue-100, #dbeafe);
-        border-color: var(--p-blue-600, #2563eb);
+        background-color: var(--p-primary-100, #dbeafe);
+        border-color: var(--p-primary-600, #2563eb);
       }
 
       &.uploading {
@@ -607,7 +607,7 @@
     border-radius: 8px !important; // override the 2rem from .themed-input
   }
   .saved-method-link {
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     text-decoration: underline;
     font-weight: 600;
   }

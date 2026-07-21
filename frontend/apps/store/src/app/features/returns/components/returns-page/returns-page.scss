@@ -1,5 +1,5 @@
 .page-container {
-  background-color: var(--p-blue-50);
+  background-color: var(--p-primary-50);
   min-height: 100vh;
 
   @media (max-width: 576px) {
@@ -26,12 +26,12 @@
 
   .filter-icon {
     font-size: 1.2rem;
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     cursor: pointer;
   }
 
   .active-filter {
-    background-color: var(--p-blue-100) !important;
+    background-color: var(--p-primary-100) !important;
     border-radius: 50%;
   }
 }
@@ -117,8 +117,8 @@
   text-transform: capitalize;
 
   &.ongoing {
-    background: var(--p-blue-50);
-    color: var(--p-blue-600);
+    background: var(--p-primary-50);
+    color: var(--p-primary-600);
   }
 
   &.approved {
@@ -238,6 +238,6 @@
   span {
     font-size: 14px;
     font-weight: 600;
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
   }
 }

@@ -127,7 +127,7 @@
         @if (mode === 'buy-now') {
           <p-button
             label="Buy Now"
-            severity="primary"
+            severity="secondary"
             (click)="onProceedToCheckout()"
             [disabled]="!authService.hasShoppingAccess()"
           />

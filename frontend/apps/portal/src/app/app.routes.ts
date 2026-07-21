@@ -40,6 +40,7 @@ export const routes: Routes = [
         ['/facebook-pages', PermissionAction.FACEBOOK_PAGES_MANAGE],
         ['/chat', PermissionAction.CHAT_READ],
         ['/discrepancies', PermissionAction.DISCREPANCIES_READ],
+        ['/brand', PermissionAction.BRAND_READ],
       ];
 
       for (const [route, permission] of routePermissions) {
@@ -207,6 +208,12 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.CHAT_READ },
         loadChildren: () => import('./features/chat/chat.routes').then(m => m.CHAT_ROUTES),
+      },
+      {
+        path: 'brand',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.BRAND_READ },
+        loadChildren: () => import('./features/brand-settings/brand-settings.routes').then(m => m.BRAND_SETTINGS_ROUTES),
       },
       {
         path: 'audit-logs',

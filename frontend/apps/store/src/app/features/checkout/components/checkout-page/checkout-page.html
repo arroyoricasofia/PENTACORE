@@ -42,7 +42,7 @@
               <div class="input-group mb-4">
                 <label for="address">Selected Shipping Address</label>
                 <div class="readonly-display-field">
-                  <i class="pi pi-map-marker mr-2 text-primary"></i>
+                  <i class="pi pi-map-marker mr-2 text-secondary"></i>
                   <span class="address-text">{{
                     userAddress() || 'Select or add a shipping address'
                   }}</span>
@@ -81,7 +81,7 @@
                   <p-button
                     [text]="true"
                     size="small"
-                    styleClass="p-0 mt-2 font-semibold text-primary"
+                    styleClass="p-0 mt-2 font-semibold text-secondary"
                     icon="pi pi-check-circle"
                     label="Set selected as default"
                     [loading]="checkoutStore.isSettingDefaultAddress()"
@@ -93,7 +93,7 @@
 
               @if (!showNewAddressForm()) {
                 <p-button
-                  severity="primary"
+                  severity="secondary"
                   icon="pi pi-plus"
                   (click)="openNewAddressForm()"
                   styleClass="w-full mb-4"
@@ -374,7 +374,7 @@
             </div>
           } @else {
             <p-button
-              severity="primary"
+              severity="secondary"
               icon="pi pi-ticket"
               label="Select a Coupon"
               (click)="onChangePromo()"
@@ -412,7 +412,7 @@
               </div>
 
               <p-button
-                severity="primary"
+                severity="secondary"
                 [rounded]="true"
                 (click)="onProceed()"
                 [loading]="checkoutStore.isSubmitting()"

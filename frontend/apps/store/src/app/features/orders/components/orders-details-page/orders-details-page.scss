@@ -18,7 +18,7 @@ $mobile-breakpoint: 576px;
     padding: 4rem 2rem;
     background: var(--p-white-50);
     border-radius: var(--p-border-radius-lg);
-    border: 1px solid var(--p-blue-600);
+    border: 1px solid var(--p-primary-600);
     text-align: center;
     gap: 1rem;
 
@@ -30,7 +30,7 @@ $mobile-breakpoint: 576px;
 }
 
 .info-card {
-  border: 1px solid var(--p-blue-600);
+  border: 1px solid var(--p-primary-600);
   border-radius: var(--p-border-radius-lg);
   padding: 1rem;
   margin-bottom: 0.75rem;
@@ -204,7 +204,7 @@ $mobile-breakpoint: 576px;
       font-size: 2rem;
       font-weight: 800;
       letter-spacing: 0.2em;
-      color: var(--p-blue-700, #1565c0);
+      color: var(--p-primary-700, #1565c0);
       margin: 0.5rem 0 1rem;
       word-break: break-all;
     }
@@ -254,7 +254,7 @@ $mobile-breakpoint: 576px;
       .price {
         font-size: 1.1rem;
         font-weight: 700;
-        color: var(--p-blue-700);
+        color: var(--p-primary-700);
         white-space: nowrap;
       }
     }
@@ -399,7 +399,7 @@ $mobile-breakpoint: 576px;
         font-weight: 700;
         margin-top: 0.5rem;
         font-size: 1rem;
-        color: var(--p-blue-700);
+        color: var(--p-primary-700);
       }
     }
 

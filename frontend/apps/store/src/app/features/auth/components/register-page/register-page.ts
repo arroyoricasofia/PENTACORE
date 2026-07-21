@@ -22,6 +22,7 @@ import { MessageService } from 'primeng/api';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { Title } from '@angular/platform-browser';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-register-page',
@@ -49,6 +50,7 @@ export class RegisterPage implements OnInit {
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   protected auth = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
 
   step = signal<1 | 2>(1);
   loading = signal(false);

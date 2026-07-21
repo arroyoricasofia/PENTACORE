@@ -58,7 +58,7 @@ $md: 768px;
 
     &:hover {
       color: var(--p-grey-700);
-      background: var(--p-blue-50);
+      background: var(--p-primary-50);
     }
   }
 }
@@ -154,7 +154,7 @@ $md: 768px;
 .tabsSection {
   :deep(.p-tabs) {
     .p-tablist {
-      background-color: var(--p-blue-50);
+      background-color: var(--p-primary-50);
       border-bottom: 1px solid var(--p-grey-100);
       border-radius: 0;
       padding: 0;
@@ -190,8 +190,8 @@ $md: 768px;
       }
 
       &.p-tab-active {
-        color: var(--p-blue-500);
-        border-bottom-color: var(--p-blue-500);
+        color: var(--p-primary-500);
+        border-bottom-color: var(--p-primary-500);
         font-weight: 600;
       }
     }
@@ -222,7 +222,7 @@ $md: 768px;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--p-grey-100);
-  background: var(--p-blue-50);
+  background: var(--p-primary-50);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -238,8 +238,8 @@ $md: 768px;
   display: inline-block;
   padding: 0.2rem 0.6rem;
   border-radius: 20px;
-  background: var(--p-blue-100);
-  color: var(--p-blue-400);
+  background: var(--p-primary-100);
+  color: var(--p-primary-400);
   font-size: 0.75rem;
   font-weight: 500;
   margin-right: 0.25rem;
@@ -405,7 +405,7 @@ $md: 768px;
 }
 
 :deep(.row--editing) {
-  background-color: var(--p-blue-200) !important;
+  background-color: var(--p-primary-200) !important;
 }
 
 // ─── Image Gallery ─────────────────────────────────────────────────────────
@@ -423,7 +423,7 @@ $md: 768px;
   height: 120px;
   object-fit: cover;
   border-radius: 10px;
-  border: 2px solid var(--p-blue-200);
+  border: 2px solid var(--p-primary-200);
   flex-shrink: 0;
 
   @media (max-width: $md) {

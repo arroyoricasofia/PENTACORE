@@ -22,6 +22,7 @@ import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-home-page',
@@ -49,6 +50,7 @@ export class HomePage implements OnInit {
   readonly store = inject(ProductsStore);
   readonly categoryApi = inject(ShopCategoryApi);
   private shopApi = inject(ShopApi);
+  protected brandThemeService = inject(BrandThemeService);
   skeletonItems = Array(5).fill(0);
   readonly ProductType = ProductType;
   readonly getImageUrl = getImageUrl;

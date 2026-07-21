@@ -42,7 +42,7 @@
   padding: 0.6rem 1rem;
   margin-bottom: 0.8rem;
   align-items: center;
-  color: var(--p-blue-700);
+  color: var(--p-primary-700);
 
   .btn-delete {
     background: none;
@@ -126,7 +126,7 @@
   }
 
   &.is-selected {
-    background-color: var(--p-blue-200);
+    background-color: var(--p-primary-200);
   }
   &.is-updating {
     opacity: 0.5;
@@ -158,7 +158,7 @@
     }
     .price-ea {
       font-weight: 600;
-      color: var(--p-blue-700);
+      color: var(--p-primary-700);
     }
   }
   .specs-grid {
@@ -201,10 +201,10 @@
     align-items: center;
     font-weight: 700;
     font-size: 1.1rem;
-    color: var(--p-blue-700);
+    color: var(--p-primary-700);
     transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     &:hover {
-      background: var(--p-blue-100);
+      background: var(--p-primary-100);
     }
   }
 

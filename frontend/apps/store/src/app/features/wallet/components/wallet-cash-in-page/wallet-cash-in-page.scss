@@ -55,7 +55,7 @@
 }
 
 .step-card {
-  background: var(--p-blue-50);
+  background: var(--p-primary-50);
   border: 1px solid var(--p-grey-50);
   border-radius: 12px;
   padding: 1.25rem;
@@ -216,11 +216,11 @@
 
   &:hover {
     background: var(--pc-blue-700-tint-5);
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
   }
   &.active {
     background: var(--p-white-50);
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     box-shadow: var(--pc-surface-shadow-sm);
     border: 1px solid var(--p-grey-200);
   }
@@ -273,9 +273,9 @@
     gap: 4px;
     font-size: 10px;
     font-weight: 700;
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     background: var(--pc-blue-700-tint-5);
-    border: 1px solid var(--p-blue-100);
+    border: 1px solid var(--p-primary-100);
     padding: 2px 6px;
     border-radius: 8px;
     margin-top: 2px;
@@ -286,9 +286,9 @@
 
   &:hover:not(.disabled) {
     transform: translateY(-2px);
-    border-color: var(--p-blue-500);
+    border-color: var(--p-primary-500);
     box-shadow: var(--pc-surface-shadow-md);
-    background: var(--p-blue-50);
+    background: var(--p-primary-50);
   }
 
   &.disabled {
@@ -298,7 +298,7 @@
   }
 
   &.active {
-    border-color: var(--p-blue-500);
+    border-color: var(--p-primary-500);
     background: var(--pc-blue-700-tint-5);
   }
 
@@ -306,7 +306,7 @@
     position: absolute;
     top: 8px;
     right: 8px;
-    color: var(--p-blue-500);
+    color: var(--p-primary-500);
     background: var(--p-white-50);
     border-radius: 50%;
     font-size: 1.1rem;
@@ -357,9 +357,9 @@
   }
 
   .saved-method-default {
-    background: var(--p-blue-100);
-    color: var(--p-blue-700);
-    border: 1px solid var(--p-blue-100);
+    background: var(--p-primary-100);
+    color: var(--p-primary-700);
+    border: 1px solid var(--p-primary-100);
     padding: 2px 8px;
     border-radius: 12px;
     font-size: 9px;
@@ -373,7 +373,7 @@
     position: absolute;
     top: 8px;
     right: 8px;
-    color: var(--p-blue-500);
+    color: var(--p-primary-500);
     background: var(--p-white-50);
     border-radius: 50%;
     font-size: 1.1rem;
@@ -381,16 +381,16 @@
 
   &:hover {
     transform: translateY(-2px);
-    border-color: var(--p-blue-500);
+    border-color: var(--p-primary-500);
     box-shadow: var(--pc-surface-shadow-md);
   }
 
   &.active {
-    border-color: var(--p-blue-500);
+    border-color: var(--p-primary-500);
     background: var(--pc-blue-700-tint-5);
     .saved-method-name,
     .saved-method-account {
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
     }
   }
 }
@@ -399,12 +399,12 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  background: var(--p-blue-50);
+  background: var(--p-primary-50);
   padding: 0.75rem 1rem;
   border-radius: 8px;
-  border: 1px solid var(--p-blue-100);
+  border: 1px solid var(--p-primary-100);
   font-size: 0.9rem;
-  color: var(--p-blue-800);
+  color: var(--p-primary-800);
 }
 
 .dialog-footer {
@@ -440,7 +440,7 @@
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
-    border-color: var(--p-blue-400);
+    border-color: var(--p-primary-400);
     background: var(--pc-blue-700-tint-5);
   }
 
@@ -452,7 +452,7 @@
   }
 
   &:hover .empty-icon {
-    color: var(--p-blue-500);
+    color: var(--p-primary-500);
   }
 
   .empty-title {
@@ -486,8 +486,8 @@
     font-size: 12px;
     font-weight: 600;
     color: var(--p-white-50);
-    background-color: var(--p-blue-500);
-    border: 1px solid var(--p-blue-500);
+    background-color: var(--p-primary-500);
+    border: 1px solid var(--p-primary-500);
     border-radius: 20px;
     text-decoration: none;
     cursor: pointer;
@@ -499,8 +499,8 @@
     }
 
     &:hover {
-      background-color: var(--p-blue-600);
-      border-color: var(--p-blue-600);
+      background-color: var(--p-primary-600);
+      border-color: var(--p-primary-600);
       transform: translateY(-1px);
       box-shadow: var(--pc-surface-shadow-md);
     }

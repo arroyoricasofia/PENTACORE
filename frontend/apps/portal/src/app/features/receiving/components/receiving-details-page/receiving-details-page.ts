@@ -18,8 +18,6 @@ import { AuthService } from '../../../../core/services/auth-service';
 
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
-import { PurchaseOrderApiService } from '../../services/purchase-order-api';
-import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import {
   InventoryItem,
@@ -78,6 +76,9 @@ interface EditableOrderItem {
   readonly unit: string;
   amount: number;
   supplyType: SupplyType;
+  received?: number;
+  receivedDamaged?: number;
+  receivedSemiDamaged?: number;
 }
 
 interface InitialData {
@@ -122,15 +123,9 @@ export class ReceivingDetailsPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
 
   private inventoryOrderApi = inject(InventoryOrderApiService);
-  private purchaseOrderApi = inject(PurchaseOrderApiService);
-  private transferOrderApi = inject(TransferOrderApiService);
   private warehouseApi = inject(WarehouseApiService);
   protected authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
-
-  readonly PermissionAction = PermissionAction;
-  readonly OrderStatus = InventoryOrderStatus;
-  protected getImageUrl = getImageUrl;
   private sanitizer = inject(DomSanitizer);
 
 
@@ -159,6 +154,10 @@ export class ReceivingDetailsPage implements OnInit {
   order: OrderInfo | null = null;
   items: EditableOrderItem[] = [];
   linkedDiscrepancies: ExtendedDiscrepancyReport[] = [];
+  orderAttachments: FileDto[] = [];
+  protected getImageUrl = getImageUrl;
+  readonly PermissionAction = PermissionAction;
+  readonly OrderStatus = InventoryOrderStatus;
 
   editableOrderName = '';
   editableSourceWarehouseId = '';
@@ -341,6 +340,7 @@ export class ReceivingDetailsPage implements OnInit {
     };
 
     this.linkedDiscrepancies = (order as { discrepancyReports?: ExtendedDiscrepancyReport[] }).discrepancyReports || [];
+    this.orderAttachments = (order as { attachments?: FileDto[] }).attachments || [];
 
     this.editableOrderName = order.name || '';
     this.editableExpectedArrival = order.expectedDeliveryDate
@@ -360,6 +360,9 @@ export class ReceivingDetailsPage implements OnInit {
       unit: (item.variation?.product as { measurement?: string } | undefined)?.measurement || 'pcs',
       amount: item.expectedAmount || 0,
       supplyType: item.supply,
+      received: item.received ?? 0,
+      receivedDamaged: item.receivedDamaged ?? 0,
+      receivedSemiDamaged: item.receivedSemiDamaged ?? 0,
     }));
 
     // Capture initial data for change detection

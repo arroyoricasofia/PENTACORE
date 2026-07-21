@@ -97,4 +97,10 @@ export class InventoryOrderApiService {
   finalize(id: string): Observable<void> {
     return this.http.post<void>(`receiving/${id}/finalize`, {});
   }
+
+  uploadAttachment(file: File): Observable<{ url: string; fileId: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ url: string; fileId: string }>(`${this.base}/upload`, formData);
+  }
 }

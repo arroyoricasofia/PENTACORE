@@ -1,0 +1,310 @@
+<div class="brandSettingsPage">
+  <!-- Page Header -->
+  <div class="pageHeader">
+    <div>
+      <h1 class="pageTitle">Brand Settings</h1>
+      <p class="pageSubtitle">Customize application logos, themes, and store banners across portals.</p>
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="skeletonGrid">
+      <p-skeleton height="200px" styleClass="mb-3" />
+      <p-skeleton height="300px" />
+    </div>
+  } @else {
+    <!-- General Identity Card -->
+    <div class="sectionCard mb-4">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Company Identity</h2>
+        <span class="text-xs text-slate-500">Global company branding applied across both Portal and Storefront applications.</span>
+      </div>
+      <div class="infoGrid">
+        <div class="assetBlock">
+          <p class="assetLabel">Company / Brand Name</p>
+          <div class="colorPickerRow">
+            <input
+              type="text"
+              pInputText
+              [ngModel]="companyName()"
+              (ngModelChange)="companyName.set($event)"
+              placeholder="e.g. PENTACORE"
+              class="w-full font-semibold"
+            />
+            <p-button
+              label="Save Name"
+              icon="pi pi-check"
+              size="small"
+              severity="primary"
+              [style]="{ 'white-space': 'nowrap' }"
+              [loading]="isSaving()"
+              (onClick)="saveCompanyName()"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portal Assets Card -->
+    <div class="sectionCard mb-4">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Portal Application Identity</h2>
+      </div>
+      <div class="infoGrid">
+        <!-- Portal Logo Uploader -->
+        <div class="assetBlock">
+          <p class="assetLabel">Portal Logo</p>
+          <div class="assetPreviewCard">
+            <div class="previewContainer">
+              @if (portalLogo()?.url) {
+                <img [src]="getImageUrl(portalLogo()!.url)" alt="Portal Logo" class="previewImg" />
+              } @else {
+                <i class="pi pi-image text-gray-400 text-3xl"></i>
+              }
+            </div>
+            <div class="assetActions">
+              <input type="file" #portalLogoInput style="display: none" (change)="uploadSingleAsset($event, 'portal_logo')" accept="image/*" />
+              <p-button
+                label="Change Portal Logo"
+                icon="pi pi-upload"
+                size="small"
+                [outlined]="true"
+                severity="secondary"
+                [loading]="uploadingKey() === 'portal_logo'"
+                (onClick)="portalLogoInput.click()"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Portal Favicon Uploader -->
+        <div class="assetBlock">
+          <p class="assetLabel">Portal Favicon</p>
+          <div class="assetPreviewCard">
+            <div class="previewContainer small">
+              @if (portalFavicon()?.url) {
+                <img [src]="getImageUrl(portalFavicon()!.url)" alt="Portal Favicon" class="previewImg iconOnly" />
+              } @else {
+                <i class="pi pi-globe text-gray-400 text-2xl"></i>
+              }
+            </div>
+            <div class="assetActions">
+              <input type="file" #portalFaviconInput style="display: none" (change)="uploadSingleAsset($event, 'portal_favicon')" accept="image/*" />
+              <p-button
+                label="Change Portal Favicon"
+                icon="pi pi-upload"
+                size="small"
+                [outlined]="true"
+                severity="secondary"
+                [loading]="uploadingKey() === 'portal_favicon'"
+                (onClick)="portalFaviconInput.click()"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Store Assets Card -->
+    <div class="sectionCard mb-4">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Storefront Identity & Theme</h2>
+      </div>
+      <div class="infoGrid">
+        <!-- Store Logo Uploader -->
+        <div class="assetBlock">
+          <p class="assetLabel">Store Logo</p>
+          <div class="assetPreviewCard">
+            <div class="previewContainer">
+              @if (logo()?.url) {
+                <img [src]="getImageUrl(logo()!.url)" alt="Store Logo" class="previewImg" />
+              } @else {
+                <i class="pi pi-image text-gray-400 text-3xl"></i>
+              }
+            </div>
+            <div class="assetActions">
+              <input type="file" #logoInput style="display: none" (change)="uploadSingleAsset($event, 'logo')" accept="image/*" />
+              <p-button
+                label="Change Store Logo"
+                icon="pi pi-upload"
+                size="small"
+                [outlined]="true"
+                severity="secondary"
+                [loading]="uploadingKey() === 'logo'"
+                (onClick)="logoInput.click()"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Store Favicon Uploader -->
+        <div class="assetBlock">
+          <p class="assetLabel">Store Favicon</p>
+          <div class="assetPreviewCard">
+            <div class="previewContainer small">
+              @if (favicon()?.url) {
+                <img [src]="getImageUrl(favicon()!.url)" alt="Store Favicon" class="previewImg iconOnly" />
+              } @else {
+                <i class="pi pi-globe text-gray-400 text-2xl"></i>
+              }
+            </div>
+            <div class="assetActions">
+              <input type="file" #faviconInput style="display: none" (change)="uploadSingleAsset($event, 'favicon')" accept="image/*" />
+              <p-button
+                label="Change Store Favicon"
+                icon="pi pi-upload"
+                size="small"
+                [outlined]="true"
+                severity="secondary"
+                [loading]="uploadingKey() === 'favicon'"
+                (onClick)="faviconInput.click()"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Color Picker -->
+        <div class="assetBlock">
+          <p class="assetLabel">Primary Color (Sidebar & Navbar)</p>
+          <div class="colorPickerRow">
+            <p-colorPicker
+              [ngModel]="primaryColor()"
+              (ngModelChange)="updatePrimaryColor($event)"
+              format="hex"
+              appendTo="body"
+            />
+            <input
+              type="text"
+              pInputText
+              [ngModel]="primaryColor()"
+              (ngModelChange)="updatePrimaryColor($event)"
+              placeholder="#3b82f6"
+              class="w-full font-mono"
+            />
+            <p-button
+              label="Save Color"
+              icon="pi pi-check"
+              size="small"
+              severity="primary"
+              [style]="{ 'white-space': 'nowrap' }"
+              [loading]="isSaving()"
+              (onClick)="savePrimaryColor()"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Store Banners Card -->
+    <div class="sectionCard mb-4">
+      <div class="sectionHeader flex justify-between items-center">
+        <div>
+          <h2 class="sectionTitle">Store Banners</h2>
+          <span class="text-xs text-slate-500">Promotional carousel banners shown on the store home page. Preferable ratio is Landscape (e.g. 21:9 or 3:1 ratio, 1920x820px) (Max 8).</span>
+        </div>
+        <div>
+          <input type="file" #bannerInput style="display: none" (change)="uploadBanner($event)" accept="image/*" />
+          <p-button
+            [label]="'Add Banner (' + storeBanners().length + '/8)'"
+            icon="pi pi-plus"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="storeBanners().length >= 8"
+            [loading]="uploadingKey() === 'store_banners'"
+            (onClick)="bannerInput.click()"
+          />
+        </div>
+      </div>
+
+      <div class="p-3">
+        @if (storeBanners().length === 0) {
+          <div class="emptyState">
+            <i class="pi pi-images"></i>
+            <p>No store banners uploaded yet.</p>
+          </div>
+        } @else {
+          <p-table [value]="storeBanners()" styleClass="detailsTable">
+            <ng-template>
+              <tr>
+                <th style="width: 160px">Banner</th>
+                <th>Title</th>
+                <th>Link Destination</th>
+                <th style="width: 80px" class="text-center">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template let-banner let-i="rowIndex">
+              <tr>
+                <td>
+                  <img [src]="getImageUrl(banner.url)" alt="Banner" class="bannerTableImg" />
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    pInputText
+                    [(ngModel)]="banner.title"
+                    (blur)="saveSetting('store_banners', storeBanners())"
+                    placeholder="Banner Title"
+                    class="w-full text-sm"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    pInputText
+                    [(ngModel)]="banner.link"
+                    (blur)="saveSetting('store_banners', storeBanners())"
+                    placeholder="/products?category=sale"
+                    class="w-full text-sm font-mono"
+                  />
+                </td>
+                <td class="text-center">
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    [text]="true"
+                    [rounded]="true"
+                    (onClick)="removeBanner(i)"
+                  />
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </div>
+    </div>
+
+    <!-- Login Banner Card -->
+    <div class="sectionCard">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Store Customer Login Banner</h2>
+        <span class="text-xs text-slate-500 block mt-1">Full-height side banner shown on customer login & registration pages. Preferable ratio is Portrait (e.g. 9:16 or 4:5 ratio, 800x1200px).</span>
+      </div>
+      <div class="p-4">
+        <div class="assetPreviewCard loginBannerCard">
+          <div class="previewContainer loginBannerPreview">
+            @if (loginBanner()?.url) {
+              <img [src]="getImageUrl(loginBanner()!.url)" alt="Login Banner" class="previewImg" />
+            } @else {
+              <i class="pi pi-image text-gray-400 text-4xl"></i>
+            }
+          </div>
+          <div class="assetActions">
+            <input type="file" #loginBannerInput style="display: none" (change)="uploadSingleAsset($event, 'login_banner')" accept="image/*" />
+            <p-button
+              label="Upload Login Banner"
+              icon="pi pi-upload"
+              size="small"
+              [outlined]="true"
+              severity="secondary"
+              [loading]="uploadingKey() === 'login_banner'"
+              (onClick)="loginBannerInput.click()"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<p-toast />

@@ -23,7 +23,7 @@
 
   .chooseLabel {
     font-size: 0.875rem;
-    color: var(--p-blue-700);
+    color: var(--p-primary-700);
     margin: 0;
   }
 
@@ -40,13 +40,13 @@
       background 0.15s;
 
     &:hover {
-      border-color: var(--p-blue-200);
-      background: var(--p-blue-50);
+      border-color: var(--p-primary-200);
+      background: var(--p-primary-50);
     }
 
     &.selected {
-      border-color: var(--p-blue-200);
-      background: var(--p-blue-50);
+      border-color: var(--p-primary-200);
+      background: var(--p-primary-50);
     }
   }
 
@@ -71,9 +71,9 @@
     }
 
     &.linkIcon {
-      background: var(--p-blue-50);
+      background: var(--p-primary-50);
       i {
-        color: var(--p-blue-400);
+        color: var(--p-primary-400);
       }
     }
   }

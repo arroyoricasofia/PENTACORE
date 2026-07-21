@@ -160,7 +160,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background-color: var(--p-blue-500);
+    background-color: var(--p-primary-500);
     border: 2px solid var(--p-surface-card);
     box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
   }
@@ -208,7 +208,7 @@
     display: inline-flex;
     align-items: center;
     font-size: 0.8125rem;
-    color: var(--p-blue-500);
+    color: var(--p-primary-500);
     font-weight: 500;
     text-decoration: none;
     transition: color 0.15s ease;
@@ -219,7 +219,7 @@
     }
 
     &:hover {
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
 
       i {
         transform: translateX(3px);

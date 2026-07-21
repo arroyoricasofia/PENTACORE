@@ -1,9 +1,8 @@
 import { inject } from '@adonisjs/core'
 import Coupon from '#models/coupon'
 import CustomerCoupon from '#models/customer_coupon'
-import { CouponType, Category, Product } from '@pentacore/models'
+import { CouponType, Category, Product, CustomerCouponWithDetails } from '@pentacore/models'
 import { DateTime } from 'luxon'
-import { CustomerCouponWithDetails } from '@pentacore/models/Dtos/customer-coupon/customer-coupon.dto.js'
 import logger from '@adonisjs/core/services/logger'
 
 @inject()

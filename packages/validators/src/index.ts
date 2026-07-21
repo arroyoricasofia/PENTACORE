@@ -219,3 +219,6 @@ export * from './discrepancy_report/create_discrepancy_report_request.validator.
 export * from './discrepancy_report/discrepancy_report_index_params.validator.js'
 export * from './discrepancy_report/discrepancy_report_item.validator.js'
 export * from './discrepancy_report/update_discrepancy_report_request.validator.js'
+
+// Brand Settings
+export * from './brand_setting/brand_setting_request.validator.js'

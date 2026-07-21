@@ -40,7 +40,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--p-blue-700);
+  background: var(--p-primary-700);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -130,18 +130,18 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--p-blue-50);
-    color: var(--p-blue-700);
+    background: var(--p-primary-50);
+    color: var(--p-primary-700);
   }
 
   &.active {
-    background: var(--p-blue-100);
-    color: var(--p-blue-700);
+    background: var(--p-primary-100);
+    color: var(--p-primary-700);
     font-weight: 700;
-    border-left-color: var(--p-blue-700);
+    border-left-color: var(--p-primary-700);
 
     .nav-icon {
-      color: var(--p-blue-700);
+      color: var(--p-primary-700);
     }
   }
 }

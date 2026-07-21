@@ -1,6 +1,6 @@
 /* Theme-backed store tokens sourced from frontend/libs/styles/theme.ts CSS vars. */
 :root {
-  --store-page-surface: var(--p-blue-50);
+  --store-page-surface: var(--p-primary-50);
   --store-card-surface: var(--p-white-50);
   --store-card-border-color: var(--p-grey-100);
   --store-shell-inline: clamp(0.75rem, 2vw, 1.5rem);
@@ -245,7 +245,7 @@ $breakpoint-xl: 1280px;
       text-align: center;
       transition: background 0.2s;
       &:hover {
-        background: var(--p-blue-50);
+        background: var(--p-primary-50);
       }
     }
   }

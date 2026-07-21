@@ -521,6 +521,80 @@
                 placeholder="Add any specific observations about the shipment condition..."
               ></textarea>
             </div>
+
+            <div class="formField">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem;">
+                <p class="fieldLabel" style="margin: 0;">Order Attachments</p>
+                <div>
+                  <input
+                    #orderFileInput
+                    type="file"
+                    style="display: none"
+                    multiple
+                    (change)="onOrderFileSelected($event)"
+                  />
+                  <p-button
+                    label="Upload Files"
+                    icon="pi pi-upload"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (onClick)="orderFileInput.click()"
+                  />
+                </div>
+              </div>
+
+              @if (orderAttachments.length === 0) {
+                <p class="noDiscrepancyItemsText" style="color: #64748b; font-size: 0.82rem; margin: 0; padding: 0.25rem 0;">No attachments uploaded. You can attach photos or documents as evidence.</p>
+              } @else {
+                <div class="attachmentsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.5rem;">
+                  @for (file of orderAttachments; track $index; let fIdx = $index) {
+                    <div
+                      class="attachmentCard editCard"
+                      role="button"
+                      tabindex="0"
+                      (click)="previewAttachment(file)"
+                      (keydown.enter)="previewAttachment(file)"
+                      (keydown.space)="previewAttachment(file)"
+                      style="display: flex; align-items: center; justify-content: space-between; padding: 0.4rem 0.6rem; border: 1px solid #e2e8f0; border-radius: 6px; background: #ffffff; cursor: pointer;"
+                    >
+                      <div style="display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 0;">
+                        <div class="attachmentIcon" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; background: #f1f5f9; flex-shrink: 0;">
+                          @if (file.uploading) {
+                            <i class="pi pi-spin pi-spinner" style="font-size: 0.9rem;"></i>
+                          } @else if (getFileType(file.name) === 'image' && file.url) {
+                            <img [src]="getImageUrl(file.url)" style="width: 100%; height: 100%; object-fit: cover;" alt="Preview" />
+                          } @else if (getFileType(file.name) === 'image') {
+                            <i class="pi pi-image" style="color: #3b82f6; font-size: 0.95rem;"></i>
+                          } @else if (getFileType(file.name) === 'video') {
+                            <i class="pi pi-video" style="color: #8b5cf6; font-size: 0.95rem;"></i>
+                          } @else if (getFileType(file.name) === 'pdf') {
+                            <i class="pi pi-file-pdf" style="color: #ef4444; font-size: 0.95rem;"></i>
+                          } @else {
+                            <i class="pi pi-file" style="color: #64748b; font-size: 0.95rem;"></i>
+                          }
+                        </div>
+
+                        <div style="min-width: 0; line-height: 1.2;">
+                          <span style="display: block; font-size: 0.78rem; font-weight: 500; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ file.name }}</span>
+                          <span style="font-size: 0.68rem; color: #64748b;">{{ file.size }}</span>
+                        </div>
+                      </div>
+                      @if (!file.uploading) {
+                        <p-button
+                          icon="pi pi-trash"
+                          severity="danger"
+                          [text]="true"
+                          [rounded]="true"
+                          size="small"
+                          (onClick)="removeOrderAttachment($event, fIdx)"
+                        />
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
           </div>
 
           <div class="confirmationSummary">

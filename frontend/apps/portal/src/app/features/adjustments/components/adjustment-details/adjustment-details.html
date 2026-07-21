@@ -195,6 +195,50 @@
         </p-table>
       </div>
 
+      <!-- Attachments Section -->
+      <div class="sectionCard">
+        <div class="sectionHeader">
+          <h2 class="sectionTitle">Attachments</h2>
+        </div>
+        <div class="attachmentsList">
+          @if (!adjustment()?.attachments?.length) {
+            <div class="emptyAttachments" style="display: flex; align-items: center; gap: 0.5rem; color: #9ca3af; font-size: 0.82rem; padding: 0.25rem 1.5rem;">
+              <i class="pi pi-paperclip"></i>
+              <span>No attachments uploaded for this adjustment.</span>
+            </div>
+          } @else {
+            @for (file of adjustment()?.attachments; track file.id) {
+              <div
+                class="attachmentCard"
+                role="button"
+                tabindex="0"
+                (click)="previewAttachment(file)"
+                (keydown.enter)="previewAttachment(file)"
+                (keydown.space)="previewAttachment(file)"
+              >
+                <div class="attachmentIcon">
+                  @if (getFileType(file.originalFilename || '') === 'image' && file.url) {
+                    <img [src]="getImageUrl(file.url)" class="thumbnailImg" alt="Attachment thumbnail" />
+                  } @else if (getFileType(file.originalFilename || '') === 'image') {
+                    <i class="pi pi-image" style="color: #3b82f6;"></i>
+                  } @else if (getFileType(file.originalFilename || '') === 'video') {
+                    <i class="pi pi-video" style="color: #16a34a;"></i>
+                  } @else if (getFileType(file.originalFilename || '') === 'pdf') {
+                    <i class="pi pi-file-pdf" style="color: #dc2626;"></i>
+                  } @else {
+                    <i class="pi pi-file" style="color: #64748b;"></i>
+                  }
+                </div>
+                <div class="attachmentInfo">
+                  <span class="attachmentName">{{ file.originalFilename || 'Attachment' }}</span>
+                  <span class="attachmentMeta">{{ (file.size ? (file.size / (1024 * 1024)).toFixed(2) : 0) }} MB</span>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+
       <!-- Actions -->
       <div class="sectionCard">
         <div class="sectionHeader">
@@ -327,3 +371,34 @@
 </div>
 
 <p-toast />
+<p-confirmDialog />
+
+<!-- Attachment Preview Dialog -->
+<p-dialog
+  [(visible)]="showPreviewModal"
+  [header]="previewTitle"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '700px', maxWidth: '96vw' }"
+  styleClass="previewDialog"
+  appendTo="body"
+>
+  <div class="previewContent" style="display: flex; justify-content: center; align-items: center; min-height: 200px; background: #000000; border-radius: 6px; padding: 1rem; position: relative; overflow: hidden;">
+    @if (previewType === 'image') {
+      <img [src]="safePreviewUrl" alt="Preview" style="max-width: 100%; max-height: 70vh; object-fit: contain;" />
+    } @else if (previewType === 'video') {
+      <video [src]="safePreviewUrl" controls autoplay style="max-width: 100%; max-height: 70vh; object-fit: contain;"></video>
+    } @else if (previewType === 'pdf') {
+      <iframe [src]="safePreviewUrl" style="width: 100%; height: 70vh; border: none; background: #ffffff;"></iframe>
+    } @else {
+      <div class="otherPreview" style="text-align: center; color: #ffffff; padding: 2rem;">
+        <i class="pi pi-file" style="font-size: 3rem; color: #a1a1aa; margin-bottom: 1rem"></i>
+        <p style="margin-bottom: 1.5rem;">Preview not available for this file type.</p>
+        <a [href]="previewUrl" target="_blank" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #3b82f6; color: #ffffff; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 500;">
+          <i class="pi pi-download"></i> Download File
+        </a>
+      </div>
+    }
+  </div>
+</p-dialog>

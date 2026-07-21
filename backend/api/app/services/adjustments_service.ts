@@ -11,6 +11,7 @@ import StocksService from '#services/stocks_service'
 import { inject } from '@adonisjs/core'
 import {
   AdjustmentStatus,
+  FileResourceType,
   StockMovementReference,
   StockMovementTransaction,
   SupplyType,
@@ -19,6 +20,7 @@ import {
 import User from '#models/user'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import File from '#models/file'
 
 @inject()
 export default class AdjustmentsService {
@@ -86,6 +88,7 @@ export default class AdjustmentsService {
       .preload('warehouse')
       .preload('creator')
       .preload('completer')
+      .preload('attachments')
       .firstOrFail()
 
     await adjustmentDetails.load('items', (itemQuery) => {
@@ -171,6 +174,20 @@ export default class AdjustmentsService {
         )
       }
 
+      if (request.attachmentIds && request.attachmentIds.length > 0) {
+        if (request.attachmentIds.length > 8) {
+          throw new Error('Maximum of 8 attachments allowed')
+        }
+        for (const fileId of request.attachmentIds) {
+          const file = await File.findOrFail(fileId)
+          file.useTransaction(trx).merge({
+            resourceId: adjustment.id,
+            resourceType: FileResourceType.ADJUSTMENT,
+          })
+          await file.save()
+        }
+      }
+
       await trx.commit()
       logger.info('Adjustment created successfully', { adjustmentId: adjustment.id })
 
@@ -220,6 +237,30 @@ export default class AdjustmentsService {
       })
 
       await adjustment.save()
+
+      if (request.attachmentIds !== undefined) {
+        // Disassociate old attachments
+        await File.query({ client: trx })
+          .where('resourceId', adjustment.id)
+          .where('resourceType', FileResourceType.ADJUSTMENT)
+          .update({ resourceId: null })
+
+        // Associate new ones
+        if (request.attachmentIds.length > 0) {
+          if (request.attachmentIds.length > 8) {
+            throw new Error('Maximum of 8 attachments allowed')
+          }
+          for (const fileId of request.attachmentIds) {
+            const file = await File.findOrFail(fileId)
+            file.useTransaction(trx).merge({
+              resourceId: adjustment.id,
+              resourceType: FileResourceType.ADJUSTMENT,
+            })
+            await file.save()
+          }
+        }
+      }
+
       await trx.commit()
 
       logger.info('Adjustment updated successfully', { adjustmentId })

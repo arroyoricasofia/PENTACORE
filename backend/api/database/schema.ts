@@ -195,6 +195,23 @@ export class AuditLogSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class BrandSettingSchema extends BaseModel {
+  static $columns = ['id', 'key', 'value', 'updatedBy', 'createdAt', 'updatedAt'] as const
+  $columns = BrandSettingSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare key: string
+  @column()
+  declare value: any
+  @column()
+  declare updatedBy: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class BudgetingSchema extends BaseModel {
   static $columns = [
     'id',
@@ -316,6 +333,17 @@ export class CategoryCouponSchema extends BaseModel {
   declare categoryId: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+}
+
+export class ContentSchema extends BaseModel {
+  static $columns = ['id', 'createdAt', 'updatedAt'] as const
+  $columns = ContentSchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class ConversationSchema extends BaseModel {
