@@ -54,6 +54,16 @@ export default class ReleaseForm extends ReleaseFormSchema {
   })
   declare imagesRelation: HasMany<typeof File>
 
+  @hasMany(() => File, {
+    foreignKey: 'resourceId',
+    onQuery: (query) =>
+      query
+        .where('resourceType', 'release_form')
+        .where('fileType', FileType.VIDEO)
+        .orderBy('createdAt', 'asc'),
+  })
+  declare videosRelation: HasMany<typeof File>
+
   @computed()
   // @ts-ignore
   get images(): any[] {

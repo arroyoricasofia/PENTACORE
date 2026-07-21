@@ -423,6 +423,55 @@
   font-weight: 600;
   font-size: 0.82rem;
 }
+
+.required {
+  color: #ef4444;
+  font-weight: 700;
+}
+
+.upload-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+
+  .hint-icon {
+    color: #2563eb;
+    font-size: 0.95rem;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .hint-details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .hint-main {
+    color: #1e40af;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .hint-sub {
+    color: #6b7280;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    margin: 0;
+
+    strong {
+      color: #4b5563;
+    }
+  }
+}
+
 .uploadedImagesRow {
   display: flex;
   flex-direction: row;
@@ -438,6 +487,28 @@
   position: relative;
   overflow: hidden;
   border: 1px solid #d1d5db;
+
+  img,
+  .preview-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .video-badge {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
 
   .removeImgBtn {
     position: absolute;

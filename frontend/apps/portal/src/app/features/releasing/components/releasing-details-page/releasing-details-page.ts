@@ -46,9 +46,10 @@ interface ReleasingItem {
   uom: string;
 }
 
-interface UploadedImage {
+interface UploadedMedia {
   preview: string;
   file: File;
+  isVideo: boolean;
 }
 
 @Component({
@@ -104,7 +105,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   releasingItems: ReleasingItem[] = [];
   releaseHistory: ReleaseForm[] = [];
   receiptMenuItemsMap: Record<string, MenuItem[]> = {};
-  releaseImages: UploadedImage[] = [];
+  releaseMedia: UploadedMedia[] = [];
   expandedHistoryImages = new Set<string>();
 
   warehouseStaff: User[] = [];
@@ -611,23 +612,37 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     }
   }
 
-  // ── Image Upload ─────────────────────────────────────────
+  // ── Media Upload ─────────────────────────────────────────
+  private readonly VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
+  private readonly IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp']);
+
   onReleaseImageUpload(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files) return;
     Array.from(input.files).forEach(file => {
-      this.releaseImages.push({ file, preview: URL.createObjectURL(file) });
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      const isVideo = this.VIDEO_EXTS.has(ext);
+      const maxMb = isVideo ? 20 : 5;
+      if (file.size > maxMb * 1024 * 1024) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'File Too Large',
+          detail: `${isVideo ? 'Video' : 'Image'} "${file.name}" exceeds the ${maxMb}MB limit.`,
+        });
+        return;
+      }
+      this.releaseMedia.push({ file, preview: URL.createObjectURL(file), isVideo });
     });
     input.value = '';
   }
 
   onRemoveImage(index: number): void {
-    this.releaseImages.splice(index, 1);
+    this.releaseMedia.splice(index, 1);
   }
 
   private resetForm(): void {
     this.selectedCheckerId = null;
-    this.releaseImages = [];
+    this.releaseMedia = [];
     this.cdr.detectChanges();
   }
 
@@ -681,6 +696,14 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       });
       return;
     }
+    if (this.releaseMedia.length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Proof Required',
+        detail: 'Please upload at least one image or video proof before releasing items.',
+      });
+      return;
+    }
     if (!this.selectedWarehouseId || !this.orderId) return;
 
     this.confirmationService.confirm({
@@ -707,10 +730,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
           items,
         };
 
-        const images = this.releaseImages.map(img => img.file);
+        const evidence = this.releaseMedia.map(m => m.file);
 
         this.isReleasing = true;
-        this.apiService.store(dto, images).subscribe({
+        this.apiService.store(dto, evidence).subscribe({
           next: () => {
             this.isReleasing = false;
             this.messageService.add({

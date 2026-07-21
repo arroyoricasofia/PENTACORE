@@ -448,8 +448,9 @@ export class CustomerOrderReleasesService {
 
       await trx.commit()
 
-      if (request.imageFileIds && request.imageFileIds.length > 0) {
-        await this.filesService.associateFiles(request.imageFileIds, releaseForm.id, userId)
+      const fileIds = [...(request.evidenceFileIds ?? []), ...(request.imageFileIds ?? [])]
+      if (fileIds.length > 0) {
+        await this.filesService.associateFiles(fileIds, releaseForm.id, userId)
       }
 
       return releaseForm
@@ -502,6 +503,7 @@ export class CustomerOrderReleasesService {
           .preload('releaser')
           .preload('checker')
           .preload('imagesRelation')
+          .preload('videosRelation')
           .preload('items', (itemQuery) => {
             itemQuery.preload('orderItem', (orderItemQuery) => {
               orderItemQuery.preload('variation', (variationQuery) => {
@@ -517,11 +519,16 @@ export class CustomerOrderReleasesService {
 
     logger.info(`Successfully fetched release details for order ID: ${orderId}`)
 
-    // Resolve image URLs on Lucid model instances before serialization
+    // Resolve image and video URLs on Lucid model instances before serialization
     if (order.releaseForms) {
       for (const form of order.releaseForms) {
         if (form.imagesRelation && Array.isArray(form.imagesRelation)) {
           for (const f of form.imagesRelation) {
+            f.url = await this.filesService.getUrl(f)
+          }
+        }
+        if (form.videosRelation && Array.isArray(form.videosRelation)) {
+          for (const f of form.videosRelation) {
             f.url = await this.filesService.getUrl(f)
           }
         }
@@ -533,14 +540,19 @@ export class CustomerOrderReleasesService {
     if (json.releaseForms) {
       for (const form of json.releaseForms) {
         if (form.imagesRelation && Array.isArray(form.imagesRelation)) {
-          form.images = form.imagesRelation.map((f: any) => {
-            return {
-              id: f.id,
-              url: f.url,
-              imageUrl: f.url,
-              order: f.sortOrder ?? 0,
-            }
-          })
+          form.images = form.imagesRelation.map((f: any) => ({
+            id: f.id,
+            url: f.url,
+            imageUrl: f.url,
+            order: f.sortOrder ?? 0,
+          }))
+        }
+        if (form.videosRelation && Array.isArray(form.videosRelation)) {
+          form.videos = form.videosRelation.map((f: any) => ({
+            id: f.id,
+            url: f.url,
+            order: f.sortOrder ?? 0,
+          }))
         }
       }
     }

@@ -9,4 +9,5 @@ export const CreateCustomerOrderReleaseRequestSchema = z.object({
 
 export type CreateCustomerOrderReleaseRequest = z.infer<typeof CreateCustomerOrderReleaseRequestSchema> & {
     imageFileIds?: string[]
+    evidenceFileIds?: string[]
 }
