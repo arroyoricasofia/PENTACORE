@@ -9,4 +9,5 @@ export enum FileResourceType {
     DISCREPANCY_REPORT = 'discrepancy_report',
     INVENTORY_ORDER = 'inventory_order',
     PAYMENT_APPROVAL = 'payment_approval',
+    BRAND_ASSET = 'brand_asset',
 }

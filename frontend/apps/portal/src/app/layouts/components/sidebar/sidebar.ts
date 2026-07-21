@@ -179,6 +179,12 @@ export class Sidebar {
           roles: [UserType.ROOT, UserType.SYSTEM_ADMIN],
         },
         {
+          label: 'Brand',
+          icon: 'pi pi-fw pi-at',
+          routerLink: '/brand',
+          permission: PermissionAction.BRAND_READ,
+        },
+        {
           label: 'Accounts Management',
           icon: 'pi pi-fw pi-user',
           routerLink: '/accounts',

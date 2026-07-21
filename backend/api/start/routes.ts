@@ -99,6 +99,9 @@ router
   .post('variations/pickup-availability', [controllers.Variations, 'pickupAvailability'])
   .use(throttle)
 
+// Brand Settings (public)
+router.get('brand-settings', [controllers.BrandSettings, 'index']).use(throttle)
+
 // Auth (requires session)
 router
   .group(() => {
@@ -464,6 +467,10 @@ router
     // Point Settings
     router.resource('point-settings', controllers.PointSettings).apiOnly()
     router.patch('point-settings/:id/toggle-status', [controllers.PointSettings, 'toggleStatus'])
+
+    // Brand Settings (admin)
+    router.put('brand-settings', [controllers.BrandSettings, 'update'])
+    router.post('brand-settings/upload', [controllers.BrandSettings, 'uploadAsset'])
 
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])

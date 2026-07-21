@@ -42,6 +42,7 @@ export const controllers = {
   PointSettings: () => import('#controllers/point_settings_controller'),
   ProductImages: () => import('#controllers/product_images_controller'),
   Products: () => import('#controllers/products_controller'),
+  BrandSettings: () => import('#controllers/brand_settings_controller'),
   PurchaseOrders: () => import('#controllers/purchase_orders_controller'),
   PurchaseRequisitions: () => import('#controllers/purchase_requisitions_controller'),
   QuotationItems: () => import('#controllers/quotation_items_controller'),

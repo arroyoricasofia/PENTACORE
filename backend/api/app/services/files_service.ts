@@ -160,6 +160,10 @@ export class FilesService {
         return 'purchase-requisitions/pdfs'
       case FileResourceType.REFUND_REQUEST:
         return 'refund-requests'
+      case FileResourceType.INVENTORY_ORDER:
+        return 'inventory-orders'
+      case FileResourceType.ADJUSTMENT:
+        return 'adjustments'
       default:
         return resourceType.replace(/_/g, '-')
     }
