@@ -164,6 +164,8 @@ export class FilesService {
         return 'inventory-orders'
       case FileResourceType.ADJUSTMENT:
         return 'adjustments'
+      case FileResourceType.BRAND_ASSET:
+        return 'brand-assets'
       default:
         return resourceType.replace(/_/g, '-')
     }
@@ -171,11 +173,14 @@ export class FilesService {
 
   /**
    * Returns true for resource types whose files are always publicly accessible.
-   * Product images and message attachments are public; all other types (PDFs,
+   * Product images, message attachments, and brand assets are public; all other types (PDFs,
    * payment proofs, release forms, etc.) are private.
    */
   private isPublicResource(resourceType: FileResourceType): boolean {
-    return resourceType === FileResourceType.PRODUCT
+    return (
+      resourceType === FileResourceType.PRODUCT ||
+      resourceType === FileResourceType.BRAND_ASSET
+    )
   }
 
   async getUrl(file: File): Promise<string> {

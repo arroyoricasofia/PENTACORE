@@ -55,8 +55,6 @@ export enum PermissionAction {
     EVENT_MANAGE = 'events:manage',
     SETTINGS_READ = 'settings:read',
     SETTINGS_UPDATE = 'settings:update',
-    BRAND_READ = 'brand:read',
-    BRAND_MANAGE = 'brand:manage',
 
     // Finance & Support
     BUDGET_READ = 'budgeting:read',
@@ -81,4 +79,8 @@ export enum PermissionAction {
     DISCREPANCIES_READ = 'discrepancies:read',
     DISCREPANCIES_CREATE = 'discrepancies:create',
     DISCREPANCIES_APPROVE = 'discrepancies:approve',
+
+    // Brand Management
+    BRAND_READ = 'brand:read',
+    BRAND_MANAGE = 'brand:manage',
 }

@@ -100,7 +100,7 @@ router
   .use(throttle)
 
 // Brand Settings (public)
-router.get('brand-settings', [controllers.BrandSettings, 'index']).use(throttle)
+router.get('brand', [controllers.BrandSettings, 'index']).use(throttle)
 
 // Auth (requires session)
 router
@@ -469,8 +469,8 @@ router
     router.patch('point-settings/:id/toggle-status', [controllers.PointSettings, 'toggleStatus'])
 
     // Brand Settings (admin)
-    router.put('brand-settings', [controllers.BrandSettings, 'update'])
-    router.post('brand-settings/upload', [controllers.BrandSettings, 'uploadAsset'])
+    router.put('brand', [controllers.BrandSettings, 'update'])
+    router.post('brand/upload', [controllers.BrandSettings, 'uploadAsset'])
 
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])

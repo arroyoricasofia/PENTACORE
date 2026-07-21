@@ -155,7 +155,7 @@ export class BrandSettingSchema extends BaseModel {
   @column()
   declare key: string
   @column()
-  declare value: string
+  declare value: any
   @column()
   declare updatedBy: string | null
   @column.dateTime({ autoCreate: true })

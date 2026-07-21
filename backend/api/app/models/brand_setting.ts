@@ -14,8 +14,17 @@ export default class BrandSetting extends BaseModel {
   declare key: string
 
   @column({
-    prepare: (value: any) => JSON.stringify(value),
-    consume: (value: string) => JSON.parse(value),
+    prepare: (value: any) => (value === null || value === undefined ? null : JSON.stringify(value)),
+    consume: (value: any) => {
+      if (typeof value === 'string') {
+        try {
+          return JSON.parse(value)
+        } catch {
+          return value
+        }
+      }
+      return value
+    },
   })
   declare value: any
 
@@ -33,6 +42,8 @@ export default class BrandSetting extends BaseModel {
 
   @beforeCreate()
   static assignUuid(setting: BrandSetting) {
-    setting.id = randomUUID()
+    if (!setting.id) {
+      setting.id = randomUUID()
+    }
   }
 }

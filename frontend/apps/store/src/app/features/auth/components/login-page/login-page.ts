@@ -15,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { MessageService } from 'primeng/api';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
@@ -43,6 +44,7 @@ export class LoginPage implements OnInit {
   private titleService = inject(Title);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  protected brandThemeService = inject(BrandThemeService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   protected auth = inject(AuthService);

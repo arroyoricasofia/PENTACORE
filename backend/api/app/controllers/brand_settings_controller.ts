@@ -12,10 +12,16 @@ export default class BrandSettingsController {
 
   /** Get all brand settings as a public key-value map */
   async index({ response }: HttpContext) {
-    const settings = await BrandSetting.query().select('key', 'value')
+    const settings = await BrandSetting.all()
     const configMap = settings.reduce(
       (acc, curr) => {
-        acc[curr.key] = curr.value
+        let val = curr.value
+        if (typeof val === 'string') {
+          try {
+            val = JSON.parse(val)
+          } catch {}
+        }
+        acc[curr.key] = val
         return acc
       },
       {} as Record<string, any>
@@ -35,18 +41,47 @@ export default class BrandSettingsController {
     }
 
     const user = auth.user!
+    const { key, value } = validateRequest.data
 
     const setting = await BrandSetting.updateOrCreate(
-      { key: validateRequest.data.key },
-      { value: validateRequest.data.value, updatedBy: user.id }
+      { key },
+      { value, updatedBy: user.id }
     )
 
-    return response.ok(setting)
+    // Associate file records in files table
+    const fileIds: string[] = []
+    if (value && typeof value === 'object') {
+      if (value.fileId) {
+        fileIds.push(value.fileId)
+      } else if (Array.isArray(value)) {
+        value.forEach((item: any) => {
+          if (item?.fileId) fileIds.push(item.fileId)
+        })
+      }
+    }
+
+    if (fileIds.length > 0) {
+      await this.filesService.associateFiles(fileIds, setting.id, user.id)
+    }
+
+    let val = setting.value
+    if (typeof val === 'string') {
+      try {
+        val = JSON.parse(val)
+      } catch {}
+    }
+
+    return response.ok({
+      id: setting.id,
+      key: setting.key,
+      value: val,
+      updatedBy: setting.updatedBy,
+    })
   }
 
   /** Upload dedicated brand assets (restricted to settings:update) */
   async uploadAsset({ request, auth, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_UPDATE)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BRAND_MANAGE)
 
     const fileUpload = request.file('file', {
       size: '10mb',
