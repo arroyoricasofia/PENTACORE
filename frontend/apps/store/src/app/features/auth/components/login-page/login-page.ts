@@ -121,7 +121,7 @@ export class LoginPage implements OnInit {
         this.serverError.set(detail);
         this.messageService.add({
           severity: 'error',
-          summary: 'Login Failed',
+          summary: 'Invalid email or password',
           detail,
         });
       },
