@@ -1,8 +1,9 @@
-import { Component, signal, inject } from '@angular/core';
+import { Component, signal, inject, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmationService } from 'primeng/api';
+import { BrandThemeService } from './core/services/brand-theme.service';
 
 @Component({
   selector: 'app-root',
@@ -10,8 +11,9 @@ import { ConfirmationService } from 'primeng/api';
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {
+export class App implements OnInit {
   protected readonly title = signal('internal');
+  private brandThemeService = inject(BrandThemeService);
 
   constructor() {
     const confirmationService = inject(ConfirmationService);
@@ -30,5 +32,13 @@ export class App {
       });
       return confirmationService;
     };
+  }
+
+  ngOnInit(): void {
+    this.brandThemeService.loadBrandSettings().subscribe({
+      error: () => {
+        // Soft fallback if server offline during initial boot
+      },
+    });
   }
 }
