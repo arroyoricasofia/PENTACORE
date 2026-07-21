@@ -1,4 +1,4 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, OnInit, inject, signal, ChangeDetectorRef, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,6 +13,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
+import { DialogModule } from 'primeng/dialog';
 import {
   Adjustment,
   AdjustmentStatus,
@@ -21,9 +22,11 @@ import {
   Variation,
   WarehouseStock,
   PermissionAction,
+  FileDto,
 } from '@pentacore/models';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 /**
  * BACKEND LIMITATION — Pivot Field Names (`__pivot_supply`, `__pivot_quantity`):
