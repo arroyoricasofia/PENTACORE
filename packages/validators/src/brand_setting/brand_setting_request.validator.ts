@@ -16,6 +16,10 @@ export const BrandSettingKeyEnum = z.enum([
   'favicon',
   'store_banners',
   'login_banner',
+  'portal_logo',
+  'portal_favicon',
+  'store_logo',
+  'store_favicon',
 ])
 
 export const BrandSettingUpdateSchema = z

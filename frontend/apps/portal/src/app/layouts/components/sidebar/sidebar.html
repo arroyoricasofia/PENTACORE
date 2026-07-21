@@ -1,4 +1,4 @@
-<div class="sidebar" [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }">
+<div class="sidebar" [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }" [style.background-color]="brandThemeService.primaryColor()">
   <div class="sidebar-header">
     <a [routerLink]="" class="sidebar-logo">
       <img [src]="brandThemeService.logoUrl() || '/pentacore-icon-white-3x.png'" alt="Pentacore Logo" class="sidebar-logo-img" />

@@ -61,6 +61,8 @@ export class BrandSettingsPage implements OnInit {
   primaryColor = signal<string>('#3b82f6');
   logo = signal<BrandAssetRef | null>(null);
   favicon = signal<BrandAssetRef | null>(null);
+  portalLogo = signal<BrandAssetRef | null>(null);
+  portalFavicon = signal<BrandAssetRef | null>(null);
   loginBanner = signal<BrandAssetRef | null>(null);
   storeBanners = signal<StoreBannerItem[]>([]);
 
@@ -81,6 +83,12 @@ export class BrandSettingsPage implements OnInit {
         }
         if (config['favicon']) {
           this.favicon.set(this.parseValue(config['favicon']));
+        }
+        if (config['portal_logo']) {
+          this.portalLogo.set(this.parseValue(config['portal_logo']));
+        }
+        if (config['portal_favicon']) {
+          this.portalFavicon.set(this.parseValue(config['portal_favicon']));
         }
         if (config['login_banner']) {
           this.loginBanner.set(this.parseValue(config['login_banner']));
@@ -119,7 +127,7 @@ export class BrandSettingsPage implements OnInit {
   }
 
   // Chained Upload & Save Handlers
-  uploadSingleAsset(event: Event, key: 'logo' | 'favicon' | 'login_banner'): void {
+  uploadSingleAsset(event: Event, key: 'logo' | 'favicon' | 'portal_logo' | 'portal_favicon' | 'login_banner'): void {
     const input = event.target as HTMLInputElement;
     if (!input.files?.length) return;
 
@@ -135,6 +143,8 @@ export class BrandSettingsPage implements OnInit {
           const asset: BrandAssetRef = { fileId: res.id, url: res.url };
           if (key === 'logo') this.logo.set(asset);
           if (key === 'favicon') this.favicon.set(asset);
+          if (key === 'portal_logo') this.portalLogo.set(asset);
+          if (key === 'portal_favicon') this.portalFavicon.set(asset);
           if (key === 'login_banner') this.loginBanner.set(asset);
 
           return this.brandApi.updateSetting(key, asset);
@@ -227,6 +237,16 @@ export class BrandSettingsPage implements OnInit {
       });
   }
 
+  updatePrimaryColor(color: string): void {
+    if (!color) return;
+    const hexColor = color.startsWith('#') ? color : `#${color}`;
+    this.primaryColor.set(hexColor);
+  }
+
+  savePrimaryColor(): void {
+    this.saveSetting('primary_color', this.primaryColor());
+  }
+
   removeBanner(index: number): void {
     const updated = this.storeBanners().filter((_, i) => i !== index);
     this.storeBanners.set(updated);
@@ -256,42 +276,6 @@ export class BrandSettingsPage implements OnInit {
             severity: 'error',
             summary: 'Save Error',
             detail: err.error?.message || 'Failed to update brand setting',
-          });
-          this.cdr.detectChanges();
-        },
-      });
-  }
-
-  saveAllSettings(): void {
-    this.isSaving.set(true);
-    const requests = [
-      this.brandApi.updateSetting('primary_color', this.primaryColor()),
-      this.logo() ? this.brandApi.updateSetting('logo', this.logo()) : null,
-      this.favicon() ? this.brandApi.updateSetting('favicon', this.favicon()) : null,
-      this.loginBanner() ? this.brandApi.updateSetting('login_banner', this.loginBanner()) : null,
-      this.brandApi.updateSetting('store_banners', this.storeBanners()),
-    ].filter(Boolean) as Observable<any>[];
-
-    forkJoin(requests)
-      .pipe(switchMap(() => this.brandThemeService.loadBrandSettings()))
-      .subscribe({
-        next: () => {
-          this.isSaving.set(false);
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Saved All',
-            detail: 'All brand settings saved successfully',
-            life: 2500,
-          });
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error('Failed to save all settings:', err);
-          this.isSaving.set(false);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Save Error',
-            detail: err.error?.message || 'Failed to save brand settings',
           });
           this.cdr.detectChanges();
         },

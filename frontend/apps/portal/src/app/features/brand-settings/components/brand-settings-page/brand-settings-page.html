@@ -5,16 +5,6 @@
       <h1 class="pageTitle">Brand Settings</h1>
       <p class="pageSubtitle">Customize application logos, themes, and store banners across portals.</p>
     </div>
-    <div class="headerActions">
-      <p-button
-        label="Save All Changes"
-        icon="pi pi-save"
-        severity="primary"
-        size="small"
-        [loading]="isSaving()"
-        (onClick)="saveAllSettings()"
-      />
-    </div>
   </div>
 
   @if (isLoading()) {
@@ -23,19 +13,79 @@
       <p-skeleton height="300px" />
     </div>
   } @else {
-    <!-- Core Identity Card -->
+    <!-- Portal Assets Card -->
     <div class="sectionCard mb-4">
       <div class="sectionHeader">
-        <h2 class="sectionTitle">Brand Identity & Colors</h2>
+        <h2 class="sectionTitle">Portal Application Identity</h2>
       </div>
       <div class="infoGrid">
-        <!-- Logo Uploader -->
+        <!-- Portal Logo Uploader -->
         <div class="assetBlock">
-          <label class="assetLabel">Logo</label>
+          <label class="assetLabel">Portal Logo</label>
+          <div class="assetPreviewCard">
+            <div class="previewContainer">
+              @if (portalLogo()?.url) {
+                <img [src]="getImageUrl(portalLogo()!.url)" alt="Portal Logo" class="previewImg" />
+              } @else {
+                <i class="pi pi-image text-gray-400 text-3xl"></i>
+              }
+            </div>
+            <div class="assetActions">
+              <input type="file" #portalLogoInput style="display: none" (change)="uploadSingleAsset($event, 'portal_logo')" accept="image/*" />
+              <p-button
+                label="Change Portal Logo"
+                icon="pi pi-upload"
+                size="small"
+                [outlined]="true"
+                severity="secondary"
+                [loading]="uploadingKey() === 'portal_logo'"
+                (onClick)="portalLogoInput.click()"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Portal Favicon Uploader -->
+        <div class="assetBlock">
+          <label class="assetLabel">Portal Favicon</label>
+          <div class="assetPreviewCard">
+            <div class="previewContainer small">
+              @if (portalFavicon()?.url) {
+                <img [src]="getImageUrl(portalFavicon()!.url)" alt="Portal Favicon" class="previewImg iconOnly" />
+              } @else {
+                <i class="pi pi-globe text-gray-400 text-2xl"></i>
+              }
+            </div>
+            <div class="assetActions">
+              <input type="file" #portalFaviconInput style="display: none" (change)="uploadSingleAsset($event, 'portal_favicon')" accept="image/*" />
+              <p-button
+                label="Change Portal Favicon"
+                icon="pi pi-upload"
+                size="small"
+                [outlined]="true"
+                severity="secondary"
+                [loading]="uploadingKey() === 'portal_favicon'"
+                (onClick)="portalFaviconInput.click()"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Store Assets Card -->
+    <div class="sectionCard mb-4">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Storefront Identity & Theme</h2>
+      </div>
+      <div class="infoGrid">
+        <!-- Store Logo Uploader -->
+        <div class="assetBlock">
+          <label class="assetLabel">Store Logo</label>
           <div class="assetPreviewCard">
             <div class="previewContainer">
               @if (logo()?.url) {
-                <img [src]="getImageUrl(logo()!.url)" alt="Brand Logo" class="previewImg" />
+                <img [src]="getImageUrl(logo()!.url)" alt="Store Logo" class="previewImg" />
               } @else {
                 <i class="pi pi-image text-gray-400 text-3xl"></i>
               }
@@ -43,7 +93,7 @@
             <div class="assetActions">
               <input type="file" #logoInput style="display: none" (change)="uploadSingleAsset($event, 'logo')" accept="image/*" />
               <p-button
-                label="Change Logo"
+                label="Change Store Logo"
                 icon="pi pi-upload"
                 size="small"
                 [outlined]="true"
@@ -55,13 +105,13 @@
           </div>
         </div>
 
-        <!-- Favicon Uploader -->
+        <!-- Store Favicon Uploader -->
         <div class="assetBlock">
-          <label class="assetLabel">Favicon</label>
+          <label class="assetLabel">Store Favicon</label>
           <div class="assetPreviewCard">
             <div class="previewContainer small">
               @if (favicon()?.url) {
-                <img [src]="getImageUrl(favicon()!.url)" alt="Favicon" class="previewImg iconOnly" />
+                <img [src]="getImageUrl(favicon()!.url)" alt="Store Favicon" class="previewImg iconOnly" />
               } @else {
                 <i class="pi pi-globe text-gray-400 text-2xl"></i>
               }
@@ -69,7 +119,7 @@
             <div class="assetActions">
               <input type="file" #faviconInput style="display: none" (change)="uploadSingleAsset($event, 'favicon')" accept="image/*" />
               <p-button
-                label="Change Favicon"
+                label="Change Store Favicon"
                 icon="pi pi-upload"
                 size="small"
                 [outlined]="true"
@@ -83,17 +133,30 @@
 
         <!-- Primary Color Picker -->
         <div class="assetBlock">
-          <label class="assetLabel">Primary Color</label>
+          <p class="assetLabel">Primary Color (Sidebar & Navbar)</p>
           <div class="colorPickerRow">
-            <div class="colorSquare" [style.background]="primaryColor()"></div>
+            <p-colorPicker
+              [ngModel]="primaryColor()"
+              (ngModelChange)="updatePrimaryColor($event)"
+              format="hex"
+              appendTo="body"
+            />
             <input
               type="text"
               pInputText
               [ngModel]="primaryColor()"
-              (ngModelChange)="primaryColor.set($event)"
-              (change)="saveSetting('primary_color', primaryColor())"
+              (ngModelChange)="updatePrimaryColor($event)"
               placeholder="#3b82f6"
               class="w-full font-mono"
+            />
+            <p-button
+              label="Save Color"
+              icon="pi pi-check"
+              size="small"
+              severity="primary"
+              [style]="{ 'white-space': 'nowrap' }"
+              [loading]="isSaving()"
+              (onClick)="savePrimaryColor()"
             />
           </div>
         </div>

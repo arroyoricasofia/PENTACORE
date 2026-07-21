@@ -6,12 +6,20 @@ import { FileResourceType, FileType, PermissionAction } from '@pentacore/models'
 import UnifiedPolicy from '#policies/unified_policy'
 import { BrandSettingUpdateSchema } from '@pentacore/validators'
 
+let cachedConfigMap: Record<string, any> | null = null
+
 @inject()
 export default class BrandSettingsController {
   constructor(protected filesService: FilesService) {}
 
   /** Get all brand settings as a public key-value map */
   async index({ response }: HttpContext) {
+    response.header('Cache-Control', 'no-store')
+
+    if (cachedConfigMap) {
+      return response.ok(cachedConfigMap)
+    }
+
     const settings = await BrandSetting.all()
     const configMap = settings.reduce(
       (acc, curr) => {
@@ -27,7 +35,13 @@ export default class BrandSettingsController {
       {} as Record<string, any>
     )
 
+    cachedConfigMap = configMap
     return response.ok(configMap)
+  }
+
+  /** Invalidate / refresh in-memory cache */
+  public static clearCache() {
+    cachedConfigMap = null
   }
 
   /** Update brand settings config (restricted to settings:update) */
@@ -70,6 +84,9 @@ export default class BrandSettingsController {
         val = JSON.parse(val)
       } catch {}
     }
+
+    // Invalidate in-memory cache on update
+    cachedConfigMap = null
 
     return response.ok({
       id: setting.id,

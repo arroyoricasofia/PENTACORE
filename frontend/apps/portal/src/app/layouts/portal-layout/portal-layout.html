@@ -4,7 +4,10 @@
       [isSidebarCollapsed]="isSidebarCollapsed"
       (sidebarToggle)="onSidebarToggle()"
     ></app-sidebar>
-    <div class="sidebar-header" [ngClass]="{ 'header-expanded': isSidebarCollapsed }">
+    <div
+      class="sidebar-header"
+      [ngClass]="{ 'header-expanded': isSidebarCollapsed }"
+    >
       <button
         (click)="onSidebarToggle()"
         [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }"
