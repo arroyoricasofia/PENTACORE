@@ -340,7 +340,7 @@ export class ReceivingDetailsPage implements OnInit {
     };
 
     this.linkedDiscrepancies = (order as { discrepancyReports?: ExtendedDiscrepancyReport[] }).discrepancyReports || [];
-    this.orderAttachments = (order as { attachments?: unknown[] }).attachments || [];
+    this.orderAttachments = (order as { attachments?: FileDto[] }).attachments || [];
 
     this.editableOrderName = order.name || '';
     this.editableExpectedArrival = order.expectedDeliveryDate

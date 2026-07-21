@@ -77,30 +77,30 @@ export class BrandSettingsPage implements OnInit {
     this.brandApi.getSettings().subscribe({
       next: (config) => {
         if (config['company_name']) {
-          this.companyName.set(config['company_name']);
+          this.companyName.set(config['company_name'] as string);
         }
         if (config['primary_color']) {
-          this.primaryColor.set(config['primary_color']);
+          this.primaryColor.set(config['primary_color'] as string);
         }
         if (config['logo']) {
-          this.logo.set(this.parseValue(config['logo']));
+          this.logo.set(this.parseValue(config['logo']) as BrandAssetRef | null);
         }
         if (config['favicon']) {
-          this.favicon.set(this.parseValue(config['favicon']));
+          this.favicon.set(this.parseValue(config['favicon']) as BrandAssetRef | null);
         }
         if (config['portal_logo']) {
-          this.portalLogo.set(this.parseValue(config['portal_logo']));
+          this.portalLogo.set(this.parseValue(config['portal_logo']) as BrandAssetRef | null);
         }
         if (config['portal_favicon']) {
-          this.portalFavicon.set(this.parseValue(config['portal_favicon']));
+          this.portalFavicon.set(this.parseValue(config['portal_favicon']) as BrandAssetRef | null);
         }
         if (config['login_banner']) {
-          this.loginBanner.set(this.parseValue(config['login_banner']));
+          this.loginBanner.set(this.parseValue(config['login_banner']) as BrandAssetRef | null);
         }
         if (config['store_banners']) {
           const banners = this.parseValue(config['store_banners']);
           if (Array.isArray(banners)) {
-            this.storeBanners.set(banners);
+            this.storeBanners.set(banners as StoreBannerItem[]);
           }
         }
         this.isLoading.set(false);
