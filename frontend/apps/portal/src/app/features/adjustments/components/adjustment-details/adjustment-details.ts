@@ -71,6 +71,7 @@ interface AdjustmentItemVariation extends Variation {
  */
 interface AdjustmentWithItems extends Adjustment {
   items?: AdjustmentItemVariation[];
+  attachments?: FileDto[];
 }
 
 /**
@@ -110,6 +111,7 @@ function getSupplyLabel(value: string): string {
     ConfirmDialogModule,
     MessageModule,
     SkeletonModule,
+    DialogModule,
   ],
   providers: [MessageService],
   templateUrl: './adjustment-details.html',
@@ -124,7 +126,16 @@ export class AdjustmentDetails implements OnInit {
   protected authService = inject(AuthService);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
+  private sanitizer = inject(DomSanitizer);
   protected PermissionAction = PermissionAction;
+  protected getImageUrl = getImageUrl;
+
+  // Preview modals
+  showPreviewModal = false;
+  previewUrl = '';
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewType: 'image' | 'video' | 'pdf' | 'other' = 'other';
+  previewTitle = '';
 
   // ── State (Signals) ───────────────────────────────────────
   adjustment = signal<AdjustmentWithItems | null>(null);
@@ -346,5 +357,24 @@ export class AdjustmentDetails implements OnInit {
         });
       },
     });
+  }
+
+  protected getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
+  previewAttachment(file: FileDto): void {
+    if (!file.url) return;
+    const name = file.originalFilename ?? file.key ?? 'Attachment Preview';
+    this.previewUrl = getImageUrl(file.url);
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
+    this.previewType = this.getFileType(name);
+    this.previewTitle = name;
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
   }
 }
