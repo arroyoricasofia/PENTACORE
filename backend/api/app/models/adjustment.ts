@@ -1,10 +1,11 @@
 import { DateTime } from 'luxon'
-import { BaseModel, beforeCreate, belongsTo, column, manyToMany, scope } from '@adonisjs/lucid/orm'
-import type { BelongsTo, ManyToMany } from '@adonisjs/lucid/types/relations'
-import { AdjustmentReason, AdjustmentStatus } from '@pentacore/models'
+import { BaseModel, beforeCreate, belongsTo, column, manyToMany, scope, hasMany } from '@adonisjs/lucid/orm'
+import type { BelongsTo, ManyToMany, HasMany } from '@adonisjs/lucid/types/relations'
+import { AdjustmentReason, AdjustmentStatus, FileResourceType } from '@pentacore/models'
 import User from '#models/user'
 import Warehouse from '#models/warehouse'
 import Variation from '#models/variation'
+import File from '#models/file'
 import { randomUUID } from 'node:crypto'
 
 export default class Adjustment extends BaseModel {
@@ -86,4 +87,10 @@ export default class Adjustment extends BaseModel {
     pivotColumns: ['supply', 'quantity'],
   })
   declare items: ManyToMany<typeof Variation>
+
+  @hasMany(() => File, {
+    foreignKey: 'resourceId',
+    onQuery: (query) => query.where('resourceType', FileResourceType.ADJUSTMENT),
+  })
+  declare attachments: HasMany<typeof File>
 }

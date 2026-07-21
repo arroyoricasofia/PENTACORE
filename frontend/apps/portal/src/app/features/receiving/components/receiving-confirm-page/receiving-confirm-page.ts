@@ -207,6 +207,14 @@ export class ReceivingConfirmPage implements OnInit {
 
   discrepancies: string[] = [];
   draftDiscrepancies: DraftDiscrepancy[] = [];
+  orderAttachments: {
+    id: string;
+    name: string;
+    size: string;
+    uploading: boolean;
+    url?: string;
+  }[] = [];
+  orderAttachmentIds: string[] = [];
   showDiscrepancyItemsModal = false;
   activeDiscrepancyIndex = -1;
   reasonOptions: SelectOption[] = [];
@@ -850,6 +858,7 @@ export class ReceivingConfirmPage implements OnInit {
       staff: staffIds,
       receivedPallets: this.confirmation.receivedPallets !== null ? Number(this.confirmation.receivedPallets) : null,
       warehouseId: this.isReturnOrder ? this.confirmation.warehouseId : undefined,
+      attachmentIds: this.orderAttachmentIds.filter(id => !!id),
       discrepancies: this.draftDiscrepancies.map(d => ({
         pallet: d.pallet !== null ? Number(d.pallet) : null,
         reason: d.reason,
@@ -993,6 +1002,68 @@ export class ReceivingConfirmPage implements OnInit {
       draft.attachmentIds = draft.attachmentIds.filter(id => id !== att.id);
     }
     draft.attachments.splice(fileIndex, 1);
+    this.cdr.detectChanges();
+  }
+
+  onOrderFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const files = Array.from(input.files);
+    if (this.orderAttachments.length + files.length > 8) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Limit Exceeded',
+        detail: 'You can upload a maximum of 8 attachments for this receiving order.',
+      });
+      return;
+    }
+
+    files.forEach(file => {
+      const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+      const att = {
+        id: '',
+        name: file.name,
+        size: sizeStr,
+        uploading: true,
+        url: '',
+      };
+
+      this.orderAttachments.push(att);
+      this.cdr.detectChanges();
+
+      this.inventoryOrderApi.uploadAttachment(file).subscribe({
+        next: res => {
+          att.uploading = false;
+          att.id = res.fileId;
+          att.url = res.url;
+          this.orderAttachmentIds.push(res.fileId);
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          att.uploading = false;
+          this.orderAttachments = this.orderAttachments.filter(a => a !== att);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Upload Failed',
+            detail: `Failed to upload "${file.name}": ${err.error?.message || err.message}`,
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    });
+
+    input.value = '';
+  }
+
+  removeOrderAttachment(event: Event, fileIndex: number): void {
+    event.stopPropagation();
+    const att = this.orderAttachments[fileIndex];
+    if (att && att.id) {
+      this.orderAttachmentIds = this.orderAttachmentIds.filter(id => id !== att.id);
+    }
+    this.orderAttachments.splice(fileIndex, 1);
     this.cdr.detectChanges();
   }
 

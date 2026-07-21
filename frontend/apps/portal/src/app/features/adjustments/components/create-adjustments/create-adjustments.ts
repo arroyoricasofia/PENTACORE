@@ -1,4 +1,4 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +11,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TableModule } from 'primeng/table';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { DialogModule } from 'primeng/dialog';
 
 import {
   SelectItemModal,
@@ -25,6 +26,7 @@ import { AdjustmentCreateRequest } from '@pentacore/validators';
 
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 interface AdjustmentItem {
   id: string;
@@ -53,6 +55,7 @@ interface AdjustmentItem {
     SelectItemModal,
     ConfirmDialogModule,
     ToastModule,
+    DialogModule,
   ],
   providers: [MessageService],
   templateUrl: './create-adjustments.html',
@@ -68,6 +71,24 @@ export class CreateAdjustments implements OnInit {
   private adjustmentApi = inject(AdjustmentApiService);
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
+  private sanitizer = inject(DomSanitizer);
+  protected getImageUrl = getImageUrl;
+
+  attachmentIds: string[] = [];
+  attachments: {
+    id: string;
+    name: string;
+    size: string;
+    uploading: boolean;
+    url?: string;
+  }[] = [];
+
+  // Preview modals
+  showPreviewModal = false;
+  previewUrl = '';
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewType: 'image' | 'video' | 'pdf' | 'other' = 'other';
+  previewTitle = '';
 
   showItemsModal = false;
   isSubmitting = false;
@@ -312,6 +333,7 @@ export class CreateAdjustments implements OnInit {
             amount: item.adjustment,
             supply: item.stockType,
           })),
+          attachmentIds: this.attachmentIds,
         };
 
         this.adjustmentApi.create(payload).subscribe({
@@ -332,5 +354,86 @@ export class CreateAdjustments implements OnInit {
         });
       },
     });
+  }
+
+  protected getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const files = Array.from(input.files);
+    if (this.attachments.length + files.length > 8) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Limit Exceeded',
+        detail: 'You can upload a maximum of 8 attachments.',
+      });
+      return;
+    }
+
+    files.forEach(file => {
+      const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+      const fileType = this.getFileType(file.name);
+
+      const att = {
+        id: '',
+        name: file.name,
+        size: sizeStr,
+        uploading: true,
+        fileType,
+        url: '',
+      };
+
+      this.attachments.push(att);
+      this.cdr.detectChanges();
+
+      this.adjustmentApi.uploadAttachment(file).subscribe({
+        next: res => {
+          att.uploading = false;
+          att.id = res.fileId;
+          att.url = res.url;
+          this.attachmentIds.push(res.fileId);
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          att.uploading = false;
+          this.attachments = this.attachments.filter(a => a !== att);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Upload Failed',
+            detail: `Failed to upload "${file.name}": ${err.error?.message || err.message}`,
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    });
+
+    input.value = '';
+  }
+
+  removeAttachment(idx: number): void {
+    const att = this.attachments[idx];
+    if (att && att.id) {
+      this.attachmentIds = this.attachmentIds.filter(id => id !== att.id);
+    }
+    this.attachments.splice(idx, 1);
+    this.cdr.detectChanges();
+  }
+
+  previewAttachment(file: { name: string; url?: string }): void {
+    if (!file.url) return;
+    this.previewUrl = getImageUrl(file.url);
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
+    this.previewType = this.getFileType(file.name);
+    this.previewTitle = file.name || 'Attachment Preview';
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
   }
 }

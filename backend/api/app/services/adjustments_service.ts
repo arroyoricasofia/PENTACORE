@@ -88,6 +88,7 @@ export default class AdjustmentsService {
       .preload('warehouse')
       .preload('creator')
       .preload('completer')
+      .preload('attachments')
       .firstOrFail()
 
     await adjustmentDetails.load('items', (itemQuery) => {
@@ -236,6 +237,30 @@ export default class AdjustmentsService {
       })
 
       await adjustment.save()
+
+      if (request.attachmentIds !== undefined) {
+        // Disassociate old attachments
+        await File.query({ client: trx })
+          .where('resourceId', adjustment.id)
+          .where('resourceType', FileResourceType.ADJUSTMENT)
+          .update({ resourceId: null })
+
+        // Associate new ones
+        if (request.attachmentIds.length > 0) {
+          if (request.attachmentIds.length > 8) {
+            throw new Error('Maximum of 8 attachments allowed')
+          }
+          for (const fileId of request.attachmentIds) {
+            const file = await File.findOrFail(fileId)
+            file.useTransaction(trx).merge({
+              resourceId: adjustment.id,
+              resourceType: FileResourceType.ADJUSTMENT,
+            })
+            await file.save()
+          }
+        }
+      }
+
       await trx.commit()
 
       logger.info('Adjustment updated successfully', { adjustmentId })
