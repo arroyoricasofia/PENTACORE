@@ -10,7 +10,8 @@ import { Popover, PopoverModule } from 'primeng/popover';
 import { NotificationsStateService } from '../../../../features/notifications/services/notifications-state.service';
 import { NotificationsPopup } from '../../../../features/notifications/components/notifications-popup/notifications-popup';
 import { CartStore } from '@cart-store';
-import {AuthService} from '../../../../core/services/auth-service';
+import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-registered-header',
@@ -28,6 +29,7 @@ import {AuthService} from '../../../../core/services/auth-service';
   styleUrl: './registered-header.scss',
 })
 export class RegisteredHeader {
+  protected readonly brandThemeService = inject(BrandThemeService);
   protected notifications = inject(NotificationsStateService);
   protected cartStore = inject(CartStore);
   readonly store = inject(ProductsStore);

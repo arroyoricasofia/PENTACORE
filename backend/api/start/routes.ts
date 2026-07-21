@@ -100,7 +100,7 @@ router
   .use(throttle)
 
 // Brand Settings (public)
-router.get('brand', [controllers.BrandSettings, 'index']).use(throttle)
+router.get('brand', [controllers.BrandSettings, 'index'])
 
 // Auth (requires session)
 router

@@ -58,6 +58,7 @@ export class BrandSettingsPage implements OnInit {
   uploadingKey = signal<string | null>(null);
 
   // Settings Signals
+  companyName = signal<string>('PENTACORE');
   primaryColor = signal<string>('#3b82f6');
   logo = signal<BrandAssetRef | null>(null);
   favicon = signal<BrandAssetRef | null>(null);
@@ -75,6 +76,9 @@ export class BrandSettingsPage implements OnInit {
     this.isLoading.set(true);
     this.brandApi.getSettings().subscribe({
       next: (config) => {
+        if (config['company_name']) {
+          this.companyName.set(config['company_name']);
+        }
         if (config['primary_color']) {
           this.primaryColor.set(config['primary_color']);
         }
@@ -245,6 +249,11 @@ export class BrandSettingsPage implements OnInit {
 
   savePrimaryColor(): void {
     this.saveSetting('primary_color', this.primaryColor());
+  }
+
+  saveCompanyName(): void {
+    if (!this.companyName().trim()) return;
+    this.saveSetting('company_name', this.companyName().trim());
   }
 
   removeBanner(index: number): void {

@@ -1,8 +1,8 @@
 <nav>
   <div class="search-container">
     <div routerLink="" class="company-name cursor-pointer">
-      <img src="/pentacore-icon-blue-3x.png" alt="pentacore icon" />
-      <p>PENTACORE</p>
+      <img [src]="brandThemeService.logoUrl() || '/pentacore-icon-blue-3x.png'" [alt]="brandThemeService.companyName()" />
+      <p>{{ brandThemeService.companyName() }}</p>
     </div>
     <div class="search">
       <p-iconfield>

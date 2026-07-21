@@ -13,6 +13,7 @@ export class BrandThemeService {
 
   logoUrl = signal<string | null>(null);
   faviconUrl = signal<string | null>(null);
+  companyName = signal<string>('PENTACORE');
   primaryColor = signal<string>('#3b82f6');
 
   constructor() {
@@ -48,6 +49,9 @@ export class BrandThemeService {
   }
 
   private applyConfig(config: Record<string, any>): void {
+    if (config['company_name']) {
+      this.companyName.set(config['company_name']);
+    }
     const portalLogo = config['portal_logo'] || config['logo'];
     if (portalLogo?.url) {
       this.logoUrl.set(getImageUrl(portalLogo.url));
@@ -76,14 +80,16 @@ export class BrandThemeService {
 
   private updateFavicon(iconUrl: string): void {
     if (typeof document !== 'undefined') {
-      let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
-      if (!link) {
-        link = document.createElement('link');
+      const links: NodeListOf<HTMLLinkElement> = document.querySelectorAll("link[rel*='icon']");
+      if (links.length > 0) {
+        links.forEach((link) => (link.href = iconUrl));
+      } else {
+        const link = document.createElement('link');
         link.type = 'image/x-icon';
         link.rel = 'shortcut icon';
+        link.href = iconUrl;
         document.getElementsByTagName('head')[0].appendChild(link);
       }
-      link.href = iconUrl;
     }
   }
 }

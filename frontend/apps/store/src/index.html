@@ -35,8 +35,16 @@
         var cached = localStorage.getItem('pentacore_brand_config');
         if (cached) {
           var cfg = JSON.parse(cached);
-          if (cfg && cfg.primary_color) {
-            document.documentElement.style.setProperty('--brand-primary-color', cfg.primary_color);
+          if (cfg) {
+            if (cfg.primary_color) {
+              document.documentElement.style.setProperty('--brand-primary-color', cfg.primary_color);
+            }
+            var fav = cfg.store_favicon || cfg.favicon;
+            if (fav && fav.url) {
+              var links = document.querySelectorAll("link[rel*='icon']");
+              var fullUrl = fav.url.startsWith('http') ? fav.url : (fav.url.startsWith('/') ? fav.url : '/' + fav.url);
+              links.forEach(function(l) { l.href = fullUrl; });
+            }
           }
         }
       } catch(e) {}

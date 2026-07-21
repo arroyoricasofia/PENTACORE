@@ -13,6 +13,38 @@
       <p-skeleton height="300px" />
     </div>
   } @else {
+    <!-- General Identity Card -->
+    <div class="sectionCard mb-4">
+      <div class="sectionHeader">
+        <h2 class="sectionTitle">Company Identity</h2>
+        <span class="text-xs text-slate-500">Global company branding applied across both Portal and Storefront applications.</span>
+      </div>
+      <div class="infoGrid">
+        <div class="assetBlock">
+          <label class="assetLabel">Company / Brand Name</label>
+          <div class="colorPickerRow">
+            <input
+              type="text"
+              pInputText
+              [ngModel]="companyName()"
+              (ngModelChange)="companyName.set($event)"
+              placeholder="e.g. PENTACORE"
+              class="w-full font-semibold"
+            />
+            <p-button
+              label="Save Name"
+              icon="pi pi-check"
+              size="small"
+              severity="primary"
+              [style]="{ 'white-space': 'nowrap' }"
+              [loading]="isSaving()"
+              (onClick)="saveCompanyName()"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Portal Assets Card -->
     <div class="sectionCard mb-4">
       <div class="sectionHeader">

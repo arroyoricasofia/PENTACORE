@@ -2,7 +2,7 @@
   <div class="sidebar-header">
     <a [routerLink]="" class="sidebar-logo">
       <img [src]="brandThemeService.logoUrl() || '/pentacore-icon-white-3x.png'" alt="Pentacore Logo" class="sidebar-logo-img" />
-      <span class="sidebar-logo-text">{{ isSidebarCollapsed ? '' : 'PENTACORE' }}</span>
+      <span class="sidebar-logo-text">{{ isSidebarCollapsed ? '' : brandThemeService.companyName() }}</span>
     </a>
   </div>
   <div class="sidebar-menu">
