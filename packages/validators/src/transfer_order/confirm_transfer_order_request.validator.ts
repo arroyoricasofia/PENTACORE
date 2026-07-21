@@ -6,6 +6,7 @@ export const ConfirmTransferOrderRequestSchema = z.object({
     items: z.array(ConfirmInventoryOrderItemSchema),
     staff: z.string().array().default([]),
     discrepancies: z.array(ConfirmDiscrepancyReportSchema).optional(),
+    attachmentIds: z.uuid().array().optional(),
 });
 
 export type ConfirmTransferOrderRequest = z.infer<typeof ConfirmTransferOrderRequestSchema>;

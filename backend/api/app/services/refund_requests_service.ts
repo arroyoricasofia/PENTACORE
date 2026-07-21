@@ -894,6 +894,14 @@ export class RefundRequestsService {
 
       await refundRequest.useTransaction(trx).save()
 
+      if (data.attachmentIds && data.attachmentIds.length > 0 && refundRequest.returnOrderId) {
+        await this.filesService.associateFiles(
+          data.attachmentIds,
+          refundRequest.returnOrderId,
+          employeeId
+        )
+      }
+
       // Map incoming item conditions by orderItemId
       const conditionMap = new Map(data.items.map((i) => [i.orderItemId, i.condition]))
 

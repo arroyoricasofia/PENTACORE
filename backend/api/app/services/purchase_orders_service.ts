@@ -331,7 +331,8 @@ export default class PurchaseOrdersService {
         trx,
         undefined,
         undefined,
-        request.discrepancies
+        request.discrepancies,
+        request.attachmentIds
       )
 
       logger.info('Purchase order confirm inventory sync completed', {

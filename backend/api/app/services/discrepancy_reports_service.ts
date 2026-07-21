@@ -115,30 +115,30 @@ export class DiscrepancyReportsService {
 
   async createDiscrepancyReport(
     userId: string,
-    dto: CreateDiscrepancyReportRequest,
+    request: CreateDiscrepancyReportRequest,
     actor?: User,
     ctx?: HttpContext
   ) {
-    logger.info('Creating discrepancy report', { userId, warehouseId: dto.warehouseId })
+    logger.info('Creating discrepancy report', { userId, warehouseId: request.warehouseId })
 
     const trx = await db.transaction()
 
     try {
       const report = await DiscrepancyReport.create(
         {
-          inventoryOrderId: dto.inventoryOrderId ?? null,
-          pallet: dto.pallet ?? null,
-          reason: dto.reason,
-          warehouseId: dto.warehouseId,
-          description: dto.description ?? '',
+          inventoryOrderId: request.inventoryOrderId ?? null,
+          pallet: request.pallet ?? null,
+          reason: request.reason,
+          warehouseId: request.warehouseId,
+          description: request.description ?? '',
           status: DiscrepancyReportStatus.PENDING,
           createdBy: userId,
-          warehouseSupervisor: dto.warehouseSupervisorId,
+          warehouseSupervisor: request.warehouseSupervisorId,
         },
         { client: trx }
       )
 
-      for (const item of dto.items) {
+      for (const item of request.items) {
         await DiscrepancyReportItem.create(
           {
             discrepancyReportId: report.id,
@@ -153,11 +153,11 @@ export class DiscrepancyReportsService {
       }
 
       // Handle attachments via mapping IDs to resourceId
-      if (dto.attachmentIds && dto.attachmentIds.length > 0) {
-        if (dto.attachmentIds.length > 8) {
+      if (request.attachmentIds && request.attachmentIds.length > 0) {
+        if (request.attachmentIds.length > 8) {
           throw new Error('Maximum of 8 attachments allowed')
         }
-        for (const fileId of dto.attachmentIds) {
+        for (const fileId of request.attachmentIds) {
           const file = await File.findOrFail(fileId)
           file.useTransaction(trx).merge({
             resourceId: report.id,
@@ -190,7 +190,7 @@ export class DiscrepancyReportsService {
 
   async updateDiscrepancyReport(
     id: string,
-    dto: UpdateDiscrepancyReportRequest,
+    request: UpdateDiscrepancyReportRequest,
     actor?: User,
     ctx?: HttpContext
   ) {
@@ -211,24 +211,26 @@ export class DiscrepancyReportsService {
     try {
       report.useTransaction(trx).merge({
         inventoryOrderId:
-          dto.inventoryOrderId !== undefined ? dto.inventoryOrderId : report.inventoryOrderId,
-        pallet: dto.pallet !== undefined ? dto.pallet : report.pallet,
-        reason: dto.reason !== undefined ? dto.reason : report.reason,
-        warehouseId: dto.warehouseId !== undefined ? dto.warehouseId : report.warehouseId,
-        description: dto.description !== undefined ? dto.description : report.description,
+          request.inventoryOrderId !== undefined
+            ? request.inventoryOrderId
+            : report.inventoryOrderId,
+        pallet: request.pallet !== undefined ? request.pallet : report.pallet,
+        reason: request.reason !== undefined ? request.reason : report.reason,
+        warehouseId: request.warehouseId !== undefined ? request.warehouseId : report.warehouseId,
+        description: request.description !== undefined ? request.description : report.description,
         warehouseSupervisor:
-          dto.warehouseSupervisorId !== undefined
-            ? dto.warehouseSupervisorId
+          request.warehouseSupervisorId !== undefined
+            ? request.warehouseSupervisorId
             : report.warehouseSupervisor,
       })
       await report.save()
 
-      if (dto.items) {
+      if (request.items) {
         await DiscrepancyReportItem.query({ client: trx })
           .where('discrepancy_report_id', report.id)
           .delete()
 
-        for (const item of dto.items) {
+        for (const item of request.items) {
           await DiscrepancyReportItem.create(
             {
               discrepancyReportId: report.id,
@@ -243,8 +245,8 @@ export class DiscrepancyReportsService {
         }
       }
 
-      if (dto.attachmentIds) {
-        if (dto.attachmentIds.length > 8) {
+      if (request.attachmentIds) {
+        if (request.attachmentIds.length > 8) {
           throw new Error('Maximum of 8 attachments allowed')
         }
 
@@ -255,7 +257,7 @@ export class DiscrepancyReportsService {
           .update({ resourceId: null, resourceType: null })
 
         // Link new files
-        for (const fileId of dto.attachmentIds) {
+        for (const fileId of request.attachmentIds) {
           const file = await File.findOrFail(fileId)
           file.useTransaction(trx).merge({
             resourceId: report.id,

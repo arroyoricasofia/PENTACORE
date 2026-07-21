@@ -11,6 +11,7 @@ import StocksService from '#services/stocks_service'
 import { inject } from '@adonisjs/core'
 import {
   AdjustmentStatus,
+  FileResourceType,
   StockMovementReference,
   StockMovementTransaction,
   SupplyType,
@@ -19,6 +20,7 @@ import {
 import User from '#models/user'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import File from '#models/file'
 
 @inject()
 export default class AdjustmentsService {
@@ -169,6 +171,20 @@ export default class AdjustmentsService {
           },
           trx
         )
+      }
+
+      if (request.attachmentIds && request.attachmentIds.length > 0) {
+        if (request.attachmentIds.length > 8) {
+          throw new Error('Maximum of 8 attachments allowed')
+        }
+        for (const fileId of request.attachmentIds) {
+          const file = await File.findOrFail(fileId)
+          file.useTransaction(trx).merge({
+            resourceId: adjustment.id,
+            resourceType: FileResourceType.ADJUSTMENT,
+          })
+          await file.save()
+        }
       }
 
       await trx.commit()

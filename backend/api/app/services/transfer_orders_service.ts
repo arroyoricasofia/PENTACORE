@@ -124,7 +124,8 @@ export default class TransferOrdersService {
         trx,
         undefined,
         undefined,
-        request.discrepancies
+        request.discrepancies,
+        request.attachmentIds
       )
 
       await trx.commit()

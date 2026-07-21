@@ -147,6 +147,7 @@ export type ScannedRoutes = {
     'inventory_orders.index': { paramsTuple?: []; params?: {} }
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory_orders.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_orders.upload_attachment': { paramsTuple?: []; params?: {} }
     'inventory_orders.items.store': { paramsTuple: [ParamValue]; params: {'inventory_order_id': ParamValue} }
     'inventory_orders.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'inventory_order_id': ParamValue,'id': ParamValue} }
     'inventory_orders.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'inventory_order_id': ParamValue,'id': ParamValue} }
@@ -173,6 +174,7 @@ export type ScannedRoutes = {
     'adjustments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.reject': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'adjustments.upload_attachment': { paramsTuple?: []; params?: {} }
     'customer_orders.index': { paramsTuple?: []; params?: {} }
     'customer_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -568,6 +570,7 @@ export type ScannedRoutes = {
     'products.store': { paramsTuple?: []; params?: {} }
     'products.images.store': { paramsTuple: [ParamValue]; params: {'product_id': ParamValue} }
     'products.variations.store': { paramsTuple: [ParamValue]; params: {'product_id': ParamValue} }
+    'inventory_orders.upload_attachment': { paramsTuple?: []; params?: {} }
     'inventory_orders.items.store': { paramsTuple: [ParamValue]; params: {'inventory_order_id': ParamValue} }
     'purchase_orders.store': { paramsTuple?: []; params?: {} }
     'purchase_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -577,6 +580,7 @@ export type ScannedRoutes = {
     'inventory_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inventory_orders.finalize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'adjustments.store': { paramsTuple?: []; params?: {} }
+    'adjustments.upload_attachment': { paramsTuple?: []; params?: {} }
     'customer_orders.store': { paramsTuple?: []; params?: {} }
     'customer_orders.regenerate_payment_code': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_coupons.claim': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

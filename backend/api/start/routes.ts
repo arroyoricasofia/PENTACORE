@@ -274,6 +274,7 @@ router
       .resource('inventory-orders', controllers.InventoryOrders)
       .apiOnly()
       .only(['index', 'show', 'destroy'])
+    router.post('inventory-orders/upload', [controllers.InventoryOrders, 'uploadAttachment'])
 
     // Inventory order items
     router
@@ -310,6 +311,7 @@ router
     router.resource('adjustments', controllers.Adjustments).apiOnly()
     router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
     router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
+    router.post('adjustments/upload', [controllers.Adjustments, 'uploadAttachment'])
 
     // Customer Orders
     router

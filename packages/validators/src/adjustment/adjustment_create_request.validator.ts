@@ -4,9 +4,10 @@ import {AdjustmentReason} from "@pentacore/models";
 
 export const AdjustmentCreateRequestSchema = z.object({
     warehouseId: z.uuid(),
-    reason: z.nativeEnum(AdjustmentReason),
+    reason: z.enum(AdjustmentReason),
     details: z.string().optional().nullable(),
-    items: AdjustmentItemCreateRequestSchema.array().min(1)
+    items: AdjustmentItemCreateRequestSchema.array().min(1),
+    attachmentIds: z.array(z.uuid()).max(8).optional(),
 }).superRefine((data, ctx) => {
     if (data.reason === AdjustmentReason.OTHER && (!data.details || data.details.trim() === '')) {
         ctx.addIssue({
