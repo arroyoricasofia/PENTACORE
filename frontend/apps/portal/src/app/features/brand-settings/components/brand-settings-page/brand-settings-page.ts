@@ -119,7 +119,7 @@ export class BrandSettingsPage implements OnInit {
     });
   }
 
-  private parseValue(val: any): any {
+  private parseValue(val: unknown): unknown {
     if (typeof val === 'string') {
       try {
         return JSON.parse(val);
@@ -262,7 +262,7 @@ export class BrandSettingsPage implements OnInit {
     this.saveSetting('store_banners', updated);
   }
 
-  saveSetting(key: string, value: any): void {
+  saveSetting(key: string, value: unknown): void {
     this.isSaving.set(true);
     this.brandApi
       .updateSetting(key, value)
