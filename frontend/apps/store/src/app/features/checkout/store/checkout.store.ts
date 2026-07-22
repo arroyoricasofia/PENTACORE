@@ -85,6 +85,7 @@ const mapCustomerProfile = (input: unknown): CustomerProfile | null => {
       rawProfile['default_billing_address_id'] ||
       null) as string | null,
     walletBalance: Number(rawProfile['walletBalance'] || rawProfile['wallet_balance'] || 0),
+    discount: Number(rawProfile['discount'] || 0),
     shippingAddress: (rawProfile['shippingAddress'] ||
       rawProfile['shipping_address'] ||
       null) as Address | null,

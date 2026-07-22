@@ -68,12 +68,12 @@ function hslToHex(h: number, s: number, l: number): string {
 }
 
 export function generateThemeShades(baseHex: string) {
-  let hex = (baseHex || '#3b82f6').trim();
+  let hex = (baseHex || '#0d47a1').trim();
   if (!hex.startsWith('#')) hex = `#${hex}`;
   if (hex.length === 4) {
     hex = `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
   }
-  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) hex = '#3b82f6';
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) hex = '#0d47a1';
 
   const { h, s, l } = hexToHsl(hex);
 
@@ -126,7 +126,7 @@ export class BrandThemeService {
   logoUrl = signal<string | null>(null);
   faviconUrl = signal<string | null>(null);
   companyName = signal<string>('PENTACORE');
-  primaryColor = signal<string>('#3b82f6');
+  primaryColor = signal<string>('#0d47a1');
   loginBannerUrl = signal<string | null>(null);
   storeBanners = signal<StoreBannerItem[]>([]);
 
@@ -195,10 +195,9 @@ export class BrandThemeService {
       this.storeBanners.set(banners);
     }
 
-    if (config.primary_color) {
-      this.primaryColor.set(config.primary_color);
-      this.applyPrimaryColor(config.primary_color);
-    }
+    const effectivePrimary = config.primary_color || '#0d47a1';
+    this.primaryColor.set(effectivePrimary);
+    this.applyPrimaryColor(effectivePrimary);
   }
 
   private applyPrimaryColor(color: string): void {

@@ -41,6 +41,8 @@ export enum PermissionAction {
     // Administration & HR
     CUSTOMER_READ = 'customers:read',
     CUSTOMER_MANAGE = 'customers:manage',
+    CUSTOMER_NOTES_MANAGE = 'customers:notes_manage',
+    CUSTOMER_DISCOUNT_MANAGE = 'customers:discount_manage',
     EMPLOYEE_READ = 'employees:read',
     EMPLOYEE_MANAGE = 'employees:manage',
     ROLE_READ = 'roles:read',

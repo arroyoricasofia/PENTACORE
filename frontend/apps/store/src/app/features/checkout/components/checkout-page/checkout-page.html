@@ -80,6 +80,7 @@
                 @if (selectedAddress() && !isDefaultAddress(selectedAddress()!)) {
                   <p-button
                     [text]="true"
+                    severity="secondary"
                     size="small"
                     styleClass="p-0 mt-2 font-semibold text-secondary"
                     icon="pi pi-check-circle"
@@ -200,12 +201,12 @@
                   <div class="form-actions">
                     <p-button
                       [outlined]="true"
-                      severity="secondary"
                       (click)="closeNewAddressForm()"
                       styleClass="w-full"
                       label="Cancel"
                     />
                     <p-button
+                      severity="secondary"
                       [disabled]="!canSaveAddress || checkoutStore.isSavingAddress()"
                       [loading]="checkoutStore.isSavingAddress()"
                       (click)="saveNewAddress()"
@@ -391,10 +392,17 @@
                 <span>Subtotal ({{ items().length }} items)</span>
                 <span class="val">₱ {{ subtotal() | number: '1.2-2' }}</span>
               </div>
-              <div class="summary-row">
-                <span>Discount</span>
-                <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
-              </div>
+              @if (customerDiscountAmount() > 0 && customerDiscountAmount() >= couponDiscountAmount()) {
+                <div class="summary-row">
+                  <span class="text-primary font-medium">Customer Discount ({{ customerDiscountPercentage() }}%)</span>
+                  <span class="val text-green-600">- ₱ {{ customerDiscountAmount() | number: '1.2-2' }}</span>
+                </div>
+              } @else if (discountAmount() > 0) {
+                <div class="summary-row">
+                  <span>Discount</span>
+                  <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
+                </div>
+              }
               <div class="summary-row">
                 <span>VAT (12%)</span>
                 <span class="val">₱ {{ vatAmount() | number: '1.2-2' }}</span>

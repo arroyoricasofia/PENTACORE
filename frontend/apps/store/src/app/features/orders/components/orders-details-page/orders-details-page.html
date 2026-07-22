@@ -421,7 +421,32 @@
       <div class="info-card summary-card">
         <h3>Total Summary</h3>
 
-        <div class="summary-row">
+        @if (order.subtotal) {
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span>{{ order.subtotal | currency: 'PHP' : 'symbol-narrow' }}</span>
+          </div>
+        }
+        @if (order.discountTotal && Number(order.discountTotal) > 0) {
+          <div class="summary-row">
+            <span>Discount</span>
+            <span style="color: #16a34a; font-weight: 600;">- {{ order.discountTotal | currency: 'PHP' : 'symbol-narrow' }}</span>
+          </div>
+        }
+        @if (order.vatAmount) {
+          <div class="summary-row">
+            <span>VAT (12%)</span>
+            <span>{{ order.vatAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
+          </div>
+        }
+        @if (order.shippingAmount && Number(order.shippingAmount) > 0) {
+          <div class="summary-row">
+            <span>Delivery Charge</span>
+            <span>{{ order.shippingAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
+          </div>
+        }
+
+        <div class="summary-row" style="margin-top: 0.5rem; font-weight: 600;">
           <span>Total (VAT Included)</span>
           <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
         </div>

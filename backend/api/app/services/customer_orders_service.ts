@@ -339,6 +339,17 @@ export class CustomerOrdersService {
         }
       }
 
+      // 2b. Apply customer profile percentage discount if configured
+      if (userId) {
+        const userProfile = await CustomerProfile.query({ client: trx })
+          .where('userId', userId)
+          .first()
+        if (userProfile && userProfile.discount > 0) {
+          const profileDiscountAmount = subtotal * (userProfile.discount / 100)
+          discountTotal = Math.max(discountTotal, profileDiscountAmount)
+        }
+      }
+
       // 3. Create Order
       let customerEmail = data.customerEmail
       let customerPhone = data.customerPhone

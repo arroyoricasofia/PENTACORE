@@ -140,6 +140,18 @@ router
       'setBillingAddress',
     ])
 
+    // Customer Discounts
+    router
+      .resource('customer-discounts', controllers.CustomerDiscounts)
+      .apiOnly()
+      .only(['update', 'destroy'])
+
+    // Customer Discounts
+    router
+      .resource('customer-notes', controllers.CustomerNotes)
+      .apiOnly()
+      .only(['update', 'destroy'])
+
     // Guest Customers
     router.resource('guest-customers', controllers.GuestCustomers).apiOnly()
 

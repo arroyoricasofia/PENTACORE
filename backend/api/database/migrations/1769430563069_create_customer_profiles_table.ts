@@ -15,8 +15,18 @@ export default class extends BaseSchema {
       table.uuid('default_billing_address_id').references('addresses.id')
       table.decimal('wallet_balance', 12, 2).defaultTo(0).notNullable()
       table.string('xendit_customer_id').nullable()
+      table.integer('discount').notNullable().defaultTo(0)
+      table.text('note').nullable()
+      table.uuid('note_updated_by').references('users.id')
+      table.timestamp('note_updated_at', { useTz: true })
       table.timestamp('created_at', { useTz: true }).notNullable()
       table.timestamp('updated_at', { useTz: true }).notNullable()
+
+      this.schema.raw(`
+      ALTER TABLE ${this.tableName}
+      ADD CONSTRAINT discount_range_check
+      CHECK (discount >= 0 AND discount <= 100)
+    `)
 
       table.index('user_id')
     })

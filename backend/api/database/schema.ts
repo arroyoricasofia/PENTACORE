@@ -701,6 +701,10 @@ export class CustomerProfileSchema extends BaseModel {
     'defaultBillingAddressId',
     'walletBalance',
     'xenditCustomerId',
+    'discount',
+    'note',
+    'noteUpdatedBy',
+    'noteUpdatedAt',
     'createdAt',
     'updatedAt',
   ] as const
@@ -723,6 +727,14 @@ export class CustomerProfileSchema extends BaseModel {
   declare walletBalance: string
   @column()
   declare xenditCustomerId: string | null
+  @column()
+  declare discount: number
+  @column()
+  declare note: string | null
+  @column()
+  declare noteUpdatedBy: string | null
+  @column.dateTime()
+  declare noteUpdatedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })

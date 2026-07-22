@@ -309,7 +309,17 @@ export class CheckoutPage implements OnInit {
     );
   });
 
-  discountAmount = computed(() => {
+  customerDiscountPercentage = computed(() => {
+    return this.checkoutStore.customerProfile()?.discount ?? 0;
+  });
+
+  customerDiscountAmount = computed(() => {
+    const percentage = this.customerDiscountPercentage();
+    if (percentage <= 0) return 0;
+    return this.subtotal() * (percentage / 100);
+  });
+
+  couponDiscountAmount = computed(() => {
     const coupon = this.selectedCoupon();
     if (!coupon) return 0;
 
@@ -353,6 +363,12 @@ export class CheckoutPage implements OnInit {
     }
 
     return discount;
+  });
+
+  discountAmount = computed(() => {
+    const couponDisc = this.couponDiscountAmount();
+    const customerDisc = this.customerDiscountAmount();
+    return Math.max(couponDisc, customerDisc);
   });
 
   vatAmount = computed(() => {

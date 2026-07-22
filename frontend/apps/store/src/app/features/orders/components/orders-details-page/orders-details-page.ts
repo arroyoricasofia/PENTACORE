@@ -39,6 +39,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   order: CustomerOrder | null = null;
   loading = true;
   regenerating = false;
+  Number = Number;
 
   /** Stored so we can remove it in ngOnDestroy. */
   private popstateGuard: (() => void) | null = null;

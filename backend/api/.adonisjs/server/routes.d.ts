@@ -60,6 +60,10 @@ export type ScannedRoutes = {
     'customers.update_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customers.set_shipping_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customers.set_billing_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
+    'customer_discounts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_discounts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_notes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_notes.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.index': { paramsTuple?: []; params?: {} }
     'guest_customers.store': { paramsTuple?: []; params?: {} }
     'guest_customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -623,6 +627,8 @@ export type ScannedRoutes = {
     'customers.update_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customers.set_shipping_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customers.set_billing_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
+    'customer_discounts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_notes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_socials.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -712,6 +718,8 @@ export type ScannedRoutes = {
   DELETE: {
     'auth.two_factor_disable': { paramsTuple?: []; params?: {} }
     'customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_discounts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_notes.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_socials.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -747,6 +755,8 @@ export type ScannedRoutes = {
   }
   PUT: {
     'customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_discounts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_notes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }

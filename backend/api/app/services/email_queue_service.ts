@@ -14,6 +14,12 @@ type EmailParams = { subject: string; html: string }
 type PayloadMap = {
   password_reset: { resetUrl: string; firstName: string }
   email_verification: { verifyUrl: string; firstName: string }
+  order_ready_for_pickup: {
+    firstName: string
+    trackingId: string
+    warehouseName?: string
+    actionUrl: string
+  }
 }
 
 // ─── Handler map ──────────────────────────────────────────────────────────────
@@ -51,6 +57,25 @@ const handlers: { [K in EmailJobType]: (payload: PayloadMap[K]) => EmailParams }
         </a>
         <p style="margin-top:1.5rem;color:#6b7280;font-size:0.85rem;">
           If you didn't request this, you can safely ignore this email.
+        </p>
+      </div>`,
+  }),
+
+  order_ready_for_pickup: (p) => ({
+    subject: `Your order ${p.trackingId} is ready for pickup!`,
+    html: `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1e293b;line-height:1.5">
+        <h2 style="color:#0f172a;margin-bottom:12px">Order Ready for Pickup</h2>
+        <p>Hi ${p.firstName},</p>
+        <p>Great news! Stock has been allocated and your order <strong>${p.trackingId}</strong> is now ready for pickup${p.warehouseName ? ` at <strong>${p.warehouseName}</strong>` : ''}.</p>
+        <div style="margin:24px 0">
+          <a href="${p.actionUrl}"
+             style="display:inline-block;padding:12px 28px;background:#2563eb;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;">
+            View Order Details
+          </a>
+        </div>
+        <p style="color:#6b7280;font-size:0.875rem">
+          Please present your Order ID when picking up your items.
         </p>
       </div>`,
   }),

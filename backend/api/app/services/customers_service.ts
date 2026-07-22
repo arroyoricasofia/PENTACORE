@@ -68,6 +68,9 @@ export class CustomersService {
       .preload('customerProfile', (profile) => {
         profile.preload('shippingAddress')
         profile.preload('billingAddress')
+        profile.preload('noteAuthor', (q) => {
+          q.select('id', 'firstName', 'lastName', 'email')
+        })
       })
       .preload('addresses', (address) => {
         address.preload('country')

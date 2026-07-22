@@ -6,12 +6,19 @@ import CustomerOrder from '#models/customer_order'
 import CustomerOrderItem from '#models/customer_order_item'
 import WarehouseStock from '#models/warehouse_stock'
 import OrderStatusHistory from '#models/order_status_history'
+import User from '#models/user'
+import Warehouse from '#models/warehouse'
 import { NotificationsService } from '#services/notifications_service'
+import { EmailQueueService } from '#services/email_queue_service'
 import { CustomerOrderStatus, DeliveryMethod } from '@pentacore/models'
+import env from '#start/env'
 
 @inject()
 export default class FulfillmentService {
-  constructor(protected notifications: NotificationsService) {}
+  constructor(
+    protected notifications: NotificationsService,
+    protected emailQueue: EmailQueueService
+  ) {}
   /**
    * Called after:
    *  1. Payment approval (to immediately allocate on-hand stock)
@@ -216,6 +223,12 @@ export default class FulfillmentService {
             notificationType: 'BACKORDER_FULFILLED',
           })
           .catch((err) => logger.error({ err }, 'Failed to send backorder notification'))
+
+        if (isPickup) {
+          this.sendPickupEmail(order, trackingId).catch((err) =>
+            logger.error({ err }, 'Failed to queue pickup email for backorder fulfillment')
+          )
+        }
       } else if (newStatus === CustomerOrderStatus.FOR_PICKUP) {
         this.notifications
           .create({
@@ -226,6 +239,10 @@ export default class FulfillmentService {
             notificationType: 'ORDER_READY_PICKUP',
           })
           .catch((err) => logger.error({ err }, 'Failed to send ready-for-pickup notification'))
+
+        this.sendPickupEmail(order, trackingId).catch((err) =>
+          logger.error({ err }, 'Failed to queue ready-for-pickup email')
+        )
       } else if (newStatus === CustomerOrderStatus.FOR_DELIVERY) {
         this.notifications
           .create({
@@ -238,6 +255,28 @@ export default class FulfillmentService {
           .catch((err) => logger.error({ err }, 'Failed to send order-packed notification'))
       }
     }
+  }
+
+  private async sendPickupEmail(order: CustomerOrder, trackingId: string) {
+    if (!order.userId) return
+    const user = await User.find(order.userId)
+    if (!user || !user.email) return
+
+    const warehouse = order.warehouseId ? await Warehouse.find(order.warehouseId) : null
+
+    const storeUrl = env.get('STORE_URL', 'http://localhost:4200')
+    const actionUrl = `${storeUrl}/account/orders/${order.id}/details`
+
+    await this.emailQueue.enqueue({
+      type: 'order_ready_for_pickup',
+      recipient: user.email,
+      payload: {
+        firstName: user.firstName || 'Customer',
+        trackingId,
+        warehouseName: warehouse?.name,
+        actionUrl,
+      },
+    })
   }
 
   /**
