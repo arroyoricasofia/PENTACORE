@@ -56,7 +56,7 @@ export default class WarehousesController {
 
   async forFulfillment({ logger, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController forFulfillment called')
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
     const warehouses = await this.warehouses.getWarehousesForFulfillment()
     return response.ok({ data: warehouses })
   }
@@ -90,15 +90,16 @@ export default class WarehousesController {
 
   async show({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController show called', { params })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
     const validateId = UuidSchema.safeParse(params)
-    const validateParams = WarehouseShowParamsSchema.safeParse(request.qs())
 
     if (!validateId.success) {
       logger.warn('Invalid parameters for WarehousesController show', validateId.error)
       return response.badRequest(validateId.error)
     }
 
+    await bouncer.with(UnifiedPolicy).authorize('warehouseAction', validateId.data.id)
+
+    const validateParams = WarehouseShowParamsSchema.safeParse(request.qs())
     if (!validateParams.success) {
       logger.warn('Invalid parameters for WarehousesController show', validateParams.error)
       return response.badRequest(validateParams.error)
@@ -228,5 +229,12 @@ export default class WarehousesController {
         error: error instanceof Error ? error.message : 'Unknown error',
       })
     }
+  }
+
+  async myWarehouses({ logger, response, auth }: HttpContext) {
+    logger.trace('WarehousesController myWarehouses called')
+    const user = auth.getUserOrFail()
+    const warehouses = await this.warehouses.getWarehousesForStaffUser(user.id)
+    return response.ok({ data: warehouses })
   }
 }

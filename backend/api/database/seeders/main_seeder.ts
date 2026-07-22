@@ -4,6 +4,7 @@ import { UserFactory } from '#database/factories/user_factory'
 import { PaymentApprovalFactory } from '#database/factories/payment_approval_factory'
 import Country from '#models/country'
 import User from '#models/user'
+import Warehouse from '#models/warehouse'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
 import RootAdminSeeder from '../seeders_logic/root_admin_seeder.ts'
@@ -70,6 +71,13 @@ export default class MainSeeder extends BaseSeeder {
       const role = roles.find((r) => r.roleName === u.role)
       if (role) {
         await user.related('roles').sync([role.id])
+      }
+
+      if (u.warehouseScope && u.warehouseScope !== 'all') {
+        const wh = await Warehouse.findBy('name', u.warehouseScope)
+        if (wh) {
+          await user.related('warehouses').sync([wh.id])
+        }
       }
     }
 

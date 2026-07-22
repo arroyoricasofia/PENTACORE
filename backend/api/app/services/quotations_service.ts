@@ -30,7 +30,8 @@ import puppeteer from 'puppeteer'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
 import { generateQuotationHtml } from '#templates/quotation_template'
-import { generateSalesInvoiceHtml } from '#templates/sales_invoice_template'
+import { generateDeliveryReceiptHtml } from '#templates/delivery_receipt_template'
+import ReleaseForm from '#models/release_form'
 
 @inject()
 export class QuotationsService {
@@ -360,32 +361,67 @@ export class QuotationsService {
     }
   }
 
-  async downloadSalesInvoicePdf(
+  async downloadDeliveryReceiptPdf(
     orderId: string
   ): Promise<{ pdfBuffer: Buffer; invoiceName: string }> {
     logger.info('Processing sales invoice download request for quotation/order ID: %s', orderId)
 
-    const order = await CustomerOrder.query()
-      .where('id', orderId)
-      .preload('customer', (q) => {
-        q.preload('customerProfile')
+    const release = await ReleaseForm.query()
+      .where('order_id', orderId)
+      .preload('checker')
+      .preload('releaser')
+      .preload('customerOrder', (q) => {
+        q.preload('customer', (cq) => cq.preload('customerProfile'))
       })
-      .preload('items', (q) => {
-        q.preload('variation', (v) => {
-          v.preload('product', (pq) => pq.preload('category'))
-        })
-      })
-      .preload('statusHistory')
+      .preload('items', (q) =>
+        q.preload('orderItem', (oiq) =>
+          oiq.preload('variation', (v) => v.preload('product', (pq) => pq.preload('category')))
+        )
+      )
+      .orderBy('created_at', 'desc')
       .firstOrFail()
 
-    const invoiceName = `${order.trackingId || `invoice-${orderId}`}-invoice`
-    const pdfBuffer = await this.generateSalesInvoiceBuffer(order)
+    const invoiceName = `${release.customerOrder.trackingId || `invoice-${orderId}`}-invoice`
+    const pdfBuffer = await this.generateDeliveryReceiptBuffer(release)
 
     return { pdfBuffer, invoiceName }
   }
 
-  private async generateSalesInvoiceBuffer(order: CustomerOrder): Promise<Buffer> {
-    const htmlContent = generateSalesInvoiceHtml(order)
+  private async generateDeliveryReceiptBuffer(
+    release: ReleaseForm
+  ): Promise<Buffer<ArrayBufferLike>> {
+    const checkByName = release?.checker
+      ? `${release.checker.firstName} ${release.checker.lastName}`.trim().toUpperCase()
+      : undefined
+    const preparedByName = release?.releaser
+      ? `${release.releaser.firstName} ${release.releaser.lastName}`.trim().toUpperCase()
+      : undefined
+
+    let salesManagerName: string | undefined
+    try {
+      const auditLog = await db
+        .from('audit_logs')
+        .where('event', 'quotation.created')
+        .where('auditable_type', 'CustomerOrder')
+        .where('auditable_id', release.customerOrder.id)
+        .first()
+
+      if (auditLog?.actor_id) {
+        const salesManagerUser = await User.find(auditLog.actor_id)
+        if (salesManagerUser) {
+          salesManagerName = `${salesManagerUser.firstName} ${salesManagerUser.lastName}`.trim()
+        }
+      }
+    } catch {
+      // Ignore if audit log lookup fails, falls back to ONLINE ORDER
+    }
+
+    const htmlContent = generateDeliveryReceiptHtml(
+      release,
+      preparedByName,
+      checkByName,
+      salesManagerName
+    )
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
@@ -404,13 +440,16 @@ export class QuotationsService {
       await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
 
       const pdfBuffer = await page.pdf({
-        width: '11cm',
-        height: '15cm',
+        width: '210mm',
+        height: '297mm',
         landscape: false,
         printBackground: true,
       })
 
-      logger.info('Successfully generated sales invoice PDF buffer for order ID: %s', order.id)
+      logger.info(
+        'Successfully generated delivery receipt PDF buffer for order ID: %s',
+        release.customerOrder.id
+      )
       return Buffer.from(pdfBuffer)
     } finally {
       await browser.close()

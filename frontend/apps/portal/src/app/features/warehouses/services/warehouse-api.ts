@@ -80,4 +80,18 @@ export class WarehouseApiService {
   assignStaff(id: string, dto: WarehouseStaffRequest): Observable<Warehouse> {
     return this.http.patch<Warehouse>(`${this.base}/${id}/assign`, dto);
   }
+
+  getMyWarehouses(): Observable<Warehouse[]> {
+    return this.http.get<WarehouseListResponse>(`${this.base}/mine`).pipe(
+      map(res => {
+        if (Array.isArray(res)) {
+          return res;
+        }
+        if (res && 'data' in res && Array.isArray(res.data)) {
+          return res.data;
+        }
+        return [];
+      })
+    );
+  }
 }

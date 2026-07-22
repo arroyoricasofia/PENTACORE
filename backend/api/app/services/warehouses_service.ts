@@ -403,4 +403,27 @@ export default class WarehousesService {
       throw error
     }
   }
+
+  async getWarehousesForStaffUser(userId: string) {
+    logger.info('WarehousesService getWarehousesForStaffUser called', { userId })
+
+    const user = await User.query()
+      .where('id', userId)
+      .preload('warehouses', (query) => {
+        query.withScopes((scopes) => scopes.ignoreDeleted)
+      })
+      .firstOrFail()
+
+    logger.info('staff warehouses retrieved', { count: user.warehouses.length })
+    return user.warehouses.map((w) => w.serialize())
+  }
+
+  async isUserAssignedToWarehouse(warehouseId: string, userId: string): Promise<boolean> {
+    const exists = await db
+      .from('warehouse_scopes')
+      .where('warehouse_id', warehouseId)
+      .where('user_id', userId)
+      .first()
+    return !!exists
+  }
 }

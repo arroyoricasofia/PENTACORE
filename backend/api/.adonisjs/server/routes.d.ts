@@ -78,7 +78,7 @@ export type ScannedRoutes = {
     'quotations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'quotations.download_sales_invoice_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.download_delivery_receipt_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.items.store': { paramsTuple: [ParamValue]; params: {'quotation_id': ParamValue} }
     'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'quotations.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
@@ -94,6 +94,7 @@ export type ScannedRoutes = {
     'employees.set_active': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.set_inactive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
+    'warehouses.my_warehouses': { paramsTuple?: []; params?: {} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.store': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -201,6 +202,7 @@ export type ScannedRoutes = {
     'releasing.store': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_delivery_receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.add_to_queue': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'warehouse_id': ParamValue} }
     'customer_order_releases.begin_processing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.cancel_processing': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -353,11 +355,12 @@ export type ScannedRoutes = {
     'guest_customers.index': { paramsTuple?: []; params?: {} }
     'guest_customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'quotations.download_sales_invoice_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.download_delivery_receipt_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
+    'warehouses.my_warehouses': { paramsTuple?: []; params?: {} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
@@ -383,6 +386,7 @@ export type ScannedRoutes = {
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_delivery_receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.index': { paramsTuple?: []; params?: {} }
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'discrepancy_reports.index': { paramsTuple?: []; params?: {} }
@@ -466,11 +470,12 @@ export type ScannedRoutes = {
     'guest_customers.index': { paramsTuple?: []; params?: {} }
     'guest_customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'quotations.download_sales_invoice_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.download_delivery_receipt_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
+    'warehouses.my_warehouses': { paramsTuple?: []; params?: {} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
@@ -496,6 +501,7 @@ export type ScannedRoutes = {
     'releasing.index': { paramsTuple?: []; params?: {} }
     'customer_order_releases.get_order_releases': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_order_releases.get_release_form': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_order_releases.get_delivery_receipt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'refund_requests.index': { paramsTuple?: []; params?: {} }
     'refund_requests.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'discrepancy_reports.index': { paramsTuple?: []; params?: {} }

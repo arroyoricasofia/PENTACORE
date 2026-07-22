@@ -22,18 +22,7 @@
             id="btn-download-quotation-pdf"
             [attr.aria-label]="order.isDirectCheckout ? 'Download order as PDF' : 'Download quotation as PDF'"
           />
-          @if (order.isPaymentApproved) {
-            <p-button
-              label="Download Sales Invoice"
-              icon="pi pi-file-pdf"
-              [outlined]="true"
-              severity="success"
-              [loading]="downloadingInvoicePdf"
-              (click)="downloadInvoicePdf()"
-              id="btn-download-invoice-pdf"
-              aria-label="Download sales invoice as PDF"
-            />
-          }
+
         </div>
       }
     </div>

@@ -153,37 +153,41 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   loadWarehouses(): void {
     this.ngZone.run(() => {
-      this.warehouseApi
-        .getAll()
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: warehouses => {
-            const isRestricted = this.authService.isWarehouseRestricted();
-            const allowedIds = this.authService.allowedWarehouseIds() || [];
+      const hasFullAccess = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ);
+      const warehouses$ = hasFullAccess
+        ? this.warehouseApi.getAll()
+        : this.warehouseApi.getMyWarehouses();
 
-            const filtered = isRestricted
-              ? warehouses.filter(w => allowedIds.includes(w.id))
-              : warehouses;
+      warehouses$.pipe(takeUntil(this.destroy$)).subscribe({
+        next: warehouses => {
+          // getMyWarehouses() is already scoped server-side; getAll() may still need
+          // client-side filtering for restricted users who somehow hold WAREHOUSE_READ
+          const isRestricted = this.authService.isWarehouseRestricted();
+          const allowedIds = this.authService.allowedWarehouseIds() || [];
 
-            const options = filtered.map(w => ({
-              label: w.name,
-              value: w.id as string,
-            }));
+          const filtered = hasFullAccess && isRestricted
+            ? warehouses.filter(w => allowedIds.includes(w.id))
+            : warehouses;
 
-            if (filtered.length > 1) {
-              this.warehouseOptions = [{ label: 'All Warehouses', value: null }, ...options];
-            } else {
-              this.warehouseOptions = options;
-              if (filtered.length === 1 && !this.selectedWarehouseId) {
-                this.selectedWarehouseId = filtered[0].id;
-                this.startQueueStream();
-                this.loadOrders();
-              }
+          const options = filtered.map(w => ({
+            label: w.name,
+            value: w.id as string,
+          }));
+
+          if (filtered.length > 1) {
+            this.warehouseOptions = [{ label: 'All Warehouses', value: null }, ...options];
+          } else {
+            this.warehouseOptions = options;
+            if (filtered.length === 1 && !this.selectedWarehouseId) {
+              this.selectedWarehouseId = filtered[0].id;
+              this.startQueueStream();
+              this.loadOrders();
             }
-            this.cdr.detectChanges();
-          },
-          error: err => console.error('Error loading warehouses:', err),
-        });
+          }
+          this.cdr.detectChanges();
+        },
+        error: err => console.error('Error loading warehouses:', err),
+      });
     });
   }
 

@@ -1,0 +1,306 @@
+import { DateTime } from 'luxon'
+import type ReleaseForm from '#models/release_form'
+
+export function generateDeliveryReceiptHtml(
+  release: ReleaseForm,
+  preparedByName?: string,
+  checkByName?: string,
+  salesManagerName?: string
+): string {
+  const preparedBy = preparedByName?.trim().toUpperCase() || ''
+  const checkBy = checkByName?.trim().toUpperCase() || ''
+  const salesManager = salesManagerName?.trim().toUpperCase() || 'ONLINE ORDER'
+
+  const order = release.customerOrder
+  const customer = order.customer
+  const profile = customer?.customerProfile
+
+  const companyName = profile?.companyName?.toUpperCase() || ''
+  const clientName = customer
+    ? `${customer.firstName} ${customer.lastName}`.trim().toUpperCase()
+    : 'GUEST CUSTOMER'
+  const phone = order.customerPhone || ''
+  const address = order.shippingAddress || ''
+  const dateStr = release.createdAt
+    ? DateTime.fromISO(release.createdAt.toString()).toFormat('dd-MMM-yy').toUpperCase()
+    : DateTime.now().toFormat('dd-MMM-yy').toUpperCase()
+
+  const trackingId = release.releaseName || `REL-${release.releaseNumber}`
+
+  const releaseItems = release.items || []
+
+  // Totals computed from what was ACTUALLY released in this batch, not the full order.
+  // Discount is prorated per-unit off the order item's original discount, since
+  // CustomerOrderItem.discountTotal reflects the item's FULL ordered quantity.
+  const fmt = (val: number) =>
+    val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+  let subtotal = 0
+  let discountTotal = 0
+
+  const MIN_ROWS = 15
+
+  const itemRowsHtml = releaseItems
+    .map((releaseItem) => {
+      const orderItem = (releaseItem as any).orderItem
+      const name = orderItem?.variation?.name || 'N/A'
+      const measurement = orderItem?.variation?.product?.category?.measurement || 'pcs'
+
+      const qty = releaseItem.quantity || 0
+      const unitPrice = Number.parseFloat(orderItem?.unitPrice || '0')
+
+      // Prorate the order item's discount per unit, then apply to this release's qty
+      const orderedQty = orderItem?.quantity || 1
+      const orderDiscountTotal = Number.parseFloat(orderItem?.discountTotal || '0')
+      const discountPerUnit = orderedQty > 0 ? orderDiscountTotal / orderedQty : 0
+
+      const rawLineSubtotal = qty * unitPrice
+      const lineDiscount = discountPerUnit * qty
+      const lineTotal = rawLineSubtotal - lineDiscount
+
+      subtotal += rawLineSubtotal
+      discountTotal += lineDiscount
+
+      return `
+      <tr>
+        <td class="cell-center">${qty}</td>
+        <td class="cell-center">${measurement}</td>
+        <td>${name}</td>
+        <td class="cell-right">${fmt(unitPrice)}</td>
+        <td class="cell-right">${lineDiscount > 0 ? fmt(discountPerUnit) : ''}</td>
+        <td class="cell-right">${fmt(lineTotal)}</td>
+        <td class="cell-right">${fmt(lineTotal)}</td>
+      </tr>`
+    })
+    .join('')
+
+  const total = subtotal - discountTotal
+
+  const listLength = releaseItems.length
+  const emptyCount = Math.max(0, MIN_ROWS - listLength)
+  const emptyRowsHtml = Array.from({ length: emptyCount })
+    .map(
+      () => `
+      <tr>
+        <td class="cell-center"></td>
+        <td class="cell-center"></td>
+        <td></td>
+        <td class="cell-right">-</td>
+        <td class="cell-center"></td>
+        <td class="cell-right"></td>
+        <td class="cell-right"></td>
+      </tr>`
+    )
+    .join('')
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm 15mm;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 10px;
+      color: #333;
+      line-height: 1.35;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .header h1 {
+      font-size: 18px;
+      font-weight: bold;
+      color: #004d80;
+      letter-spacing: 1px;
+    }
+    .header h2 {
+      font-size: 11px;
+      font-weight: bold;
+      color: #555;
+      letter-spacing: 3px;
+      margin-top: 2px;
+    }
+    .info-section {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+    .info-left { width: 65%; }
+    .info-right { width: 35%; text-align: right; font-weight: bold; }
+    .text-red { color: red; }
+    .font-bold { font-weight: bold; }
+    .new-badge {
+      color: red;
+      font-weight: bold;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+      font-size: 9.5px;
+    }
+    th, td {
+      border: 1px solid #aaa;
+      padding: 4px 6px;
+    }
+    th {
+      font-weight: bold;
+      text-align: center;
+      background: #f5f5f5;
+      font-size: 9px;
+      color: #444;
+    }
+    .cell-center { text-align: center; }
+    .cell-right  { text-align: right; }
+    .col-qty   { width: 38px; }
+    .col-unit  { width: 42px; }
+    .col-desc  { width: auto; }
+    .col-price { width: 70px; }
+    .col-less  { width: 50px; }
+    .col-disc  { width: 70px; }
+    .col-total { width: 70px; }
+
+    .bottom-section {
+      display: flex;
+      gap: 15px;
+      margin-top: 10px;
+      position: relative;
+    }
+    .paid-stamp-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .paid-stamp {
+      border: 3px double #d32f2f;
+      color: #d32f2f;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 20px;
+      font-weight: bold;
+      padding: 8px 16px;
+      text-align: center;
+      text-transform: uppercase;
+      transform: rotate(-8deg);
+      border-radius: 4px;
+      opacity: 0.85;
+      line-height: 1.1;
+    }
+    .paid-stamp .date-line {
+      font-size: 14px;
+      margin-top: 2px;
+    }
+    .totals-side { width: 260px; font-size: 9px; }
+
+    .totals-table { width: 100%; border-collapse: collapse; }
+    .totals-table td { padding: 3px 5px; border: none; }
+    .totals-table .label-cell { text-align: right; font-weight: bold; padding-right: 8px; color: #555; }
+    .totals-table .val-cell   { text-align: right; width: 85px; border-bottom: 1px solid #aaa; }
+    .totals-table .grand { color: #d32f2f; font-weight: bold; font-size: 11px; }
+    .totals-table .red-label { color: #d32f2f; font-weight: bold; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 40px;
+      text-align: center;
+    }
+    .sig-block { width: 30%; }
+    .sig-name  { font-weight: bold; color: #333; min-height: 25px; margin-bottom: 2px; font-size: 10px; display: flex; align-items: flex-end; justify-content: center; }
+    .sig-label { font-weight: bold; font-size: 9px; border-top: 1px solid #666; padding-top: 4px; color: #555; }
+    .sig-blue  { color: #004d80; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>PentaCore</h1>
+    <h2>DELIVERY RECEIPT</h2>
+  </div>
+
+  <div class="info-section">
+    <div class="info-left">
+      <div class="font-bold">${dateStr}</div>
+      <div><strong style="font-size:11px">PENTACORE</strong></div>
+      ${companyName ? `<div class="font-bold">${companyName}</div>` : ''}
+      <div class="font-bold">${clientName}</div>
+      ${phone ? `<div class="font-bold">${phone}</div>` : ''}
+      ${address ? `<div class="font-bold">${address}</div>` : ''}
+    </div>
+    <div class="info-right">
+      <div>${preparedBy}</div>
+      <div>SALES MANAGER: ${salesManager}</div>
+      <div>${trackingId}</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="col-qty">QTY</th>
+        <th class="col-unit">UNIT</th>
+        <th class="col-desc">DESCRIPTION</th>
+        <th class="col-price">UNIT PRICE</th>
+        <th class="col-less">LESS</th>
+        <th class="col-disc">DISCOUNT PRICE</th>
+        <th class="col-total">TOTAL</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${itemRowsHtml}
+      ${emptyRowsHtml}
+    </tbody>
+  </table>
+
+  <div class="bottom-section">
+    <div class="paid-stamp-box">
+    </div>
+    <div class="totals-side">
+      <table class="totals-table">
+        <tr>
+          <td class="label-cell">TOTAL DISCOUNT</td>
+          <td class="val-cell red-label">${discountTotal > 0 ? fmt(discountTotal) : '-'}</td>
+        </tr>
+        <tr>
+          <td class="label-cell">TOTAL</td>
+          <td class="val-cell">${fmt(subtotal)}</td>
+        </tr>
+        <tr>
+          <td class="label-cell">ADVANCE PAYMENT</td>
+          <td class="val-cell">-</td>
+        </tr>
+        <tr>
+          <td class="label-cell grand">GRAND TOTAL</td>
+          <td class="val-cell grand">${fmt(total)}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="sig-block">
+      <div class="sig-name">${checkBy}</div>
+      <div class="sig-label">Check by</div>
+    </div>
+    <div class="sig-block">
+      <div class="sig-name sig-blue">${preparedBy}</div>
+      <div class="sig-label">Prepared by</div>
+    </div>
+    <div class="sig-block">
+      <div class="sig-name">${clientName}</div>
+      <div class="sig-label">Received by</div>
+    </div>
+  </div>
+
+</body>
+</html>`
+}

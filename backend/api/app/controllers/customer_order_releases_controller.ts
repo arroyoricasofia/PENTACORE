@@ -236,6 +236,28 @@ export default class CustomerOrderReleasesController {
     return response.send(pdfBuffer)
   }
 
+  async getDeliveryReceipt({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_READ)
+    logger.trace('Request to download delivery receipt %s', params.id)
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid Release Form ID', validateId)
+      return response.badRequest(validateId.error.message)
+    }
+
+    const { pdfBuffer, releaseName } = await this.customerOrderReleases.downloadDeliveryReceiptPdf(
+      validateId.data
+    )
+
+    response.header('Content-Type', 'application/pdf')
+    response.header('Content-Disposition', `inline; filename="${releaseName}.pdf"`)
+    response.header('Content-Length', String(pdfBuffer.length))
+    response.header('Cache-Control', 'no-store')
+
+    return response.send(pdfBuffer)
+  }
+
   async getOrderReleases({ logger, params, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_READ)
     logger.trace('Fetching order releases for %s', params.id)

@@ -5,7 +5,8 @@ import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { AccordionModule } from 'primeng/accordion';
 import { OrdersApiService } from '../../services/orders-api.service';
-import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
+import { ReturnsApiService } from '../../../returns/services/returns-api.service';
+import { CustomerOrder, CustomerOrderStatus, RefundRequest } from '@pentacore/models';
 import { CurrencyPipe } from '@angular/common';
 
 @Component({
@@ -21,10 +22,12 @@ export class OrdersTransactionHistoryPage implements OnInit {
   private location = inject(Location);
   private route = inject(ActivatedRoute);
   private ordersApi = inject(OrdersApiService);
+  private returnsApi = inject(ReturnsApiService);
   private cdr = inject(ChangeDetectorRef);
   private currencyPipe = inject(CurrencyPipe);
 
   order: CustomerOrder | null = null;
+  refundRequest: RefundRequest | null = null;
   loading = true;
 
   ngOnInit() {
@@ -44,11 +47,25 @@ export class OrdersTransactionHistoryPage implements OnInit {
         this.order = order;
         this.loading = false;
         this.cdr.markForCheck();
+        this.fetchRefundRequest();
       },
       error: () => {
         this.loading = false;
         this.cdr.markForCheck();
       },
+    });
+  }
+
+  private fetchRefundRequest(): void {
+    if (!this.order || (!this.isInRefundProcess && !this.isRefunded)) return;
+    this.returnsApi.getReturns({ page: 1, orderId: this.order.id }).subscribe({
+      next: res => {
+        if (res.data?.length > 0) {
+          this.refundRequest = res.data[0];
+          this.cdr.markForCheck();
+        }
+      },
+      error: (err) => { console.error('Failed to fetch refund request for this order: ', this.order?.id, err); },
     });
   }
 
@@ -235,5 +252,53 @@ export class OrdersTransactionHistoryPage implements OnInit {
 
   get deliveryCharge(): number {
     return parseFloat(String(this.order?.shippingAmount || '0'));
+  }
+
+  get paymentChannelLabel(): string {
+    if (!this.order) return 'Standard Payment';
+    const type = this.order.paymentMethodType;
+    const channel = this.order.channelCode;
+
+    if (type === 'PENTACORE_WALLET') return 'PentaCore Wallet';
+
+    const channelLabels: Record<string, string> = {
+      GCASH: 'GCash',
+      MAYA: 'Maya',
+      GRABPAY: 'GrabPay',
+      SHOPEEPAY: 'ShopeePay',
+      '7ELEVEN': '7-Eleven',
+      CEBUANA: 'Cebuana',
+      LBC: 'LBC',
+      PALAWAN: 'Palawan',
+      MLHUILLIER: 'MLhuillier',
+      ECPAY: 'ECPay',
+      BPI: 'BPI',
+      BDO: 'BDO',
+      UNIONBANK: 'UnionBank',
+      RCBC: 'RCBC',
+      METROBANK: 'Metrobank',
+    };
+
+    const typeLabels: Record<string, string> = {
+      EWALLET: 'E-Wallet',
+      OVER_THE_COUNTER: 'Over-the-Counter',
+      DIRECT_DEBIT: 'Bank Transfer',
+      VIRTUAL_ACCOUNT: 'Bank Transfer',
+      CARD: 'Credit/Debit Card',
+      QR_CODE: 'QR Code',
+    };
+
+    const channelName = channel ? channelLabels[channel] || channel : null;
+    const typeName = type ? typeLabels[type] || type : 'Payment';
+
+    return channelName ? `${channelName} (${typeName})` : typeName;
+  }
+
+  get refundMethodLabel(): string {
+    if (!this.refundRequest?.refundMethod) return 'N/A';
+    const method = this.refundRequest.refundMethod;
+    if (method === 'wallet') return 'PentaCore Wallet';
+    if (method === 'xendit') return 'Original Payment Method';
+    return method;
   }
 }

@@ -37,7 +37,7 @@ export class QuotationsApiService {
     return this.http.get(`${this.base}/${id}/pdf`, { responseType: 'blob' });
   }
 
-  downloadSalesInvoicePdf(id: string): Observable<Blob> {
+  downloadDeliveryReceiptPdf(id: string): Observable<Blob> {
     return this.http.get(`${this.base}/${id}/invoice/pdf`, { responseType: 'blob' });
   }
 }

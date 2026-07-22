@@ -25,7 +25,7 @@ import {
 } from '../fulfillment-method-modal/fulfillment-method-modal';
 import {
   GuestCustomerIndexResponse,
-  Warehouse,
+
   SupplyType,
   DeliveryMethod,
   Psgc,
@@ -34,7 +34,7 @@ import {
 } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { QuotationsApiService } from '../../services/quotations-api';
-import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { QuotationCreateRequest } from '@pentacore/validators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -82,14 +82,14 @@ interface QuotationItem {
 })
 export class CreateQuotationPage implements OnInit {
   private titleService = inject(Title);
-  private warehouseApi = inject(WarehouseApiService);
+
   private quotationsApi = inject(QuotationsApiService);
   private addressApi = inject(AddressApiService);
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
 
-  warehouses = signal<Warehouse[]>([]);
+  warehouses = signal<{ id: string; name: string }[]>([]);
   provinces = signal<Psgc[]>([]);
   cities = signal<PsgcCityMunicipality[]>([]);
   isLoadingProvinces = signal(false);
@@ -125,13 +125,9 @@ export class CreateQuotationPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle('Create Quotation | Pentacore');
 
-    // Load warehouses on init
-    this.warehouseApi
-      .getAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(res => {
-        this.warehouses.set(res);
-      });
+    // Load warehouses from the user's access context (no warehouses:read permission needed)
+    const userWarehouses = this.auth.currentUser()?.accessContext?.warehouses ?? [];
+    this.warehouses.set(userWarehouses);
 
     // Load all provinces on init (same pattern as store checkout)
     this.isLoadingProvinces.set(true);
@@ -190,7 +186,7 @@ export class CreateQuotationPage implements OnInit {
     clientName: ['', Validators.required],
     companyName: [''],
     contactNo: ['', [Validators.required, Validators.pattern(/^[0-9]{10,11}$/)]],
-    customerEmail: ['', [Validators.email]],
+    customerEmail: ['', [Validators.required, Validators.email]],
     addressLine: ['', Validators.required],
     cityMunicipality: [null as PsgcCityMunicipality | null, Validators.required],
     province: [null as Psgc | null],

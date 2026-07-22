@@ -54,6 +54,10 @@ export class ReleasingApiService {
     return this.http.get(`${this.base}/${releaseId}/pdf`, { responseType: 'blob' });
   }
 
+  downloadDeliveryReceiptPdf(releaseId: string): Observable<Blob> {
+    return this.http.get(`${this.base}/${releaseId}/delivery-receipt-pdf`, { responseType: 'blob' });
+  }
+
   // Queue Management
   getQueue(warehouseId: string): Observable<WarehouseReleaseQueueDto[]> {
     return this.http.get<WarehouseReleaseQueueDto[]>(`${this.base}/queue/${warehouseId}`);

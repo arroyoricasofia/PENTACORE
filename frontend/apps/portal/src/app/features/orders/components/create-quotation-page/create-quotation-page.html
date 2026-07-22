@@ -1,3 +1,4 @@
+
 <p-toast position="top-right" />
 
 <div class="quotation-container">
@@ -70,7 +71,7 @@
           </div>
 
           <div class="form-group">
-            <label for="customerEmail">Email Address:</label>
+            <label for="customerEmail">Email Address: <span class="required">*</span></label>
             <input
               id="customerEmail"
               pInputText
@@ -143,7 +144,6 @@
               formControlName="addressLine"
               class="w-full"
               placeholder="e.g. 123 Rizal Street, Barangay San Antonio"
-              [class.ng-invalid]="isInvalid('addressLine')"
             />
             @if (isInvalid('addressLine')) {
               <small class="error-msg">{{ getError('addressLine') }}</small>

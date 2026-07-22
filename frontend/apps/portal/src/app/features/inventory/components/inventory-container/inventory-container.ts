@@ -107,7 +107,12 @@ export class InventoryContainer implements OnInit {
       const user = this.auth.currentUser();
       if (user) {
         untracked(() => {
-          this.warehouseApi.getAll().subscribe({
+          const hasFullAccess = this.auth.hasPermission(PermissionAction.WAREHOUSE_READ);
+          const warehouses$ = hasFullAccess
+            ? this.warehouseApi.getAll()
+            : this.warehouseApi.getMyWarehouses();
+
+          warehouses$.subscribe({
             next: data => this.allWarehouses.set(data),
             error: err => console.error('InventoryContainer: Failed to load warehouses', err),
           });

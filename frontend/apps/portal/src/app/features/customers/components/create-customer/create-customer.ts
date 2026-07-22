@@ -64,11 +64,11 @@ export class CreateCustomer implements OnInit {
     firstName: ['', [Validators.required, Validators.minLength(2)]],
     lastName: ['', [Validators.required, Validators.minLength(2)]],
     companyName: [''],
-    emailAddress: ['', [Validators.email]],
-    contactNo: ['', [Validators.pattern(/^[0-9]{10,11}$/)]],
-    addressLine: [''],
+    emailAddress: ['', [Validators.required, Validators.email]],
+    contactNo: ['', [Validators.required, Validators.pattern(/^[0-9]{10,11}$/)]],
+    addressLine: ['', Validators.required],
     province: [null as Psgc | null],
-    cityMunicipality: [null as PsgcCityMunicipality | null],
+    cityMunicipality: [null as PsgcCityMunicipality | null, [Validators.required]],
   });
 
   errorMessage = signal<string | null>(null);

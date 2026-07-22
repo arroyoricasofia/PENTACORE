@@ -5,5 +5,19 @@
     "lastName": "Admin",
     "role": "administrator",
     "warehouseScope": "all"
+  },
+  {
+    "email": "salesmanager@gmail.com",
+    "firstName": "Test",
+    "lastName": "Manager",
+    "role": "sales manager",
+    "warehouseScope": "Bulacan Warehouse"
+  },
+  {
+    "email": "asstadmin@gmail.com",
+    "firstName": "Assistant",
+    "lastName": "Admin",
+    "role": "asst. administrator",
+    "warehouseScope": "Bulacan Warehouse"
   }
 ]

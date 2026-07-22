@@ -165,7 +165,7 @@ router
     router.resource('quotations', controllers.Quotations).apiOnly().except(['index', 'show'])
     router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
     router.get('quotations/:id/pdf', [controllers.Quotations, 'downloadPdf'])
-    router.get('quotations/:id/invoice/pdf', [controllers.Quotations, 'downloadSalesInvoicePdf'])
+    router.get('quotations/:id/invoice/pdf', [controllers.Quotations, 'downloadDeliveryReceiptPdf'])
 
     // Quotation Items
     router
@@ -187,6 +187,7 @@ router
 
     // Warehouses
     router.get('warehouses/for-fulfillment', [controllers.Warehouses, 'forFulfillment'])
+    router.get('warehouses/mine', [controllers.Warehouses, 'myWarehouses'])
     router.resource('warehouses', controllers.Warehouses).apiOnly()
     router.patch('warehouses/:id/assign', [controllers.Warehouses, 'assignStaff'])
     router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])
@@ -369,6 +370,10 @@ router
       .only(['index', 'store'])
     router.get('releasing/order/:id', [controllers.CustomerOrderReleases, 'getOrderReleases'])
     router.get('releasing/:id/pdf', [controllers.CustomerOrderReleases, 'getReleaseForm'])
+    router.get('releasing/:id/delivery-receipt-pdf', [
+      controllers.CustomerOrderReleases,
+      'getDeliveryReceipt',
+    ])
 
     // Warehouse Release Queue
     router.post('releasing/queue/:id/add/:warehouse_id', [

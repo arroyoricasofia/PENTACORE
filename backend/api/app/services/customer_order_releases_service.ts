@@ -25,12 +25,13 @@ import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
 import puppeteer from 'puppeteer'
 import { generateReleaseFormHtml } from '#templates/release_form_template'
+import { generateDeliveryReceiptHtml } from '#templates/delivery_receipt_template'
 import { NotificationsService } from '#services/notifications_service'
 import transmit from '@adonisjs/transmit/services/main'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
 import AuditService from '#services/audit_service'
-import type User from '#models/user'
+import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { FilesService } from '#services/files_service'
 
@@ -465,6 +466,22 @@ export class CustomerOrderReleasesService {
       logger.error('Error initiating PDF pre-generation for release form %s', result.id, err)
     }
 
+    try {
+      this.downloadDeliveryReceiptPdf(result.id).catch((err) => {
+        logger.error(
+          'Failed to pre-generate delivery receipt PDF for release form %s',
+          result.id,
+          err
+        )
+      })
+    } catch (err) {
+      logger.error(
+        'Error initiating delivery receipt PDF pre-generation for release form %s',
+        result.id,
+        err
+      )
+    }
+
     // Broadcast update AFTER transaction is committed
     if (request.warehouseId) {
       await this.broadcastQueueUpdate(request.warehouseId)
@@ -664,6 +681,166 @@ export class CustomerOrderReleasesService {
       })
 
       logger.info('Successfully generated PDF buffer for release ID: %s', releaseForm.id)
+      return Buffer.from(pdfBuffer)
+    } finally {
+      await browser.close()
+    }
+  }
+
+  async downloadDeliveryReceiptPdf(
+    releaseId: string
+  ): Promise<{ pdfBuffer: Buffer; releaseName: string }> {
+    logger.info('Processing delivery receipt download request for release ID: %s', releaseId)
+
+    const releaseForm = await ReleaseForm.query()
+      .where('id', releaseId)
+      .preload('customerOrder', (query) => {
+        query.preload('customer', (customerQuery) => {
+          customerQuery.preload('customerProfile')
+        })
+      })
+      .preload('warehouse')
+      .preload('items', (query) => {
+        query.preload('orderItem', (oi) => {
+          oi.preload('variation', (v) => {
+            v.preload('product', (pq) => pq.preload('category'))
+          })
+        })
+      })
+      .preload('releaser')
+      .preload('checker')
+      .firstOrFail()
+
+    const releaseName = releaseForm.releaseName
+      ? `${releaseForm.releaseName}-delivery-receipt`
+      : `delivery-receipt-${releaseId}`
+
+    // NOTE: requires a distinct FileResourceType (e.g. DELIVERY_RECEIPT) so this
+    // doesn't collide with the cached RELEASE_FORM pdf for the same release id
+    const existingPdf = await this.filesService.findForResource(
+      FileResourceType.DELIVERY_RECEIPT,
+      releaseId,
+      FileType.PDF
+    )
+    if (existingPdf) {
+      try {
+        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
+        if (exists) {
+          logger.info(
+            'Serving existing delivery receipt PDF from storage for release ID: %s',
+            releaseId
+          )
+          const pdfStream = await drive
+            .use(existingPdf.disk as any)
+            .getStream(existingPdf.getPathOnDisk())
+          const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
+
+          if (this.isPdfBuffer(pdfBuffer)) {
+            return { pdfBuffer, releaseName }
+          }
+
+          logger.warn(
+            'Stored delivery receipt PDF is invalid/corrupt for release ID: %s. Regenerating.',
+            releaseId
+          )
+        } else {
+          logger.warn(
+            'Delivery receipt PDF path exists in DB but file not found on disk for release ID: %s',
+            releaseId
+          )
+        }
+      } catch (err) {
+        logger.error(
+          'Error reading delivery receipt PDF from storage for release ID: %s',
+          releaseId,
+          err
+        )
+      }
+    }
+
+    logger.info('Generating new delivery receipt PDF for release ID: %s', releaseId)
+    const pdfBuffer = await this.generateDeliveryReceiptBuffer(releaseForm)
+
+    try {
+      const fileName = `releases/delivery-receipts/${releaseName}_${DateTime.now().toMillis()}.pdf`
+      await this.filesService.uploadBuffer(pdfBuffer, fileName, {
+        resourceType: FileResourceType.DELIVERY_RECEIPT,
+        resourceId: releaseId,
+        fileType: FileType.PDF,
+      })
+      logger.info('Saved generated delivery receipt PDF to storage: %s', fileName)
+    } catch (err) {
+      logger.error(
+        'Failed to save generated delivery receipt PDF to storage for release ID: %s',
+        releaseId,
+        err
+      )
+    }
+
+    return { pdfBuffer, releaseName }
+  }
+
+  private async generateDeliveryReceiptBuffer(releaseForm: ReleaseForm): Promise<Buffer> {
+    const preparedByName = releaseForm.releaser
+      ? `${releaseForm.releaser.firstName} ${releaseForm.releaser.lastName}`.trim().toUpperCase()
+      : undefined
+    const checkByName = releaseForm.checker
+      ? `${releaseForm.checker.firstName} ${releaseForm.checker.lastName}`.trim().toUpperCase()
+      : undefined
+
+    let salesManagerName: string | undefined
+    try {
+      const auditLog = await db
+        .from('audit_logs')
+        .where('event', 'quotation.created')
+        .where('auditable_type', 'CustomerOrder')
+        .where('auditable_id', releaseForm.customerOrder.id)
+        .first()
+
+      if (auditLog?.actor_id) {
+        const salesManagerUser = await User.find(auditLog.actor_id)
+        if (salesManagerUser) {
+          salesManagerName = `${salesManagerUser.firstName} ${salesManagerUser.lastName}`.trim()
+        }
+      }
+    } catch {
+      // Ignore if audit log lookup fails, falls back to ONLINE ORDER
+    }
+
+    const htmlContent = generateDeliveryReceiptHtml(
+      releaseForm,
+      preparedByName,
+      checkByName,
+      salesManagerName
+    )
+
+    const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    }
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+      launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
+    } else {
+      launchOptions.channel = 'chrome'
+    }
+
+    const browser = await puppeteer.launch(launchOptions)
+
+    try {
+      const page = await browser.newPage()
+      await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
+
+      const pdfBuffer = await page.pdf({
+        width: '210mm',
+        height: '297mm',
+        landscape: false,
+        printBackground: true,
+      })
+
+      logger.info(
+        'Successfully generated delivery receipt PDF buffer for release ID: %s',
+        releaseForm.id
+      )
       return Buffer.from(pdfBuffer)
     } finally {
       await browser.close()

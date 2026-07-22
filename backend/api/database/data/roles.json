@@ -16,6 +16,7 @@
       "inventory:read",
       "inventory:update",
       "releasing:read",
+      "releasing:manage",
       "receiving:read",
       "adjustments:read",
       "discrepancies:read",

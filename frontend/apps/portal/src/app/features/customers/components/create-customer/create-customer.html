@@ -14,7 +14,6 @@
       <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-4" />
     }
 
-    <!-- Name Row -->
     <div class="form-row">
       <div class="form-group">
         <label for="firstName">First Name: <span class="required">*</span></label>
@@ -47,7 +46,6 @@
       </div>
     </div>
 
-    <!-- Company Name -->
     <div class="form-group">
       <label for="companyName">Company Name:</label>
       <div class="input-wrapper">
@@ -58,7 +56,7 @@
     <!-- Email & Contact Row -->
     <div class="form-row">
       <div class="form-group">
-        <label for="emailAddress">Email Address:</label>
+        <label for="emailAddress">Email Address: <span class="required">*</span></label>
         <div class="input-wrapper">
           <input
             id="emailAddress"
@@ -74,7 +72,7 @@
       </div>
 
       <div class="form-group">
-        <label for="contactNo">Contact Number:</label>
+        <label for="contactNo">Contact Number: <span class="required">*</span></label>
         <div class="input-wrapper">
           <input
             id="contactNo"
@@ -90,11 +88,10 @@
       </div>
     </div>
 
-    <!-- Address Section -->
-    <div class="form-section-label">Address <span class="optional-label">(optional)</span></div>
+    <div class="form-section-label">Address</div>
 
     <div class="form-group">
-      <label for="addressLine">Address Line:</label>
+      <label for="addressLine">Address Line: <span class="required">*</span></label>
       <div class="input-wrapper">
         <input
           id="addressLine"
@@ -102,6 +99,9 @@
           formControlName="addressLine"
           placeholder="House no., street, barangay"
         />
+        @if (isInvalid('addressLine')) {
+          <small class="error-msg">{{ getError('addressLine') }}</small>
+        }
       </div>
     </div>
 
@@ -127,7 +127,7 @@
       </div>
 
       <div class="form-group">
-        <label for="cityMunicipality">City / Municipality:</label>
+        <label for="cityMunicipality">City / Municipality: <span class="required">*</span></label>
         <div class="input-wrapper">
           <p-select
             inputId="cityMunicipality"
@@ -141,8 +141,12 @@
             [showClear]="true"
             (onChange)="onCityChange($event.value)"
             styleClass="w-full"
+            [class.ng-invalid]="isInvalid('cityMunicipality')"
             appendTo="body"
           />
+          @if (isInvalid('cityMunicipality')) {
+            <small class="error-msg">{{ getError('cityMunicipality') }}</small>
+          }
         </div>
       </div>
     </div>

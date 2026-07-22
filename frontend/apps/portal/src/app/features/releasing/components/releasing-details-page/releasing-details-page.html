@@ -181,12 +181,31 @@
                         (click)="receiptMenu.toggle($event)"
                       >
                         <i class="pi pi-file-pdf"></i>
-                        <span style="margin: 0 0.5rem">Receipt</span>
+                        <span style="margin: 0 0.5rem">Release Form</span>
                         <i class="pi pi-chevron-down" style="font-size: 0.75rem"></i>
                       </p-button>
                       <p-menu
                         #receiptMenu
                         [model]="receiptMenuItemsMap[history.id]"
+                        [popup]="true"
+                        appendTo="body"
+                      />
+                    </div>
+
+                    <div class="receiptBtn">
+                      <p-button
+                        size="small"
+                        severity="secondary"
+                        [outlined]="true"
+                        (click)="deliveryReceiptMenu.toggle($event)"
+                      >
+                        <i class="pi pi-receipt"></i>
+                        <span style="margin: 0 0.5rem">Delivery Receipt</span>
+                        <i class="pi pi-chevron-down" style="font-size: 0.75rem"></i>
+                      </p-button>
+                      <p-menu
+                        #deliveryReceiptMenu
+                        [model]="deliveryReceiptMenuItemsMap[history.id]"
                         [popup]="true"
                         appendTo="body"
                       />
