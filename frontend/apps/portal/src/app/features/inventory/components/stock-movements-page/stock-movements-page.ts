@@ -11,10 +11,11 @@ import { SelectModule } from 'primeng/select';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TooltipModule } from 'primeng/tooltip';
 import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
 import { StockMovementStore } from '../../store/stock-movement.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { PermissionAction } from '@pentacore/models';
+import { PermissionAction, StockMovement } from '@pentacore/models';
 
 @Component({
   selector: 'app-stock-movements-page',
@@ -30,6 +31,7 @@ import { PermissionAction } from '@pentacore/models';
     ProgressSpinnerModule,
     MessageModule,
     SkeletonModule,
+    TooltipModule,
     DatePipe,
     NgClass,
     TitleCasePipe,
@@ -133,5 +135,11 @@ export class StockMovementsPage implements OnInit {
 
   formatDifference(quantity: number): string {
     return quantity > 0 ? `+${quantity}` : `${quantity}`;
+  }
+
+  viewOrderHistory(movement: StockMovement): void {
+    if (movement.referenceId) {
+      this.router.navigate(['/orders', movement.referenceId]);
+    }
   }
 }

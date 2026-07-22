@@ -15,6 +15,7 @@
     "permissions": [
       "inventory:read",
       "inventory:update",
+      "orders:read",
       "releasing:read",
       "releasing:manage",
       "receiving:read",

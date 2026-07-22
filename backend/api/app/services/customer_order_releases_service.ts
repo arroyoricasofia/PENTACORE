@@ -328,7 +328,7 @@ export class CustomerOrderReleasesService {
           (orderItem.supply as SupplyType) ?? SupplyType.GOOD,
           StockMovementTransaction.SALE,
           StockMovementReference.SalesOrder,
-          releaseForm.id,
+          order.id,
           trx
         )
 
