@@ -16,12 +16,14 @@ import env from '#start/env'
 import { getNames, getRefreshToken } from '#helpers/providers_helper'
 import { parseError } from '#helpers/error_narrowing'
 import TwoFactorService from '#services/two_factor_service'
+import { UserLoginsService } from '#services/user_logins_service'
 
 @inject()
 export default class AuthController {
   constructor(
     protected users: AuthService,
-    protected twoFactor: TwoFactorService
+    protected twoFactor: TwoFactorService,
+    protected userLogins: UserLoginsService
   ) {}
   async register({ logger, request, response, auth }: HttpContext) {
     logger.trace('Registering a new user', { request: request.body() })
@@ -83,7 +85,8 @@ export default class AuthController {
     return response.ok({ available: true })
   }
 
-  async customerLogin({ logger, request, response, auth, session }: HttpContext) {
+  async customerLogin(ctx: HttpContext) {
+    const { logger, request, response, auth, session } = ctx
     logger.info('logging in customer', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -97,7 +100,6 @@ export default class AuthController {
 
     try {
       // Pre-check: detect OAuth-only accounts before verifyCredentials touches the null password column.
-      // verifyCredentials would throw a low-level hashing error for null passwords, so we intercept early.
       const existingUser = await User.findBy('email', validateRequest.data.email)
       if (existingUser && existingUser.password === null) {
         const oauthProvider = await existingUser.related('providers').query().first()
@@ -105,6 +107,12 @@ export default class AuthController {
           logger.warn('Customer attempted password login on OAuth-only account', {
             email: validateRequest.data.email,
             provider: oauthProvider.providerName,
+          })
+          await this.userLogins.record({
+            userId: existingUser.id,
+            status: 'blocked',
+            failureReason: 'OAUTH_ONLY_ACCOUNT',
+            ctx,
           })
           return response.badRequest({
             message: 'Incorrect Email or Password',
@@ -128,6 +136,12 @@ export default class AuthController {
         logger.warn('Invalid customer login, employee tried to log in', {
           email: validateRequest.data.email,
         })
+        await this.userLogins.record({
+          userId: user.id,
+          status: 'blocked',
+          failureReason: 'INVALID_USER_TYPE',
+          ctx,
+        })
         return response.badRequest({
           message: 'Incorrect Email or Password',
           error: 'This user is not a customer, register a new account',
@@ -137,6 +151,11 @@ export default class AuthController {
       if (user.isTwoFactorEnabled) {
         session.regenerate()
         session.put('two_factor_user_id', user.id)
+        await this.userLogins.record({
+          userId: user.id,
+          status: 'mfa_challenged',
+          ctx,
+        })
         return response.ok({ requiresTwoFactor: true })
       }
 
@@ -153,6 +172,12 @@ export default class AuthController {
       user.lastLoginAt = DateTime.now()
       await user.save()
 
+      await this.userLogins.record({
+        userId: user.id,
+        status: 'success',
+        ctx,
+      })
+
       logger.info(`User ${user.normalizedUsername} logged in`)
       const accessContext = await AuthService.getAccessContext(user.id, user.userType)
       return response.ok({ message: 'User logged in successfully', user, accessContext })
@@ -162,6 +187,15 @@ export default class AuthController {
         message: parsedError.message,
         code: parsedError.code,
       })
+
+      const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      await this.userLogins.record({
+        userId: attemptedUser?.id ?? null,
+        status: 'failed',
+        failureReason: 'INVALID_CREDENTIALS',
+        ctx,
+      })
+
       return response.badRequest({
         message: 'Incorrect Email or Password',
         error: parsedError.message,
@@ -171,7 +205,8 @@ export default class AuthController {
     }
   }
 
-  async rootLogin({ logger, request, response, auth, session }: HttpContext) {
+  async rootLogin(ctx: HttpContext) {
+    const { logger, request, response, auth, session } = ctx
     logger.info('logging in root administrator', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -191,6 +226,12 @@ export default class AuthController {
 
       if (user.userType !== UserType.ROOT) {
         logger.warn('Invalid root login', { email: validateRequest.data.email })
+        await this.userLogins.record({
+          userId: user.id,
+          status: 'blocked',
+          failureReason: 'INVALID_USER_TYPE',
+          ctx,
+        })
         return response.badRequest({
           message: 'Incorrect Email or Password',
           error: 'User is not a root administrator',
@@ -200,6 +241,11 @@ export default class AuthController {
       if (user.isTwoFactorEnabled) {
         session.regenerate()
         session.put('two_factor_user_id', user.id)
+        await this.userLogins.record({
+          userId: user.id,
+          status: 'mfa_challenged',
+          ctx,
+        })
         return response.ok({ requiresTwoFactor: true })
       }
 
@@ -212,6 +258,12 @@ export default class AuthController {
       user.lastLoginAt = DateTime.now()
       await user.save()
 
+      await this.userLogins.record({
+        userId: user.id,
+        status: 'success',
+        ctx,
+      })
+
       logger.info(`User ${user.normalizedUsername} logged in`)
       return response.ok({ message: 'User logged in successfully', user })
     } catch (error) {
@@ -220,6 +272,15 @@ export default class AuthController {
         message: parsedError.message,
         code: parsedError.code,
       })
+
+      const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      await this.userLogins.record({
+        userId: attemptedUser?.id ?? null,
+        status: 'failed',
+        failureReason: 'INVALID_CREDENTIALS',
+        ctx,
+      })
+
       return response.badRequest({
         message: 'Incorrect Email or Password',
         error: parsedError.message,
@@ -228,7 +289,8 @@ export default class AuthController {
     }
   }
 
-  async employeeLogin({ logger, request, response, auth, session }: HttpContext) {
+  async employeeLogin(ctx: HttpContext) {
+    const { logger, request, response, auth, session } = ctx
     logger.info('logging in employee', { email: request.input('email') })
     const validateRequest = LoginRequestSchema.safeParse(request.body())
 
@@ -266,6 +328,12 @@ export default class AuthController {
         user.userType !== UserType.SYSTEM_ADMIN
       ) {
         logger.warn('Invalid employee login type', { email: user.email, actualType: user.userType })
+        await this.userLogins.record({
+          userId: user.id,
+          status: 'blocked',
+          failureReason: 'INVALID_USER_TYPE',
+          ctx,
+        })
         return response.badRequest({
           message: `This user is a ${user.userType}. Only employees can log in here.`,
         })
@@ -274,6 +342,12 @@ export default class AuthController {
       // Block unverified employees — ROOT and SYSTEM_ADMIN are exempt
       if (user.userType === UserType.EMPLOYEE && !user.isEmailVerified) {
         logger.warn('Employee login blocked — email not verified', { email: user.email })
+        await this.userLogins.record({
+          userId: user.id,
+          status: 'blocked',
+          failureReason: 'EMAIL_NOT_VERIFIED',
+          ctx,
+        })
         const frontendUrl =
           (request.input('frontendUrl') as string) ||
           env.get('EMPLOYEE_FRONTEND_URL', env.get('FRONTEND_URL'))
@@ -288,6 +362,11 @@ export default class AuthController {
       if (user.isTwoFactorEnabled) {
         session.regenerate()
         session.put('two_factor_user_id', user.id)
+        await this.userLogins.record({
+          userId: user.id,
+          status: 'mfa_challenged',
+          ctx,
+        })
         return response.ok({ requiresTwoFactor: true })
       }
 
@@ -301,6 +380,12 @@ export default class AuthController {
       user.lastLoginAt = DateTime.now()
       await user.save()
 
+      await this.userLogins.record({
+        userId: user.id,
+        status: 'success',
+        ctx,
+      })
+
       logger.info(`User ${user.normalizedUsername} logged in`)
       const accessContext = await AuthService.getAccessContext(user.id, user.userType)
       return response.ok({ message: 'User logged in successfully', user, accessContext })
@@ -310,6 +395,15 @@ export default class AuthController {
         message: parsedError.message,
         code: parsedError.code,
       })
+
+      const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      await this.userLogins.record({
+        userId: attemptedUser?.id ?? null,
+        status: 'failed',
+        failureReason: 'INVALID_CREDENTIALS',
+        ctx,
+      })
+
       return response.badRequest({
         message: 'Incorrect Email or Password',
         error: parsedError.message,
@@ -335,7 +429,7 @@ export default class AuthController {
     return ally.use(validateParams.data).redirect()
   }
 
-  async callback({ logger, ally, auth, params, response }: HttpContext) {
+  async callback({ logger, request, ally, auth, params, response }: HttpContext) {
     logger.info('logging in redirect to the user', { provider: params.provider })
     const validateParams = z.enum(PROVIDER).safeParse(params.provider)
 
@@ -404,6 +498,15 @@ export default class AuthController {
       role.preload('permissions')
     })
 
+    user.lastLoginAt = DateTime.now()
+    await user.save()
+
+    await this.userLogins.record({
+      userId: user.id,
+      status: 'success',
+      ctx: { logger, ally, auth, params, response, request } as any,
+    })
+
     logger.info(`Providing callback for ${providerUser.name}`)
     return response.redirect(env.get('FRONTEND_URL') + '/')
   }
@@ -411,6 +514,17 @@ export default class AuthController {
   async me({ logger, auth }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
     await user.load('customerProfile', (profile) => {
+      profile.select(
+        'id',
+        'xenditCustomerId',
+        'companyName',
+        'defaultDeliveryMethod',
+        'defaultPaymentMethod',
+        'defaultShippingAddressId',
+        'defaultBillingAddressId',
+        'walletBalance',
+        'discount'
+      )
       profile.preload('shippingAddress')
       profile.preload('billingAddress')
     })
@@ -643,6 +757,12 @@ export default class AuthController {
     }
 
     if (!isValid) {
+      await this.userLogins.record({
+        userId: user.id,
+        status: 'failed',
+        failureReason: 'INVALID_2FA_CODE',
+        ctx: { logger, request, response, auth, session } as any,
+      })
       return response.badRequest({ message: 'Invalid code. Please try again.' })
     }
 
@@ -664,6 +784,12 @@ export default class AuthController {
 
     user.lastLoginAt = DateTime.now()
     await user.save()
+
+    await this.userLogins.record({
+      userId: user.id,
+      status: 'success',
+      ctx: { logger, request, response, auth, session } as any,
+    })
 
     logger.info(`User ${user.normalizedUsername} completed 2FA and logged in`)
     const accessContext = await AuthService.getAccessContext(user.id, user.userType)

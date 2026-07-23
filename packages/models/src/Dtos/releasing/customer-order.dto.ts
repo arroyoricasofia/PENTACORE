@@ -29,6 +29,8 @@ export interface CustomerOrder {
     items: CustomerOrderItem[] | null
     warehouse: Warehouse | null
     customer: User | null
+    agentId?: string | null
+    agent?: User | null
     releaseForms: ReleaseForm[] | null
     queue: WarehouseReleaseQueueDto[] | null
     paymentApprovals?: { status: string; createdAt: string; metadata?: any }[] | null

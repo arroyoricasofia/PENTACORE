@@ -1,0 +1,24 @@
+<div class="ordersContainer">
+  <div class="containerHeader">
+    <h1 class="pageTitle">Customer Orders</h1>
+  </div>
+
+  <div class="tabsContainer">
+    <nav class="tabNav">
+      @for (tab of tabs; track tab.routePath) {
+        <a
+          [routerLink]="tab.routePath"
+          routerLinkActive="tabNav__link--active"
+          class="tabNav__link"
+        >
+          <i [class]="tab.icon" class="tab-icon"></i>
+          <span>{{ tab.label }}</span>
+        </a>
+      }
+    </nav>
+  </div>
+
+  <div class="pageContent">
+    <router-outlet />
+  </div>
+</div>

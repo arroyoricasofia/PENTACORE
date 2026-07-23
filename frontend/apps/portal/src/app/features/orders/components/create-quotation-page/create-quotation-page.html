@@ -18,11 +18,33 @@
       <div class="section-content">
         <div class="section-header">
           <h2 class="section-title">Customer Information</h2>
+        </div>
+
+        <!-- Prominent Customer Selection Action Banner -->
+        <div class="customer-selection-card mb-4 p-3 border border-slate-200 rounded-lg bg-slate-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+              <i class="pi pi-user text-lg"></i>
+            </div>
+            <div>
+              @if (selectedCustomer(); as c) {
+                <div class="font-semibold text-slate-800">{{ c.firstName }} {{ c.lastName }}</div>
+                <div class="text-xs text-slate-500">{{ c.email }} &bull; {{ c.contactNo }}</div>
+              } @else if (form.get('clientName')?.value) {
+                <div class="font-semibold text-slate-800">{{ form.get('clientName')?.value }}</div>
+                <div class="text-xs text-slate-500">Customer details entered manually</div>
+              } @else {
+                <div class="font-semibold text-slate-800">Select Customer Profile</div>
+                <div class="text-xs text-slate-500">Search existing registered or guest customers to auto-fill details</div>
+              }
+            </div>
+          </div>
+
           <p-button
-            label="Change Customer"
-            icon="pi pi-sync"
-            [text]="true"
-            size="small"
+            [label]="selectedCustomer() || form.get('clientName')?.value ? 'Change Customer' : 'Select Customer Profile'"
+            icon="pi pi-search"
+            severity="primary"
+            [outlined]="!selectedCustomer() && !form.get('clientName')?.value"
             (click)="showSearchModal.set(true)"
           />
         </div>

@@ -1,0 +1,65 @@
+.ordersContainer {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+.containerHeader {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1.25rem;
+
+  .pageTitle {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--p-grey-900, #0f172a);
+    margin: 0;
+  }
+}
+
+.tabsContainer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-bottom: 2px solid var(--p-grey-200, #e2e8f0);
+  margin-bottom: 1.5rem;
+}
+
+.tabNav {
+  display: flex;
+  gap: 0.5rem;
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.925rem;
+    font-weight: 500;
+    color: #64748b;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+
+    .tab-icon {
+      font-size: 1rem;
+    }
+
+    &:hover {
+      color: var(--p-primary-color, #2563eb);
+    }
+
+    &--active {
+      color: var(--p-primary-color, #2563eb);
+      border-bottom-color: var(--p-primary-color, #2563eb);
+      font-weight: 600;
+    }
+  }
+}
+
+.pageContent {
+  flex: 1;
+}

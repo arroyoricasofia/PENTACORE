@@ -33,11 +33,6 @@
             </div>
 
             <div class="info-block">
-              <span class="info-label">Customer ID:</span>
-              <span class="info-value">{{ c.id }}</span>
-            </div>
-
-            <div class="info-block">
               <span class="info-label">Company Name:</span>
               <span class="info-value">{{ c.companyName }}</span>
             </div>
@@ -122,7 +117,7 @@
             <div class="card">
               <h2 class="card-title flex items-center gap-2">
                 <i class="pi pi-file-edit text-primary"></i>
-                <span>Internal Notes</span>
+                <span>Notes</span>
               </h2>
               @if (authService.hasPermission(PermissionAction.CUSTOMER_NOTES_MANAGE)) {
                 <p class="text-xs text-slate-500 mb-3">
@@ -195,7 +190,7 @@
               </ng-template>
               <ng-template pTemplate="body" let-order>
                 <tr>
-                  <td>{{ order.orderId }}</td>
+                  <td>{{ order.trackingId }}</td>
                   <td>{{ order.orderDate }}</td>
                   <td>₱ {{ order.total | number: '1.2-2' }}</td>
                   <td>{{ order.status }}</td>
@@ -204,7 +199,7 @@
                       <p-button
                         [text]="true"
                         icon="pi pi-info-circle"
-                        (click)="viewOrder(order.orderId)"
+                        (click)="viewOrder(order.id)"
                       />
                     }
                   </td>

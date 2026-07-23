@@ -116,7 +116,6 @@ export class Sidebar {
           label: 'Create Quotation',
           icon: 'pi pi-fw pi-plus-circle',
           routerLink: '/orders/create',
-          queryParams: { openSearch: 'true' },
           permission: PermissionAction.QUOTATION_CREATE,
         },
         {
@@ -128,7 +127,7 @@ export class Sidebar {
         {
           label: 'Orders',
           icon: 'pi pi-fw pi-shopping-bag',
-          routerLink: '/orders',
+          routerLink: '/orders/list',
           exact: true,
           permission: PermissionAction.ORDER_READ,
         },

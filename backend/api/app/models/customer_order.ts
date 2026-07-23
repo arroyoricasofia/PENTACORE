@@ -22,6 +22,9 @@ export default class CustomerOrder extends CustomerOrderSchema {
     }
   }
 
+  @column({ serializeAs: 'agentId' })
+  declare agentId: string | null
+
   @column({ serializeAs: 'paymentMethodType' })
   declare paymentMethodType: string | null
 
@@ -188,4 +191,9 @@ export default class CustomerOrder extends CustomerOrderSchema {
     foreignKey: 'targetId',
   })
   declare paymentApprovals: HasMany<typeof PaymentApproval>
+
+  @belongsTo(() => User, {
+    foreignKey: 'agentId',
+  })
+  declare agent: BelongsTo<typeof User>
 }

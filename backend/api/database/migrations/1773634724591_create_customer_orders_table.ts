@@ -24,6 +24,7 @@ export default class extends BaseSchema {
       table.integer('customer_coupon_id').references('customer_coupons.id').nullable()
       table.string('coupon_code').nullable()
       table.boolean('is_direct_checkout').notNullable().defaultTo(false)
+      table.uuid('agent_id').references('users.id').nullable()
 
       table.timestamp('created_at')
       table.timestamp('updated_at')

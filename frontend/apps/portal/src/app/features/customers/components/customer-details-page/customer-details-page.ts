@@ -42,7 +42,8 @@ export interface MappedCustomerDetail {
   noteUpdatedAt: string | null;
   noteAuthorName: string | null;
   orders: {
-    orderId: string;
+    id: string;
+    trackingId: string;
     orderDate: string;
     total: number;
     status: string;
@@ -153,7 +154,8 @@ export class CustomerDetailsPage implements OnInit {
             ? `${profile.noteAuthor.firstName || ''} ${profile.noteAuthor.lastName || ''}`.trim() || profile.noteAuthor.email
             : null,
           orders: orders.map((o: CustomerOrder) => ({
-            orderId: o.id,
+            id: o.id,
+            trackingId: o.trackingId || o.id,
             orderDate: this.datePipe.transform(o.createdAt, 'MMMM d, y') || '',
             total: parseFloat(o.totalAmount || '0'),
             status: o.statusHistory?.[0]?.status || 'Unknown',

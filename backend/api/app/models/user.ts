@@ -300,5 +300,10 @@ export default class User extends compose(BaseModel, AuthFinder) {
   })
   declare customerOrders: HasMany<typeof CustomerOrder>
 
+  @hasMany(() => CustomerOrder, {
+    foreignKey: 'agentId',
+  })
+  declare agentOrders: HasMany<typeof CustomerOrder>
+
   static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

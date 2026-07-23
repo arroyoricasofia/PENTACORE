@@ -4,8 +4,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { InputGroupModule } from 'primeng/inputgroup';
-import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { InputTextModule } from 'primeng/inputtext';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { MessageModule } from 'primeng/message';
 import { Router } from '@angular/router';
@@ -22,8 +23,9 @@ import { AuthService } from '../../../../../core/services/auth-service';
     FormsModule,
     ButtonModule,
     TableModule,
-    InputGroupModule,
-    InputGroupAddonModule,
+    IconFieldModule,
+    InputIconModule,
+    InputTextModule,
     AutoCompleteModule,
     OrdersFilterModal,
     MessageModule,
@@ -74,7 +76,7 @@ export class OrdersListPage implements OnInit {
   }
 
   onCreate() {
-    this.router.navigate(['orders', 'create'], { queryParams: { openSearch: 'true' } });
+    this.router.navigate(['orders', 'create']);
   }
 
   getDisplayStatus(order: CustomerOrder): string {

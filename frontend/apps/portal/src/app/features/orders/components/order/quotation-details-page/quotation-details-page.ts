@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -85,6 +85,7 @@ export class QuotationDetailsPage implements OnInit {
   private quotationsApi = inject(QuotationsApiService);
   private refundsApi = inject(RefundsApiService);
 
+  private location = inject(Location);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -124,6 +125,14 @@ export class QuotationDetailsPage implements OnInit {
 
   items: MappedOrderItem[] = [];
   downloadingPdf = false;
+
+  get agentDisplayName(): string {
+    if (this.order?.agent) {
+      const name = `${this.order.agent.firstName || ''} ${this.order.agent.lastName || ''}`.trim();
+      return name || 'Office';
+    }
+    return 'Office';
+  }
 
   get canInitiateRefund(): boolean {
     if (!this.order) return false;
@@ -458,7 +467,7 @@ export class QuotationDetailsPage implements OnInit {
       rejectLabel: 'Stay',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['orders']),
+      accept: () => this.location.back(),
     });
   }
 }

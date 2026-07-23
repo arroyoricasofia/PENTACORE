@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, signal, DestroyRef, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, signal, effect, DestroyRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
@@ -25,15 +26,17 @@ import {
 } from '../fulfillment-method-modal/fulfillment-method-modal';
 import {
   GuestCustomerIndexResponse,
-
+  
   SupplyType,
   DeliveryMethod,
   Psgc,
   PsgcCityMunicipality,
   SocialPlatform,
 } from '@pentacore/models';
+import { GuestCustomersApiService } from '../../../customers/services/guest-customers-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { QuotationsApiService } from '../../services/quotations-api';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { QuotationCreateRequest } from '@pentacore/validators';
@@ -53,6 +56,7 @@ interface QuotationItem {
   discountPrice: number | null;
   supply: SupplyType;
 }
+
 
 @Component({
   selector: 'app-create-quotation-page',
@@ -84,16 +88,44 @@ export class CreateQuotationPage implements OnInit {
   private titleService = inject(Title);
 
   private quotationsApi = inject(QuotationsApiService);
+  private warehouseApi = inject(WarehouseApiService);
   private addressApi = inject(AddressApiService);
+  private guestCustomersApi = inject(GuestCustomersApiService);
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
   warehouses = signal<{ id: string; name: string }[]>([]);
   provinces = signal<Psgc[]>([]);
   cities = signal<PsgcCityMunicipality[]>([]);
   isLoadingProvinces = signal(false);
   isLoadingCities = signal(false);
+  selectedCustomer = signal<GuestCustomerIndexResponse | null>(null);
+
+  constructor() {
+    effect(() => {
+      const user = this.auth.currentUser();
+      const userWarehouses = user?.accessContext?.warehouses ?? [];
+      if (userWarehouses.length > 0) {
+        this.warehouses.set(userWarehouses);
+        if (!this.form.get('warehouseId')?.value && userWarehouses.length === 1) {
+          this.form.patchValue({ warehouseId: userWarehouses[0].id });
+        }
+      } else if (user) {
+        this.warehouseApi.getForFulfillment().subscribe({
+          next: list => {
+            const mapped = list.map(w => ({ id: w.id, name: w.name }));
+            this.warehouses.set(mapped);
+            if (!this.form.get('warehouseId')?.value && mapped.length === 1) {
+              this.form.patchValue({ warehouseId: mapped[0].id });
+            }
+          },
+          error: err => console.error('Failed to load warehouses', err),
+        });
+      }
+    });
+  }
 
   socialPlatformOptions = Object.values(SocialPlatform).map(val => ({
     label: val.charAt(0).toUpperCase() + val.slice(1),
@@ -105,6 +137,10 @@ export class CreateQuotationPage implements OnInit {
     switch (platform) {
       case SocialPlatform.FACEBOOK:
         return 'pi-facebook';
+      case SocialPlatform.INSTAGRAM:
+        return 'pi-instagram';
+      case SocialPlatform.TWITTER:
+        return 'pi-twitter';
       case SocialPlatform.LINKEDIN:
         return 'pi-linkedin';
       case SocialPlatform.WHATSAPP:
@@ -112,9 +148,7 @@ export class CreateQuotationPage implements OnInit {
       case SocialPlatform.TELEGRAM:
         return 'pi-telegram';
       case SocialPlatform.VIBER:
-        return 'pi-viber';
-      case SocialPlatform.INSTAGRAM:
-        return 'pi-instagram';
+        return 'pi-phone';
       case SocialPlatform.WEBSITE:
         return 'pi-globe';
       default:
@@ -124,10 +158,6 @@ export class CreateQuotationPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle('Create Quotation | Pentacore');
-
-    // Load warehouses from the user's access context (no warehouses:read permission needed)
-    const userWarehouses = this.auth.currentUser()?.accessContext?.warehouses ?? [];
-    this.warehouses.set(userWarehouses);
 
     // Load all provinces on init (same pattern as store checkout)
     this.isLoadingProvinces.set(true);
@@ -161,19 +191,12 @@ export class CreateQuotationPage implements OnInit {
         },
         error: () => this.isLoadingCities.set(false),
       });
-
-    // Check for auto-open query param
-    const openSearch = this.route.snapshot.queryParamMap.get('openSearch');
-    if (openSearch === 'true') {
-      setTimeout(() => this.showSearchModal.set(true), 0);
-    }
   }
 
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
-  private auth = inject(AuthService);
 
   showCreateCustomerDialog = false;
   showItemsDialog = signal(false);
@@ -181,7 +204,7 @@ export class CreateQuotationPage implements OnInit {
   showFulfillmentModal = signal(false);
 
   form: FormGroup = this.fb.group({
-    customerProfile: ['', Validators.required],
+    customerProfile: [''],
     warehouseId: ['', Validators.required],
     clientName: ['', Validators.required],
     companyName: [''],
@@ -267,6 +290,7 @@ export class CreateQuotationPage implements OnInit {
   }
 
   onCustomerSelected(customer: GuestCustomerIndexResponse) {
+    this.selectedCustomer.set(customer);
     this.form.patchValue({
       customerProfile: customer.id,
       clientName: `${customer.firstName} ${customer.lastName}`.trim(),
@@ -597,27 +621,65 @@ export class CreateQuotationPage implements OnInit {
       })),
     };
 
-    this.quotationsApi.store(req).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Quotation Created',
-          detail: 'The quotation has been created successfully.',
-          life: 4000,
-        });
-        setTimeout(() => {
-          this.router.navigate(['orders']);
-        }, 1500);
-      },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Creation Failed',
-          detail: 'Failed to create quotation. Please try again.',
-          life: 4000,
-        });
-      },
-    });
+    const doStoreQuotation = (customerId: string) => {
+      req.customerId = customerId;
+      this.quotationsApi.store(req).subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Quotation Created',
+            detail: 'The quotation has been created successfully.',
+            life: 4000,
+          });
+          setTimeout(() => {
+            this.router.navigate(['orders']);
+          }, 1500);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Creation Failed',
+            detail: err?.error?.message || 'Failed to create quotation. Please try again.',
+            life: 4000,
+          });
+        },
+      });
+    };
+
+    if (!normalizedVal.customerProfile) {
+      const nameParts = (normalizedVal.clientName || '').trim().split(' ');
+      const firstName = nameParts[0] || 'Guest';
+      const lastName = nameParts.slice(1).join(' ') || 'Customer';
+
+      const guestDto = {
+        firstName,
+        lastName,
+        email: normalizedVal.customerEmail || undefined,
+        contactNo: normalizedVal.contactNo || undefined,
+        companyName: normalizedVal.companyName || undefined,
+        addressLine: addressLine,
+        cityMunicipality: cityName,
+        province: provinceName,
+        socials: req.socials,
+      };
+
+      this.guestCustomersApi.create(guestDto).subscribe({
+        next: (createdUser: { id: string }) => {
+          this.form.patchValue({ customerProfile: createdUser.id });
+          doStoreQuotation(createdUser.id);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Guest Customer Creation Failed',
+            detail: err?.error?.message || 'Failed to create guest customer profile.',
+            life: 4000,
+          });
+        },
+      });
+    } else {
+      doStoreQuotation(normalizedVal.customerProfile);
+    }
   }
 
   private _normalizePlatform(platform: string): SocialPlatform {

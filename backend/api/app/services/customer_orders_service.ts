@@ -99,6 +99,7 @@ export class CustomerOrdersService {
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .preload('warehouse')
       .preload('customerCoupon')
+      .preload('agent')
       .preload('items', (q) => {
         q.preload('variation', (vq) => {
           vq.preload('image', (iq) => iq.select('id', 'url'))
@@ -114,6 +115,21 @@ export class CustomerOrdersService {
 
     if (request.userId) {
       query.where('user_id', request.userId)
+    }
+
+    if (request.agentId) {
+      if (request.agentId === 'office') {
+        query.whereNull('agent_id')
+      } else {
+        query.where('agent_id', request.agentId)
+      }
+
+      if (!request.from && !request.to) {
+        const startOfMonth = DateTime.now().startOf('month').toJSDate()
+        const endOfMonth = DateTime.now().endOf('month').toJSDate()
+        query.where('created_at', '>=', startOfMonth)
+        query.where('created_at', '<=', endOfMonth)
+      }
     }
 
     if (request.from) {
@@ -137,15 +153,31 @@ export class CustomerOrdersService {
     }
 
     if (request.search) {
-      const search = `%${request.search.toLowerCase()}%`
+      const rawSearch = request.search.trim()
+      const search = `%${rawSearch.toLowerCase()}%`
+      const numericSearch = rawSearch.replace(/[^0-9]/g, '')
+
       query.where((q) => {
-        q.whereRaw('id::text ILIKE ?', [search]).orWhereIn('user_id', (subQuery) => {
+        // 1. Search through Customer Names, Email, and Company Name
+        q.whereIn('user_id', (subQuery) => {
           subQuery
             .select('id')
             .from('users')
-            .whereILike('first_name', search)
-            .orWhereILike('last_name', search)
+            .whereILike('users.first_name', search)
+            .orWhereILike('users.last_name', search)
+            .orWhereRaw("LOWER(users.first_name || ' ' || users.last_name) ILIKE ?", [search])
         })
+
+        q.orWhereRaw('id::text ILIKE ?', [search])
+          .orWhereRaw("('ORD-' || LPAD(tracking_id_number::text, 6, '0')) ILIKE ?", [search])
+          .orWhereRaw('tracking_id_number::text ILIKE ?', [search])
+
+        if (numericSearch.length > 0) {
+          const num = Number.parseInt(numericSearch, 10)
+          if (!Number.isNaN(num)) {
+            q.orWhere('tracking_id_number', num)
+          }
+        }
       })
     }
 
@@ -182,7 +214,77 @@ export class CustomerOrdersService {
         )
       }
 
-      return orders
+      let itemSummary: any = null
+      if (request.getItems) {
+        const completedOrderIdsQuery = db
+          .from('customer_orders as co')
+          .select('co.id')
+          .whereIn('co.id', (sub) => {
+            sub
+              .select('osh1.order_id')
+              .from('order_status_histories as osh1')
+              .where('osh1.status', CustomerOrderStatus.COMPLETED)
+              .whereRaw(
+                'osh1.created_at = (SELECT MAX(created_at) FROM order_status_histories as osh2 WHERE osh2.order_id = osh1.order_id)'
+              )
+          })
+
+        if (isRestricted) {
+          if (request.warehouseId && allowedIds.includes(request.warehouseId)) {
+            completedOrderIdsQuery.where('co.warehouse_id', request.warehouseId)
+          } else {
+            completedOrderIdsQuery.whereIn('co.warehouse_id', allowedIds)
+          }
+        } else if (request.warehouseId) {
+          completedOrderIdsQuery.where('co.warehouse_id', request.warehouseId)
+        }
+
+        if (request.userId) {
+          completedOrderIdsQuery.where('co.user_id', request.userId)
+        }
+
+        if (request.agentId) {
+          if (request.agentId === 'office') {
+            completedOrderIdsQuery.whereNull('co.agent_id')
+          } else {
+            completedOrderIdsQuery.where('co.agent_id', request.agentId)
+          }
+
+          if (!request.from && !request.to) {
+            const startOfMonth = DateTime.now().startOf('month').toJSDate()
+            const endOfMonth = DateTime.now().endOf('month').toJSDate()
+            completedOrderIdsQuery.where('co.created_at', '>=', startOfMonth)
+            completedOrderIdsQuery.where('co.created_at', '<=', endOfMonth)
+          }
+        }
+
+        if (request.from) {
+          completedOrderIdsQuery.where('co.created_at', '>=', request.from)
+        }
+        if (request.to) {
+          completedOrderIdsQuery.where('co.created_at', '<=', request.to)
+        }
+
+        const summaryRows = await db
+          .from('customer_order_items as coi')
+          .innerJoin('variations as v', 'v.id', 'coi.variation_id')
+          .innerJoin('products as p', 'p.id', 'v.product_id')
+          .leftJoin('categories as c', 'c.id', 'p.category_id')
+          .whereIn('coi.order_id', completedOrderIdsQuery)
+          .select('c.id as category_id', 'c.name as category_name')
+          .sum('coi.quantity as total_quantity')
+          .sum('coi.total_amount as total_revenue')
+          .groupBy('c.id', 'c.name')
+
+        itemSummary = summaryRows.map((row) => ({
+          categoryId: row.category_id ? Number(row.category_id) : null,
+          categoryName: row.category_name ?? 'Uncategorized',
+          totalQuantitySold: Number(row.total_quantity || 0),
+          totalRevenue: Number(Number(row.total_revenue || 0).toFixed(2)),
+        }))
+      }
+
+      return itemSummary ? { ...orders.toJSON(), itemSummary } : orders
     } catch (error) {
       logger.error({ error }, 'Error fetching customer orders')
       throw error
@@ -424,6 +526,7 @@ export class CustomerOrdersService {
       const createdOrder = await CustomerOrder.create(
         {
           userId,
+          agentId: actor?.id ?? null,
           warehouseId: resolvedWarehouseId,
           shippingAddress: data.shippingAddress,
           billingAddress: data.billingAddress,

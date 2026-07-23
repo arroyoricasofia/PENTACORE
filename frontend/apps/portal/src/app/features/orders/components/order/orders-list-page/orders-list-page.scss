@@ -42,13 +42,23 @@ $md: 768px;
 
   .searchContainer {
     min-width: 0;
+    flex: 1;
+    max-width: 450px;
+    width: 100%;
 
     @media (max-width: $md) {
       min-width: auto;
       width: 100%;
+      max-width: 100%;
     }
 
-    p-inputtext {
+    p-iconfield,
+    p-iconField {
+      width: 100%;
+      display: block;
+    }
+
+    input {
       width: 100%;
     }
   }

@@ -62,7 +62,7 @@ export * from './enums/file_type.js'
 export * from './enums/warehouse_item_status.js'
 export * from './enums/discrepancy_report_reason.js'
 export * from './enums/discrepancy_report_status.js'
-
+export * from './enums/user_login_status.js'
 
 // dtos
 export * from './Dtos/product/product.dto.js'

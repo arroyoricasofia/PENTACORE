@@ -139,6 +139,7 @@ export class QuotationsService {
       const order = await CustomerOrder.create(
         {
           userId: userId,
+          agentId: actor?.id ?? null,
           warehouseId: request.warehouseId,
           shippingAddress: request.shippingAddress,
           billingAddress: request.billingAddress,

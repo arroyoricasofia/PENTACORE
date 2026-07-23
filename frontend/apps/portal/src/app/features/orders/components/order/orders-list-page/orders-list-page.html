@@ -1,8 +1,4 @@
 <div class="orders-container">
-  <header class="header-section">
-    <h1>Order List</h1>
-  </header>
-
   @if (store.error()) {
     <div class="mb-4">
       <p-message severity="error" [text]="store.error() || ''" styleClass="w-full"></p-message>
@@ -11,18 +7,17 @@
 
   <div class="ordersToolbar">
     <div class="searchContainer">
-      <p-inputGroup class="search-wrapper">
-        <p-inputGroupAddon>
-          <i class="pi pi-search"></i>
-        </p-inputGroupAddon>
+      <p-iconField iconPosition="left" class="w-full">
+        <p-inputIcon class="pi pi-search" />
         <input
           pInputText
+          type="text"
           [(ngModel)]="searchValue"
           (keyup.enter)="onSearch()"
           placeholder="Search by customer or order ID..."
           class="w-full"
         />
-      </p-inputGroup>
+      </p-iconField>
     </div>
 
     <div class="ordersActions">

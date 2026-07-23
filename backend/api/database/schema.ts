@@ -335,17 +335,6 @@ export class CategoryCouponSchema extends BaseModel {
   declare createdAt: DateTime | null
 }
 
-export class ContentSchema extends BaseModel {
-  static $columns = ['id', 'createdAt', 'updatedAt'] as const
-  $columns = ContentSchema.$columns
-  @column({ isPrimary: true })
-  declare id: number
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
 export class ConversationSchema extends BaseModel {
   static $columns = [
     'id',
@@ -505,17 +494,6 @@ export class CustomerCouponSchema extends BaseModel {
   declare discountAmount: string | null
 }
 
-export class CustomerDiscountSchema extends BaseModel {
-  static $columns = ['id', 'createdAt', 'updatedAt'] as const
-  $columns = CustomerDiscountSchema.$columns
-  @column({ isPrimary: true })
-  declare id: number
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
 export class CustomerOrderItemSchema extends BaseModel {
   static $columns = [
     'id',
@@ -581,6 +559,7 @@ export class CustomerOrderSchema extends BaseModel {
     'customerCouponId',
     'couponCode',
     'isDirectCheckout',
+    'agentId',
     'createdAt',
     'updatedAt',
     'paymentMethodType',
@@ -625,6 +604,8 @@ export class CustomerOrderSchema extends BaseModel {
   declare couponCode: string | null
   @column()
   declare isDirectCheckout: boolean
+  @column()
+  declare agentId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -752,17 +733,6 @@ export class CustomerSocialSchema extends BaseModel {
   declare platform: string
   @column()
   declare url: string
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
-export class DiscountSchema extends BaseModel {
-  static $columns = ['id', 'createdAt', 'updatedAt'] as const
-  $columns = DiscountSchema.$columns
-  @column({ isPrimary: true })
-  declare id: number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -2163,6 +2133,45 @@ export class TransferOrderSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class UserLoginSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'userId',
+    'status',
+    'failureReason',
+    'ipAddress',
+    'userAgent',
+    'deviceFingerprint',
+    'isNewIp',
+    'isNewDevice',
+    'sessionId',
+    'createdAt',
+  ] as const
+  $columns = UserLoginSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare userId: string | null
+  @column()
+  declare status: string
+  @column()
+  declare failureReason: string | null
+  @column()
+  declare ipAddress: string
+  @column()
+  declare userAgent: string | null
+  @column()
+  declare deviceFingerprint: string | null
+  @column()
+  declare isNewIp: boolean | null
+  @column()
+  declare isNewDevice: boolean | null
+  @column()
+  declare sessionId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
 }
 
 export class UserRoleSchema extends BaseModel {
