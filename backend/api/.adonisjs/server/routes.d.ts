@@ -89,7 +89,10 @@ export type ScannedRoutes = {
     'employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.update_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'role_id': ParamValue} }
-    'employees.update_warehouse_permission': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.temporary_roles': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.assign_temporary_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.update_temporary_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'assignment_id': ParamValue} }
+    'employees.revoke_temporary_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'assignment_id': ParamValue} }
     'employees.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.set_active': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.set_inactive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -359,6 +362,7 @@ export type ScannedRoutes = {
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.temporary_roles': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
     'warehouses.my_warehouses': { paramsTuple?: []; params?: {} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
@@ -474,6 +478,7 @@ export type ScannedRoutes = {
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.temporary_roles': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
     'warehouses.my_warehouses': { paramsTuple?: []; params?: {} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
@@ -576,6 +581,8 @@ export type ScannedRoutes = {
     'quotations.store': { paramsTuple?: []; params?: {} }
     'quotations.items.store': { paramsTuple: [ParamValue]; params: {'quotation_id': ParamValue} }
     'employees.store': { paramsTuple?: []; params?: {} }
+    'employees.assign_temporary_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.revoke_temporary_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'assignment_id': ParamValue} }
     'warehouses.store': { paramsTuple?: []; params?: {} }
     'categories.store': { paramsTuple?: []; params?: {} }
     'categories.sub_categories.store': { paramsTuple: [ParamValue]; params: {'category_id': ParamValue} }
@@ -642,7 +649,7 @@ export type ScannedRoutes = {
     'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.update_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'role_id': ParamValue} }
-    'employees.update_warehouse_permission': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'employees.update_temporary_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'assignment_id': ParamValue} }
     'employees.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.set_active': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.set_inactive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

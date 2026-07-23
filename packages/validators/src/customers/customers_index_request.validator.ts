@@ -10,6 +10,10 @@ export const CustomerIndexRequestSchema =
             return val;
         }, z.enum(UserType).array().optional()),
         query: z.string().optional(),
+        inactivity: z.enum(['active', 'inactive']).optional(),
+        inactivityReason: z.enum(['no_orders_ever', 'no_order_in_last_14_days']).optional(),
+        sort: z.enum(['createdAt', 'lastOrderAt', 'ordersCount']).optional().default('createdAt'),
+        direction: z.enum(['asc', 'desc']).optional().default('desc'),
     })
 
 export type CustomerIndexRequest = z.infer<typeof CustomerIndexRequestSchema>

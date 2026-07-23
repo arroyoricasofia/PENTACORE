@@ -132,7 +132,8 @@ export class QuotationsService {
       }
 
       const deliveryCharge = request.deliveryCharge ?? 0
-      const VAT_RATE = 0.12
+      const includeVat = request.vat ?? true
+      const VAT_RATE = includeVat ? 0.12 : 0
       const taxableAmount = subtotal - discountTotal
       const vatAmount = Number((taxableAmount * VAT_RATE).toFixed(2))
       const totalAmount = Number((taxableAmount + vatAmount + deliveryCharge).toFixed(2))
@@ -574,7 +575,7 @@ export class QuotationsService {
           targetType: PaymentApprovalType.QUOTATION_PAYMENT,
           targetId: order.id,
           status: PaymentApprovalStatus.PENDING,
-          requestedByUserId: actor?.id ?? null,
+          requestedByUserId: order.userId ?? actor?.id ?? null,
           metadata: {
             source: 'quotation',
             amount: Number(order.totalAmount),

@@ -14,7 +14,7 @@
       <div class="infoGrid" style="margin-bottom: 1.5rem">
         @for (i of [1, 2, 3, 4]; track i) {
           <div class="infoItem">
-            <p-skeleton width="60%" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="60%" height="1rem" class="mb-2" />
             <p-skeleton width="80%" height="1.5rem" />
           </div>
         }
@@ -22,7 +22,7 @@
       <div class="infoGrid">
         @for (i of [1, 2, 3, 4]; track i) {
           <div class="infoItem">
-            <p-skeleton width="60%" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="60%" height="1rem" class="mb-2" />
             <p-skeleton width="80%" height="1.5rem" />
           </div>
         }
@@ -124,32 +124,99 @@
         </div>
       </div>
 
-      <!-- Staff -->
+      <!-- Warehouse access -->
       <div class="sectionCard">
         <div class="sectionHeaderRow">
-          <h2 class="sectionTitle">Staff</h2>
-          @if (authService.hasPermission(PermissionAction.WAREHOUSE_MANAGE)) {
-            <p-button
-              icon="pi pi-file-edit"
-              [text]="true"
-              [rounded]="true"
-              severity="secondary"
-              size="small"
-              (onClick)="onEditStaff()"
-            />
-          }
+          <div>
+            <h2 class="sectionTitle">Users with Access</h2>
+            <p class="sectionDescription">
+              Warehouse access is evaluated using the user's permissions and the expiration below.
+            </p>
+          </div>
         </div>
+
+        @if (canManageAccess()) {
+          <div class="accessEditor">
+            <p>
+              <span>Employee</span>
+              <p-select
+                [options]="employeeOptions()"
+                [(ngModel)]="selectedEmployeeId"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select employee"
+                [filter]="true"
+                appendTo="body"
+              />
+            </p>
+            <p>
+              <span>Access duration</span>
+              <p-select
+                [options]="durationOptions"
+                [(ngModel)]="selectedDuration"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Permanent"
+                appendTo="body"
+              />
+            </p>
+            @if (selectedDuration === 0) {
+              <label>
+                <span>Expiration date and time</span>
+                <input
+                  class="expirationInput"
+                  type="datetime-local"
+                  [(ngModel)]="selectedExpiresAtLocal"
+                />
+                <small>Uses your local time zone and is stored as UTC.</small>
+              </label>
+            }
+            <p-button
+              label="Add Access"
+              icon="pi pi-user-plus"
+              (onClick)="addAccess()"
+              [loading]="savingAccess"
+              [disabled]="
+                !selectedEmployeeId || (selectedDuration === 0 && !selectedExpiresAtLocal)
+              "
+            />
+          </div>
+        }
 
         <div class="staffList">
           @for (staff of warehouse.staff; track staff.id) {
             <div class="staffCard">
               <div class="staffCardTop">
-                <span class="staffName">{{ staff.name }}</span>
-                <span class="roleBadge" [ngClass]="getRoleBadgeClass(staff.role)">{{
-                  staff.role
-                }}</span>
+                <div class="staffIdentity">
+                  <span class="staffName">{{ staff.name }}</span>
+                  <span class="roleBadge" [ngClass]="getRoleBadgeClass(staff.role)">{{
+                    staff.role
+                  }}</span>
+                </div>
+                <div class="accessMeta">
+                  <span>
+                    {{
+                      staff.inherited
+                        ? 'All warehouses (inherited)'
+                        : staff.expiresAt
+                          ? 'Expires ' + (staff.expiresAt | date: 'medium')
+                          : 'Permanent'
+                    }}
+                  </span>
+                  @if (canManageAccess()) {
+                    <p-button
+                      icon="pi pi-times"
+                      [text]="true"
+                      severity="danger"
+                      size="small"
+                      (onClick)="removeAccess(staff)"
+                    />
+                  }
+                </div>
               </div>
             </div>
+          } @empty {
+            <div class="emptyAccess">No employees have specific access to this warehouse.</div>
           }
         </div>
       </div>

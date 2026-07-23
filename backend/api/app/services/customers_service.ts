@@ -27,9 +27,18 @@ export class CustomersService {
     logger.info(`Fetching customers`, request)
 
     const customersQuery = User.query()
+      .leftJoin(
+        'customer_activity_summaries as customer_activity',
+        'users.id',
+        'customer_activity.customer_id'
+      )
+      .select(
+        'users.*',
+        'customer_activity.last_order_at as lastOrderAt',
+        'customer_activity.order_count as ordersCount'
+      )
       .preload('customerProfile')
       .preload('addresses')
-      .withCount('customerOrders', (q) => q.as('ordersCount'))
 
     if (request.type && request.type.length > 0) {
       customersQuery.whereIn('user_type', request.type)
@@ -46,8 +55,35 @@ export class CustomersService {
       })
     }
 
-    // Order by most recently created first
-    customersQuery.orderBy('created_at', 'desc')
+    if (request.inactivity === 'active') {
+      customersQuery.whereRaw(
+        "customer_activity.last_order_at >= CURRENT_TIMESTAMP - INTERVAL '14 days'"
+      )
+    } else if (request.inactivity === 'inactive') {
+      customersQuery.where((builder) => {
+        builder
+          .whereNull('customer_activity.last_order_at')
+          .orWhereRaw("customer_activity.last_order_at < CURRENT_TIMESTAMP - INTERVAL '14 days'")
+      })
+    }
+
+    if (request.inactivityReason === 'no_orders_ever') {
+      customersQuery.whereNull('customer_activity.last_order_at')
+    } else if (request.inactivityReason === 'no_order_in_last_14_days') {
+      customersQuery
+        .whereNotNull('customer_activity.last_order_at')
+        .whereRaw("customer_activity.last_order_at < CURRENT_TIMESTAMP - INTERVAL '14 days'")
+    }
+
+    if (request.sort === 'lastOrderAt') {
+      customersQuery.orderByRaw(
+        `customer_activity.last_order_at ${request.direction} NULLS ${request.direction === 'asc' ? 'FIRST' : 'LAST'}`
+      )
+    } else if (request.sort === 'ordersCount') {
+      customersQuery.orderBy('ordersCount', request.direction)
+    } else {
+      customersQuery.orderBy('users.created_at', request.direction)
+    }
 
     const paginatedCustomers = await customersQuery.paginate(request.page, 10)
 
@@ -63,6 +99,12 @@ export class CustomersService {
   async getCustomer(id: string) {
     logger.info('Fetching customer with id', { id })
     const customer = await User.query()
+      .leftJoin(
+        'customer_activity_summaries as customer_activity',
+        'users.id',
+        'customer_activity.customer_id'
+      )
+      .select('users.*', 'customer_activity.last_order_at as lastOrderAt')
       .where('id', id)
       .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .preload('customerProfile', (profile) => {

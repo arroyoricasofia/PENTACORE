@@ -97,57 +97,11 @@
     </div>
   </div>
 
-  <!-- Staff -->
+  <!-- Access is managed from Warehouse Details -->
   <div class="sectionCard">
     <div class="headerContainer">
-      <h2 class="header">Staffs</h2>
-      <p class="subheader">List staffs to be assigned in a particular warehouse</p>
-    </div>
-
-    <div class="staffList" formArrayName="staff">
-      @for (staffControl of staffControls.controls; let i = $index; track staffControl) {
-        <div class="staffRow" [formGroupName]="i">
-          <div class="staffField">
-            <label class="fieldLabel" [for]="'staffName-' + i">Name</label>
-            <p-select
-              [inputId]="'staffName-' + i"
-              [options]="getAvailableStaffOptions(i)"
-              formControlName="name"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Select name"
-              class="formSelect"
-            />
-          </div>
-          <div class="staffField">
-            <label class="fieldLabel" [for]="'staffRole-' + i">Role</label>
-            <div class="formInput" [id]="'staffRole-' + i" aria-live="polite">
-              {{ getStaffRoleLabel(staffControl.get('name')?.value) }}
-            </div>
-          </div>
-          <div class="staffRemove">
-            <p-button
-              label="Remove"
-              severity="secondary"
-              [outlined]="true"
-              size="small"
-              (onClick)="removeStaff(i)"
-            />
-          </div>
-        </div>
-      }
-    </div>
-
-    <div class="staffActions">
-      <p-button
-        label="Add Staff"
-        severity="primary"
-        size="small"
-        icon="pi pi-plus"
-        (onClick)="addStaff()"
-        [disabled]="!canAddStaff"
-        class="addStaffBtn"
-      />
+      <h2 class="header">Warehouse Access</h2>
+      <p class="subheader">Save the warehouse first, then manage users and temporary access from its Details page.</p>
     </div>
   </div>
 

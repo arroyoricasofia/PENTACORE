@@ -6,7 +6,6 @@ import {
   ReactiveFormsModule,
   FormBuilder,
   FormGroup,
-  FormArray,
   Validators,
   FormsModule,
 } from '@angular/forms';
@@ -19,9 +18,8 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
 import { WarehouseApiService } from '../../services/warehouse-api';
-import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
-import { User, Warehouse, WarehouseScope, Psgc, PsgcCityMunicipality } from '@pentacore/models';
+import { Warehouse, Psgc, PsgcCityMunicipality } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
@@ -50,7 +48,6 @@ export class CreateWarehouse implements OnInit {
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
   private warehouseApi = inject(WarehouseApiService);
-  private accountsApi = inject(AccountsApiService);
   private addressApi = inject(AddressApiService);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
@@ -66,14 +63,11 @@ export class CreateWarehouse implements OnInit {
   provinces: Psgc[] = [];
   cities: PsgcCityMunicipality[] = [];
 
-  employees: User[] = [];
-
   statusOptions = [
     { label: 'Operational', value: true },
     { label: 'Offline', value: false },
   ];
 
-  originalStaffIds: string[] = [];
   submitted = false;
 
   constructor() {
@@ -83,12 +77,7 @@ export class CreateWarehouse implements OnInit {
       status: [true, Validators.required],
       province: [null],
       cityMunicipality: [null, Validators.required],
-      staff: this.fb.array([]),
     });
-  }
-
-  get staffControls() {
-    return this.form.get('staff') as FormArray;
   }
 
   // Validation getters
@@ -128,14 +117,6 @@ export class CreateWarehouse implements OnInit {
   }
 
   private initializeData(): void {
-    // Load Employees independently
-    this.accountsApi.getNames(WarehouseScope.SPECIFIC).subscribe({
-      next: (res: User[]) => {
-        this.employees = res || [];
-      },
-      error: (err: HttpErrorResponse) => console.error('Failed to load employees', err),
-    });
-
     this.addressApi.getCitiesMunicipalities().subscribe({
       next: cities => {
         this.cities = cities;
@@ -164,9 +145,8 @@ export class CreateWarehouse implements OnInit {
 
   private loadWarehouse(id: string): void {
     this.warehouseApi.getById(id).subscribe({
-      next: (response: { warehouse: Warehouse; staff: User[] }) => {
+      next: (response: { warehouse: Warehouse }) => {
         const w = response.warehouse;
-        const staff = response.staff || [];
 
         // Patch basic fields using field names requested by user
         this.form.patchValue({
@@ -202,17 +182,6 @@ export class CreateWarehouse implements OnInit {
           }
         }
 
-        // Patch staff
-        this.staffControls.clear();
-        staff.forEach((s: User) => {
-          this.staffControls.push(
-            this.fb.group({
-              name: [s.id],
-            })
-          );
-        });
-        this.originalStaffIds = staff.map((s: User) => s.id);
-
         this.cdr.detectChanges();
       },
       error: (err: HttpErrorResponse) => {
@@ -232,64 +201,6 @@ export class CreateWarehouse implements OnInit {
       },
       error: (err: unknown) => console.error('Failed to load cities', err),
     });
-  }
-
-  getAvailableStaffOptions(index: number) {
-    if (!Array.isArray(this.employees)) return [];
-
-    // Get IDs selected in other rows
-    const otherSelectedIds = this.staffControls.value
-      .map((s: { name: string }, i: number) => (i !== index ? s.name : null))
-      .filter((id: string | null) => !!id);
-
-    return this.employees
-      .filter(e => !otherSelectedIds.includes(e.id))
-      .map(e => ({
-        label: `${e.firstName} ${e.lastName}`,
-        value: e.id,
-      }));
-  }
-
-  addStaff(): void {
-    if (!this.canAddStaff) {
-      return;
-    }
-
-    this.staffControls.push(
-      this.fb.group({
-        name: [''],
-      })
-    );
-    this.cdr.detectChanges();
-  }
-
-  get canAddStaff(): boolean {
-    return this.staffControls.controls.every(control => {
-      const selectedStaffId = control.get('name')?.value;
-      return typeof selectedStaffId === 'string' && selectedStaffId.trim().length > 0;
-    });
-  }
-
-  getStaffRoleLabel(staffId: string | null | undefined): string {
-    if (!staffId) {
-      return 'Select a staff member first';
-    }
-
-    const selectedEmployee = this.employees.find(employee => employee.id === staffId);
-    if (!selectedEmployee) {
-      return 'Role unavailable';
-    }
-
-    if (selectedEmployee.roles && selectedEmployee.roles.length > 0) {
-      return selectedEmployee.roles.map(role => role.roleName).join(', ');
-    }
-
-    return selectedEmployee.userType || 'Staff Member';
-  }
-
-  removeStaff(index: number): void {
-    this.staffControls.removeAt(index);
-    this.cdr.detectChanges();
   }
 
   private confirmLeave(destination: () => void): void {
@@ -327,8 +238,8 @@ export class CreateWarehouse implements OnInit {
     this.confirmationService.confirm({
       header: this.isEditMode ? 'Confirm Warehouse Update' : 'Confirm Warehouse Creation',
       message: this.isEditMode
-        ? 'Save the changes to this warehouse and its assigned staff?'
-        : 'Create this warehouse and save the assigned staff list?',
+        ? 'Save the changes to this warehouse?'
+        : 'Create this warehouse?',
       icon: 'pi pi-building',
       acceptLabel: this.isEditMode ? 'Save Changes' : 'Create Warehouse',
       rejectLabel: 'Review Again',
@@ -362,9 +273,7 @@ export class CreateWarehouse implements OnInit {
 
     if (this.isEditMode) {
       this.warehouseApi.update(this.warehouseId!, warehouseDto).subscribe({
-        next: updatedWarehouse => {
-          this.updateStaff(updatedWarehouse.id);
-        },
+        next: () => this.finalizeSave(),
         error: (err: HttpErrorResponse) => {
           this.isSubmitting = false;
           this.showApiError(err, 'Failed to update warehouse.');
@@ -372,9 +281,7 @@ export class CreateWarehouse implements OnInit {
       });
     } else {
       this.warehouseApi.create(warehouseDto).subscribe({
-        next: newWarehouse => {
-          this.updateStaff(newWarehouse.id);
-        },
+        next: () => this.finalizeSave(),
         error: (err: HttpErrorResponse) => {
           this.isSubmitting = false;
           this.showApiError(err, 'Failed to create warehouse.');
@@ -403,43 +310,6 @@ export class CreateWarehouse implements OnInit {
       summary: 'Error',
       detail,
     });
-  }
-
-  private updateStaff(warehouseId: string): void {
-    const currentStaffIds = Array.from(
-      new Set(
-        this.form.value.staff.map((s: { name: string }) => s.name).filter((id: string) => !!id)
-      )
-    );
-
-    const staffToAdd = currentStaffIds
-      .filter((id): id is string => !this.originalStaffIds.includes(id as string))
-      .map((id): { id: string; action: 'add'; role?: string } => {
-        const memberRole = this.getStaffRoleLabel(id);
-        return { id: id as string, action: 'add' as const, role: memberRole };
-      });
-
-    const staffToRemove = this.originalStaffIds
-      .filter((id): id is string => !currentStaffIds.includes(id as string))
-      .map((id): { id: string; action: 'remove' } => ({
-        id: id as string,
-        action: 'remove' as const,
-      }));
-
-    const staffChanges = [...staffToAdd, ...staffToRemove];
-
-    if (staffChanges.length > 0) {
-      this.warehouseApi.assignStaff(warehouseId, staffChanges).subscribe({
-        next: () => this.finalizeSave(),
-        error: (err: HttpErrorResponse) => {
-          console.error('Failed to update staff:', err);
-          this.showApiError(err, 'Warehouse saved, but staff assignment failed.');
-          this.finalizeSave();
-        },
-      });
-    } else {
-      this.finalizeSave();
-    }
   }
 
   private finalizeSave(): void {

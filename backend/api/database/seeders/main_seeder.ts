@@ -15,6 +15,7 @@ import WarehouseSeeder from '../seeders_logic/warehouse_seeder.ts'
 import RolePermissionSeeder from '../seeders_logic/role_permission_seeder.ts'
 import SalesDataSeeder from '../seeders_logic/sales_data_seeder.ts'
 import usersData from '../data/users.json' with { type: 'json' }
+import UserRole from '#models/user_role'
 import { UserType, WarehouseScope } from '@pentacore/models'
 
 export default class MainSeeder extends BaseSeeder {
@@ -70,7 +71,14 @@ export default class MainSeeder extends BaseSeeder {
 
       const role = roles.find((r) => r.roleName === u.role)
       if (role) {
-        await user.related('roles').sync([role.id])
+        await UserRole.query().where('userId', user.id).whereNull('expiresAt').delete()
+        await UserRole.create({
+          userId: user.id,
+          roleId: role.id,
+          assignedBy: null,
+          startsAt: DateTime.utc(),
+          expiresAt: null,
+        })
       }
 
       if (u.warehouseScope && u.warehouseScope !== 'all') {

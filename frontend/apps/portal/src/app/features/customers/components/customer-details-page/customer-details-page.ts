@@ -33,6 +33,9 @@ export interface MappedCustomerDetail {
   companyName: string;
   email: string | null;
   lastOnline: string;
+  isInactive: boolean;
+  inactivityReason: string | null;
+  lastOrderAt: string;
   facebook: string;
   linkedin: string;
   website: string;
@@ -132,6 +135,11 @@ export class CustomerDetailsPage implements OnInit {
           email: user.email || null,
           lastOnline: user.lastLoginAt
             ? this.datePipe.transform(user.lastLoginAt, 'MMMM d, y h:mm a') || 'Never'
+            : 'Never',
+          isInactive: user.isInactive ?? false,
+          inactivityReason: user.inactivityReason ?? null,
+          lastOrderAt: user.lastOrderAt
+            ? this.datePipe.transform(user.lastOrderAt, 'MMMM d, y h:mm a') || 'Never'
             : 'Never',
           facebook:
             user.customerSocials?.find(

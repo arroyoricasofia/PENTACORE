@@ -199,9 +199,10 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async assignStaff({ logger, params, request, response, bouncer }: HttpContext) {
+  async assignStaff(ctx: HttpContext) {
+    const { logger, params, request, response, bouncer, auth } = ctx
     logger.trace('WarehousesController toggleStatus called', { params })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
+    await bouncer.with(UnifiedPolicy).authorize('systemAdminOnly')
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
       logger.warn('Invalid parameters for WarehousesController toggleStatus', validateId.error)
@@ -217,18 +218,14 @@ export default class WarehousesController {
       return response.badRequest(validateRequest.error.message)
     }
 
-    try {
-      const result = await this.warehouses.assignStaffToWarehouse(params.id, validateRequest.data)
-      logger.trace('Warehouse staff assignment updated successfully', { result })
-      return response.ok(result)
-    } catch (error) {
-      console.error('Assign staff error:', error)
-      logger.error('Error in assignStaff', { error })
-      return response.internalServerError({
-        message: 'Failed to assign staff',
-        error: error instanceof Error ? error.message : 'Unknown error',
-      })
-    }
+    const result = await this.warehouses.assignStaffToWarehouse(
+      params.id,
+      validateRequest.data,
+      auth.user!,
+      ctx
+    )
+    logger.trace('Warehouse staff assignment updated successfully', { result })
+    return response.ok(result)
   }
 
   async myWarehouses({ logger, response, auth }: HttpContext) {

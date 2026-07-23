@@ -50,12 +50,21 @@ export class CustomersPage implements OnInit {
   showCreateDialog = false;
   searchValue = signal('');
   selectedFilter = 'All';
+  selectedActivity: 'all' | 'active' | 'inactive' | 'never' = 'all';
+  selectedSort = 'createdAt:desc';
   filteredSuggestions: string[] = [];
 
   filterOptions = [
     { label: 'All', value: 'All' },
     { label: 'Registered', value: 'Registered' },
     { label: 'Guest', value: 'Guest' },
+  ];
+
+  activityOptions = [
+    { label: 'All activity', value: 'all' },
+    { label: 'Active', value: 'active' },
+    { label: 'Inactive', value: 'inactive' },
+    { label: 'No orders yet', value: 'never' },
   ];
 
   constructor() {
@@ -79,7 +88,26 @@ export class CustomersPage implements OnInit {
       contactNo: c.contactNo,
       lastOnline: c.lastLoginAt ? this.datePipe.transform(c.lastLoginAt, 'MMMM d, y') : 'Never',
       orders: c.ordersCount ?? 0,
+      isInactive: c.isInactive ?? false,
+      inactivityReason: c.inactivityReason ?? null,
+      lastOrderAt: c.lastOrderAt
+        ? this.datePipe.transform(c.lastOrderAt, 'MMMM d, y, h:mm a')
+        : null,
     }));
+  }
+
+  onActivityChange() {
+    this.store.setActivityFilter(this.selectedActivity);
+    this.store.load();
+  }
+
+  onSortChange() {
+    const [sort, direction] = this.selectedSort.split(':') as [
+      'createdAt' | 'lastOrderAt' | 'ordersCount',
+      'asc' | 'desc',
+    ];
+    this.store.setSort(sort, direction);
+    this.store.load();
   }
 
   onTabChange() {

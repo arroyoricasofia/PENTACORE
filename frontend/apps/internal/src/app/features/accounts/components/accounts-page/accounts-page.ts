@@ -155,7 +155,6 @@ export class AccountsPage implements OnInit {
       email: employee.email ?? undefined,
       role: employee.roles?.[0]?.roleName ?? undefined,
       status: employee.isActive ? 'Active' : 'Deactivated',
-      warehouseAccess: employee.warehouseAccess,
     };
     this.showAddEmployeeDialog = true;
   }

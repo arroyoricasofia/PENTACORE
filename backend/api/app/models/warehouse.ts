@@ -74,7 +74,15 @@ export default class Warehouse extends BaseModel {
     pivotForeignKey: 'warehouse_id',
     relatedKey: 'id',
     pivotRelatedForeignKey: 'user_id',
-    pivotColumns: ['role', 'created_at'],
+    pivotColumns: [
+      'role',
+      'created_at',
+      'updated_at',
+      'expires_at',
+      'revoked_at',
+      'assigned_by',
+      'revoked_by',
+    ],
     pivotTimestamps: {
       createdAt: true,
       updatedAt: false,

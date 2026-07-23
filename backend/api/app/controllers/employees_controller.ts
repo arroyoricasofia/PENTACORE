@@ -4,8 +4,10 @@ import { EmployeesService } from '#services/employees_service'
 import {
   CreateEmployeeRequestSchema,
   EmployeeIndexRequestSchema,
-  EmployeeUpdateWarehouseScopeRequestSchema,
   UpdateEmployeeRequestSchema,
+  TemporaryRoleAssignmentRequestSchema,
+  TemporaryRoleAssignmentUpdateSchema,
+  TemporaryRoleRevocationSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 import UnifiedPolicy from '#policies/unified_policy'
@@ -52,7 +54,8 @@ export default class EmployeesController {
     return await this.employees.createEmployee(validateRequest.data)
   }
 
-  async update({ logger, params, request, response, bouncer }: HttpContext) {
+  async update(ctx: HttpContext) {
+    const { logger, params, request, response, bouncer, auth } = ctx
     logger.trace('updating employee basic info', { params, body: request.body() })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
@@ -68,7 +71,12 @@ export default class EmployeesController {
       return response.badRequest(validateRequest.error.message)
     }
 
-    const employee = await this.employees.updateEmployee(validateId.data, validateRequest.data)
+    const employee = await this.employees.updateEmployee(
+      validateId.data,
+      validateRequest.data,
+      auth.user!,
+      ctx
+    )
     return response.ok(employee)
   }
 
@@ -86,7 +94,8 @@ export default class EmployeesController {
     return response.ok(employee)
   }
 
-  async updateRole({ logger, params, response, bouncer }: HttpContext) {
+  async updateRole(ctx: HttpContext) {
+    const { logger, params, response, bouncer, auth } = ctx
     logger.trace('updating employee role', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
@@ -102,34 +111,105 @@ export default class EmployeesController {
       return response.badRequest(validateRoleId.error)
     }
 
-    const employee = await this.employees.updateRole(validateId.data, validateRoleId.data)
-    return response.ok(employee)
-  }
-
-  async updateWarehousePermission({ logger, params, request, response, bouncer }: HttpContext) {
-    logger.trace('updating employee role', { params, request: request.body() })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
-    const validateId = z.uuid().safeParse(params.id)
-    const validateRequest = EmployeeUpdateWarehouseScopeRequestSchema.safeParse(request.body())
-
-    if (!validateId.success) {
-      logger.warn('invalid user Id', validateId.error)
-      return response.badRequest(validateId.error)
-    }
-
-    if (!validateRequest.success) {
-      logger.warn('invalid update warehouse scope request', validateRequest.error.message)
-      return response.badRequest(validateRequest.error.message)
-    }
-
-    const employee = await this.employees.updateWarehousePermission(
+    const employee = await this.employees.updateRole(
       validateId.data,
-      validateRequest.data
+      validateRoleId.data,
+      auth.user!,
+      ctx
     )
     return response.ok(employee)
   }
 
-  async resetPassword({ logger, params, response, bouncer }: HttpContext) {
+  async temporaryRoles(ctx: HttpContext) {
+    const { params, request, response, bouncer } = ctx
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
+    const employeeId = z.uuid().safeParse(params.id)
+    if (!employeeId.success) return response.badRequest(employeeId.error)
+
+    const page = request.input('page') ? Number(request.input('page')) : undefined
+    const perPage = request.input('perPage') ? Number(request.input('perPage')) : undefined
+    const status = request.input('status') as 'active' | 'inactive' | undefined
+
+    const result = await this.employees.listTemporaryRoles(employeeId.data, {
+      page,
+      perPage,
+      status,
+    })
+
+    if ('meta' in result) {
+      return response.ok(result)
+    }
+
+    return response.ok({ data: result })
+  }
+
+  async assignTemporaryRole(ctx: HttpContext) {
+    const { params, request, response, auth, bouncer } = ctx
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
+    const employeeId = z.uuid().safeParse(params.id)
+    const payload = TemporaryRoleAssignmentRequestSchema.safeParse(request.body())
+    if (!employeeId.success || !payload.success) {
+      return response.badRequest({
+        employeeId: employeeId.success ? null : employeeId.error,
+        payload: payload.success ? null : payload.error,
+      })
+    }
+
+    const assignment = await this.employees.assignTemporaryRole(
+      employeeId.data,
+      payload.data,
+      auth.user!,
+      ctx
+    )
+    return response.created({ data: assignment })
+  }
+
+  async updateTemporaryRole(ctx: HttpContext) {
+    const { params, request, response, auth, bouncer } = ctx
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
+    const employeeId = z.uuid().safeParse(params.id)
+    const assignmentId = z.string().uuid().safeParse(params.assignment_id)
+    const payload = TemporaryRoleAssignmentUpdateSchema.safeParse(request.body())
+    if (!employeeId.success || !assignmentId.success || !payload.success) {
+      return response.badRequest({
+        employeeId: employeeId.success ? null : employeeId.error,
+        assignmentId: assignmentId.success ? null : assignmentId.error,
+        payload: payload.success ? null : payload.error,
+      })
+    }
+
+    const assignment = await this.employees.updateTemporaryRole(
+      employeeId.data,
+      assignmentId.data,
+      payload.data,
+      auth.user!,
+      ctx
+    )
+    return response.ok({ data: assignment })
+  }
+
+  async revokeTemporaryRole(ctx: HttpContext) {
+    const { params, request, response, auth, bouncer } = ctx
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
+    const employeeId = z.uuid().safeParse(params.id)
+    const assignmentId = z.uuid().safeParse(params.assignment_id)
+    const payload = TemporaryRoleRevocationSchema.safeParse(request.body())
+    if (!employeeId.success || !assignmentId.success || !payload.success) {
+      return response.badRequest('Invalid temporary role revocation')
+    }
+
+    const assignment = await this.employees.revokeTemporaryRole(
+      employeeId.data,
+      assignmentId.data,
+      payload.data,
+      auth.user!,
+      ctx
+    )
+    return response.ok({ data: assignment })
+  }
+
+  async resetPassword(ctx: HttpContext) {
+    const { logger, params, response, bouncer, auth } = ctx
     logger.trace('resetting employee password', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
@@ -139,7 +219,7 @@ export default class EmployeesController {
       return response.badRequest(validateId.error)
     }
 
-    const password = await this.employees.resetPassword(validateId.data)
+    const password = await this.employees.resetPassword(validateId.data, auth.user!, ctx)
     return response.ok({ password })
   }
 
@@ -171,7 +251,8 @@ export default class EmployeesController {
     return response.noContent()
   }
 
-  async setInactive({ logger, params, response, bouncer }: HttpContext) {
+  async setInactive(ctx: HttpContext) {
+    const { logger, params, response, bouncer, auth } = ctx
     logger.trace('received request to set user as inactive', params.id)
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_MANAGE)
     const validateId = z.uuid().safeParse(params.id)
@@ -181,7 +262,7 @@ export default class EmployeesController {
       return response.badRequest(validateId.error)
     }
 
-    await this.employees.setInactive(validateId.data)
+    await this.employees.setInactive(validateId.data, auth.user!, ctx)
     return response.noContent()
   }
 }

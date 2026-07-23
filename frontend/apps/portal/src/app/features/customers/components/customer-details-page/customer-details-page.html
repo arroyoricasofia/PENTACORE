@@ -30,6 +30,20 @@
               >
                 {{ c.type }}
               </span>
+              @if (c.isInactive) {
+                <span
+                  class="badge"
+                  style="background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa"
+                  [title]="'Last order: ' + c.lastOrderAt"
+                >
+                  <i class="pi pi-clock"></i>
+                  {{
+                    c.inactivityReason === 'no_orders_ever'
+                      ? 'No orders yet'
+                      : 'Inactive'
+                  }}
+                </span>
+              }
             </div>
 
             <div class="info-block">
@@ -45,6 +59,11 @@
             <div class="info-block">
               <span class="info-label">Last Online:</span>
               <span class="info-value">{{ c.lastOnline }}</span>
+            </div>
+
+            <div class="info-block">
+              <span class="info-label">Last Order:</span>
+              <span class="info-value">{{ c.lastOrderAt }}</span>
             </div>
 
             <div class="info-block">

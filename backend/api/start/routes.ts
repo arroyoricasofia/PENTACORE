@@ -177,9 +177,21 @@ router
     router.get('employees/names', [controllers.Employees, 'indexNames'])
     router.resource('employees', controllers.Employees).apiOnly()
     router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
-    router.patch('employees/:id/update-warehouse-permission', [
+    router.get('employees/:id/temporary-role-assignments', [
       controllers.Employees,
-      'updateWarehousePermission',
+      'temporaryRoles',
+    ])
+    router.post('employees/:id/temporary-role-assignments', [
+      controllers.Employees,
+      'assignTemporaryRole',
+    ])
+    router.patch('employees/:id/temporary-role-assignments/:assignment_id', [
+      controllers.Employees,
+      'updateTemporaryRole',
+    ])
+    router.post('employees/:id/temporary-role-assignments/:assignment_id/revoke', [
+      controllers.Employees,
+      'revokeTemporaryRole',
     ])
     router.patch('employees/:id/reset-password', [controllers.Employees, 'resetPassword'])
     router.patch('employees/:id/set-active', [controllers.Employees, 'setActive'])

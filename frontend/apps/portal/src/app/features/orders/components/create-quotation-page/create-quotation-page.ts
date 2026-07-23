@@ -18,6 +18,7 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CreateCustomer } from '../../../customers/components/create-customer/create-customer';
 import { SelectedItem, SelectItems } from '../select-items/select-items';
+import { CheckboxModule } from 'primeng/checkbox';
 import { FormArray } from '@angular/forms';
 import { SearchGuestCustomerModal } from '../../../customers/components/search-guest-customer-modal/search-guest-customer-modal';
 import {
@@ -75,6 +76,7 @@ interface QuotationItem {
     TableModule,
     ConfirmDialogModule,
     ToastModule,
+    CheckboxModule,
     CreateCustomer,
     SelectItems,
     SearchGuestCustomerModal,
@@ -215,6 +217,7 @@ export class CreateQuotationPage implements OnInit {
     province: [null as Psgc | null],
     deliveryCharge: [null, [Validators.required, Validators.min(0)]],
     shippingMethod: [DeliveryMethod.DELIVERY],
+    vat: [true],
     socials: this.fb.array([]),
   });
 
@@ -492,7 +495,7 @@ export class CreateQuotationPage implements OnInit {
   }
 
   get vat(): number {
-    return this.subtotal * 0.12;
+    return this.form.get('vat')?.value ? this.subtotal * 0.12 : 0;
   }
 
   get grandTotal(): number {
@@ -607,6 +610,7 @@ export class CreateQuotationPage implements OnInit {
       customerPhone: normalizedVal.contactNo,
       shippingMethod: normalizedVal.shippingMethod,
       deliveryCharge: normalizedVal.deliveryCharge ?? 0,
+      vat: normalizedVal.vat ?? true,
       socials: (normalizedVal.socials as SocialFormValue[])
         .map((s: SocialFormValue) => ({
           platform: s.platform as SocialPlatform,

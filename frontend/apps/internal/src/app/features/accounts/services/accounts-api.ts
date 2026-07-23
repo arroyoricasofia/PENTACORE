@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Meta, Role, User, WarehouseScope } from '@pentacore/models';
+import { Meta, Role, User } from '@pentacore/models';
 import { CreateEmployeeRequest, EmployeeIndexRequest } from '@pentacore/validators';
 import { map, Observable } from 'rxjs';
 
@@ -121,15 +121,6 @@ export class AccountsApiService {
   updateRole(id: string, roleId: number): Observable<User> {
     return this.http
       .patch<RawUser>(`${this.base}/${id}/update-role/${roleId}`, {})
-      .pipe(map(user => this.mapUser(user)));
-  }
-
-  updateWarehousePermission(
-    id: string,
-    dto: { scope: WarehouseScope; warehouses: string[] }
-  ): Observable<User> {
-    return this.http
-      .patch<RawUser>(`${this.base}/${id}/update-warehouse-permission`, dto)
       .pipe(map(user => this.mapUser(user)));
   }
 

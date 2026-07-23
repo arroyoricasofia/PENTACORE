@@ -409,6 +409,17 @@
             }}</small>
           }
         </div>
+
+        <div class="flex items-center gap-2 mt-4 pt-3 border-t border-slate-200">
+          <p-checkbox
+            formControlName="vat"
+            [binary]="true"
+            inputId="includeVatCheckbox"
+          />
+          <label for="includeVatCheckbox" class="font-medium text-slate-700 cursor-pointer">
+            Include 12% VAT
+          </label>
+        </div>
       </div>
 
       <div class="totals-col">
@@ -421,7 +432,7 @@
           <span class="total-value">₱ {{ totalDiscount | number: '1.2-2' }}</span>
         </div>
         <div class="total-row">
-          <span class="total-label">VAT</span>
+          <span class="total-label">VAT (12%)</span>
           <span class="total-value">₱ {{ vat | number: '1.2-2' }}</span>
         </div>
         <div class="total-row">

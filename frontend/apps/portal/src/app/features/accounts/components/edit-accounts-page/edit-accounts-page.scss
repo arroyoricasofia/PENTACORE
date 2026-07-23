@@ -1,0 +1,372 @@
+.access-page {
+  display: grid;
+  gap: 1rem;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  p {
+    margin: 0.3rem 0 0;
+    color: #64748b;
+  }
+}
+.access-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.access-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+  padding: 1.25rem;
+}
+.employee-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  h2 {
+    margin: 0.15rem 0;
+  }
+  p {
+    margin: 0;
+    color: #64748b;
+  }
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 0.42rem 0.75rem;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.status-active {
+  background: #067647;
+  border: 1px solid #067647;
+}
+.status-inactive {
+  background: #b42318;
+  border: 1px solid #b42318;
+}
+.eyebrow {
+  color: #2563eb;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  h2 {
+    margin: 0.2rem 0 0;
+    font-size: 1.15rem;
+  }
+}
+.section-copy,
+.empty-copy {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+.form-stack {
+  display: grid;
+  gap: 0.65rem;
+  label {
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+}
+.employee-details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.8fr);
+  gap: 1.5rem;
+  align-items: stretch;
+  margin-top: 1rem;
+}
+.details-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-content: start;
+}
+.form-field {
+  display: grid;
+  gap: 0.4rem;
+  label {
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  input {
+    width: 100%;
+  }
+}
+.full-width {
+  grid-column: 1 / -1;
+}
+.form-actions {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 0.15rem;
+}
+.password-reset-panel {
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 1rem;
+}
+.password-reset-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  h3 {
+    margin: 0.2rem 0 0;
+    font-size: 1rem;
+  }
+  p {
+    margin: 0.25rem 0 0;
+    color: #64748b;
+    font-size: 0.82rem;
+  }
+}
+.generated-password {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  background: #fffbeb;
+  padding: 0.85rem;
+  color: #92400e;
+  span {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  code {
+    font-size: 1.1rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+.field-error {
+  color: #b42318;
+  font-size: 0.76rem;
+}
+.account-status-panel {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  border: 1px solid #dbe4ef;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 1rem;
+}
+.account-status-panel > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.panel-label {
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.account-facts {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  div {
+    display: grid;
+    gap: 0.15rem;
+  }
+  dt {
+    color: #64748b;
+    font-size: 0.75rem;
+  }
+  dd {
+    margin: 0;
+    text-align: left;
+    font-size: 0.9rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+.status-help {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+.access-section-title {
+  padding: 0.35rem 0.1rem 0;
+  h2 {
+    margin: 0.2rem 0 0;
+    font-size: 1.25rem;
+  }
+  p {
+    margin: 0.3rem 0 0;
+    color: #64748b;
+    font-size: 0.9rem;
+  }
+}
+.warning-copy {
+  color: #b45309;
+}
+.temporary-card {
+  display: grid;
+  align-content: start;
+}
+.temporary-role-form {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+.subsection-label {
+  color: #475569;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.active-roles-section,
+.active-role-list {
+  display: grid;
+  gap: 0.6rem;
+}
+.active-roles-section {
+  margin-top: 0.75rem;
+}
+.inactive-roles-section {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed #cbd5e1;
+}
+.active-role-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  background: #fff7ed;
+  padding: 0.75rem;
+}
+.inactive-role-item {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+}
+.active-role-heading {
+  display: grid;
+  gap: 0.15rem;
+}
+.active-until,
+.active-role-meta {
+  color: #64748b;
+  font-size: 0.78rem;
+}
+.active-role-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  grid-column: 1 / -1;
+}
+.role-checkbox-fieldset {
+  display: grid;
+  gap: 0.55rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  legend {
+    margin-bottom: 0.55rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+}
+.role-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.role-checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid #dbe4ef;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  label {
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+}
+dl {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  dt {
+    color: #64748b;
+  }
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+.loading {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 3rem;
+  color: #64748b;
+}
+@media (max-width: 800px) {
+  .access-grid,
+  .employee-details-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .access-card {
+    padding: 1rem;
+  }
+  .employee-summary {
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  .details-form {
+    grid-template-columns: 1fr;
+  }
+  .full-width {
+    grid-column: auto;
+  }
+  .password-reset-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .role-checkbox-grid {
+    grid-template-columns: 1fr;
+  }
+}

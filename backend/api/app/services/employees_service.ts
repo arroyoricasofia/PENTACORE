@@ -1,15 +1,16 @@
 import type {
   CreateEmployeeRequest,
   EmployeeIndexRequest,
-  EmployeeUpdateWarehouseScopeRequest,
   UpdateEmployeeRequest,
+  TemporaryRoleAssignmentRequest,
+  TemporaryRoleAssignmentUpdate,
+  TemporaryRoleRevocation,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import User from '#models/user'
 import { Exception } from '@adonisjs/core/exceptions'
 import { normalize } from '@pentacore/utils'
 import { DateTime } from 'luxon'
-import crypto from 'node:crypto'
 import { UserType, WarehouseScope } from '@pentacore/models'
 import Role from '#models/role'
 import db from '@adonisjs/lucid/services/db'
@@ -17,16 +18,28 @@ import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { AuthService } from '#services/auth_service'
+import UserRole from '#models/user_role'
+import { NotificationsService } from '#services/notifications_service'
+import { generateTemporaryPassword } from '#helpers/generate_temporary_password'
 
 @inject()
 export class EmployeesService {
-  constructor(protected audit: AuditService) {}
+  constructor(
+    protected audit: AuditService,
+    protected notifications: NotificationsService
+  ) {}
 
   async employeesIndex(request: EmployeeIndexRequest & { search?: string; status?: string }) {
     logger.info('retrieving employees index', request)
     const employees = User.query()
       .preload('roles')
-      .preload('warehouses')
+      .preload('warehouses', (warehouseQuery) => {
+        warehouseQuery.whereNull('warehouse_scopes.revoked_at').where((query) => {
+          query
+            .whereNull('warehouse_scopes.expires_at')
+            .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
+        })
+      })
       .where('userType', UserType.EMPLOYEE)
       .orderBy('created_at', 'desc')
 
@@ -125,7 +138,7 @@ export class EmployeesService {
     const trx = await db.transaction()
 
     try {
-      const password = crypto.randomBytes(8).toString('base64url')
+      const password = generateTemporaryPassword()
 
       const user = await User.create(
         {
@@ -136,17 +149,22 @@ export class EmployeesService {
           userType: UserType.EMPLOYEE,
           normalizedUsername: normalize(request.firstName, request.lastName),
           lastLoginAt: DateTime.now(),
-          warehouseScope: request.scope,
+          warehouseScope: WarehouseScope.SPECIFIC,
         },
         { client: trx }
       )
 
       const role = await Role.findOrFail(request.role, { client: trx })
-      await user.related('roles').attach([role.id], trx)
-
-      if (request.scope === WarehouseScope.SPECIFIC && request.warehouses) {
-        await user.related('warehouses').attach(request.warehouses, trx)
-      }
+      await UserRole.create(
+        {
+          userId: user.id,
+          roleId: role.id,
+          assignedBy: actor?.id ?? null,
+          startsAt: DateTime.utc(),
+          expiresAt: null,
+        },
+        { client: trx }
+      )
 
       await trx.commit()
 
@@ -217,10 +235,30 @@ export class EmployeesService {
 
     const employee = await User.query()
       .preload('roles')
-      .preload('warehouses')
+      .preload('warehouses', (warehouseQuery) => {
+        warehouseQuery.whereNull('warehouse_scopes.revoked_at').where((query) => {
+          query
+            .whereNull('warehouse_scopes.expires_at')
+            .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
+        })
+      })
       .where('id', userId)
       .where('userType', UserType.EMPLOYEE)
       .firstOrFail()
+
+    const activeTemporaryRole = await UserRole.query()
+      .where('userId', userId)
+      .whereNotNull('expiresAt')
+      .whereNull('revokedAt')
+      .where('startsAt', '<=', DateTime.utc().toSQL()!)
+      .where('expiresAt', '>', DateTime.utc().toSQL()!)
+      .first()
+
+    if (activeTemporaryRole) {
+      throw new Exception('Remove all active temporary roles before changing the permanent role', {
+        status: 409,
+      })
+    }
 
     const roleIds = employee.roles.map((role) => role.id)
     if (roleIds.includes(roleId)) {
@@ -229,8 +267,27 @@ export class EmployeesService {
     }
 
     const role = await Role.findOrFail(roleId)
-    await employee.related('roles').sync([role.id])
-    await employee.save()
+
+    const trx = await db.transaction()
+    try {
+      await UserRole.query({ client: trx }).where('userId', userId).whereNull('expiresAt').delete()
+
+      await UserRole.create(
+        {
+          userId,
+          roleId: role.id,
+          assignedBy: actor?.id ?? null,
+          startsAt: DateTime.utc(),
+          expiresAt: null,
+        },
+        { client: trx }
+      )
+
+      await trx.commit()
+    } catch (error) {
+      await trx.rollback()
+      throw error
+    }
 
     await employee.load('roles')
     await AuthService.clearAccessContext(userId)
@@ -250,95 +307,6 @@ export class EmployeesService {
     return employee
   }
 
-  async updateWarehousePermission(
-    userId: string,
-    request: EmployeeUpdateWarehouseScopeRequest,
-    actor?: User,
-    ctx?: HttpContext
-  ) {
-    logger.info('Retrieving employee')
-
-    const employee = await User.query()
-      .where('id', userId)
-      .where('userType', UserType.EMPLOYEE)
-      .firstOrFail()
-
-    if (request.scope === WarehouseScope.ALL) {
-      if (employee.warehouseScope === WarehouseScope.ALL) {
-        logger.info('user already has this scope')
-        await employee.load('warehouses')
-        return employee
-      }
-
-      const trx = await db.transaction()
-
-      try {
-        employee.useTransaction(trx).warehouseScope = WarehouseScope.ALL
-        await employee.useTransaction(trx).related('warehouses').detach()
-        await employee.useTransaction(trx).save()
-        await trx.commit()
-
-        await employee.load('warehouses')
-        await AuthService.clearAccessContext(userId)
-        logger.info('successfully updated warehouse scope', { userId, scope: WarehouseScope.ALL })
-
-        if (actor) {
-          await this.audit.log(actor, {
-            event: 'employee.warehouse_scope_updated',
-            auditableType: 'User',
-            auditableId: employee.id,
-            newValues: { scope: WarehouseScope.ALL },
-            ctx,
-          })
-        }
-
-        return employee
-      } catch (error) {
-        logger.error(error)
-        await trx.rollback()
-        throw error
-      }
-    }
-
-    const trx = await db.transaction()
-
-    try {
-      if (employee.warehouseScope !== WarehouseScope.SPECIFIC) {
-        employee.useTransaction(trx).warehouseScope = WarehouseScope.SPECIFIC
-      }
-
-      await employee.useTransaction(trx).save()
-      await employee.useTransaction(trx).related('warehouses').sync(request.warehouses)
-
-      await trx.commit()
-
-      await employee.load('warehouses')
-      await AuthService.clearAccessContext(userId)
-
-      logger.info('successfully updated user warehouseScope', {
-        userId,
-        scope: WarehouseScope.SPECIFIC,
-        warehouses: request.warehouses,
-      })
-
-      if (actor) {
-        await this.audit.log(actor, {
-          event: 'employee.warehouse_scope_updated',
-          auditableType: 'User',
-          auditableId: employee.id,
-          newValues: { scope: WarehouseScope.SPECIFIC, warehouses: request.warehouses },
-          ctx,
-        })
-      }
-
-      return employee
-    } catch (error) {
-      logger.error(error)
-      await trx.rollback()
-      throw error
-    }
-  }
-
   async resetPassword(userId: string, actor?: User, ctx?: HttpContext) {
     logger.info('Retrieving employee')
     const employee = await User.query()
@@ -346,7 +314,7 @@ export class EmployeesService {
       .andWhere('userType', UserType.EMPLOYEE)
       .firstOrFail()
 
-    const password = crypto.randomBytes(8).toString('base64url')
+    const password = generateTemporaryPassword()
 
     employee.password = password
     await employee.save()
@@ -369,7 +337,13 @@ export class EmployeesService {
 
     const employee = await User.query()
       .preload('roles')
-      .preload('warehouses')
+      .preload('warehouses', (warehouseQuery) => {
+        warehouseQuery.whereNull('warehouse_scopes.revoked_at').where((query) => {
+          query
+            .whereNull('warehouse_scopes.expires_at')
+            .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
+        })
+      })
       .preload('roles', (rolesQuery) => {
         rolesQuery.preload('permissions')
       })
@@ -381,6 +355,259 @@ export class EmployeesService {
       throw new Exception('User does not exist', { status: 400 })
     }
 
+    return employee
+  }
+
+  async listTemporaryRoles(
+    userId: string,
+    params?: { page?: number; perPage?: number; status?: 'active' | 'inactive' }
+  ) {
+    await this.assertEmployee(userId)
+
+    const query = UserRole.query()
+      .where('userId', userId)
+      .whereNotNull('expiresAt')
+      .preload('role')
+      .preload('assigner', (q) => q.select('id', 'firstName', 'lastName'))
+      .orderBy('createdAt', 'desc')
+
+    const now = DateTime.utc().toSQL()!
+    if (params?.status === 'active') {
+      query.whereNull('revokedAt').where('startsAt', '<=', now).where('expiresAt', '>', now)
+    } else if (params?.status === 'inactive') {
+      query.where((q) => q.whereNotNull('revokedAt').orWhere('expiresAt', '<=', now))
+    }
+
+    if (params?.page || params?.perPage) {
+      const page = params.page ?? 1
+      const perPage = params.perPage ?? 5
+      const paginated = await query.paginate(page, perPage)
+      return paginated.serialize()
+    }
+
+    return query
+  }
+
+  async assignTemporaryRole(
+    userId: string,
+    request: TemporaryRoleAssignmentRequest,
+    actor: User,
+    ctx?: HttpContext
+  ) {
+    const now = DateTime.utc()
+    const expiresAt = request.durationMinutes
+      ? now.plus({ minutes: request.durationMinutes })
+      : DateTime.fromISO(request.expiresAt!, { setZone: true }).toUTC()
+
+    if (!expiresAt.isValid || expiresAt <= now.plus({ minutes: 4 })) {
+      throw new Exception('Expiration must be at least 5 minutes in the future', { status: 422 })
+    }
+
+    if (expiresAt > now.plus({ days: 30 })) {
+      throw new Exception('Temporary roles cannot exceed 30 days', { status: 422 })
+    }
+
+    const trx = await db.transaction()
+    let assignment: UserRole
+
+    try {
+      const employee = await User.query({ client: trx })
+        .where('id', userId)
+        .where('userType', UserType.EMPLOYEE)
+        .forUpdate()
+        .preload('roles')
+        .firstOrFail()
+
+      if (!employee.isActive) {
+        throw new Exception('Temporary roles cannot be assigned to an inactive employee', {
+          status: 409,
+        })
+      }
+
+      const permanentRole = employee.roles[0]
+      if (!permanentRole) {
+        throw new Exception('Employee must have a permanent role', { status: 409 })
+      }
+
+      if (permanentRole.id === request.roleId) {
+        throw new Exception('Temporary role must differ from the permanent role', { status: 409 })
+      }
+
+      const temporaryRole = await Role.findOrFail(request.roleId, { client: trx })
+      if (temporaryRole.roleName.toLowerCase() === 'owner') {
+        throw new Exception('This role cannot be assigned temporarily', { status: 422 })
+      }
+
+      let actorRank = 0
+      if (actor.userType === UserType.ROOT || actor.userType === UserType.SYSTEM_ADMIN) {
+        actorRank = 999999
+      } else {
+        await actor.load('roles')
+        actorRank = Math.max(0, ...actor.roles.map((r) => r.rank || 0))
+      }
+
+      if (temporaryRole.rank >= actorRank) {
+        throw new Exception(
+          'You cannot assign a temporary role with a rank equal to or higher than your own rank',
+          { status: 403 }
+        )
+      }
+
+      const duplicateActiveRole = await UserRole.query({ client: trx })
+        .where('userId', userId)
+        .where('roleId', request.roleId)
+        .whereNull('revokedAt')
+        .where('startsAt', '<', expiresAt.toSQL()!)
+        .where('expiresAt', '>', now.toSQL()!)
+        .first()
+
+      if (duplicateActiveRole) {
+        throw new Exception('This temporary role is already active for the employee', {
+          status: 409,
+        })
+      }
+
+      assignment = await UserRole.create(
+        {
+          userId,
+          roleId: request.roleId,
+          baselineRoleId: permanentRole.id,
+          assignedBy: actor.id,
+          startsAt: now,
+          expiresAt,
+          reason: request.reason ?? null,
+        },
+        { client: trx }
+      )
+
+      await trx.commit()
+    } catch (error) {
+      await trx.rollback()
+      throw error
+    }
+
+    await assignment.load('role')
+    await assignment.load('assigner')
+    await AuthService.clearAccessContext(userId)
+
+    await this.audit.log(actor, {
+      event: 'temporary_role.assigned',
+      auditableType: 'UserRole',
+      auditableId: assignment.id,
+      newValues: assignment.toJSON(),
+      ctx,
+    })
+
+    await this.notifications.create({
+      userId,
+      title: 'Temporary role assigned',
+      content: `${assignment.role.roleName} access is active until ${expiresAt.toISO()}.`,
+      actionUrl: `/accounts/edit/${userId}`,
+      notificationType: 'TEMPORARY_ROLE_ASSIGNED',
+    })
+
+    return assignment
+  }
+
+  async updateTemporaryRole(
+    userId: string,
+    assignmentId: string,
+    request: TemporaryRoleAssignmentUpdate,
+    actor: User,
+    ctx?: HttpContext
+  ) {
+    const assignment = await UserRole.query()
+      .where('id', assignmentId)
+      .where('userId', userId)
+      .preload('role')
+      .firstOrFail()
+
+    const now = DateTime.utc()
+    if (assignment.revokedAt || (assignment.expiresAt && assignment.expiresAt <= now)) {
+      throw new Exception('Only active temporary roles can be updated', { status: 409 })
+    }
+
+    const expiresAt = request.durationMinutes
+      ? now.plus({ minutes: request.durationMinutes })
+      : DateTime.fromISO(request.expiresAt!, { setZone: true }).toUTC()
+
+    if (!expiresAt.isValid || expiresAt <= now.plus({ minutes: 4 })) {
+      throw new Exception('Expiration must be at least 5 minutes in the future', { status: 422 })
+    }
+    if (expiresAt > now.plus({ days: 30 })) {
+      throw new Exception('Temporary roles cannot exceed 30 days', { status: 422 })
+    }
+
+    const oldValues = assignment.toJSON()
+    assignment.expiresAt = expiresAt
+    if (request.reason !== undefined) assignment.reason = request.reason
+    assignment.expiringNotificationSentAt = null
+    assignment.expiredNotificationSentAt = null
+    await assignment.save()
+    await AuthService.clearAccessContext(userId)
+
+    await this.audit.log(actor, {
+      event: 'temporary_role.expiration_changed',
+      auditableType: 'UserRole',
+      auditableId: assignment.id,
+      oldValues,
+      newValues: assignment.toJSON(),
+      ctx,
+    })
+
+    return assignment
+  }
+
+  async revokeTemporaryRole(
+    userId: string,
+    assignmentId: string,
+    request: TemporaryRoleRevocation,
+    actor: User,
+    ctx?: HttpContext
+  ) {
+    const assignment = await UserRole.query()
+      .where('id', assignmentId)
+      .where('userId', userId)
+      .preload('role')
+      .firstOrFail()
+
+    if (assignment.revokedAt || (assignment.expiresAt && assignment.expiresAt <= DateTime.utc())) {
+      throw new Exception('Temporary role is already inactive', { status: 409 })
+    }
+
+    const oldValues = assignment.toJSON()
+    assignment.revokedAt = DateTime.utc()
+    assignment.revokedBy = actor.id
+    assignment.revocationReason = request.reason ?? null
+    await assignment.save()
+    await AuthService.clearAccessContext(userId)
+
+    await this.audit.log(actor, {
+      event: 'temporary_role.revoked',
+      auditableType: 'UserRole',
+      auditableId: assignment.id,
+      oldValues,
+      newValues: assignment.toJSON(),
+      ctx,
+    })
+
+    await this.notifications.create({
+      userId,
+      title: 'Temporary role removed',
+      content: `${assignment.role.roleName} access was removed. Your permanent role remains active.`,
+      actionUrl: `/accounts/edit/${userId}`,
+      notificationType: 'TEMPORARY_ROLE_REVOKED',
+    })
+
+    return assignment
+  }
+
+  private async assertEmployee(userId: string) {
+    const employee = await User.query()
+      .where('id', userId)
+      .where('userType', UserType.EMPLOYEE)
+      .first()
+    if (!employee) throw new Exception('Employee does not exist', { status: 404 })
     return employee
   }
 
@@ -445,6 +672,18 @@ export class EmployeesService {
     const oldValues = employee.toJSON()
     employee.isActive = false
     await employee.save()
+
+    await UserRole.query()
+      .where('userId', userId)
+      .whereNotNull('expiresAt')
+      .whereNull('revokedAt')
+      .where('expiresAt', '>', DateTime.utc().toSQL()!)
+      .update({
+        revokedAt: DateTime.utc(),
+        revokedBy: actor?.id ?? null,
+        revocationReason: 'Employee deactivated',
+      })
+    await AuthService.clearAccessContext(userId)
 
     logger.info('successfully set user %s  as inactive', userId)
 

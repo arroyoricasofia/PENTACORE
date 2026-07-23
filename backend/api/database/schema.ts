@@ -461,6 +461,19 @@ export class CouponSchema extends BaseModel {
   declare totalRedemptionsLimit: number | null
 }
 
+export class CustomerActivitySummarySchema extends BaseModel {
+  static $columns = ['customerId', 'lastOrderAt', 'orderCount', 'updatedAt'] as const
+  $columns = CustomerActivitySummarySchema.$columns
+  @column()
+  declare customerId: string
+  @column.dateTime()
+  declare lastOrderAt: DateTime | null
+  @column()
+  declare orderCount: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class CustomerCouponSchema extends BaseModel {
   static $columns = [
     'id',
@@ -2175,14 +2188,54 @@ export class UserLoginSchema extends BaseModel {
 }
 
 export class UserRoleSchema extends BaseModel {
-  static $columns = ['userId', 'roleId', 'createdAt'] as const
+  static $columns = [
+    'id',
+    'userId',
+    'roleId',
+    'baselineRoleId',
+    'assignedBy',
+    'startsAt',
+    'expiresAt',
+    'reason',
+    'revokedAt',
+    'revokedBy',
+    'revocationReason',
+    'expiringNotificationSentAt',
+    'expiredNotificationSentAt',
+    'createdAt',
+    'updatedAt',
+  ] as const
   $columns = UserRoleSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
   @column()
   declare userId: string
   @column()
   declare roleId: number
+  @column()
+  declare baselineRoleId: number | null
+  @column()
+  declare assignedBy: string | null
+  @column.dateTime()
+  declare startsAt: DateTime
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column()
+  declare reason: string | null
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column()
+  declare revokedBy: string | null
+  @column()
+  declare revocationReason: string | null
+  @column.dateTime()
+  declare expiringNotificationSentAt: DateTime | null
+  @column.dateTime()
+  declare expiredNotificationSentAt: DateTime | null
   @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
+  declare createdAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
 }
 
 export class UserSchema extends BaseModel {
@@ -2413,7 +2466,19 @@ export class WarehouseReleaseQueueSchema extends BaseModel {
 }
 
 export class WarehouseScopeSchema extends BaseModel {
-  static $columns = ['userId', 'warehouseId', 'createdAt', 'role'] as const
+  static $columns = [
+    'userId',
+    'warehouseId',
+    'createdAt',
+    'role',
+    'expiresAt',
+    'revokedAt',
+    'assignedBy',
+    'revokedBy',
+    'expiringNotificationSentAt',
+    'expiredNotificationSentAt',
+    'updatedAt',
+  ] as const
   $columns = WarehouseScopeSchema.$columns
   @column()
   declare userId: string
@@ -2423,6 +2488,20 @@ export class WarehouseScopeSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column()
   declare role: string | null
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column()
+  declare assignedBy: string | null
+  @column()
+  declare revokedBy: string | null
+  @column.dateTime()
+  declare expiringNotificationSentAt: DateTime | null
+  @column.dateTime()
+  declare expiredNotificationSentAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class WarehouseStockBatchSchema extends BaseModel {

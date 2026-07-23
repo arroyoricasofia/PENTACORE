@@ -346,3 +346,43 @@
 .no-spinners[type='number'] {
   -moz-appearance: textfield;
 }
+
+:host ::ng-deep {
+  p-checkbox {
+    .p-checkbox-box {
+      border: 1px solid #cbd5e1 !important;
+      background-color: #ffffff !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s !important;
+
+      &:hover {
+        border-color: #3b82f6 !important;
+        background-color: #f1f5f9 !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
+    }
+
+    &.p-checkbox-checked,
+    &[data-p-checked='true'] {
+      .p-checkbox-box {
+        border-color: #3b82f6 !important;
+        background-color: #3b82f6 !important;
+
+        &:hover {
+          border-color: #2563eb !important;
+          background-color: #2563eb !important;
+        }
+
+        .p-checkbox-icon,
+        svg {
+          color: #ffffff !important;
+          fill: #ffffff !important;
+          opacity: 1 !important;
+          visibility: visible !important;
+        }
+      }
+    }
+  }
+}

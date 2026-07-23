@@ -19,6 +19,10 @@ export class CustomersApiService {
     page?: number;
     query?: string;
     type?: UserType[];
+    inactivity?: 'active' | 'inactive';
+    inactivityReason?: 'no_orders_ever' | 'no_order_in_last_14_days';
+    sort?: 'createdAt' | 'lastOrderAt' | 'ordersCount';
+    direction?: 'asc' | 'desc';
   }): Observable<{ customers: CustomerListItem[]; meta: Meta }> {
     const httpParams = createParams(params);
     return this.http

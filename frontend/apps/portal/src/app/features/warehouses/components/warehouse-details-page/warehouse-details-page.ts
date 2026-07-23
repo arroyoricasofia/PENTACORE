@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,11 +11,17 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { User, Warehouse, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import { FormsModule } from '@angular/forms';
+import { SelectModule } from 'primeng/select';
+import { AccountsApiService } from '../../../accounts/services/accounts-api';
+import { UserType } from '@pentacore/models';
 
 interface StaffMember {
   id: string;
   name: string;
   role: string;
+  expiresAt: string | null;
+  inherited: boolean;
 }
 
 interface WarehouseDetail {
@@ -34,13 +40,23 @@ interface WarehouseDetail {
 interface UserWithPivot extends User {
   $extras?: {
     pivot_role?: string;
+    pivot_expires_at?: string | null;
   };
 }
 
 @Component({
   selector: 'app-warehouse-details-page',
   standalone: true,
-  imports: [CommonModule, DatePipe, ButtonModule, ToastModule, MessageModule, SkeletonModule],
+  imports: [
+    CommonModule,
+    DatePipe,
+    FormsModule,
+    ButtonModule,
+    ToastModule,
+    MessageModule,
+    SkeletonModule,
+    SelectModule,
+  ],
   providers: [MessageService],
   templateUrl: './warehouse-details-page.html',
   styleUrl: './warehouse-details-page.scss',
@@ -53,9 +69,24 @@ export class WarehouseDetailsPage implements OnInit {
   private warehouseApi = inject(WarehouseApiService);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  private accountsApi = inject(AccountsApiService);
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly canManageAccess = this.authService.hasRole(UserType.ROOT, UserType.SYSTEM_ADMIN);
+
+  employeeOptions = signal<{ label: string; value: string; role: string }[]>([]);
+  selectedEmployeeId: string | null = null;
+  selectedDuration: number | null = null;
+  selectedExpiresAtLocal = '';
+  savingAccess = false;
+  durationOptions = [
+    { label: 'Permanent', value: null },
+    { label: '8 hours', value: 480 },
+    { label: '1 day', value: 1440 },
+    { label: '1 week', value: 10080 },
+    { label: 'Custom date & time', value: 0 },
+  ];
 
   warehouseId: string | null = null;
   loading = true;
@@ -79,13 +110,14 @@ export class WarehouseDetailsPage implements OnInit {
     this.warehouseId = this.route.snapshot.paramMap.get('warehouse_id');
     if (this.warehouseId) {
       this.loadWarehouse(this.warehouseId);
+      if (this.canManageAccess()) this.loadEmployees();
     }
   }
 
   loadWarehouse(id: string): void {
     this.loading = true;
     this.apiError = null;
-    this.warehouseApi.getById(id).subscribe({
+    this.warehouseApi.getById(id, true).subscribe({
       next: (response: { warehouse: Warehouse; staff: UserWithPivot[] }) => {
         const w = response.warehouse;
         const staff = (response.staff || []) as UserWithPivot[];
@@ -108,6 +140,8 @@ export class WarehouseDetailsPage implements OnInit {
               (s.roles && s.roles.length > 0
                 ? s.roles.map(r => r.roleName).join(', ')
                 : s.userType || 'Staff Member'),
+            expiresAt: s.$extras?.pivot_expires_at ?? null,
+            inherited: s.warehouseScope === 'all',
           })),
         };
 
@@ -132,6 +166,101 @@ export class WarehouseDetailsPage implements OnInit {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  loadEmployees(): void {
+    this.accountsApi.getNames().subscribe({
+      next: employees => {
+        this.employeeOptions.set(
+          employees.map(employee => ({
+            label: `${employee.firstName} ${employee.lastName}`,
+            value: employee.id,
+            role: employee.roles?.map(role => role.roleName).join(', ') || 'Employee',
+          }))
+        );
+      },
+      error: () => this.employeeOptions.set([]),
+    });
+  }
+
+  addAccess(): void {
+    if (!this.warehouseId || !this.selectedEmployeeId) return;
+    if (this.selectedDuration === 0 && !this.selectedExpiresAtLocal) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Expiration required',
+        detail: 'Choose the date and time when warehouse access should expire.',
+      });
+      return;
+    }
+
+    const employee = this.employeeOptions().find(option => option.value === this.selectedEmployeeId);
+    const expiresAt =
+      this.selectedDuration === 0
+        ? new Date(this.selectedExpiresAtLocal).toISOString()
+        : undefined;
+    this.savingAccess = true;
+    this.warehouseApi
+      .assignStaff(this.warehouseId, [
+        {
+          id: this.selectedEmployeeId,
+          action: 'add',
+          role: employee?.role,
+          durationMinutes:
+            this.selectedDuration !== null && this.selectedDuration > 0
+              ? this.selectedDuration
+              : undefined,
+          expiresAt,
+        },
+      ])
+      .subscribe({
+        next: () => {
+          this.savingAccess = false;
+          this.selectedEmployeeId = null;
+          this.selectedDuration = null;
+          this.selectedExpiresAtLocal = '';
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Access assigned',
+            detail: 'Warehouse access is active immediately.',
+          });
+          this.loadWarehouse(this.warehouseId!);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.savingAccess = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Unable to assign access',
+            detail: err.error?.message ?? 'Warehouse access could not be assigned.',
+          });
+        },
+      });
+  }
+
+  removeAccess(staff: StaffMember): void {
+    if (!this.warehouseId || !confirm(`Remove ${staff.name}'s warehouse access?`)) return;
+    this.savingAccess = true;
+    this.warehouseApi
+      .assignStaff(this.warehouseId, [{ id: staff.id, action: 'remove' }])
+      .subscribe({
+        next: () => {
+          this.savingAccess = false;
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Access removed',
+            detail: `${staff.name} no longer has access to this warehouse.`,
+          });
+          this.loadWarehouse(this.warehouseId!);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.savingAccess = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Unable to remove access',
+            detail: err.error?.message ?? 'Warehouse access could not be removed.',
+          });
+        },
+      });
   }
 
   getRoleBadgeClass(role: string): string {
@@ -161,11 +290,4 @@ export class WarehouseDetailsPage implements OnInit {
     }
   }
 
-  onEditStaff(): void {
-    if (this.warehouse) {
-      this.router.navigate(['/warehouses/create'], {
-        queryParams: { id: this.warehouse.id },
-      });
-    }
-  }
 }

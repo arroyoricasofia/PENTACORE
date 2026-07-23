@@ -264,6 +264,30 @@ export default class ProductsService {
       })
     }
 
+    const isExplicitlyQueryingUnavailable =
+      request.status &&
+      (request.status.includes(ProductStatus.UNAVAILABLE) ||
+        request.status.includes(ProductStatus.FOR_REVIEW))
+
+    if (!isExplicitlyQueryingUnavailable) {
+      query.where((q) => {
+        q.where('products.type', ProductType.SLOW).orWhere((fastGroup) => {
+          fastGroup
+            .where((typeCheck) => {
+              typeCheck.where('products.type', ProductType.FAST).orWhereNull('products.type')
+            })
+            .whereExists((exists) => {
+              exists
+                .from('warehouse_stocks as ws')
+                .join('variations as v', 'ws.variation_id', 'v.id')
+                .whereColumn('v.product_id', 'products.id')
+                .whereNull('v.deleted_at')
+                .where('ws.good', '>', 0)
+            })
+        })
+      })
+    }
+
     if (request.query) {
       const searchTerm = `%${request.query}%`
       query.where((searchQuery) => {

@@ -160,6 +160,45 @@ $md: 768px;
   }
 }
 
+.customer-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--p-grey-600);
+  font-size: 0.85rem;
+
+  select {
+    min-height: 2.5rem;
+    border: 1px solid var(--p-grey-100);
+    border-radius: 6px;
+    padding: 0 0.75rem;
+    background: var(--p-surface-0);
+  }
+}
+
+.customer-card .badge.inactivity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fed7aa;
+
+  &.never-ordered {
+    background: #f3f4f6;
+    color: #4b5563;
+    border-color: #d1d5db;
+  }
+}
+
 /* Loading & Empty States (Retained but styled to match) */
 .loading-state,
 .empty-state {

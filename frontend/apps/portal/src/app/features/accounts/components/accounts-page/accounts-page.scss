@@ -76,18 +76,20 @@ $md: 768px;
     }
 
     .p-datatable-table {
-      table-layout: auto !important;
-      min-width: 100%; // Ensure table doesn't squish too much, forces scroll
+      table-layout: fixed !important;
       width: 100% !important;
     }
 
     .p-datatable .p-datatable-thead > tr > th {
       font-weight: 600;
-      padding: 0.75rem 1rem;
+      padding: 0.85rem 1rem;
+      background: #f8fafc;
+      color: #334155;
+      border-bottom: 1px solid #e2e8f0;
     }
 
     .p-datatable-tbody > tr {
-      height: 65px !important;
+      height: 60px !important;
     }
 
     .p-datatable-tbody > tr > td {
@@ -95,12 +97,18 @@ $md: 768px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      vertical-align: middle;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .role-badge {
+      font-weight: 500;
+      color: #475569;
     }
 
     .action-col {
-      width: 70px !important;
+      width: 90px !important;
       text-align: center !important;
-      padding: 0 !important;
       vertical-align: middle !important;
       overflow: visible !important;
     }
