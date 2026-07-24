@@ -265,43 +265,46 @@ export class CheckoutPage implements OnInit {
     return coupons.reduce(
       (acc, c) => {
         const minPurchase = Number(c.minimumPurchaseAmount || 0);
-        const meetsMinPurchase = subtotal >= minPurchase;
-
-        // Applicability logic
-        let isApplicable = meetsMinPurchase;
-        let reason = '';
 
         const hasProducts = c.products && c.products.length > 0;
         const hasCategories = c.categories && c.categories.length > 0;
 
+        let applicableSubtotal = subtotal;
+
         if (hasProducts) {
           const couponProductIds = (c.products || []).map(p => p.id);
-          const cartHasProduct = cartItems.some(item => couponProductIds.includes(item.productId));
-          if (!cartHasProduct) {
-            isApplicable = false;
-            reason = 'This coupon is only applicable to specific products.';
-          }
+          applicableSubtotal = cartItems
+            .filter(item => couponProductIds.includes(item.productId))
+            .reduce((sum, item) => sum + item.price * item.qty, 0);
         } else if (hasCategories) {
           const couponCategoryIds = (c.categories || []).map(cat => cat.id);
-          const cartHasCategory = cartItems.some(item =>
-            couponCategoryIds.includes(item.categoryId)
-          );
-          if (!cartHasCategory) {
-            isApplicable = false;
-            reason = 'This coupon is only applicable to specific categories.';
-          }
+          applicableSubtotal = cartItems
+            .filter(item => couponCategoryIds.includes(item.categoryId))
+            .reduce((sum, item) => sum + item.price * item.qty, 0);
         }
 
-        const amountNeeded = meetsMinPurchase ? 0 : minPurchase - subtotal;
+        const meetsMinPurchase = applicableSubtotal >= minPurchase;
+        let isApplicable = applicableSubtotal > 0;
+        let reason = '';
+
+        if (hasProducts && applicableSubtotal === 0) {
+          isApplicable = false;
+          reason = 'This coupon is only applicable to specific products.';
+        } else if (hasCategories && applicableSubtotal === 0) {
+          isApplicable = false;
+          reason = 'This coupon is only applicable to specific categories.';
+        }
+
+        const amountNeeded = meetsMinPurchase ? 0 : minPurchase - applicableSubtotal;
 
         acc[c.customerCouponId] = {
           isApplicable: isApplicable && meetsMinPurchase,
           amountNeeded,
-          message: meetsMinPurchase
-            ? isApplicable
+          message: isApplicable
+            ? meetsMinPurchase
               ? ''
-              : reason
-            : `Add ₱${amountNeeded.toLocaleString(undefined, { minimumFractionDigits: 2 })} more to use this coupon`,
+              : `Add ₱${amountNeeded.toLocaleString(undefined, { minimumFractionDigits: 2 })} more eligible items to use this coupon`
+            : reason,
         };
         return acc;
       },

@@ -94,6 +94,14 @@ export class ValueCouponsService {
         }
       }
 
+      if (request.categoryIds !== undefined) {
+        if (request.categoryIds && request.categoryIds.length > 0) {
+          await coupon.related('categories').sync(request.categoryIds, undefined, trx)
+        } else {
+          await coupon.related('categories').detach([], trx)
+        }
+      }
+
       const valueUpdates: Partial<ModelAttributes<ValueCoupon>> = {}
       if (request.value !== undefined) valueUpdates.value = request.value.toString()
       if (request.incrementRequired !== undefined) {

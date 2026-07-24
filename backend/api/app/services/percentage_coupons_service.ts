@@ -76,6 +76,14 @@ export class PercentageCouponsService {
         }
       }
 
+      if (request.categoryIds !== undefined) {
+        if (request.categoryIds && request.categoryIds.length > 0) {
+          await coupon.related('categories').sync(request.categoryIds, undefined, trx)
+        } else {
+          await coupon.related('categories').detach([], trx)
+        }
+      }
+
       const percentageCoupon = coupon.percentageCoupon
       if (request.percentage !== undefined && percentageCoupon) {
         percentageCoupon.useTransaction(trx)
