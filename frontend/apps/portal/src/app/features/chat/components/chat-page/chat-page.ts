@@ -434,6 +434,13 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     return `${baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 
+  getFileName(url: string | undefined): string {
+    if (!url) return 'Attachment';
+    const cleanUrl = url.split('?')[0];
+    const filename = cleanUrl.split('/').pop();
+    return filename ? decodeURIComponent(filename) : 'Attachment';
+  }
+
   // ── Transmit SSE ───────────────────────────────────────────
 
   private subscribeToChannel(conversationId: string): void {

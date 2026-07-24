@@ -22,6 +22,7 @@ export class Chat {
   isChatOpen = false;
   isCalling = false;
   newMessage = '';
+  selectedPreviewImage: string | null = null;
 
   messages: ChatMessage[] = [];
 
@@ -35,6 +36,19 @@ export class Chat {
 
   endCall() {
     this.isCalling = false;
+  }
+
+  openPreviewImage(url?: string) {
+    if (url) {
+      this.selectedPreviewImage = url;
+    }
+  }
+
+  closePreviewImage(event?: Event) {
+    if (event && event.target !== event.currentTarget) {
+      return;
+    }
+    this.selectedPreviewImage = null;
   }
 
   sendMessage() {
@@ -53,15 +67,28 @@ export class Chat {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (file) {
-      this.messages.push({
-        type: 'file',
-        fileData: {
-          name: file.name,
-          size: (file.size / 1024).toFixed(1) + ' KB',
-        },
-        sender: 'user',
-        time: new Date(),
-      });
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e: ProgressEvent<FileReader>) => {
+          this.messages.push({
+            type: 'image',
+            imageUrl: e.target?.result as string,
+            sender: 'user',
+            time: new Date(),
+          });
+        };
+        reader.readAsDataURL(file);
+      } else {
+        this.messages.push({
+          type: 'file',
+          fileData: {
+            name: file.name,
+            size: (file.size / 1024).toFixed(1) + ' KB',
+          },
+          sender: 'user',
+          time: new Date(),
+        });
+      }
     }
     input.value = '';
   }

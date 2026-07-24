@@ -100,6 +100,74 @@
         max-width: 90%;
       }
     }
+
+    .image-bubble {
+      align-self: flex-end;
+      max-width: 80%;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+
+      img {
+        display: block;
+        max-width: 100%;
+        max-height: 220px;
+        object-fit: cover;
+        border-radius: 8px;
+        transition: transform 0.2s;
+
+        &:hover {
+          transform: scale(1.02);
+        }
+      }
+    }
+
+    .file-bubble {
+      align-self: flex-end;
+      background: var(--p-primary-700);
+      color: var(--p-white-50);
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  .image-preview-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+
+    .preview-close-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      color: white;
+      font-size: 1.5rem;
+      cursor: pointer;
+      line-height: 1;
+      z-index: 11;
+      background: transparent;
+      border: none;
+      padding: 0;
+    }
+
+    img {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+      object-fit: contain;
+    }
   }
 
   .chat-footer {

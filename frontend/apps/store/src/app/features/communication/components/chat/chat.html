@@ -34,9 +34,14 @@
           }
 
           @if (msg.type === 'image') {
-            <div class="image-bubble">
+            <button
+              type="button"
+              class="image-bubble"
+              (click)="openPreviewImage(msg.imageUrl)"
+              aria-label="View image preview"
+            >
               <img [src]="msg.imageUrl" alt="Uploaded Image" />
-            </div>
+            </button>
           }
 
           @if (msg.type === 'file') {
@@ -150,6 +155,20 @@
             </svg>
           </button>
         </div>
+      </div>
+    }
+
+    @if (selectedPreviewImage) {
+      <div
+        class="image-preview-modal"
+        (click)="closePreviewImage($event)"
+        (keydown.escape)="closePreviewImage()"
+        tabindex="0"
+        role="dialog"
+        aria-label="Image preview"
+      >
+        <button type="button" class="preview-close-btn" (click)="closePreviewImage()" aria-label="Close image preview">✕</button>
+        <img [src]="selectedPreviewImage" alt="Full Image Preview" />
       </div>
     }
   </div>

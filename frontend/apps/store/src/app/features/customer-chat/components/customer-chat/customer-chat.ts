@@ -288,6 +288,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     return /\.(jpg|jpeg|png|gif|webp)$/i.test(cleanUrl);
   }
 
+  getFileName(url: string | undefined): string {
+    if (!url) return 'File Attachment';
+    const cleanUrl = url.split('?')[0];
+    const filename = cleanUrl.split('/').pop();
+    return filename ? decodeURIComponent(filename) : 'File Attachment';
+  }
+
   private subscribeToChannel(conversationId: string): void {
     this.cleanupSubscription();
     this.chatApi.getStream(conversationId).subscribe({
