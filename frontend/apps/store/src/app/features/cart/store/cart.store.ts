@@ -9,7 +9,7 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import { forkJoin, map, mergeMap, of, pipe, tap } from 'rxjs';
+import { firstValueFrom, forkJoin, from, map, mergeMap, of, pipe, tap } from 'rxjs';
 import { CartApiService } from '../services/cart-api';
 import { CartItem as CartItemDto } from '@pentacore/models';
 import { AddCartItemsRequest } from '@pentacore/validators';
@@ -20,7 +20,7 @@ import { getImageUrl } from '../../../core/services/get-image-url';
 export interface CartItem {
   id: number;
   productId: number;
-  categoryId: number;
+  categoryId: number | null;
   variationId: number;
   name: string;
   price: number;
@@ -29,6 +29,18 @@ export interface CartItem {
   imageUrl: string;
   selected: boolean;
   specs: { label: string; value: string }[];
+}
+
+export interface AddGuestCartItemPayload {
+  productId?: number;
+  categoryId?: number | null;
+  variationId: number;
+  quantity: number;
+  name?: string;
+  price?: number;
+  increment?: number;
+  imageUrl?: string;
+  specs?: { label: string; value: string }[];
 }
 
 export interface CartState {
@@ -46,6 +58,27 @@ const initialState: CartState = {
   loading: false,
   error: null,
 };
+
+const GUEST_CART_KEY = 'pentacore_guest_cart';
+
+function getGuestCart(): CartItem[] {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  try {
+    const data = localStorage.getItem(GUEST_CART_KEY);
+    return data ? (JSON.parse(data) as CartItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveGuestCart(items: CartItem[]): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
+  } catch (err) {
+    console.error('Failed to save guest cart to localStorage:', err);
+  }
+}
 
 function mapDtoToUi(dto: CartItemDto): CartItem {
   return {
@@ -113,8 +146,18 @@ export const CartStore = signalStore(
             tap(() => {
               if (store.items().length === 0) patchState(store, { loading: true });
             }),
-            mergeMap(() =>
-              cartApi.getCartItems().pipe(
+            mergeMap(() => {
+              if (!authService.isLoggedIn()) {
+                const guestItems = getGuestCart();
+                patchState(store, {
+                  items: guestItems,
+                  loading: false,
+                  error: null,
+                });
+                return of(null);
+              }
+
+              return cartApi.getCartItems().pipe(
                 tapResponse({
                   next: items => {
                     const validItems = (Array.isArray(items) ? items : []).filter(isCartItemDto);
@@ -137,14 +180,90 @@ export const CartStore = signalStore(
                     });
                   },
                 })
-              )
-            )
+              );
+            })
           )
         ),
 
-        addItem: rxMethod<AddCartItemsRequest>(
+        addGuestItem: (payload: AddGuestCartItemPayload) => {
+          const currentItems = getGuestCart();
+          const existing = currentItems.find(i => i.variationId === payload.variationId);
+
+          let updated: CartItem[];
+          if (existing) {
+            updated = currentItems.map(i =>
+              i.variationId === payload.variationId
+                ? { ...i, quantity: i.quantity + payload.quantity, selected: true }
+                : i
+            );
+          } else {
+            const newItem: CartItem = {
+              id: -Date.now(),
+              productId: payload.productId || 0,
+              categoryId: payload.categoryId || 0,
+              variationId: payload.variationId,
+              name: payload.name || 'Product',
+              price: payload.price || 0,
+              quantity: payload.quantity,
+              increment: payload.increment || 1,
+              imageUrl: payload.imageUrl || '',
+              selected: true,
+              specs: payload.specs || [],
+            };
+            updated = [...currentItems, newItem];
+          }
+
+          saveGuestCart(updated);
+          patchState(store, { items: updated, loading: false, error: null });
+
+          messageService.add({
+            severity: 'success',
+            summary: existing ? 'Cart Updated' : 'Added to Cart',
+            detail: existing
+              ? 'The item quantity was updated in your cart.'
+              : 'The item was added to your cart.',
+            life: 3000,
+          });
+        },
+
+        buyNowItem: rxMethod<AddCartItemsRequest | AddGuestCartItemPayload>(
           pipe(
             mergeMap(payload => {
+              if (!authService.isLoggedIn()) {
+                const guestPayload = payload as AddGuestCartItemPayload;
+                const currentItems = getGuestCart();
+                const existing = currentItems.find(i => i.variationId === guestPayload.variationId);
+
+                let updated = currentItems.map(i => ({ ...i, selected: false }));
+
+                if (existing) {
+                  updated = updated.map(i =>
+                    i.variationId === guestPayload.variationId
+                      ? { ...i, quantity: i.quantity + guestPayload.quantity, selected: true }
+                      : i
+                  );
+                } else {
+                  const newItem: CartItem = {
+                    id: -Date.now(),
+                    productId: guestPayload.productId || 0,
+                    categoryId: guestPayload.categoryId || 0,
+                    variationId: guestPayload.variationId,
+                    name: guestPayload.name || 'Product',
+                    price: guestPayload.price || 0,
+                    quantity: guestPayload.quantity,
+                    increment: guestPayload.increment || 1,
+                    imageUrl: guestPayload.imageUrl || '',
+                    selected: true,
+                    specs: guestPayload.specs || [],
+                  };
+                  updated.push(newItem);
+                }
+
+                saveGuestCart(updated);
+                patchState(store, { items: updated, loading: false, error: null });
+                return of(null);
+              }
+
               if (!authService.hasShoppingAccess()) {
                 messageService.add({
                   severity: 'warn',
@@ -154,12 +273,134 @@ export const CartStore = signalStore(
                 });
                 return of(null);
               }
+
+              patchState(store, { loading: true });
+
+              const itemsToUncheck = store
+                .items()
+                .filter(item => item.selected && item.variationId !== payload.variationId);
+
+              const processBuyNow = async (): Promise<CartItem[]> => {
+                for (const item of itemsToUncheck) {
+                  try {
+                    await firstValueFrom(cartApi.toggleCheck(item.id));
+                  } catch {
+                    // Ignore toggle error
+                  }
+                }
+
+                await firstValueFrom(
+                  cartApi.addToCart({
+                    variationId: payload.variationId,
+                    quantity: payload.quantity,
+                  })
+                );
+
+                const rawItems = await firstValueFrom(cartApi.getCartItems());
+                const validItems = (Array.isArray(rawItems) ? rawItems : []).filter(isCartItemDto);
+                let mapped = validItems.map(mapDtoToUi);
+
+                const target = mapped.find(i => i.variationId === payload.variationId);
+                if (target && !target.selected) {
+                  await firstValueFrom(cartApi.toggleCheck(target.id));
+                  const updatedRaw = await firstValueFrom(cartApi.getCartItems());
+                  mapped = (Array.isArray(updatedRaw) ? updatedRaw : [])
+                    .filter(isCartItemDto)
+                    .map(mapDtoToUi);
+                }
+
+                return mapped;
+              };
+
+              return from(processBuyNow()).pipe(
+                tapResponse({
+                  next: items => {
+                    patchState(store, {
+                      items: items || [],
+                      loading: false,
+                      error: null,
+                    });
+                  },
+                  error: (err: unknown) => {
+                    const detail = getErrorMessage(err, 'Unable to process your Buy Now request.');
+                    patchState(store, {
+                      error: detail,
+                      loading: false,
+                    });
+                  },
+                })
+              );
+            })
+          )
+        ),
+
+        addItem: rxMethod<AddCartItemsRequest | AddGuestCartItemPayload>(
+          pipe(
+            mergeMap(payload => {
+              if (!authService.isLoggedIn()) {
+                const guestPayload = payload as AddGuestCartItemPayload;
+                const currentItems = getGuestCart();
+                const existing = currentItems.find(i => i.variationId === guestPayload.variationId);
+
+                let updated: CartItem[];
+                if (existing) {
+                  updated = currentItems.map(i =>
+                    i.variationId === guestPayload.variationId
+                      ? { ...i, quantity: i.quantity + guestPayload.quantity, selected: true }
+                      : i
+                  );
+                } else {
+                  const newItem: CartItem = {
+                    id: -Date.now(),
+                    productId: guestPayload.productId || 0,
+                    categoryId: guestPayload.categoryId || 0,
+                    variationId: guestPayload.variationId,
+                    name: guestPayload.name || 'Product',
+                    price: guestPayload.price || 0,
+                    quantity: guestPayload.quantity,
+                    increment: guestPayload.increment || 1,
+                    imageUrl: guestPayload.imageUrl || '',
+                    selected: true,
+                    specs: guestPayload.specs || [],
+                  };
+                  updated = [...currentItems, newItem];
+                }
+
+                saveGuestCart(updated);
+                patchState(store, { items: updated, loading: false, error: null });
+
+                messageService.add({
+                  severity: 'success',
+                  summary: existing ? 'Cart Updated' : 'Added to Cart',
+                  detail: existing
+                    ? 'The item quantity was updated in your cart.'
+                    : 'The item was added to your cart.',
+                  life: 3000,
+                });
+                return of(null);
+              }
+
+              if (!authService.hasShoppingAccess()) {
+                messageService.add({
+                  severity: 'warn',
+                  summary: 'Access Restrained',
+                  detail: 'Non-customer accounts cannot add items to the cart.',
+                  life: 3000,
+                });
+                return of(null);
+              }
+
               patchState(store, { loading: true });
               const existingItem = store
                 .items()
                 .find(item => item.variationId === payload.variationId);
 
-              return cartApi.addToCart(payload).pipe(
+              return cartApi
+                .addToCart({
+                  variationId: payload.variationId,
+                  quantity: payload.quantity,
+                })
+                .pipe(
                 mergeMap(() => cartApi.getCartItems()),
                 map(items => ({
                   existingItem,
@@ -201,6 +442,18 @@ export const CartStore = signalStore(
         ),
 
         increment: (id: number) => {
+          if (!authService.isLoggedIn()) {
+            const currentItems = getGuestCart();
+            const target = currentItems.find(i => i.id === id);
+            const step = target?.increment ?? 1;
+            const updated = currentItems.map(i =>
+              i.id === id ? { ...i, quantity: i.quantity + step } : i
+            );
+            saveGuestCart(updated);
+            patchState(store, { items: updated });
+            return;
+          }
+
           const currentItem = store.items().find(item => item.id === id);
           const step = currentItem?.increment ?? 1;
           patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
@@ -230,6 +483,24 @@ export const CartStore = signalStore(
         },
 
         decrement: (id: number) => {
+          if (!authService.isLoggedIn()) {
+            const currentItems = getGuestCart();
+            const target = currentItems.find(i => i.id === id);
+            const step = target?.increment ?? 1;
+            let updated: CartItem[];
+
+            if (target && target.quantity > step) {
+              updated = currentItems.map(i =>
+                i.id === id ? { ...i, quantity: i.quantity - step } : i
+              );
+            } else {
+              updated = currentItems.filter(i => i.id !== id);
+            }
+            saveGuestCart(updated);
+            patchState(store, { items: updated });
+            return;
+          }
+
           const currentItem = store.items().find(item => item.id === id);
           const step = currentItem?.increment ?? 1;
           patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
@@ -271,6 +542,21 @@ export const CartStore = signalStore(
 
         updateQuantity: (id: number, quantity: number) => {
           const itemName = store.items().find(item => item.id === id)?.name || 'The item';
+
+          if (!authService.isLoggedIn()) {
+            const currentItems = getGuestCart();
+            const updated = currentItems.map(i => (i.id === id ? { ...i, quantity } : i));
+            saveGuestCart(updated);
+            patchState(store, { items: updated });
+            messageService.add({
+              severity: 'success',
+              summary: 'Cart Updated',
+              detail: `${itemName} quantity is now ${quantity}.`,
+              life: 2500,
+            });
+            return;
+          }
+
           patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
           cartApi.updateQuantity(id, quantity).subscribe({
             next: () => {
@@ -302,7 +588,22 @@ export const CartStore = signalStore(
         },
 
         toggleCheck: (id: number) => {
-          const itemName = store.items().find(item => item.id === id)?.name || 'The item';
+
+          if (!authService.isLoggedIn()) {
+            const currentItems = getGuestCart();
+            let checked = false;
+            const updated = currentItems.map(i => {
+              if (i.id === id) {
+                checked = !i.selected;
+                return { ...i, selected: checked };
+              }
+              return i;
+            });
+            saveGuestCart(updated);
+            patchState(store, { items: updated });
+            return;
+          }
+
           patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
           cartApi.toggleCheck(id).subscribe({
             next: checked => {
@@ -313,14 +614,6 @@ export const CartStore = signalStore(
                 updatingItemIds: state.updatingItemIds.filter(itemId => itemId !== id),
                 error: null,
               }));
-              messageService.add({
-                severity: 'info',
-                summary: 'Selection Updated',
-                detail: checked
-                  ? `${itemName} was selected for checkout.`
-                  : `${itemName} was removed from checkout selection.`,
-                life: 2000,
-              });
             },
             error: err => {
               const detail = getErrorMessage(err, 'Unable to update the item selection.');
@@ -339,6 +632,21 @@ export const CartStore = signalStore(
 
         removeItem: (id: number) => {
           const itemName = store.items().find(item => item.id === id)?.name || 'The item';
+
+          if (!authService.isLoggedIn()) {
+            const currentItems = getGuestCart();
+            const updated = currentItems.filter(i => i.id !== id);
+            saveGuestCart(updated);
+            patchState(store, { items: updated });
+            messageService.add({
+              severity: 'success',
+              summary: 'Item Removed',
+              detail: `${itemName} was removed from your cart.`,
+              life: 2500,
+            });
+            return;
+          }
+
           patchState(store, state => ({ updatingItemIds: [...state.updatingItemIds, id] }));
           cartApi.removeItem(id).subscribe({
             next: () => {
@@ -371,8 +679,16 @@ export const CartStore = signalStore(
 
         toggleAll: () => {
           const targetStatus = !store.isAllSelected();
-          const itemsToToggle = store.items().filter(item => item.selected !== targetStatus);
 
+          if (!authService.isLoggedIn()) {
+            const currentItems = getGuestCart();
+            const updated = currentItems.map(i => ({ ...i, selected: targetStatus }));
+            saveGuestCart(updated);
+            patchState(store, { items: updated });
+            return;
+          }
+
+          const itemsToToggle = store.items().filter(item => item.selected !== targetStatus);
           if (itemsToToggle.length === 0) return;
 
           patchState(store, { isGlobalUpdating: true });
@@ -384,14 +700,6 @@ export const CartStore = signalStore(
                 isGlobalUpdating: false,
                 error: null,
               }));
-              messageService.add({
-                severity: 'info',
-                summary: 'Selection Updated',
-                detail: targetStatus
-                  ? 'All cart items were selected for checkout.'
-                  : 'All cart items were cleared from checkout selection.',
-                life: 2000,
-              });
             },
             error: err => {
               const detail = getErrorMessage(err, 'Unable to update your cart selection.');
@@ -406,6 +714,22 @@ export const CartStore = signalStore(
         },
 
         deleteSelected: () => {
+          if (!authService.isLoggedIn()) {
+            const currentItems = getGuestCart();
+            const selectedItems = currentItems.filter(i => i.selected);
+            if (selectedItems.length === 0) return;
+            const updated = currentItems.filter(i => !i.selected);
+            saveGuestCart(updated);
+            patchState(store, { items: updated });
+            messageService.add({
+              severity: 'success',
+              summary: 'Items Removed',
+              detail: `${selectedItems.length} item${selectedItems.length === 1 ? '' : 's'} removed from your cart.`,
+              life: 2500,
+            });
+            return;
+          }
+
           const selectedItems = store.items().filter(item => item.selected);
           if (selectedItems.length === 0) return;
 
@@ -441,11 +765,12 @@ export const CartStore = signalStore(
   ),
   withHooks({
     onInit(store, authService = inject(AuthService)) {
+      store.loadItems();
       authService.authEvents.subscribe(event => {
         if (
           event.type === AuthEventType.LOGIN ||
           event.type === AuthEventType.REGISTER ||
-          (event.type === AuthEventType.CHECK_AUTH && authService.isLoggedIn())
+          event.type === AuthEventType.CHECK_AUTH
         ) {
           store.loadItems();
         }

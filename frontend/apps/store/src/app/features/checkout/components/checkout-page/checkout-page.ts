@@ -607,7 +607,7 @@ export class CheckoutPage implements OnInit {
         return {
           id: i.id,
           productId: i.productId,
-          categoryId: i.categoryId,
+          categoryId: i.categoryId ?? 0,
           variationId: i.variationId,
           name: i.name,
           image: i.image || '',

@@ -96,19 +96,9 @@ export class ProductPage implements OnInit {
   }
 
   addToCart() {
-    if (!this.authService.isLoggedIn()) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Authentication Required',
-        detail: 'You must be registered and logged in to add an item to the cart.',
-        life: 4000,
-      });
-      this.router.navigate(['/auth/login']);
-      return;
-    }
-
+    const product = this.store.product();
     const variation = this.store.currentVariation();
-    if (!variation) {
+    if (!product || !variation) {
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
@@ -119,22 +109,26 @@ export class ProductPage implements OnInit {
     }
 
     const quantity = this.store.quantity();
+    const specs =
+      variation.attributeValues?.map(av => ({
+        label: av.attribute?.name || 'Attribute',
+        value: av.value,
+      })) ?? [];
 
-    this.cartStore.addItem({ variationId: variation.id, quantity });
+    this.cartStore.addItem({
+      productId: product.id,
+      categoryId: product.categoryId,
+      variationId: variation.id,
+      quantity,
+      name: product.name,
+      price: variation.price ?? product.price ?? 0,
+      increment: product.increment ?? 1,
+      imageUrl: getImageUrl(variation.image?.url || product.images?.[0]),
+      specs,
+    });
   }
 
   buyNow() {
-    if (!this.authService.isLoggedIn()) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Authentication Required',
-        detail: 'You must be registered and logged in to checkout an item.',
-        life: 4000,
-      });
-      this.router.navigate(['/auth/login']);
-      return;
-    }
-
     const product = this.store.product();
     const variation = this.store.currentVariation();
     if (!product || !variation) {
@@ -158,34 +152,25 @@ export class ProductPage implements OnInit {
     }
 
     const quantity = this.store.quantity();
+    const specs =
+      variation.attributeValues?.map(av => ({
+        label: av.attribute?.name || 'Attribute',
+        value: av.value,
+      })) ?? [];
 
-    this.confirmationService.confirm({
-      header: 'Proceed to Checkout',
-      message: `Continue to checkout with ${quantity} ${quantity === 1 ? 'item' : 'items'} of ${product.name}?`,
-      icon: 'pi pi-shopping-bag',
-      acceptLabel: 'Proceed',
-      rejectLabel: 'Cancel',
-      rejectButtonProps: { label: 'Cancel', severity: 'secondary', text: true },
-      accept: () => {
-        void this.router.navigate(['/checkout'], {
-          state: {
-            directCheckoutItem: {
-              productId: product.id,
-              variationId: variation.id,
-              name: product.name,
-              image: product.images?.[0] || '',
-              price: variation.price ?? 0,
-              qty: quantity,
-              specs:
-                variation.attributeValues?.map(av => ({
-                  label: av.attribute?.name || 'Attribute',
-                  val: av.value,
-                })) ?? [],
-            },
-          },
-        });
-      },
+    this.cartStore.buyNowItem({
+      productId: product.id,
+      categoryId: product.categoryId,
+      variationId: variation.id,
+      quantity,
+      name: product.name,
+      price: variation.price ?? product.price ?? 0,
+      increment: product.increment ?? 1,
+      imageUrl: getImageUrl(variation.image?.url || product.images?.[0]),
+      specs,
     });
+
+    void this.router.navigate(['/cart']);
   }
 
   navigateToPreviousPage() {

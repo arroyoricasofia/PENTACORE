@@ -20,6 +20,7 @@ export interface EdgebandingOption {
 export interface ProductDetailResponse {
   id: number;
   name: string;
+  categoryId?: number | null;
   type?: ProductType;
   measurement?: Measurement | null;
   images: string[];
@@ -95,6 +96,7 @@ export class ProductsApi {
         return {
           id: p.id,
           name: p.name,
+          categoryId: p.categoryId,
           type: p.type,
           measurement: p.measurement,
           images,

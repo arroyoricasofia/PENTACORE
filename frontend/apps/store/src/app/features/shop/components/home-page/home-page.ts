@@ -15,7 +15,6 @@ import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import {
   ChooseOptionsModal,
-  DirectCheckoutItem,
 } from '../choose-options-modal/choose-options-modal';
 import { ShopFooter } from '../shop-page/shop-footer';
 import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
@@ -144,17 +143,12 @@ export class HomePage implements OnInit {
     });
   }
 
-  proceedToCheckout(item: DirectCheckoutItem) {
+  proceedToCheckout() {
     this.isModalVisible.set(false);
     this.selectedProduct.set(null);
 
-    // Let PrimeNG fully tear down the modal mask before changing routes.
     setTimeout(() => {
-      void this.router.navigate(['/checkout'], {
-        state: {
-          directCheckoutItem: item,
-        },
-      });
+      void this.router.navigate(['/cart']);
     });
   }
 }

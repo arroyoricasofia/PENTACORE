@@ -42,7 +42,7 @@ export class AuthLayout {
     if (isLoggedIn) {
       const hasShopping = this.auth.hasShoppingAccess();
       const items: MenuItem[] = [
-        { label: 'STORE', routerLink: '/', routerLinkActiveOptions: { exact: true } },
+        { label: 'STORE', routerLink: '/shop', routerLinkActiveOptions: { exact: true } },
         // { label: 'FEEDBACK', routerLink: '/feedback' },
         { label: 'ABOUT US', routerLink: '/about' },
         { label: 'CONTACT US', command: event => this.showContactDialog(event) },
@@ -55,7 +55,7 @@ export class AuthLayout {
       return items;
     } else {
       return [
-        { label: 'STORE', routerLink: '/', routerLinkActiveOptions: { exact: true } },
+        { label: 'STORE', routerLink: '/shop', routerLinkActiveOptions: { exact: true } },
         { label: 'ABOUT US', routerLink: '/about' },
         { label: 'CONTACT US', command: event => this.showContactDialog(event) },
         { label: 'LOG IN', routerLink: '/auth/login' },

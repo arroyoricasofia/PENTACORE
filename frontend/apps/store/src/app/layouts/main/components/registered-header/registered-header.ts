@@ -42,9 +42,9 @@ export class RegisteredHeader {
     const query = (event.target as HTMLInputElement).value;
     this.store.setQuery(query);
 
-    // If query is not empty and not on home page, navigate to home
-    if (query.trim() && this.router.url !== '/' && this.router.url !== '/shop') {
-      this.router.navigate(['/']);
+    // If query is not empty and not on shop page, navigate to /shop
+    if (query.trim() && !this.router.url.startsWith('/shop')) {
+      this.router.navigate(['/shop']);
     }
   }
 

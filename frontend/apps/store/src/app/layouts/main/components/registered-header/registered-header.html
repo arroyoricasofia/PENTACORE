@@ -17,8 +17,8 @@
         <p-inputicon class="pi pi-search" />
       </p-iconfield>
     </div>
-    @if (authService.hasShoppingAccess()) {
     <div class="icon-group">
+    @if (authService.hasShoppingAccess()) {
       <a routerLink="/cart" class="cart-icon" aria-label="Cart">
         <i class="pi pi-shopping-cart"></i>
         @if (cartStore.totalCount() > 0) {
@@ -29,6 +29,8 @@
           />
         }
       </a>
+      }
+    @if (authService.hasShoppingAccess() && authService.isLoggedIn()) {
       <a
         #bellIcon
         class="notification-bell cursor-pointer"
@@ -49,8 +51,8 @@
           />
         }
       </a>
-    </div>
     }
+    </div>
   </div>
 </nav>
 

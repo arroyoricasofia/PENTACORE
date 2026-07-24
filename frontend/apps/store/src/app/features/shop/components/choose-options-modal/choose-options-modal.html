@@ -64,13 +64,13 @@
                 <span class="group-label">{{ attrName }}</span>
                 <div class="chip-row">
                   @for (val of getAttributeValues(attrName); track val) {
-                    <button
-                      class="chip"
-                      [class.selected]="isSelectedAttribute(attrName, val)"
+                    <p-button
+                      [label]="val"
+                      [outlined]="!isSelectedAttribute(attrName, val)"
+                      [severity]="isSelectedAttribute(attrName, val) ? 'secondary' : 'primary'"
                       (click)="selectByAttribute(attrName, val)"
-                    >
-                      {{ val }}
-                    </button>
+                      size="small"
+                    />
                   }
                 </div>
               </div>

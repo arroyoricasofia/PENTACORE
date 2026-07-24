@@ -351,7 +351,7 @@
       <app-choose-options-modal
         [visible]="isModalVisible()"
         (visibleChange)="isModalVisible.set($event)"
-        (proceedToCheckout)="proceedToCheckout($event)"
+        (proceedToCheckout)="proceedToCheckout()"
         [product]="selectedProduct()"
         [mode]="modalMode()"
       />

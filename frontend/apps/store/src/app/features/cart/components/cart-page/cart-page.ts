@@ -8,6 +8,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CartItem, CartStore } from '@cart-store';
+import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-cart-page',
@@ -23,6 +24,7 @@ export class CartPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   protected readonly store = inject(CartStore);
+  protected readonly authService = inject(AuthService);
 
   ngOnInit(): void {
     this.titleService.setTitle('Cart');
@@ -82,6 +84,17 @@ export class CartPage implements OnInit {
         summary: 'No Items Selected',
         detail: 'Select at least one cart item before proceeding to checkout.',
       });
+      return;
+    }
+
+    if (!this.authService.isLoggedIn()) {
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Login Required for Checkout',
+        detail: 'Please log in or sign up to complete your purchase.',
+        life: 4000,
+      });
+      void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: '/checkout' } });
       return;
     }
 

@@ -161,31 +161,7 @@
   .chip-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-}
-
-.chip {
-  padding: 0.3rem 0.9rem;
-  border-radius: 6px;
-  border: 1.5px solid var(--p-grey-300);
-  background: var(--p-white-50);
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  line-height: 1.4;
-
-  &:hover {
-    border-color: var(--brand-primary-color, var(--p-primary-600));
-    color: var(--brand-primary-color, var(--p-primary-600));
-  }
-
-  &.selected {
-    background-color: var(--brand-primary-color, var(--p-primary-700));
-    border-color: var(--brand-primary-color, var(--p-primary-700));
-    color: var(--p-white-50);
-    font-weight: 600;
+    gap: 0.5rem;
   }
 }
 
@@ -310,11 +286,6 @@
   .variation-group {
     .group-label {
       font-size: 0.85rem;
-    }
-
-    .chip {
-      padding: 0.25rem 0.75rem;
-      font-size: 0.75rem;
     }
   }
 

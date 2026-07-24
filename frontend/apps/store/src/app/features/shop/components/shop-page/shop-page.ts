@@ -1,16 +1,150 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { Title } from '@angular/platform-browser';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Meta, Title } from '@angular/platform-browser';
+import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { PaginatorModule } from 'primeng/paginator';
+import { Router } from '@angular/router';
+import { ProductsStore } from '../../store/products.store';
+import { ShopCategoryApi } from '../../services/shop-category-api';
+import { ShopApi } from '../../services/shop-api';
+import { Category, SubCategory, Product, ProductType } from '@pentacore/models';
+import { SkeletonModule } from 'primeng/skeleton';
+import { MessageService } from 'primeng/api';
+import { MessageModule } from 'primeng/message';
+import {
+  ChooseOptionsModal,
+} from '../choose-options-modal/choose-options-modal';
+import { ShopFooter } from './shop-footer';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
+import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-shop-page',
-  imports: [],
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    InputNumberModule,
+    PaginatorModule,
+    SkeletonModule,
+    MessageModule,
+    ChooseOptionsModal,
+    ShopFooter,
+    FormatMeasurementPipe,
+  ],
   templateUrl: './shop-page.html',
   styleUrl: './shop-page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShopPage implements OnInit {
   private titleService = inject(Title);
+  private metaService: Meta = inject(Meta);
+  readonly store = inject(ProductsStore);
+  readonly categoryApi = inject(ShopCategoryApi);
+  private shopApi = inject(ShopApi);
+  protected brandThemeService = inject(BrandThemeService);
+  skeletonItems = Array(5).fill(0);
+  readonly ProductType = ProductType;
+  readonly getImageUrl = getImageUrl;
+  private messageService = inject(MessageService);
+  protected authService = inject(AuthService);
+
+  isCategoryDropdownOpen = false;
+  isModalVisible = signal(false);
+  selectedProduct = signal<Product | null>(null);
+  modalMode = signal<'add-to-cart' | 'buy-now'>('add-to-cart');
+  categories = signal<Category[]>([]);
+  private router = inject(Router);
 
   ngOnInit() {
-    this.titleService.setTitle('Shop');
+    this.titleService.setTitle('Shop Products | Pentacore');
+    this.loadCategories();
+
+    this.metaService.updateTag({
+      name: 'description',
+      content: 'Browse our complete catalog of premium quality materials and industrial supplies.',
+    });
+
+    this.metaService.updateTag({ property: 'og:title', content: 'Shop Products | Pentacore' });
+    this.metaService.updateTag({
+      property: 'og:description',
+      content: 'Browse our complete catalog of premium quality materials and industrial supplies.',
+    });
+  }
+
+  loadCategories() {
+    this.categoryApi.getCategories().subscribe({
+      next: categories => {
+        this.categories.set(categories);
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Categories Unavailable',
+          detail: 'Unable to load product categories right now. Please try again.',
+        });
+      },
+    });
+  }
+
+  toggleCategoryDropdown() {
+    this.isCategoryDropdownOpen = !this.isCategoryDropdownOpen;
+  }
+
+  onCategorySelect(category: Category) {
+    this.store.setCategory(category.slug);
+    if (!category.subCategories || category.subCategories.length === 0) {
+      this.isCategoryDropdownOpen = false;
+    }
+  }
+
+  onSubCategorySelect(subCategory: SubCategory) {
+    this.store.setSubCategory(subCategory.slug);
+    this.isCategoryDropdownOpen = false;
+  }
+
+  onPageChange(event: { page?: number }) {
+    if (event.page !== undefined) {
+      this.store.setPage(event.page + 1);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  }
+
+  viewProduct(product: Product) {
+    this.router.navigate(['/product', product.slug]);
+  }
+
+  openVariantModal(product: Product, mode: 'add-to-cart' | 'buy-now') {
+    this.modalMode.set(mode);
+
+    this.shopApi.getProduct(product.slug).subscribe({
+      next: fullProduct => {
+        this.selectedProduct.set(fullProduct);
+        this.isModalVisible.set(true);
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Product Unavailable',
+          detail: 'Unable to load the selected product details right now.',
+        });
+      },
+    });
+  }
+
+  proceedToCheckout() {
+    this.isModalVisible.set(false);
+    this.selectedProduct.set(null);
+
+    setTimeout(() => {
+      void this.router.navigate(['/cart']);
+    });
   }
 }
