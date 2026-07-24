@@ -31,6 +31,7 @@ export interface User {
     isActive: boolean
     isTwoFactorEnabled: boolean
     lastLoginAt: string | null
+    lastLoginIp?: string | null
     createdAt: string | null
     updatedAt: string | null
     roles: Role[] | null

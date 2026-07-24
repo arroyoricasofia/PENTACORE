@@ -19,6 +19,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { AuthService } from '#services/auth_service'
 import UserRole from '#models/user_role'
+import UserLogin from '#models/user_login'
 import { NotificationsService } from '#services/notifications_service'
 import { generateTemporaryPassword } from '#helpers/generate_temporary_password'
 
@@ -76,28 +77,52 @@ export class EmployeesService {
     const paginatedEmployees = await employees.paginate(request.page, 20)
     logger.info('successfully retrieved employees index')
 
-    // Simplify: serialize the paginator directly.
-    // Lucid's paginator.serialize() returns { meta: {...}, data: [...] }
-    return paginatedEmployees.serialize({
-      fields: [
-        'id',
-        'firstName',
-        'lastName',
-        'email',
-        'isActive',
-        'createdAt',
-        'lastLoginAt',
-        'warehouseScope',
-      ],
-      relations: {
-        roles: {
-          fields: ['roleName'],
+    const employeeIds = paginatedEmployees.all().map((e) => e.id)
+    const latestLogins =
+      employeeIds.length > 0
+        ? await db
+            .from('user_logins')
+            .whereIn('user_id', employeeIds)
+            .where('status', 'success')
+            .distinctOn('user_id')
+            .orderBy('user_id')
+            .orderBy('created_at', 'desc')
+            .select('user_id', 'ip_address')
+        : []
+
+    const loginIpMap = new Map(latestLogins.map((l) => [l.user_id, l.ip_address]))
+
+    const serializedData = paginatedEmployees.all().map((employee) => {
+      const s = employee.serialize({
+        fields: [
+          'id',
+          'firstName',
+          'lastName',
+          'email',
+          'isActive',
+          'createdAt',
+          'lastLoginAt',
+          'warehouseScope',
+        ],
+        relations: {
+          roles: {
+            fields: ['roleName'],
+          },
+          warehouses: {
+            fields: ['id'],
+          },
         },
-        warehouses: {
-          fields: ['id'],
-        },
-      },
+      })
+      return {
+        ...s,
+        lastLoginIp: loginIpMap.get(employee.id) ?? null,
+      }
     })
+
+    return {
+      meta: paginatedEmployees.getMeta(),
+      data: serializedData,
+    }
   }
 
   async indexNames(scope?: string) {
@@ -355,7 +380,17 @@ export class EmployeesService {
       throw new Exception('User does not exist', { status: 400 })
     }
 
-    return employee
+    const lastLogin = await UserLogin.query()
+      .where('userId', userId)
+      .where('status', 'success')
+      .orderBy('createdAt', 'desc')
+      .first()
+
+    const serialized = employee.serialize()
+    return {
+      ...serialized,
+      lastLoginIp: lastLogin?.ipAddress ?? null,
+    }
   }
 
   async listTemporaryRoles(

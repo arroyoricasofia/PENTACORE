@@ -167,6 +167,10 @@
               <dt>Last login</dt>
               <dd>{{ (account.lastLoginAt | date: 'medium') || 'Never' }}</dd>
             </div>
+            <div>
+              <dt>Last login IP</dt>
+              <dd>{{ account.lastLoginIp || 'Not available' }}</dd>
+            </div>
           </dl>
           <p class="status-help">
             {{
