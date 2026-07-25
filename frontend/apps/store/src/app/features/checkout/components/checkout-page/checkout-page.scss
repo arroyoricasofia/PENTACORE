@@ -73,9 +73,29 @@
   }
 
   .nested-box {
-    border: 1px solid var(--p-grey-100);
-    border-radius: 8px;
+    border: 1px solid var(--p-grey-200);
+    border-radius: 10px;
     background: var(--p-white-50);
+    transition: all 0.2s ease;
+
+    &.delivery-method-box {
+      border: 1.5px solid var(--p-primary-200, #bfdbfe);
+      background: var(--p-primary-50, #f8fafc);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.05);
+
+      .box-header {
+        background: var(--p-white-50, #ffffff);
+        border-bottom: 1px solid var(--p-primary-100, #e2e8f0);
+        padding: 0.85rem 1.15rem;
+        border-top-left-radius: 9px;
+        border-top-right-radius: 9px;
+      }
+
+      .box-content {
+        padding: 1.15rem;
+      }
+    }
+
     .box-header {
       display: flex;
       justify-content: space-between;
@@ -84,8 +104,9 @@
       border-bottom: 1px solid var(--p-grey-200);
     }
     .box-label {
-      font-size: 18px;
-      font-weight: 600;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--p-grey-800);
     }
     .box-content {
       padding: 1rem;
@@ -216,31 +237,59 @@
 .status-pill {
   @include badge-rounded(green-50, green-700);
   border-color: var(--p-green-200);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1;
+  height: fit-content;
+  margin-left: 4px;
+
   &.partial,
   &.backorder {
     @include badge-rounded(yellow-50, yellow-800);
-    border-color: var(--p-yellow-200);
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #f59e0b;
   }
   &.restricted {
     @include badge-rounded(orange-50, orange-800);
-    border-color: var(--p-orange-200);
+    background: #ffedd5;
+    color: #9a3412;
+    border-color: #f97316;
   }
   &.ready {
     @include badge-rounded(green-50, green-700);
-    border-color: var(--p-green-200);
+    background: #dcfce7;
+    color: #166534;
+    border-color: #22c55e;
   }
 }
 
 .alert-box {
-  background: var(--p-red-50);
-  color: var(--p-red-400);
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-  border: 1px solid var(--p-red-200);
+  background: #fef2f2;
+  color: #991b1b;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.45;
+  border: 1px solid #fca5a5;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+
+  .alert-icon {
+    color: #dc2626;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  span {
+    flex: 1;
+  }
 }
 
 // --- Summary Section ---

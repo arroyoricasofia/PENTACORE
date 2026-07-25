@@ -65,6 +65,7 @@ export const RefundsStore = signalStore(
     setPage: (page: number) => patchState(store, { page }),
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
     clearError: () => patchState(store, { error: null }),
+    clearLastAction: () => patchState(store, { lastAction: null }),
 
     loadAll: rxMethod<{
       page: number;
@@ -75,7 +76,7 @@ export const RefundsStore = signalStore(
       pipe(
         debounceTime(300),
         distinctUntilChanged((prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)),
-        tap(() => patchState(store, { loading: true, error: null })),
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
         switchMap(params =>
           api.getAll(params).pipe(
             tapResponse({
@@ -98,28 +99,34 @@ export const RefundsStore = signalStore(
       )
     ),
 
-    refresh() {
-      patchState(store, { loading: true, error: null });
-      api.getAll(store.apiParams()).subscribe({
-        next: response => {
-          patchState(store, {
-            refunds: response.refunds,
-            meta: response.meta,
-            loading: false,
-          });
-        },
-        error: err => {
-          patchState(store, {
-            loading: false,
-            error: err.message || 'Failed to refresh refund requests',
-          });
-        },
-      });
-    },
+    refresh: rxMethod<void>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
+        switchMap(() =>
+          api.getAll(store.apiParams()).pipe(
+            tapResponse({
+              next: response => {
+                patchState(store, {
+                  refunds: response.refunds,
+                  meta: response.meta,
+                  loading: false,
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to refresh refund requests',
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
 
     loadById: rxMethod<number>(
       pipe(
-        tap(() => patchState(store, { loading: true, error: null })),
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
         switchMap(id =>
           api.get(id).pipe(
             tapResponse({

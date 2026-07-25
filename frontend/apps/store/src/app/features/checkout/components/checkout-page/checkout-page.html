@@ -246,19 +246,22 @@
               </div>
 
               <div class="nested-sections">
-                <div class="nested-box mb-3">
+                <div class="nested-box delivery-method-box mb-3">
                   <div class="box-header">
-                    <span class="box-label">Delivery Method</span>
+                    <span class="box-label flex align-items-center gap-2">
+                      <i class="pi pi-truck text-primary font-bold text-xl"></i>
+                      Delivery Method
+                    </span>
                     <p-button
                       [outlined]="true"
-                      severity="secondary"
+                      severity="primary"
                       (click)="onChangeFulfillment()"
                       label="Change"
                     />
                   </div>
                   <div class="box-content">
-                    <div class="box-detail flex align-items-center gap-2">
-                      {{ fulfillment().method }}
+                    <div class="box-detail flex align-items-center gap-2 font-semibold">
+                      <span>{{ fulfillment().method }}</span>
                       @if (
                         checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
                         checkoutStore.selectedWarehouse()
@@ -272,8 +275,8 @@
                       checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
                       checkoutStore.selectedWarehouse()
                     ) {
-                      <div class="box-detail font-bold mt-2">
-                        <i class="pi pi-building mr-1"></i>
+                      <div class="box-detail font-bold mt-2 flex align-items-center">
+                        <i class="pi pi-building text-primary mr-1_5"></i>
                         {{ checkoutStore.selectedWarehouse()?.name }}
                       </div>
                       <div class="box-subtext">
@@ -341,7 +344,8 @@
 
                   @if (item.warning) {
                     <div class="alert-box">
-                      <i class="pi pi-info-circle"></i> {{ item.warning }}
+                      <i class="pi pi-exclamation-triangle alert-icon"></i>
+                      <span>{{ item.warning }}</span>
                     </div>
                   }
                 </div>

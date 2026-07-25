@@ -603,7 +603,7 @@ export class CheckoutPage implements OnInit {
           const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
 
           if (availableGood < i.qty) {
-            warning = `Only ${availableGood} available in ${warehouse.name}. Please reduce quantity or select a different warehouse.`;
+            warning = `Only ${availableGood} available in ${warehouse.name}. reduce quantity,  or select a different warehouse, or wait for restock.`;
           }
         }
 

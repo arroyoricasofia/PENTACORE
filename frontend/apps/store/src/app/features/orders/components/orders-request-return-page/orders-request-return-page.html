@@ -49,38 +49,74 @@
   @if (!loading && order) {
     <div class="layout-grid">
       <main class="form-card">
+        <div class="policy-notice-banner">
+          <i class="pi pi-exclamation-triangle notice-icon"></i>
+          <div class="notice-text">
+            <strong>Single-Opportunity Policy:</strong> Orders are eligible for only 1 refund request. Please select all items and quantities you wish to return before submitting.
+          </div>
+        </div>
+
         <section class="field">
-          <p class="field-label">
-            {{
-              currentType === 'Item Change'
-                ? 'Products to be Changed'
-                : isPreReceipt
-                  ? 'Products to be Cancelled & Refunded'
-                  : 'Products to be Refunded'
-            }}
-          </p>
+          <div class="field-header-row">
+            <p class="field-label mb-0">
+              {{
+                currentType === 'Item Change'
+                  ? 'Products to be Changed'
+                  : isPreReceipt
+                    ? 'Products to be Cancelled & Refunded'
+                    : 'Products to be Refunded'
+              }}
+            </p>
+            <label class="select-all-label">
+              <input
+                type="checkbox"
+                [checked]="isAllSelected"
+                (change)="toggleSelectAll($any($event.target).checked)"
+              />
+              <span>Select All Items</span>
+            </label>
+          </div>
           <div class="product-list-container">
-            @for (item of order.items; track item.id) {
-              <div class="product-box">
+            @for (item of itemSelections; track item.orderItemId) {
+              <div class="product-box" [class.item-deselected]="!item.selected">
+                <div class="item-checkbox-wrapper">
+                  <input
+                    type="checkbox"
+                    [checked]="item.selected"
+                    (change)="toggleItemSelection(item.orderItemId)"
+                  />
+                </div>
                 <img
-                  [src]="
-                    getImageUrl(
-                      item.variation?.image?.url ||
-                        item.variation?.product?.thumbnail?.url ||
-                        item.variation?.product?.images?.[0]?.url
-                    ) || 'https://placehold.co/80x80?text=IMG'
-                  "
+                  [src]="item.imageUrl"
                   alt="product"
                   (error)="$any($event.target).src = 'https://placehold.co/80x80?text=IMG'"
                 />
                 <div class="details">
-                  <p class="p-name">{{ item.variation?.product?.name }}</p>
-                  <p class="p-meta">{{ item.variation?.name }}</p>
-                  <div class="qty-info">
-                    <span>Quantity: {{ item.quantity }}</span>
-                  </div>
+                  <p class="p-name">{{ item.name }}</p>
+                  <p class="p-meta">{{ item.variationName }}</p>
                   <div class="price-info">Php {{ item.unitPrice | number: '1.2-2' }}</div>
                 </div>
+                @if (item.selected) {
+                  <div class="qty-control-box">
+                    <span class="qty-control-label">Qty:</span>
+                    <div class="qty-stepper">
+                      <button
+                        type="button"
+                        class="stepper-btn"
+                        [disabled]="item.quantity <= 1"
+                        (click)="decrementQuantity(item.orderItemId)"
+                      >-</button>
+                      <span class="stepper-val">{{ item.quantity }}</span>
+                      <button
+                        type="button"
+                        class="stepper-btn"
+                        [disabled]="item.quantity >= item.maxQuantity"
+                        (click)="incrementQuantity(item.orderItemId)"
+                      >+</button>
+                    </div>
+                    <span class="max-qty-badge">/ {{ item.maxQuantity }}</span>
+                  </div>
+                }
               </div>
             }
           </div>
@@ -227,13 +263,18 @@
       </main>
 
       <aside class="summary-card">
-        <h3>Summary</h3>
+        <h3>Refund Summary</h3>
         <div class="summary-items">
-          @for (item of order.items; track item.id) {
-            <div class="summary-item">
-              <span class="sum-name">{{ item.variation?.product?.name }}</span>
-              <span class="sum-count">x {{ item.quantity }}</span>
-            </div>
+          @for (item of itemSelections; track item.orderItemId) {
+            @if (item.selected) {
+              <div class="summary-item">
+                <span class="sum-name">{{ item.name }}</span>
+                <span class="sum-count">x {{ item.quantity }}</span>
+              </div>
+            }
+          }
+          @if (selectedItemsCount === 0) {
+            <p class="no-selection-msg">No items selected for refund</p>
           }
         </div>
 
@@ -241,11 +282,11 @@
 
         <div>
           <div class="total-row">
-            <span>Total Refund:</span>
-            <span class="price">Php {{ refundAmount | number: '1.2-2' }}</span>
+            <span>Estimated Refund:</span>
+            <span class="price">Php {{ estimatedRefundTotal | number: '1.2-2' }}</span>
           </div>
           <div class="alert-box">
-            Refund will be processed to your original payment method within 5-7 business days.
+            Refund will be processed via {{ returnForm.get('refundMethod')?.value === 'wallet' ? 'Pentacore E-Wallet' : 'Original Payment Method' }} upon approval.
           </div>
         </div>
 

@@ -101,6 +101,8 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       const action = this.store.lastAction();
+      if (!action) return;
+
       if (action === 'approve') {
         this.messageService.add({
           severity: 'success',
@@ -129,6 +131,7 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
           });
         }
       }
+      this.store.clearLastAction();
     });
 
     effect(() => {
@@ -140,6 +143,7 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
           detail: err,
           life: 6000,
         });
+        this.store.clearError();
       }
     });
 

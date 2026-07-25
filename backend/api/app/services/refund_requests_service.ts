@@ -124,6 +124,7 @@ export class RefundRequestsService {
             id: Number(item.id),
             refundRequestId: Number(item.refundRequestId),
             orderItemId: Number(item.orderItemId),
+            quantity: item.quantity,
             refundAmount: item.refundAmount,
             condition: item.condition,
             isRestocked: item.isRestocked,
@@ -381,6 +382,17 @@ export class RefundRequestsService {
       .preload('statusHistory')
       .preload('items')
       .firstOrFail()
+
+    // Single-Opportunity Policy: Prevent multiple refund requests for the same order
+    const existingRefundRequest = await RefundRequest.query({ client: trx })
+      .where('orderId', request.orderId)
+      .first()
+
+    if (existingRefundRequest) {
+      throw new Error(
+        `A refund request (#${existingRefundRequest.id}) has already been submitted for Order ${request.orderId}. Refunds are limited to a single request per order.`
+      )
+    }
 
     const isPreReceipt =
       order.status !== CustomerOrderStatus.DELIVERED &&

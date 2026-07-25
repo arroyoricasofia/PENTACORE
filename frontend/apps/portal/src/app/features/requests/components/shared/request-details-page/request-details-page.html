@@ -83,7 +83,14 @@
                     <p class="sku">SKU: {{ item.orderItem?.variation?.sku || 'N/A' }}</p>
                   </div>
                   <div class="item-meta">
-                    <p class="quantity">Qty: {{ item.quantity }}</p>
+                    <p class="quantity">
+                      Qty: {{ item.quantity || 1 }}
+                      @if (item.orderItem; as oi) {
+                        @if (oi.quantity && oi.quantity !== item.quantity) {
+                          <span class="orig-qty-hint">(of {{ oi.quantity }} ordered)</span>
+                        }
+                      }
+                    </p>
                     <p class="amount">₱ {{ item.refundAmount | number: '1.2-2' }}</p>
                     @if (item.condition) {
                       <span class="condition-badge" [ngClass]="getConditionClass(item.condition)">
