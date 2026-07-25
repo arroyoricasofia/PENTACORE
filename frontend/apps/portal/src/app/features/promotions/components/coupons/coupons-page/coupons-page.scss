@@ -78,11 +78,20 @@ $md: 768px;
     }
   }
 
-  &.disabled {
+  &.disabled,
+  &.inactive {
     background-color: var(--p-grey-50);
     color: var(--p-grey-600);
     .status-dot {
       background-color: var(--p-grey-400);
+    }
+  }
+
+  &.expired {
+    background-color: #fef2f2;
+    color: #991b1b;
+    .status-dot {
+      background-color: #ef4444;
     }
   }
 }

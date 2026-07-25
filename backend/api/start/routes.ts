@@ -480,6 +480,8 @@ router
     ])
 
     // Coupons
+    router.get('coupons/:id/active-users', [controllers.Coupons, 'activeUsers'])
+    router.get('coupons/:id/usage-history', [controllers.Coupons, 'usageHistory'])
     router.resource('coupons', controllers.Coupons).apiOnly().except(['update'])
     router.post('coupons/:id/give', [controllers.Coupons, 'give'])
     router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])

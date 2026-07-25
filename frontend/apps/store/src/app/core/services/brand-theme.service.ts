@@ -234,6 +234,18 @@ export class BrandThemeService {
       root.style.setProperty('--p-button-primary-color', '#ffffff');
       root.style.setProperty('--p-button-primary-hover-color', '#ffffff');
       root.style.setProperty('--p-button-primary-active-color', '#ffffff');
+
+      // Set PrimeNG Checkbox theme variables
+      root.style.setProperty('--p-checkbox-checked-background', shades[500]);
+      root.style.setProperty('--p-checkbox-checked-hover-background', shades[600]);
+      root.style.setProperty('--p-checkbox-checked-border-color', shades[500]);
+      root.style.setProperty('--p-checkbox-checked-hover-border-color', shades[600]);
+
+      // Set PrimeNG RadioButton theme variables
+      root.style.setProperty('--p-radiobutton-checked-background', shades[500]);
+      root.style.setProperty('--p-radiobutton-checked-hover-background', shades[600]);
+      root.style.setProperty('--p-radiobutton-checked-border-color', shades[500]);
+      root.style.setProperty('--p-radiobutton-checked-hover-border-color', shades[600]);
     }
   }
 

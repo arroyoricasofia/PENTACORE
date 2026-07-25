@@ -475,7 +475,7 @@
 
       <div class="form-section">
         <div class="headerContainer">
-          <h2 class="header required">Limits</h2>
+          <h2 class="header">Limits</h2>
         </div>
         <div class="checkbox-row">
           <p-checkbox
@@ -493,9 +493,6 @@
           />
           <label for="totalRedemptions" class="check-label">Total number of claims</label>
         </div>
-        @if (formSubmitted && form.hasError('limitsRequired')) {
-          <span class="error-msg" role="alert">Please select at least one claim limit option.</span>
-        }
         @if (form.get('totalRedemptions')?.value) {
           <div class="form-field" style="margin-top: 0.75rem; margin-left: 2rem">
             <label class="field-label required" for="totalRedemptionsLimit">Limit Count</label>
@@ -520,7 +517,7 @@
         </div>
         <div class="checkbox-row">
           <p-checkbox formControlName="enableImmediately" [binary]="true" inputId="enableNow" />
-          <label for="enableNow" class="check-label">Enable this coupon immediately</label>
+          <label for="enableNow" class="check-label">Active</label>
         </div>
         <div class="checkbox-row" style="margin-top: 0.75rem">
           <p-checkbox formControlName="isPrivate" [binary]="true" inputId="isPrivate" />

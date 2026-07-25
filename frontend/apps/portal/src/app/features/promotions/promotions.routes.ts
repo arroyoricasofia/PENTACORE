@@ -53,8 +53,8 @@ export const PROMOTIONS_ROUTES: Routes = [
   {
     path: 'coupons/:coupon-id/edit',
     loadComponent: () =>
-      import('./components/coupons/create-coupons-page/create-coupons-page').then(
-        m => m.CreateCouponsPage
+      import('./components/coupons/edit-coupon-page/edit-coupon-page').then(
+        m => m.EditCouponPage
       ),
   },
   {

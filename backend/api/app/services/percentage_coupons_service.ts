@@ -39,6 +39,7 @@ export class PercentageCouponsService {
 
     await db.transaction(async (trx) => {
       const baseUpdates: Partial<ModelAttributes<Coupon>> = {}
+      if (request.status !== undefined) baseUpdates.status = request.status
       if (request.validityStart !== undefined)
         baseUpdates.validityStart = DateTime.fromJSDate(request.validityStart)
       if (request.validityEnd !== undefined)

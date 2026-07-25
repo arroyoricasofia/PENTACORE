@@ -242,6 +242,19 @@ $xl: 1280px;
   .p-badge.badge-rounded-sm {
     border-radius: 0.5rem !important;
   }
+
+  // PrimeNG Form Controls Checked Hover State Alignment
+  .p-checkbox-checked:hover .p-checkbox-box,
+  .p-checkbox[data-p-checked='true']:hover .p-checkbox-box {
+    background-color: var(--p-checkbox-checked-hover-background, var(--p-primary-hover-background)) !important;
+    border-color: var(--p-checkbox-checked-hover-border-color, var(--p-primary-hover-background)) !important;
+  }
+
+  .p-radiobutton-checked:hover .p-radiobutton-box,
+  .p-radiobutton[data-p-checked='true']:hover .p-radiobutton-box {
+    background-color: var(--p-radiobutton-checked-hover-background, var(--p-primary-hover-background)) !important;
+    border-color: var(--p-radiobutton-checked-hover-border-color, var(--p-primary-hover-background)) !important;
+  }
 }
 
 /*purple: {

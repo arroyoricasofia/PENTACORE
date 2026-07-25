@@ -42,7 +42,6 @@
         <th>Value</th>
         <th>Active Users</th>
         <th>Expiry</th>
-        <th>Associated Event</th>
         <th>Status</th>
         <th>Action</th>
       </tr>
@@ -51,14 +50,15 @@
       <tr>
         <td>{{ coupon.code }}</td>
         <td>{{ coupon.couponType }}</td>
+        <td>{{ coupon.discountDisplay }}</td>
+        <td>{{ coupon.activeUsersCount || 0 }}</td>
         <td>
-          {{
-            coupon.percentage ? coupon.percentage + '%' : '₱' + (coupon.valueCoupon?.value || '0')
-          }}
+          @if (coupon.validityStart || coupon.validityEnd) {
+            {{ coupon.validityEnd | date: 'MM/dd/yyyy' }}
+          } @else {
+            <span style="color: #10b981; font-weight: 600">No expiry</span>
+          }
         </td>
-        <td>{{ coupon.activeUsers || 0 }}</td>
-        <td>{{ coupon.validityEnd | date: 'MM/dd/yyyy' }}</td>
-        <td>{{ coupon.associatedEvent || 'None' }}</td>
         <td>
           <span class="status-badge" [ngClass]="(coupon.status || 'Active').toLowerCase()">
             <span class="status-dot"></span>

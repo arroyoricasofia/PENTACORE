@@ -261,6 +261,8 @@ export type ScannedRoutes = {
     'system_administrators.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'system_administrators.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'system_admins.reset_password': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.active_users': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.usage_history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }
     'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -407,6 +409,8 @@ export type ScannedRoutes = {
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'system_administrators.index': { paramsTuple?: []; params?: {} }
     'system_administrators.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.active_users': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.usage_history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
     'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -523,6 +527,8 @@ export type ScannedRoutes = {
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'system_administrators.index': { paramsTuple?: []; params?: {} }
     'system_administrators.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.active_users': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'coupons.usage_history': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'coupons.index': { paramsTuple?: []; params?: {} }
     'coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'value_coupons.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

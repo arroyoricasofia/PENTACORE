@@ -42,6 +42,32 @@ export class CouponApiService {
     return this.http.get<Coupon>(`${this.base}/${id}`);
   }
 
+  getActiveUsers(
+    id: string | number,
+    params?: Partial<PageRequest>
+  ): Observable<{ meta: Meta; data: Record<string, unknown>[] }> {
+    const httpParams = createParams(params);
+    return this.http.get<{ meta: Meta; data: Record<string, unknown>[] }>(
+      `${this.base}/${id}/active-users`,
+      {
+        params: httpParams,
+      }
+    );
+  }
+
+  getUsageHistory(
+    id: string | number,
+    params?: Partial<PageRequest>
+  ): Observable<{ meta: Meta; data: Record<string, unknown>[] }> {
+    const httpParams = createParams(params);
+    return this.http.get<{ meta: Meta; data: Record<string, unknown>[] }>(
+      `${this.base}/${id}/usage-history`,
+      {
+        params: httpParams,
+      }
+    );
+  }
+
   create(dto: CreateCouponRequest): Observable<Coupon> {
     return this.http.post<Coupon>(this.base, dto);
   }

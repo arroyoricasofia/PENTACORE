@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { TableModule } from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { SkeletonModule } from 'primeng/skeleton';
 import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -53,8 +53,6 @@ interface ExtendedCoupon extends Omit<Coupon, 'percentageCoupon'> {
   totalRedemptionsTrend?: string;
   totalSavings?: number;
   totalSavingsTrend?: string;
-  revenueGenerated?: number;
-  revenueGeneratedTrend?: string;
   pointsRequired?: number;
   category?: string;
   product?: string;
@@ -97,7 +95,12 @@ export class CouponsDetailsPage implements OnInit {
   loading = false;
 
   activeUsers: ActiveUser[] = [];
+  activeUsersTotal = 0;
+  activeUsersLoading = false;
+
   usageHistory: UsageHistoryEntry[] = [];
+  usageHistoryTotal = 0;
+  usageHistoryLoading = false;
 
   // --- Give Coupon Modal ---
   showGiveModal = false;
@@ -147,6 +150,9 @@ export class CouponsDetailsPage implements OnInit {
           usageHistory?: UsageHistoryEntry[];
         };
 
+        const categoryNames = res.categories?.map(c => c.name).filter(Boolean) || [];
+        const productNames = res.products?.map(p => p.name).filter(Boolean) || [];
+
         this.coupon = {
           ...res,
           status: data.status || 'Active',
@@ -154,22 +160,20 @@ export class CouponsDetailsPage implements OnInit {
           totalRedemptionsTrend: data.totalRedemptionsTrend || '0% vs prev',
           totalSavings: data.totalSavings || 0,
           totalSavingsTrend: data.totalSavingsTrend || '0% vs prev',
-          revenueGenerated: data.revenueGenerated || 0,
-          revenueGeneratedTrend: data.revenueGeneratedTrend || '0% vs prev',
           pointsRequired: data.pointsRequired || 0,
-          category: data.category || 'All',
-          product: data.product || 'All',
+          category: categoryNames.length > 0 ? categoryNames.join(', ') : 'All',
+          product: productNames.length > 0 ? productNames.join(', ') : 'All',
           visibility: data.visibility || 'Visible',
           percentageCoupon: res.percentageCoupon
             ? {
                 ...res.percentageCoupon,
-                percentage: parseFloat(res.percentageCoupon.percentage),
+                percentage: (() => {
+                  const rawPct = parseFloat(res.percentageCoupon.percentage || '0');
+                  return rawPct <= 1 ? rawPct * 100 : rawPct;
+                })() / 100,
               }
             : null,
         } as ExtendedCoupon;
-
-        this.activeUsers = data.activeUsers || [];
-        this.usageHistory = data.usageHistory || [];
 
         this.loading = false;
         this.cdr.detectChanges();
@@ -178,6 +182,50 @@ export class CouponsDetailsPage implements OnInit {
         console.error('Failed to load coupon details:', err);
         this.loading = false;
         this.cdr.detectChanges();
+      },
+    });
+  }
+
+  loadActiveUsers(event: TableLazyLoadEvent): void {
+    if (!this.couponId) return;
+
+    this.activeUsersLoading = true;
+    const page = event.first && event.rows ? Math.floor(event.first / event.rows) + 1 : 1;
+    const pageSize = event.rows || 5;
+
+    this.couponApi.getActiveUsers(this.couponId, { page, pageSize }).subscribe({
+      next: res => {
+        this.activeUsers = (res.data as unknown as ActiveUser[]) || [];
+        this.activeUsersTotal = res.meta?.total || this.activeUsers.length;
+        this.activeUsersLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        console.error('Error loading active users', err);
+        this.activeUsersLoading = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  loadUsageHistory(event: TableLazyLoadEvent): void {
+    if (!this.couponId) return;
+
+    this.usageHistoryLoading = true;
+    const page = event.first && event.rows ? Math.floor(event.first / event.rows) + 1 : 1;
+    const pageSize = event.rows || 5;
+
+    this.couponApi.getUsageHistory(this.couponId, { page, pageSize }).subscribe({
+      next: res => {
+        this.usageHistory = (res.data as unknown as UsageHistoryEntry[]) || [];
+        this.usageHistoryTotal = res.meta?.total || this.usageHistory.length;
+        this.usageHistoryLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        console.error('Error loading usage history', err);
+        this.usageHistoryLoading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -195,6 +243,10 @@ export class CouponsDetailsPage implements OnInit {
     } else {
       this.customerSuggestions = [];
     }
+  }
+
+  onSearchCustomer(event: { query: string }): void {
+    this.onCustomerSearch(event);
   }
 
   giveCoupon(): void {

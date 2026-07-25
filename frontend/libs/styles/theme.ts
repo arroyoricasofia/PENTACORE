@@ -116,8 +116,9 @@ export const PentacoreTheme = definePreset(Aura, {
         },
 
         primary: {
-          background: '{yellow.200}',
-          hoverBackground: '{yellow.100}',
+          background: '{primary.500}',
+          hoverBackground: '{primary.600}',
+          activeBackground: '{primary.700}',
           color: '{white.50}',
           hoverColor: '{white.50}',
           fontWeight: '600',
@@ -227,6 +228,19 @@ export const PentacoreTheme = definePreset(Aura, {
           secondary: {
             background: '{grey.50}',
             color: '{grey.700}',
+          },
+        },
+      },
+    },
+
+    checkbox: {
+      colorScheme: {
+        light: {
+          root: {
+            checkedBackground: '{semantic.primary.background}',
+            checkedHoverBackground: '{semantic.primary.hoverBackground}',
+            checkedBorderColor: '{semantic.primary.background}',
+            checkedHoverBorderColor: '{semantic.primary.hoverBackground}',
           },
         },
       },

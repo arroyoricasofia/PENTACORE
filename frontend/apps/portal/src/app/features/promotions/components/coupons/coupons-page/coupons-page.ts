@@ -21,6 +21,12 @@ import { CouponApiService } from '../../../services/coupon-api';
 import { Coupon, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
 
+interface ExtendedCoupon extends Coupon {
+  discountDisplay?: string;
+  activeUsersCount?: number;
+  activeUsers?: number;
+}
+
 @Component({
   selector: 'app-coupons-page',
   standalone: true,
@@ -74,8 +80,27 @@ export class CouponsPage implements OnInit {
     this.apiError = null;
     this.couponApi.getAll({ query, page: 1, pageSize: 50 }).subscribe({
       next: res => {
-        this.coupons = res.coupons ?? [];
-        this.totalRecords = res.meta?.total || 0;
+        const rawRes = res as unknown as { coupons?: ExtendedCoupon[]; data?: ExtendedCoupon[] };
+        const rawCoupons = rawRes.coupons || rawRes.data || [];
+
+        this.coupons = rawCoupons.map(c => {
+          let discountDisplay = '₱0.00';
+          if (c.percentageCoupon) {
+            const rawPct = parseFloat(c.percentageCoupon.percentage || '0');
+            const pct = rawPct <= 1 ? rawPct * 100 : rawPct;
+            discountDisplay = `${pct}%`;
+          } else if (c.valueCoupon) {
+            discountDisplay = `₱${parseFloat(c.valueCoupon.value || '0').toFixed(2)}`;
+          }
+
+          return {
+            ...c,
+            discountDisplay,
+            activeUsersCount: c.activeUsers || 0,
+          } as ExtendedCoupon;
+        });
+
+        this.totalRecords = res.meta?.total || this.coupons.length;
         this.filteredCoupons = [...this.coupons];
         this.loading = false;
         this.cdr.detectChanges();
