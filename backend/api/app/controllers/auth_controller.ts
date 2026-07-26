@@ -339,6 +339,20 @@ export default class AuthController {
         })
       }
 
+      // Block deactivated employees
+      if (!user.isActive) {
+        logger.warn('Employee login blocked — account deactivated', { email: user.email })
+        await this.userLogins.record({
+          userId: user.id,
+          status: 'blocked',
+          failureReason: 'ACCOUNT_DEACTIVATED',
+          ctx,
+        })
+        return response.forbidden({
+          message: 'Account is deactivated. Please contact your administrator.',
+        })
+      }
+
       // Block unverified employees — ROOT and SYSTEM_ADMIN are exempt
       if (user.userType === UserType.EMPLOYEE && !user.isEmailVerified) {
         logger.warn('Employee login blocked — email not verified', { email: user.email })

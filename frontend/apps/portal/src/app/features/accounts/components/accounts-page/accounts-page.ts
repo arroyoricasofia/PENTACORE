@@ -99,11 +99,12 @@ export class AccountsPage implements OnInit {
 
   toggleEmployeeStatus(employee: User): void {
     const isActive = employee.isActive;
-    const action = isActive ? 'deactivate' : 'activate';
     const actionLabel = isActive ? 'Deactivate' : 'Activate';
 
     this.confirmationService.confirm({
-      message: `Are you sure you want to ${action} ${employee.name}?`,
+      message: isActive
+        ? `Are you sure you want to deactivate ${employee.name}? They will no longer be able to log in to the portal.`
+        : `Are you sure you want to activate ${employee.name}?`,
       header: `${actionLabel} Account`,
       icon: isActive ? 'pi pi-user-minus' : 'pi pi-user-plus',
       acceptLabel: 'Yes',

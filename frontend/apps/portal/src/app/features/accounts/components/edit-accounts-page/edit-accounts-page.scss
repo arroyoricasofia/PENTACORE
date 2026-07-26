@@ -1,8 +1,7 @@
 .access-page {
   display: grid;
   gap: 1rem;
-  max-width: 1180px;
-  margin: 0 auto;
+  margin: 0;
 }
 .page-header {
   display: flex;
@@ -10,7 +9,9 @@
   gap: 0.75rem;
   h1 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 22px;
+    font-weight: 600;
+
   }
   p {
     margin: 0.3rem 0 0;
